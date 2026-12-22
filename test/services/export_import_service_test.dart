@@ -75,13 +75,13 @@ void main() {
     ExportImportService buildService({
       required FakeDatabaseHelper databaseHelper,
       ShareFilesCallback? shareFiles,
-      PickFilesCallback? pickFiles,
+      PickFileCallback? pickFile,
       DateTime Function()? nowProvider,
     }) {
       return ExportImportService.withDependencies(
         databaseHelper: databaseHelper,
         shareFiles: shareFiles,
-        pickFiles: pickFiles,
+        pickFile: pickFile,
         tempDirectoryProvider: () => exportDir,
         nowProvider: nowProvider,
       );
@@ -207,9 +207,8 @@ void main() {
 
       final service = buildService(
         databaseHelper: databaseHelper,
-        pickFiles: ({required type, required allowMultiple}) async {
+        pickFile: ({required type}) async {
           expect(type, FileType.any);
-          expect(allowMultiple, isFalse);
           return null;
         },
       );
@@ -228,8 +227,8 @@ void main() {
 
       final service = buildService(
         databaseHelper: databaseHelper,
-        pickFiles: ({required type, required allowMultiple}) async {
-          return const FilePickerResult([]);
+        pickFile: ({required type}) async {
+          return null;
         },
       );
 
@@ -251,14 +250,8 @@ void main() {
 
         final service = buildService(
           databaseHelper: databaseHelper,
-          pickFiles: ({required type, required allowMultiple}) async {
-            return FilePickerResult([
-              PlatformFile(
-                path: importFile.path,
-                name: 'backup.db',
-                size: importFile.lengthSync(),
-              ),
-            ]);
+          pickFile: ({required type}) async {
+            return _PickedFile('backup.db', path: importFile.path);
           },
         );
 
@@ -280,10 +273,8 @@ void main() {
 
         final service = buildService(
           databaseHelper: databaseHelper,
-          pickFiles: ({required type, required allowMultiple}) async {
-            return FilePickerResult([
-              PlatformFile(path: null, name: 'broken.db', size: 0),
-            ]);
+          pickFile: ({required type}) async {
+            return _PickedFile('broken.db', path: null);
           },
         );
 
@@ -314,14 +305,8 @@ void main() {
 
         final service = buildService(
           databaseHelper: databaseHelper,
-          pickFiles: ({required type, required allowMultiple}) async {
-            return FilePickerResult([
-              PlatformFile(
-                path: missingImportPath,
-                name: 'missing_backup.db',
-                size: 0,
-              ),
-            ]);
+          pickFile: ({required type}) async {
+            return _PickedFile('missing_backup.db', path: missingImportPath);
           },
         );
 
@@ -347,15 +332,9 @@ void main() {
 
         final service = buildService(
           databaseHelper: databaseHelper,
-          pickFiles: ({required type, required allowMultiple}) async {
+          pickFile: ({required type}) async {
             databaseHelper.throwOnDatabaseAccess = true;
-            return FilePickerResult([
-              PlatformFile(
-                path: missingImportPath,
-                name: 'missing_backup.db',
-                size: 0,
-              ),
-            ]);
+            return _PickedFile('missing_backup.db', path: missingImportPath);
           },
         );
 
@@ -380,7 +359,7 @@ void main() {
 
         final service = buildService(
           databaseHelper: databaseHelper,
-          pickFiles: ({required type, required allowMultiple}) async {
+          pickFile: ({required type}) async {
             throw pickerError;
           },
         );
@@ -392,4 +371,17 @@ void main() {
       },
     );
   });
+}
+
+final class _PickedFile extends PlatformFile {
+  _PickedFile(this.name, {required this.path});
+
+  @override
+  final String name;
+
+  @override
+  final String? path;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

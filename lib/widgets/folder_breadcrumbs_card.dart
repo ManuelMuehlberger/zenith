@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/workout_folder.dart';
+import '../theme/app_theme.dart';
 import '../widgets/workout_builder_drag_payload.dart';
 
 class FolderBreadcrumbsCard extends StatelessWidget {
@@ -63,7 +64,7 @@ class FolderBreadcrumbsCard extends StatelessWidget {
             border: Border.all(
               color: showAnimation
                   ? colorScheme.primary.withValues(alpha: 0.28)
-                  : Colors.transparent,
+                  : context.appColors.transparent,
             ),
           ),
           child: Column(
@@ -141,7 +142,7 @@ class FolderBreadcrumbsCard extends StatelessWidget {
         _buildFolderPathLink(
           context,
           label: folder.name,
-          color: textTheme.bodyLarge?.color ?? Colors.black,
+          color: textTheme.bodyLarge?.color ?? context.appScheme.onSurface,
           onTap: () {},
           isCurrent: true,
         ),
