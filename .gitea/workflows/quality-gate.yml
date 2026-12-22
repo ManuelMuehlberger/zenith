@@ -29,9 +29,9 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Resolve Flutter Stable Release
+      - name: Resolve Pinned Flutter Release
         id: flutter_release
-        run: python3 scripts/resolve_flutter_stable.py --output github >> "$GITHUB_OUTPUT"
+        run: python3 scripts/resolve_flutter_stable.py --version "$(cat .flutter-version)" --output github >> "$GITHUB_OUTPUT"
 
       - name: Fetch remote refs
         run: git fetch --no-tags origin '+refs/heads/*:refs/remotes/origin/*'
@@ -102,25 +102,28 @@ jobs:
 
       - name: Show toolchain
         run: |
-          echo "Resolved Flutter stable: ${{ steps.flutter_release.outputs.version }}"
+          echo "Pinned Flutter: ${{ steps.flutter_release.outputs.version }}"
           java -version
           flutter --version
           dart --version
 
+      - name: Verify toolchain
+        run: bash scripts/ci_checks.sh toolchain
+
       - name: Install dependencies
-        run: flutter pub get
+        run: bash scripts/ci_checks.sh deps
 
       - name: Verify formatting
-        run: dart format --output=none --set-exit-if-changed lib test
+        run: bash scripts/ci_checks.sh format
 
       - name: Static analysis
-        run: flutter analyze
+        run: bash scripts/ci_checks.sh analyze
 
       - name: Diff-aware policy gates
-        run: bash scripts/ci_quality_gate.sh
+        run: bash scripts/ci_checks.sh gate
 
       - name: Build Android debug APK
-        run: flutter build apk --debug
+        run: bash scripts/ci_checks.sh build
 
       - name: Upload Android debug APK
         uses: actions/upload-artifact@v3

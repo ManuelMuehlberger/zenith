@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/models/insights.dart';
 import 'package:zenith/services/insights/insight_data_provider.dart';

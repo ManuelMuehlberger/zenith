@@ -10,7 +10,7 @@ This repo now includes a dedicated CI toolchain image pipeline that:
 
 1. Builds a reusable container image with Java 17, Flutter, and Android build
    tooling preinstalled.
-2. Automatically refreshes that image when Flutter stable advances.
+2. Rebuilds that image for the Flutter version in `.flutter-version`.
 3. Promotes a floating image tag that the runner can use directly, while keeping
    immutable build tags for auditability and rollback.
 
@@ -33,7 +33,7 @@ The main quality gate currently has:
 
 Behavior:
 
-1. If the runner image already contains Java 17 and the current Flutter stable
+1. If the runner image already contains Java 17 and the pinned Flutter
    release, the workflow skips `actions/setup-java` and `subosito/flutter-action`.
 2. If the runner image does not provide them, the workflow falls back to those
    setup actions.
@@ -74,15 +74,15 @@ tag still looks current.
 
 Its flow is:
 
-1. Resolve the current Flutter stable release, or an explicit version when one
-   is provided manually.
+1. Resolve the release named in `.flutter-version`, or an explicit version when
+   one is provided manually.
 2. Compute a source hash from the image definition files.
 3. Build the immutable image if that exact build does not already exist.
 4. Smoke-validate the image against the checked-out repo.
 5. Promote `flutter-<version>` and `flutter-stable` only after validation passes.
 
-That means new Flutter releases are not adopted blindly. They are only promoted
-after the repo still passes basic validation inside the new image.
+A new Flutter release is adopted by changing `.flutter-version` in a pull
+request, never automatically.
 
 ## Smoke Validation
 
