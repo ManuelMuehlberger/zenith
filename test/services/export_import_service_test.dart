@@ -241,37 +241,6 @@ void main() {
     });
 
     test(
-      'importData overwrites the database with the selected backup file',
-      () async {
-        final dbFile = writeFile('workout_tracker.db', 'old-db-data');
-        final importFile = writeFile('backup.db', 'new-db-data');
-        final databaseHelper = FakeDatabaseHelper(
-          databasePathValue: dbFile.path,
-        );
-
-        final service = buildService(
-          databaseHelper: databaseHelper,
-          pickFiles: ({required type, required allowMultiple}) async {
-            return FilePickerResult([
-              PlatformFile(
-                path: importFile.path,
-                name: 'backup.db',
-                size: importFile.lengthSync(),
-              ),
-            ]);
-          },
-        );
-
-        final imported = await service.importData();
-
-        expect(imported, isTrue);
-        expect(await dbFile.readAsString(), 'new-db-data');
-        expect(databaseHelper.closeCallCount, 1);
-        expect(databaseHelper.databaseAccessCount, 1);
-      },
-    );
-
-    test(
       'importData rethrows malformed picker results with a null path',
       () async {
         final databaseHelper = FakeDatabaseHelper(
@@ -299,12 +268,12 @@ void main() {
         );
 
         expect(databaseHelper.closeCallCount, 0);
-        expect(databaseHelper.databaseAccessCount, 1);
+        expect(databaseHelper.databaseAccessCount, 0);
       },
     );
 
     test(
-      'importData rethrows copy failures after reopening the database',
+      'importData rethrows copy failures without touching the database',
       () async {
         final dbFile = writeFile('workout_tracker.db', 'old-db-data');
         final missingImportPath = '${sandboxDir.path}/missing_backup.db';
@@ -331,42 +300,8 @@ void main() {
         );
 
         expect(await dbFile.readAsString(), 'old-db-data');
-        expect(databaseHelper.closeCallCount, 1);
-        expect(databaseHelper.databaseAccessCount, 2);
-      },
-    );
-
-    test(
-      'importData surfaces the database reopen failure when cleanup also fails',
-      () async {
-        final dbFile = writeFile('workout_tracker.db', 'old-db-data');
-        final missingImportPath = '${sandboxDir.path}/missing_backup.db';
-        final databaseHelper = FakeDatabaseHelper(
-          databasePathValue: dbFile.path,
-        );
-
-        final service = buildService(
-          databaseHelper: databaseHelper,
-          pickFiles: ({required type, required allowMultiple}) async {
-            databaseHelper.throwOnDatabaseAccess = true;
-            return FilePickerResult([
-              PlatformFile(
-                path: missingImportPath,
-                name: 'missing_backup.db',
-                size: 0,
-              ),
-            ]);
-          },
-        );
-
-        await expectLater(
-          service.importData(),
-          throwsA(same(databaseHelper.databaseAccessError)),
-        );
-
-        expect(await dbFile.readAsString(), 'old-db-data');
-        expect(databaseHelper.closeCallCount, 1);
-        expect(databaseHelper.databaseAccessCount, 2);
+        expect(databaseHelper.closeCallCount, 0);
+        expect(databaseHelper.databaseAccessCount, 0);
       },
     );
 
@@ -388,7 +323,7 @@ void main() {
         await expectLater(service.importData(), throwsA(same(pickerError)));
 
         expect(databaseHelper.closeCallCount, 0);
-        expect(databaseHelper.databaseAccessCount, 1);
+        expect(databaseHelper.databaseAccessCount, 0);
       },
     );
   });

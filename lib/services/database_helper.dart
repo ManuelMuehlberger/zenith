@@ -19,7 +19,9 @@ class DatabaseHelper {
   static final Logger _logger = Logger('DatabaseHelper');
 
   static const String _dbName = 'workout_tracker.db';
-  static const int _dbVersion = 14; // Added exercise intensity scalar
+
+  /// Schema version this build creates and can upgrade to.
+  static const int schemaVersion = 14; // Added exercise intensity scalar
 
   Future<String> get databasePath async {
     final documentsDirectory = await getApplicationDocumentsDirectory();
@@ -50,10 +52,10 @@ class DatabaseHelper {
       final String path = _joinPath(documentsDirectory.path, _dbName);
       _logger.info('Database path: $path');
 
-      _logger.info('Opening database with version $_dbVersion');
+      _logger.info('Opening database with version $schemaVersion');
       return await openDatabase(
         path,
-        version: _dbVersion,
+        version: schemaVersion,
         onCreate: _onCreate,
         onUpgrade: _onUpgrade,
       );

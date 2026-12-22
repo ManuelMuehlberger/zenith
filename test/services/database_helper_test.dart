@@ -352,6 +352,12 @@ void main() {
   });
 
   group('DatabaseHelper', () {
+    test('a new database reports the schema version', () async {
+      final db = await openHelperDatabase();
+
+      expect(await db.getVersion(), DatabaseHelper.schemaVersion);
+    });
+
     test('databasePath uses the application documents directory', () async {
       expect(await databaseHelper.databasePath, databasePath);
     });
