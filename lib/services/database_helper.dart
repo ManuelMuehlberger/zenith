@@ -21,7 +21,7 @@ class DatabaseHelper {
   static const String _dbName = 'workout_tracker.db';
 
   /// Schema version this build creates and can upgrade to.
-  static const int schemaVersion = 14; // Added exercise intensity scalar
+  static const int schemaVersion = 15; // Added child lookup indexes
 
   Future<String> get databasePath async {
     final documentsDirectory = await getApplicationDocumentsDirectory();
@@ -223,6 +223,7 @@ class DatabaseHelper {
       ''');
 
       await _createWorkoutAchievementTable(db);
+      await _createChildLookupIndexes(db);
 
       // Insert default muscle groups
       _logger.info('Inserting default muscle groups');
@@ -529,6 +530,12 @@ class DatabaseHelper {
         _logger.info('Version 14 upgrades completed');
       }
 
+      if (oldVersion < 15) {
+        _logger.info('Applying version 15 upgrades');
+        await _createChildLookupIndexes(db);
+        _logger.info('Version 15 upgrades completed');
+      }
+
       _logger.info('Database upgrade completed successfully');
     } catch (e) {
       _logger.severe('Error during database upgrade: $e');
@@ -555,6 +562,20 @@ class DatabaseHelper {
       CREATE INDEX IF NOT EXISTS idx_WorkoutAchievement_workoutId
       ON WorkoutAchievement (workoutId)
     ''');
+  }
+
+  /// Exercises are read by their workout or template, and sets by their
+  /// exercise.
+  Future<void> _createChildLookupIndexes(Database db) async {
+    for (final (table, column) in [
+      ('WorkoutSet', 'workoutExerciseId'),
+      ('WorkoutExercise', 'workoutId'),
+      ('WorkoutExercise', 'workoutTemplateId'),
+    ]) {
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_${table}_$column ON $table ($column)',
+      );
+    }
   }
 
   Future<void> _addIsCustomColumnToExercise(Database db) async {
