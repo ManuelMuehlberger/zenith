@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:developer' as developer; // Add debug logging
 
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_constants.dart';
 import '../models/typedefs.dart';

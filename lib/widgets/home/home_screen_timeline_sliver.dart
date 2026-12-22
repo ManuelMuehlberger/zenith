@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../timeline/animated_insert.dart';
 import '../timeline/timeline_list_item.dart';

@@ -8,12 +8,13 @@ on:
       - .ci/toolchain-image/**
       - .gitea/workflows/refresh-ci-image.yml
       - scripts/resolve_flutter_stable.py
+      - .flutter-version
   schedule:
     - cron: '17 4 * * *'
   workflow_dispatch:
     inputs:
       flutter_version:
-        description: Exact Flutter version to build and promote. Leave blank for the current stable release.
+        description: Exact Flutter version to build and promote. Leave blank for the version in .flutter-version.
         required: false
       force_rebuild:
         description: Rebuild even if the immutable image tag already exists.
@@ -58,18 +59,15 @@ jobs:
             exit 1
           fi
 
-      - name: Resolve Flutter Stable Release
+      - name: Resolve Flutter Release
         id: flutter_release
         shell: bash
         env:
           REQUESTED_FLUTTER_VERSION: ${{ inputs.flutter_version }}
         run: |
           set -euo pipefail
-          if [ -n "${REQUESTED_FLUTTER_VERSION}" ]; then
-            python3 scripts/resolve_flutter_stable.py --version "${REQUESTED_FLUTTER_VERSION}" --output github >> "$GITHUB_OUTPUT"
-          else
-            python3 scripts/resolve_flutter_stable.py --output github >> "$GITHUB_OUTPUT"
-          fi
+          version="${REQUESTED_FLUTTER_VERSION:-$(cat .flutter-version)}"
+          python3 scripts/resolve_flutter_stable.py --version "${version}" --output github >> "$GITHUB_OUTPUT"
 
       - name: Compute Image Source Hash
         id: source_hash

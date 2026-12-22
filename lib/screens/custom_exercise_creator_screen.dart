@@ -2,7 +2,7 @@ import 'dart:convert';
 
 // policy: no-test-needed screen composition tested via integration tests
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_constants.dart';
 import '../models/exercise.dart';
