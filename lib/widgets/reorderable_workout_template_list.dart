@@ -1,7 +1,7 @@
 import 'dart:developer' as developer; // Add debug logging
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_constants.dart';
 import '../models/workout_template.dart';

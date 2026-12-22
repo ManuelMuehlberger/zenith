@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
-
 // policy: no-test-needed reorderable card tested through workout drag list tests
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/exercise.dart';
 import '../models/workout_exercise.dart';
