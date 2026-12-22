@@ -5,10 +5,7 @@ set -euo pipefail
 repo_root=$(git rev-parse --show-toplevel)
 cd "$repo_root"
 
-base_ref=$("$repo_root/scripts/resolve_diff_base.sh" HEAD)
+# CI starts from a clean checkout, so do not reuse cached coverage here.
+export ZENITH_DISABLE_COVERAGE_CACHE=1
 
-echo "Pre-push quality gate range: ${base_ref}..HEAD"
-exec "$repo_root/scripts/fast_ci.sh" \
-  --full-static \
-  --fresh-coverage \
-  --range "$base_ref" HEAD
+exec "$repo_root/scripts/local_ci.sh" HEAD

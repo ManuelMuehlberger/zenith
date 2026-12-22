@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:logging/logging.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../main.dart';
 import '../services/app_startup_service.dart';
 import '../services/user_service.dart';

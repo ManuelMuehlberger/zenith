@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 // policy: no-test-needed image section tested through exercise info screen tests
 import '../../models/exercise.dart';
