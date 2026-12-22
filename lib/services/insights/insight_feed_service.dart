@@ -107,8 +107,14 @@ class InsightFeedService {
     return stacks;
   }
 
+  /// Never throws: the data change that made the cache stale has already been
+  /// saved, so a failure here must not be reported as a failure of that change.
   Future<void> invalidateCache() async {
-    await _cacheStore.clear();
+    try {
+      await _cacheStore.clear();
+    } catch (error, stackTrace) {
+      _logger.warning('Failed to clear insight feed cache', error, stackTrace);
+    }
   }
 
   Future<List<InsightFeedCard>?> _readCachedCards(String cacheEntryKey) async {

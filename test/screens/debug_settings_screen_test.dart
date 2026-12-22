@@ -1,8 +1,13 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/screens/debug_settings_screen.dart';
 
 void main() {
+  test('the debug menu is offered in debug builds only', () {
+    expect(DebugSettingsScreen.isEnabled, kDebugMode);
+  });
+
   testWidgets('renders developer tools and danger zone sections', (
     tester,
   ) async {

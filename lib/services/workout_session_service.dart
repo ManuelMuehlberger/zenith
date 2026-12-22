@@ -11,6 +11,7 @@ import 'dao/workout_exercise_dao.dart';
 import 'dao/workout_set_dao.dart';
 import 'exercise_service.dart';
 import 'insights/insight_feed_service.dart';
+import 'insights_service.dart';
 import 'live_workout_notification_service.dart';
 import 'user_service.dart';
 import 'workout_achievement_service.dart';
@@ -882,6 +883,7 @@ class WorkoutSessionService extends ChangeNotifier {
     }
 
     await WorkoutService.instance.loadData();
+    await InsightsService.instance.clearCache();
     await InsightFeedService.instance.invalidateCache();
 
     await _notificationService.stopService();

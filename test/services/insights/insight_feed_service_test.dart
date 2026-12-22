@@ -34,11 +34,24 @@ class _StringAssetBundle extends CachingAssetBundle {
   }
 }
 
+class _FailingCacheStore extends InsightsCacheStore {
+  _FailingCacheStore() : super(cacheKey: 'failing');
+
+  @override
+  Future<void> clear() async => throw StateError('no storage');
+}
+
 void main() {
   const rulesAsset = InsightFeedService.defaultRulesAsset;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+  });
+
+  test('a failed cache clear does not throw', () async {
+    final service = InsightFeedService(cacheStore: _FailingCacheStore());
+
+    await expectLater(service.invalidateCache(), completes);
   });
 
   test(

@@ -66,7 +66,7 @@ class SettingsProfileSection extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    userProfile?.age.toString() ?? 'Not set',
+                    userProfile?.name ?? 'Not set',
                     style: textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:logging/logging.dart';
 
@@ -13,7 +14,8 @@ import '../theme/app_theme.dart';
 class DebugSettingsScreen extends StatefulWidget {
   const DebugSettingsScreen({super.key});
 
-  static const bool isEnabled = true;
+  /// The menu can clear all data, so release builds do not offer it.
+  static const bool isEnabled = kDebugMode;
 
   @override
   State<DebugSettingsScreen> createState() => _DebugSettingsScreenState();
