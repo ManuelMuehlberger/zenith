@@ -1,45 +1,43 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/services.dart' show rootBundle;
 import 'package:logging/logging.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
-import 'package:toml/toml.dart';
 
 import 'package:zenith/models/muscle_group.dart';
+import 'package:zenith/services/bundled_exercises.dart';
+import 'package:zenith/services/database_repair.dart';
 
 class DatabaseHelper {
   static final DatabaseHelper _instance = DatabaseHelper._internal();
   factory DatabaseHelper() => _instance;
   DatabaseHelper._internal();
 
-  static Database? _database;
+  static Future<Database>? _database;
   static final Logger _logger = Logger('DatabaseHelper');
 
   static const String _dbName = 'workout_tracker.db';
 
   /// Schema version this build creates and can upgrade to.
-  static const int schemaVersion = 15; // Added child lookup indexes
+  static const int schemaVersion = 16; // Repaired rows and exercises
 
   Future<String> get databasePath async {
     final documentsDirectory = await getApplicationDocumentsDirectory();
     return _joinPath(documentsDirectory.path, _dbName);
   }
 
-  Future<Database> get database async {
-    if (_database != null) {
-      _logger.fine('Database already initialized, returning existing instance');
-      return _database!;
-    }
-    _logger.info('Initializing database for the first time');
+  /// Callers that ask while the database is still opening share one attempt.
+  Future<Database> get database => _database ??= _openOnce();
+
+  Future<Database> _openOnce() async {
     try {
-      _database = await _initDB();
+      final database = await _initDB();
       _logger.info('Database initialization completed successfully');
-      return _database!;
+      return database;
     } catch (e) {
       _logger.severe('Failed to initialize database: $e');
+      _database = null;
       rethrow;
     }
   }
@@ -186,20 +184,7 @@ class DatabaseHelper {
 
       // Create WorkoutExercise table
       _logger.info('Creating WorkoutExercise table');
-      await db.execute('''
-        CREATE TABLE WorkoutExercise (
-          id TEXT PRIMARY KEY,
-          workoutTemplateId TEXT,
-          workoutId TEXT,
-          exerciseSlug TEXT NOT NULL,
-          notes TEXT,
-          orderIndex INTEGER,
-          FOREIGN KEY (workoutTemplateId) REFERENCES WorkoutTemplate (id) ON DELETE CASCADE,
-          FOREIGN KEY (workoutId) REFERENCES Workout (id) ON DELETE CASCADE,
-          FOREIGN KEY (exerciseSlug) REFERENCES Exercise (slug) ON DELETE CASCADE,
-          CHECK ((workoutTemplateId IS NOT NULL AND workoutId IS NULL) OR (workoutTemplateId IS NULL AND workoutId IS NOT NULL))
-        )
-      ''');
+      await db.execute(workoutExerciseTableSql);
 
       // Create WorkoutSet table
       _logger.info('Creating WorkoutSet table');
@@ -234,12 +219,7 @@ class DatabaseHelper {
       }
       _logger.info('Inserted ${muscleGroups.length} muscle groups');
 
-      // Seed exercises from TOML file
-      _logger.info('Loading exercises from TOML file');
-      final tomlString = await rootBundle.loadString(
-        'assets/gym_exercises_complete.toml',
-      );
-      await _seedExercisesFromToml(db, tomlString);
+      await BundledExercises.sync(db);
 
       _logger.info('Database creation completed successfully');
     } catch (e) {
@@ -436,13 +416,8 @@ class DatabaseHelper {
             )
           ''');
 
-          // Re-seed exercises from TOML file
-          final tomlString = await rootBundle.loadString(
-            'assets/gym_exercises_complete.toml',
-          );
-          await _seedExercisesFromToml(db, tomlString);
-
-          _logger.info('Exercise table recreated and re-seeded successfully');
+          // Version 16 fills the table again.
+          _logger.info('Exercise table recreated successfully');
         } catch (e) {
           _logger.severe('Error during Exercise table recreation: $e');
           rethrow;
@@ -534,6 +509,12 @@ class DatabaseHelper {
         _logger.info('Applying version 15 upgrades');
         await _createChildLookupIndexes(db);
         _logger.info('Version 15 upgrades completed');
+      }
+
+      if (oldVersion < 16) {
+        _logger.info('Applying version 16 upgrades');
+        await DatabaseRepair.run(db);
+        _logger.info('Version 16 upgrades completed');
       }
 
       _logger.info('Database upgrade completed successfully');
@@ -644,120 +625,20 @@ class DatabaseHelper {
     }
   }
 
+  /// Closes the database if it is open. The next access opens it again.
   Future<void> close() async {
-    try {
-      _logger.info('Closing database connection');
-      final db = await database;
-      await db.close();
-      _database =
-          null; // Reset the static instance so it can be re-initialized if needed
-      _logger.info('Database connection closed successfully');
-    } catch (e) {
-      _logger.severe('Error closing database: $e');
-      rethrow;
+    final opening = _database;
+    if (opening == null) {
+      return;
     }
-  }
-
-  // Helper method to seed exercises from TOML file
-  Future<void> _seedExercisesFromToml(Database db, String tomlContent) async {
-    _logger.info('Starting to seed exercises from TOML content');
-    int exerciseCount = 0;
-    int errorCount = 0;
-
+    _database = null;
+    final Database database;
     try {
-      // Parse the TOML content using the toml package
-      final tomlDocument = TomlDocument.parse(tomlContent);
-      final tomlMap = tomlDocument.toMap();
-      _logger.info('TOML content parsed successfully');
-
-      // Iterate through the parsed TOML data
-      for (final entry in tomlMap.entries) {
-        if (entry.key.startsWith('exercise_')) {
-          final exerciseData = entry.value as Map<String, dynamic>;
-
-          try {
-            final primaryMuscleGroup =
-                exerciseData['primary_muscle_group'] ?? '';
-            final slug = exerciseData['slug'] ?? '';
-
-            // Skip exercises with empty or invalid primary muscle groups
-            if (primaryMuscleGroup.toString().trim().isEmpty) {
-              errorCount++;
-              _logger.warning(
-                'Skipping exercise $slug: empty primary muscle group',
-              );
-              continue;
-            }
-
-            // Validate that the primary muscle group exists in our enum
-            final muscleGroupNames = MuscleGroup.values
-                .map((e) => e.name)
-                .toList();
-
-            if (!muscleGroupNames.any(
-              (mg) =>
-                  mg.toLowerCase() ==
-                  primaryMuscleGroup.toString().toLowerCase(),
-            )) {
-              errorCount++;
-              _logger.warning(
-                'Skipping exercise $slug: invalid primary muscle group "$primaryMuscleGroup"',
-              );
-              continue;
-            }
-
-            // Create a map for the exercise data
-            final exerciseMap = <String, dynamic>{
-              'slug': slug,
-              'name': exerciseData['name'] ?? '',
-              'primaryMuscleGroup': primaryMuscleGroup,
-              'secondaryMuscleGroups': jsonEncode(
-                exerciseData['secondary_muscle_groups'] ?? [],
-              ),
-              'instructions': jsonEncode(exerciseData['instructions'] ?? []),
-              'equipment': exerciseData['equipment'] ?? '',
-              'image': exerciseData['image'] ?? '',
-              'animation': exerciseData['animation'] ?? '',
-              'muscleActivation': jsonEncode(
-                exerciseData['muscle_activation'] ?? {},
-              ),
-              'exerciseIntensity':
-                  (exerciseData['exercise_intensity'] as num? ?? 1.0)
-                      .toDouble(),
-              'isBodyWeightExercise': (exerciseData['bodyweight'] is bool
-                  ? (exerciseData['bodyweight'] ? 1 : 0)
-                  : (exerciseData['bodyweight'] is int
-                        ? exerciseData['bodyweight']
-                        : (exerciseData['bodyweight'] ?? false)
-                        ? 1
-                        : 0)),
-              'isCustom': 0,
-              'type': 'strength',
-            };
-
-            // Insert the exercise into the database
-            await db.insert(
-              'Exercise',
-              exerciseMap,
-              conflictAlgorithm: ConflictAlgorithm.ignore,
-            );
-            exerciseCount++;
-          } catch (e) {
-            // Handle any errors during insertion
-            errorCount++;
-            _logger.warning(
-              'Error inserting exercise ${exerciseData['slug']}: $e',
-            );
-          }
-        }
-      }
-
-      _logger.info(
-        'Exercise seeding completed: $exerciseCount exercises inserted, $errorCount errors',
-      );
-    } catch (e) {
-      _logger.severe('Critical error during exercise seeding: $e');
-      rethrow;
+      database = await opening;
+    } catch (_) {
+      return; // It never opened.
     }
+    await database.close();
+    _logger.info('Database connection closed');
   }
 }

@@ -43,7 +43,7 @@ primary_muscle_group = "Core"
 secondary_muscle_groups = ["Abs"]
 instructions = ["Brace core"]
 equipment = "None"
-bodyweight = 1
+bodyweight = true
 image = ""
 animation = ""
 
@@ -471,6 +471,23 @@ void main() {
         expect(muscleGroups, hasLength(MuscleGroup.values.length));
       },
     );
+
+    test('close does not open a database that was never used', () async {
+      await DatabaseHelper().close();
+
+      expect(File(databasePath).existsSync(), isFalse);
+    });
+
+    test('simultaneous first reads share one database', () async {
+      final helper = DatabaseHelper();
+
+      final [first, second] = await Future.wait([
+        helper.database,
+        helper.database,
+      ]);
+
+      expect(second, same(first));
+    });
 
     test(
       'close resets the singleton connection so the database can reopen',

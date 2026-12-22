@@ -106,6 +106,17 @@ void main() {
     expect(WorkoutService.instance.workouts.map((w) => w.id), ['restored']);
   });
 
+  test('a backup can replace a live database that is damaged', () async {
+    final path = await backupOfLiveDatabase((db) async {});
+    File(
+      await DatabaseHelper().databasePath,
+    ).writeAsStringSync('damaged' * 500);
+
+    await serviceFor(path).importData();
+
+    expect(await workoutIds(), ['existing']);
+  });
+
   test('a file that is not a database leaves existing data intact', () async {
     final junk = File('${sandbox.path}/holiday.jpg')
       ..writeAsStringSync('not a database' * 500);
