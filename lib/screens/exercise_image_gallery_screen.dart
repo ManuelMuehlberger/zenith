@@ -1,9 +1,8 @@
-import 'package:file_picker/file_picker.dart';
-
 // policy: no-test-needed media gallery screen tested at higher level
 
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
 import '../utils/exercise_media.dart';
@@ -55,14 +54,10 @@ class _ExerciseImageGalleryScreenState
   }
 
   Future<void> _addImages() async {
-    final result = await FilePicker.pickFiles(
-      type: FileType.image,
-      allowMultiple: true,
-    );
-    if (result == null) return;
+    final picked = await FilePicker.pickFiles(type: FileType.image);
 
     final nextPaths = [..._imagePaths];
-    for (final file in result.files) {
+    for (final file in picked) {
       final path = file.path;
       if (path != null && !nextPaths.contains(path)) {
         nextPaths.add(path);

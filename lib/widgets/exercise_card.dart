@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../models/exercise.dart';
 import '../models/workout_exercise.dart';
 import '../screens/exercise_info_screen.dart';

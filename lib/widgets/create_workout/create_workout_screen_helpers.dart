@@ -1,8 +1,7 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
-
+import 'package:cupertino_ui/cupertino_ui.dart';
 // policy: no-test-needed helper components tested through create workout screen tests
 import 'package:logging/logging.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../constants/app_constants.dart';
 import '../../models/exercise.dart';

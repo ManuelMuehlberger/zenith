@@ -9,29 +9,26 @@ import 'package:zenith/services/database_helper.dart';
 typedef ShareFilesCallback =
     Future<void> Function(List<XFile> files, {String? subject});
 // policy: allow-public-api test seam for picker integration.
-typedef PickFilesCallback =
-    Future<FilePickerResult?> Function({
-      required FileType type,
-      required bool allowMultiple,
-    });
+typedef PickFileCallback =
+    Future<PlatformFile?> Function({required FileType type});
 
 class ExportImportService {
   static ExportImportService? _instance;
   final Logger _logger = Logger('ExportImportService');
   final DatabaseHelper _databaseHelper;
   final ShareFilesCallback _shareFiles;
-  final PickFilesCallback _pickFiles;
+  final PickFileCallback _pickFile;
   final Directory Function() _tempDirectoryProvider;
   final DateTime Function() _nowProvider;
 
   ExportImportService._internal(
     this._databaseHelper, {
     ShareFilesCallback? shareFiles,
-    PickFilesCallback? pickFiles,
+    PickFileCallback? pickFile,
     Directory Function()? tempDirectoryProvider,
     DateTime Function()? nowProvider,
   }) : _shareFiles = shareFiles ?? _defaultShareFiles,
-       _pickFiles = pickFiles ?? _defaultPickFiles,
+       _pickFile = pickFile ?? _defaultPickFile,
        _tempDirectoryProvider = tempDirectoryProvider ?? _defaultTempDirectory,
        _nowProvider = nowProvider ?? DateTime.now;
 
@@ -44,14 +41,14 @@ class ExportImportService {
   factory ExportImportService.withDependencies({
     required DatabaseHelper databaseHelper,
     ShareFilesCallback? shareFiles,
-    PickFilesCallback? pickFiles,
+    PickFileCallback? pickFile,
     Directory Function()? tempDirectoryProvider,
     DateTime Function()? nowProvider,
   }) {
     return ExportImportService._internal(
       databaseHelper,
       shareFiles: shareFiles,
-      pickFiles: pickFiles,
+      pickFile: pickFile,
       tempDirectoryProvider: tempDirectoryProvider,
       nowProvider: nowProvider,
     );
@@ -64,11 +61,8 @@ class ExportImportService {
     await SharePlus.instance.share(ShareParams(files: files, subject: subject));
   }
 
-  static Future<FilePickerResult?> _defaultPickFiles({
-    required FileType type,
-    required bool allowMultiple,
-  }) {
-    return FilePicker.pickFiles(type: type, allowMultiple: allowMultiple);
+  static Future<PlatformFile?> _defaultPickFile({required FileType type}) {
+    return FilePicker.pickFile(type: type);
   }
 
   static Directory _defaultTempDirectory() => Directory.systemTemp;
@@ -133,21 +127,20 @@ class ExportImportService {
     // and database reopen guarantees in one user-facing transaction.
     _logger.info('Starting database import');
     try {
-      final result = await _pickFiles(
+      final picked = await _pickFile(
         type: FileType.any,
         // We use FileType.any because on some Android devices/versions,
         // filtering by extension (custom) can prevent selecting files
         // that don't have the exact MIME type registered.
         // However, if the user reports issues, we might need to adjust this.
-        allowMultiple: false,
       );
 
-      if (result == null || result.files.isEmpty) {
+      if (picked == null) {
         _logger.info('No file selected for import');
         return false;
       }
 
-      final pickedPath = result.files.single.path!;
+      final pickedPath = picked.path!;
       final pickedFile = File(pickedPath);
 
       // Basic validation - check if it's a valid SQLite file?
