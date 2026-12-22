@@ -5,4 +5,12 @@ set -euo pipefail
 repo_root=$(git rev-parse --show-toplevel)
 cd "$repo_root"
 
-exec "$repo_root/scripts/fast_ci.sh" --staged
+# The CI gate compares commits, so wrap the index in a temporary commit that no
+# branch points to.
+parents=(-p HEAD)
+if merge_head=$(git rev-parse -q --verify MERGE_HEAD); then
+  parents+=(-p "$merge_head")
+fi
+snapshot=$(git commit-tree "$(git write-tree)" "${parents[@]}" -m pre-commit)
+
+exec "$repo_root/scripts/local_ci.sh" "$snapshot"
