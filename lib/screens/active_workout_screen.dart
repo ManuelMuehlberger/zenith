@@ -9,8 +9,6 @@ import 'package:logging/logging.dart';
 import '../constants/app_constants.dart';
 import '../models/exercise.dart';
 import '../models/workout.dart';
-import '../models/workout_exercise.dart';
-import '../models/workout_set.dart';
 import '../models/workout_template.dart';
 import '../services/reorder_service.dart';
 import '../services/user_service.dart';
@@ -50,6 +48,16 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
       'source=${activeSession != null ? 'service' : 'widget'}',
     );
     ReorderService.instance.addListener(_onReorderServiceChange);
+    WorkoutSessionService.instance.addListener(_onSessionChange);
+  }
+
+  /// The service holds the session. Keep showing the last one while this screen
+  /// closes after the workout is finished or aborted.
+  void _onSessionChange() {
+    final session = WorkoutSessionService.instance.currentSession;
+    if (session != null && mounted) {
+      setState(() => _currentSession = session);
+    }
   }
 
   void _onReorderServiceChange() {
@@ -67,6 +75,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
       'Disposing active workout screen for session ${_currentSession.id}',
     );
     ReorderService.instance.removeListener(_onReorderServiceChange);
+    WorkoutSessionService.instance.removeListener(_onSessionChange);
     if (ReorderService.instance.isReorderMode) {
       ReorderService.instance.toggleReorderMode();
     }
@@ -144,187 +153,49 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
     int? difficulty,
     bool? isCompleted,
   }) {
-    unawaited(
-      _updateSetAsync(
-        exerciseId,
-        setId,
-        reps: reps,
-        weight: weight,
-        durationSeconds: durationSeconds,
-        difficulty: difficulty,
-        isCompleted: isCompleted,
-      ),
-    );
-  }
-
-  Future<void> _updateSetAsync(
-    String exerciseId,
-    String setId, {
-    int? reps,
-    double? weight,
-    int? durationSeconds,
-    int? difficulty,
-    bool? isCompleted,
-  }) async {
     _logger.fine(
       'Updating set $setId for exercise $exerciseId '
       'reps=$reps weight=$weight duration=$durationSeconds '
       'difficulty=$difficulty isCompleted=$isCompleted',
     );
-    await WorkoutSessionService.instance.updateSet(
-      exerciseId,
-      setId,
-      actualReps: reps,
-      actualWeight: weight,
-      actualDurationSeconds: durationSeconds,
-      actualDifficulty: difficulty,
-      isCompleted: isCompleted,
+    unawaited(
+      WorkoutSessionService.instance.updateSet(
+        exerciseId,
+        setId,
+        actualReps: reps,
+        actualWeight: weight,
+        actualDurationSeconds: durationSeconds,
+        actualDifficulty: difficulty,
+        isCompleted: isCompleted,
+      ),
     );
-    final updatedSession = WorkoutSessionService.instance.currentSession;
-    if (updatedSession != null && mounted) {
-      setState(() => _currentSession = updatedSession);
-    }
   }
 
   void _toggleSetCompletion(String exerciseId, String setId) {
-    unawaited(_toggleSetCompletionAsync(exerciseId, setId));
-  }
-
-  Future<void> _toggleSetCompletionAsync(
-    String exerciseId,
-    String setId,
-  ) async {
-    _logger.fine('Toggling completion for set $setId in exercise $exerciseId');
-    await WorkoutSessionService.instance.toggleSetCompletion(exerciseId, setId);
-    final updatedSession = WorkoutSessionService.instance.currentSession;
-    if (updatedSession != null && mounted) {
-      setState(() => _currentSession = updatedSession);
-    }
+    unawaited(
+      WorkoutSessionService.instance.toggleSetCompletion(exerciseId, setId),
+    );
   }
 
   void _addSet(String exerciseId) {
-    unawaited(_addSetAsync(exerciseId));
-  }
-
-  Future<void> _addSetAsync(String exerciseId) async {
-    final exerciseIndex = _currentSession.exercises.indexWhere(
-      (e) => e.id == exerciseId,
-    );
-    if (exerciseIndex == -1) {
-      _logger.warning('Cannot add set. Exercise $exerciseId was not found');
-      return;
-    }
-
-    final exercise = _currentSession.exercises[exerciseIndex];
-    final lastSet = exercise.sets.isNotEmpty ? exercise.sets.last : null;
-    final isCardio = exercise.exerciseDetail?.type == ExerciseType.cardio;
-    final newSet = WorkoutSet(
-      workoutExerciseId: exerciseId,
-      setIndex: exercise.sets.length,
-      actualReps: isCardio ? null : (lastSet?.actualReps ?? 10),
-      actualWeight: isCardio ? null : (lastSet?.actualWeight ?? 0.0),
-      actualDurationSeconds: isCardio
-          ? (lastSet?.actualDurationSeconds ?? 600)
-          : null,
-      actualDifficulty: isCardio ? lastSet?.actualDifficulty : null,
-      isCompleted: false,
-    );
-
-    final updatedSets = List<WorkoutSet>.from(exercise.sets)..add(newSet);
-    final updatedExercise = exercise.copyWith(sets: updatedSets);
-    final updatedExercises = List<WorkoutExercise>.from(
-      _currentSession.exercises,
-    )..[exerciseIndex] = updatedExercise;
-    final updatedSession = _currentSession.copyWith(
-      exercises: updatedExercises,
-    );
-
-    _logger.info(
-      'Adding set to exercise $exerciseId. '
-      'newSetIndex=${newSet.setIndex} totalSets=${updatedSets.length}',
-    );
-    await WorkoutSessionService.instance.updateSession(updatedSession);
-    if (mounted) {
-      setState(() => _currentSession = updatedSession);
-    }
+    unawaited(WorkoutSessionService.instance.addSet(exerciseId));
   }
 
   void _removeSet(String exerciseId, String setId) {
-    unawaited(_removeSetAsync(exerciseId, setId));
-  }
-
-  Future<void> _removeSetAsync(String exerciseId, String setId) async {
-    final exerciseIndex = _currentSession.exercises.indexWhere(
-      (e) => e.id == exerciseId,
-    );
-    if (exerciseIndex == -1) {
-      _logger.warning('Cannot remove set. Exercise $exerciseId was not found');
-      return;
-    }
-
-    final exercise = _currentSession.exercises[exerciseIndex];
-
-    // If this is the last set, remove the entire exercise instead
-    if (exercise.sets.length <= 1) {
-      _logger.info(
-        'Removing last set $setId from exercise $exerciseId; exercise will be removed',
-      );
-      final updatedExercises = List<WorkoutExercise>.from(
-        _currentSession.exercises,
-      )..removeAt(exerciseIndex);
-      final updatedSession = _currentSession.copyWith(
-        exercises: updatedExercises,
-      );
-
-      await WorkoutSessionService.instance.updateSession(updatedSession);
-      if (mounted) {
-        setState(() => _currentSession = updatedSession);
-      }
-      return;
-    }
-
-    // Remove the specific set
-    _logger.info('Removing set $setId from exercise $exerciseId');
-    final updatedSets = List<WorkoutSet>.from(exercise.sets)
-      ..removeWhere((s) => s.id == setId);
-    final updatedExercise = exercise.copyWith(sets: updatedSets);
-    final updatedExercises = List<WorkoutExercise>.from(
-      _currentSession.exercises,
-    )..[exerciseIndex] = updatedExercise;
-    final updatedSession = _currentSession.copyWith(
-      exercises: updatedExercises,
-    );
-
-    await WorkoutSessionService.instance.updateSession(updatedSession);
-    if (mounted) {
-      setState(() => _currentSession = updatedSession);
-    }
+    unawaited(WorkoutSessionService.instance.removeSet(exerciseId, setId));
   }
 
   void _onReorderExercises(int oldIndex, int newIndex) {
-    unawaited(_onReorderExercisesAsync(oldIndex, newIndex));
-  }
-
-  Future<void> _onReorderExercisesAsync(int oldIndex, int newIndex) async {
     _logger.info(
       'Reordering exercises in session ${_currentSession.id}: '
       'oldIndex=$oldIndex newIndex=$newIndex',
     );
-    if (newIndex > oldIndex) {
-      newIndex -= 1;
-    }
-    final exercises = List<WorkoutExercise>.from(_currentSession.exercises);
-    final exercise = exercises.removeAt(oldIndex);
-    exercises.insert(newIndex, exercise);
-
-    final updatedSession = _currentSession.copyWith(exercises: exercises);
-    await WorkoutSessionService.instance.updateSession(updatedSession);
-
-    if (mounted) {
-      setState(() {
-        _currentSession = updatedSession;
-      });
-    }
+    unawaited(
+      WorkoutSessionService.instance.moveExercise(
+        _currentSession.exercises[oldIndex].id,
+        newIndex > oldIndex ? newIndex - 1 : newIndex,
+      ),
+    );
   }
 
   void _addExercise() {
@@ -340,47 +211,14 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
       ),
     );
 
-    if (selectedExercises != null && selectedExercises.isNotEmpty) {
-      _logger.info(
-        'Adding ${selectedExercises.length} exercise(s) to session ${_currentSession.id}',
-      );
-      final newWorkoutExercises = selectedExercises.map((selectedExercise) {
-        final newWorkoutExerciseId =
-            "${DateTime.now().millisecondsSinceEpoch}_${selectedExercise.slug}_wex";
-
-        final isCardio = selectedExercise.type == ExerciseType.cardio;
-        final templateSet = WorkoutSet(
-          workoutExerciseId: newWorkoutExerciseId,
-          setIndex: 0,
-          targetReps: isCardio ? null : 10,
-          targetWeight: isCardio ? null : 0.0,
-          targetDurationSeconds: isCardio ? 600 : null,
-        );
-
-        return WorkoutExercise(
-          id: newWorkoutExerciseId,
-          workoutId: _currentSession.id,
-          exerciseSlug: selectedExercise.slug,
-          exerciseDetail: selectedExercise,
-          sets: [templateSet],
-          notes: '',
-        );
-      }).toList();
-
-      final updatedExercises = List<WorkoutExercise>.from(
-        _currentSession.exercises,
-      )..addAll(newWorkoutExercises);
-      final updatedSession = _currentSession.copyWith(
-        exercises: updatedExercises,
-      );
-
-      await WorkoutSessionService.instance.updateSession(updatedSession);
-      if (mounted) {
-        setState(() => _currentSession = updatedSession);
-      }
-    } else {
+    if (selectedExercises == null || selectedExercises.isEmpty) {
       _logger.fine('Exercise picker closed without selecting exercises');
+      return;
     }
+    _logger.info(
+      'Adding ${selectedExercises.length} exercise(s) to session ${_currentSession.id}',
+    );
+    await WorkoutSessionService.instance.addExercises(selectedExercises);
   }
 
   void _showFinishWorkoutDialog() {
