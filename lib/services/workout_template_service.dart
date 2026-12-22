@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
 import '../models/typedefs.dart';
 import '../models/workout_exercise.dart';
@@ -9,7 +10,9 @@ import 'dao/workout_folder_dao.dart';
 import 'dao/workout_set_dao.dart';
 import 'dao/workout_template_dao.dart';
 
-class WorkoutTemplateService {
+// policy: allow-public-api existing service, now observable.
+/// Notifies listeners once after each change to templates or folders.
+class WorkoutTemplateService extends ChangeNotifier {
   static const int maxFolderDepth = 2;
 
   static final WorkoutTemplateService _instance =
@@ -139,6 +142,7 @@ class WorkoutTemplateService {
 
       await _workoutTemplateDao.insert(template);
       _logger.fine('Created workout template with id: ${template.id}');
+      notifyListeners();
       return template;
     } catch (e) {
       _logger.severe('Failed to create workout template: $e');
@@ -148,6 +152,11 @@ class WorkoutTemplateService {
 
   /// Update an existing workout template
   Future<void> updateWorkoutTemplate(WorkoutTemplate template) async {
+    await _updateTemplate(template);
+    notifyListeners();
+  }
+
+  Future<void> _updateTemplate(WorkoutTemplate template) async {
     _logger.fine('Updating workout template with id: ${template.id}');
     try {
       final count = await _workoutTemplateDao.updateWorkoutTemplate(template);
@@ -170,6 +179,11 @@ class WorkoutTemplateService {
 
   /// Delete a workout template
   Future<void> deleteWorkoutTemplate(WorkoutTemplateId id) async {
+    await _deleteTemplate(id);
+    notifyListeners();
+  }
+
+  Future<void> _deleteTemplate(WorkoutTemplateId id) async {
     _logger.fine('Deleting workout template with id: $id');
     try {
       final count = await _workoutTemplateDao.deleteWorkoutTemplate(id);
@@ -192,6 +206,7 @@ class WorkoutTemplateService {
       final count = await _workoutTemplateDao.updateLastUsed(id, timestamp);
       if (count > 0) {
         _logger.fine('Successfully updated lastUsed for workout template: $id');
+        notifyListeners();
       } else {
         _logger.warning(
           'No workout template found to update lastUsed with id: $id',
@@ -273,6 +288,7 @@ class WorkoutTemplateService {
       _logger.fine(
         'Successfully duplicated workout template. New id: ${duplicatedTemplate.id}',
       );
+      notifyListeners();
       return duplicatedTemplate;
     } catch (e) {
       _logger.severe('Failed to duplicate workout template $templateId: $e');
@@ -345,6 +361,7 @@ class WorkoutTemplateService {
     await _workoutFolderDao.insert(folder);
     _folders.add(folder);
     _logger.fine('Folder created with id: ${folder.id}');
+    notifyListeners();
     return folder;
   }
 
@@ -355,6 +372,7 @@ class WorkoutTemplateService {
     await _workoutFolderDao.updateWorkoutFolder(folder);
     _replaceCachedFolder(folder);
     _logger.fine('Folder updated in cache');
+    notifyListeners();
   }
 
   /// Delete a folder and move its templates to no folder
@@ -371,7 +389,7 @@ class WorkoutTemplateService {
     );
     for (final template in templatesInSubtree) {
       final updatedTemplate = template.copyWith(folderId: null);
-      await updateWorkoutTemplate(updatedTemplate);
+      await _updateTemplate(updatedTemplate);
       _logger.finer('Moved template ${template.id} out of folder subtree');
     }
 
@@ -390,6 +408,7 @@ class WorkoutTemplateService {
     );
     await _normalizeFolderOrderIndices(folder.parentFolderId);
     _logger.fine('Folder subtree deleted from database and cache');
+    notifyListeners();
   }
 
   /// Reorder folders
@@ -419,6 +438,7 @@ class WorkoutTemplateService {
     final movedFolder = siblings.removeAt(oldIndex);
     siblings.insert(newIndex, movedFolder);
     await _applyFolderOrder(parentFolderId, siblings);
+    notifyListeners();
   }
 
   /// Move a folder into a different parent, validating cycles and depth.
@@ -472,6 +492,7 @@ class WorkoutTemplateService {
     if (oldParentFolderId != parentFolderId) {
       await _normalizeFolderOrderIndices(parentFolderId);
     }
+    notifyListeners();
   }
 
   /// Reorder templates within a folder
@@ -503,8 +524,9 @@ class WorkoutTemplateService {
     // Update orderIndex for all templates in the folder to reflect the new order
     for (int i = 0; i < templatesInFolder.length; i++) {
       final updatedTemplate = templatesInFolder[i].copyWith(orderIndex: i);
-      await updateWorkoutTemplate(updatedTemplate);
+      await _updateTemplate(updatedTemplate);
     }
+    notifyListeners();
   }
 
   /// Get folder by ID
@@ -592,7 +614,7 @@ class WorkoutTemplateService {
 
     final allTemplates = await getAllWorkoutTemplates();
     for (final template in allTemplates) {
-      await deleteWorkoutTemplate(template.id);
+      await _deleteTemplate(template.id);
     }
 
     for (final folder in _folders) {
@@ -602,6 +624,7 @@ class WorkoutTemplateService {
     _folders = [];
     _foldersLoaded = true;
     _logger.info('All user templates and folders cleared');
+    notifyListeners();
   }
 
   Future<void> _ensureFoldersLoaded() async {
@@ -768,6 +791,7 @@ class WorkoutTemplateService {
       _logger.fine(
         'Template exercises saved successfully for template: $templateId',
       );
+      notifyListeners();
     } catch (e) {
       _logger.severe('Failed to save template exercises for $templateId: $e');
       rethrow;
