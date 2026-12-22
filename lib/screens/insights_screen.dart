@@ -1,7 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../screens/advanced_insights_screen.dart';
 import '../screens/insights/insights_history_mapper.dart';
 import '../screens/insights/insights_view_data.dart';

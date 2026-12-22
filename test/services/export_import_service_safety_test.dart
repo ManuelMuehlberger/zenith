@@ -50,10 +50,8 @@ void main() {
   ExportImportService serviceFor(String pickedPath) {
     return ExportImportService.withDependencies(
       databaseHelper: DatabaseHelper(),
-      pickFiles: ({required type, required allowMultiple}) async =>
-          FilePickerResult([
-            PlatformFile(path: pickedPath, name: 'picked.db', size: 1),
-          ]),
+      pickFile: ({required type}) async =>
+          _PickedFile('picked.db', path: pickedPath),
     );
   }
 
@@ -160,10 +158,7 @@ void main() {
     final databasePath = await DatabaseHelper().databasePath;
     final service = ExportImportService.withDependencies(
       databaseHelper: _UnrestorableDatabaseHelper(databasePath),
-      pickFiles: ({required type, required allowMultiple}) async =>
-          FilePickerResult([
-            PlatformFile(path: path, name: 'picked.db', size: 1),
-          ]),
+      pickFile: ({required type}) async => _PickedFile('picked.db', path: path),
     );
 
     await expectLater(service.importData(), throwsA(anything));
@@ -219,3 +214,16 @@ class _UnrestorableDatabaseHelper extends Fake implements DatabaseHelper {
 }
 
 class _UnusedDatabase extends Fake implements Database {}
+
+final class _PickedFile extends PlatformFile {
+  _PickedFile(this.name, {required this.path});
+
+  @override
+  final String name;
+
+  @override
+  final String? path;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}

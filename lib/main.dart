@@ -2,9 +2,9 @@ import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'screens/app_wrapper.dart';
 import 'screens/create_workout_screen.dart';
@@ -52,7 +52,13 @@ class WorkoutTrackerApp extends StatelessWidget {
 
             return AnnotatedRegion<SystemUiOverlayStyle>(
               value: overlayStyle,
-              child: child ?? const SizedBox.shrink(),
+              // pull_down_button, fl_chart and confetti still use the SDK's
+              // Material and Cupertino libraries. Without the bridge their
+              // widgets get the default theme. Remove once they have moved.
+              // ignore: deprecated_member_use
+              child: MaterialUiCompatibilityBridge(
+                child: child ?? const SizedBox.shrink(),
+              ),
             );
           },
           home: const AppWrapper(),

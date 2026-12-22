@@ -1,6 +1,6 @@
 import 'dart:developer' as developer; // Add debug logging
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pull_down_button/pull_down_button.dart';
 
 import '../constants/app_constants.dart';
@@ -265,11 +265,11 @@ class FolderCard extends StatelessWidget {
             colors.surfaceAlt,
           );
     final shellBorderColor = isDark
-        ? Colors.transparent
+        ? context.appColors.transparent
         : colors.textTertiary.withValues(alpha: 0.14);
 
     return Material(
-      color: Colors.transparent,
+      color: context.appColors.transparent,
       child: InkWell(
         onTap: onPressed,
         borderRadius: BorderRadius.circular(14),

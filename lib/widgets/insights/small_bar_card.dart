@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../../models/weekly_bar_data.dart';
 import '../../services/insights/insight_data_provider.dart';

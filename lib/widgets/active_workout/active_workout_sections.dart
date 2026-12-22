@@ -1,10 +1,9 @@
 import 'dart:async';
 import 'dart:ui' show lerpDouble;
 
-import 'package:flutter/material.dart';
-
 // policy: no-test-needed section components tested through active workout screen tests
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../models/workout.dart';
 import '../../models/workout_exercise.dart';
