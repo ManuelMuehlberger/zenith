@@ -1,9 +1,12 @@
 import '../../models/typedefs.dart';
 import '../../models/workout.dart';
 import 'base_dao.dart';
+import 'workout_exercise_dao.dart';
 
 class WorkoutDao extends BaseDao<Workout> {
   WorkoutDao() : super('WorkoutDao');
+
+  final WorkoutExerciseDao _exerciseDao = WorkoutExerciseDao();
 
   @override
   String get tableName => 'Workout';
@@ -43,26 +46,6 @@ class WorkoutDao extends BaseDao<Workout> {
     return await getAll();
   }
 
-  /// Get workouts by folder ID
-  Future<List<Workout>> getWorkoutsByFolderId(WorkoutFolderId folderId) async {
-    final db = await database;
-    logger.fine('Getting workouts for folderId: $folderId');
-    try {
-      final List<Map<String, dynamic>> maps = await db.query(
-        tableName,
-        where: 'folderId = ?',
-        whereArgs: [folderId],
-      );
-      final workouts = maps.map((map) => fromMap(map)).toList()
-        ..sort((a, b) => (a.orderIndex ?? 0).compareTo(b.orderIndex ?? 0));
-      logger.fine('Found ${workouts.length} workouts for folderId: $folderId');
-      return workouts;
-    } catch (e) {
-      logger.severe('Failed to get workouts for folderId $folderId: $e');
-      rethrow;
-    }
-  }
-
   /// Get workouts by status
   Future<List<Workout>> getWorkoutsByStatus(WorkoutStatus status) async {
     final db = await database;
@@ -84,71 +67,9 @@ class WorkoutDao extends BaseDao<Workout> {
     }
   }
 
-  /// Get template workouts (status = template)
-  Future<List<Workout>> getTemplateWorkouts() async {
-    return await getWorkoutsByStatus(WorkoutStatus.template);
-  }
-
   /// Get in-progress workouts (status = inProgress)
   Future<List<Workout>> getInProgressWorkouts() async {
     return await getWorkoutsByStatus(WorkoutStatus.inProgress);
-  }
-
-  /// Get completed workouts (status = completed)
-  Future<List<Workout>> getCompletedWorkouts() async {
-    return await getWorkoutsByStatus(WorkoutStatus.completed);
-  }
-
-  /// Get workouts by template ID
-  Future<List<Workout>> getWorkoutsByTemplateId(WorkoutId templateId) async {
-    final db = await database;
-    logger.fine('Getting workouts for templateId: $templateId');
-    try {
-      final List<Map<String, dynamic>> maps = await db.query(
-        tableName,
-        where: 'templateId = ?',
-        whereArgs: [templateId],
-      );
-      final workouts = maps.map((map) => fromMap(map)).toList();
-      logger.fine(
-        'Found ${workouts.length} workouts for templateId: $templateId',
-      );
-      return workouts;
-    } catch (e) {
-      logger.severe('Failed to get workouts for templateId $templateId: $e');
-      rethrow;
-    }
-  }
-
-  /// Get workouts within a date range
-  Future<List<Workout>> getWorkoutsInDateRange(
-    DateTime startDate,
-    DateTime endDate,
-  ) async {
-    final db = await database;
-    logger.fine(
-      'Getting completed workouts between ${startDate.toIso8601String()} and ${endDate.toIso8601String()}',
-    );
-    try {
-      final List<Map<String, dynamic>> maps = await db.rawQuery(
-        '''
-        SELECT * FROM $tableName 
-        WHERE startedAt >= ? AND startedAt <= ? AND status = ?
-        ORDER BY startedAt DESC
-      ''',
-        [
-          startDate.toIso8601String(),
-          endDate.toIso8601String(),
-          WorkoutStatus.completed.index,
-        ],
-      );
-      final workouts = maps.map((map) => fromMap(map)).toList();
-      logger.fine('Found ${workouts.length} workouts in the date range.');
-      return workouts;
-    } catch (e) {
-      logger.severe('Failed to get workouts in date range: $e');
-      rethrow;
-    }
   }
 
   /// Update workout
@@ -156,18 +77,50 @@ class WorkoutDao extends BaseDao<Workout> {
     return await update(workout);
   }
 
-  /// Delete workout
-  Future<int> deleteWorkout(WorkoutId id) async {
-    logger.fine('Deleting workout with id: $id');
-    try {
-      final result = await delete(id);
-      logger.fine(
-        'Successfully deleted workout with id: $id. Rows affected: $result',
+  /// Writes a workout with all its exercises and sets in one transaction,
+  /// replacing what was stored for it.
+  Future<void> saveWithExercises(Workout workout) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await upsert(txn, toMap(workout));
+      await _exerciseDao.replaceChildren(
+        txn,
+        'workoutId',
+        workout.id,
+        workout.exercises,
       );
-      return result;
-    } catch (e) {
-      logger.severe('Failed to delete workout with id: $id. Error: $e');
-      rethrow;
-    }
+    });
+  }
+
+  /// Deletes a workout with its exercises, sets and achievements.
+  Future<void> deleteWorkout(WorkoutId id) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      final batch = txn.batch();
+      _exerciseDao.addChildDeletes(batch, 'workoutId', id);
+      batch.delete(
+        'WorkoutAchievement',
+        where: 'workoutId = ?',
+        whereArgs: [id],
+      );
+      batch.delete(tableName, where: 'id = ?', whereArgs: [id]);
+      await batch.commit(noResult: true);
+    });
+    logger.fine('Deleted workout $id');
+  }
+
+  /// Deletes every workout with its exercises, sets and achievements.
+  /// Templates and their exercises stay.
+  Future<void> deleteAllWorkouts() async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.rawDelete(
+        'DELETE FROM WorkoutSet WHERE workoutExerciseId IN '
+        '(SELECT id FROM WorkoutExercise WHERE workoutId IS NOT NULL)',
+      );
+      await txn.delete('WorkoutExercise', where: 'workoutId IS NOT NULL');
+      await txn.delete('WorkoutAchievement');
+      await txn.delete(tableName);
+    });
   }
 }

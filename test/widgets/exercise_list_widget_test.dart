@@ -10,7 +10,6 @@ import 'package:zenith/models/exercise.dart';
 import 'package:zenith/models/muscle_group.dart';
 import 'package:zenith/screens/exercise_image_gallery_screen.dart';
 import 'package:zenith/services/dao/exercise_dao.dart';
-import 'package:zenith/services/dao/muscle_group_dao.dart';
 import 'package:zenith/services/exercise_service.dart';
 import 'package:zenith/widgets/exercise_list_widget.dart';
 
@@ -23,14 +22,6 @@ class _FakeExerciseDao extends ExerciseDao {
 
   @override
   Future<List<Exercise>> getAllExercises() async => seed;
-}
-
-class _FakeMuscleGroupDao extends MuscleGroupDao {
-  final List<MuscleGroup> seed;
-  _FakeMuscleGroupDao(this.seed);
-
-  @override
-  Future<List<MuscleGroup>> getAllMuscleGroups() async => seed;
 }
 
 Widget _wrap(Widget child) {
@@ -86,11 +77,6 @@ void main() {
       ];
       ExerciseService.instance.setDependenciesForTesting(
         exerciseDao: _FakeExerciseDao(exercises),
-        muscleGroupDao: _FakeMuscleGroupDao([
-          MuscleGroup.chest,
-          MuscleGroup.triceps,
-          MuscleGroup.abs,
-        ]),
         seedExercises: exercises,
       );
 
@@ -145,11 +131,6 @@ void main() {
       ];
       ExerciseService.instance.setDependenciesForTesting(
         exerciseDao: _FakeExerciseDao(exercises),
-        muscleGroupDao: _FakeMuscleGroupDao([
-          MuscleGroup.chest,
-          MuscleGroup.triceps,
-          MuscleGroup.abs,
-        ]),
         seedExercises: exercises,
       );
 
@@ -217,10 +198,6 @@ void main() {
       ];
       ExerciseService.instance.setDependenciesForTesting(
         exerciseDao: _FakeExerciseDao(exercises),
-        muscleGroupDao: _FakeMuscleGroupDao([
-          MuscleGroup.chest,
-          MuscleGroup.triceps,
-        ]),
         seedExercises: exercises,
       );
 
@@ -265,10 +242,6 @@ void main() {
     ];
     ExerciseService.instance.setDependenciesForTesting(
       exerciseDao: _FakeExerciseDao(exercises),
-      muscleGroupDao: _FakeMuscleGroupDao([
-        MuscleGroup.chest,
-        MuscleGroup.triceps,
-      ]),
       seedExercises: exercises,
     );
 
@@ -310,7 +283,6 @@ void main() {
       ];
       ExerciseService.instance.setDependenciesForTesting(
         exerciseDao: _FakeExerciseDao(exercises),
-        muscleGroupDao: _FakeMuscleGroupDao([MuscleGroup.cardio]),
         seedExercises: exercises,
       );
 
@@ -355,7 +327,6 @@ void main() {
     ];
     ExerciseService.instance.setDependenciesForTesting(
       exerciseDao: _FakeExerciseDao(exercises),
-      muscleGroupDao: _FakeMuscleGroupDao([MuscleGroup.chest]),
       seedExercises: exercises,
     );
 
@@ -386,10 +357,6 @@ void main() {
       ];
       ExerciseService.instance.setDependenciesForTesting(
         exerciseDao: _FakeExerciseDao(exercises),
-        muscleGroupDao: _FakeMuscleGroupDao([
-          MuscleGroup.chest,
-          MuscleGroup.triceps,
-        ]),
         seedExercises: exercises,
       );
 
@@ -428,10 +395,6 @@ void main() {
       ];
       ExerciseService.instance.setDependenciesForTesting(
         exerciseDao: _FakeExerciseDao(exercises),
-        muscleGroupDao: _FakeMuscleGroupDao([
-          MuscleGroup.chest,
-          MuscleGroup.triceps,
-        ]),
         seedExercises: exercises,
       );
 
@@ -473,10 +436,6 @@ void main() {
     ];
     ExerciseService.instance.setDependenciesForTesting(
       exerciseDao: _FakeExerciseDao(exercises),
-      muscleGroupDao: _FakeMuscleGroupDao([
-        MuscleGroup.chest,
-        MuscleGroup.triceps,
-      ]),
       seedExercises: exercises,
     );
 
@@ -514,10 +473,6 @@ void main() {
 
       ExerciseService.instance.setDependenciesForTesting(
         exerciseDao: _FakeExerciseDao([exercise]),
-        muscleGroupDao: _FakeMuscleGroupDao([
-          MuscleGroup.chest,
-          MuscleGroup.triceps,
-        ]),
         seedExercises: [exercise],
       );
 
@@ -585,10 +540,6 @@ void main() {
 
       ExerciseService.instance.setDependenciesForTesting(
         exerciseDao: _FakeExerciseDao([exercise]),
-        muscleGroupDao: _FakeMuscleGroupDao([
-          MuscleGroup.chest,
-          MuscleGroup.triceps,
-        ]),
         seedExercises: [exercise],
       );
 

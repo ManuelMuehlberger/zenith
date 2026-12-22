@@ -1,30 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/mockito.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:zenith/models/workout.dart';
-import 'package:zenith/models/workout_achievement.dart';
 import 'package:zenith/screens/home_screen.dart';
-import 'package:zenith/services/dao/workout_achievement_dao.dart';
 import 'package:zenith/services/workout_service.dart';
 
-// Reuse generated mocks from existing tests
-import '../services/workout_service_test.mocks.dart';
-
-class FakeWorkoutAchievementDao extends WorkoutAchievementDao {
-  @override
-  Future<Map<String, List<WorkoutAchievement>>> getAchievementsByWorkoutIds(
-    List<String> workoutIds,
-  ) async {
-    return const {};
-  }
-
-  @override
-  Future<int> deleteAchievementsByWorkoutId(String workoutId) async {
-    return 1;
-  }
-}
+import '../helpers/fake_workout_history.dart';
 
 Finder _homeVerticalScrollable() {
   return find.byWidgetPredicate(
@@ -52,30 +34,15 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('HomeScreen - Recent Workouts', () {
-    late WorkoutService workoutService;
-    late MockWorkoutDao mockWorkoutDao;
-    late MockWorkoutExerciseDao mockWorkoutExerciseDao;
-    late MockWorkoutSetDao mockWorkoutSetDao;
+    late FakeWorkoutHistory history;
 
     setUp(() async {
       // Deleting a workout clears the cached insights.
       SharedPreferences.setMockInitialValues({});
 
-      // Set up WorkoutService with mocks
-      workoutService = WorkoutService.instance;
-      mockWorkoutDao = MockWorkoutDao();
-      mockWorkoutExerciseDao = MockWorkoutExerciseDao();
-      mockWorkoutSetDao = MockWorkoutSetDao();
-
-      // Inject mock DAOs
-      workoutService.workoutDao = mockWorkoutDao;
-      workoutService.workoutAchievementDao = FakeWorkoutAchievementDao();
-      workoutService.workoutExerciseDao = mockWorkoutExerciseDao;
-      workoutService.workoutSetDao = mockWorkoutSetDao;
-
-      when(mockWorkoutDao.getAllWorkouts()).thenAnswer((_) async => const []);
-      await workoutService.loadData();
-      clearInteractions(mockWorkoutDao);
+      history = FakeWorkoutHistory.install();
+      await WorkoutService.instance.loadData();
+      history.reads = 0;
     });
 
     testWidgets(
@@ -99,15 +66,7 @@ void main() {
           exercises: const [],
         );
 
-        when(
-          mockWorkoutDao.getAllWorkouts(),
-        ).thenAnswer((_) async => [inProgress, completed]);
-        when(
-          mockWorkoutExerciseDao.getWorkoutExercisesByWorkoutIds(any),
-        ).thenAnswer((_) async => []);
-        when(
-          mockWorkoutSetDao.getWorkoutSetsByWorkoutExerciseIds(any),
-        ).thenAnswer((_) async => []);
+        history.workouts = [inProgress, completed];
 
         // Act
         await tester.pumpWidget(_wrapHome());
@@ -149,15 +108,7 @@ void main() {
         exercises: const [],
       );
 
-      when(
-        mockWorkoutDao.getAllWorkouts(),
-      ).thenAnswer((_) async => [inProgress]);
-      when(
-        mockWorkoutExerciseDao.getWorkoutExercisesByWorkoutIds(any),
-      ).thenAnswer((_) async => []);
-      when(
-        mockWorkoutSetDao.getWorkoutSetsByWorkoutExerciseIds(any),
-      ).thenAnswer((_) async => []);
+      history.workouts = [inProgress];
 
       // Act
       await tester.pumpWidget(_wrapHome());
@@ -176,13 +127,7 @@ void main() {
     testWidgets(
       'switches from greeting to recent title after the timer elapses',
       (WidgetTester tester) async {
-        when(mockWorkoutDao.getAllWorkouts()).thenAnswer((_) async => const []);
-        when(
-          mockWorkoutExerciseDao.getWorkoutExercisesByWorkoutIds(any),
-        ).thenAnswer((_) async => []);
-        when(
-          mockWorkoutSetDao.getWorkoutSetsByWorkoutExerciseIds(any),
-        ).thenAnswer((_) async => []);
+        history.workouts = const [];
 
         await tester.pumpWidget(_wrapHome());
         await tester.pumpAndSettle();
@@ -227,15 +172,7 @@ void main() {
           exercises: const [],
         );
 
-        when(
-          mockWorkoutDao.getAllWorkouts(),
-        ).thenAnswer((_) async => [w1, w2, w3]);
-        when(
-          mockWorkoutExerciseDao.getWorkoutExercisesByWorkoutIds(any),
-        ).thenAnswer((_) async => []);
-        when(
-          mockWorkoutSetDao.getWorkoutSetsByWorkoutExerciseIds(any),
-        ).thenAnswer((_) async => []);
+        history.workouts = [w1, w2, w3];
 
         await tester.pumpWidget(_wrapHome());
         await tester.pumpAndSettle();
@@ -271,27 +208,7 @@ void main() {
         exercises: const [],
       );
 
-      // Use a variable so we can change DAO return values mid-test
-      var currentWorkouts = <Workout>[completed];
-
-      when(
-        mockWorkoutDao.getAllWorkouts(),
-      ).thenAnswer((_) async => currentWorkouts);
-      when(
-        mockWorkoutExerciseDao.getWorkoutExercisesByWorkoutIds(any),
-      ).thenAnswer((_) async => []);
-      when(
-        mockWorkoutSetDao.getWorkoutSetsByWorkoutExerciseIds(any),
-      ).thenAnswer((_) async => []);
-      when(
-        mockWorkoutExerciseDao.getWorkoutExercisesByWorkoutId('w_completed'),
-      ).thenAnswer((_) async => []);
-      when(
-        mockWorkoutExerciseDao.deleteWorkoutExercisesByWorkoutId('w_completed'),
-      ).thenAnswer((_) async => 1);
-      when(
-        mockWorkoutDao.deleteWorkout('w_completed'),
-      ).thenAnswer((_) async => 1);
+      history.workouts = [completed];
 
       // Act: pump Home
       await tester.pumpWidget(_wrapHome());
@@ -312,8 +229,7 @@ void main() {
       await tester.tap(find.text('Delete Workout'));
       await tester.pumpAndSettle();
 
-      // Confirm deletion, but first make DAO return empty list for subsequent reload
-      currentWorkouts = [];
+      // Confirm deletion
       await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();
 
@@ -328,26 +244,12 @@ void main() {
   });
 
   group('HomeScreen - Important extras', () {
-    late WorkoutService workoutService;
-    late MockWorkoutDao mockWorkoutDao;
-    late MockWorkoutExerciseDao mockWorkoutExerciseDao;
-    late MockWorkoutSetDao mockWorkoutSetDao;
+    late FakeWorkoutHistory history;
 
     setUp(() async {
-      // Set up WorkoutService with mocks
-      workoutService = WorkoutService.instance;
-      mockWorkoutDao = MockWorkoutDao();
-      mockWorkoutExerciseDao = MockWorkoutExerciseDao();
-      mockWorkoutSetDao = MockWorkoutSetDao();
-
-      // Inject mock DAOs
-      workoutService.workoutDao = mockWorkoutDao;
-      workoutService.workoutExerciseDao = mockWorkoutExerciseDao;
-      workoutService.workoutSetDao = mockWorkoutSetDao;
-
-      when(mockWorkoutDao.getAllWorkouts()).thenAnswer((_) async => const []);
-      await workoutService.loadData();
-      clearInteractions(mockWorkoutDao);
+      history = FakeWorkoutHistory.install();
+      await WorkoutService.instance.loadData();
+      history.reads = 0;
     });
 
     testWidgets('limits recent workouts list to 3 items', (
@@ -366,13 +268,7 @@ void main() {
         );
       });
 
-      when(mockWorkoutDao.getAllWorkouts()).thenAnswer((_) async => workouts);
-      when(
-        mockWorkoutExerciseDao.getWorkoutExercisesByWorkoutIds(any),
-      ).thenAnswer((_) async => []);
-      when(
-        mockWorkoutSetDao.getWorkoutSetsByWorkoutExerciseIds(any),
-      ).thenAnswer((_) async => []);
+      history.workouts = workouts;
 
       // Act
       await tester.pumpWidget(_wrapHome());
@@ -405,13 +301,7 @@ void main() {
         ),
       ];
 
-      when(mockWorkoutDao.getAllWorkouts()).thenAnswer((_) async => initial);
-      when(
-        mockWorkoutExerciseDao.getWorkoutExercisesByWorkoutIds(any),
-      ).thenAnswer((_) async => []);
-      when(
-        mockWorkoutSetDao.getWorkoutSetsByWorkoutExerciseIds(any),
-      ).thenAnswer((_) async => []);
+      history.workouts = initial;
 
       // Act: initial pump triggers loadWorkouts once
       await tester.pumpWidget(_wrapHome());
@@ -422,8 +312,8 @@ void main() {
       state.didChangeAppLifecycleState(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
 
-      // Assert: DAO called twice (initial + resume)
-      verify(mockWorkoutDao.getAllWorkouts()).called(2);
+      // Assert: history read twice (initial + resume)
+      expect(history.reads, 2);
     });
   });
 }

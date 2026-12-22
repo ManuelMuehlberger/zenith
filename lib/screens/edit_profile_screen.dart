@@ -54,10 +54,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           _userProfile = profile;
           _nameController.text = profile.name;
           _ageController.text = profile.age.toString();
-          if (profile.weightHistory.isNotEmpty) {
-            _weightController.text = profile.weightHistory.last.value
-                .toStringAsFixed(1);
-          }
+          _weightController.text = _latestWeightText(profile);
           _isLoading = false;
         });
       } else {
@@ -91,23 +88,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
     try {
       _logger.info('Saving edited profile for ${_userProfile!.name}');
-      final currentWeight =
-          double.tryParse(_weightController.text) ??
-          _userProfile!.weightHistory.last.value;
-      final weightHistory = List<WeightEntry>.from(_userProfile!.weightHistory);
-      weightHistory.add(
-        WeightEntry(timestamp: DateTime.now(), value: currentWeight),
-      );
-
       final updatedProfile = UserData(
         id: _userProfile!.id,
         name: _nameController.text.trim(),
-        birthdate: _calculateBirthdate(
-          int.tryParse(_ageController.text) ?? _userProfile!.age,
-        ),
+        birthdate: _editedBirthdate(_userProfile!),
         gender: _userProfile!.gender,
         units: _userProfile!.units,
-        weightHistory: weightHistory,
+        weightHistory: _editedWeightHistory(_userProfile!),
         createdAt: _userProfile!.createdAt,
         theme: _userProfile!.theme,
       );
@@ -479,8 +466,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       await UserService.instance.saveUserProfile(updatedProfile);
       setState(() {
         _userProfile = updatedProfile;
-        _weightController.text = _userProfile!.weightHistory.last.value
-            .toStringAsFixed(1);
+        _weightController.text = _latestWeightText(updatedProfile);
         _hasChanges = true;
       });
 
@@ -645,7 +631,26 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
-  DateTime _calculateBirthdate(int age) {
+  String _latestWeightText(UserData profile) =>
+      profile.weightHistory.lastOrNull?.value.toStringAsFixed(1) ?? '';
+
+  /// Adds an entry only if the weight was changed.
+  List<WeightEntry> _editedWeightHistory(UserData profile) {
+    final weight = double.tryParse(_weightController.text);
+    final isUnchanged = _weightController.text == _latestWeightText(profile);
+    return [
+      ...profile.weightHistory,
+      if (weight != null && !isUnchanged)
+        WeightEntry(timestamp: DateTime.now(), value: weight),
+    ];
+  }
+
+  /// Keeps the exact date unless the age was changed.
+  DateTime _editedBirthdate(UserData profile) {
+    final age = int.tryParse(_ageController.text);
+    if (age == null || age == profile.age) {
+      return profile.birthdate;
+    }
     final now = DateTime.now();
     return DateTime(now.year - age, now.month, now.day);
   }

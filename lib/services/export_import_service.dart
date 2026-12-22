@@ -134,47 +134,32 @@ class ExportImportService {
         throw Exception('Database file not found at $dbPath');
       }
 
-      // Close the database to ensure all data is flushed and file is safe to copy
-      await _databaseHelper.close();
-
+      final timestamp = _nowProvider().millisecondsSinceEpoch;
+      final exportPath =
+          '${_tempDirectoryProvider().path}/zenith_backup_$timestamp.db';
       try {
-        // Share the database file directly
-        // We use the original file path. SharePlus copies it internally usually.
-        // If we wanted to be extra safe we could copy to a temp dir first,
-        // but closing the DB should be enough.
-
-        final timestamp = _nowProvider().millisecondsSinceEpoch;
-        final exportName = 'zenith_backup_$timestamp.db';
-
-        // Create a temporary copy with the timestamped name for sharing
-        final tempDir = _tempDirectoryProvider();
-        final tempFile = await dbFile.copy('${tempDir.path}/$exportName');
-
+        await _copyDatabase(dbFile, exportPath);
         await _shareFiles([
-          XFile(tempFile.path),
+          XFile(exportPath),
         ], subject: 'Zenith Workout Tracker Backup');
-
-        // Clean up temp file
-        if (await tempFile.exists()) {
-          await tempFile.delete();
-        }
       } finally {
-        // Re-open the database (accessing the property triggers init)
-        await _databaseHelper.database;
+        await _deleteIfExists(exportPath);
       }
 
       _logger.info('Database export completed');
     } catch (e) {
       _logger.severe('Failed to export database: $e');
-      // Ensure database is re-opened even if export fails
-      try {
-        await _databaseHelper.database;
-      } catch (dbError) {
-        _logger.severe(
-          'Failed to re-open database after export error: $dbError',
-        );
-      }
       rethrow;
+    }
+  }
+
+  /// Copies the database while it is closed, so that the copy is complete.
+  Future<void> _copyDatabase(File database, String path) async {
+    await _databaseHelper.close();
+    try {
+      await database.copy(path);
+    } finally {
+      await _databaseHelper.database;
     }
   }
 

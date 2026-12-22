@@ -41,30 +41,6 @@ abstract class BaseDao<T> {
     }
   }
 
-  /// Inserts multiple records into the database
-  Future<List<int>> insertAll(List<T> models) async {
-    final db = await database;
-    final List<int> ids = [];
-    logger.fine('Inserting ${models.length} records into $tableName');
-    try {
-      await db.transaction((txn) async {
-        for (final model in models) {
-          final id = await txn.insert(
-            tableName,
-            toMap(model),
-            conflictAlgorithm: ConflictAlgorithm.abort,
-          );
-          ids.add(id);
-        }
-      });
-      logger.fine('Successfully inserted ${ids.length} records.');
-      return ids;
-    } catch (e) {
-      logger.severe('Failed to insert multiple records into $tableName: $e');
-      rethrow;
-    }
-  }
-
   /// Retrieves all records from the database
   Future<List<T>> getAll() async {
     final db = await database;
@@ -129,6 +105,32 @@ abstract class BaseDao<T> {
     }
   }
 
+  /// Updates several records, or none if one of the updates fails.
+  Future<void> updateAll(List<T> models) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      final batch = txn.batch();
+      for (final model in models) {
+        final map = toMap(model);
+        batch.update(tableName, map, where: 'id = ?', whereArgs: [map['id']]);
+      }
+      await batch.commit(noResult: true);
+    });
+  }
+
+  /// Updates the row of [map], or inserts it if there is none.
+  Future<void> upsert(DatabaseExecutor db, Map<String, dynamic> map) async {
+    final updated = await db.update(
+      tableName,
+      map,
+      where: 'id = ?',
+      whereArgs: [map['id']],
+    );
+    if (updated == 0) {
+      await db.insert(tableName, map);
+    }
+  }
+
   /// Deletes a record from the database
   Future<int> delete(String id, {String idColumn = 'id'}) async {
     final db = await database;
@@ -153,62 +155,36 @@ abstract class BaseDao<T> {
   Future<int> deleteAll() async {
     final db = await database;
     logger.warning('Deleting all records from $tableName');
-    try {
-      final count = await db.delete(tableName);
-      logger.fine('Deleted all $count records from $tableName');
-      return count;
-    } catch (e) {
-      logger.severe('Failed to delete all records from $tableName: $e');
-      rethrow;
-    }
+    return db.delete(tableName);
   }
 
-  /// Executes a raw SQL query and returns the results as model objects
-  Future<List<T>> rawQuery(String sql, [List<dynamic>? arguments]) async {
-    final db = await database;
-    logger.fine(
-      'Executing raw query on $tableName: $sql with arguments: $arguments',
-    );
-    try {
-      final List<Map<String, dynamic>> maps = await db.rawQuery(sql, arguments);
-      final results = maps.map((map) => fromMap(map)).toList();
-      logger.fine('Raw query returned ${results.length} results');
-      return results;
-    } catch (e) {
-      logger.severe('Failed to execute raw query on $tableName: $e');
-      rethrow;
-    }
-  }
+  /// SQLite on Android 11 and older accepts at most 999 arguments per query.
+  static const int _maxArguments = 900;
 
-  /// Executes a raw SQL update statement
-  Future<int> rawUpdate(String sql, [List<dynamic>? arguments]) async {
+  /// Retrieves the records whose [column] is one of [values]. A long history
+  /// needs several queries, so [orderBy] only holds within one [column] value.
+  Future<List<T>> getWhereIn(
+    String column,
+    List<String> values, {
+    String? orderBy,
+  }) async {
     final db = await database;
-    logger.fine(
-      'Executing raw update on $tableName: $sql with arguments: $arguments',
-    );
-    try {
-      final count = await db.rawUpdate(sql, arguments);
-      logger.fine('Raw update affected $count rows');
-      return count;
-    } catch (e) {
-      logger.severe('Failed to execute raw update on $tableName: $e');
-      rethrow;
+    final results = <T>[];
+    for (var start = 0; start < values.length; start += _maxArguments) {
+      final chunk = values.skip(start).take(_maxArguments).toList();
+      final placeholders = List.filled(chunk.length, '?').join(', ');
+      final rows = await db.query(
+        tableName,
+        where: '$column IN ($placeholders)',
+        whereArgs: chunk,
+        orderBy: orderBy,
+      );
+      results.addAll(rows.map(fromMap));
     }
-  }
-
-  /// Executes a raw SQL delete statement
-  Future<int> rawDelete(String sql, [List<dynamic>? arguments]) async {
-    final db = await database;
     logger.fine(
-      'Executing raw delete on $tableName: $sql with arguments: $arguments',
+      'Retrieved ${results.length} records for ${values.length} values '
+      'of $column from $tableName',
     );
-    try {
-      final count = await db.rawDelete(sql, arguments);
-      logger.fine('Raw delete affected $count rows');
-      return count;
-    } catch (e) {
-      logger.severe('Failed to execute raw delete on $tableName: $e');
-      rethrow;
-    }
+    return results;
   }
 }

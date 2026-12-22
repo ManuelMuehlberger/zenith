@@ -30,11 +30,6 @@ class WorkoutFolderDao extends BaseDao<WorkoutFolder> {
     };
   }
 
-  /// Get workout folder by ID
-  Future<WorkoutFolder?> getWorkoutFolderById(WorkoutFolderId id) async {
-    return await getById(id);
-  }
-
   /// Get all workout folders ordered by orderIndex
   Future<List<WorkoutFolder>> getAllWorkoutFoldersOrdered() async {
     final db = await database;
@@ -54,41 +49,20 @@ class WorkoutFolderDao extends BaseDao<WorkoutFolder> {
     }
   }
 
-  /// Get workout folders within a specific parent ordered by orderIndex.
-  Future<List<WorkoutFolder>> getWorkoutFoldersByParentId(
-    WorkoutFolderId? parentFolderId,
-  ) async {
-    final db = await database;
-    logger.fine('Getting workout folders for parent: $parentFolderId');
-    try {
-      final List<Map<String, dynamic>> maps = await db.query(
-        tableName,
-        where: parentFolderId == null
-            ? 'parentFolderId IS NULL'
-            : 'parentFolderId = ?',
-        whereArgs: parentFolderId == null ? null : [parentFolderId],
-        orderBy: 'orderIndex ASC, name COLLATE NOCASE ASC',
-      );
-      final folders = maps.map((map) => fromMap(map)).toList();
-      logger.fine(
-        'Found ${folders.length} workout folders for parent $parentFolderId',
-      );
-      return folders;
-    } catch (e) {
-      logger.severe(
-        'Failed to get workout folders for parent $parentFolderId: $e',
-      );
-      rethrow;
-    }
-  }
-
   /// Update workout folder
   Future<int> updateWorkoutFolder(WorkoutFolder workoutFolder) async {
     return await update(workoutFolder);
   }
 
-  /// Delete workout folder
-  Future<int> deleteWorkoutFolder(WorkoutFolderId id) async {
-    return await delete(id);
+  /// Deletes several folders, or none if that fails.
+  Future<void> deleteFolders(Iterable<WorkoutFolderId> ids) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      final batch = txn.batch();
+      for (final id in ids) {
+        batch.delete(tableName, where: 'id = ?', whereArgs: [id]);
+      }
+      await batch.commit(noResult: true);
+    });
   }
 }

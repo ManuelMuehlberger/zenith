@@ -1,25 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/mockito.dart';
 import 'package:zenith/models/exercise.dart';
 import 'package:zenith/models/muscle_group.dart';
 import 'package:zenith/services/exercise_service.dart';
 
-// Reuse mocks generated in exercise_service_test.dart
-import 'exercise_service_test.mocks.dart';
+import '../helpers/fake_exercises.dart';
 
 void main() {
   group('ExerciseService Fuzzy Search', () {
     late ExerciseService exerciseService;
-    late MockExerciseDao mockExerciseDao;
-    late MockMuscleGroupDao mockMuscleGroupDao;
 
     late List<Exercise> testExercises;
-    late List<MuscleGroup> testMuscleGroups;
 
     setUp(() async {
-      mockExerciseDao = MockExerciseDao();
-      mockMuscleGroupDao = MockMuscleGroupDao();
-
       testExercises = [
         Exercise(
           slug: 'bench-press',
@@ -79,26 +71,9 @@ void main() {
         ),
       ];
 
-      testMuscleGroups = [
-        MuscleGroup.chest,
-        MuscleGroup.triceps,
-        MuscleGroup.abs,
-        MuscleGroup.back,
-        MuscleGroup.hamstrings,
-        MuscleGroup.glutes,
-        MuscleGroup.biceps,
-      ];
-
-      when(
-        mockExerciseDao.getAllExercises(),
-      ).thenAnswer((_) async => testExercises);
-      when(
-        mockMuscleGroupDao.getAllMuscleGroups(),
-      ).thenAnswer((_) async => testMuscleGroups);
-
       exerciseService = ExerciseService.withDependencies(
-        exerciseDao: mockExerciseDao,
-        muscleGroupDao: mockMuscleGroupDao,
+        exerciseDao: FakeExerciseDao(testExercises),
+        workoutExerciseDao: FakeExerciseFrequency(),
       );
 
       await exerciseService.loadExercises();

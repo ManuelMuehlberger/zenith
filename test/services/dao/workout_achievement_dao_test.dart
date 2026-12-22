@@ -1,115 +1,51 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:zenith/models/workout_achievement.dart';
 import 'package:zenith/services/dao/workout_achievement_dao.dart';
 
-class TestWorkoutAchievementDao extends WorkoutAchievementDao {
-  TestWorkoutAchievementDao(this._database);
-
-  final Database _database;
-
-  @override
-  Future<Database> get database async => _database;
-}
-
-Future<Database> _openTestDatabase() {
-  return databaseFactoryFfi.openDatabase(
-    inMemoryDatabasePath,
-    options: OpenDatabaseOptions(
-      version: 1,
-      onCreate: (db, version) async {
-        await db.execute('''
-          CREATE TABLE WorkoutAchievement (
-            id TEXT PRIMARY KEY,
-            workoutId TEXT NOT NULL,
-            ruleId TEXT NOT NULL,
-            type TEXT NOT NULL,
-            title TEXT NOT NULL,
-            reason TEXT NOT NULL,
-            earnedAt TEXT NOT NULL,
-            metricsJson TEXT NOT NULL
-          )
-        ''');
-      },
-    ),
-  );
-}
+import '../../helpers/test_database.dart';
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
+  useTestDatabase();
 
-  setUpAll(() {
-    sqfliteFfiInit();
+  final dao = WorkoutAchievementDao();
+
+  WorkoutAchievement achievement(
+    String workoutId,
+    String title, {
+    int day = 1,
+  }) => WorkoutAchievement(
+    workoutId: workoutId,
+    ruleId: 'rule-$title',
+    type: WorkoutAchievementType.heavy,
+    title: title,
+    reason: 'Reason',
+    earnedAt: DateTime(2026, 6, day),
+    metrics: const {'totalWeight': 10000},
+  );
+
+  test('stores every column', () async {
+    await expectStoresEveryColumn(dao, achievement('a', 'Heavy'));
   });
 
-  group('WorkoutAchievementDao', () {
-    late Database database;
-    late TestWorkoutAchievementDao dao;
+  test('groups by workout, in the order they were earned', () async {
+    await dao.insert(achievement('a', 'Later', day: 2));
+    await dao.insert(achievement('a', 'B'));
+    await dao.insert(achievement('a', 'A'));
+    await dao.insert(achievement('b', 'Other'));
 
-    setUp(() async {
-      database = await _openTestDatabase();
-      dao = TestWorkoutAchievementDao(database);
-    });
+    final grouped = await dao.getAchievementsByWorkoutIds(['a', 'missing']);
 
-    tearDown(() async {
-      await database.close();
-    });
+    expect(grouped.keys, ['a']);
+    expect(grouped['a']!.map((a) => a.title), ['A', 'B', 'Later']);
+  });
 
-    test('replaces and fetches achievements for a workout', () async {
-      final earnedAt = DateTime.utc(2026, 1, 1);
-      final achievement = WorkoutAchievement(
-        id: 'achievement-1',
-        workoutId: 'workout-1',
-        ruleId: 'first_workout',
-        type: WorkoutAchievementType.firstWorkout,
-        title: 'First Workout',
-        reason: 'Completed your first workout.',
-        earnedAt: earnedAt,
-      );
+  test('replaces the achievements of one workout only', () async {
+    await dao.insert(achievement('a', 'Old'));
+    await dao.insert(achievement('b', 'Other'));
 
-      await dao.replaceAchievementsForWorkout('workout-1', [achievement]);
-      await dao.replaceAchievementsForWorkout('workout-1', [achievement]);
+    await dao.replaceAchievementsForWorkout('a', [achievement('a', 'New')]);
 
-      final fetched = await dao.getAchievementsByWorkoutId('workout-1');
-
-      expect(fetched, hasLength(1));
-      expect(fetched.single.id, 'achievement-1');
-      expect(fetched.single.type, WorkoutAchievementType.firstWorkout);
-    });
-
-    test('batch fetch groups achievements by workout id', () async {
-      final earnedAt = DateTime.utc(2026, 1, 1);
-      await dao.insert(
-        WorkoutAchievement(
-          id: 'achievement-1',
-          workoutId: 'workout-1',
-          ruleId: 'first_workout',
-          type: WorkoutAchievementType.firstWorkout,
-          title: 'First Workout',
-          reason: 'First one.',
-          earnedAt: earnedAt,
-        ),
-      );
-      await dao.insert(
-        WorkoutAchievement(
-          id: 'achievement-2',
-          workoutId: 'workout-2',
-          ruleId: 'high_volume',
-          type: WorkoutAchievementType.highVolume,
-          title: 'High Volume',
-          reason: 'Lots of sets.',
-          earnedAt: earnedAt,
-        ),
-      );
-
-      final grouped = await dao.getAchievementsByWorkoutIds([
-        'workout-1',
-        'workout-2',
-      ]);
-
-      expect(grouped['workout-1'], hasLength(1));
-      expect(grouped['workout-2'], hasLength(1));
-      expect(grouped['workout-2']!.single.ruleId, 'high_volume');
-    });
+    final titles = (await dao.getAll()).map((a) => a.title);
+    expect(titles, unorderedEquals(['Other', 'New']));
   });
 }

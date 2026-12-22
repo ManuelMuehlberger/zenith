@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
 import '../models/typedefs.dart';
@@ -7,7 +9,6 @@ import '../models/workout_set.dart';
 import '../models/workout_template.dart';
 import 'dao/workout_exercise_dao.dart';
 import 'dao/workout_folder_dao.dart';
-import 'dao/workout_set_dao.dart';
 import 'dao/workout_template_dao.dart';
 
 // policy: allow-public-api existing service, now observable.
@@ -21,19 +22,16 @@ class WorkoutTemplateService extends ChangeNotifier {
     WorkoutTemplateDao? workoutTemplateDao,
     WorkoutFolderDao? workoutFolderDao,
     WorkoutExerciseDao? workoutExerciseDao,
-    WorkoutSetDao? workoutSetDao,
   }) {
     _instance._workoutTemplateDao = workoutTemplateDao ?? WorkoutTemplateDao();
     _instance._workoutFolderDao = workoutFolderDao ?? WorkoutFolderDao();
     _instance._workoutExerciseDao = workoutExerciseDao ?? WorkoutExerciseDao();
-    _instance._workoutSetDao = workoutSetDao ?? WorkoutSetDao();
     return _instance;
   }
   WorkoutTemplateService._internal() {
     _workoutTemplateDao = WorkoutTemplateDao();
     _workoutFolderDao = WorkoutFolderDao();
     _workoutExerciseDao = WorkoutExerciseDao();
-    _workoutSetDao = WorkoutSetDao();
   }
 
   static WorkoutTemplateService get instance => _instance;
@@ -41,7 +39,6 @@ class WorkoutTemplateService extends ChangeNotifier {
   late WorkoutTemplateDao _workoutTemplateDao;
   late WorkoutFolderDao _workoutFolderDao;
   late WorkoutExerciseDao _workoutExerciseDao;
-  late WorkoutSetDao _workoutSetDao;
   final Logger _logger = Logger('WorkoutTemplateService');
 
   // Cache for folders
@@ -118,7 +115,8 @@ class WorkoutTemplateService extends ChangeNotifier {
     }
   }
 
-  /// Create a new workout template
+  /// Create a new workout template. It goes to the end of its folder unless
+  /// [orderIndex] is given.
   Future<WorkoutTemplate> createWorkoutTemplate({
     required String name,
     String? description,
@@ -137,7 +135,7 @@ class WorkoutTemplateService extends ChangeNotifier {
         colorValue: colorValue,
         folderId: folderId,
         notes: notes,
-        orderIndex: orderIndex,
+        orderIndex: orderIndex ?? await _nextTemplateOrderIndex(folderId),
       );
 
       await _workoutTemplateDao.insert(template);
@@ -198,45 +196,6 @@ class WorkoutTemplateService extends ChangeNotifier {
     }
   }
 
-  /// Update the last used timestamp for a workout template
-  Future<void> markTemplateAsUsed(WorkoutTemplateId id) async {
-    _logger.fine('Marking workout template as used: $id');
-    try {
-      final timestamp = DateTime.now().toIso8601String();
-      final count = await _workoutTemplateDao.updateLastUsed(id, timestamp);
-      if (count > 0) {
-        _logger.fine('Successfully updated lastUsed for workout template: $id');
-        notifyListeners();
-      } else {
-        _logger.warning(
-          'No workout template found to update lastUsed with id: $id',
-        );
-      }
-    } catch (e) {
-      _logger.severe('Failed to update lastUsed for workout template $id: $e');
-      rethrow;
-    }
-  }
-
-  /// Get recently used workout templates
-  Future<List<WorkoutTemplate>> getRecentlyUsedTemplates({
-    int limit = 10,
-  }) async {
-    _logger.fine('Getting recently used workout templates (limit: $limit)');
-    try {
-      final templates = await _workoutTemplateDao.getWorkoutTemplatesByLastUsed(
-        limit: limit,
-      );
-      _logger.fine(
-        'Retrieved ${templates.length} recently used workout templates',
-      );
-      return templates;
-    } catch (e) {
-      _logger.severe('Failed to get recently used workout templates: $e');
-      rethrow;
-    }
-  }
-
   /// Move a workout template to a different folder
   Future<void> moveTemplateToFolder(
     WorkoutTemplateId templateId,
@@ -249,8 +208,15 @@ class WorkoutTemplateService extends ChangeNotifier {
         throw Exception('Workout template not found: $templateId');
       }
 
-      final updatedTemplate = template.copyWith(folderId: folderId);
-      await updateWorkoutTemplate(updatedTemplate);
+      if (template.folderId == folderId) {
+        return;
+      }
+      await updateWorkoutTemplate(
+        template.copyWith(
+          folderId: folderId,
+          orderIndex: await _nextTemplateOrderIndex(folderId),
+        ),
+      );
       _logger.fine(
         'Successfully moved workout template $templateId to folder: $folderId',
       );
@@ -262,38 +228,12 @@ class WorkoutTemplateService extends ChangeNotifier {
     }
   }
 
-  /// Duplicate a workout template
-  Future<WorkoutTemplate> duplicateTemplate(
-    WorkoutTemplateId templateId, {
-    String? newName,
-  }) async {
-    _logger.fine('Duplicating workout template: $templateId');
-    try {
-      final originalTemplate = await getWorkoutTemplateById(templateId);
-      if (originalTemplate == null) {
-        throw Exception('Workout template not found: $templateId');
-      }
-
-      final duplicatedTemplate = WorkoutTemplate(
-        name: newName ?? '${originalTemplate.name} (Copy)',
-        description: originalTemplate.description,
-        iconCodePoint: originalTemplate.iconCodePoint,
-        colorValue: originalTemplate.colorValue,
-        folderId: originalTemplate.folderId,
-        notes: originalTemplate.notes,
-        orderIndex: originalTemplate.orderIndex,
-      );
-
-      await _workoutTemplateDao.insert(duplicatedTemplate);
-      _logger.fine(
-        'Successfully duplicated workout template. New id: ${duplicatedTemplate.id}',
-      );
-      notifyListeners();
-      return duplicatedTemplate;
-    } catch (e) {
-      _logger.severe('Failed to duplicate workout template $templateId: $e');
-      rethrow;
-    }
+  Future<int> _nextTemplateOrderIndex(WorkoutFolderId? folderId) async {
+    final siblings = await getTemplatesInFolder(folderId);
+    return siblings.fold<int>(
+      siblings.length,
+      (next, template) => max(next, (template.orderIndex ?? -1) + 1),
+    );
   }
 
   /// Get workout templates count by folder
@@ -383,25 +323,14 @@ class WorkoutTemplateService extends ChangeNotifier {
     final folder = _requireFolderById(folderId);
     final subtreeFolderIds = {folderId, ..._getDescendantFolderIds(folderId)};
 
-    final allTemplates = await getAllWorkoutTemplates();
-    final templatesInSubtree = allTemplates.where(
-      (template) => subtreeFolderIds.contains(template.folderId),
-    );
-    for (final template in templatesInSubtree) {
-      final updatedTemplate = template.copyWith(folderId: null);
-      await _updateTemplate(updatedTemplate);
-      _logger.finer('Moved template ${template.id} out of folder subtree');
-    }
-
-    final foldersToDelete =
-        _folders
-            .where((cachedFolder) => subtreeFolderIds.contains(cachedFolder.id))
-            .toList()
-          ..sort((left, right) => right.depth.compareTo(left.depth));
-
-    for (final nestedFolder in foldersToDelete) {
-      await _workoutFolderDao.deleteWorkoutFolder(nestedFolder.id);
-    }
+    final templates = await getAllWorkoutTemplates();
+    var orderIndex = await _nextTemplateOrderIndex(null);
+    await _workoutTemplateDao.updateAll([
+      for (final template in templates)
+        if (subtreeFolderIds.contains(template.folderId))
+          template.copyWith(folderId: null, orderIndex: orderIndex++),
+    ]);
+    await _workoutFolderDao.deleteFolders(subtreeFolderIds);
 
     _folders.removeWhere(
       (cachedFolder) => subtreeFolderIds.contains(cachedFolder.id),
@@ -409,11 +338,6 @@ class WorkoutTemplateService extends ChangeNotifier {
     await _normalizeFolderOrderIndices(folder.parentFolderId);
     _logger.fine('Folder subtree deleted from database and cache');
     notifyListeners();
-  }
-
-  /// Reorder folders
-  Future<void> reorderFolders(int oldIndex, int newIndex) async {
-    await reorderFoldersInParent(null, oldIndex, newIndex);
   }
 
   /// Reorder folders within a given parent scope.
@@ -471,22 +395,17 @@ class WorkoutTemplateService extends ChangeNotifier {
       throw StateError('Folders can only be nested 3 levels deep.');
     }
 
-    final updatedFolder = folder.copyWith(
-      parentFolderId: parentFolderId,
-      depth: targetDepth,
-      orderIndex: _nextFolderOrderIndex(parentFolderId),
-    );
-    await _workoutFolderDao.updateWorkoutFolder(updatedFolder);
-    _replaceCachedFolder(updatedFolder);
-
-    for (final descendantFolderId in descendantFolderIds) {
-      final descendantFolder = _requireFolderById(descendantFolderId);
-      final shiftedFolder = descendantFolder.copyWith(
-        depth: descendantFolder.depth + depthDelta,
-      );
-      await _workoutFolderDao.updateWorkoutFolder(shiftedFolder);
-      _replaceCachedFolder(shiftedFolder);
-    }
+    final movedFolders = [
+      folder.copyWith(
+        parentFolderId: parentFolderId,
+        depth: targetDepth,
+        orderIndex: _nextFolderOrderIndex(parentFolderId),
+      ),
+      for (final descendant in descendantFolderIds.map(_requireFolderById))
+        descendant.copyWith(depth: descendant.depth + depthDelta),
+    ];
+    await _workoutFolderDao.updateAll(movedFolders);
+    movedFolders.forEach(_replaceCachedFolder);
 
     await _normalizeFolderOrderIndices(oldParentFolderId);
     if (oldParentFolderId != parentFolderId) {
@@ -521,11 +440,10 @@ class WorkoutTemplateService extends ChangeNotifier {
     // Insert it at the new position
     templatesInFolder.insert(newIndex, template);
 
-    // Update orderIndex for all templates in the folder to reflect the new order
-    for (int i = 0; i < templatesInFolder.length; i++) {
-      final updatedTemplate = templatesInFolder[i].copyWith(orderIndex: i);
-      await _updateTemplate(updatedTemplate);
-    }
+    await _workoutTemplateDao.updateAll([
+      for (final (index, template) in templatesInFolder.indexed)
+        template.copyWith(orderIndex: index),
+    ]);
     notifyListeners();
   }
 
@@ -536,14 +454,6 @@ class WorkoutTemplateService extends ChangeNotifier {
     } catch (e) {
       return null;
     }
-  }
-
-  /// Get folders directly inside the given parent.
-  Future<List<WorkoutFolder>> getFoldersInParent(
-    WorkoutFolderId? parentFolderId,
-  ) async {
-    await _ensureFoldersLoaded();
-    return getFoldersInParentSync(parentFolderId);
   }
 
   /// Synchronous cached view of folders directly inside the given parent.
@@ -611,19 +521,13 @@ class WorkoutTemplateService extends ChangeNotifier {
   /// Clear all user templates and folders
   Future<void> clearUserTemplatesAndFolders() async {
     _logger.warning('Clearing all user templates and folders');
-
-    final allTemplates = await getAllWorkoutTemplates();
-    for (final template in allTemplates) {
+    for (final template in await getAllWorkoutTemplates()) {
       await _deleteTemplate(template.id);
     }
-
-    for (final folder in _folders) {
-      await _workoutFolderDao.deleteWorkoutFolder(folder.id);
-    }
+    await _workoutFolderDao.deleteAll();
 
     _folders = [];
     _foldersLoaded = true;
-    _logger.info('All user templates and folders cleared');
     notifyListeners();
   }
 
@@ -695,15 +599,12 @@ class WorkoutTemplateService extends ChangeNotifier {
     WorkoutFolderId? parentFolderId,
     List<WorkoutFolder> orderedFolders,
   ) async {
-    for (int index = 0; index < orderedFolders.length; index++) {
-      final orderedFolder = orderedFolders[index];
-      final updatedFolder = orderedFolder.copyWith(
-        parentFolderId: parentFolderId,
-        orderIndex: index,
-      );
-      await _workoutFolderDao.updateWorkoutFolder(updatedFolder);
-      _replaceCachedFolder(updatedFolder);
-    }
+    final updatedFolders = [
+      for (final (index, folder) in orderedFolders.indexed)
+        folder.copyWith(parentFolderId: parentFolderId, orderIndex: index),
+    ];
+    await _workoutFolderDao.updateAll(updatedFolders);
+    updatedFolders.forEach(_replaceCachedFolder);
   }
 
   void _replaceCachedFolder(WorkoutFolder folder) {
@@ -725,76 +626,55 @@ class WorkoutTemplateService extends ChangeNotifier {
   ) async {
     _logger.fine('Loading template exercises for template: $templateId');
     try {
-      final exercises = await _workoutExerciseDao
-          .getWorkoutExercisesByWorkoutTemplateId(templateId);
-      final result = <WorkoutExercise>[];
-      for (final ex in exercises) {
-        final sets = await _workoutSetDao.getWorkoutSetsByWorkoutExerciseId(
-          ex.id,
-        );
-        result.add(ex.copyWith(sets: sets));
-      }
-      _logger.fine(
-        'Loaded ${result.length} template exercises for template: $templateId',
-      );
-      return result;
+      return await _workoutExerciseDao.getWithSetsByTemplateId(templateId);
     } catch (e) {
       _logger.severe('Failed to load template exercises for $templateId: $e');
       rethrow;
     }
   }
 
-  /// Replaces all exercises/sets for the given template with the provided list.
-  /// This performs a simple "replace-all" to keep logic straightforward.
+  /// Replaces all exercises and sets of a template. They get new ids, because
+  /// [exercises] may come from another template or workout.
   Future<void> saveTemplateExercises(
     WorkoutTemplateId templateId,
     List<WorkoutExercise> exercises,
   ) async {
-    _logger.fine(
-      'Saving ${exercises.length} template exercises for template: $templateId',
-    );
     try {
-      // Remove existing template exercises (WorkoutSet rows will cascade delete)
-      await _workoutExerciseDao.deleteWorkoutExercisesByWorkoutTemplateId(
-        templateId,
-      );
-
-      // Insert provided exercises and their sets in order, regenerating IDs to avoid collisions
-      for (int i = 0; i < exercises.length; i++) {
-        final src = exercises[i];
-
-        // Create a fresh exercise with a new UUID and correct FK
-        final ex = WorkoutExercise(
-          workoutTemplateId: templateId,
-          exerciseSlug: src.exerciseSlug,
-          notes: src.notes,
-          orderIndex: i,
-          sets: const [],
-        );
-        await _workoutExerciseDao.insert(ex);
-
-        // Insert sets with new UUIDs and correct FK linkage
-        for (int j = 0; j < src.sets.length; j++) {
-          final s = src.sets[j];
-          final set = WorkoutSet(
-            workoutExerciseId: ex.id,
-            setIndex: j,
-            targetReps: s.targetReps,
-            targetWeight: s.targetWeight,
-            targetRestSeconds: s.targetRestSeconds,
-            targetDurationSeconds: s.targetDurationSeconds,
-            targetDifficulty: s.targetDifficulty,
-          );
-          await _workoutSetDao.insert(set);
-        }
-      }
-      _logger.fine(
-        'Template exercises saved successfully for template: $templateId',
-      );
+      await _workoutExerciseDao.replaceForTemplate(templateId, [
+        for (final (index, exercise) in exercises.indexed)
+          _copyForTemplate(exercise, templateId, index),
+      ]);
       notifyListeners();
     } catch (e) {
       _logger.severe('Failed to save template exercises for $templateId: $e');
       rethrow;
     }
+  }
+
+  WorkoutExercise _copyForTemplate(
+    WorkoutExercise source,
+    WorkoutTemplateId templateId,
+    int orderIndex,
+  ) {
+    final copy = WorkoutExercise(
+      workoutTemplateId: templateId,
+      exerciseSlug: source.exerciseSlug,
+      notes: source.notes,
+      orderIndex: orderIndex,
+    );
+    return copy.copyWith(
+      sets: [
+        for (final (index, set) in source.sets.indexed)
+          WorkoutSet(
+            workoutExerciseId: copy.id,
+            setIndex: index,
+            targetReps: set.targetReps,
+            targetWeight: set.targetWeight,
+            targetRestSeconds: set.targetRestSeconds,
+            targetDurationSeconds: set.targetDurationSeconds,
+            targetDifficulty: set.targetDifficulty,
+          ),
+      ],
+    );
   }
 }

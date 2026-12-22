@@ -3,6 +3,7 @@ import 'package:logging/logging.dart';
 import '../models/user_data.dart';
 import 'dao/user_dao.dart';
 import 'dao/weight_entry_dao.dart';
+import 'insights/insight_feed_service.dart';
 
 class UserService with ChangeNotifier {
   static final UserService _instance = UserService._internal();
@@ -30,37 +31,27 @@ class UserService with ChangeNotifier {
   set currentProfileForTesting(UserData? profile) => _currentProfile = profile;
 
   UserData? get currentProfile => _currentProfile;
-  bool get hasProfile => _currentProfile != null;
 
+  /// Loads the profile. If that fails, the last loaded one stays.
   Future<void> loadUserProfile() async {
-    _logger.info('Loading user profile');
     try {
       final users = await _userDao.getAll();
-      if (users.isNotEmpty) {
-        _currentProfile = users.first;
-        _logger.fine('Found user profile with id: ${_currentProfile!.id}');
-
-        final weightEntries = await _weightEntryDao.getWeightEntriesByUserId(
-          _currentProfile!.id,
-        );
-        _currentProfile = _currentProfile!.copyWith(
-          weightHistory: weightEntries,
-        );
-        _logger.fine('Loaded ${weightEntries.length} weight entries for user');
-
-        notifyListeners();
-        _logger.info('User profile loaded successfully');
-      } else {
-        _logger.info('No user profile found');
-        _currentProfile = null;
-        notifyListeners();
-      }
-    } catch (e) {
-      _logger.severe('Failed to load user profile: $e');
-      _currentProfile = null;
-      notifyListeners();
+      _currentProfile = users.isEmpty
+          ? null
+          : await _withStoredWeights(users.first);
+      _logger.info('Loaded profile: ${_currentProfile?.id ?? 'none'}');
+    } catch (e, stackTrace) {
+      _logger.severe('Failed to load user profile', e, stackTrace);
     }
+    notifyListeners();
   }
+
+  Future<UserData> _withStoredWeights(UserData profile) async =>
+      profile.copyWith(
+        weightHistory: await _weightEntryDao.getWeightEntriesByUserId(
+          profile.id,
+        ),
+      );
 
   Future<void> saveUserProfile(UserData profile) async {
     _logger.info('Saving user profile for id: ${profile.id}');
@@ -70,53 +61,21 @@ class UserService with ChangeNotifier {
     }
 
     try {
-      final existingUser = await _userDao.getUserDataById(profile.id);
-
-      if (existingUser != null) {
-        _logger.fine('Updating existing user profile');
-        await _userDao.updateUserData(profile);
-      } else {
-        _logger.fine('Creating new user profile');
-        await _userDao.insert(profile);
-      }
-
-      _logger.fine('Saving weight history');
-      for (final weightEntry in profile.weightHistory) {
-        try {
-          await _weightEntryDao.addWeightEntryForUser(profile.id, weightEntry);
-        } catch (e) {
-          _logger.finer(
-            'Weight entry already exists, updating: ${weightEntry.id}',
-          );
-          await _weightEntryDao.updateWeightEntry(profile.id, weightEntry);
-        }
-      }
-
-      _currentProfile = profile;
-      notifyListeners();
-      _logger.info('User profile saved successfully');
-    } catch (e) {
-      _logger.severe('Failed to save user profile: $e');
+      await _userDao.saveWithWeightHistory(profile);
+      // The stored history can have entries that this copy does not.
+      _currentProfile = await _withStoredWeights(profile);
+    } catch (e, stackTrace) {
+      _logger.severe('Failed to save user profile', e, stackTrace);
       throw Exception('Failed to save user profile: $e');
     }
+    await InsightFeedService.instance.invalidateCache();
+    notifyListeners();
   }
 
-  Future<bool> isOnboardingComplete() async {
-    _logger.fine('Checking if onboarding is complete');
-    try {
-      final users = await _userDao.getAll();
-      final bool isComplete = users.isNotEmpty;
-      _logger.fine('Onboarding complete: $isComplete');
-      return isComplete;
-    } catch (e) {
-      _logger.severe('Failed to check onboarding status: $e');
-      return false;
-    }
-  }
-
-  Future<void> updateProfile(UserData profile) async {
-    await saveUserProfile(profile);
-  }
+  /// Throws if the database cannot be read. Reporting "no profile" instead
+  /// would lead an existing user to create a second one.
+  Future<bool> isOnboardingComplete() async =>
+      (await _userDao.getAll()).isNotEmpty;
 
   Future<WeightEntry> recordWeightEntry({
     required double value,
@@ -139,6 +98,7 @@ class UserService with ChangeNotifier {
       ..sort((a, b) => a.timestamp.compareTo(b.timestamp));
 
     _currentProfile = profile.copyWith(weightHistory: updatedHistory);
+    await InsightFeedService.instance.invalidateCache();
     notifyListeners();
     return entry;
   }
@@ -146,36 +106,14 @@ class UserService with ChangeNotifier {
   Future<void> clearUserData() async {
     _logger.warning('Clearing all user data');
     try {
-      final users = await _userDao.getAll();
-      for (final user in users) {
-        _logger.fine('Deleting user: ${user.id}');
-        await _userDao.delete(user.id);
-      }
-
-      _currentProfile = null;
-      notifyListeners();
-      _logger.info('All user data cleared successfully');
-    } catch (e) {
-      _logger.severe('Failed to clear user data: $e');
+      await _userDao.deleteAllUsers();
+    } catch (e, stackTrace) {
+      _logger.severe('Failed to clear user data', e, stackTrace);
       throw Exception('Failed to clear user data: $e');
     }
-  }
-
-  String getGreeting() {
-    if (_currentProfile == null) return 'Welcome';
-
-    final hour = DateTime.now().hour;
-    String timeGreeting;
-
-    if (hour < 12) {
-      timeGreeting = 'Good morning';
-    } else if (hour < 17) {
-      timeGreeting = 'Good afternoon';
-    } else {
-      timeGreeting = 'Good evening';
-    }
-
-    return '$timeGreeting, ${_currentProfile!.name}';
+    _currentProfile = null;
+    await InsightFeedService.instance.invalidateCache();
+    notifyListeners();
   }
 
   String formatWeight(double weight) {

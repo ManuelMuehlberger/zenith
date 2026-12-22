@@ -1,255 +1,97 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:zenith/services/dao/base_dao.dart';
+import 'package:zenith/models/workout_folder.dart';
+import 'package:zenith/services/dao/workout_folder_dao.dart';
 
-class TestRecord {
-  const TestRecord({
-    required this.id,
-    required this.alternateId,
-    required this.name,
-  });
+import '../../helpers/test_database.dart';
 
-  final String id;
-  final String alternateId;
-  final String name;
-}
-
-class TestDao extends BaseDao<TestRecord> {
-  TestDao(this._database, {this.throwOnStoredName}) : super('TestDao');
-
-  final Database _database;
-  final String? throwOnStoredName;
-  int toMapCallCount = 0;
-  int fromMapCallCount = 0;
-
-  @override
-  String get tableName => 'test_table';
-
-  @override
-  Future<Database> get database async => _database;
-
-  @override
-  TestRecord fromMap(Map<String, dynamic> map) {
-    fromMapCallCount++;
-    final storedName = map['name'] as String;
-    if (storedName == throwOnStoredName) {
-      throw FormatException('Unable to map row for $storedName');
-    }
-
-    return TestRecord(
-      id: map['id'] as String,
-      alternateId: map['alt_id'] as String,
-      name: storedName.toLowerCase(),
-    );
-  }
-
-  @override
-  Map<String, dynamic> toMap(TestRecord model) {
-    toMapCallCount++;
-    return {
-      'id': model.id,
-      'alt_id': model.alternateId,
-      'name': model.name.toUpperCase(),
-    };
-  }
-}
-
-Future<Database> _openTestDatabase() {
-  return databaseFactoryFfi.openDatabase(
-    inMemoryDatabasePath,
-    options: OpenDatabaseOptions(
-      version: 1,
-      onCreate: (db, version) async {
-        await db.execute('''
-          CREATE TABLE test_table (
-            id TEXT PRIMARY KEY,
-            alt_id TEXT NOT NULL UNIQUE,
-            name TEXT NOT NULL
-          )
-        ''');
-      },
-    ),
-  );
-}
-
+/// The operations every DAO shares, tested through the simplest one.
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
+  useTestDatabase();
 
-  setUpAll(() {
-    sqfliteFfiInit();
+  final dao = WorkoutFolderDao();
+
+  Future<List<String>> names() async => [
+    for (final folder in await dao.getAll()) folder.name,
+  ];
+
+  test('inserts, reads, updates and deletes by id', () async {
+    final folder = WorkoutFolder(name: 'A');
+    await dao.insert(folder);
+    await dao.insert(WorkoutFolder(name: 'B'));
+
+    expect((await dao.getById(folder.id))!.name, 'A');
+    expect(await dao.getById('missing'), isNull);
+
+    expect(await dao.update(folder.copyWith(name: 'C')), 1);
+    expect(await names(), ['C', 'B']);
+    expect(await dao.update(WorkoutFolder(name: 'missing')), 0);
+
+    expect(await dao.delete(folder.id), 1);
+    expect(await names(), ['B']);
+    expect(await dao.deleteAll(), 1);
+    expect(await names(), isEmpty);
   });
 
-  group('BaseDao', () {
-    late Database database;
-    late TestDao dao;
+  test('an id cannot be inserted twice', () async {
+    final folder = WorkoutFolder(name: 'A');
+    await dao.insert(folder);
 
-    setUp(() async {
-      database = await _openTestDatabase();
-      dao = TestDao(database);
-    });
+    await expectLater(dao.insert(folder.copyWith(name: 'B')), throwsException);
+    expect(await names(), ['A']);
+  });
 
-    tearDown(() async {
-      await database.close();
-    });
+  test('updateAll changes every record or none', () async {
+    final a = WorkoutFolder(name: 'A');
+    final b = WorkoutFolder(name: 'B');
+    await dao.insert(a);
+    await dao.insert(b);
 
-    test('has the configured table name', () {
-      expect(dao.tableName, 'test_table');
-    });
+    await dao.updateAll([a.copyWith(name: 'A2'), b.copyWith(name: 'B2')]);
+    expect(await names(), ['A2', 'B2']);
 
-    test(
-      'insert stores mapped data and getById returns mapped model',
-      () async {
-        final insertedId = await dao.insert(
-          const TestRecord(id: 'id-1', alternateId: 'alt-1', name: 'Alpha'),
-        );
-
-        expect(insertedId, greaterThan(0));
-        expect(dao.toMapCallCount, 1);
-
-        final storedRows = await database.query(
-          dao.tableName,
-          where: 'id = ?',
-          whereArgs: ['id-1'],
-        );
-        expect(storedRows.single['name'], 'ALPHA');
-
-        final record = await dao.getById('id-1');
-
-        expect(record, isNotNull);
-        expect(record!.id, 'id-1');
-        expect(record.alternateId, 'alt-1');
-        expect(record.name, 'alpha');
-        expect(dao.fromMapCallCount, 1);
-      },
+    final db = await dao.database;
+    await db.execute('''
+      CREATE TRIGGER fail_b BEFORE UPDATE ON WorkoutFolder
+      WHEN OLD.id = '${b.id}'
+      BEGIN SELECT RAISE(ABORT, 'write refused by test'); END
+    ''');
+    await expectLater(
+      dao.updateAll([a.copyWith(name: 'A3'), b.copyWith(name: 'B3')]),
+      throwsException,
     );
+    expect(await names(), ['A2', 'B2']);
+  });
 
-    test('insertAll and getAll map every record', () async {
-      final ids = await dao.insertAll(const [
-        TestRecord(id: 'id-1', alternateId: 'alt-1', name: 'Alpha'),
-        TestRecord(id: 'id-2', alternateId: 'alt-2', name: 'Beta'),
-      ]);
+  test('upsert updates an existing record and inserts a new one', () async {
+    final folder = WorkoutFolder(name: 'A');
+    final db = await dao.database;
 
-      expect(ids, hasLength(2));
-      expect(ids.every((id) => id > 0), isTrue);
-      expect(dao.toMapCallCount, 2);
+    await dao.upsert(db, dao.toMap(folder));
+    await dao.upsert(db, dao.toMap(folder.copyWith(name: 'B')));
 
-      final records = await dao.getAll();
+    expect(await names(), ['B']);
+  });
 
-      expect(records.map((record) => record.id), ['id-1', 'id-2']);
-      expect(records.map((record) => record.name), ['alpha', 'beta']);
-      expect(dao.fromMapCallCount, 2);
-    });
+  test('getWhereIn handles more values than SQLite accepts', () async {
+    final folders = [
+      for (var i = 0; i < 3; i++) WorkoutFolder(name: '$i', orderIndex: 2 - i),
+    ];
+    for (final folder in folders) {
+      await dao.insert(folder);
+    }
+    final ids = [for (var i = 0; i < 33000; i++) 'missing-$i'];
 
-    test('getById returns null when the record is missing', () async {
-      expect(await dao.getById('missing-id'), isNull);
-      expect(dao.fromMapCallCount, 0);
-    });
+    final found = await dao.getWhereIn('id', [
+      folders.first.id,
+      ...ids,
+      folders.last.id,
+    ]);
 
-    test('update and delete support custom id columns', () async {
-      await dao.insert(
-        const TestRecord(id: 'id-1', alternateId: 'alt-1', name: 'Alpha'),
-      );
-
-      final updatedCount = await dao.update(
-        const TestRecord(id: 'id-1', alternateId: 'alt-1', name: 'Updated'),
-        idColumn: 'alt_id',
-      );
-
-      expect(updatedCount, 1);
-
-      final updatedRows = await database.query(
-        dao.tableName,
-        where: 'id = ?',
-        whereArgs: ['id-1'],
-      );
-      expect(updatedRows.single['alt_id'], 'alt-1');
-      expect(updatedRows.single['name'], 'UPDATED');
-
-      final deletedCount = await dao.delete('alt-1', idColumn: 'alt_id');
-
-      expect(deletedCount, 1);
-      expect(await dao.getAll(), isEmpty);
-    });
-
-    test('deleteAll removes every record from the table', () async {
-      await dao.insertAll(const [
-        TestRecord(id: 'id-1', alternateId: 'alt-1', name: 'Alpha'),
-        TestRecord(id: 'id-2', alternateId: 'alt-2', name: 'Beta'),
-      ]);
-
-      final deletedCount = await dao.deleteAll();
-
-      expect(deletedCount, 2);
-      expect(await dao.getAll(), isEmpty);
-    });
-
-    test('raw query helpers execute SQL and map returned rows', () async {
-      await dao.insert(
-        const TestRecord(id: 'id-1', alternateId: 'alt-1', name: 'Alpha'),
-      );
-
-      final updatedCount = await dao.rawUpdate(
-        'UPDATE test_table SET name = ? WHERE id = ?',
-        ['CHANGED', 'id-1'],
-      );
-      final records = await dao.rawQuery(
-        'SELECT * FROM test_table WHERE id = ?',
-        ['id-1'],
-      );
-      final deletedCount = await dao.rawDelete(
-        'DELETE FROM test_table WHERE id = ?',
-        ['id-1'],
-      );
-
-      expect(updatedCount, 1);
-      expect(records, hasLength(1));
-      expect(records.single.name, 'changed');
-      expect(dao.fromMapCallCount, 1);
-      expect(deletedCount, 1);
-      expect(await dao.getAll(), isEmpty);
-    });
-
-    test('rethrows database errors from CRUD helpers', () async {
-      await dao.insert(
-        const TestRecord(id: 'id-1', alternateId: 'alt-1', name: 'Alpha'),
-      );
-
-      await expectLater(
-        () => dao.insert(
-          const TestRecord(id: 'id-1', alternateId: 'alt-2', name: 'Beta'),
-        ),
-        throwsA(isA<DatabaseException>()),
-      );
-    });
-
-    test('rethrows mapping errors from rawQuery', () async {
-      await database.insert(dao.tableName, {
-        'id': 'id-1',
-        'alt_id': 'alt-1',
-        'name': 'BAD',
-      });
-
-      final throwingDao = TestDao(database, throwOnStoredName: 'BAD');
-
-      await expectLater(
-        () => throwingDao.rawQuery('SELECT * FROM test_table'),
-        throwsA(isA<FormatException>()),
-      );
-    });
-
-    test('rethrows mapping errors from getAll', () async {
-      await database.insert(dao.tableName, {
-        'id': 'id-1',
-        'alt_id': 'alt-1',
-        'name': 'BAD',
-      });
-
-      final throwingDao = TestDao(database, throwOnStoredName: 'BAD');
-
-      await expectLater(
-        () => throwingDao.getAll(),
-        throwsA(isA<FormatException>()),
-      );
-    });
+    expect(found.map((folder) => folder.name), ['0', '2']);
+    expect(await dao.getWhereIn('id', []), isEmpty);
+    final ordered = await dao.getWhereIn('id', [
+      for (final folder in folders) folder.id,
+    ], orderBy: 'orderIndex');
+    expect(ordered.map((folder) => folder.name), ['2', '1', '0']);
   });
 }

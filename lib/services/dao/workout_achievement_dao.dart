@@ -19,46 +19,19 @@ class WorkoutAchievementDao extends BaseDao<WorkoutAchievement> {
     return achievement.toMap();
   }
 
-  Future<List<WorkoutAchievement>> getAchievementsByWorkoutId(
-    WorkoutId workoutId,
-  ) async {
-    final db = await database;
-    final maps = await db.query(
-      tableName,
-      where: 'workoutId = ?',
-      whereArgs: [workoutId],
-      orderBy: 'earnedAt ASC, title ASC',
-    );
-    return maps.map(fromMap).toList(growable: false);
-  }
-
   Future<Map<WorkoutId, List<WorkoutAchievement>>> getAchievementsByWorkoutIds(
     List<WorkoutId> workoutIds,
   ) async {
-    if (workoutIds.isEmpty) {
-      return const {};
-    }
-
-    final db = await database;
-    final placeholders = List.filled(workoutIds.length, '?').join(', ');
-    final maps = await db.query(
-      tableName,
-      where: 'workoutId IN ($placeholders)',
-      whereArgs: workoutIds,
+    final achievements = await getWhereIn(
+      'workoutId',
+      workoutIds,
       orderBy: 'earnedAt ASC, title ASC',
     );
-
     final grouped = <WorkoutId, List<WorkoutAchievement>>{};
-    for (final map in maps) {
-      final achievement = fromMap(map);
+    for (final achievement in achievements) {
       grouped.putIfAbsent(achievement.workoutId, () => []).add(achievement);
     }
     return grouped;
-  }
-
-  Future<int> deleteAchievementsByWorkoutId(WorkoutId workoutId) async {
-    final db = await database;
-    return db.delete(tableName, where: 'workoutId = ?', whereArgs: [workoutId]);
   }
 
   Future<void> replaceAchievementsForWorkout(

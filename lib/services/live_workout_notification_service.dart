@@ -4,9 +4,11 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:logging/logging.dart';
 import 'package:meta/meta.dart';
 
+import '../models/exercise.dart';
 import '../models/workout.dart';
 import '../models/workout_exercise.dart';
 import '../models/workout_set.dart';
+import 'user_service.dart';
 
 abstract class NotificationServiceAPI {
   bool get isServiceRunning;
@@ -161,6 +163,9 @@ class LiveWorkoutNotificationService implements NotificationServiceAPI {
   int _currentSetIndex = 0;
   DateTime? _sessionStartTime;
 
+  /// The session for which the user refused notifications.
+  String? _refusedSessionId;
+
   // Callback for handling notification actions
   Function()? _onNextSetCallback;
 
@@ -233,8 +238,10 @@ class LiveWorkoutNotificationService implements NotificationServiceAPI {
         .requestNotificationsPermission();
     if (permissionGranted == null || !permissionGranted) {
       _logger.warning("Notification permission not granted for Android.");
+      _refusedSessionId = session.id;
       return;
     }
+    _refusedSessionId = null;
 
     _isServiceRunning = true;
     _currentSession = session;
@@ -252,7 +259,11 @@ class LiveWorkoutNotificationService implements NotificationServiceAPI {
     _updateTimer?.cancel();
     _updateTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (_currentSession != null && _isServiceRunning) {
-        _showNotification();
+        unawaited(
+          _showNotification().catchError((Object error) {
+            _logger.warning('Failed to refresh the notification: $error');
+          }),
+        );
       }
     });
   }
@@ -265,6 +276,9 @@ class LiveWorkoutNotificationService implements NotificationServiceAPI {
   ) async {
     _logger.fine('Updating notification for session: ${session.id}');
     if (!_isServiceRunning) {
+      if (_refusedSessionId == session.id) {
+        return; // Asking again after every logged set would be a nuisance.
+      }
       _logger.warning('Service not running, starting it now');
       await startService(session, currentExerciseIndex, currentSetIndex);
       return;
@@ -291,7 +305,6 @@ class LiveWorkoutNotificationService implements NotificationServiceAPI {
     _isServiceRunning = false;
     _currentSession = null;
     _sessionStartTime = null;
-    _onNextSetCallback = null;
 
     await _notificationsPlugin.cancel(notificationId);
     _logger.info('Notification service stopped');
@@ -375,6 +388,20 @@ class LiveWorkoutNotificationService implements NotificationServiceAPI {
     );
   }
 
+  String _formatGoal(WorkoutSet set, {required bool isCardio}) {
+    if (isCardio) {
+      final seconds = set.targetDurationSeconds;
+      return seconds == null ? 'Time not set' : '${(seconds / 60).round()} min';
+    }
+    final reps = set.targetReps;
+    final weight = set.targetWeight ?? 0;
+    final unit = UserService.instance.currentProfile?.weightUnit ?? 'kg';
+    return [
+      reps == null ? 'Reps not set' : '$reps reps',
+      if (weight > 0) 'at $weight $unit',
+    ].join(' ');
+  }
+
   Map<String, dynamic> _formatSessionData(
     Workout session,
     int currentExerciseIndex,
@@ -415,16 +442,12 @@ class LiveWorkoutNotificationService implements NotificationServiceAPI {
 
         setProgress = "Set $currentSetNum of $totalSetsForExercise";
 
-        // repRange fields removed from WorkoutSet, using targetReps
-        final String repsStr = currentWorkoutSet.targetReps != null
-            ? "${currentWorkoutSet.targetReps} reps"
-            : "Reps not set";
-        progressDetails = repsStr;
-        if (currentWorkoutSet.targetWeight != null &&
-            currentWorkoutSet.targetWeight! > 0) {
-          progressDetails +=
-              " at ${currentWorkoutSet.targetWeight} kg"; // Assuming kg for now
-        }
+        progressDetails = _formatGoal(
+          currentWorkoutSet,
+          isCardio:
+              currentWorkoutExercise.exerciseDetail?.type ==
+              ExerciseType.cardio,
+        );
       } else if (currentWorkoutExercise.sets.isEmpty) {
         progressDetails = "No sets configured";
         setProgress =

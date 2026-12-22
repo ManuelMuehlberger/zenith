@@ -64,7 +64,12 @@ class AppStartupService {
   Future<void> _initializeMainApp() async {
     _logger.info('Initializing main app services');
 
-    await _initializeNotifications();
+    try {
+      await _initializeNotifications();
+    } catch (error, stackTrace) {
+      // Workouts can be logged without notifications.
+      _logger.severe('Notifications are unavailable', error, stackTrace);
+    }
     _initializeNotificationCallback();
 
     await Future.wait<void>([

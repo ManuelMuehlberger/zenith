@@ -1,38 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/mockito.dart';
 import 'package:zenith/models/exercise.dart';
 import 'package:zenith/models/muscle_group.dart';
-import 'package:zenith/services/dao/workout_exercise_dao.dart';
 import 'package:zenith/services/exercise_service.dart';
 
-// Reuse mocks generated in exercise_service_test.dart
-import 'exercise_service_test.mocks.dart';
-
-class MockWorkoutExerciseDao extends Mock implements WorkoutExerciseDao {
-  @override
-  Future<Map<String, int>> getExerciseFrequency() =>
-      super.noSuchMethod(
-            Invocation.method(#getExerciseFrequency, []),
-            returnValue: Future.value(<String, int>{}),
-          )
-          as Future<Map<String, int>>;
-}
+import '../helpers/fake_exercises.dart';
 
 void main() {
   group('ExerciseService Frequency Search', () {
     late ExerciseService exerciseService;
-    late MockExerciseDao mockExerciseDao;
-    late MockMuscleGroupDao mockMuscleGroupDao;
-    late MockWorkoutExerciseDao mockWorkoutExerciseDao;
 
     late List<Exercise> testExercises;
-    late List<MuscleGroup> testMuscleGroups;
 
     setUp(() async {
-      mockExerciseDao = MockExerciseDao();
-      mockMuscleGroupDao = MockMuscleGroupDao();
-      mockWorkoutExerciseDao = MockWorkoutExerciseDao();
-
       testExercises = [
         Exercise(
           slug: 'bench-press',
@@ -68,40 +47,24 @@ void main() {
           equipment: 'None',
         ),
       ];
-
-      testMuscleGroups = [MuscleGroup.chest, MuscleGroup.triceps];
-
-      when(
-        mockExerciseDao.getAllExercises(),
-      ).thenAnswer((_) async => testExercises);
-      when(
-        mockMuscleGroupDao.getAllMuscleGroups(),
-      ).thenAnswer((_) async => testMuscleGroups);
     });
 
     test(
       'prioritizes frequently used exercises when scores are equal',
       () async {
         // Setup frequency: Dumbbell Bench Press used more than Bench Press
-        when(mockWorkoutExerciseDao.getExerciseFrequency()).thenAnswer(
-          (_) async => {'dumbbell-bench-press': 10, 'bench-press': 5},
-        );
 
         exerciseService = ExerciseService.withDependencies(
-          exerciseDao: mockExerciseDao,
-          muscleGroupDao: mockMuscleGroupDao,
-          workoutExerciseDao: mockWorkoutExerciseDao,
+          exerciseDao: FakeExerciseDao(testExercises),
+          workoutExerciseDao: FakeExerciseFrequency({
+            'dumbbell-bench-press': 10,
+            'bench-press': 5,
+          }),
         );
 
         await exerciseService.loadExercises();
 
-        // Search for "bench press" - both should match well
-        // "Bench Press" is a substring of "Dumbbell Bench Press"
-        // But "Bench Press" is an exact match for "Bench Press"
-        // Wait, "Bench Press" contains "Bench Press", so score is 100.
-        // "Dumbbell Bench Press" contains "Bench Press", so score is 100.
-        // So they are tied on score. Frequency should break the tie.
-
+        // Both names contain the query, so the frequency decides.
         final result = exerciseService.searchExercises('bench press');
 
         expect(result.length, greaterThanOrEqualTo(2));
@@ -112,14 +75,13 @@ void main() {
 
     test('prioritizes frequently used exercises in fuzzy search', () async {
       // Setup frequency: Push Up used more than Bench Press
-      when(
-        mockWorkoutExerciseDao.getExerciseFrequency(),
-      ).thenAnswer((_) async => {'push-up': 20, 'bench-press': 5});
 
       exerciseService = ExerciseService.withDependencies(
-        exerciseDao: mockExerciseDao,
-        muscleGroupDao: mockMuscleGroupDao,
-        workoutExerciseDao: mockWorkoutExerciseDao,
+        exerciseDao: FakeExerciseDao(testExercises),
+        workoutExerciseDao: FakeExerciseFrequency({
+          'push-up': 20,
+          'bench-press': 5,
+        }),
       );
 
       await exerciseService.loadExercises();
@@ -148,14 +110,9 @@ void main() {
     });
 
     test('handles empty frequency map gracefully', () async {
-      when(
-        mockWorkoutExerciseDao.getExerciseFrequency(),
-      ).thenAnswer((_) async => {});
-
       exerciseService = ExerciseService.withDependencies(
-        exerciseDao: mockExerciseDao,
-        muscleGroupDao: mockMuscleGroupDao,
-        workoutExerciseDao: mockWorkoutExerciseDao,
+        exerciseDao: FakeExerciseDao(testExercises),
+        workoutExerciseDao: FakeExerciseFrequency({}),
       );
 
       await exerciseService.loadExercises();
