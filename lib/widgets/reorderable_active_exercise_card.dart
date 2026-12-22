@@ -28,6 +28,7 @@ class ReorderableActiveExerciseCard extends StatefulWidget {
     int? durationSeconds,
     int? difficulty,
     bool? isCompleted,
+    Set<SetValue> cleared,
   })
   onUpdateSet;
   final Function(String, String) onToggleSetCompletion;
@@ -104,6 +105,7 @@ class _ReorderableActiveExerciseCardState
   @override
   void didUpdateWidget(covariant ReorderableActiveExerciseCard oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _showFilledValues(oldWidget.exercise);
     if (widget.isReorderMode != oldWidget.isReorderMode) {
       if (widget.isReorderMode) {
         _reorderModeController.forward();
@@ -133,6 +135,49 @@ class _ReorderableActiveExerciseCardState
       );
     }
     return _controllers[controllerKey]!;
+  }
+
+  void _clearValue(WorkoutSet set, SetValue value) {
+    widget.onUpdateSet(widget.exercise.id, set.id, cleared: {value});
+  }
+
+  String _durationText(WorkoutSet set) {
+    final seconds = set.actualDurationSeconds;
+    return seconds == null ? '' : (seconds ~/ 60).toString();
+  }
+
+  String _weightText(WorkoutSet set) {
+    final weight = set.actualWeight;
+    return weight == null
+        ? ''
+        : WorkoutSessionService.instance.formatWeight(weight);
+  }
+
+  /// The fields keep their own controllers, so values filled in by ticking a
+  /// set have to be written into them.
+  void _showFilledValues(WorkoutExercise previous) {
+    final completedBefore = {
+      for (final set in previous.sets)
+        if (set.isCompleted) set.id,
+    };
+    for (final set in widget.exercise.sets) {
+      if (!set.isCompleted || completedBefore.contains(set.id)) {
+        continue;
+      }
+      final prefix = '${widget.exercise.id}_${set.id}';
+      _setText('${prefix}_reps', set.actualReps?.toString() ?? '');
+      _setText('${prefix}_weight', _weightText(set));
+      _setText('${prefix}_duration', _durationText(set));
+      _setText('${prefix}_difficulty', set.actualDifficulty?.toString() ?? '');
+    }
+  }
+
+  void _setText(String controllerKey, String text) {
+    final controller = _controllers[controllerKey];
+    if (controller != null &&
+        double.tryParse(controller.text) != double.tryParse(text)) {
+      controller.text = text;
+    }
   }
 
   bool _canCompleteSet(String exerciseId, int setNumber) {
@@ -455,33 +500,31 @@ class _ReorderableActiveExerciseCardState
                   ? '${widget.exercise.id}_${set.id}_duration'
                   : '${widget.exercise.id}_${set.id}_reps',
               initialText: isCardio
-                  ? ((set.actualDurationSeconds ?? 0) > 0
-                        ? (set.actualDurationSeconds! ~/ 60).toString()
-                        : "")
-                  : ((set.actualReps ?? 0) > 0
-                        ? set.actualReps.toString()
-                        : ""),
+                  ? _durationText(set)
+                  : set.actualReps?.toString() ?? '',
               goalValue: isCardio
                   ? (originalSet?.targetDurationSeconds != null
                         ? '${originalSet!.targetDurationSeconds! ~/ 60}'
                         : null)
                   : originalSet?.targetReps?.toString(),
               onChanged: (value) {
-                if (isCardio) {
+                if (value.isEmpty) {
+                  _clearValue(
+                    set,
+                    isCardio ? SetValue.duration : SetValue.reps,
+                  );
+                } else if (isCardio) {
                   final minutes = int.tryParse(value);
                   widget.onUpdateSet(
                     widget.exercise.id,
                     set.id,
-                    durationSeconds: minutes == null
-                        ? (value.isEmpty ? 0 : null)
-                        : minutes * 60,
+                    durationSeconds: minutes == null ? null : minutes * 60,
                   );
                 } else {
-                  final reps = int.tryParse(value);
                   widget.onUpdateSet(
                     widget.exercise.id,
                     set.id,
-                    reps: reps ?? (value.isEmpty ? 0 : null),
+                    reps: int.tryParse(value),
                   );
                 }
               },
@@ -498,12 +541,8 @@ class _ReorderableActiveExerciseCardState
                     ? '${widget.exercise.id}_${set.id}_difficulty'
                     : '${widget.exercise.id}_${set.id}_weight',
                 initialText: isCardio
-                    ? (set.actualDifficulty?.toString() ?? "")
-                    : ((set.actualWeight ?? 0.0) > 0.0
-                          ? WorkoutSessionService.instance.formatWeight(
-                              set.actualWeight!,
-                            )
-                          : ""),
+                    ? set.actualDifficulty?.toString() ?? ''
+                    : _weightText(set),
                 goalValue: isCardio
                     ? originalSet?.targetDifficulty?.toString()
                     : (originalSet?.targetWeight != null
@@ -512,21 +551,22 @@ class _ReorderableActiveExerciseCardState
                             )
                           : null),
                 onChanged: (value) {
-                  if (isCardio) {
-                    final difficulty = int.tryParse(value);
+                  if (value.isEmpty) {
+                    _clearValue(
+                      set,
+                      isCardio ? SetValue.difficulty : SetValue.weight,
+                    );
+                  } else if (isCardio) {
                     widget.onUpdateSet(
                       widget.exercise.id,
                       set.id,
-                      difficulty: difficulty == null
-                          ? (value.isEmpty ? 0 : null)
-                          : difficulty.clamp(1, 10).toInt(),
+                      difficulty: int.tryParse(value)?.clamp(1, 10),
                     );
                   } else {
-                    final weight = double.tryParse(value);
                     widget.onUpdateSet(
                       widget.exercise.id,
                       set.id,
-                      weight: weight ?? (value.isEmpty ? 0.0 : null),
+                      weight: double.tryParse(value),
                     );
                   }
                 },

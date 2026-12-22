@@ -1,6 +1,9 @@
 import 'package:uuid/uuid.dart';
 import 'typedefs.dart';
 
+// policy: allow-public-api names the logged values a user can empty again.
+enum SetValue { reps, weight, duration, difficulty }
+
 class WorkoutSet {
   final WorkoutSetId id;
   final WorkoutExerciseId workoutExerciseId;
