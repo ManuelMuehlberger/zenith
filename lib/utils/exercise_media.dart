@@ -4,7 +4,7 @@ import 'dart:convert';
 
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 // policy: allow-public-api shared exercise image decoding helper used by creator and info flows.
 List<String> decodeExerciseImagePaths(String value) {
