@@ -8,7 +8,7 @@ Pick development back up by **refactoring, not rewriting**. Keep the data layer,
 
 ## Starting point
 
-- `flutter analyze` is clean and all 913 tests pass.
+- `flutter analyze` is clean and all 909 tests pass.
 - The review reproduced several bugs that the tests miss (Phase 1).
 - Colours and text styles are shared tokens. Spacing, corner radii, opacity, motion and components are not.
 - 19 UI files (4,954 lines) cannot be reached from `lib/main.dart`.
