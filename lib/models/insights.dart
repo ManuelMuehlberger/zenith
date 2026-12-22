@@ -1,3 +1,7 @@
+import 'dart:math';
+
+import 'workout_set.dart';
+
 // policy: allow-public-api shared grouping contract used by insights providers.
 enum InsightsGrouping { day, week, month }
 
@@ -23,96 +27,6 @@ class WorkoutInsights {
     required this.averageWeightPerWorkout,
     required this.lastUpdated,
   });
-
-  Map<String, dynamic> toMap() {
-    return {
-      'totalWorkouts': totalWorkouts,
-      'totalHours': totalHours,
-      'totalWeight': totalWeight,
-      'trendWorkouts': trendWorkouts.map((e) => e.toMap()).toList(),
-      'trendHours': trendHours.map((e) => e.toMap()).toList(),
-      'trendWeight': trendWeight.map((e) => e.toMap()).toList(),
-      'averageWorkoutDuration': averageWorkoutDuration,
-      'averageWeightPerWorkout': averageWeightPerWorkout,
-      'lastUpdated': lastUpdated.millisecondsSinceEpoch,
-    };
-  }
-
-  factory WorkoutInsights.fromMap(Map<String, dynamic> map) {
-    try {
-      return WorkoutInsights(
-        totalWorkouts: _safeParseInt(map['totalWorkouts']),
-        totalHours: _safeParseDouble(map['totalHours']),
-        totalWeight: _safeParseDouble(map['totalWeight']),
-        trendWorkouts: _safeParseInsightDataList(
-          map['trendWorkouts'] ?? map['monthlyWorkouts'],
-        ),
-        trendHours: _safeParseInsightDataList(
-          map['trendHours'] ?? map['monthlyHours'],
-        ),
-        trendWeight: _safeParseInsightDataList(
-          map['trendWeight'] ?? map['monthlyWeight'],
-        ),
-        averageWorkoutDuration: _safeParseDouble(map['averageWorkoutDuration']),
-        averageWeightPerWorkout: _safeParseDouble(
-          map['averageWeightPerWorkout'],
-        ),
-        lastUpdated: DateTime.fromMillisecondsSinceEpoch(
-          _safeParseInt(map['lastUpdated']),
-        ),
-      );
-    } catch (e) {
-      return WorkoutInsights(
-        totalWorkouts: 0,
-        totalHours: 0.0,
-        totalWeight: 0.0,
-        trendWorkouts: [],
-        trendHours: [],
-        trendWeight: [],
-        averageWorkoutDuration: 0.0,
-        averageWeightPerWorkout: 0.0,
-        lastUpdated: DateTime.now(),
-      );
-    }
-  }
-
-  static int _safeParseInt(dynamic value) {
-    if (value == null) return 0;
-    if (value is int) return value;
-    if (value is double) return value.toInt();
-    if (value is String) return int.tryParse(value) ?? 0;
-    return 0;
-  }
-
-  static double _safeParseDouble(dynamic value) {
-    if (value == null) return 0.0;
-    if (value is double) return value;
-    if (value is int) return value.toDouble();
-    if (value is String) return double.tryParse(value) ?? 0.0;
-    return 0.0;
-  }
-
-  static List<InsightDataPoint> _safeParseInsightDataList(dynamic value) {
-    if (value == null) return [];
-    if (value is! List) return [];
-    try {
-      return value
-          .whereType<Map<String, dynamic>>()
-          .map((e) => InsightDataPoint.fromMap(e))
-          .toList();
-    } catch (e) {
-      try {
-        return value.whereType<Map<String, dynamic>>().map((e) {
-          if (e.containsKey('month') && !e.containsKey('date')) {
-            e['date'] = e['month'];
-          }
-          return InsightDataPoint.fromMap(e);
-        }).toList();
-      } catch (_) {
-        return [];
-      }
-    }
-  }
 }
 
 class ExerciseInsights {
@@ -223,7 +137,6 @@ class ExerciseInsights {
 
 class ExerciseInstance {
   final DateTime date;
-  final List<dynamic> sets;
   final double totalWeight;
   final int totalReps;
   final double maxWeight;
@@ -231,12 +144,27 @@ class ExerciseInstance {
 
   ExerciseInstance({
     required this.date,
-    required this.sets,
     required this.totalWeight,
     required this.totalReps,
     required this.maxWeight,
     required this.totalSets,
   });
+
+  /// Sums up the [sets] done on [date].
+  factory ExerciseInstance.fromSets(DateTime date, List<WorkoutSet> sets) =>
+      ExerciseInstance(
+        date: date,
+        totalWeight: sets.fold(
+          0,
+          (sum, set) => sum + (set.actualWeight ?? 0) * (set.actualReps ?? 0),
+        ),
+        totalReps: sets.fold(0, (sum, set) => sum + (set.actualReps ?? 0)),
+        maxWeight: sets.fold(
+          0,
+          (best, set) => max(best, set.actualWeight ?? 0),
+        ),
+        totalSets: sets.length,
+      );
 }
 
 class InsightDataPoint {
@@ -276,97 +204,5 @@ class InsightDataPoint {
           : null,
       count: map['count'] as int?,
     );
-  }
-}
-
-class WeeklyDataPoint {
-  final DateTime weekStart;
-  final double minValue;
-  final double maxValue;
-
-  WeeklyDataPoint({
-    required this.weekStart,
-    required this.minValue,
-    required this.maxValue,
-  });
-
-  Map<String, dynamic> toMap() {
-    return {
-      'weekStart': weekStart.millisecondsSinceEpoch,
-      'minValue': minValue,
-      'maxValue': maxValue,
-    };
-  }
-
-  factory WeeklyDataPoint.fromMap(Map<String, dynamic> map) {
-    return WeeklyDataPoint(
-      weekStart: DateTime.fromMillisecondsSinceEpoch(map['weekStart'] ?? 0),
-      minValue: (map['minValue'] ?? 0.0).toDouble(),
-      maxValue: (map['maxValue'] ?? 0.0).toDouble(),
-    );
-  }
-}
-
-class WeeklyInsights {
-  final List<WeeklyDataPoint> weeklyWorkoutCounts;
-  final List<WeeklyDataPoint> weeklyDurations;
-  final List<WeeklyDataPoint> weeklyVolumes;
-  final double averageWorkoutsPerWeek;
-  final double averageDuration;
-  final double averageVolume;
-  final DateTime lastUpdated;
-
-  WeeklyInsights({
-    required this.weeklyWorkoutCounts,
-    required this.weeklyDurations,
-    required this.weeklyVolumes,
-    required this.averageWorkoutsPerWeek,
-    required this.averageDuration,
-    required this.averageVolume,
-    required this.lastUpdated,
-  });
-
-  Map<String, dynamic> toMap() {
-    return {
-      'weeklyWorkoutCounts': weeklyWorkoutCounts.map((e) => e.toMap()).toList(),
-      'weeklyDurations': weeklyDurations.map((e) => e.toMap()).toList(),
-      'weeklyVolumes': weeklyVolumes.map((e) => e.toMap()).toList(),
-      'averageWorkoutsPerWeek': averageWorkoutsPerWeek,
-      'averageDuration': averageDuration,
-      'averageVolume': averageVolume,
-      'lastUpdated': lastUpdated.millisecondsSinceEpoch,
-    };
-  }
-
-  factory WeeklyInsights.fromMap(Map<String, dynamic> map) {
-    return WeeklyInsights(
-      weeklyWorkoutCounts: _safeParseWeeklyDataList(map['weeklyWorkoutCounts']),
-      weeklyDurations: _safeParseWeeklyDataList(map['weeklyDurations']),
-      weeklyVolumes: _safeParseWeeklyDataList(map['weeklyVolumes']),
-      averageWorkoutsPerWeek: _safeParseDouble(map['averageWorkoutsPerWeek']),
-      averageDuration: _safeParseDouble(map['averageDuration']),
-      averageVolume: _safeParseDouble(map['averageVolume']),
-      lastUpdated: DateTime.fromMillisecondsSinceEpoch(map['lastUpdated'] ?? 0),
-    );
-  }
-
-  static double _safeParseDouble(dynamic value) {
-    if (value == null) return 0.0;
-    if (value is double) return value;
-    if (value is int) return value.toDouble();
-    if (value is String) return double.tryParse(value) ?? 0.0;
-    return 0.0;
-  }
-
-  static List<WeeklyDataPoint> _safeParseWeeklyDataList(dynamic value) {
-    if (value == null || value is! List) return [];
-    try {
-      return value
-          .whereType<Map<String, dynamic>>()
-          .map((e) => WeeklyDataPoint.fromMap(e))
-          .toList();
-    } catch (e) {
-      return [];
-    }
   }
 }

@@ -175,6 +175,8 @@ def ensure_test_and_coverage_report() -> None:
     result = subprocess.run(
         ['flutter', 'test', '--coverage'],
         cwd=REPO_ROOT,
+        # Date handling can only go wrong where the clocks change.
+        env={**os.environ, 'TZ': 'Europe/Berlin'},
         text=True,
         capture_output=True,
     )

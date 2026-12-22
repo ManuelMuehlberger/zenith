@@ -1,5 +1,6 @@
 import '../constants/app_constants.dart';
 import '../models/workout_exercise.dart';
+import '../models/workout_set.dart';
 
 /// Utility class for calculating workout metrics
 class WorkoutMetrics {
@@ -30,12 +31,24 @@ class WorkoutMetrics {
     }
   }
 
+  static int _estimateSetMinutes(WorkoutSet set) {
+    final targetSeconds = set.targetDurationSeconds;
+    if (targetSeconds != null) {
+      return (targetSeconds / 60).ceil();
+    }
+    const baseMinutes = 3;
+    final highReps = (set.targetReps ?? 0) >= 10 ? 1 : 0;
+    final heavyWeight = (set.targetWeight ?? 0) > 60 ? 1 : 0;
+    return baseMinutes + highReps + heavyWeight;
+  }
+
   /// Estimate workout duration in minutes with precise equipment-based calculations
   /// Formula:
   /// - Base time per set: 3 minutes
   /// - Equipment setup time: varies by type (Barbell: 3min, Dumbbell/Cable: 2min, Machine/None: 1min)
-  /// - High rep bonus: +1 minute if reps > 10
-  /// - Heavy weight bonus: +1 minute if weight > 80kg
+  /// - High rep bonus: +1 minute from 10 reps
+  /// - Heavy weight bonus: +1 minute above 60
+  /// - Cardio sets take their target duration instead
   /// - Transition time: +1 minute between exercises for walking/moving
   static int estimateWorkoutDuration(List<WorkoutExercise> exercises) {
     if (exercises.isEmpty) return 0;
@@ -51,21 +64,8 @@ class WorkoutMetrics {
       );
       totalDuration += setupTime;
 
-      // Calculate time for each set
       for (final set in exercise.sets) {
-        int setTime = 3; // Base time per set
-
-        // High rep bonus: +1 minute if reps > 10
-        if ((set.targetReps ?? 0) >= 10) {
-          setTime += 1;
-        }
-
-        // Heavy weight bonus: +1 minute if weight > 60kg
-        if ((set.targetWeight ?? 0) > 60) {
-          setTime += 1;
-        }
-
-        totalDuration += setTime;
+        totalDuration += _estimateSetMinutes(set);
       }
 
       // Add transition time between exercises (except for the last exercise)

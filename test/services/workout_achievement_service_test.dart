@@ -302,6 +302,52 @@ void main() {
       expect(awards.single.metrics['consecutiveWorkoutDays'], 4);
       expect(awards.single.metrics['daysSince3DayStreakAward'], 3);
     });
+
+    test('the bundled rules count days, also when the clocks change', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      Workout on(int month, int day) => _workout(
+        id: '$month-$day',
+        sets: 3,
+        completedAt: DateTime(2026, month, day, 12),
+      );
+
+      for (final (month, day) in [(3, 30), (10, 26)]) {
+        final awards = await WorkoutAchievementService().evaluateForWorkout(
+          on(month, day),
+          history: [on(month, day - 1), on(month, day - 2)],
+        );
+        expect(awards.map((award) => award.ruleId), ['three_day_streak']);
+      }
+    });
+
+    test('planned sets that were not done earn no volume award', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final now = DateTime(2026, 6, 1, 12);
+      final full = _workout(id: 'current', sets: 24, completedAt: now);
+      final exercise = full.exercises.single;
+      final barelyDone = full.copyWith(
+        exercises: [
+          exercise.copyWith(
+            sets: [
+              for (final set in exercise.sets)
+                set.copyWith(isCompleted: set.setIndex == 0),
+            ],
+          ),
+        ],
+      );
+      final history = [
+        for (var day = 10; day < 20; day++)
+          _workout(id: '$day', sets: 5, completedAt: DateTime(2026, 5, day)),
+      ];
+      Future<bool> isHighVolume(Workout workout) async =>
+          (await WorkoutAchievementService().evaluateForWorkout(
+            workout,
+            history: history,
+          )).any((award) => award.type == WorkoutAchievementType.highVolume);
+
+      expect(await isHighVolume(full), isTrue);
+      expect(await isHighVolume(barelyDone), isFalse);
+    });
   });
 }
 

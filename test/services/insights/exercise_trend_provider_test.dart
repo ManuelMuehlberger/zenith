@@ -5,6 +5,8 @@ import 'package:zenith/models/workout_set.dart';
 import 'package:zenith/services/insights/exercise_trend_provider.dart';
 import 'package:zenith/services/insights_service.dart';
 
+import '../../helpers/test_database.dart';
+
 Workout _buildExerciseWorkout({
   required DateTime startedAt,
   required double weight,
@@ -105,6 +107,36 @@ void main() {
 
       expect(data.first.value, 100);
       expect(data.last.value, 105);
+    });
+
+    test('a weight that was never lifted is no record', () async {
+      InsightsService.instance.setWorkoutsProvider(
+        () async => [
+          completedWorkout(
+            DateTime(2026, 5, 5),
+            exercises: [
+              exerciseWith([done(5, 50), unticked(5, 200)]),
+            ],
+          ),
+          completedWorkout(
+            DateTime(2026, 5, 6),
+            exercises: [
+              exerciseWith([unticked(5, 300)]),
+            ],
+          ),
+        ],
+      );
+      Future<List<double>> values(ExerciseTrendType type) async => [
+        for (final point in await ExerciseTrendProvider(
+          'bench-press',
+          type,
+        ).getData(timeframe: '1W', monthsBack: 1))
+          point.value,
+      ];
+
+      expect((await values(ExerciseTrendType.maxWeight)).last, 50);
+      expect((await values(ExerciseTrendType.volume)).last, 250);
+      expect(await values(ExerciseTrendType.frequency), [0, 0, 0, 0, 0, 0, 1]);
     });
   });
 }

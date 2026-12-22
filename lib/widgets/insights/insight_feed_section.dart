@@ -9,6 +9,7 @@ import '../../models/insight_feed.dart';
 import '../../models/workout_achievement.dart';
 import '../../services/insights/insight_feed_service.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/calendar_days.dart';
 import '../timeline/award_balloons.dart';
 import '../timeline/workout_achievement_awards.dart';
 import 'dynamic_chart_labels.dart';
@@ -2190,7 +2191,7 @@ class _SparklineBandVisualState extends State<_SparklineBandVisual> {
     }
 
     return List.generate(values.length, (index) {
-      final windowStart = dates[index].subtract(Duration(days: windowDays - 1));
+      final windowStart = dates[index].addDays(1 - windowDays);
       var sum = 0.0;
       var count = 0;
       for (var candidate = 0; candidate <= index; candidate++) {
