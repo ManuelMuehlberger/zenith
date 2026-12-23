@@ -8,6 +8,7 @@ import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
+import '../../ui/surfaces.dart';
 import 'pile.dart';
 import 'workout_card.dart';
 import 'workouts_selection.dart';
@@ -212,7 +213,7 @@ class _Pocket extends StatelessWidget {
           boxShadow: ZShadows.folderPocket,
         ),
         child: CustomPaint(
-          foregroundPainter: TopLight(z.card.withValues(alpha: 0.7)),
+          foregroundPainter: ZTopLight(z.card.withValues(alpha: 0.7)),
           child: DefaultTextStyle.merge(
             style: ZText.body.copyWith(color: z.ink),
             child: ConstrainedBox(

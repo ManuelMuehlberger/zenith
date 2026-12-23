@@ -167,26 +167,32 @@ class _Surface extends InheritedWidget {
   bool updateShouldNotify(_Surface oldWidget) => surface != oldWidget.surface;
 }
 
-/// The thin light along the top edge of a dark card.
-class _TopLight extends CustomPainter {
-  const _TopLight(this.color);
+/// The thin light along the top edge of a card.
+class ZTopLight extends CustomPainter {
+  const ZTopLight(this.color);
   final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
     final edge = RRect.fromRectAndRadius(
-      Offset.zero & size,
+      // Higher than the corners, so that they keep their shape on a short edge.
+      Offset.zero & Size(size.width, 2 * ZSize.cardCorner),
       const Radius.circular(ZSize.cardCorner),
     );
-    canvas.drawDRRect(
-      edge,
-      edge.shift(const Offset(0, 1)),
+    // Not drawDRRect: Impeller only draws it right when the inner shape lies
+    // fully inside the outer one.
+    canvas.drawPath(
+      Path.combine(
+        PathOperation.difference,
+        Path()..addRRect(edge),
+        Path()..addRRect(edge.shift(const Offset(0, 1))),
+      ),
       Paint()..color = color,
     );
   }
 
   @override
-  bool shouldRepaint(_TopLight old) => color != old.color;
+  bool shouldRepaint(ZTopLight old) => color != old.color;
 }
 
 /// Corner 28, padding 18.
@@ -225,7 +231,7 @@ class ZCard extends StatelessWidget {
       ),
       child: CustomPaint(
         foregroundPainter: night
-            ? _TopLight(z.onNight.withValues(alpha: 0.14))
+            ? ZTopLight(z.onNight.withValues(alpha: 0.14))
             : null,
         child: Padding(
           padding: padding ?? const EdgeInsets.all(ZSize.cardPadding),

@@ -168,6 +168,20 @@ void main() {
     ]);
   });
 
+  test('the top light stays on the upper edge', () {
+    const light = ZTopLight(Color(0x47FFFFFF));
+    expect(
+      (Canvas canvas) => light.paint(canvas, const Size(200, 100)),
+      paints..path(
+        includes: const [Offset(100, 0.5)],
+        // Below it, at the lower corners and between the lower corners.
+        excludes: const [Offset(100, 2), Offset(1, 40), Offset(100, 56.5)],
+      ),
+    );
+    expect(light.shouldRepaint(const ZTopLight(Color(0x47FFFFFF))), isFalse);
+    expect(light.shouldRepaint(const ZTopLight(Color(0xB3FFFFFF))), isTrue);
+  });
+
   testWidgets('the focus outline stands out from light and dark cards', (
     tester,
   ) async {
