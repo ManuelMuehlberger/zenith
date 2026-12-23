@@ -1908,7 +1908,8 @@ Map<Muscle, MuscleTone> tonesFor(Map<Muscle, double> amounts) =>
     throw UnimplementedError();
 
 /// Fits its box, view box 180 × 392. With [onTap] every muscle is a button.
-class BodyFigure extends StatelessWidget {
+/// A change of [side] turns the figure, a change of [tones] fades.
+class BodyFigure extends StatefulWidget {
   const BodyFigure({
     required this.shape,
     required this.side,
@@ -1927,7 +1928,22 @@ class BodyFigure extends StatelessWidget {
   final bool onDark;
   final String semanticLabel;
 }
+
+/// The round button that turns a figure. [side] is the side shown now.
+class FigureTurnButton extends StatelessWidget {
+  const FigureTurnButton({required this.side, required this.onTap, super.key});
+  final FigureSide side;
+  final VoidCallback onTap;
+}
 ```
+
+The figure:
+
+- `semanticLabel` says the content, for example "Chest 7 sets, Back 11 sets". With `onTap` each muscle of the visible side is also a button, read as selected when it is `selected` and as "Main" or "Helps, counts half" for those tones.
+- A tap takes the muscle under the finger, else the nearest within 11. Forearms, neck and knees take nothing.
+- `onTap` is called for the selected muscle too, so a second tap can clear it.
+- `selected` is outlined. With `onDark` a muscle of tone `main` glows.
+- The page places `FigureTurnButton` and keeps the side.
 
 ### `lib/ui/cover.dart`
 
