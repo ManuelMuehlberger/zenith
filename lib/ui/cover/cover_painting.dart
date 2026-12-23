@@ -155,7 +155,7 @@ class PreparedCover {
 }
 
 /// Paints [content], on the square of 100, into the rounded square [rect].
-/// The ghost is faded as a whole.
+/// The ghost fades the content and keeps its ground, as the prototype does.
 // policy: allow-public-api part of the cover component.
 void paintCoverSurface(
   Canvas canvas,
@@ -165,24 +165,23 @@ void paintCoverSurface(
   required bool ghost,
   required void Function(Canvas canvas) content,
 }) {
+  const square = Rect.fromLTWH(0, 0, 100, 100);
   canvas
     ..save()
     ..clipRRect(RRect.fromRectAndRadius(rect, Radius.circular(corner)))
     // One layer, so that the ground does not shine through at the corners.
-    ..saveLayer(
-      rect,
-      Paint()
-        ..color = background.withValues(
-          alpha: ghost ? CoverPalette.ghostOpacity : 1,
-        ),
-    )
+    ..saveLayer(rect, Paint())
     ..translate(rect.left, rect.top)
     ..scale(rect.width / 100, rect.height / 100)
-    ..drawRect(
-      const Rect.fromLTWH(0, 0, 100, 100),
-      Paint()..color = background,
+    ..drawRect(square, Paint()..color = background);
+  if (ghost) {
+    canvas.saveLayer(
+      square,
+      Paint()..color = background.withValues(alpha: CoverPalette.ghostOpacity),
     );
+  }
   content(canvas);
+  if (ghost) canvas.restore();
   canvas
     ..restore()
     ..restore();

@@ -97,17 +97,25 @@ void main() {
     }
     expect((await _pixel(tester, image, 1, 1)).a, 0);
 
+    // The ground of the ghost stays, only the shapes on it are faint.
     final ghost = images.of(
       PreparedCover.of(
-        const CoverSpec(style: CoverStyle.mosaic, color: CoverColor.peach),
+        const CoverSpec(style: CoverStyle.mosaic, color: CoverColor.orange),
       ),
       pixels: 100,
       corner: 24,
       steps: 13,
     );
+    final ground = CoverPalette.covers[CoverColor.orange.index].first;
+    final shape = CoverPalette.tiles[CoverColor.orange.index].first.$2;
+    final faint = await _pixel(tester, ghost, 12, 8);
+    expect(faint.a, 1);
     expect(
-      (await _pixel(tester, ghost, 50, 50)).a,
-      closeTo(CoverPalette.ghostOpacity, 0.01),
+      faint.r,
+      closeTo(
+        ground.r + (shape.r - ground.r) * CoverPalette.ghostOpacity,
+        0.02,
+      ),
     );
     images.clear();
   });
