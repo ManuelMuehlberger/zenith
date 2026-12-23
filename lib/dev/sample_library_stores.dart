@@ -1,0 +1,461 @@
+import 'package:flutter/foundation.dart';
+
+import '../domain/cover.dart';
+import '../domain/exercise.dart';
+import '../domain/history.dart';
+import '../domain/muscle.dart';
+import '../domain/plan.dart';
+import '../domain/profile.dart';
+import '../domain/stores.dart';
+import 'sample_data.dart';
+import 'sample_search.dart';
+
+/// Listeners of any sample store hear of every change.
+// policy: allow-public-api base of the sample stores in several files.
+abstract class SampleStore implements Listenable {
+  SampleStore(this.data);
+  final SampleData data;
+
+  @override
+  void addListener(VoidCallback listener) => data.addListener(listener);
+
+  @override
+  void removeListener(VoidCallback listener) => data.removeListener(listener);
+}
+
+// policy: allow-public-api one of the sample stores.
+class SampleProfileStore extends SampleStore implements ProfileStore {
+  SampleProfileStore(super.data);
+
+  @override
+  Profile? get profile => data.profile;
+
+  @override
+  Future<void> save(Profile profile) async {
+    data.command();
+    data.profile = profile;
+    data.changed();
+  }
+
+  @override
+  Future<void> saveBodyWeight(double kg) async {
+    data.command();
+    data.putBodyWeight(kg);
+    data.changed();
+  }
+}
+
+// policy: allow-public-api one of the sample stores.
+class SampleExerciseStore extends SampleStore implements ExerciseStore {
+  SampleExerciseStore(super.data);
+
+  @override
+  List<ExerciseInfo> get all {
+    final uses = {for (final e in data.exercises) e.id: data.uses(e.id)};
+    final shown = data.exercises
+        .where((e) => !data.deletedExercises.contains(e.id))
+        .toList();
+    shown.sort((a, b) {
+      final byUse = uses[b.id]!.compareTo(uses[a.id]!);
+      return byUse != 0 ? byUse : a.name.compareTo(b.name);
+    });
+    return List.unmodifiable(shown);
+  }
+
+  @override
+  ExerciseInfo? byId(String id) {
+    for (final exercise in all) {
+      if (exercise.id == id) return exercise;
+    }
+    return null;
+  }
+
+  @override
+  List<ExerciseInfo> search(
+    String text, {
+    Equipment? equipment,
+    Muscle? muscle,
+    bool cardioOnly = false,
+  }) => searchExercises(
+    all.where(
+      (e) =>
+          (equipment == null || e.equipment == equipment) &&
+          (muscle == null || e.main == muscle) &&
+          (!cardioOnly || e.kind == ExerciseKind.cardio),
+    ),
+    text,
+  );
+
+  @override
+  List<ExerciseInfo> alternativesFor(String id) {
+    final main = byId(id)?.main;
+    if (main == null) return const [];
+    return List.unmodifiable(
+      all.where((e) => e.id != id && e.main == main).take(2),
+    );
+  }
+
+  @override
+  bool isNameTaken(String name) {
+    final wanted = name.trim().toLowerCase();
+    return all.any((e) => e.name.toLowerCase() == wanted);
+  }
+
+  @override
+  Future<ExerciseInfo> create(OwnExerciseDraft draft) async {
+    data.command();
+    final exercise = _fromDraft(data.nextId(slug(draft.name)), draft);
+    data.exercises.add(exercise);
+    data.changed();
+    return exercise;
+  }
+
+  @override
+  Future<void> update(String id, OwnExerciseDraft draft) async {
+    data.command();
+    final index = data.exercises.indexWhere((e) => e.id == id);
+    data.exercises[index] = _fromDraft(id, draft);
+    data.changed();
+  }
+
+  @override
+  Future<Undo> delete(String id) async {
+    data.command();
+    data.deletedExercises.add(id);
+    data.changed();
+    return () async {
+      data.deletedExercises.remove(id);
+      data.changed();
+    };
+  }
+
+  ExerciseInfo _fromDraft(String id, OwnExerciseDraft draft) => ExerciseInfo(
+    id: id,
+    name: draft.name.trim(),
+    kind: draft.kind,
+    equipment: draft.equipment ?? Equipment.bodyweight,
+    main: draft.main,
+    helpers: List.unmodifiable(draft.helpers),
+    note: draft.note,
+    imagePath: draft.imagePath,
+    isOwn: true,
+  );
+}
+
+// policy: allow-public-api one of the sample stores.
+class SamplePlanStore extends SampleStore implements PlanStore {
+  SamplePlanStore(super.data);
+
+  @override
+  List<WorkoutPlan> get plans =>
+      List.unmodifiable(data.plans.map(_withLastDone));
+
+  @override
+  List<PlanFolder> get folders => List.unmodifiable(data.folders);
+
+  WorkoutPlan _withLastDone(WorkoutPlan plan) {
+    for (final workout in data.history) {
+      if (workout.planId == plan.id) {
+        return copyPlan(plan, lastDone: workout.startedAt);
+      }
+    }
+    return plan;
+  }
+
+  @override
+  WorkoutPlan draftPlan({String? folderId}) {
+    const styles = [
+      CoverStyle.mosaic,
+      CoverStyle.horizon,
+      CoverStyle.rings,
+      CoverStyle.bloom,
+    ];
+    final number = data.plans.length;
+    return WorkoutPlan(
+      id: data.nextId('plan'),
+      name: '',
+      style: styles[number % styles.length],
+      color: CoverColor.values[number % CoverColor.values.length],
+      folderId: folderId,
+    );
+  }
+
+  @override
+  PlannedExercise plannedFor(ExerciseInfo exercise) =>
+      plannedExercise(data, exercise);
+
+  @override
+  Future<void> savePlan(WorkoutPlan plan) async {
+    data.command();
+    final index = data.plans.indexWhere((p) => p.id == plan.id);
+    if (index < 0) {
+      data.plans.add(plan);
+    } else {
+      data.plans[index] = plan;
+    }
+    data.changed();
+  }
+
+  @override
+  Future<WorkoutPlan> duplicatePlan(String id) async {
+    data.command();
+    final index = data.plans.indexWhere((p) => p.id == id);
+    final original = data.plans[index];
+    final copy = copyPlan(
+      original,
+      id: data.nextId('plan'),
+      name: '${original.name} copy',
+    );
+    data.plans.insert(index + 1, copy);
+    data.changed();
+    return copy;
+  }
+
+  @override
+  Future<Undo> deletePlan(String id) async {
+    data.command();
+    final index = data.plans.indexWhere((p) => p.id == id);
+    final plan = data.plans.removeAt(index);
+    data.changed();
+    return () async {
+      data.plans.insert(index, plan);
+      data.changed();
+    };
+  }
+
+  @override
+  Future<void> addStarter(StarterPlan starter) async {
+    data.command();
+    for (final (name, exercises) in sampleStarters[starter]!) {
+      final draft = draftPlan();
+      data.plans.add(
+        copyPlan(
+          draft,
+          name: name,
+          exercises: [
+            for (final exercise in exercises)
+              plannedFor(data.exerciseNamed(exercise)),
+          ],
+        ),
+      );
+    }
+    data.changed();
+  }
+
+  @override
+  Future<PlanFolder> createFolder(String name) async {
+    data.command();
+    final folder = PlanFolder(id: data.nextId('folder'), name: name);
+    data.folders.add(folder);
+    data.changed();
+    return folder;
+  }
+
+  @override
+  Future<void> renameFolder(String id, String name) async {
+    data.command();
+    final index = data.folders.indexWhere((f) => f.id == id);
+    data.folders[index] = PlanFolder(id: id, name: name);
+    data.changed();
+  }
+
+  @override
+  Future<Undo> removeFolder(String id) async {
+    data.command();
+    final index = data.folders.indexWhere((f) => f.id == id);
+    final folder = data.folders.removeAt(index);
+    final inside = {
+      for (final plan in data.plans)
+        if (plan.folderId == id) plan.id,
+    };
+    _move(inside, null);
+    return () async {
+      data.folders.insert(index, folder);
+      _move(inside, id);
+    };
+  }
+
+  void _move(Set<String> planIds, String? folderId) {
+    for (var i = 0; i < data.plans.length; i++) {
+      final plan = data.plans[i];
+      if (!planIds.contains(plan.id)) continue;
+      data.plans[i] = WorkoutPlan(
+        id: plan.id,
+        name: plan.name,
+        style: plan.style,
+        color: plan.color,
+        exercises: plan.exercises,
+        folderId: folderId,
+      );
+    }
+    data.changed();
+  }
+}
+
+/// 3 sets of 10 with the best weight of last time, or 10 minutes of cardio.
+// policy: allow-public-api new plans and running workouts share it.
+PlannedExercise plannedExercise(SampleData data, ExerciseInfo exercise) {
+  var best = 0.0;
+  for (final set in data.lastSets(exercise.id)) {
+    if (set.kg > best) best = set.kg;
+  }
+  return PlannedExercise(
+    id: data.nextId('planned'),
+    exercise: exercise,
+    restSeconds: data.profile?.restSeconds ?? 120,
+    sets: exercise.kind == ExerciseKind.cardio
+        ? const [SetEntry.cardio(seconds: 600, level: 5)]
+        : List.filled(3, SetEntry.strength(reps: 10, kg: best)),
+  );
+}
+
+/// The ready-made workouts: name and exercises.
+// policy: allow-public-api the content of the starter plans.
+const sampleStarters = <StarterPlan, List<(String, List<String>)>>{
+  StarterPlan.pushPullLegs: [
+    (
+      'Push day',
+      ['Bench press', 'Overhead press', 'Incline dumbbell', 'Lateral raise'],
+    ),
+    ('Pull day', ['Barbell row', 'Lat pulldown', 'Face pull', 'Hammer curl']),
+    (
+      'Leg day',
+      ['Front squat', 'Romanian deadlift', 'Leg press', 'Calf raise'],
+    ),
+  ],
+  StarterPlan.fullBody: [
+    ('Full body A', ['Front squat', 'Bench press', 'Barbell row']),
+    ('Full body B', ['Romanian deadlift', 'Overhead press', 'Lat pulldown']),
+  ],
+  StarterPlan.upperLower: [
+    ('Upper body', ['Bench press', 'Barbell row', 'Overhead press']),
+    ('Lower body', ['Front squat', 'Romanian deadlift', 'Calf raise']),
+  ],
+};
+
+// policy: allow-public-api one of the sample stores.
+class SampleHistoryStore extends SampleStore implements HistoryStore {
+  SampleHistoryStore(super.data);
+
+  @override
+  List<PastWorkout> get workouts => List.unmodifiable(data.history);
+
+  @override
+  Future<void> correctSets(
+    String workoutId,
+    String pastExerciseId,
+    List<SetEntry> sets,
+  ) async {
+    data.command();
+    _replace(
+      workoutId,
+      (workout) => copyPastWorkout(
+        workout,
+        exercises: [
+          for (final exercise in workout.exercises)
+            exercise.id == pastExerciseId
+                ? copyPastExercise(exercise, sets)
+                : exercise,
+        ],
+      ),
+    );
+  }
+
+  @override
+  Future<void> saveMood(String workoutId, {int? mood, String note = ''}) async {
+    data.command();
+    _replace(
+      workoutId,
+      (workout) => PastWorkout(
+        id: workout.id,
+        planId: workout.planId,
+        name: workout.name,
+        style: workout.style,
+        color: workout.color,
+        startedAt: workout.startedAt,
+        minutes: workout.minutes,
+        exercises: workout.exercises,
+        mood: mood,
+        note: note,
+      ),
+    );
+  }
+
+  @override
+  Future<Undo> delete(String workoutId) async {
+    data.command();
+    final index = data.history.indexWhere((w) => w.id == workoutId);
+    final workout = data.history.removeAt(index);
+    data.changed();
+    return () async {
+      data.addWorkout(workout);
+      data.changed();
+    };
+  }
+
+  void _replace(String id, PastWorkout Function(PastWorkout) change) {
+    final index = data.history.indexWhere((w) => w.id == id);
+    data.history[index] = change(data.history[index]);
+    data.changed();
+  }
+}
+
+// policy: allow-public-api one of the sample stores.
+class SampleBackupStore implements BackupStore {
+  SampleBackupStore(this.data);
+  final SampleData data;
+
+  @override
+  Future<BackupResult> save() async {
+    data.command();
+    return BackupResult.done;
+  }
+
+  @override
+  Future<BackupResult> restore() async {
+    data.command();
+    return BackupResult.done;
+  }
+}
+
+// policy: allow-public-api the sample stores copy the immutable types.
+WorkoutPlan copyPlan(
+  WorkoutPlan plan, {
+  String? id,
+  String? name,
+  List<PlannedExercise>? exercises,
+  DateTime? lastDone,
+}) => WorkoutPlan(
+  id: id ?? plan.id,
+  name: name ?? plan.name,
+  style: plan.style,
+  color: plan.color,
+  exercises: List.unmodifiable(exercises ?? plan.exercises),
+  folderId: plan.folderId,
+  lastDone: lastDone ?? plan.lastDone,
+);
+
+// policy: allow-public-api the sample stores copy the immutable types.
+PastWorkout copyPastWorkout(
+  PastWorkout workout, {
+  required List<PastExercise> exercises,
+}) => PastWorkout(
+  id: workout.id,
+  planId: workout.planId,
+  name: workout.name,
+  style: workout.style,
+  color: workout.color,
+  startedAt: workout.startedAt,
+  minutes: workout.minutes,
+  exercises: List.unmodifiable(exercises),
+  mood: workout.mood,
+  note: workout.note,
+);
+
+// policy: allow-public-api the sample stores copy the immutable types.
+PastExercise copyPastExercise(PastExercise exercise, List<SetEntry> sets) =>
+    PastExercise(
+      id: exercise.id,
+      exercise: exercise.exercise,
+      sets: List.unmodifiable(sets),
+    );

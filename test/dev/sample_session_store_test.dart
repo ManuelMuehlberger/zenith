@@ -1,0 +1,180 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/domain/insights.dart';
+import 'package:zenith/domain/plan.dart';
+import 'package:zenith/domain/session.dart';
+import 'package:zenith/domain/stores.dart';
+
+void main() {
+  late DateTime time;
+  late SampleStores stores;
+  late SessionStore session;
+
+  setUp(() {
+    time = DateTime(2026, 12, 22, 18);
+    stores = SampleStores(now: () => time);
+    session = stores.session;
+  });
+
+  SessionExercise exercise(int index) => session.current!.exercises[index];
+  WorkoutPlan push() => stores.plans.plans.first;
+
+  test('a set is logged, the rest starts and the weight carries on', () async {
+    await session.start(push());
+    await session.logSet(
+      exercise(0).id,
+      const SetEntry.strength(reps: 6, kg: 65),
+    );
+
+    expect(exercise(0).sets[0].logged!.kg, 65);
+    expect((exercise(0).sets[1].planned.kg, 8), (65, 8));
+    expect(session.current!.lastLoggedAt, time);
+    expect(session.rest!.endsAt, time.add(const Duration(seconds: 120)));
+  });
+
+  test('the rest is extended, skipped and kept for 10 seconds', () async {
+    await session.start(push());
+    await session.logSet(
+      exercise(0).id,
+      const SetEntry.strength(reps: 8, kg: 60),
+    );
+    session.extendRest();
+    expect(session.rest!.endsAt, time.add(const Duration(seconds: 150)));
+
+    time = time.add(const Duration(seconds: 160));
+    expect(session.rest, isNotNull);
+    time = time.add(const Duration(seconds: 1));
+    expect(session.rest, isNull);
+    session.extendRest();
+    expect(session.rest, isNull);
+
+    await session.logSet(
+      exercise(0).id,
+      const SetEntry.strength(reps: 8, kg: 60),
+    );
+    session.skipRest();
+    expect(session.rest, isNull);
+  });
+
+  test('after the last set the next exercise opens', () async {
+    await session.start(push());
+    for (var i = 0; i < 5; i++) {
+      await session.logSet(
+        exercise(0).id,
+        const SetEntry.strength(reps: 8, kg: 60),
+      );
+    }
+
+    expect(exercise(0).isDone, isTrue);
+    expect(session.current!.currentExerciseId, exercise(1).id);
+    await session.selectExercise(exercise(3).id);
+    expect(session.current!.currentExerciseId, exercise(3).id);
+  });
+
+  test('sets are corrected and added', () async {
+    await session.start(push());
+    final id = exercise(0).id;
+    await session.correctSet(
+      id,
+      exercise(0).sets[0].id,
+      const SetEntry.strength(reps: 3, kg: 1),
+    );
+    await session.addSet(id);
+
+    expect(exercise(0).sets, hasLength(5));
+    expect(exercise(0).sets[0].logged!.reps, 3);
+    expect(exercise(0).sets.last.planned.reps, 8);
+  });
+
+  test('swapping keeps the logged sets', () async {
+    await session.start(push());
+    final row = stores.exercises.byId('barbell-row')!;
+    await session.swapExercise(exercise(1).id, row);
+    expect(exercise(1).exercise.id, 'barbell-row');
+    expect(session.current!.exercises, hasLength(4));
+
+    await session.logSet(
+      exercise(0).id,
+      const SetEntry.strength(reps: 8, kg: 60),
+    );
+    await session.swapExercise(exercise(0).id, row);
+    expect(session.current!.exercises, hasLength(5));
+    expect(exercise(0).sets, hasLength(1));
+    expect(session.current!.currentExerciseId, exercise(1).id);
+  });
+
+  test('an exercise is added, removed and restored', () async {
+    await session.startEmpty();
+    expect(session.current!.currentExerciseId, isNull);
+    expect(session.current!.name, 'Workout');
+
+    await session.addExercise(stores.exercises.byId('bench-press')!);
+    await session.addExercise(stores.exercises.byId('plank')!);
+    expect(session.current!.currentExerciseId, exercise(0).id);
+
+    final undo = await session.removeExercise(exercise(0).id);
+    expect(session.current!.currentExerciseId, exercise(0).id);
+    expect(session.current!.exercises, hasLength(1));
+    await undo();
+    expect(exercise(0).exercise.id, 'bench-press');
+    expect(session.current!.currentExerciseId, exercise(0).id);
+  });
+
+  test('cardio counts while it runs and is logged without rest', () async {
+    await session.startEmpty();
+    await session.addExercise(stores.exercises.byId('treadmill')!);
+    final id = exercise(0).id;
+
+    await session.pauseCardio();
+    expect(session.cardio, isNull);
+    await session.startCardio(id);
+    time = time.add(const Duration(seconds: 30));
+    await session.pauseCardio();
+    await session.startCardio(id);
+    time = time.add(const Duration(seconds: 10));
+    await session.pauseCardio();
+    expect(session.cardio!.elapsed, const Duration(seconds: 40));
+    expect(session.cardio!.runningSince, isNull);
+
+    await session.logSet(id, const SetEntry.cardio(seconds: 40, level: 3));
+    expect(session.cardio, isNull);
+    expect(session.rest, isNull);
+  });
+
+  test('only one workout runs, and it can be discarded', () async {
+    await session.start(push());
+
+    await expectLater(session.startEmpty(), throwsStateError);
+    await session.discard();
+    expect(session.current, isNull);
+  });
+
+  test('a past workout is repeated with its logged values', () async {
+    final past = stores.history.workouts.first;
+    await session.repeat(past);
+
+    expect(exercise(0).sets.map((s) => s.planned.kg), [70, 70, 70, 70]);
+    expect(session.current!.planId, past.planId);
+  });
+
+  test('preview and finish save what was logged', () async {
+    await session.start(push());
+    await session.logSet(
+      exercise(0).id,
+      const SetEntry.strength(reps: 8, kg: 60),
+    );
+    time = time.add(const Duration(minutes: 30, seconds: 1));
+
+    final preview = session.preview();
+    expect(preview.minutes, 31);
+    expect(preview.exercises.single.sets, hasLength(1));
+
+    final saved = await session.finish(
+      const FinishDetails(minutes: 40, mood: 4, note: 'ok', bodyWeightKg: 80),
+    );
+    expect((saved.minutes, saved.mood, saved.note), (40, 4, 'ok'));
+    expect(stores.history.workouts, hasLength(52));
+    expect(stores.insights.bodyWeight(Timeframe.days7).latestKg, 80);
+    expect(session.current, isNull);
+  });
+}

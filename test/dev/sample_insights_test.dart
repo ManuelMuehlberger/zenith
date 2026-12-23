@@ -1,0 +1,128 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/domain/insights.dart';
+import 'package:zenith/domain/muscle.dart';
+
+final expected =
+    jsonDecode(
+          File('docs/design/data/expected_insights.json').readAsStringSync(),
+        )
+        as Map<String, dynamic>;
+
+void main() {
+  final insights = SampleStores().insights;
+
+  for (final frame in Timeframe.values) {
+    final numbers = expected['frames'][frame.short] as Map<String, dynamic>;
+
+    test('volume of ${frame.label} is the expected one', () {
+      for (final unit in VolumeUnit.values) {
+        final suffix = unit == VolumeUnit.sets ? 'Sets' : 'Kg';
+        final report = insights.volume(frame, unit: unit);
+        final values = numbers['volume$suffix'] as Map<String, dynamic>;
+
+        expect(report.total.value, closeTo(values['All'] as num, .01));
+        for (final muscle in Muscle.values) {
+          final amount = report.byMuscle[muscle]!;
+          final usual = numbers['usual$suffix']?[muscle.label] as List?;
+
+          expect(amount.value, closeTo(values[muscle.label] as num, .01));
+          expect([
+            amount.usual?.low,
+            amount.usual?.high,
+          ], usual ?? [null, null]);
+        }
+      }
+    });
+
+    test('strength of ${frame.label} is the expected one', () {
+      final report = insights.strength(frame);
+
+      expect(report.gainPercent, numbers['strengthGainPercent']['All']);
+      for (final known in numbers['exercises'] as List) {
+        final strength = report.exercises.firstWhere(
+          (e) => e.exercise.name == known['name'],
+        );
+
+        expect(strength.fromKg, known['from']);
+        expect(strength.toKg, known['to']);
+        expect(strength.gainPercent, known['gainPercent']);
+      }
+    });
+  }
+
+  test('verdicts and gains by muscle', () {
+    final volume = insights.volume(Timeframe.weeks4);
+    final back = insights.strength(Timeframe.weeks4, muscle: Muscle.back);
+
+    expect(volume.byMuscle[Muscle.chest]!.verdict, UsualVerdict.less);
+    expect(volume.byMuscle[Muscle.back]!.verdict, UsualVerdict.more);
+    expect(volume.total.verdict, UsualVerdict.usual);
+    expect(back.gainPercent, 14);
+  });
+
+  test('a muscle filters and marks helping exercises', () {
+    final report = insights.volume(Timeframe.days7, muscle: Muscle.biceps);
+
+    expect(report.total.value, 7);
+    expect(report.exercises.where((e) => e.helps), hasLength(2));
+    expect(report.blocks.last.value, 7);
+    expect(report.blocks.where((b) => b.inFrame), hasLength(1));
+  });
+
+  test('a single block can be picked', () {
+    final report = insights.volume(Timeframe.months6, block: 0);
+
+    expect(report.total.value, 34);
+    expect(report.blocks, hasLength(18));
+  });
+
+  test('totals, body weight and the week', () {
+    final time = insights.workoutTime();
+    final weight = insights.bodyWeight(Timeframe.months6);
+
+    expect(
+      (time.totalWorkouts, time.perWeek, time.averageMinutes),
+      (51, 2.8, 54),
+    );
+    expect(time.minutesByWeek, hasLength(13));
+    expect(time.averageByName.keys, hasLength(3));
+    expect(weight.changeKg, closeTo(1.6, .001));
+    expect(insights.doneThisWeek, 1);
+  });
+
+  test('the first suggestion says which muscles are rested', () {
+    final suggestions = insights.suggestions();
+
+    expect(suggestions.map((s) => s.plan.name), [
+      'Push day',
+      'Pull day',
+      'Leg day',
+    ]);
+    expect(suggestions.first.restedMuscles, [Muscle.chest, Muscle.shoulders]);
+    expect(suggestions[1].restedMuscles, isEmpty);
+  });
+
+  test('achievements show the reached and the next open ones', () {
+    final report = insights.achievements();
+
+    expect(report.records, isNotEmpty);
+    expect(report.workouts.map((m) => m.target), [1, 10, 50, 100]);
+    expect(report.workouts.last.reachedOn, isNull);
+    expect(report.weeksInARow.first.reachedOn, isNotNull);
+  });
+
+  test('an exercise has its sessions, gain and best', () {
+    final report = insights.exercise('bench-press', Timeframe.weeks4);
+    final unused = insights.exercise('plank', Timeframe.weeks4);
+
+    expect(report.sessions, hasLength(17));
+    expect(report.bestKg, 60);
+    expect(report.gainKg, greaterThan(0));
+    expect(unused.sessions, isEmpty);
+    expect(unused.bestKg, isNull);
+  });
+}
