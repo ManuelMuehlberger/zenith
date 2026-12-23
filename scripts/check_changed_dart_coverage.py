@@ -26,6 +26,7 @@ FRONTEND_EXEMPT_ROOTS = (
 )
 DEFAULT_MIN_COVERAGE = os.environ.get('ZENITH_MIN_CHANGED_FILE_COVERAGE', '80')
 COVERAGE_EXCEPTIONS = {
+    'lib/domain/muscle.dart',
     'lib/models/typedefs.dart',
     'lib/services/insights/insight_data_provider.dart',
 }

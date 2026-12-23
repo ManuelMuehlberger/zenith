@@ -107,7 +107,7 @@ Coverage gate:
 - Set `ZENITH_DISABLE_COVERAGE_CACHE=1` to force a fresh coverage run.
 - Set `ZENITH_COVERAGE_CACHE_DEBUG=1` to print cache fingerprint decisions.
 - Frontend paths are excluded from enforcement: `lib/screens/`, `lib/widgets/`, `lib/theme/`, `lib/ui/`, `lib/features/`, `lib/app/`, `lib/dev/`, `lib/main.dart` and `lib/main_sample.dart`.
-- Non-instrumentable files are also excluded from enforcement: `lib/models/typedefs.dart` and `lib/services/insights/insight_data_provider.dart`.
+- Non-instrumentable files are also excluded from enforcement: `lib/domain/muscle.dart`, `lib/models/typedefs.dart` and `lib/services/insights/insight_data_provider.dart`.
 - The minimum per-file coverage defaults to `80%` and can be overridden with the `ZENITH_MIN_CHANGED_FILE_COVERAGE` environment variable.
 
 Theme and token definitions now belong in `lib/theme/`. UI code should consume them through `context.appScheme`, `context.appText`, and `context.appColors`. Direct `AppThemeColors` and `AppTextStyles` references are compatibility aliases that should only shrink over time, not be added back into non-theme UI code.
