@@ -1,14 +1,19 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/cover.dart';
 import '../theme/palettes.dart';
+import '../theme/zenith_tokens.dart';
+import 'cover/cover_painting.dart';
 
-// Shells from F2 with the final sizes and callbacks. C4 draws the covers.
+// policy: allow-public-api redesign contract
+export 'cover/cover_build_animation.dart';
 
-/// Corner is a quarter of [size], 24 at most. [visibleSets] hides the later
-/// sets while the cover is built up.
+/// The picture of a workout. Corner is a quarter of [size], 24 at most.
+/// [visibleSets] hides the later sets while the cover is built up.
+///
+/// [ring] draws a hairline outside the cover, for dark and coloured surfaces.
+/// From the size on the workout page on, a cover always has it and its shadow.
+// policy: allow-public-api redesign contract
 class WorkoutCover extends StatelessWidget {
   const WorkoutCover(
     this.spec, {
@@ -24,82 +29,69 @@ class WorkoutCover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = CoverPalette.covers[spec.color.index];
-    final sets = spec.exercises.fold(0, (sum, e) => sum + e.sets);
-    final share = sets == 0 ? 1.0 : (visibleSets ?? sets) / sets;
-    final cover = Container(
-      width: size,
-      height: size,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: colors[0],
-        borderRadius: BorderRadius.circular(math.min(size / 4, 24)),
-      ),
-      foregroundDecoration: ring
-          ? BoxDecoration(
-              border: Border.all(color: CoverPalette.hairline),
-              borderRadius: BorderRadius.circular(math.min(size / 4, 24)),
-            )
-          : null,
-      alignment: Alignment.center,
-      child: Container(
-        width: size / 2 * share.clamp(0, 1),
-        height: size / 2 * share.clamp(0, 1),
-        decoration: BoxDecoration(color: colors[1], shape: BoxShape.circle),
-      ),
-    );
+    final cover = PreparedCover.of(spec);
+    final large = size >= ZSize.coverOnPlan;
     return ExcludeSemantics(
-      child: spec.exercises.isEmpty
-          ? Opacity(opacity: CoverPalette.ghostOpacity, child: cover)
-          : cover,
+      child: SizedBox.square(
+        dimension: size,
+        child: CustomPaint(
+          painter: _CoverPainter(
+            cover: cover,
+            steps: cover.art.stepsFor(visibleSets),
+            pixelRatio: MediaQuery.devicePixelRatioOf(context),
+            shadow: large,
+            ring: large
+                ? CoverPalette.largeHairline
+                : ring
+                ? CoverPalette.hairline
+                : null,
+          ),
+        ),
+      ),
     );
   }
 }
 
-/// The finish animation. Ends in [target], a tap skips it.
-///
-/// The shell shows the end state at once and reports done after one frame.
-class CoverBuildAnimation extends StatefulWidget {
-  const CoverBuildAnimation({
-    required this.spec,
-    required this.target,
-    required this.onDone,
-    super.key,
+class _CoverPainter extends CustomPainter {
+  _CoverPainter({
+    required this.cover,
+    required this.steps,
+    required this.pixelRatio,
+    required this.shadow,
+    required this.ring,
   });
-  final CoverSpec spec;
-  final Rect target;
-  final VoidCallback onDone;
+  final PreparedCover cover;
+  final int steps;
+  final double pixelRatio;
+  final bool shadow;
+  final Color? ring;
 
   @override
-  State<CoverBuildAnimation> createState() => _CoverBuildAnimationState();
-}
-
-class _CoverBuildAnimationState extends State<CoverBuildAnimation> {
-  var _done = false;
-
-  void _finish() {
-    if (_done || !mounted) return;
-    _done = true;
-    widget.onDone();
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final rect = Offset.zero & size;
+    final corner = coverCorner(size.width);
+    paintCoverEdge(canvas, rect, corner, shadow: shadow, ring: ring);
+    final pixels = (size.width * pixelRatio).ceil();
+    final image = CoverImages.shared.of(
+      cover,
+      pixels: pixels,
+      corner: corner * pixels / size.width,
+      steps: steps,
+    );
+    canvas.drawImageRect(
+      image,
+      Offset.zero & Size.square(pixels.toDouble()),
+      rect,
+      Paint()..filterQuality = FilterQuality.low,
+    );
   }
 
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _finish());
-  }
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-    behavior: HitTestBehavior.opaque,
-    onTap: _finish,
-    child: Stack(
-      children: [
-        Positioned.fromRect(
-          rect: widget.target,
-          child: WorkoutCover(widget.spec, size: widget.target.width),
-        ),
-      ],
-    ),
-  );
+  bool shouldRepaint(_CoverPainter old) =>
+      old.cover.key != cover.key ||
+      old.steps != steps ||
+      old.pixelRatio != pixelRatio ||
+      old.shadow != shadow ||
+      old.ring != ring;
 }

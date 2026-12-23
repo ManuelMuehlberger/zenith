@@ -1,0 +1,288 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../domain/cover.dart';
+import '../../theme/palettes.dart';
+import '../../theme/zenith_tokens.dart';
+import '../cover.dart';
+import 'cover_painting.dart';
+
+/// Before the first set appears, in milliseconds.
+const _lead = 420.0;
+
+/// Between the last set and the move into the card.
+const _pause = 750.0;
+
+/// How long one tile, arc, hill or petal takes to appear.
+const _pop = 300.0;
+
+const _shrinkCurve = Cubic(.2, .8, .2, 1);
+
+/// The cover while it is built, on the reference screen of 390 × 844.
+const _startSize = 270.0;
+const _startCorner = 44.0;
+const _startTop = 148 / 844;
+
+/// The time between two sets (DESIGN 9.2).
+double _gap(int sets) => (1500 / sets).clamp(55, 120).toDouble();
+
+double _shrinkStart(int sets) => _lead + sets * _gap(sets) + _pause;
+
+/// The finish animation. It covers the screen with the colour of the workout,
+/// builds the cover set by set and then moves it into [target]. A tap skips it,
+/// with reduced motion it starts at the end.
+///
+/// It plays once. New values of [spec] or [target] do not start it again. After
+/// [onDone] it shows the cover at [target] and lets touches through.
+// policy: allow-public-api redesign contract
+class CoverBuildAnimation extends StatefulWidget {
+  const CoverBuildAnimation({
+    required this.spec,
+    required this.target,
+    required this.onDone,
+    this.card,
+    this.onSet,
+    super.key,
+  });
+  final CoverSpec spec;
+  final Rect target;
+  final VoidCallback onDone;
+
+  /// The card the background shrinks into. Without it the background fades.
+  final Rect? card;
+
+  /// Reports how many sets are shown, for numbers that count up beside it.
+  final ValueChanged<int>? onSet;
+
+  /// When the cover of [spec] starts to move into its card.
+  static Duration shrinkStartOf(CoverSpec spec) => Duration(
+    milliseconds: _shrinkStart(
+      math.max(1, PreparedCover.of(spec).art.sets),
+    ).round(),
+  );
+
+  @override
+  State<CoverBuildAnimation> createState() => _CoverBuildAnimationState();
+}
+
+class _CoverBuildAnimationState extends State<CoverBuildAnimation>
+    with SingleTickerProviderStateMixin {
+  late final _sets = math.max(1, PreparedCover.of(widget.spec).art.sets);
+  late final _controller = AnimationController(
+    vsync: this,
+    duration:
+        CoverBuildAnimation.shrinkStartOf(widget.spec) + ZMotion.coverShrink,
+  );
+  var _started = false;
+  var _done = false;
+  var _shown = 0;
+
+  double get _time => _controller.value * _controller.duration!.inMilliseconds;
+
+  void _report(int shown) {
+    if (shown == _shown) return;
+    _shown = shown;
+    widget.onSet?.call(shown);
+  }
+
+  void _count() =>
+      _report(((_time - _lead) / _gap(_sets)).floor().clamp(0, _sets));
+
+  void _finish() {
+    if (_done || !mounted) return;
+    setState(() => _done = true);
+    _controller.stop();
+    _report(_sets);
+    widget.onDone();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final calm = ZMotion.calm(context);
+    if (calm && !_done) {
+      // Not while building: the callbacks may change the page.
+      _controller.stop();
+      _done = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _report(_sets);
+        widget.onDone();
+      });
+    } else if (!_started && !_done) {
+      _controller
+        ..addListener(_count)
+        ..forward().whenComplete(_finish);
+    }
+    _started = true;
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_done) {
+      return IgnorePointer(
+        child: Stack(
+          children: [
+            Positioned.fromRect(
+              rect: widget.target,
+              child: WorkoutCover(widget.spec, size: widget.target.width),
+            ),
+          ],
+        ),
+      );
+    }
+    return Semantics(
+      button: true,
+      label: 'Skip animation',
+      onTap: _finish,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        onTap: _finish,
+        child: CustomPaint(
+          size: Size.infinite,
+          painter: _BuildPainter(
+            animation: _controller,
+            cover: PreparedCover.of(widget.spec),
+            color: widget.spec.color,
+            mosaic: widget.spec.style == CoverStyle.mosaic,
+            sets: _sets,
+            target: widget.target,
+            card: widget.card,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BuildPainter extends CustomPainter {
+  _BuildPainter({
+    required this.animation,
+    required this.cover,
+    required this.color,
+    required this.mosaic,
+    required this.sets,
+    required this.target,
+    required this.card,
+  }) : super(repaint: animation);
+  final AnimationController animation;
+  final PreparedCover cover;
+  final CoverColor color;
+  final bool mosaic;
+  final int sets;
+  final Rect target;
+  final Rect? card;
+
+  CoverLook get _look => CoverPalette.looks[color.index];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final time = animation.value * animation.duration!.inMilliseconds;
+    final moved =
+        ((time - _shrinkStart(sets)) / ZMotion.coverShrink.inMilliseconds)
+            .clamp(0.0, 1.0);
+    final shrink = _shrinkCurve.transform(moved);
+    _paintBackground(canvas, size, shrink);
+    final side = math.min(
+      _startSize,
+      math.min(size.width - 60, size.height / 2),
+    );
+    final start = Rect.fromLTWH(
+      (size.width - side) / 2,
+      size.height * _startTop,
+      side,
+      side,
+    );
+    final rect = Rect.lerp(start, target, shrink)!;
+    final corner = ui.lerpDouble(
+      _startCorner,
+      coverCorner(target.width),
+      shrink,
+    )!;
+    paintCoverEdge(
+      canvas,
+      rect,
+      corner,
+      shadow: true,
+      ring: CoverPalette.largeHairline,
+    );
+    paintCoverSurface(
+      canvas,
+      rect,
+      corner,
+      // The empty places of a mosaic show while it is built. The other styles
+      // are drawn for their own ground and would not be seen on any other.
+      background: mosaic && moved == 0
+          ? Color.alphaBlend(CoverPalette.emptyPlace, _look.background)
+          : cover.art.background,
+      ghost: cover.art.ghost,
+      content: (canvas) => _paintSteps(canvas, time),
+    );
+  }
+
+  /// The colour of the card over the whole screen, which makes way for the
+  /// page.
+  void _paintBackground(Canvas canvas, Size size, double shrink) {
+    final full = Offset.zero & size;
+    final into = card;
+    final rect = into == null ? full : Rect.lerp(full, into, shrink)!;
+    final opacity = into == null
+        ? 1 - shrink
+        : 1 - const Interval(0.6, 1).transform(shrink);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        rect,
+        Radius.circular(into == null ? 0 : ZSize.cardCorner * shrink),
+      ),
+      Paint()
+        ..color = _look.background.withValues(alpha: opacity)
+        ..shader = _look.gradient?.createShader(rect),
+    );
+  }
+
+  void _paintSteps(Canvas canvas, double time) {
+    for (var step = 0; step < cover.art.steps; step++) {
+      final appears = _lead + cover.art.setOfStep(step) * _gap(sets);
+      final progress = cover.art.ghost ? 1.0 : (time - appears) / _pop;
+      if (progress >= 1) {
+        cover.paintStep(canvas, step);
+      } else if (progress > 0) {
+        _paintPopping(canvas, step, progress);
+      }
+    }
+  }
+
+  /// Grows from 0.3 past its size to 1.06 and settles, fading in on the way.
+  void _paintPopping(Canvas canvas, int step, double progress) {
+    final growing = progress < 0.6;
+    final eased = Curves.easeOut.transform(
+      growing ? progress / 0.6 : (progress - 0.6) / 0.4,
+    );
+    final scale = growing ? 0.3 + 0.76 * eased : 1.06 - 0.06 * eased;
+    final center = cover.boundsOfStep(step).center;
+    canvas.saveLayer(
+      null,
+      Paint()
+        ..color = cover.art.background.withValues(alpha: growing ? eased : 1),
+    );
+    canvas
+      ..translate(center.dx, center.dy)
+      ..scale(scale)
+      ..translate(-center.dx, -center.dy);
+    cover.paintStep(canvas, step);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_BuildPainter old) =>
+      old.cover.key != cover.key || old.target != target || old.card != card;
+}

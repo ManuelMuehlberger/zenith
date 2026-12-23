@@ -256,6 +256,12 @@ abstract final class CoverPalette {
 
   /// The hairline around a small cover.
   static const hairline = Color(0x2EFFFFFF);
+
+  /// The fainter hairline around a large cover, which also has a shadow.
+  static const largeHairline = Color(0x24FFFFFF);
+
+  /// Darkens the screen for the empty places of a mosaic that is built up.
+  static const emptyPlace = Color(0x26000000);
 }
 
 /// The disc of a medal and the light on it.
