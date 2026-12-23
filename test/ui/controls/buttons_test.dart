@@ -1,0 +1,44 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
+import 'package:zenith/ui/controls.dart';
+
+import '../../helpers/redesign_checks.dart';
+
+const _z = ZColors.light;
+
+/// The colour of the box that [finder] stands in.
+Color? _fill(WidgetTester tester, Finder finder) {
+  final box = tester.widget<Container>(
+    find.ancestor(of: finder, matching: find.byType(Container)).first,
+  );
+  return switch (box.decoration) {
+    BoxDecoration(:final color) => color,
+    ShapeDecoration(:final color) => color,
+    _ => null,
+  };
+}
+
+void main() {
+  testWidgets('buttons have their final heights and colours', (tester) async {
+    await pumpZ(
+      tester,
+      Column(
+        children: [
+          const ZButton('Give it a name', onPressed: null),
+          ZButton('Add exercises', kind: ZButtonKind.dashed, onPressed: () {}),
+          ZSmallButton('Finish', onPressed: () {}),
+        ],
+      ),
+    );
+
+    expect(tester.getSize(find.byType(ZButton).first), const Size(390, 56));
+    expect(tester.getSize(find.byType(ZButton).last), const Size(390, 60));
+    expect(tester.getSize(find.byType(ZSmallButton)).height, 44);
+    expect(_fill(tester, find.text('Give it a name')), _z.line);
+    expect(
+      tester.widget<Text>(find.text('Give it a name')).style!.color,
+      _z.inkSoft,
+    );
+  });
+}

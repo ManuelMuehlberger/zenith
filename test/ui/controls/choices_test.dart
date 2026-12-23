@@ -1,0 +1,97 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/ui/controls.dart';
+
+import '../../helpers/redesign_checks.dart';
+
+const _muscles = [
+  ZChoice(0, 'All'),
+  ZChoice(1, 'Chest'),
+  ZChoice(2, 'Back'),
+  ZChoice(3, 'Shoulders'),
+  ZChoice(4, 'Hamstrings'),
+  ZChoice(5, 'Calves'),
+];
+
+Finder _semantics(String label) => find.bySemanticsLabel(label);
+
+void main() {
+  testWidgets('the selected chip scrolls into view', (tester) async {
+    var selected = 5;
+    late StateSetter update;
+    await pumpZ(
+      tester,
+      StatefulBuilder(
+        builder: (context, setState) {
+          update = setState;
+          return SizedBox(
+            width: 200,
+            child: ZChips<int>(
+              choices: _muscles,
+              selected: selected,
+              onChanged: (_) {},
+            ),
+          );
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    final row = tester.getRect(find.byType(ZChips<int>));
+    Rect chip(String label) =>
+        tester.getRect(find.widgetWithText(ZChip, label));
+
+    expect(chip('Calves').right, moreOrLessEquals(row.right, epsilon: 0.5));
+
+    update(() => selected = 0);
+    await tester.pumpAndSettle();
+
+    expect(chip('All').left, moreOrLessEquals(row.left, epsilon: 0.5));
+  });
+
+  testWidgets('semantics report selected, on, off and disabled', (
+    tester,
+  ) async {
+    await pumpZ(
+      tester,
+      Column(
+        children: [
+          ZSegments<int>(
+            choices: const [ZChoice(1, 'One'), ZChoice(2, 'Two')],
+            selected: 1,
+            onChanged: (_) {},
+          ),
+          ZChips<int>(choices: _muscles, selected: 1, onChanged: (_) {}),
+          ZSwitch(label: 'Vibrate', value: true, onChanged: (_) {}),
+          ZSwitch(label: 'Level', value: false, onChanged: (_) {}),
+          const ZRadio(selected: true),
+          const ZButton('Give it a name', onPressed: null),
+        ],
+      ),
+    );
+
+    for (final (label, selected) in [('One', true), ('Two', false)]) {
+      expect(
+        tester.getSemantics(_semantics(label)),
+        isSemantics(hasSelectedState: true, isSelected: selected),
+      );
+    }
+    expect(
+      tester.getSemantics(_semantics('Chest')),
+      isSemantics(hasSelectedState: true, isSelected: true),
+    );
+    for (final (label, on) in [('Vibrate', true), ('Level', false)]) {
+      expect(
+        tester.getSemantics(_semantics(label)),
+        isSemantics(hasToggledState: true, isToggled: on, isButton: false),
+      );
+    }
+    expect(
+      tester.getSemantics(find.byType(ZRadio)),
+      isSemantics(hasCheckedState: true, isChecked: true),
+    );
+    expect(
+      tester.getSemantics(_semantics('Give it a name')),
+      isSemantics(hasEnabledState: true, isEnabled: false),
+    );
+  });
+}
