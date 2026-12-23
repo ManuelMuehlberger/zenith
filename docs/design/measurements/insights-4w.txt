@@ -1,0 +1,147 @@
+insights-4w  390x1038
+0,0 390x1038  div  bg=#EFF0ED
+  0,0 390x68  header  pad=0 20 0 20
+    20,18.6 125.7x30.8  h1  "Insights"  28/800  #141515  lh30.8  ls-0.56px
+    330,10 48x48  div  label="Timeframe"  bg=#FFFFFF  r=24  shadow=#141515@0.08 0px 2px 10px 0px
+      330,10 48x48  button  label="Timeframe, now 4 weeks. Change it"  "4w"  15/750  #141515  lh18.8  r=24
+  0,68 390x890  main  pad=0 12 16 12
+    12,68 366x330  button  bg=#FFD3C6  r=28  gap=14px  pad=16 18 16 18
+      30,84 330x21.3  span  "Volume"  17/750  #141515  lh21.3
+      12,135.3 366x30  span  bg=#FFFFFF@0.72
+      30,175.3 73.5x72  span  "22"  15/750  #FFFFFF  lh18  bg=#2C2E2E  r=12  pad=8 0 0 0
+      115.5,142.3 73.5x105  span  "32"  15/750  #FFFFFF  lh18  bg=#2C2E2E  r=12  pad=8 0 0 0
+      201,155.3 73.5x92  span  "28"  15/750  #FFFFFF  lh18  bg=#2C2E2E  r=12  pad=8 0 0 0
+      286.5,119.3 73.5x128  span  "39"  15/750  #141515  lh18  bg=#FF5330  r=12  pad=8 0 0 0
+      30,253.3 73.5x16.3  span  "1 Dec"  13/400  #141515  lh16.3
+      115.5,253.3 73.5x16.3  span  "8 Dec"  13/400  #141515  lh16.3
+      201,253.3 73.5x16.3  span  "15 Dec"  13/400  #141515  lh16.3
+      286.5,253.3 73.5x16.3  span  "Today"  13/400  #141515  lh16.3
+      30,283.5 145.8x28  span  "30.5 sets"  28/800  #141515  lh28  ls-0.56px
+      183.8,292.5 46.2x18.8  span  "a week"  15/400  #141515  lh18.8
+      30,321.5 129.8x18.8  span  "Your usual amount"  15/650  #141515  lh18.8
+      244.5,321.5 115.5x18.8  span  "usual 25 to 34"  15/400  #141515  lh18.8
+        244.5,324.9 16x12  span  bg=#FFFFFF  r=3
+      30,350.3 330x31.8  span  border=T1 #141515@0.16  pad=12 0 0 0
+        30,363.3 103.4x18.8  span  "Less than usual"  15/400  #141515  lh18.8
+        318.5,363.3 41.5x18.8  span  "Chest"  15/650  #141515  lh18.8
+      346,84 18x18  svg
+    12,408 366x326  section  bg=#FFFFFF  r=28  pad=2 18 14 18
+      30,410 330x48  button  gap=8px
+        30,423.4 198.4x21.3  span  "11 workouts"  17/750  #141515  lh21.3
+        236.4,424.6 101.6x18.8  span  "55 min average"  15/400  #5A5D5A  lh18.8
+        346,425 18x18  svg
+      26,458 48.3x22  span  "Mon"  13/400  #5A5D5A  lh16.3
+      74.3,458 48.3x22  span  "Tue"  13/400  #5A5D5A  lh16.3
+      122.6,458 48.3x22  span  "Wed"  13/400  #5A5D5A  lh16.3
+      170.9,458 48.3x22  span  "Thu"  13/400  #5A5D5A  lh16.3
+      219.1,458 48.3x22  span  "Fri"  13/400  #5A5D5A  lh16.3
+      267.4,458 48.3x22  span  "Sat"  13/400  #5A5D5A  lh16.3
+      315.7,458 48.3x22  span  "Sun"  13/400  #5A5D5A  lh16.3
+      128.7,486 36x36  span  "25"  15/400  #5A5D5A  lh18.8  r=18
+      171,480 48x48  button  label="Pull day, Thu 26 November"  pad=3 3 3 3
+        174,483 42x42  span  r=12  shadow=#141515@0.06 0px 0px 0px 1px
+          174,483 42x42  svg
+      225.3,486 36x36  span  "27"  15/400  #5A5D5A  lh18.8  r=18
+      273.6,486 36x36  span  "28"  15/400  #5A5D5A  lh18.8  r=18
+      321.9,486 36x36  span  "29"  15/400  #5A5D5A  lh18.8  r=18
+      26.1,528 48x48  button  label="Leg day, Mon 30 November"  pad=3 3 3 3
+        29.1,531 42x42  span  r=12  shadow=#141515@0.06 0px 0px 0px 1px
+          29.1,531 42x42  svg
+      80.4,534 36x36  span  "1"  15/400  #5A5D5A  lh18.8  r=18
+      122.7,528 48x48  button  label="Push day, Wed 2 December"  pad=3 3 3 3
+        125.7,531 42x42  span  r=12  shadow=#141515@0.06 0px 0px 0px 1px
+          125.7,531 42x42  svg
+      177,534 36x36  span  "3"  15/400  #5A5D5A  lh18.8  r=18
+      219.3,528 48x48  button  label="Pull day, Fri 4 December"  pad=3 3 3 3
+        222.3,531 42x42  span  r=12  shadow=#141515@0.06 0px 0px 0px 1px
+          222.3,531 42x42  svg
+      273.6,534 36x36  span  "5"  15/400  #5A5D5A  lh18.8  r=18
+      321.9,534 36x36  span  "6"  15/400  #5A5D5A  lh18.8  r=18
+      26.1,576 48x48  button  label="Leg day, Mon 7 December"  pad=3 3 3 3
+        29.1,579 42x42  span  r=12  shadow=#141515@0.06 0px 0px 0px 1px
+          29.1,579 42x42  svg
+      80.4,582 36x36  span  "8"  15/400  #5A5D5A  lh18.8  r=18
+      122.7,576 48x48  button  label="Push day, Wed 9 December"  pad=3 3 3 3
+        125.7,579 42x42  span  r=12  shadow=#141515@0.06 0px 0px 0px 1px
+          125.7,579 42x42  svg
+      177,582 36x36  span  "10"  15/400  #5A5D5A  lh18.8  r=18
+      219.3,576 48x48  button  label="Pull day, Fri 11 December"  pad=3 3 3 3
+        222.3,579 42x42  span  r=12  shadow=#141515@0.06 0px 0px 0px 1px
+          222.3,579 42x42  svg
+      273.6,582 36x36  span  "12"  15/400  #5A5D5A  lh18.8  r=18
+      321.9,582 36x36  span  "13"  15/400  #5A5D5A  lh18.8  r=18
+      26.1,624 48x48  button  label="Leg day, Mon 14 December"  pad=3 3 3 3
+        29.1,627 42x42  span  r=12  shadow=#141515@0.06 0px 0px 0px 1px
+          29.1,627 42x42  svg
+      80.4,630 36x36  span  "15"  15/400  #5A5D5A  lh18.8  r=18
+      122.7,624 48x48  button  label="Push day, Wed 16 December"  pad=3 3 3 3
+        125.7,627 42x42  span  r=12  shadow=#141515@0.06 0px 0px 0px 1px
+          125.7,627 42x42  svg
+      177,630 36x36  span  "17"  15/400  #5A5D5A  lh18.8  r=18
+      225.3,630 36x36  span  "18"  15/400  #5A5D5A  lh18.8  r=18
+      267.6,624 48x48  button  label="Pull day, Sat 19 December"  pad=3 3 3 3
+        270.6,627 42x42  span  r=12  shadow=#141515@0.06 0px 0px 0px 1px
+          270.6,627 42x42  svg
+      321.9,630 36x36  span  "20"  15/400  #5A5D5A  lh18.8  r=18
+      26.1,672 48x48  button  label="Leg day, Mon 21 December"  pad=3 3 3 3
+        29.1,675 42x42  span  r=12  shadow=#141515@0.06 0px 0px 0px 1px
+          29.1,675 42x42  svg
+      80.4,678 36x36  span  "22"  15/750  #5A5D5A  lh18.8  r=18  shadow=#FF5330 0px 0px 0px 2px inset
+    12,744 178x198  button  gradient=linear-gradient(#262929, #131414 70%)  r=28  shadow=#FFFFFF@0.14 0px 1px 0px 0px inset  gap=14px  pad=14 16 16 16
+      28,758 146x21.3  span  "Strength"  17/750  #FFFFFF  lh21.3
+      28,796.3 142x60  svg
+      28,873.3 146x28  span  "+13%"  28/800  #FFFFFF  lh28  ls-0.56px
+      28,907.3 146x18.8  span  "in 4 weeks"  15/400  #FFFFFF  lh18.8
+      158,760 18x18  svg
+    200,744 178x198  button  gradient=linear-gradient(160deg, #E9EBE8, #B9BEBA)  r=28  gap=14px  pad=14 16 16 16
+      216,758 146x21.3  span  "Body weight"  17/750  #141515  lh21.3
+      195.6,825.3 2x14  span  bg=#6B6F6C  r=1
+      204,825.3 2x14  span  bg=#6B6F6C  r=1
+      212.4,825.3 2x14  span  bg=#6B6F6C  r=1
+      220.8,825.3 2x14  span  bg=#6B6F6C  r=1
+      229.2,811.3 2x28  span  bg=#6B6F6C  r=1
+      215.2,843.3 30x16  span  "77"  13/650  #141515  lh16
+      237.6,825.3 2x14  span  bg=#6B6F6C  r=1
+      246,825.3 2x14  span  bg=#6B6F6C  r=1
+      254.4,825.3 2x14  span  bg=#6B6F6C  r=1
+      262.8,825.3 2x14  span  bg=#6B6F6C  r=1
+      271.2,811.3 2x28  span  bg=#6B6F6C  r=1
+      257.2,843.3 30x16  span  "78"  13/650  #141515  lh16
+      279.6,825.3 2x14  span  bg=#6B6F6C  r=1
+      288,825.3 2x14  span  bg=#6B6F6C  r=1
+      296.4,825.3 2x14  span  bg=#6B6F6C  r=1
+      304.8,825.3 2x14  span  bg=#6B6F6C  r=1
+      313.2,811.3 2x28  span  bg=#6B6F6C  r=1
+      299.2,843.3 30x16  span  "79"  13/650  #141515  lh16
+      321.6,825.3 2x14  span  bg=#6B6F6C  r=1
+      330,825.3 2x14  span  bg=#6B6F6C  r=1
+      338.4,825.3 2x14  span  bg=#6B6F6C  r=1
+      346.8,825.3 2x14  span  bg=#6B6F6C  r=1
+      355.2,811.3 2x28  span  bg=#6B6F6C  r=1
+      341.2,843.3 30x16  span  "80"  13/650  #141515  lh16
+      363.6,825.3 2x14  span  bg=#6B6F6C  r=1
+      372,825.3 2x14  span  bg=#6B6F6C  r=1
+      380.4,825.3 2x14  span  bg=#6B6F6C  r=1
+      219.3,798.3 5x5  span  bg=#2C2E2E  r=50  opacity=0.2
+      223.5,798.3 5x5  span  bg=#2C2E2E  r=50  opacity=0.27
+      231.9,798.3 5x5  span  bg=#2C2E2E  r=50  opacity=0.34
+      227.7,798.3 5x5  span  bg=#2C2E2E  r=50  opacity=0.41
+      240.3,798.3 5x5  span  bg=#2C2E2E  r=50  opacity=0.48
+      248.7,798.3 5x5  span  bg=#2C2E2E  r=50  opacity=0.55
+      244.5,798.3 5x5  span  bg=#2C2E2E  r=50  opacity=0.62
+      257.1,798.3 5x5  span  bg=#2C2E2E  r=50  opacity=0.69
+      265.5,798.3 5x5  span  bg=#2C2E2E  r=50  opacity=0.76
+      261.3,798.3 5x5  span  bg=#2C2E2E  r=50  opacity=0.83
+      273.9,798.3 5x5  span  bg=#2C2E2E  r=50  opacity=0.9
+      287,793.3 4x46  span  bg=#FF5330  r=2
+      216,873.3 146x28  span  "78.4 kg"  28/800  #141515  lh28  ls-0.56px
+      216,907.3 146x18.8  span  "+0.7 kg in 4 weeks"  15/400  #141515  lh18.8
+      346,760 18x18  svg
+  0,958 390x80  nav  label="Main"  bg=#FFFFFF  border=T1 #D5D7D2  pad=10 0 0 0
+    0,969 130x69  a  "Home"  13/650  #5A5D5A  lh16.3
+      54,974 22x22  svg
+    130,969 130x69  a  "Workouts"  13/650  #5A5D5A  lh16.3
+      184,974 22x22  svg
+    260,969 130x69  a  "Insights"  13/750  #141515  lh16.3
+      295,969 60x32  span  bg=#141515  r=16
+        314,974 22x22  svg

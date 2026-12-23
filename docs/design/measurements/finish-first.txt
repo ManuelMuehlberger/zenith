@@ -1,0 +1,74 @@
+finish-first  390x1197
+0,0 390x1197  div  bg=#EFF0ED
+  0,0 390x68  header  gap=2px  pad=0 12 0 6
+    6,10 48x48  a  label="Back to workout"
+      18,22 24x24  svg
+  0,68 390x1044  main  pad=0 12 20 12
+    12,68 366x229  section  label="Push day, finished"  bg=#FF5330  r=28
+      244,86 116x116  span  r=24  shadow=#141515@0.24 0px 8px 18px 0px, #FFFFFF@0.14 0px 0px 0px 1px
+        244,86 116x116  svg
+      32,115 200x30.8  h1  "Push day"  28/800  #141515  lh30.8  ls-0.56px
+      32,151.8 200x18.8  p  "Tuesday 22 December"  15/400  #141515  lh18.8
+      32,218 326x71  div  border=T1 #141515@0.22  pad=14 0 0 0
+        32,233 112.4x56  button  label="Workout time, 52 minutes, change"
+          32,233 74.5x30.8  span  "52"  28/800  #141515  lh30.8  ls-0.56px
+          32,263.8 74.5x18.8  span  "minutes"  15/400  #141515  lh18.8
+            90.5,265.2 16x16  svg
+        144.4,233 89.9x30.8  span  "13"  28/800  #141515  lh30.8  ls-0.56px
+        144.4,263.8 89.9x18.8  span  "sets"  15/400  #141515  lh18.8
+        234.3,233 123.6x30.8  span  "2,420"  28/800  #141515  lh30.8  ls-0.56px
+        234.3,263.8 123.6x18.8  span  "kg lifted"  15/400  #141515  lh18.8
+    12,307 178x184  div  gradient=linear-gradient(160deg, #E9EBE8, #B9BEBA)  r=28  pad=16 16 16 16
+      49,323 104x104  span  bg=#141515  gradient=radial-gradient(circle closest-side,  0px,  66%, #000000@0.3 67%, #FFFFFF@0.28 70%,  72%,  88%, #000000@0.22 89%, #FFFFFF@0.3 92%,  94%), radial-gradient(circle closest-side, #141515 30%,  64%), conic-gradient(from 15deg, , #FFFFFF@0.34 9%,  20%, #000000@0.1 38%, #FFFFFF@0.26 56%,  68%, #000000@0.12 86%, ), none  r=50  shadow=#FFFFFF@0.55 0px 2px 2px 0px inset, #000000@0.3 0px -4px 6px 0px inset, #141515@0.22 0px 8px 16px 0px
+        87.8,354 26.5x40  span  "1"  40/800  #FFFFFF  lh40  ls-0.8px
+      28,435 146x21.3  span  "First workout"  17/750  #141515  lh21.3
+      28,456.3 146x18.8  span  "Well done"  15/400  #141515  lh18.8
+    200,307 178x184  div  bg=#FFFFFF  r=28  pad=16 16 16 16
+      216,323 146x21.3  span  "This week"  17/750  #141515  lh21.3
+      218.5,365 43x43  span  bg=#FF5330  gradient=radial-gradient(circle closest-side,  0px,  66%, #000000@0.3 67%, #FFFFFF@0.28 70%,  72%,  88%, #000000@0.22 89%, #FFFFFF@0.3 92%,  94%), radial-gradient(circle closest-side, #FF5330 30%,  64%), conic-gradient(from 15deg, , #FFFFFF@0.34 9%,  20%, #000000@0.1 38%, #FFFFFF@0.26 56%,  68%, #000000@0.12 86%, ), none  r=50
+      267.5,365 43x43  span  r=50  border=T2 #8D918C dashed,R2 #8D918C dashed,B2 #8D918C dashed,L2 #8D918C dashed
+      316.5,365 43x43  span  r=50  border=T2 #8D918C dashed,R2 #8D918C dashed,B2 #8D918C dashed,L2 #8D918C dashed
+      216,428.8 146x27.5  span  "1 of 3"  22/800  #141515  lh27.5  ls-0.44px
+      216,456.3 146x18.8  span  "workouts"  15/400  #141515  lh18.8
+    12,501 366x323.3  section  bg=#FFFFFF  r=28  pad=16 16 4 16
+      30,517 82.3x21.3  h2  "Exercises"  17/750  #141515  lh21.3
+      28,544.3 334x69  div  border=T1 #D5D7D2  gap=12px
+        28,555.3 48x48  span  bg=#EFF0ED  r=12
+          39,566.3 26x26  svg
+        88,559.3 274x21.3  span  "Bench press"  17/650  #141515  lh21.3
+        88,580.5 274x18.8  span  "4 × 8, 40 kg"  15/400  #5A5D5A  lh18.8
+      28,613.3 334x69  div  border=T1 #D5D7D2  gap=12px
+        28,624.3 48x48  span  bg=#EFF0ED  r=12
+          39,635.3 26x26  svg
+        88,628.3 274x21.3  span  "Overhead press"  17/650  #141515  lh21.3
+        88,649.5 274x18.8  span  "3 × 8, 25 kg"  15/400  #5A5D5A  lh18.8
+      28,682.3 334x69  div  border=T1 #D5D7D2  gap=12px
+        28,693.3 48x48  span  bg=#EFF0ED  r=12
+          39,704.3 26x26  svg
+        88,697.3 274x21.3  span  "Incline dumbbell"  17/650  #141515  lh21.3
+        88,718.5 274x18.8  span  "3 × 10, 12 kg"  15/400  #5A5D5A  lh18.8
+      28,751.3 334x69  div  border=T1 #D5D7D2  gap=12px
+        28,762.3 48x48  span  bg=#EFF0ED  r=12
+          39,773.3 26x26  svg
+        88,766.3 274x21.3  span  "Lateral raise"  17/650  #141515  lh21.3
+        88,787.5 274x18.8  span  "3 × 12, 5 kg"  15/400  #5A5D5A  lh18.8
+    12,834.3 366x175.3  section  bg=#FFFFFF  r=28  pad=16 16 6 16
+      30,850.3 99.5x21.3  h2  "How was it?"  17/750  #141515  lh21.3
+      28,885.5 56x56  button  label="Bad"  bg=#EFF0ED  r=28
+        37,894.5 38x38  svg
+      97.5,885.5 56x56  button  label="Not great"  bg=#EFF0ED  r=28
+        106.5,894.5 38x38  svg
+      167,885.5 56x56  button  label="Okay"  bg=#EFF0ED  r=28
+        176,894.5 38x38  svg
+      236.5,885.5 56x56  button  label="Good"  bg=#EFF0ED  r=28
+        245.5,894.5 38x38  svg
+      306,885.5 56x56  button  label="Great"  bg=#EFF0ED  r=28
+        315,894.5 38x38  svg
+      28,951.5 334x52  button  "Add a note"  17/650  #141515  lh21.3  border=T1 #D5D7D2  pad=0 2 0 2
+        340,968 20x20  svg
+    12,1019.5 366x72  button  gradient=linear-gradient(160deg, #E9EBE8, #B9BEBA)  r=28  pad=0 18 0 18
+      30,1044.9 102.6x21.3  span  "Body weight"  17/750  #141515  lh21.3
+      299.4,1044.9 32.6x21.3  span  "Add"  17/650  #141515  lh21.3
+      340,1045.5 20x20  svg
+  0,1112 390x85  div  bg=#EFF0ED  border=T1 #D5D7D2  pad=10 14 18 14
+    14,1123 362x56  a  "Done"  17/750  #FFFFFF  lh21.3  bg=#141515  r=28

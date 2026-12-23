@@ -1,0 +1,91 @@
+body-weight  390x844
+0,0 390x844  div  bg=#EFF0ED
+  0,0 390x68  header  gap=2px  pad=0 12 0 6
+    6,10 48x48  button  label="Back"
+      18,22 24x24  svg
+    56,18.6 322x30.8  h1  "Body weight"  28/800  #141515  lh30.8  ls-0.56px
+    330,10 48x48  div  label="Timeframe"  bg=#FFFFFF  r=24  shadow=#141515@0.08 0px 2px 10px 0px
+      330,10 48x48  button  label="Timeframe, now 4 weeks. Change it"  "4w"  15/750  #141515  lh18.8  r=24
+  0,68 390x776  main  pad=0 12 20 12
+    12,68 366x308  section  gradient=linear-gradient(160deg, #E9EBE8, #B9BEBA)  r=28  pad=22 0 18 0
+      28,90 48x48  button  label="0.1 kg less"  bg=#FFFFFF@0.6  r=24
+        41,103 22x22  svg
+      112.7,94 164.6x40  span  "78.4 kg"  40/800  #141515  lh40  ls-0.8px
+      314,90 48x48  button  label="0.1 kg more"  bg=#FFFFFF@0.6  r=24
+        327,103 22x22  svg
+      2,182 2x28  span  bg=#6B6F6C  r=1
+      14,182 2x28  span  bg=#6B6F6C  r=1
+      26,182 2x64  span  bg=#141515  r=1
+      7,258 40x21.3  span  "77"  17/750  #141515  lh21.3
+      38,182 2x28  span  bg=#6B6F6C  r=1
+      50,182 2x28  span  bg=#6B6F6C  r=1
+      62,182 2x28  span  bg=#6B6F6C  r=1
+      74,182 2x28  span  bg=#6B6F6C  r=1
+      86,182 2x46  span  bg=#6B6F6C  r=1
+      98,182 2x28  span  bg=#6B6F6C  r=1
+      110,182 2x28  span  bg=#6B6F6C  r=1
+      122,182 2x28  span  bg=#6B6F6C  r=1
+      134,182 2x28  span  bg=#6B6F6C  r=1
+      146,182 2x64  span  bg=#141515  r=1
+      127,258 40x21.3  span  "78"  17/750  #141515  lh21.3
+      158,182 2x28  span  bg=#6B6F6C  r=1
+      170,182 2x28  span  bg=#6B6F6C  r=1
+      182,182 2x28  span  bg=#6B6F6C  r=1
+      194,182 2x28  span  bg=#6B6F6C  r=1
+      206,182 2x46  span  bg=#6B6F6C  r=1
+      218,182 2x28  span  bg=#6B6F6C  r=1
+      230,182 2x28  span  bg=#6B6F6C  r=1
+      242,182 2x28  span  bg=#6B6F6C  r=1
+      254,182 2x28  span  bg=#6B6F6C  r=1
+      266,182 2x64  span  bg=#141515  r=1
+      247,258 40x21.3  span  "79"  17/750  #141515  lh21.3
+      278,182 2x28  span  bg=#6B6F6C  r=1
+      290,182 2x28  span  bg=#6B6F6C  r=1
+      302,182 2x28  span  bg=#6B6F6C  r=1
+      314,182 2x28  span  bg=#6B6F6C  r=1
+      326,182 2x46  span  bg=#6B6F6C  r=1
+      338,182 2x28  span  bg=#6B6F6C  r=1
+      350,182 2x28  span  bg=#6B6F6C  r=1
+      362,182 2x28  span  bg=#6B6F6C  r=1
+      374,182 2x28  span  bg=#6B6F6C  r=1
+      386,182 2x64  span  bg=#141515  r=1
+      367,258 40x21.3  span  "80"  17/750  #141515  lh21.3
+      398,182 2x28  span  bg=#6B6F6C  r=1
+      -2,162 10x10  span  bg=#2C2E2E  r=50  opacity=0.2
+      10,162 10x10  span  bg=#2C2E2E  r=50  opacity=0.27
+      34,162 10x10  span  bg=#2C2E2E  r=50  opacity=0.34
+      22,162 10x10  span  bg=#2C2E2E  r=50  opacity=0.41
+      58,162 10x10  span  bg=#2C2E2E  r=50  opacity=0.48
+      82,162 10x10  span  bg=#2C2E2E  r=50  opacity=0.55
+      70,162 10x10  span  bg=#2C2E2E  r=50  opacity=0.62
+      106,162 10x10  span  bg=#2C2E2E  r=50  opacity=0.69
+      130,162 10x10  span  bg=#2C2E2E  r=50  opacity=0.76
+      118,162 10x10  span  bg=#2C2E2E  r=50  opacity=0.83
+      154,162 10x10  span  bg=#2C2E2E  r=50  opacity=0.9
+      193,154 4x98  span  bg=#FF5330  r=2
+      26,302 338x56  button  "Save for today"  17/750  #FFFFFF  lh21.3  bg=#141515  r=28  pad=1 6 1 6
+    12,386 366x243.5  section  bg=#FFFFFF  r=28  pad=16 18 14 18
+      30,402 60.5x21.3  h2  "History"  17/750  #141515  lh21.3
+      238.6,404 121.4x18.8  span  "+0.7 kg in 4 weeks"  15/400  #5A5D5A  lh18.8
+      30,433.3 90x24.2  span  "78.4 kg"  22/800  #141515  lh24.2  ls-0.44px
+      128,438.8 90x18.8  span  "20 December"  15/400  #5A5D5A  lh18.8
+      30,572.5 286x1  span  bg=#D5D7D2
+      329.1,564.5 30.9x16  span  "77 kg"  13/400  #5A5D5A  lh16
+      30,507.5 286x1  span  bg=#D5D7D2
+      328.7,499.5 31.3x16  span  "78 kg"  13/400  #5A5D5A  lh16
+      30,469.5 286x126  svg
+      35.9,579.5 12x12  span  bg=#ADB1AD  r=50  shadow=#FFFFFF 0px 0px 0px 2px
+      59.8,573 12x12  span  bg=#ADB1AD  r=50  shadow=#FFFFFF 0px 0px 0px 2px
+      83.6,560 12x12  span  bg=#ADB1AD  r=50  shadow=#FFFFFF 0px 0px 0px 2px
+      107.4,566.5 12x12  span  bg=#ADB1AD  r=50  shadow=#FFFFFF 0px 0px 0px 2px
+      131.3,547 12x12  span  bg=#ADB1AD  r=50  shadow=#FFFFFF 0px 0px 0px 2px
+      155.1,534 12x12  span  bg=#ADB1AD  r=50  shadow=#FFFFFF 0px 0px 0px 2px
+      178.9,540.5 12x12  span  bg=#ADB1AD  r=50  shadow=#FFFFFF 0px 0px 0px 2px
+      202.8,521 12x12  span  bg=#2C2E2E  r=50  shadow=#FFFFFF 0px 0px 0px 2px
+      226.6,508 12x12  span  bg=#2C2E2E  r=50  shadow=#FFFFFF 0px 0px 0px 2px
+      250.4,514.5 12x12  span  bg=#2C2E2E  r=50  shadow=#FFFFFF 0px 0px 0px 2px
+      274.3,495 12x12  span  bg=#2C2E2E  r=50  shadow=#FFFFFF 0px 0px 0px 2px
+      298.1,475.5 12x12  span  bg=#FF5330  r=50  shadow=#FFFFFF 0px 0px 0px 2px
+      31.9,599.5 20.9x16  span  "Oct"  13/400  #5A5D5A  lh16
+      127.3,599.5 23.5x16  span  "Nov"  13/400  #5A5D5A  lh16
+      246.4,599.5 23.4x16  span  "Dec"  13/400  #5A5D5A  lh16

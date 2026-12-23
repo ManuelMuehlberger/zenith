@@ -1,0 +1,34 @@
+start-plan  390x844
+0,0 390x844  div  bg=#EFF0ED
+  0,0 390x68  header  gap=8px  pad=0 20 0 6
+    6,10 48x48  button  label="Back"  r=24
+      18,22 24x24  svg
+    62,31.5 57.6x5  span  bg=#FF5330  r=3
+    124.6,31.5 57.6x5  span  bg=#FF5330  r=3
+    187.2,31.5 57.6x5  span  bg=#FF5330  r=3
+    249.8,31.5 57.6x5  span  bg=#FF5330  r=3
+    312.4,31.5 57.6x5  span  bg=#FF5330  r=3
+  20,86 350x62.7  h1  "How do you want to start?"  28/800  #141515  lh31.4  ls-0.56px
+  12,170.7 366x304  div  label="Your first workouts"  bg=#FFFFFF  r=28  pad=0 18 0 18
+    30,170.7 330x76  button  gap=14px
+      30,184.7 48x48  span  bg=#EFF0ED  r=12
+        43,197.7 22x22  svg
+      92,188.7 230x21.3  span  "Build my own"  17/650  #141515  lh21.3
+      92,210 230x18.8  span  "Any exercises you like"  15/400  #5A5D5A  lh18.8
+      336,196.7 24x24  span  r=12  border=T7 #141515,R7 #141515,B7 #141515,L7 #141515
+    30,246.7 330x76  button  border=T1 #D5D7D2  gap=14px
+      30,261.2 48x48  svg
+      92,265.2 230x21.3  span  "Push, pull, legs"  17/650  #141515  lh21.3
+      92,286.5 230x18.8  span  "3 workouts ready to use"  15/400  #5A5D5A  lh18.8
+      336,273.2 24x24  span  r=12  border=T2 #7A7E7B,R2 #7A7E7B,B2 #7A7E7B,L2 #7A7E7B
+    30,322.7 330x76  button  border=T1 #D5D7D2  gap=14px
+      30,337.2 48x48  svg
+      92,341.2 230x21.3  span  "Full body"  17/650  #141515  lh21.3
+      92,362.5 230x18.8  span  "2 workouts ready to use"  15/400  #5A5D5A  lh18.8
+      336,349.2 24x24  span  r=12  border=T2 #7A7E7B,R2 #7A7E7B,B2 #7A7E7B,L2 #7A7E7B
+    30,398.7 330x76  button  border=T1 #D5D7D2  gap=14px
+      30,413.2 48x48  svg
+      92,417.2 230x21.3  span  "Upper, lower"  17/650  #141515  lh21.3
+      92,438.5 230x18.8  span  "2 workouts ready to use"  15/400  #5A5D5A  lh18.8
+      336,425.2 24x24  span  r=12  border=T2 #7A7E7B,R2 #7A7E7B,B2 #7A7E7B,L2 #7A7E7B
+  14,770 362x56  a  "Continue"  17/750  #FFFFFF  lh21.3  bg=#141515  r=28

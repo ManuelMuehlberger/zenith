@@ -1,0 +1,17 @@
+start-figure  390x844
+0,0 390x844  div  bg=#EFF0ED
+  0,0 390x68  header  gap=8px  pad=0 20 0 6
+    6,10 48x48  button  label="Back"  r=24
+      18,22 24x24  svg
+    62,31.5 57.6x5  span  bg=#FF5330  r=3
+    124.6,31.5 57.6x5  span  bg=#FF5330  r=3
+    187.2,31.5 57.6x5  span  bg=#C4C7C2  r=3
+    249.8,31.5 57.6x5  span  bg=#C4C7C2  r=3
+    312.4,31.5 57.6x5  span  bg=#C4C7C2  r=3
+  20,86 350x31.4  h1  "Choose your figure"  28/800  #141515  lh31.4  ls-0.56px
+  20,125.4 350x21.3  p  "It shows which muscles you trained."  17/400  #5A5D5A  lh21.3
+  20,168.6 170x380  button  label="Female figure"  bg=#FFFFFF  r=28
+    34,203.6 142x310  svg  label="Front of the body, darker where you trained more"
+  200,168.6 170x380  button  label="Male figure"  bg=#FFFFFF  r=28  shadow=#141515 0px 0px 0px 3px inset
+    214,203.6 142x310  svg  label="Front of the body, darker where you trained more"
+  14,770 362x56  button  "Continue"  17/750  #FFFFFF  lh21.3  bg=#141515  r=28  pad=1 6 1 6

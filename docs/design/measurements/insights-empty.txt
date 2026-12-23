@@ -1,0 +1,34 @@
+insights-empty  390x844
+0,0 390x844  div  bg=#EFF0ED
+  0,0 390x764  main  pad=0 12 16 12
+    12,0 366x68  header  pad=0 0 0 8
+      20,18.6 125.7x30.8  h1  "Insights"  28/800  #141515  lh30.8  ls-0.56px
+    12,68 366x176  section  bg=#FFFFFF  r=28  pad=16 18 16 18
+      30,84 330x21.3  h2  "Workouts"  17/750  #141515  lh21.3
+      30,121.3 72x72  span  r=18  border=T2 #8D918C dashed,R2 #8D918C dashed,B2 #8D918C dashed,L2 #8D918C dashed
+      110,121.3 72x72  span  r=18  border=T2 #8D918C dashed,R2 #8D918C dashed,B2 #8D918C dashed,L2 #8D918C dashed
+      190,121.3 72x72  span  r=18  border=T2 #8D918C dashed,R2 #8D918C dashed,B2 #8D918C dashed,L2 #8D918C dashed
+      30,209.3 330x18.8  p  "Every workout you finish is kept here."  15/400  #141515  lh18.8
+    12,254 178x196  section  bg=#FFD3C6  r=28  pad=16 18 16 18
+      30,270 142x21.3  h2  "Volume"  17/750  #141515  lh21.3
+      30,349.9 31x30  span  r=6  border=T2 #B06650 dashed,R2 #B06650 dashed,B2 #B06650 dashed,L2 #B06650 dashed
+      67,331.9 31x48  span  r=6  border=T2 #B06650 dashed,R2 #B06650 dashed,B2 #B06650 dashed,L2 #B06650 dashed
+      104,339.9 31x40  span  r=6  border=T2 #B06650 dashed,R2 #B06650 dashed,B2 #B06650 dashed,L2 #B06650 dashed
+      141,315.9 31x64  span  r=6  border=T2 #B06650 dashed,R2 #B06650 dashed,B2 #B06650 dashed,L2 #B06650 dashed
+      30,396.5 142x37.5  p  "Starts with your first workout."  15/400  #141515  lh18.8
+    200,254 178x196  section  gradient=linear-gradient(#262929, #131414 70%)  r=28  shadow=#FFFFFF@0.14 0px 1px 0px 0px inset  pad=16 18 16 18
+      218,270 142x21.3  h2  "Strength"  17/750  #FFFFFF  lh21.3
+      218,307.9 142x72  svg
+      218,396.5 142x37.5  p  "Starts when you repeat an exercise."  15/400  #FFFFFF  lh18.8
+    12,460 366x96  a  gradient=linear-gradient(160deg, #E9EBE8, #B9BEBA)  r=28  pad=0 18 0 18
+      30,481.6 102.6x21.3  span  "Body weight"  17/750  #141515  lh21.3
+      30,506.9 102.6x27.5  span  "78.4 kg"  22/800  #141515  lh27.5  ls-0.44px
+      342,499 18x18  svg
+  0,764 390x80  nav  label="Main"  bg=#FFFFFF  border=T1 #D5D7D2  pad=10 0 0 0
+    0,775 130x69  a  "Home"  13/650  #5A5D5A  lh16.3
+      54,780 22x22  svg
+    130,775 130x69  a  "Workouts"  13/650  #5A5D5A  lh16.3
+      184,780 22x22  svg
+    260,775 130x69  a  "Insights"  13/750  #141515  lh16.3
+      295,775 60x32  span  bg=#141515  r=16
+        314,780 22x22  svg

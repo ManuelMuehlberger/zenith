@@ -1,0 +1,31 @@
+exercise-picker--about  390x844
+0,0 390x844  div  bg=#EFF0ED
+  0,0 390x68  header  gap=2px  pad=0 12 0 6
+    6,10 48x48  button  label="Back"  r=24
+      18,22 24x24  svg
+    56,21.9 322x24.2  h1  "Front squat"  22/800  #141515  lh24.2  ls-0.44px
+  0,68 390x776  main  pad=0 12 20 12
+    12,68 366x220  section  bg=#FFFFFF  r=28  pad=16 18 16 18
+      30,119.9 122.9x21.3  h2  "Muscles"  17/750  #141515  lh21.3
+      30,156.1 12x12  span  bg=#FF5330  r=4
+      50,151.1 52.6x37.5  span  "Quads"  17/650  #141515  lh21.3
+        50,172.4 52.6x16.3  span  "Main"  13/400  #5A5D5A  lh16.3
+      30,203.6 12x12  span  bg=#F7B5A2  r=4
+      50,198.6 102.9x37.5  span  "Glutes, Core"  17/650  #141515  lh21.3
+        50,219.9 102.9x16.3  span  "Helps, counts half"  13/400  #5A5D5A  lh16.3
+      180,84 86x188  svg  label="Front of the body, darker where you trained more"
+      274,84 86x188  svg  label="Back of the body, darker where you trained more"
+    12,298 366x84  a  bg=#FF5330  r=28  gap=28px  pad=0 18 0 18
+      30,315.6 66.8x27.5  span  "70 kg"  22/800  #141515  lh27.5  ls-0.44px
+      30,346.1 28.8x16  span  "best"  15/400  #141515  lh18.8
+      124.8,315.6 189.2x27.5  span  "17"  22/800  #141515  lh27.5  ls-0.44px
+      124.8,346.1 60.6x16  span  "workouts"  15/400  #141515  lh18.8
+      342,331 18x18  svg
+    12,392 366x218.3  section  bg=#FFFFFF  r=28  pad=16 18 8 18
+      30,408 330x21.3  h2  "How to"  17/750  #141515  lh21.3
+      30,445.3 18x42.5  span  "1"  22/800  #141515  lh22  ls-0.44px
+      62,445.3 298x42.5  span  "Rest the bar on the front of your shoulders, elbows high."  17/400  #141515  lh21.3
+      30,507.8 18x42.5  span  "2"  22/800  #141515  lh22  ls-0.44px
+      62,507.8 298x42.5  span  "Sit down between your knees with your chest up."  17/400  #141515  lh21.3
+      30,570.3 18x22  span  "3"  22/800  #141515  lh22  ls-0.44px
+      62,570.3 237.5x22  span  "Drive up through the whole foot."  17/400  #141515  lh21.3

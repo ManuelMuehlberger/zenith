@@ -1,0 +1,60 @@
+start-weight  390x844
+0,0 390x844  div  bg=#EFF0ED
+  0,0 390x68  header  gap=8px  pad=0 20 0 6
+    6,10 48x48  button  label="Back"  r=24
+      18,22 24x24  svg
+    62,31.5 57.6x5  span  bg=#FF5330  r=3
+    124.6,31.5 57.6x5  span  bg=#FF5330  r=3
+    187.2,31.5 57.6x5  span  bg=#FF5330  r=3
+    249.8,31.5 57.6x5  span  bg=#C4C7C2  r=3
+    312.4,31.5 57.6x5  span  bg=#C4C7C2  r=3
+  20,86 350x31.4  h1  "Your body weight"  28/800  #141515  lh31.4  ls-0.56px
+  20,139.4 134.3x48  div  bg=#FFFFFF  r=24  pad=2 2 2 2
+    22,141.4 67.6x44  button  "kg"  17/650  #FFFFFF  lh21.3  bg=#141515  r=22  pad=0 24 0 24
+    89.6,141.4 62.6x44  button  "lb"  17/650  #141515  lh21.3  r=22  pad=0 24 0 24
+  20,221.4 52x52  button  label="Less"  bg=#FFFFFF  r=26
+    35,236.4 22x22  svg
+  132.7,227.4 99x40  span  "78.4"  40/800  #141515  lh40  ls-0.8px
+  237.7,244.4 19.6x21.3  span  "kg"  17/650  #141515  lh21.3
+  318,221.4 52x52  button  label="More"  bg=#FFFFFF  r=26
+    333,236.4 22x22  svg
+  2,291.4 2x22  span  bg=#6B6F6C
+  14,291.4 2x22  span  bg=#6B6F6C
+  26,291.4 2x52  span  bg=#141515
+  -3,353.4 60x18.8  span  "77"  15/650  #141515  lh18.8
+  38,291.4 2x22  span  bg=#6B6F6C
+  50,291.4 2x22  span  bg=#6B6F6C
+  62,291.4 2x22  span  bg=#6B6F6C
+  74,291.4 2x22  span  bg=#6B6F6C
+  86,291.4 2x36  span  bg=#6B6F6C
+  98,291.4 2x22  span  bg=#6B6F6C
+  110,291.4 2x22  span  bg=#6B6F6C
+  122,291.4 2x22  span  bg=#6B6F6C
+  134,291.4 2x22  span  bg=#6B6F6C
+  146,291.4 2x52  span  bg=#141515
+  117,353.4 60x18.8  span  "78"  15/650  #141515  lh18.8
+  158,291.4 2x22  span  bg=#6B6F6C
+  170,291.4 2x22  span  bg=#6B6F6C
+  182,291.4 2x22  span  bg=#6B6F6C
+  194,291.4 2x22  span  bg=#6B6F6C
+  206,291.4 2x36  span  bg=#6B6F6C
+  218,291.4 2x22  span  bg=#6B6F6C
+  230,291.4 2x22  span  bg=#6B6F6C
+  242,291.4 2x22  span  bg=#6B6F6C
+  254,291.4 2x22  span  bg=#6B6F6C
+  266,291.4 2x52  span  bg=#141515
+  237,353.4 60x18.8  span  "79"  15/650  #141515  lh18.8
+  278,291.4 2x22  span  bg=#6B6F6C
+  290,291.4 2x22  span  bg=#6B6F6C
+  302,291.4 2x22  span  bg=#6B6F6C
+  314,291.4 2x22  span  bg=#6B6F6C
+  326,291.4 2x36  span  bg=#6B6F6C
+  338,291.4 2x22  span  bg=#6B6F6C
+  350,291.4 2x22  span  bg=#6B6F6C
+  362,291.4 2x22  span  bg=#6B6F6C
+  374,291.4 2x22  span  bg=#6B6F6C
+  386,291.4 2x52  span  bg=#141515
+  357,353.4 60x18.8  span  "80"  15/650  #141515  lh18.8
+  193,287.4 4x64  span  bg=#FF5330  r=2
+  14,710 362x56  button  "Continue"  17/750  #FFFFFF  lh21.3  bg=#141515  r=28  pad=1 6 1 6
+  14,770 362x56  button  "Skip"  17/750  #141515  lh21.3  r=28  pad=1 6 1 6

@@ -1,0 +1,59 @@
+{
+ "note": "24 x 24, stroke 2 (2.4 for back, next, down), round caps and joins, no fill, current text colour. Moods add the eyes M8.5 8.6 V10 M15.5 8.6 V10.",
+ "icons": {
+  "back": "M15 5 L8 12 L15 19",
+  "next": "M9 5 L16 12 L9 19",
+  "down": "M7 10 L12 15 L17 10",
+  "add": "M12 5 V19 M5 12 H19",
+  "less": "M5 12 H19",
+  "close": "M6 6 L18 18 M18 6 L6 18",
+  "check": "M5 12.5 L10 17.5 L19 7",
+  "minimise": "M5 9 L12 16 L19 9",
+  "more_horizontal": "M5 12 h.01 M12 12 h.01 M19 12 h.01",
+  "more_vertical": "circles r 1.4 at (12,5) (12,12) (12,19), filled",
+  "home": "M4 11 L12 4 L20 11 V20 H14 V14 H10 V20 H4Z",
+  "workouts": "M3 10 V14 M6 7 V17 M18 7 V17 M21 10 V14 M6 12 H18",
+  "insights": "M5 20 V13 M12 20 V4 M19 20 V9",
+  "search": "M10.5 4 a6.5 6.5 0 1 0 .01 0 M15.5 15.5 L20 20",
+  "info": "M12 4 a8 8 0 1 0 .01 0 M12 11 V16 M12 8 h.01",
+  "edit": "M5 19 L6 15 L16 5 L19 8 L9 18 Z",
+  "delete": "M5 7 H19 M9 7 V4 H15 V7 M7 7 L8 20 H16 L17 7",
+  "folder": "M3 7 V18 a2 2 0 0 0 2 2 H19 a2 2 0 0 0 2 -2 V9 a2 2 0 0 0 -2 -2 H12 L10 4 H5 a2 2 0 0 0 -2 2 Z",
+  "swap": "M4 8 H19 M15 4 L19 8 L15 12 M20 16 H5 M9 12 L5 16 L9 20",
+  "drag": "M5 9 H19 M5 15 H19",
+  "duplicate": "M9 9 H20 V20 H9 Z M5 15 H4 V4 H15 V5",
+  "cover": "M4 4 H20 V20 H4 Z M4 15 L9 10 L14 15 M12 13 L15 10 L20 15",
+  "picture": "M4 5 H20 V19 H4 Z M4 16 L9 11 L13 15 L16 12 L20 16 M15.5 8.5 h.01",
+  "turn": "M4 12 C4 8 20 8 20 12 C20 15 15 16 12 16 M15 13 L12 16 L15 19",
+  "expand": "M14 5 H19 V10 M10 19 H5 V14 M19 5 L13.5 10.5 M5 19 L10.5 13.5"
+ },
+ "equipment": {
+  "Barbell": "M2 12 H22 M6 6 V18 M9 8.5 V15.5 M18 6 V18 M15 8.5 V15.5",
+  "Dumbbell": "M8.5 12 H15.5 M6.5 7.5 V16.5 M3.5 9.5 V14.5 M17.5 7.5 V16.5 M20.5 9.5 V14.5",
+  "Machine": "M5 5 H19 M5 9.5 H19 M5 14 H19 M5 18.5 H19 M12 2 V14",
+  "Cable": "M4 3 H20 M12 3 V13 M12 13 L7 20 H17 Z",
+  "Bodyweight": "M12 3 a2 2 0 1 0 .01 0 M4.5 10 L12 9 L19.5 10 M12 9 V14.5 L8.5 21 M12 14.5 L15.5 21"
+ },
+ "mood": {
+  "1": [
+   "Bad",
+   "M8 17 Q12 12.5 16 17"
+  ],
+  "2": [
+   "Not great",
+   "M8 16.4 Q12 14 16 16.4"
+  ],
+  "3": [
+   "Okay",
+   "M8 15.5 H16"
+  ],
+  "4": [
+   "Good",
+   "M8 14.6 Q12 17.4 16 14.6"
+  ],
+  "5": [
+   "Great",
+   "M7.5 13.8 Q12 19.4 16.5 13.8"
+  ]
+ }
+}

@@ -1,0 +1,32 @@
+exercise-own-cardio  390x844
+0,0 390x844  div  bg=#EFF0ED
+  0,0 390x68  header  gap=2px  pad=0 12 0 6
+    6,10 48x48  button  label="Back"  r=24
+      18,22 24x24  svg
+    56,18.6 322x30.8  h1  "New exercise"  28/800  #141515  lh30.8  ls-0.56px
+  0,68 390x691  main  pad=0 12 20 12
+    12,68 366x140  section  bg=#FFFFFF  r=28  pad=10 18 16 18
+      30,78 330x52  input  label="Name"  border=B1 #8D918C
+      30,144 330x48  div  bg=#EFF0ED  r=24  pad=2 2 2 2
+        32,146 163x44  button  "Strength"  15/650  #141515  lh18.8  r=22  pad=1 6 1 6
+        195,146 163x44  button  "Cardio"  15/650  #FFFFFF  lh18.8  bg=#141515  r=22  pad=1 6 1 6
+    12,218 366x141.3  section  bg=#FFFFFF  r=28  pad=16 18 16 18
+      30,234 90.4x21.3  h2  "Equipment"  17/750  #141515  lh21.3
+      30,267.3 162x76  button  "Machine"  13/650  #FFFFFF  lh16.3  bg=#141515  r=16
+        98,281.1 26x26  svg
+      198,267.3 162x76  button  "None"  13/650  #141515  lh16.3  bg=#EFF0ED  r=16
+        266,281.1 26x26  svg
+    12,369.3 366x76  section  bg=#FFFFFF  r=28  pad=16 18 16 18
+      30,387.3 190.6x21.3  span  "Log a level"  17/750  #141515  lh21.3
+      30,408.5 190.6x18.8  span  "From 1 to 10, next to the time"  15/400  #5A5D5A  lh18.8
+      304,385.3 56x44  button  label="Log a level"
+        306,391.3 52x32  span  bg=#141515  r=16
+          329,394.3 26x26  span  bg=#FFFFFF  r=13
+    12,455.3 366x60  button  bg=#FFFFFF  r=28  pad=0 18 0 18
+      30,474.6 109x21.3  span  "Add a picture"  17/750  #141515  lh21.3
+      340,475.3 20x20  svg
+    12,525.3 366x153  section  bg=#FFFFFF  r=28  pad=16 18 16 18
+      30,541.3 49.8x21.3  h2  "Notes"  17/750  #141515  lh21.3
+      30,574.5 330x87.8  textarea  label="Notes"  bg=#EFF0ED  r=16  pad=12 14 12 14
+  0,759 390x85  div  bg=#EFF0ED  border=T1 #D5D7D2  pad=10 14 18 14
+    14,770 362x56  button  "Save exercise"  17/750  #FFFFFF  lh21.3  bg=#141515  r=28  pad=1 6 1 6
