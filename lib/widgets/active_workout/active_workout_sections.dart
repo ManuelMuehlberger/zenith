@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/workout.dart';
 import '../../models/workout_exercise.dart';
+import '../../models/workout_set.dart';
 import '../../services/reorder_service.dart';
 import '../../services/workout_session_service.dart';
 import '../../theme/app_theme.dart';
@@ -28,6 +29,7 @@ class ActiveWorkoutScaffoldBody extends StatelessWidget {
     int? durationSeconds,
     int? difficulty,
     bool? isCompleted,
+    Set<SetValue> cleared,
   })
   onUpdateSet;
   final void Function(String, String) onToggleSetCompletion;
@@ -364,6 +366,7 @@ class ActiveWorkoutExerciseList extends StatelessWidget {
     int? durationSeconds,
     int? difficulty,
     bool? isCompleted,
+    Set<SetValue> cleared,
   })
   onUpdateSet;
   final void Function(String, String) onToggleSetCompletion;
@@ -538,6 +541,7 @@ class _ActiveWorkoutProxyCard extends StatelessWidget {
             durationSeconds,
             difficulty,
             isCompleted,
+            cleared = const <SetValue>{},
           }) {},
       onToggleSetCompletion: (workoutId, setId) {},
       onAddSet: () {},

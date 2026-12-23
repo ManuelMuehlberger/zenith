@@ -457,7 +457,7 @@ class WorkoutSessionService extends ChangeNotifier {
       workoutExerciseId: exercise.id,
       setIndex: exercise.sets.length,
       actualReps: isCardio ? null : (last?.actualReps ?? 10),
-      actualWeight: isCardio ? null : (last?.actualWeight ?? 0.0),
+      actualWeight: isCardio ? null : last?.actualWeight,
       actualDurationSeconds: isCardio
           ? (last?.actualDurationSeconds ?? 600)
           : null,
@@ -665,6 +665,7 @@ class WorkoutSessionService extends ChangeNotifier {
     int? actualDurationSeconds,
     int? actualDifficulty,
     bool? isCompleted,
+    Set<SetValue> cleared = const {},
   }) => _serialized(
     () => _updateSet(
       exerciseId,
@@ -676,6 +677,7 @@ class WorkoutSessionService extends ChangeNotifier {
       actualDurationSeconds: actualDurationSeconds,
       actualDifficulty: actualDifficulty,
       isCompleted: isCompleted,
+      cleared: cleared,
     ),
   );
 
@@ -689,6 +691,7 @@ class WorkoutSessionService extends ChangeNotifier {
     int? actualDurationSeconds,
     int? actualDifficulty,
     bool? isCompleted,
+    Set<SetValue> cleared = const {},
   }) async {
     _logger.fine(
       'Updating set $setId in exercise $exerciseId with: targetReps=$targetReps, targetWeight=$targetWeight, actualReps=$actualReps, actualWeight=$actualWeight, actualDurationSeconds=$actualDurationSeconds, actualDifficulty=$actualDifficulty, isCompleted=$isCompleted',
@@ -716,7 +719,7 @@ class WorkoutSessionService extends ChangeNotifier {
     _currentSetIndex = setIdx;
 
     final currentSet = exercise.sets[setIdx];
-    final updatedSet = currentSet.copyWith(
+    final edited = currentSet.copyWith(
       targetReps: targetReps ?? currentSet.targetReps,
       targetWeight: targetWeight ?? currentSet.targetWeight,
       actualReps: actualReps ?? currentSet.actualReps,
@@ -726,6 +729,7 @@ class WorkoutSessionService extends ChangeNotifier {
       actualDifficulty: actualDifficulty ?? currentSet.actualDifficulty,
       isCompleted: isCompleted ?? currentSet.isCompleted,
     );
+    final updatedSet = _withoutValues(edited, cleared);
 
     _logger.finer(
       'Set ${updatedSet.id} updated from ${currentSet.toMap()} to ${updatedSet.toMap()}',
@@ -747,6 +751,30 @@ class WorkoutSessionService extends ChangeNotifier {
     await _updateNotificationIfNeeded(updatedSession);
     notifyListeners();
   }
+
+  WorkoutSet _withoutValues(WorkoutSet set, Set<SetValue> cleared) =>
+      set.copyWith(
+        actualReps: cleared.contains(SetValue.reps) ? null : set.actualReps,
+        actualWeight: cleared.contains(SetValue.weight)
+            ? null
+            : set.actualWeight,
+        actualDurationSeconds: cleared.contains(SetValue.duration)
+            ? null
+            : set.actualDurationSeconds,
+        actualDifficulty: cleared.contains(SetValue.difficulty)
+            ? null
+            : set.actualDifficulty,
+      );
+
+  /// Records the goal for every value the user left empty.
+  WorkoutSet _completedWithGoals(WorkoutSet set) => set.copyWith(
+    isCompleted: true,
+    actualReps: set.actualReps ?? set.targetReps,
+    actualWeight: set.actualWeight ?? set.targetWeight,
+    actualDurationSeconds:
+        set.actualDurationSeconds ?? set.targetDurationSeconds,
+    actualDifficulty: set.actualDifficulty ?? set.targetDifficulty,
+  );
 
   Future<void> toggleSetCompletion(String exerciseId, String setId) =>
       _serialized(() => _toggleSetCompletion(exerciseId, setId));
@@ -776,9 +804,9 @@ class WorkoutSessionService extends ChangeNotifier {
     _currentSetIndex = setIdx;
 
     final currentSet = exercise.sets[setIdx];
-    final updatedSet = currentSet.copyWith(
-      isCompleted: !currentSet.isCompleted,
-    );
+    final updatedSet = currentSet.isCompleted
+        ? currentSet.copyWith(isCompleted: false)
+        : _completedWithGoals(currentSet);
 
     // Update the set in the database
     await _workoutSetDao.updateWorkoutSet(updatedSet);

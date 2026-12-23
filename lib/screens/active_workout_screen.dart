@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../constants/app_constants.dart';
 import '../models/exercise.dart';
 import '../models/workout.dart';
+import '../models/workout_set.dart';
 import '../models/workout_template.dart';
 import '../services/reorder_service.dart';
 import '../services/user_service.dart';
@@ -152,6 +153,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
     int? durationSeconds,
     int? difficulty,
     bool? isCompleted,
+    Set<SetValue> cleared = const {},
   }) {
     _logger.fine(
       'Updating set $setId for exercise $exerciseId '
@@ -167,6 +169,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
         actualDurationSeconds: durationSeconds,
         actualDifficulty: difficulty,
         isCompleted: isCompleted,
+        cleared: cleared,
       ),
     );
   }
