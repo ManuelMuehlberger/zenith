@@ -1,24 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../ui/surfaces.dart';
+import 'exercise_browser.dart';
 
-// policy: no-test-needed placeholder, covered by test/app/routes_test.dart
-
-/// Placeholder until S5 builds the page.
+/// Chooses exercises and pops with their ids. With [single], as for a swap, one
+/// tap chooses.
 class ExercisePickerPage extends StatelessWidget {
   const ExercisePickerPage({this.single = false, super.key});
   final bool single;
+
   @override
-  Widget build(BuildContext context) => ZPage(
-    header: const ZHeader(title: 'Add exercises'),
-    children: [
-      const ZCard(child: Text('Placeholder for S5')),
-      ZCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [Text('single: $single')],
-        ),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) =>
+      ExerciseBrowser(mode: single ? BrowserMode.swap : BrowserMode.add);
 }
