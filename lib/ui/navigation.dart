@@ -10,8 +10,8 @@ import '../domain/wording.dart';
 import '../theme/palettes.dart';
 import '../theme/zenith_tokens.dart';
 import 'icons.dart';
+import 'press.dart';
 
-part 'navigation/press.dart';
 part 'navigation/running_bar.dart';
 part 'navigation/timeframe.dart';
 
@@ -74,13 +74,13 @@ class ZTabBar extends StatelessWidget {
       label: label,
       onTap: () => onSelected(tab),
       excludeSemantics: true,
-      child: _Press(
+      child: ZPress.custom(
         onTap: () => onSelected(tab),
         builder: (focused) => Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             CustomPaint(
-              foregroundPainter: focused ? _FocusRing(z.ink, 16) : null,
+              foregroundPainter: focused ? ZFocusRing(z.ink, 16) : null,
               child: Container(
                 width: 60,
                 height: 32,

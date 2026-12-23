@@ -57,7 +57,7 @@ class ZButton extends StatelessWidget {
     final (background, foreground) = _colors(z);
     final color = danger ? z.danger : foreground;
     final dashed = kind == ZButtonKind.dashed && onPressed != null;
-    return _Tap(
+    return ZTap(
       label: label,
       onTap: onPressed,
       corner: _corner,
@@ -136,7 +136,7 @@ class ZSmallButton extends StatelessWidget {
     final color = onPressed == null
         ? (onDark ? z.onNightSoft : z.inkSoft)
         : (onDark ? z.onNight : z.ink);
-    return _Tap(
+    return ZTap(
       label: label,
       onTap: onPressed,
       corner: _corner,
@@ -192,7 +192,7 @@ class ZIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final z = context.z;
-    return _Tap(
+    return ZTap(
       label: label,
       onTap: onPressed,
       corner: ZSize.headerButton / 2,

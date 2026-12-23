@@ -258,7 +258,7 @@ class _Pill extends StatelessWidget {
   final ZIcon? icon;
 
   @override
-  Widget build(BuildContext context) => _Tap(
+  Widget build(BuildContext context) => ZTap(
     label: label,
     selected: selected,
     onTap: onTap,
@@ -311,7 +311,7 @@ class ZSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     final z = context.z;
     final duration = ZMotion.calm(context) ? Duration.zero : ZMotion.press;
-    return _Tap(
+    return ZTap(
       label: label,
       toggled: value,
       onTap: () => onChanged(!value),

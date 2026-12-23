@@ -1,13 +1,16 @@
-part of '../controls.dart';
+import 'dart:async';
 
-/// The design spaces no letters unless a style says so. Without this, Material
-/// adds its own spacing to the body styles.
-final _noSpacing = ZText.body.copyWith(letterSpacing: 0);
+import 'package:flutter/gestures.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/zenith_tokens.dart';
 
 /// A button for screen readers, keyboard, switch and finger.
-class _Tap extends StatelessWidget {
-  const _Tap({
+// policy: allow-public-api shared by all components
+class ZTap extends StatelessWidget {
+  const ZTap({
     required this.label,
+    this.value,
     required this.onTap,
     required this.corner,
     required this.child,
@@ -15,8 +18,10 @@ class _Tap extends StatelessWidget {
     this.repeats = false,
     this.selected,
     this.toggled,
+    super.key,
   });
   final String label;
+  final String? value;
   final VoidCallback? onTap;
   final double corner;
   final Widget child;
@@ -34,39 +39,56 @@ class _Tap extends StatelessWidget {
     selected: selected,
     toggled: toggled,
     label: label,
+    value: value,
     onTap: onTap,
     excludeSemantics: true,
-    child: _Press(
+    child: ZPress(
       onTap: onTap,
       corner: corner,
       onDark: onDark,
       repeats: repeats,
-      child: DefaultTextStyle.merge(style: _noSpacing, child: child),
+      child: child,
     ),
   );
 }
 
-/// Pressed and focused like the cards and rows of surfaces.dart. With
-/// [repeats], holding calls [onTap] after 400 ms and then every 80 ms.
-class _Press extends StatefulWidget {
-  const _Press({
+/// Shrinks while pressed and shows the outline of keyboard focus (BT7, BT8).
+/// It says nothing to screen readers, [ZTap] does. With [repeats], holding
+/// calls [onTap] after 400 ms and then every 80 ms.
+// policy: allow-public-api shared by all components
+class ZPress extends StatefulWidget {
+  const ZPress({
     required this.onTap,
     required this.corner,
-    required this.child,
-    required this.onDark,
-    required this.repeats,
-  });
+    required Widget this.child,
+    this.onDark = false,
+    this.repeats = false,
+    super.key,
+  }) : builder = null;
+
+  /// [builder] draws the outline itself, with [ZFocusRing], where it does not
+  /// go around the whole child.
+  const ZPress.custom({
+    required this.onTap,
+    required Widget Function(bool focused) this.builder,
+    super.key,
+  }) : child = null,
+       corner = 0,
+       onDark = false,
+       repeats = false;
+
   final VoidCallback? onTap;
   final double corner;
   final bool onDark;
   final bool repeats;
-  final Widget child;
+  final Widget? child;
+  final Widget Function(bool focused)? builder;
 
   @override
-  State<_Press> createState() => _PressState();
+  State<ZPress> createState() => _ZPressState();
 }
 
-class _PressState extends State<_Press> {
+class _ZPressState extends State<ZPress> {
   static const _delay = Duration(milliseconds: 400);
   static const _interval = Duration(milliseconds: 80);
 
@@ -90,7 +112,7 @@ class _PressState extends State<_Press> {
   }
 
   @override
-  void didUpdateWidget(_Press old) {
+  void didUpdateWidget(ZPress old) {
     super.didUpdateWidget(old);
     // The end of the range is reached while held.
     if (widget.onTap == null) {
@@ -121,15 +143,7 @@ class _PressState extends State<_Press> {
       child: AnimatedScale(
         scale: _pressed ? 0.95 : 1,
         duration: ZMotion.calm(context) ? Duration.zero : ZMotion.press,
-        child: CustomPaint(
-          foregroundPainter: _focused
-              ? _FocusRing(
-                  widget.onDark ? context.z.accent : context.z.ink,
-                  widget.corner,
-                )
-              : null,
-          child: widget.child,
-        ),
+        child: _content(context),
       ),
     );
     if (widget.repeats) result = _holdable(result);
@@ -146,6 +160,17 @@ class _PressState extends State<_Press> {
         ),
       },
       child: result,
+    );
+  }
+
+  Widget _content(BuildContext context) {
+    if (widget.builder case final builder?) return builder(_focused);
+    final z = context.z;
+    return CustomPaint(
+      foregroundPainter: _focused
+          ? ZFocusRing(widget.onDark ? z.accent : z.ink, widget.corner)
+          : null,
+      child: widget.child,
     );
   }
 
@@ -169,25 +194,31 @@ class _PressState extends State<_Press> {
   );
 }
 
-/// 3 wide, 2 away from the shape.
-class _FocusRing extends CustomPainter {
-  const _FocusRing(this.color, this.corner);
+/// 3 wide, 2 away from the shape. With [inside] it runs along the inner edge,
+/// for shapes that reach the sides of the screen.
+// policy: allow-public-api shared by all components
+class ZFocusRing extends CustomPainter {
+  const ZFocusRing(this.color, this.corner, {this.inside = false});
   final Color color;
   final double corner;
+  final bool inside;
 
   @override
-  void paint(Canvas canvas, Size size) => canvas.drawRRect(
-    RRect.fromRectAndRadius(
+  void paint(Canvas canvas, Size size) {
+    final shape = RRect.fromRectAndRadius(
       Offset.zero & size,
       Radius.circular(corner),
-    ).inflate(3.5),
-    Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..color = color,
-  );
+    );
+    canvas.drawRRect(
+      inside ? shape.deflate(3.5) : shape.inflate(3.5),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..color = color,
+    );
+  }
 
   @override
-  bool shouldRepaint(_FocusRing old) =>
-      color != old.color || corner != old.corner;
+  bool shouldRepaint(ZFocusRing old) =>
+      color != old.color || corner != old.corner || inside != old.inside;
 }

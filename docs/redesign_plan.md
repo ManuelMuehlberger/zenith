@@ -433,6 +433,8 @@ Test: all timeframes with all variants, no workouts in the last 7 days, no body 
 
 **From D3:** the "+2.5 kg" of the last 7 days is not in `StrengthReport`. It comes from the sessions of `exerciseReport`.
 
+**From C7:** `ZTimeframeButton` is the `trailing` of the header and hides the title itself while it is open.
+
 ### S9: Strength and exercise progress
 
 **Folder:** `strength/`. **Design:** 9.7, 7.4. **References:** `strength*`, `exercise-progress*`.
@@ -445,11 +447,15 @@ Test: muscle passed by the route, split with 1 and 12 exercises, a loss instead 
 
 Test: filter, turn, clear. Drag to the oldest block. Unit kg with lb setting. No comparison yet. Changing the timeframe clears the chosen block and keeps the muscle.
 
+**From C1:** the round "Show the back" button needs its own fill. Build it with `ZTap` as part of the figure (C3), S5, S6 and S9 use it too.
+
 ### S11: Body weight
 
 **Folder:** `body_weight/`. **Design:** 9.7. **References:** `body-weight`.
 
 Test: no entry, one, 500. Saving twice on one day. lb. Range limits.
+
+**From C1 and C5:** the round, half see-through minus and plus beside the ruler need their own fill, `ZIconButton` has none for it. Build them with `ZTap`.
 
 ### S12: History
 
@@ -462,6 +468,8 @@ Test: two workouts on one day, across the new year, three years of history scrol
 **Folder:** `profile/`. **Design:** 9.9. **References:** `profile*`.
 
 Test: all sheets, every result of `BackupResult`, unit change updates open pages. The debug settings stay reachable in debug builds.
+
+**From C1:** the number circles of the weekly goal (46) are not a component. Build them with `ZTap`.
 
 ### S14: First start and achievements
 
@@ -478,6 +486,8 @@ Test: whole path with and without skipping, back keeps entries, name of spaces o
 Tabs that keep their scroll position, the bar, the sheet for reopening, and `startWorkout`, the one entry for starting that all screens use (F2 creates it as a shell that starts at once). It handles the case that another workout is running.
 
 Test: start while another one runs with all three answers. Reopen after 59 and 61 minutes, with and without logged sets. System back from each tab.
+
+**From C2 and C7:** the bars already sit in a `ZNoteFloor`. Pass the running bar its cover with `ring: true`, plus `rest`, `restShare`, `restOver` and `elapsed`. "Go" gives way to the workout time after 10 s. The bar slides 24 over the page, so that the page shows behind its round corners.
 
 ---
 

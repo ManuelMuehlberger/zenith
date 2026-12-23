@@ -8,6 +8,7 @@ import '../theme/palettes.dart';
 import '../theme/zenith_tokens.dart';
 import 'controls.dart';
 import 'icons.dart';
+import 'press.dart';
 
 part 'surfaces/note.dart';
 part 'surfaces/sheet.dart';
@@ -166,88 +167,6 @@ class _Surface extends InheritedWidget {
   bool updateShouldNotify(_Surface oldWidget) => surface != oldWidget.surface;
 }
 
-/// Shrinks while pressed and shows the outline of keyboard focus.
-class _Press extends StatefulWidget {
-  const _Press({
-    required this.onTap,
-    required this.corner,
-    required this.child,
-    this.onDark = false,
-  });
-  final VoidCallback onTap;
-  final double corner;
-  final bool onDark;
-  final Widget child;
-
-  @override
-  State<_Press> createState() => _PressState();
-}
-
-class _PressState extends State<_Press> {
-  var _pressed = false;
-  var _focused = false;
-
-  void _setPressed(bool pressed) => setState(() => _pressed = pressed);
-
-  @override
-  Widget build(BuildContext context) => FocusableActionDetector(
-    mouseCursor: SystemMouseCursors.click,
-    onShowFocusHighlight: (focused) => setState(() => _focused = focused),
-    actions: {
-      ActivateIntent: CallbackAction<ActivateIntent>(
-        onInvoke: (_) {
-          widget.onTap();
-          return null;
-        },
-      ),
-    },
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      excludeFromSemantics: true,
-      onTapDown: (_) => _setPressed(true),
-      onTapUp: (_) => _setPressed(false),
-      onTapCancel: () => _setPressed(false),
-      onTap: widget.onTap,
-      child: AnimatedScale(
-        scale: _pressed ? 0.95 : 1,
-        duration: ZMotion.calm(context) ? Duration.zero : ZMotion.press,
-        child: CustomPaint(
-          foregroundPainter: _focused
-              ? _FocusRing(
-                  widget.onDark ? context.z.accent : context.z.ink,
-                  widget.corner,
-                )
-              : null,
-          child: widget.child,
-        ),
-      ),
-    ),
-  );
-}
-
-/// 3 wide, 2 away from the shape.
-class _FocusRing extends CustomPainter {
-  const _FocusRing(this.color, this.corner);
-  final Color color;
-  final double corner;
-
-  @override
-  void paint(Canvas canvas, Size size) => canvas.drawRRect(
-    RRect.fromRectAndRadius(
-      Offset.zero & size,
-      Radius.circular(corner),
-    ).inflate(3.5),
-    Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..color = color,
-  );
-
-  @override
-  bool shouldRepaint(_FocusRing old) =>
-      color != old.color || corner != old.corner;
-}
-
 /// The thin light along the top edge of a dark card.
 class _TopLight extends CustomPainter {
   const _TopLight(this.color);
@@ -327,7 +246,7 @@ class ZCard extends StatelessWidget {
       onTap: onTap,
       child: onTap == null
           ? card
-          : _Press(
+          : ZPress(
               onTap: onTap!,
               corner: ZSize.cardCorner,
               onDark: night,
@@ -458,7 +377,7 @@ class ZRow extends StatelessWidget {
       );
     }
     if (onTap case final onTap?) {
-      content = _Press(
+      content = ZPress(
         onTap: onTap,
         corner: ZSize.iconCorner,
         onDark: _Surface.of(context) == ZSurface.night,

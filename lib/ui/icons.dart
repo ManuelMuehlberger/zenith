@@ -109,7 +109,7 @@ class ZGlyph extends StatelessWidget {
       _draw(context, _iconArt(icon), size, color: color, stroke: stroke);
 }
 
-/// Icon in a filled square, corner 12. The icon is half as wide.
+/// Icon in a filled square, corner 12. The icon is 26 in a square of 48.
 class EquipmentIcon extends StatelessWidget {
   const EquipmentIcon(this.equipment, {this.size = 48, super.key});
   final Equipment equipment;
@@ -137,8 +137,9 @@ class EquipmentIcon extends StatelessWidget {
       child: _draw(
         context,
         _equipmentArt(equipment),
-        size / 2,
+        size * 26 / 48,
         color: context.z.ink,
+        stroke: 2.2,
       ),
     ),
   );

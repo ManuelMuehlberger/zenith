@@ -43,11 +43,11 @@ class ZRunningBar extends StatelessWidget {
       value: restOver ? 'Rest is over' : '$title, $subtitle',
       onTap: onTap,
       excludeSemantics: true,
-      child: _Press(
+      child: ZPress.custom(
         onTap: onTap,
         builder: (focused) => CustomPaint(
           foregroundPainter: focused
-              ? _FocusRing(
+              ? ZFocusRing(
                   restOver ? z.ink : z.accent,
                   ZSize.cardCorner,
                   inside: true,

@@ -108,7 +108,8 @@ class _SteelAngle extends GradientTransform {
   }
 }
 
-/// Text by role. Archivo, one variable font.
+/// Text by role. Archivo, one variable font. Each role sets its letter spacing,
+/// because Material adds its own where there is none.
 // policy: allow-public-api redesign contract
 abstract final class ZText {
   static const _wide = [FontVariation('wdth', 118), FontVariation('wght', 800)];
@@ -140,36 +141,42 @@ abstract final class ZText {
     fontVariations: [FontVariation('wght', 750)],
     fontSize: 17,
     height: 1.25,
+    letterSpacing: 0,
   );
   static const name = TextStyle(
     fontFamily: _family,
     fontVariations: [FontVariation('wght', 650)],
     fontSize: 17,
     height: 1.25,
+    letterSpacing: 0,
   );
   static const body = TextStyle(
     fontFamily: _family,
     fontVariations: [FontVariation('wght', 400)],
     fontSize: 17,
     height: 1.25,
+    letterSpacing: 0,
   );
   static const small = TextStyle(
     fontFamily: _family,
     fontVariations: [FontVariation('wght', 400)],
     fontSize: 15,
     height: 1.25,
+    letterSpacing: 0,
   );
   static const smallStrong = TextStyle(
     fontFamily: _family,
     fontVariations: [FontVariation('wght', 650)],
     fontSize: 15,
     height: 1.25,
+    letterSpacing: 0,
   );
   static const tiny = TextStyle(
     fontFamily: _family,
     fontVariations: [FontVariation('wght', 400)],
     fontSize: 13,
     height: 1.25,
+    letterSpacing: 0,
   );
 }
 

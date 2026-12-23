@@ -1384,6 +1384,44 @@ What screens rely on and the C packages keep:
 - `ExerciseRail` spans the page width, its `child` starts 52 from the left.
 - `ChartPalette.dialOff` (`#C9CCC7`) in `lib/theme/palettes.dart` is an open tick of the average workout time.
 
+### `lib/ui/press.dart`
+
+Pressed look, focus outline and semantics of everything that can be tapped. Components use it, screens use the components. A screen that needs a tappable shape of its own uses `ZTap`.
+
+```dart
+class ZTap extends StatelessWidget {
+  const ZTap({
+    required this.label,
+    required this.onTap,
+    required this.corner,
+    required this.child,
+    this.value,
+    this.onDark = false,
+    this.repeats = false,
+    this.selected,
+    this.toggled,
+    super.key,
+  });
+}
+
+/// The same without semantics.
+class ZPress extends StatefulWidget {
+  const ZPress({
+    required this.onTap,
+    required this.corner,
+    required this.child,
+    this.onDark = false,
+    this.repeats = false,
+    super.key,
+  });
+  const ZPress.custom({required this.onTap, required this.builder, super.key});
+}
+
+class ZFocusRing extends CustomPainter {
+  const ZFocusRing(this.color, this.corner, {this.inside = false});
+}
+```
+
 ### `lib/ui/icons.dart`
 
 ```dart

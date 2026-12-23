@@ -106,11 +106,11 @@ class _ZTimeframeButtonState extends State<ZTimeframeButton>
     label: 'Timeframe, now ${widget.value.label}. Change it',
     onTap: () => _setOpen(true),
     excludeSemantics: true,
-    child: _Press(
+    child: ZPress.custom(
       onTap: () => _setOpen(true),
       builder: (focused) => CustomPaint(
         foregroundPainter: focused
-            ? _FocusRing(context.z.ink, ZSize.headerButton / 2)
+            ? ZFocusRing(context.z.ink, ZSize.headerButton / 2)
             : null,
         child: Container(
           width: ZSize.headerButton,
@@ -286,12 +286,12 @@ class _ZTimeframeButtonState extends State<ZTimeframeButton>
       label: frame.label,
       onTap: () => _choose(frame),
       excludeSemantics: true,
-      child: _Press(
+      child: ZPress.custom(
         onTap: () => _choose(frame),
         builder: (focused) => CustomPaint(
           // Inside, because the white pill cuts off what is outside.
           foregroundPainter: focused
-              ? _FocusRing(
+              ? ZFocusRing(
                   selected ? z.accent : z.ink,
                   ZSize.headerButton / 2,
                   inside: true,

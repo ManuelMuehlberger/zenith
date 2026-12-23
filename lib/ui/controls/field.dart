@@ -33,11 +33,11 @@ class ZTextField extends StatefulWidget {
 class _ZTextFieldState extends State<ZTextField> {
   var _focused = false;
 
-  TextStyle get _style => _noSpacing.merge(switch (widget.kind) {
+  TextStyle get _style => switch (widget.kind) {
     ZFieldKind.filled || ZFieldKind.search => ZText.body,
     ZFieldKind.name => ZText.heading,
     ZFieldKind.title => ZText.title,
-  });
+  };
 
   /// The height of one line of the field in the design.
   double get _height => switch (widget.kind) {
@@ -147,7 +147,7 @@ class _ZTextFieldState extends State<ZTextField> {
       skipTraversal: true,
       onFocusChange: _onFocus,
       child: CustomPaint(
-        foregroundPainter: _focused ? _FocusRing(z.ink, _corner) : null,
+        foregroundPainter: _focused ? ZFocusRing(z.ink, _corner) : null,
         child: field,
       ),
     );

@@ -38,7 +38,7 @@ class ZStepper extends StatelessWidget {
   }) {
     final z = context.z;
     final filled = !compact || raised;
-    return _Tap(
+    return ZTap(
       label: label,
       repeats: true,
       corner: size / 2,
@@ -84,9 +84,9 @@ class ZStepper extends StatelessWidget {
         value,
         textAlign: TextAlign.center,
         softWrap: false,
-        style: _noSpacing
-            .merge(style)
-            .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+        style: style.copyWith(
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
       ),
     );
     // The large number grows less (TY6).
