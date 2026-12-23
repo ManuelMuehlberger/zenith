@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -8,7 +9,8 @@ import '../theme/zenith_tokens.dart';
 import 'controls.dart';
 import 'icons.dart';
 
-// Shells from F2 with the final sizes, labels and callbacks. C2 draws them.
+part 'surfaces/note.dart';
+part 'surfaces/sheet.dart';
 
 /// Page background plus header, scrolling content and an optional fixed
 /// bottom. The content has the page margin on both sides and the gap between
@@ -26,6 +28,9 @@ class ZPage extends StatelessWidget {
   final Widget? bottom;
   final ScrollController? controller;
 
+  /// Room below the last card.
+  static const double _end = 20;
+
   Widget _centred(Widget child) => Align(
     alignment: Alignment.topCenter,
     heightFactor: 1,
@@ -36,43 +41,54 @@ class ZPage extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: context.z.page,
-    body: SafeArea(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _centred(header),
-          Expanded(
-            child: ListView.separated(
-              controller: controller,
-              padding: const EdgeInsets.fromLTRB(
-                ZSize.margin,
-                0,
-                ZSize.margin,
-                16,
+  Widget build(BuildContext context) {
+    final safeBottom = MediaQuery.paddingOf(context).bottom;
+    return Scaffold(
+      backgroundColor: context.z.page,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _centred(header),
+            Expanded(
+              child: ListView.separated(
+                controller: controller,
+                padding: EdgeInsets.fromLTRB(
+                  ZSize.margin,
+                  0,
+                  ZSize.margin,
+                  bottom == null ? _end + safeBottom : _end,
+                ),
+                itemCount: children.length,
+                separatorBuilder: (_, _) => const SizedBox(height: ZSize.gap),
+                itemBuilder: (_, index) => _centred(children[index]),
               ),
-              itemCount: children.length,
-              separatorBuilder: (_, _) => const SizedBox(height: ZSize.gap),
-              itemBuilder: (_, index) => _centred(children[index]),
             ),
-          ),
-          if (bottom case final bottom?)
-            DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: context.z.line)),
-              ),
-              child: _centred(
-                Padding(
-                  padding: const EdgeInsets.all(ZSize.margin),
-                  child: bottom,
+            if (bottom case final bottom?)
+              ZNoteFloor(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border(top: BorderSide(color: context.z.line)),
+                  ),
+                  child: _centred(
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        14,
+                        11,
+                        14,
+                        math.max(18, safeBottom),
+                      ),
+                      child: bottom,
+                    ),
+                  ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// 68 high. Tab pages have no back arrow.
@@ -85,15 +101,17 @@ class ZHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     constraints: const BoxConstraints(minHeight: ZSize.header),
-    padding: EdgeInsets.only(left: back ? 8 : 20, right: ZSize.margin),
+    padding: EdgeInsets.fromLTRB(back ? 6 : 20, 6, ZSize.margin, 6),
     child: Row(
       children: [
-        if (back)
+        if (back) ...[
           ZIconButton(
             ZIcon.back,
             label: 'Back',
             onPressed: () => unawaited(Navigator.of(context).maybePop()),
           ),
+          const SizedBox(width: 2),
+        ],
         Expanded(
           child: title == null
               ? const SizedBox.shrink()
@@ -104,6 +122,9 @@ class ZHeader extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: ZText.title,
+                    textScaler: MediaQuery.textScalerOf(
+                      context,
+                    ).clamp(maxScaleFactor: 1.3),
                   ),
                 ),
         ),
@@ -115,6 +136,139 @@ class ZHeader extends StatelessWidget {
 
 /// The look of a card. The colour roles follow from it.
 enum ZSurface { white, orange, peach, steel, night }
+
+/// Tells the content of a card or sheet what it lies on.
+class _Surface extends InheritedWidget {
+  const _Surface(this.surface, {required super.child});
+  final ZSurface surface;
+
+  /// Null on the page itself.
+  static ZSurface? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_Surface>()?.surface;
+
+  /// The colour of second text.
+  static Color soft(BuildContext context) => switch (of(context)) {
+    null || ZSurface.white => context.z.inkSoft,
+    ZSurface.orange => context.z.onAccent,
+    ZSurface.peach => context.z.onPeachSoft,
+    ZSurface.steel => context.z.onSteelSoft,
+    ZSurface.night => context.z.onNightSoft,
+  };
+
+  /// The colour of dividers.
+  static Color line(BuildContext context) => switch (of(context)) {
+    null || ZSurface.white => context.z.line,
+    ZSurface.night => context.z.onNight.withValues(alpha: 0.2),
+    _ => context.z.ink.withValues(alpha: 0.22),
+  };
+
+  @override
+  bool updateShouldNotify(_Surface oldWidget) => surface != oldWidget.surface;
+}
+
+/// Shrinks while pressed and shows the outline of keyboard focus.
+class _Press extends StatefulWidget {
+  const _Press({
+    required this.onTap,
+    required this.corner,
+    required this.child,
+    this.onDark = false,
+  });
+  final VoidCallback onTap;
+  final double corner;
+  final bool onDark;
+  final Widget child;
+
+  @override
+  State<_Press> createState() => _PressState();
+}
+
+class _PressState extends State<_Press> {
+  var _pressed = false;
+  var _focused = false;
+
+  void _setPressed(bool pressed) => setState(() => _pressed = pressed);
+
+  @override
+  Widget build(BuildContext context) => FocusableActionDetector(
+    mouseCursor: SystemMouseCursors.click,
+    onShowFocusHighlight: (focused) => setState(() => _focused = focused),
+    actions: {
+      ActivateIntent: CallbackAction<ActivateIntent>(
+        onInvoke: (_) {
+          widget.onTap();
+          return null;
+        },
+      ),
+    },
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: true,
+      onTapDown: (_) => _setPressed(true),
+      onTapUp: (_) => _setPressed(false),
+      onTapCancel: () => _setPressed(false),
+      onTap: widget.onTap,
+      child: AnimatedScale(
+        scale: _pressed ? 0.95 : 1,
+        duration: ZMotion.calm(context) ? Duration.zero : ZMotion.press,
+        child: CustomPaint(
+          foregroundPainter: _focused
+              ? _FocusRing(
+                  widget.onDark ? context.z.accent : context.z.ink,
+                  widget.corner,
+                )
+              : null,
+          child: widget.child,
+        ),
+      ),
+    ),
+  );
+}
+
+/// 3 wide, 2 away from the shape.
+class _FocusRing extends CustomPainter {
+  const _FocusRing(this.color, this.corner);
+  final Color color;
+  final double corner;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawRRect(
+    RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(corner),
+    ).inflate(3.5),
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..color = color,
+  );
+
+  @override
+  bool shouldRepaint(_FocusRing old) =>
+      color != old.color || corner != old.corner;
+}
+
+/// The thin light along the top edge of a dark card.
+class _TopLight extends CustomPainter {
+  const _TopLight(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final edge = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      const Radius.circular(ZSize.cardCorner),
+    );
+    canvas.drawDRRect(
+      edge,
+      edge.shift(const Offset(0, 1)),
+      Paint()..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_TopLight old) => color != old.color;
+}
 
 /// Corner 28, padding 18.
 class ZCard extends StatelessWidget {
@@ -142,17 +296,28 @@ class ZCard extends StatelessWidget {
       ZSurface.steel => (null, z.steel, z.ink),
       ZSurface.night => (null, z.night, z.onNight),
     };
+    final night = surface == ZSurface.night;
     final card = Container(
       clipBehavior: Clip.antiAlias,
-      padding: padding ?? const EdgeInsets.all(ZSize.cardPadding),
       decoration: BoxDecoration(
         color: color,
         gradient: gradient,
         borderRadius: BorderRadius.circular(ZSize.cardCorner),
       ),
-      child: DefaultTextStyle.merge(
-        style: ZText.body.copyWith(color: ink),
-        child: child,
+      child: CustomPaint(
+        foregroundPainter: night
+            ? _TopLight(z.onNight.withValues(alpha: 0.14))
+            : null,
+        child: Padding(
+          padding: padding ?? const EdgeInsets.all(ZSize.cardPadding),
+          child: _Surface(
+            surface,
+            child: DefaultTextStyle.merge(
+              style: ZText.body.copyWith(color: ink),
+              child: child,
+            ),
+          ),
+        ),
       ),
     );
     return Semantics(
@@ -162,10 +327,10 @@ class ZCard extends StatelessWidget {
       onTap: onTap,
       child: onTap == null
           ? card
-          : GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              excludeFromSemantics: true,
-              onTap: onTap,
+          : _Press(
+              onTap: onTap!,
+              corner: ZSize.cardCorner,
+              onDark: night,
               child: card,
             ),
     );
@@ -181,6 +346,18 @@ ZSurface surfaceOf(CoverColor color) => switch (color) {
   CoverColor.white => ZSurface.white,
 };
 
+/// What a row is for, which decides its text styles and height.
+enum ZRowKind {
+  /// Exercises, workouts, results: a strong name and a strong value.
+  list,
+
+  /// A setting or a choice: plain text, the value in grey, 56 high.
+  setting,
+
+  /// An action in a sheet: a strong name, a small grey value, 56 high.
+  menu,
+}
+
 /// 68 high with a picture, 52 without. The whole row is the button.
 class ZRow extends StatelessWidget {
   const ZRow({
@@ -192,6 +369,7 @@ class ZRow extends StatelessWidget {
     this.arrow = false,
     this.divider = true,
     this.danger = false,
+    this.kind = ZRowKind.list,
     this.onTap,
     super.key,
   });
@@ -203,88 +381,160 @@ class ZRow extends StatelessWidget {
   final bool arrow;
   final bool divider;
   final bool danger;
+  final ZRowKind kind;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final color = danger ? context.z.danger : null;
-    final row = Container(
+    final soft = _Surface.soft(context);
+    final picture = leading != null && kind == ZRowKind.list;
+    final height = switch (kind) {
+      ZRowKind.list => picture ? ZSize.rowWithPicture : ZSize.row,
+      // Sheet and settings rows.
+      _ => ZSize.button,
+    };
+    // From 130% text on, the value moves below the name (TY7).
+    final stacked = MediaQuery.textScalerOf(context).scale(100) >= 130;
+    final valueText = value == null
+        ? null
+        : Text(
+            value!,
+            style: switch (kind) {
+              ZRowKind.list => ZText.label,
+              ZRowKind.setting => ZText.body.copyWith(color: soft),
+              ZRowKind.menu => ZText.small.copyWith(color: soft),
+            },
+          );
+    Widget content = ConstrainedBox(
+      // The divider is part of the height, except below a picture.
       constraints: BoxConstraints(
-        minHeight: leading == null ? ZSize.row : ZSize.rowWithPicture,
+        minHeight: height - (divider && !picture ? 1 : 0),
       ),
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      decoration: divider
-          ? BoxDecoration(
-              border: Border(bottom: BorderSide(color: context.z.line)),
-            )
-          : null,
-      child: Row(
-        children: [
-          if (leading case final leading?) ...[
-            leading,
-            const SizedBox(width: 12),
-          ],
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: ZText.name.copyWith(color: color),
-                ),
-                if (subtitle case final subtitle?)
-                  Text(subtitle, style: ZText.small),
-              ],
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: picture ? 10 : 6),
+        child: Row(
+          children: [
+            if (leading case final leading?) ...[
+              leading,
+              const SizedBox(width: 12),
+            ],
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: kind == ZRowKind.setting ? ZText.body : ZText.name,
+                  ),
+                  if (subtitle case final subtitle?)
+                    Text(subtitle, style: ZText.small.copyWith(color: soft)),
+                  if (stacked) ?valueText,
+                ],
+              ),
             ),
-          ),
-          if (value case final value?) ...[
-            const SizedBox(width: 8),
-            Text(value, style: ZText.label),
+            if (!stacked && valueText != null) ...[
+              const SizedBox(width: 12),
+              valueText,
+            ],
+            if (trailing case final trailing?) ...[
+              const SizedBox(width: 12),
+              trailing,
+            ],
+            if (arrow) ...[
+              SizedBox(width: kind == ZRowKind.setting ? 6 : 12),
+              ZGlyph(ZIcon.next, size: 18, color: soft),
+            ],
           ],
-          ?trailing,
-          if (arrow) const ZGlyph(ZIcon.next, size: 18),
-        ],
+        ),
       ),
     );
-    if (onTap == null) return row;
+    if (danger) {
+      content = DefaultTextStyle.merge(
+        style: ZText.name.copyWith(color: context.z.danger),
+        child: content,
+      );
+    }
+    if (onTap case final onTap?) {
+      content = _Press(
+        onTap: onTap,
+        corner: ZSize.iconCorner,
+        onDark: _Surface.of(context) == ZSurface.night,
+        child: content,
+      );
+    }
+    if (divider) {
+      content = DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: _Surface.line(context))),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 1),
+          child: content,
+        ),
+      );
+    }
+    if (onTap == null) return content;
     return Semantics(
       container: true,
       button: true,
       onTap: onTap,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        excludeFromSemantics: true,
-        onTap: onTap,
-        child: row,
-      ),
+      child: content,
     );
   }
 }
 
+/// The title of a card, or on the page the title of a group of rows.
 class ZSectionTitle extends StatelessWidget {
-  const ZSectionTitle(this.title, {this.note, super.key});
+  const ZSectionTitle(this.title, {this.note, this.line = false, super.key});
   final String title;
   final String? note;
 
+  /// A divider below, for a card whose rows follow.
+  final bool line;
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 8),
-    child: Row(
-      children: [
-        Expanded(
-          child: Semantics(
-            header: true,
-            child: Text(title, style: ZText.label),
-          ),
+  Widget build(BuildContext context) {
+    final soft = _Surface.soft(context);
+    final onPage = _Surface.of(context) == null;
+    return Container(
+      padding: onPage
+          // With the gap between cards this leaves 26 above.
+          ? const EdgeInsets.fromLTRB(8, 16, 8, 4)
+          : const EdgeInsets.fromLTRB(2, 0, 2, 6),
+      decoration: line
+          ? BoxDecoration(
+              border: Border(bottom: BorderSide(color: _Surface.line(context))),
+            )
+          : null,
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.end,
+          spacing: 8,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                title,
+                style: onPage
+                    ? ZText.smallStrong.copyWith(
+                        fontVariations: const [FontVariation('wght', 750)],
+                        color: soft,
+                      )
+                    : ZText.label,
+              ),
+            ),
+            if (note case final note?)
+              Text(note, style: ZText.small.copyWith(color: soft)),
+          ],
         ),
-        if (note case final note?)
-          Text(note, style: ZText.small.copyWith(color: context.z.inkSoft)),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }
 
 /// Peach for an improvement, grey for everything else.
@@ -295,160 +545,24 @@ class ZChangePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    constraints: const BoxConstraints(minHeight: 32),
+    padding: const EdgeInsets.symmetric(horizontal: 12),
     decoration: ShapeDecoration(
       color: better ? context.z.peach : context.z.page,
       shape: const StadiumBorder(),
     ),
-    child: Text(text, style: ZText.smallStrong.copyWith(color: context.z.ink)),
-  );
-}
-
-/// Opens a bottom sheet with grabber, title and content. Closes with a tap
-/// outside, a swipe down, the back gesture, or by popping.
-Future<T?> showZSheet<T>(
-  BuildContext context, {
-  required String title,
-  required WidgetBuilder builder,
-}) => showModalBottomSheet<T>(
-  context: context,
-  useRootNavigator: true,
-  useSafeArea: true,
-  isScrollControlled: true,
-  backgroundColor: context.z.card,
-  barrierColor: context.z.backdrop,
-  shape: const RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: Radius.circular(ZSize.cardCorner)),
-  ),
-  builder: (context) => SafeArea(
-    top: false,
-    child: Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        10,
-        20,
-        24 + MediaQuery.viewInsetsOf(context).bottom,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: context.z.grabber,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Semantics(header: true, child: Text(title, style: ZText.heading)),
-          const SizedBox(height: 12),
-          Flexible(
-            child: SingleChildScrollView(child: Builder(builder: builder)),
-          ),
-        ],
-      ),
-    ),
-  ),
-);
-
-OverlayEntry? _note;
-
-/// The note above the tab bar. With [onUndo] it stays 5 seconds, else 3.5.
-/// A new note replaces the old one.
-void showZNote(BuildContext context, String text, {VoidCallback? onUndo}) {
-  _removeNote();
-  final entry = OverlayEntry(
-    builder: (_) => _Note(text: text, onUndo: onUndo),
-  );
-  _note = entry;
-  Overlay.of(context, rootOverlay: true).insert(entry);
-}
-
-void _removeNote() {
-  final note = _note;
-  _note = null;
-  note?.remove();
-}
-
-class _Note extends StatefulWidget {
-  const _Note({required this.text, required this.onUndo});
-  final String text;
-  final VoidCallback? onUndo;
-
-  @override
-  State<_Note> createState() => _NoteState();
-}
-
-class _NoteState extends State<_Note> {
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer(
-      Duration(milliseconds: widget.onUndo == null ? 3500 : 5000),
-      _removeNote,
-    );
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final z = context.z;
-    return Positioned(
-      left: ZSize.margin,
-      right: ZSize.margin,
-      bottom: MediaQuery.paddingOf(context).bottom + ZSize.tabBar + ZSize.gap,
-      child: Center(
-        child: Semantics(
-          container: true,
-          liveRegion: true,
-          child: Material(
-            type: MaterialType.transparency,
-            child: Container(
-              constraints: const BoxConstraints(minHeight: ZSize.button),
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-              decoration: ShapeDecoration(
-                color: z.ink,
-                shape: const StadiumBorder(),
-                shadows: ZShadows.note,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 12,
-                children: [
-                  Flexible(
-                    child: Text(
-                      widget.text,
-                      style: ZText.smallStrong.copyWith(color: z.onNight),
-                    ),
-                  ),
-                  if (widget.onUndo case final undo?)
-                    ZSmallButton(
-                      'Undo',
-                      onDark: true,
-                      onPressed: () {
-                        _removeNote();
-                        undo();
-                      },
-                    ),
-                ],
-              ),
-            ),
-          ),
+    child: Center(
+      widthFactor: 1,
+      heightFactor: 1,
+      child: Text(
+        text,
+        style: ZText.smallStrong.copyWith(
+          fontVariations: const [FontVariation('wght', 750)],
+          color: context.z.ink,
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// Shown where content could not be loaded.
@@ -463,7 +577,7 @@ class ZProblemCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
       children: [
-        Text(text, style: ZText.body),
+        Text(text),
         ZButton('Try again', kind: ZButtonKind.second, onPressed: onRetry),
       ],
     ),

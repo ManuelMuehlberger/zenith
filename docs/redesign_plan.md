@@ -278,6 +278,9 @@ All follow DESIGN chapter 7 and are tested with the sample history. The calculat
 6. Ready-made workouts as data: 7 workouts with exercises of the bundled list, checked by a test. Sets and reps as in the usual versions of these plans, weight 0.
 7. `createWorkoutTemplate` returns a template without the cover that the database gave it (D1). Read it back. Save the profile with `copyWith`, so that no setting is lost.
 8. If a service lacks something, add it there with a test. Do not go around the service to the database.
+9. The muscle mapping exists already: `lib/data/exercise_mapping.dart` (D5). Reuse it and `pastWorkoutOf` from `session_mapping.dart`.
+10. Give `RunningSessionStore` the function `saveBodyWeight` of the profile store. Without it, finishing adds a second entry on a day that already has one.
+11. Keep `lastDone` of a plan correct after a workout is deleted or restored.
 
 **Tests:** each store against the real test database (`test/helpers/test_database.dart`). The sample history written into the database gives the same insights as the pure functions.
 
@@ -307,8 +310,9 @@ Test: closing a sheet in all four ways. Keyboard open in a sheet with a field. A
 **References:** `volume-7d`, `volume-7d--back-view`, `strength`, `exercise-info`, `exercise-own`, `body.json`.
 
 1. Turn `body.json` into Dart constants with a small script in `scripts/`, so that nothing is parsed while running.
-2. Paint order and outline as described in the file. Paths are built once.
-3. Tapping: exact shape first, then the nearest within 11 px. Turning front to back in 300 ms.
+2. Paint order `behind`, `body`, `detail`, `muscles`, `hair`, `ponytail`; `behind` has the colour of the ponytail. All paths are whole, nothing is mirrored, nothing is stroked. Colours for light and dark are in the file and in DESIGN.md. Paths are built once.
+3. The figure in the reference pictures is an older drawing. Compare its place, size and muscle colours with the pictures, its shape with `body.json`.
+4. Tapping: exact shape first, then the nearest within 11 px. Turning front to back in 300 ms.
 
 Test: a tap in the middle of every muscle, on both figures and sides, returns that muscle. A tap on forearm or head returns nothing.
 
@@ -480,6 +484,7 @@ Test: start while another one runs with all three answers. Reopen after 59 and 6
 1. `main.dart` starts the new shell with `realStores()`. First start is shown when there is no profile.
 2. Existing users keep everything and do not see the first start.
 3. Lock to light and remove the old theme setting from view. Portrait and the light start screen are already set in the platform files by N1. Set the `MaterialApp` title to Zenith.
+   After startup call `await store.load()` of `RunningSessionStore`. It restores the running workout and clears an old rest notification.
 4. A failed start shows what happened with "Try again", never a white page.
 5. End-to-end tests with the real database: first start → ready-made plan → workout → finish → Home and Insights show it. Restore a backup of version 18 → everything is there.
 6. All pictures once more with real stores.
@@ -501,6 +506,8 @@ Several pull requests are fine: screens, services, packages, database.
 - Android cold start in light and dark system mode: start screen in page colour, dark icons in the system bars. N1 could only check this on iOS.
 - The upgrade to the new database with a copy of real data: restore a backup from the current app and compare the number of workouts, templates and history entries.
 - One small and one large iPhone, one Android with gestures and one with buttons. A whole workout on each, with VoiceOver and TalkBack for S1, S4 and S2.
+- "Rest is over": app open (only a buzz), in the background, closed, phone locked for longer than the rest. On both systems, with vibration on and off. Never twice. Write down how late Android shows it with the screen off.
+- Rest and cardio clock after closing the app and after the phone slept.
 - 200% text, bold text, reduced motion, region with a comma as decimal sign, 12-hour clock, change of time zone during a workout.
 - Scrolling and wheels without dropped frames in profile mode, with 1,000 workouts. Cold start under 2 s on the slowest phone.
 - Findings go to the owner package as a small pull request.

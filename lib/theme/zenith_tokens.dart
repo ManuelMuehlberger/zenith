@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 /// Colours by role. Widgets never name a colour value. A dark set can be
@@ -45,9 +47,10 @@ class ZColors extends ThemeExtension<ZColors> {
     peach: Color(0xFFFFD3C6),
     onPeachSoft: Color(0xFF434646),
     steel: LinearGradient(
-      begin: Alignment(-0.34, -0.94),
-      end: Alignment(0.34, 0.94),
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
       colors: [Color(0xFFE9EBE8), Color(0xFFB9BEBA)],
+      transform: _SteelAngle(),
     ),
     onSteelSoft: Color(0xFF343737),
     night: LinearGradient(
@@ -67,7 +70,7 @@ class ZColors extends ThemeExtension<ZColors> {
     grabber: Color(0xFFC4C7C2),
     dashed: Color(0xFF8D918C),
     danger: Color(0xFFB3260A),
-    backdrop: Color(0x80141515),
+    backdrop: Color(0x80000000),
     selected: Color(0xFF141515),
     onSelected: Color(0xFFFFFFFF),
   );
@@ -84,6 +87,25 @@ class ZColors extends ThemeExtension<ZColors> {
 
   @override
   ZColors lerp(ZColors? other, double t) => t < 0.5 ? this : other ?? this;
+}
+
+/// Turns a top to bottom gradient into the 160° of the design, which does not
+/// depend on the proportions of the card the way alignments do.
+class _SteelAngle extends GradientTransform {
+  const _SteelAngle();
+
+  static const double _turn = 20 * math.pi / 180;
+
+  @override
+  Matrix4 transform(Rect bounds, {TextDirection? textDirection}) {
+    final length =
+        bounds.width * math.sin(_turn) + bounds.height * math.cos(_turn);
+    final scale = length / bounds.height;
+    return Matrix4.translationValues(bounds.center.dx, bounds.center.dy, 0)
+      ..rotateZ(-_turn)
+      ..scaleByDouble(scale, scale, 1, 1)
+      ..translateByDouble(-bounds.center.dx, -bounds.center.dy, 0, 1);
+  }
 }
 
 /// Text by role. Archivo, one variable font.
