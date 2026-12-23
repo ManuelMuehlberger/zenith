@@ -1,0 +1,231 @@
+import 'dart:math';
+
+import 'calendar.dart';
+import 'exercise.dart';
+import 'history.dart';
+import 'insights.dart';
+import 'plan.dart';
+
+// Changes, new bests and achievements. Pure functions, no clock and no store.
+
+const _weekTargets = [3, 7];
+const _workoutTargets = [1, 10, 50, 100, 200];
+
+/// Smaller differences in kg come from converting units and are no change.
+const _sameKg = 0.005;
+
+List<PastWorkout> oldestFirst(Iterable<PastWorkout> history) =>
+    [...history]..sort((a, b) => a.startedAt.compareTo(b.startedAt));
+
+/// Equal items keep their order, which [List.sort] does not promise.
+List<T> stableSorted<T>(Iterable<T> items, int Function(T a, T b) compare) {
+  final indexed = items.indexed.toList()
+    ..sort((a, b) {
+      final order = compare(a.$2, b.$2);
+      return order != 0 ? order : a.$1.compareTo(b.$1);
+    });
+  return [for (final (_, item) in indexed) item];
+}
+
+double heaviestKg(Iterable<SetEntry> sets) =>
+    sets.fold(0, (top, set) => max(top, set.kg));
+
+/// All sets of one exercise in [workout], also when it was in there twice.
+List<SetEntry> setsOf(PastWorkout workout, String exerciseId) => [
+  for (final done in workout.exercises)
+    if (done.exercise.id == exerciseId) ...done.sets,
+];
+
+/// Rules HI1, HI2 and ST7. [history] may already contain [workout]. The new
+/// bests come with the largest gain first.
+WorkoutSummary workoutSummary(List<PastWorkout> history, PastWorkout workout) {
+  final earlier = oldestFirst(
+    history.where(
+      (other) =>
+          other.id != workout.id && other.startedAt.isBefore(workout.startedAt),
+    ),
+  );
+  final records = _Records();
+  earlier.forEach(records.add);
+  final samePlan = workout.planId == null
+      ? null
+      : earlier.reversed
+            .where((other) => other.planId == workout.planId)
+            .firstOrNull;
+  final week = mondayOf(workout.startedAt);
+  return WorkoutSummary(
+    workout: workout,
+    changes: List.unmodifiable([
+      for (final done in workout.exercises)
+        if (done.sets.isNotEmpty)
+          _change(done, _lastSets(done.exercise.id, samePlan, earlier)),
+    ]),
+    newBests: List.unmodifiable(
+      stableSorted<NewBest>(
+        records.add(workout),
+        (a, b) => (b.kg / b.previousKg).compareTo(a.kg / a.previousKg),
+      ),
+    ),
+    doneThisWeek:
+        earlier.where((other) => mondayOf(other.startedAt) == week).length + 1,
+    comparedWith: samePlan?.startedAt,
+  );
+}
+
+/// From [samePlan] if the exercise was in it, else from the last time it was
+/// done. Empty when it never was.
+List<SetEntry> _lastSets(
+  String exerciseId,
+  PastWorkout? samePlan,
+  List<PastWorkout> earlier,
+) {
+  for (final workout in [?samePlan, ...earlier.reversed]) {
+    final sets = setsOf(workout, exerciseId);
+    if (sets.isNotEmpty) return sets;
+  }
+  return const [];
+}
+
+/// The heaviest weight first, then the reps of as many sets as were done now.
+/// Cardio compares the time.
+ExerciseChange _change(PastExercise done, List<SetEntry> before) {
+  if (before.isEmpty) {
+    return ExerciseChange(exercise: done, sets: done.sets, isFirstTime: true);
+  }
+  int reps(Iterable<SetEntry> sets) =>
+      sets.fold(0, (sum, set) => sum + set.reps);
+  int seconds(Iterable<SetEntry> sets) =>
+      sets.fold(0, (sum, set) => sum + set.seconds);
+  if (done.exercise.kind == ExerciseKind.cardio) {
+    return ExerciseChange(
+      exercise: done,
+      sets: done.sets,
+      seconds: seconds(done.sets) - seconds(before),
+    );
+  }
+  final kg = heaviestKg(done.sets) - heaviestKg(before);
+  final sameKg = kg.abs() < _sameKg;
+  return ExerciseChange(
+    exercise: done,
+    sets: done.sets,
+    kg: sameKg ? 0 : kg,
+    reps: sameKg ? reps(done.sets) - reps(before.take(done.sets.length)) : 0,
+  );
+}
+
+/// Remembers the heaviest weight of each exercise. Feed it oldest first.
+class _Records {
+  final Map<String, double> _heaviest = {};
+
+  /// The new bests of [workout], in the order of its exercises.
+  List<NewBest> add(PastWorkout workout) {
+    final bests = <NewBest>[];
+    final exercises = {
+      for (final done in workout.exercises)
+        if (done.sets.isNotEmpty) done.exercise.id: done.exercise,
+    };
+    for (final MapEntry(key: id, value: exercise) in exercises.entries) {
+      final kg = heaviestKg(setsOf(workout, id));
+      final before = _heaviest[id];
+      if (before != null && kg > before + _sameKg) {
+        bests.add(
+          NewBest(
+            exercise: exercise,
+            kg: kg,
+            previousKg: before,
+            date: workout.startedAt,
+          ),
+        );
+      }
+      _heaviest[id] = max(kg, before ?? 0);
+    }
+    return bests;
+  }
+}
+
+/// Rules HI3 and ST7. The current [weeklyGoal] counts for all weeks.
+AchievementReport achievementReport(
+  List<PastWorkout> history, {
+  required DateTime today,
+  required int weeklyGoal,
+}) {
+  final past = oldestFirst(
+    history.where((workout) => daysBetween(workout.startedAt, today) >= 0),
+  );
+  final (row, rowReachedOn) = _weekRows(past, today, weeklyGoal);
+  final count = past.length;
+  return AchievementReport(
+    records: List.unmodifiable(_newestRecords(past)),
+    weeksInARow: _milestones(
+      _weekTargets,
+      row,
+      (target) => rowReachedOn[target],
+    ),
+    workouts: _milestones(
+      _workoutTargets,
+      count,
+      (target) => count < target ? null : past[target - 1].startedAt,
+    ),
+  );
+}
+
+/// The newest record of each exercise. The newest workout comes first, inside
+/// it the order of its exercises.
+Iterable<NewBest> _newestRecords(List<PastWorkout> past) {
+  final records = _Records();
+  final bests = past.map(records.add).toList();
+  final newest = <String, NewBest>{};
+  for (final best in bests.reversed.expand((ofWorkout) => ofWorkout)) {
+    newest.putIfAbsent(best.exercise.id, () => best);
+  }
+  return newest.values;
+}
+
+/// The weeks in a row up to now, and when a row of each length was last
+/// complete: on its Sunday, or in the running week on the day of the goal.
+(int, Map<int, DateTime>) _weekRows(
+  List<PastWorkout> past,
+  DateTime today,
+  int goal,
+) {
+  final weeks = <DateTime, List<PastWorkout>>{};
+  for (final workout in past) {
+    weeks.putIfAbsent(mondayOf(workout.startedAt), () => []).add(workout);
+  }
+  final reachedOn = <int, DateTime>{};
+  final thisWeek = mondayOf(today);
+  var row = 0;
+  for (
+    var week = weeks.keys.firstOrNull ?? thisWeek;
+    !week.isAfter(thisWeek);
+    week = daysBefore(week, -7)
+  ) {
+    final done = weeks[week] ?? const [];
+    final running = week == thisWeek;
+    if (done.length >= goal) {
+      reachedOn[++row] = running
+          ? done[goal - 1].startedAt
+          : daysBefore(week, -6);
+    } else if (!running) {
+      row = 0;
+    }
+  }
+  return (row, reachedOn);
+}
+
+/// All reached targets and the next open one.
+List<Milestone> _milestones(
+  List<int> targets,
+  int current,
+  DateTime? Function(int target) reachedOn,
+) {
+  final milestones = <Milestone>[];
+  for (final target in targets) {
+    final date = reachedOn(target);
+    milestones.add(
+      Milestone(target: target, current: current, reachedOn: date),
+    );
+    if (date == null) break;
+  }
+  return List.unmodifiable(milestones);
+}

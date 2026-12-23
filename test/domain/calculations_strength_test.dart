@@ -1,33 +1,277 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/domain/calculations_strength.dart';
 import 'package:zenith/domain/cover.dart';
+import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/history.dart';
 import 'package:zenith/domain/insights.dart';
+import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/domain/plan.dart';
 
+import '../helpers/sample_history.dart';
+
+const _frames = {
+  '7d': Timeframe.days7,
+  '4w': Timeframe.weeks4,
+  '6m': Timeframe.months6,
+};
+
+ExerciseInfo _info(String id, {Muscle? main = Muscle.chest}) => ExerciseInfo(
+  id: id,
+  name: id,
+  kind: ExerciseKind.strength,
+  equipment: Equipment.barbell,
+  main: main,
+);
+
+PastWorkout _workout(
+  int day,
+  Map<ExerciseInfo, List<(int reps, double kg)>> exercises,
+) => PastWorkout(
+  id: '$day',
+  name: 'Workout',
+  style: CoverStyle.mosaic,
+  color: CoverColor.orange,
+  startedAt: DateTime(2026, 12, day, 18),
+  minutes: 40,
+  exercises: [
+    for (final MapEntry(key: exercise, value: sets) in exercises.entries)
+      PastExercise(
+        id: '$day-${exercise.id}',
+        exercise: exercise,
+        sets: [
+          for (final (reps, kg) in sets) SetEntry.strength(reps: reps, kg: kg),
+        ],
+      ),
+  ],
+);
+
 void main() {
-  final today = DateTime(2026, 12, 22);
-  const frame = Timeframe.days7;
+  final sample = SampleHistory.load();
+  final expected = SampleHistory.expected();
+  final today = sample.today;
+  final bench = _info('bench');
+  final squat = _info('squat', main: Muscle.quads);
+  final pullUp = _info('pull-up', main: Muscle.back);
 
-  test('strength is not calculated yet', () {
-    final workout = PastWorkout(
-      id: 'w',
-      name: 'Push day',
-      style: CoverStyle.mosaic,
-      color: CoverColor.orange,
-      startedAt: today,
-      minutes: 1,
-      exercises: const [],
+  StrengthReport report(
+    Timeframe frame, {
+    Muscle? muscle,
+    List<PastWorkout>? history,
+  }) => strengthReport(
+    history ?? sample.workouts,
+    today: today,
+    frame: frame,
+    muscle: muscle,
+  );
+
+  ExerciseReport exercise(
+    String id, {
+    Timeframe frame = Timeframe.weeks4,
+    List<PastWorkout>? history,
+    ExerciseInfo? info,
+  }) => exerciseReport(
+    history ?? sample.workouts,
+    id,
+    today: today,
+    frame: frame,
+    exercise: info,
+  );
+
+  test('the one-rep max adds a thirtieth of the weight per rep', () {
+    expect(oneRepMax(const SetEntry.strength(reps: 6, kg: 50)), 60);
+    expect(oneRepMax(const SetEntry.strength(reps: 6, kg: 0)), 0);
+  });
+
+  for (final MapEntry(key: name, value: frame) in _frames.entries) {
+    group('the sample history over $name', () {
+      final values = (expected['frames'] as Map)[name] as Map<String, dynamic>;
+      final gains = values['strengthGainPercent'] as Map<String, dynamic>;
+
+      test('has the expected gain per exercise', () {
+        final strengths = {
+          for (final e in report(frame).exercises) e.exercise.name: e,
+        };
+
+        expect(strengths, hasLength((values['exercises'] as List).length));
+        for (final Map<String, dynamic> row in values['exercises']) {
+          final strength = strengths[row['name']]!;
+          expect(strength.fromKg, closeTo(row['from'] as num, 0.006));
+          expect(strength.toKg, closeTo(row['to'] as num, 0.006));
+          expect(
+            strength.gainPercent,
+            closeTo(row['gainPercent'] as num, 0.006),
+          );
+        }
+      });
+
+      test('has the expected gain together and per muscle', () {
+        expect(report(frame).gainPercent, closeTo(gains['All'] as num, 0.006));
+        for (final muscle in report(frame).musclesWithData) {
+          final gain = report(frame, muscle: muscle).gainPercent!;
+          expect(
+            '+${gain.round()}%',
+            (gains[muscle.label] as Map)['shown'],
+            reason: muscle.label,
+          );
+        }
+      });
+    });
+  }
+
+  test('lists the largest gain first, equal ones as first trained', () {
+    final names = report(
+      Timeframe.weeks4,
+    ).exercises.map((e) => e.exercise.name);
+
+    expect(names, [
+      'Face pull',
+      'Hammer curl',
+      'Barbell row',
+      'Lateral raise',
+      'Incline dumbbell',
+      'Lat pulldown',
+      'Front squat',
+      'Leg press',
+      'Calf raise',
+      'Romanian deadlift',
+      'Overhead press',
+      'Bench press',
+    ]);
+    expect(
+      report(Timeframe.days7).exercises.take(3).map((e) => e.exercise.name),
+      [
+        for (final Map<String, dynamic> row in expected['topGainInLast7Days'])
+          row['name'],
+      ],
     );
+  });
 
-    for (final calculation in <Object? Function()>[
-      () => oneRepMax(const SetEntry()),
-      () => strengthReport([], today: today, frame: frame),
-      () => exerciseReport([], 'bench', today: today, frame: frame),
-      () => workoutSummary([], workout),
-      () => achievementReport([], today: today, weeklyGoal: 3),
-    ]) {
-      expect(calculation, throwsUnimplementedError);
-    }
+  test('names the muscles with data, whatever the filter is', () {
+    final quads = report(Timeframe.weeks4, muscle: Muscle.quads);
+
+    expect(quads.exercises.map((e) => e.exercise.name), [
+      'Front squat',
+      'Leg press',
+    ]);
+    expect(quads.musclesWithData, {
+      Muscle.chest,
+      Muscle.back,
+      Muscle.shoulders,
+      Muscle.biceps,
+      Muscle.quads,
+      Muscle.hamstrings,
+      Muscle.calves,
+    });
+  });
+
+  test('an exercise done once has no gain and comes last', () {
+    final history = [
+      _workout(1, {
+        bench: [(6, 50)],
+      }),
+      _workout(21, {
+        squat: [(6, 80)],
+        bench: [(6, 40)],
+      }),
+    ];
+
+    final result = report(Timeframe.days7, history: history);
+
+    expect(result.exercises.map((e) => e.exercise.id), ['bench', 'squat']);
+    expect(result.exercises.first.gainPercent, closeTo(-20, 0.001));
+    expect(result.exercises.last.gainPercent, isNull);
+    expect(result.exercises.last.toKg, 96);
+    expect(result.gainPercent, closeTo(-20 / 2, 0.001));
+    expect(
+      report(
+        Timeframe.days7,
+        history: history,
+        muscle: Muscle.quads,
+      ).gainPercent,
+      isNull,
+    );
+  });
+
+  test('the curves together keep the last value of each exercise', () {
+    final history = [
+      _workout(1, {
+        bench: [(6, 50)],
+      }),
+      _workout(8, {
+        bench: [(6, 60)],
+      }),
+      _workout(15, {
+        squat: [(6, 80)],
+      }),
+    ];
+
+    final together = report(Timeframe.days7, history: history).together;
+
+    expect(together.map((p) => p.date.day), [1, 8, 15]);
+    expect(together.map((p) => p.percent.round()), [0, 20, 10]);
+  });
+
+  test('sets without weight are left out of strength', () {
+    final history = [
+      _workout(1, {
+        pullUp: [(8, 0), (7, 0)],
+      }),
+      _workout(8, {
+        pullUp: [(10, 0)],
+      }),
+    ];
+
+    final strength = report(Timeframe.days7, history: history);
+    final own = exercise('pull-up', history: history);
+
+    expect(strength.exercises, isEmpty);
+    expect(strength.together, isEmpty);
+    expect(strength.gainPercent, isNull);
+    expect(strength.musclesWithData, isEmpty);
+    expect(own.sessions.map((s) => s.best.reps), [8, 10]);
+    expect(own.gainKg, isNull);
+    expect(own.bestKg, isNull);
+  });
+
+  test('one exercise has its sessions, gain and heaviest weight', () {
+    final result = exercise('bench-press');
+
+    expect(result.sessions, hasLength(17));
+    expect(result.sessions.where((s) => s.inFrame), hasLength(3));
+    expect(result.sessions.last.best.kg, 60);
+    expect(result.sessions.last.oneRepMaxKg, 76);
+    expect(result.gainKg, closeTo(76 - 70.92, 0.006));
+    expect(result.bestKg, 60);
+  });
+
+  test('the best set counts, also with the exercise twice in a workout', () {
+    final history = [
+      PastWorkout(
+        id: 'w',
+        name: 'Workout',
+        style: CoverStyle.mosaic,
+        color: CoverColor.orange,
+        startedAt: DateTime(2026, 12, 21),
+        minutes: 30,
+        exercises: [
+          for (final (reps, kg) in [(12, 40.0), (3, 55.0)])
+            PastExercise(
+              id: '$kg',
+              exercise: bench,
+              sets: [SetEntry.strength(reps: reps, kg: kg)],
+            ),
+        ],
+      ),
+    ];
+
+    final session = exercise('bench', history: history).sessions.single;
+
+    expect(session.sets, hasLength(2));
+    expect(session.best.kg, 55);
+  });
+
+  test('a never done exercise needs its description', () {
+    expect(exercise('bench', history: [], info: bench).sessions, isEmpty);
+    expect(() => exercise('bench', history: []), throwsArgumentError);
   });
 }
