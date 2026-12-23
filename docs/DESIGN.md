@@ -331,6 +331,7 @@ Pictures: `workout`, `workout-first`, `workout-cardio`, and their states.
 - **Weight sheet:** steps, the loaded bar, and the plates. A plate button adds one per side, a tap on the bar takes the outer pair off. Without a barbell: number and ruler only.
 - **Reps sheet:** 1 to 15, a tap picks and closes. More than 15 through the wheel.
 - **Log set:** stores at once, starts the rest, opens the next set. After the last set the next unfinished exercise opens.
+- **Notifications** are asked for when the first rest starts in a workout, not at the start of the app, and once per run of the app at most. Without them everything else works.
 - **Rest** stands between the logged and the next set: time in orange, "+30 s", "Skip". It counts down from the rest of the exercise. At zero it shows "Go", vibrates once if switched on, and disappears after 10 s.
 - **Correct a set:** a tap on a logged set opens it, the button says "Save set 1". Rest does not start again.
 - **Options:** swap for one of two alternatives, add a set, remove from today (with Undo). Changes here never change the plan.

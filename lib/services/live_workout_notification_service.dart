@@ -56,6 +56,10 @@ const Duration restOverGrace = Duration(seconds: 2);
 /// such notification.
 // policy: allow-public-api what the session store needs of this service.
 abstract class RestNotifications {
+  /// Asks whether notifications are allowed, the first time it is called in a
+  /// run of the app. The answer changes nothing for the caller.
+  Future<void> askPermission();
+
   /// Lets the system announce the end, also if the app is gone by then.
   Future<void> scheduleRestOver(DateTime endsAt, {required bool vibrate});
 
@@ -146,10 +150,21 @@ class FlutterLocalNotificationsPluginAdapter
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
         >();
-    if (androidPlugin == null) {
-      return true;
+    if (androidPlugin != null) {
+      return androidPlugin.requestNotificationsPermission();
     }
-    return androidPlugin.requestNotificationsPermission();
+    final iosPlugin = _flutterLocalNotificationsPlugin
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >();
+    if (iosPlugin != null) {
+      return iosPlugin.requestPermissions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+    }
+    return true;
   }
 
   @override
@@ -228,8 +243,7 @@ class LiveWorkoutNotificationService
   int _currentSetIndex = 0;
   DateTime? _sessionStartTime;
 
-  /// The session for which the user refused notifications.
-  String? _refusedSessionId;
+  bool _askedPermission = false;
 
   // Callback for handling notification actions
   Function()? _onNextSetCallback;
@@ -243,11 +257,12 @@ class LiveWorkoutNotificationService
     const AndroidInitializationSettings initializationSettingsAndroid =
         AndroidInitializationSettings(appIcon);
 
+    // Nothing is asked at the start, see [askPermission].
     const DarwinInitializationSettings initializationSettingsIOS =
         DarwinInitializationSettings(
-          requestAlertPermission: true,
-          requestBadgePermission: true,
-          requestSoundPermission: true,
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false,
         );
 
     const InitializationSettings initializationSettings =
@@ -299,15 +314,8 @@ class LiveWorkoutNotificationService
     int currentSetIndex,
   ) async {
     _logger.info('Starting notification service for session: ${session.id}');
-    final bool? permissionGranted = await _notificationsPlugin
-        .requestNotificationsPermission();
-    if (permissionGranted == null || !permissionGranted) {
-      _logger.warning("Notification permission not granted for Android.");
-      _refusedSessionId = session.id;
-      return;
-    }
-    _refusedSessionId = null;
-
+    // It runs also without the permission: the system then drops what is shown,
+    // and the next refresh appears once it is given.
     _isServiceRunning = true;
     _currentSession = session;
     _currentExerciseIndex = currentExerciseIndex;
@@ -341,9 +349,6 @@ class LiveWorkoutNotificationService
   ) async {
     _logger.fine('Updating notification for session: ${session.id}');
     if (!_isServiceRunning) {
-      if (_refusedSessionId == session.id) {
-        return; // Asking again after every logged set would be a nuisance.
-      }
       _logger.warning('Service not running, starting it now');
       await startService(session, currentExerciseIndex, currentSetIndex);
       return;
@@ -373,6 +378,14 @@ class LiveWorkoutNotificationService
 
     await _notificationsPlugin.cancel(notificationId);
     _logger.info('Notification service stopped');
+  }
+
+  @override
+  Future<void> askPermission() async {
+    if (_askedPermission) return;
+    _askedPermission = true;
+    final granted = await _notificationsPlugin.requestNotificationsPermission();
+    if (granted != true) _logger.info('Notifications are not allowed');
   }
 
   bool _isRestOverScheduled = false;

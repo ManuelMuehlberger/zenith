@@ -220,6 +220,11 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     } else {
       _countdown.start(_restAfter(logged.set));
     }
+    // The first rest is when a notification is first needed. Asked before it is
+    // scheduled, which iOS refuses without permission. Nothing waits for it.
+    if (_countdown.rest != null) {
+      _alert('ask for notifications', _notifications.askPermission);
+    }
     _syncAlert();
     notifyListeners();
     await _remember();

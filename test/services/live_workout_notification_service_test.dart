@@ -234,18 +234,50 @@ void main() {
       },
     );
 
-    test(
-      'startService returns early when Android notification permission is denied',
-      () async {
-        notificationsPlugin.permissionGranted = false;
+    test('neither the start nor a workout asks for permission', () async {
+      await service.initialize();
+      await service.startService(buildSession(), 0, 1);
+      await service.updateNotification(buildSession(), 1, 0);
 
-        await service.startService(buildSession(), 0, 1);
+      expect(notificationsPlugin.requestPermissionCallCount, 0);
+      final ios = notificationsPlugin.initializationSettings!.iOS!;
+      expect(
+        (
+          ios.requestAlertPermission,
+          ios.requestBadgePermission,
+          ios.requestSoundPermission,
+        ),
+        (false, false, false),
+      );
+    });
 
-        expect(notificationsPlugin.requestPermissionCallCount, 1);
-        expect(service.isServiceRunning, isFalse);
-        expect(notificationsPlugin.shownNotifications, isEmpty);
-      },
-    );
+    test('permission is asked for once in a run of the app', () async {
+      notificationsPlugin.permissionGranted = false;
+
+      await service.askPermission();
+      await service.askPermission();
+
+      expect(notificationsPlugin.requestPermissionCallCount, 1);
+    });
+
+    test('the workout notification shows up once permission is given', () {
+      // The system drops what is shown without permission.
+      notificationsPlugin.permissionGranted = false;
+      fakeAsync((async) {
+        unawaited(service.startService(buildSession(), 0, 1));
+        async.flushMicrotasks();
+        notificationsPlugin.shownNotifications.clear();
+
+        notificationsPlugin.permissionGranted = true;
+        unawaited(service.askPermission());
+        async.elapse(const Duration(seconds: 1));
+
+        expect(
+          notificationsPlugin.shownNotifications.single.id,
+          notificationId,
+        );
+      });
+    });
 
     test(
       'startService shows the initial notification and periodic updates',
@@ -261,7 +293,6 @@ void main() {
           async.flushMicrotasks();
 
           expect(service.isServiceRunning, isTrue);
-          expect(notificationsPlugin.requestPermissionCallCount, 1);
           expect(notificationsPlugin.shownNotifications, hasLength(1));
 
           final firstNotification =
@@ -366,18 +397,6 @@ void main() {
       );
 
       expect(nextSetTapped, 1);
-    });
-
-    test('a refused permission is asked for once per workout', () async {
-      notificationsPlugin.permissionGranted = false;
-
-      await service.startService(buildSession(), 0, 1);
-      await service.updateNotification(buildSession(), 0, 1);
-      await service.updateNotification(buildSession(), 1, 0);
-      expect(notificationsPlugin.requestPermissionCallCount, 1);
-
-      await service.startService(buildSession(), 0, 1);
-      expect(notificationsPlugin.requestPermissionCallCount, 2);
     });
 
     group('the rest notification', () {
