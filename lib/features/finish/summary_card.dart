@@ -2,8 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
-import '../../ui/icons.dart';
-import '../../ui/press.dart';
+import '../../ui/amounts.dart';
 
 /// The name and the date. The opening shows the same widget in the middle of
 /// the screen and moves it here.
@@ -78,41 +77,26 @@ class SummaryStats extends StatelessWidget {
   /// The columns of the design: 1, 0.8 and 1.1 of the width.
   static const _flex = [100, 80, 110];
 
+  static const _figures = [FontFeature.tabularFigures()];
+
   @override
   Widget build(BuildContext context) {
     final word = minutes == 1 ? 'minute' : 'minutes';
-    final edit = onEditMinutes;
-    Widget time = _Stat(
+    ZAmount stat(String value, String word) =>
+        ZAmount(value, word, color: look.ink, figures: _figures);
+    final time = ZAmount(
       '$minutes',
       word,
-      look: look,
-      icon: editable ? ZIcon.edit : null,
+      color: look.ink,
+      figures: _figures,
+      pencil: editable,
+      changeLabel: 'Workout time, $minutes $word, change',
+      onChange: onEditMinutes,
     );
-    if (edit != null) {
-      time = Align(
-        alignment: Alignment.topLeft,
-        // No wider than itself where the counters wrap.
-        widthFactor: 1,
-        heightFactor: 1,
-        child: ZTap(
-          label: 'Workout time, $minutes $word, change',
-          corner: ZSize.iconCorner,
-          onDark: look.ink.computeLuminance() > 0.5,
-          onTap: edit,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              minHeight: ZSize.button,
-              minWidth: ZSize.touch,
-            ),
-            child: time,
-          ),
-        ),
-      );
-    }
     final stats = [
       time,
-      _Stat('$sets', sets == 1 ? 'set' : 'sets', look: look),
-      if (lifted case final lifted?) _Stat(lifted, '$unit lifted', look: look),
+      stat('$sets', sets == 1 ? 'set' : 'sets'),
+      if (lifted case final lifted?) stat(lifted, '$unit lifted'),
     ];
     // Large text does not fit three columns.
     final wraps =
@@ -133,51 +117,6 @@ class SummaryStats extends StatelessWidget {
             ),
     );
   }
-}
-
-class _Stat extends StatelessWidget {
-  const _Stat(this.value, this.word, {required this.look, this.icon});
-  final String value;
-  final String word;
-  final CoverLook look;
-  final ZIcon? icon;
-
-  /// Numbers and units shrink before they wrap or are cut (TY4).
-  Widget _whole(Widget child) => FittedBox(
-    fit: BoxFit.scaleDown,
-    alignment: Alignment.centerLeft,
-    child: child,
-  );
-
-  @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      _whole(
-        Text(
-          value,
-          style: ZText.title.copyWith(
-            color: look.ink,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
-          textScaler: MediaQuery.textScalerOf(
-            context,
-          ).clamp(maxScaleFactor: 1.3),
-        ),
-      ),
-      _whole(
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 5,
-          children: [
-            Text(word, style: ZText.small.copyWith(color: look.ink)),
-            if (icon case final icon?) ZGlyph(icon, size: 16, color: look.ink),
-          ],
-        ),
-      ),
-    ],
-  );
 }
 
 /// The card of the workout: name, cover and counters in the colour of the

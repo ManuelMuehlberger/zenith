@@ -844,6 +844,9 @@ abstract interface class HistoryStore implements Listenable {
     List<SetEntry> sets,
   );
   Future<void> saveMood(String workoutId, {int? mood, String note = ''});
+
+  /// Keeps the start and ends the workout [minutes] after it.
+  Future<void> saveMinutes(String workoutId, int minutes);
   Future<Undo> delete(String workoutId);
 }
 
@@ -2159,6 +2162,43 @@ class ExerciseRail extends StatelessWidget {
 }
 
 enum RailMark { done, current, open, add, none }
+```
+
+### `lib/ui/amounts.dart`
+
+One number of a workout or of the body: how a cover card shows it, and the
+sheets that change it. Used by Finish and the past workout.
+
+```dart
+import 'package:material_ui/material_ui.dart';
+
+import '../domain/profile.dart';
+
+/// A number with its word below, on a cover. With [onChange] it can be tapped.
+class ZAmount extends StatelessWidget {
+  const ZAmount(
+    this.value,
+    this.word, {
+    required this.color,
+    this.pencil = false,
+    this.changeLabel,
+    this.onChange,
+    this.wordStrut,
+    this.figures,
+    this.minHeight = ZSize.button,
+    super.key,
+  });
+}
+
+/// The minutes of the workout, 1 to 300. Null when closed without "Save".
+Future<int?> showWorkoutTimeSheet(BuildContext context, int minutes);
+
+/// The body weight in kg. Null when closed without "Save".
+Future<double?> showBodyWeightSheet(
+  BuildContext context, {
+  required double kg,
+  required WeightUnit unit,
+});
 ```
 
 ### `lib/ui/charts.dart`

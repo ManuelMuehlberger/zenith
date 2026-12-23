@@ -76,6 +76,11 @@ class WorkoutService extends ChangeNotifier {
     await _reloadAfterWrite();
   }
 
+  Future<void> saveMinutes(String workoutId, int minutes) async {
+    await _workoutDao.saveMinutes(workoutId, minutes);
+    await _reloadAfterWrite();
+  }
+
   /// Deletes a workout and returns how to take that back.
   Future<Future<void> Function()> deleteWithUndo(String workoutId) async {
     final restore = await _workoutDao.deleteWithUndo(workoutId);

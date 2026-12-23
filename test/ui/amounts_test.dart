@@ -2,9 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/domain/wording.dart';
-import 'package:zenith/features/finish/amount_sheets.dart';
+import 'package:zenith/theme/palettes.dart';
+import 'package:zenith/ui/amounts.dart';
+import 'package:zenith/ui/icons.dart';
+import 'package:zenith/ui/press.dart';
 
-import '../../helpers/redesign_checks.dart';
+import '../helpers/redesign_checks.dart';
 
 /// Opens a sheet and returns what it closes with.
 Future<List<Object?>> _open(
@@ -35,6 +38,38 @@ Future<void> _tap(WidgetTester tester, String label) async {
 }
 
 void main() {
+  testWidgets('an amount is a button only with something to change', (
+    tester,
+  ) async {
+    var taps = 0;
+    await pumpZ(
+      tester,
+      ZAmount('48', 'minutes', color: CoverPalette.looks.first.ink),
+    );
+    expect(find.byType(ZGlyph), findsNothing);
+    expect(find.byType(ZTap), findsNothing);
+
+    await pumpZ(
+      tester,
+      ZAmount(
+        '1394',
+        'minutes',
+        color: CoverPalette.looks.first.ink,
+        pencil: true,
+        changeLabel: 'Workout time, 1394 minutes, change',
+        onChange: () => taps++,
+      ),
+      textScale: 2,
+    );
+    await expectAccessibleTargets(tester);
+    await tester.tap(
+      find.bySemanticsLabel('Workout time, 1394 minutes, change'),
+    );
+
+    expect(taps, 1);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('keeps the time only on Save', (tester) async {
     final results = await _open(
       tester,

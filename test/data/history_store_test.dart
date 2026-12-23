@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/services/database_helper.dart';
+import 'package:zenith/services/dao/workout_dao.dart';
+import 'package:zenith/models/workout.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/models/workout_achievement.dart';
 import 'package:zenith/services/dao/workout_achievement_dao.dart';
@@ -62,6 +65,76 @@ void main() {
     final cleared = stores.history.workouts.single;
     expect((cleared.mood, cleared.note), (null, ''));
     await expectLater(stores.history.saveMood('missing'), throwsStateError);
+  });
+
+  test('a corrected time keeps the start and everything else', () async {
+    final stores = await openStores();
+    final start = DateTime(2026, 12, 1, 7, 30, 12, 345);
+    await writeWorkout(stores, 'a', start);
+    await writeWorkout(stores, 'b', DateTime(2026, 12, 2));
+    await stores.history.saveMood('a', mood: 4, note: 'Good');
+    final before = await allRows();
+    var changes = 0;
+    stores.insights.addListener(() => changes++);
+
+    await stores.history.saveMinutes('a', 1394);
+
+    final after = await allRows();
+    Map<String, Object?> row(Map<String, List<Map<String, Object?>>> rows) =>
+        rows['Workout']!.firstWhere((row) => row['id'] == 'a');
+    expect(row(after), {
+      ...row(before),
+      'completedAt': start.add(const Duration(minutes: 1394)).toIso8601String(),
+    });
+    expect(after['Workout']!.last, before['Workout']!.last);
+    expect(after['WorkoutSet'], before['WorkoutSet']);
+    expect(after['WorkoutExercise'], before['WorkoutExercise']);
+    expect(changes, greaterThan(0));
+
+    final saved = (await restart()).history.workouts.last;
+    expect((saved.startedAt, saved.minutes), (start, 1394));
+    expect(stores.insights.workoutTime().averageMinutes, (1394 + 60) ~/ 2);
+  });
+
+  test('the same time again writes nothing', () async {
+    final stores = await openStores();
+    final start = DateTime(2026, 12, 1, 7);
+    await WorkoutDao().saveWithExercises(
+      completedWorkout(start, id: 'a', name: 'a').copyWith(
+        status: WorkoutStatus.completed,
+        completedAt: start.add(const Duration(minutes: 47, seconds: 20)),
+        exercises: [
+          exerciseWith([done(8, 60)], workoutId: 'a'),
+        ],
+      ),
+    );
+    await stores.load();
+    expect(stores.history.workouts.single.minutes, 48);
+    final before = await allRows();
+
+    await stores.history.saveMinutes('a', 48);
+
+    expect(await allRows(), before);
+  });
+
+  test('a time that cannot be saved changes nothing', () async {
+    final stores = await openStores();
+    await writeWorkout(stores, 'a', DateTime(2026, 12, 1));
+    final db = await DatabaseHelper().database;
+    await db.execute(
+      'CREATE TRIGGER stop BEFORE UPDATE ON Workout '
+      "BEGIN SELECT RAISE(ABORT, 'no'); END",
+    );
+    final before = await allRows();
+
+    await expectLater(stores.history.saveMinutes('a', 30), throwsA(anything));
+    await expectLater(
+      stores.history.saveMinutes('missing', 30),
+      throwsStateError,
+    );
+
+    expect(await allRows(), before);
+    expect(stores.history.workouts.single.minutes, 60);
   });
 
   test('a deleted workout comes back exactly as it was', () async {

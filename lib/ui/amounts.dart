@@ -3,17 +3,17 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../domain/profile.dart';
-import '../../domain/wording.dart';
-import '../../theme/zenith_tokens.dart';
-import '../../ui/controls.dart';
-import '../../ui/icons.dart';
-import '../../ui/press.dart';
-import '../../ui/surfaces.dart';
-import '../../ui/training.dart';
+import '../domain/profile.dart';
+import '../domain/wording.dart';
+import '../theme/zenith_tokens.dart';
+import 'controls.dart';
+import 'icons.dart';
+import 'press.dart';
+import 'surfaces.dart';
+import 'training.dart';
 
-// The two sheets of the finish page about one number. Both keep a change only
-// on "Save" (SH3).
+// One number of a workout or of the body: how a cover card shows it, and the
+// sheets that change it. Both keep a change only on "Save" (SH3).
 
 const _stepSize = 52.0;
 const _mostMinutes = 300.0;
@@ -30,6 +30,108 @@ typedef _Amount = ({
   String Function(double) format,
   String Function(double) value,
 });
+
+/// A number with its word below, on a cover. With [onChange] it can be tapped.
+class ZAmount extends StatelessWidget {
+  const ZAmount(
+    this.value,
+    this.word, {
+    required this.color,
+    this.pencil = false,
+    this.changeLabel,
+    this.onChange,
+    this.wordStrut,
+    this.figures,
+    this.minHeight = ZSize.button,
+    super.key,
+  });
+  final String value;
+  final String word;
+
+  /// The text colour of the cover.
+  final Color color;
+
+  /// Shows the pencil beside the word.
+  final bool pencil;
+
+  /// What a screen reader says for the tap area.
+  final String? changeLabel;
+  final VoidCallback? onChange;
+
+  /// Sets the height of the line of the word.
+  final StrutStyle? wordStrut;
+
+  /// For example tabular figures, for a number that counts up.
+  final List<FontFeature>? figures;
+
+  /// The least height of the tap area.
+  final double minHeight;
+
+  /// Numbers and units shrink before they wrap or are cut (TY4).
+  Widget _whole(Widget child) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: Alignment.centerLeft,
+    child: child,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final amount = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _whole(
+          Text(
+            value,
+            style: ZText.title.copyWith(color: color, fontFeatures: figures),
+            textScaler: MediaQuery.textScalerOf(
+              context,
+            ).clamp(maxScaleFactor: 1.3),
+          ),
+        ),
+        _whole(
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 5,
+            children: [
+              Text(
+                word,
+                style: ZText.small.copyWith(color: color),
+                strutStyle: wordStrut,
+              ),
+              if (pencil) ZGlyph(ZIcon.edit, size: 16, color: color),
+            ],
+          ),
+        ),
+      ],
+    );
+    final change = onChange;
+    if (change == null) return amount;
+    return Align(
+      alignment: Alignment.topLeft,
+      // No wider than itself where the counters wrap.
+      widthFactor: 1,
+      heightFactor: 1,
+      // A button of its own also in a card that is one node.
+      child: Semantics(
+        container: true,
+        child: ZTap(
+          label: changeLabel!,
+          corner: ZSize.iconCorner,
+          onDark: color.computeLuminance() > 0.5,
+          onTap: change,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: minHeight,
+              minWidth: ZSize.touch,
+            ),
+            child: amount,
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// The minutes of the workout, 1 to 300. Null when closed without "Save".
 Future<int?> showWorkoutTimeSheet(BuildContext context, int minutes) async {

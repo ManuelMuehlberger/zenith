@@ -383,6 +383,26 @@ class SampleHistoryStore extends SampleStore implements HistoryStore {
   }
 
   @override
+  Future<void> saveMinutes(String workoutId, int minutes) async {
+    data.command();
+    _replace(
+      workoutId,
+      (workout) => PastWorkout(
+        id: workout.id,
+        planId: workout.planId,
+        name: workout.name,
+        style: workout.style,
+        color: workout.color,
+        startedAt: workout.startedAt,
+        minutes: minutes,
+        exercises: workout.exercises,
+        mood: workout.mood,
+        note: workout.note,
+      ),
+    );
+  }
+
+  @override
   Future<Undo> delete(String workoutId) async {
     data.command();
     final index = data.history.indexWhere((w) => w.id == workoutId);

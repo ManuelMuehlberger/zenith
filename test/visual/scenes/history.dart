@@ -73,6 +73,11 @@ Future<void> _menu(WidgetTester tester) async {
   await _tap(tester, 'More');
 }
 
+Future<void> _time(WidgetTester tester) async {
+  await _asDrawn(tester);
+  await _tap(tester, RegExp('^Workout time'));
+}
+
 Future<void> _delete(WidgetTester tester) async {
   await _tap(tester, 'Wed 16 December, Push day');
   await _tap(tester, 'More');
@@ -85,6 +90,7 @@ const historyScenes = <Scene>[
   Scene('history--overview', page: WorkoutTimePage.new),
   Scene('past-workout', page: _PushDay.new, act: _asDrawn),
   Scene('past-workout--correct', page: _PushDay.new, act: _correct),
+  Scene('past-workout--edit-time', page: _PushDay.new, act: _time),
   Scene('past-workout--mood', page: _PushDay.new, act: _mood),
   Scene('past-workout--menu', page: _PushDay.new, act: _menu),
   Scene('past-workout--delete', page: HistoryPage.new, act: _delete),

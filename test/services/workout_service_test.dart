@@ -195,6 +195,20 @@ void main() {
     await expectLater(service.saveMood('b', note: ''), throwsStateError);
   });
 
+  test('a saved time is read back', () async {
+    await store('a', DateTime(2026, 6, 1));
+    await service.loadData();
+
+    await service.saveMinutes('a', 25);
+
+    final workout = service.workouts.single;
+    expect(
+      workout.completedAt!.difference(workout.startedAt!),
+      const Duration(minutes: 25),
+    );
+    await expectLater(service.saveMinutes('b', 25), throwsStateError);
+  });
+
   test('sets of an exercise are changed, only in its workout', () async {
     await store('a', DateTime(2026, 6, 1));
     await service.loadData();

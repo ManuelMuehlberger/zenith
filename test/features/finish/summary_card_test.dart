@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/features/finish/summary_card.dart';
 import 'package:zenith/theme/palettes.dart';
+import 'package:zenith/ui/icons.dart';
+import 'package:zenith/ui/press.dart';
 
 import '../../helpers/redesign_checks.dart';
 
@@ -41,6 +43,13 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Workout time, 48 minutes, change'));
 
     expect(taps, 1);
+  });
+
+  testWidgets('the pencil shows also before it can be tapped', (tester) async {
+    await pumpZ(tester, _stats());
+
+    expect(find.byType(ZGlyph), findsOneWidget);
+    expect(find.byType(ZTap), findsNothing);
   });
 
   testWidgets('large text wraps unless it has to stay in a row', (
