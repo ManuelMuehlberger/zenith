@@ -12,6 +12,7 @@ import 'package:zenith/features/exercises/exercise_picker_page.dart';
 import 'package:zenith/features/finish/finish_page.dart';
 import 'package:zenith/features/first_start/first_start_page.dart';
 import 'package:zenith/features/own_exercise/own_exercise_page.dart';
+import 'package:zenith/features/plan/plan_page.dart';
 import 'package:zenith/ui/controls.dart';
 import 'package:zenith/ui/navigation.dart';
 
@@ -20,7 +21,6 @@ import '../helpers/redesign_checks.dart';
 /// Every route with a text of its page and what it was given.
 final _routes = <(String, Future<Object?> Function(BuildContext), String?)>[
   ('No workout is running', Routes.runningWorkout, null),
-  ('Workout', (c) => Routes.plan(c, 'push'), 'planId: push'),
   (
     'Strength',
     (c) => Routes.strength(c, muscle: Muscle.back),
@@ -59,6 +59,15 @@ void main() {
       if (given != null) expect(find.text(given), findsOneWidget);
     });
   }
+
+  testWidgets('opens the page of a workout', (tester) async {
+    final context = await _pumpStart(tester);
+
+    unawaited(Routes.plan(context, 'push-day'));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<PlanPage>(find.byType(PlanPage)).planId, 'push-day');
+  });
 
   testWidgets('opens the finish page', (tester) async {
     final context = await _pumpStart(tester);
