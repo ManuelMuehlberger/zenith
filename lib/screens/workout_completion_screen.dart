@@ -8,7 +8,6 @@ import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_constants.dart';
-import '../main.dart';
 import '../models/user_data.dart';
 import '../models/workout.dart';
 import '../services/user_service.dart';
@@ -20,6 +19,7 @@ import '../utils/unit_converter.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/weight_picker_wheel.dart';
 import '../widgets/workout_muscle_activation_radar_card.dart';
+import 'main_screen.dart';
 
 class WorkoutCompletionScreen extends StatefulWidget {
   final Workout session;

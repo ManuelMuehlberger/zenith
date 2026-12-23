@@ -1,10 +1,10 @@
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../main.dart';
 import '../services/app_startup_service.dart';
 import '../services/user_service.dart';
 import '../theme/app_theme.dart';
+import 'main_screen.dart';
 import 'onboarding_screen.dart';
 
 class AppWrapper extends StatefulWidget {

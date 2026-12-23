@@ -144,6 +144,14 @@ void main() {
   });
 
   group('restoring', () {
+    test('a read that fails is told when asked for', () async {
+      await dropTable('Workout');
+
+      await expectLater(service.reloadActiveSession(), throwsException);
+      await service.loadActiveSession();
+      expect(service.hasActiveSession, isFalse);
+    });
+
     Future<void> restart() async {
       await service.clearActiveSession();
       notifications.calls.clear();

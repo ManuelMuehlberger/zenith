@@ -61,9 +61,8 @@ class AppStartupService {
     return future;
   }
 
-  Future<void> _initializeMainApp() async {
-    _logger.info('Initializing main app services');
-
+  /// What the start needs before any data is read. Never fails.
+  Future<void> initializeNotifications() async {
     try {
       await _initializeNotifications();
     } catch (error, stackTrace) {
@@ -71,6 +70,11 @@ class AppStartupService {
       _logger.severe('Notifications are unavailable', error, stackTrace);
     }
     _initializeNotificationCallback();
+  }
+
+  Future<void> _initializeMainApp() async {
+    _logger.info('Initializing main app services');
+    await initializeNotifications();
 
     await Future.wait<void>([
       _loadExercises(),

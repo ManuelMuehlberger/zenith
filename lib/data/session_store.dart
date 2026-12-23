@@ -122,7 +122,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
 
   /// Restores the running workout with its rest and cardio clock.
   Future<void> load() async {
-    if (!_service.hasActiveSession) await _service.loadActiveSession();
+    if (!_service.hasActiveSession) await _service.reloadActiveSession();
     final session = _service.currentSession;
     if (session == null) {
       _syncAlert();

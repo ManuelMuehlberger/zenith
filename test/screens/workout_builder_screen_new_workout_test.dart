@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:zenith/main.dart';
+import 'package:zenith/screens/main_screen.dart';
 import 'package:zenith/screens/create_workout_screen.dart';
 import 'package:zenith/services/app_navigation_service.dart';
 import 'package:zenith/services/database_helper.dart';

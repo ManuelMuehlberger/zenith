@@ -247,19 +247,25 @@ class WorkoutSessionService extends ChangeNotifier {
 
   Future<void> loadActiveSession() => _serialized(_loadActiveSession);
 
+  /// Like [loadActiveSession], but throws if the running workout cannot be read,
+  /// so that it is not taken for gone.
+  Future<void> reloadActiveSession() => _serialized(_readActiveSession);
+
   Future<void> _loadActiveSession() async {
     try {
-      final session = await _readNewestSession();
-      _currentSession = session;
-      _moveToFirstOpenSet();
-      _logger.info('Active session: ${session?.id ?? 'none'}');
+      await _readActiveSession();
     } catch (e, stackTrace) {
       _logger.severe('Failed to load active session', e, stackTrace);
       await _clearActiveSession();
-      return;
     }
+  }
 
-    final session = _currentSession;
+  Future<void> _readActiveSession() async {
+    final session = await _readNewestSession();
+    _currentSession = session;
+    _moveToFirstOpenSet();
+    _logger.info('Active session: ${session?.id ?? 'none'}');
+
     if (session != null && session.exercises.isNotEmpty) {
       await _attempt(
         'restart the notification',

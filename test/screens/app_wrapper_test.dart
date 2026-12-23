@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zenith/main.dart';
+import 'package:zenith/screens/main_screen.dart';
 import 'package:zenith/screens/app_wrapper.dart';
 import 'package:zenith/screens/onboarding_screen.dart';
 import 'package:zenith/services/app_navigation_service.dart';

@@ -62,6 +62,7 @@ class RealStores extends AppStores {
 RealStores realStores({
   Clock now = DateTime.now,
   ExportImportService? backupService,
+  void Function()? onReloadFailed,
 }) {
   final profile = StoredProfileStore(now: now);
   final exercises = StoredExerciseStore();
@@ -85,7 +86,18 @@ RealStores realStores({
       exercises: exercises,
       now: now,
     ),
-    StoredBackupStore(service: backupService, reload: () => stores.load()),
+    StoredBackupStore(
+      service: backupService,
+      // Pages must not show what was read before the restore, or nothing.
+      reload: () async {
+        try {
+          await stores.load();
+        } catch (_) {
+          onReloadFailed?.call();
+          rethrow;
+        }
+      },
+    ),
     now,
   );
 }
