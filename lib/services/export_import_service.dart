@@ -3,7 +3,15 @@ import 'package:file_picker/file_picker.dart';
 import 'package:logging/logging.dart';
 import 'package:meta/meta.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:sqflite/sqflite.dart';
 import 'package:zenith/services/database_helper.dart';
+import 'package:zenith/services/exercise_service.dart';
+import 'package:zenith/services/insights/insight_feed_service.dart';
+import 'package:zenith/services/insights_service.dart';
+import 'package:zenith/services/user_service.dart';
+import 'package:zenith/services/workout_service.dart';
+import 'package:zenith/services/workout_session_service.dart';
+import 'package:zenith/services/workout_template_service.dart';
 
 // policy: allow-public-api test seam for file sharing integration.
 typedef ShareFilesCallback =
@@ -11,6 +19,38 @@ typedef ShareFilesCallback =
 // policy: allow-public-api test seam for picker integration.
 typedef PickFileCallback =
     Future<PlatformFile?> Function({required FileType type});
+
+// policy: allow-public-api shown to the user when a picked file is refused.
+class BackupRejectedException implements Exception {
+  const BackupRejectedException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+const String _sqliteHeader = 'SQLite format 3\u0000';
+
+/// The current table names date from this version. Older files cannot be
+/// upgraded.
+const int _oldestImportableVersion = 3;
+
+/// Tables a backup must contain, keyed by the schema version that added them.
+const Map<int, List<String>> _tablesByVersion = {
+  3: [
+    'Exercise',
+    'MuscleGroup',
+    'UserData',
+    'WeightEntry',
+    'Workout',
+    'WorkoutExercise',
+    'WorkoutFolder',
+    'WorkoutSet',
+  ],
+  4: ['WorkoutTemplate'],
+  10: ['WorkoutAchievement'],
+};
 
 class ExportImportService {
   static ExportImportService? _instance;
@@ -20,6 +60,7 @@ class ExportImportService {
   final PickFileCallback _pickFile;
   final Directory Function() _tempDirectoryProvider;
   final DateTime Function() _nowProvider;
+  final Future<void> Function() _reloadServices;
 
   ExportImportService._internal(
     this._databaseHelper, {
@@ -27,7 +68,9 @@ class ExportImportService {
     PickFileCallback? pickFile,
     Directory Function()? tempDirectoryProvider,
     DateTime Function()? nowProvider,
-  }) : _shareFiles = shareFiles ?? _defaultShareFiles,
+    Future<void> Function()? reloadServices,
+  }) : _reloadServices = reloadServices ?? _defaultReloadServices,
+       _shareFiles = shareFiles ?? _defaultShareFiles,
        _pickFile = pickFile ?? _defaultPickFile,
        _tempDirectoryProvider = tempDirectoryProvider ?? _defaultTempDirectory,
        _nowProvider = nowProvider ?? DateTime.now;
@@ -44,6 +87,7 @@ class ExportImportService {
     PickFileCallback? pickFile,
     Directory Function()? tempDirectoryProvider,
     DateTime Function()? nowProvider,
+    Future<void> Function()? reloadServices,
   }) {
     return ExportImportService._internal(
       databaseHelper,
@@ -51,6 +95,7 @@ class ExportImportService {
       pickFile: pickFile,
       tempDirectoryProvider: tempDirectoryProvider,
       nowProvider: nowProvider,
+      reloadServices: reloadServices,
     );
   }
 
@@ -66,6 +111,17 @@ class ExportImportService {
   }
 
   static Directory _defaultTempDirectory() => Directory.systemTemp;
+
+  static Future<void> _defaultReloadServices() async {
+    await InsightsService.instance.clearCache();
+    await InsightFeedService.instance.invalidateCache();
+    await WorkoutSessionService.instance.clearActiveSession();
+    await ExerciseService.instance.loadExercises();
+    await WorkoutService.instance.loadData();
+    await WorkoutTemplateService.instance.loadFolders();
+    await UserService.instance.loadUserProfile();
+    await WorkoutSessionService.instance.loadActiveSession();
+  }
 
   Future<void> exportData() async {
     _logger.info('Starting database export');
@@ -122,9 +178,9 @@ class ExportImportService {
     }
   }
 
+  /// Replaces the database with a picked backup. Returns false if nothing was
+  /// picked. On any error the existing data stays in place.
   Future<bool> importData() async {
-    // policy: allow-complexity coordinates picker results, file replacement,
-    // and database reopen guarantees in one user-facing transaction.
     _logger.info('Starting database import');
     try {
       final picked = await _pickFile(
@@ -140,52 +196,125 @@ class ExportImportService {
         return false;
       }
 
-      final pickedPath = picked.path!;
-      final pickedFile = File(pickedPath);
-
-      // Basic validation - check if it's a valid SQLite file?
-      // Or just trust the user. Let's check extension at least if possible,
-      // but on mobile extensions can be hidden or weird.
-      // We'll just try to use it.
-
-      // Get current DB path
+      final pickedFile = File(picked.path!);
       final dbPath = await _databaseHelper.databasePath;
-
-      // Close current database
-      await _databaseHelper.close();
-
+      // All checks run on a copy next to the database, never on the picked
+      // file: opening a damaged database can delete it on Android.
+      final staged = File('$dbPath.import');
       try {
-        // Backup current DB just in case?
-        // For now, we'll just overwrite as requested.
-
-        // Copy picked file to DB path
-        await pickedFile.copy(dbPath);
-
-        _logger.info('Database file overwritten with imported file');
-      } catch (e) {
-        _logger.severe('Error copying imported file: $e');
-        // If copy fails, we might be in a bad state if we deleted the original.
-        // But copy overwrites, so if it fails mid-way...
-        // Ideally we should have backed up.
-        rethrow;
+        await pickedFile.copy(staged.path);
+        await _verifyBackup(staged.path);
+        await _replaceDatabase(staged, dbPath);
       } finally {
-        // Re-open database (this will verify if it's a valid DB file implicitly by trying to open it)
-        await _databaseHelper.database;
+        await _deleteIfExists(staged.path);
       }
 
+      await _reloadAfterImport();
       _logger.info('Database import completed successfully');
       return true;
     } catch (e) {
       _logger.severe('Failed to import database: $e');
-      // Ensure database is re-opened
-      try {
-        await _databaseHelper.database;
-      } catch (dbError) {
-        _logger.severe(
-          'Failed to re-open database after import error: $dbError',
-        );
-      }
       rethrow;
+    }
+  }
+
+  Future<void> _verifyBackup(String path) async {
+    final reader = await File(path).open();
+    final header = await reader.read(_sqliteHeader.length);
+    await reader.close();
+    if (String.fromCharCodes(header) != _sqliteHeader) {
+      throw const BackupRejectedException('This file is not a Zenith backup.');
+    }
+
+    Database? database;
+    try {
+      database = await openDatabase(path, singleInstance: false);
+      await _verifyContents(database);
+    } on DatabaseException catch (e) {
+      _logger.warning('Could not read the picked database: $e');
+      throw const BackupRejectedException('This backup is damaged.');
+    } finally {
+      await database?.close();
+    }
+  }
+
+  Future<void> _verifyContents(Database database) async {
+    final version = await database.getVersion();
+    if (version > DatabaseHelper.schemaVersion) {
+      throw const BackupRejectedException(
+        'This backup is from a newer version of the app. Update the app first.',
+      );
+    }
+
+    final rows = await database.rawQuery(
+      "SELECT name FROM sqlite_master WHERE type = 'table'",
+    );
+    final tables = rows.map((row) => row['name']).toSet();
+    final hasExpectedTables = _tablesByVersion.entries
+        .where((entry) => entry.key <= version)
+        .expand((entry) => entry.value)
+        .every(tables.contains);
+    if (version < _oldestImportableVersion || !hasExpectedTables) {
+      throw const BackupRejectedException('This file is not a Zenith backup.');
+    }
+
+    final check = await database.rawQuery('PRAGMA quick_check');
+    if (check.first.values.first != 'ok') {
+      throw const BackupRejectedException('This backup is damaged.');
+    }
+  }
+
+  /// Moves [staged] over the live database, restoring the old one if the new
+  /// one cannot be opened and upgraded.
+  Future<void> _replaceDatabase(File staged, String dbPath) async {
+    final backupPath = '$dbPath.backup';
+    await _databaseHelper.close();
+    try {
+      final live = File(dbPath);
+      final hadDatabase = await live.exists();
+      if (hadDatabase) {
+        await live.copy(backupPath);
+      }
+
+      try {
+        await _deleteSidecars(dbPath);
+        await staged.rename(dbPath);
+        await _databaseHelper.database;
+      } catch (e) {
+        _logger.severe('Imported database is unusable, restoring: $e');
+        await _deleteSidecars(dbPath);
+        if (hadDatabase) {
+          await File(backupPath).rename(dbPath);
+        }
+        rethrow;
+      }
+      // Only now is the old copy redundant. After a failed restore it is the
+      // only one left, so it stays on disk.
+      await _deleteIfExists(backupPath);
+    } finally {
+      await _databaseHelper.database;
+    }
+  }
+
+  Future<void> _deleteSidecars(String dbPath) async {
+    for (final suffix in ['-journal', '-wal', '-shm']) {
+      await _deleteIfExists('$dbPath$suffix');
+    }
+  }
+
+  Future<void> _deleteIfExists(String path) async {
+    final file = File(path);
+    if (await file.exists()) {
+      await file.delete();
+    }
+  }
+
+  Future<void> _reloadAfterImport() async {
+    // The data is already in place, so a reload problem is not a failed import.
+    try {
+      await _reloadServices();
+    } catch (e, stackTrace) {
+      _logger.severe('Failed to reload after import', e, stackTrace);
     }
   }
 }

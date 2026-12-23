@@ -1,10 +1,16 @@
+import 'dart:async';
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../screens/app_wrapper.dart';
 import '../../services/export_import_service.dart';
 import '../../theme/app_theme.dart';
 
 class SettingsDataSection extends StatelessWidget {
-  const SettingsDataSection({super.key});
+  const SettingsDataSection({super.key, this.importData});
+
+  /// Replaces the import call in tests.
+  final Future<bool> Function()? importData;
 
   @override
   Widget build(BuildContext context) {
@@ -88,10 +94,12 @@ class SettingsDataSection extends StatelessWidget {
       await exportService.exportData();
 
       if (context.mounted) {
-        _showSuccessDialog(
-          context,
-          'Export Successful',
-          'Your data has been exported successfully.',
+        unawaited(
+          _showSuccessDialog(
+            context,
+            'Export Successful',
+            'Your data has been exported successfully.',
+          ),
         );
       }
     } catch (e) {
@@ -107,14 +115,21 @@ class SettingsDataSection extends StatelessWidget {
 
   Future<void> _importData(BuildContext context) async {
     try {
-      final exportService = ExportImportService.instance;
-      final success = await exportService.importData();
+      final success =
+          await (importData ?? ExportImportService.instance.importData)();
 
       if (context.mounted && success) {
-        _showSuccessDialog(
+        await _showSuccessDialog(
           context,
           'Import Successful',
-          'Your data has been imported successfully. Please restart the app to ensure all changes take effect.',
+          'Your data has been imported successfully.',
+        );
+      }
+      if (context.mounted && success) {
+        // Screens keep their own copies of the data, so start them again.
+        await Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+          MaterialPageRoute<void>(builder: (_) => const AppWrapper()),
+          (route) => false,
         );
       }
     } catch (e) {
@@ -128,8 +143,12 @@ class SettingsDataSection extends StatelessWidget {
     }
   }
 
-  void _showSuccessDialog(BuildContext context, String title, String message) {
-    showCupertinoDialog(
+  Future<void> _showSuccessDialog(
+    BuildContext context,
+    String title,
+    String message,
+  ) {
+    return showCupertinoDialog<void>(
       context: context,
       builder: (context) => CupertinoAlertDialog(
         title: Text(title),
