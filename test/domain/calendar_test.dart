@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/domain/calendar.dart';
+import 'package:zenith/domain/insights.dart';
 
 void main() {
   test('days are counted by date, whatever the time', () {
@@ -18,5 +19,14 @@ void main() {
     // The clocks in Europe go forward on 29 March 2026.
     expect(daysBetween(DateTime(2026, 3, 28), DateTime(2026, 3, 30)), 2);
     expect(daysBefore(DateTime(2026, 3, 30, 12), 2), DateTime(2026, 3, 28));
+  });
+
+  test('a week starts on Monday', () {
+    expect(mondayOf(DateTime(2026, 12, 27, 23)), DateTime(2026, 12, 21));
+    expect(mondayOf(DateTime(2027, 1, 1)), DateTime(2026, 12, 28));
+  });
+
+  test('a change looks back the length of its timeframe', () {
+    expect(Timeframe.values.map(daysBack), [7, 28, 182]);
   });
 }
