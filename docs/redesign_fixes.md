@@ -86,6 +86,8 @@ Small things from the reports of the packages. **I1** and **I3** are packages of
 - [ ] The time of day ("14:20") is written in `open_workout.dart` and belongs in `wording.dart` as well.
 - [ ] Before a release: check the source and licence of the exercise list. The profile shows "strengthlog.com/exercise-directory" for now.
 - [ ] In lb, the ruler of the body weight stops at even tenths only (154.2, 154.4), its buttons also reach odd ones.
+- [ ] The first start shows fixed covers for the ready-made workouts. They should be the covers the workouts get later.
+- [ ] If the profile is saved but the body weight or the workouts fail in the first start, they cannot be tried again there.
 - [ ] If the very last change of a workout cannot be saved and the page is closed, it is lost.
 - [ ] Pictures of own exercises are stored as a temporary path (I1).
 - [ ] On real phones (I3): the feel of the wheels, vibration, 120 Hz, screen stays on, end of the rest while locked, VoiceOver and TalkBack, covers after the app was in the background.
