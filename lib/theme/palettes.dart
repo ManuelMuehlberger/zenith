@@ -298,6 +298,16 @@ abstract final class MedalPalette {
   static const sheenSoft = Color(0x47FFFFFF);
   static const shade = Color(0x4D000000);
   static const shadeSoft = Color(0x1F000000);
+
+  /// The other steps of the light on the disc.
+  static const glint = Color(0x42FFFFFF);
+  static const rimLight = Color(0x4DFFFFFF);
+  static const groove = Color(0x38000000);
+  static const dusk = Color(0x1A000000);
+
+  /// Under dark numbers and above white ones, so that they look pressed in.
+  static const embossLight = Color(0x59FFFFFF);
+  static const embossDark = Color(0x99000000);
 }
 
 /// Marks in charts, calendars, rails and wheels.
@@ -305,6 +315,22 @@ abstract final class MedalPalette {
 abstract final class ChartPalette {
   /// Dashed bars of an empty chart on orange.
   static const emptyOnOrange = Color(0xFFB06650);
+
+  /// A bar before the chosen time span, and the older part of a line.
+  static const bar = Color(0xFF2C2E2E);
+
+  /// The usual amount behind bars.
+  static const band = Color(0xB8FFFFFF);
+
+  /// The usual amount in a gauge, and the other lines of a split chart.
+  static const usual = Color(0xFFADB1AD);
+
+  /// Light on the marker of a gauge.
+  static const markerLight = Color(0x61FFFFFF);
+  static const markerShade = Color(0x5C000000);
+
+  /// The glow of a line on a dark card.
+  static const lineGlow = Color(0xA6FFFFFF);
 
   /// The track behind the dots of body weight.
   static const track = Color(0xFFE4E6E2);
