@@ -15,6 +15,15 @@ For help getting started with Flutter development, view the
 [online documentation](https://docs.flutter.dev/), which offers tutorials,
 samples, guidance on mobile development, and a full API reference.
 
+## Redesign
+
+The app is being rebuilt on a new design, on the branch `redesign`:
+
+- [docs/DESIGN.md](docs/DESIGN.md): the binding design spec
+- [docs/design](docs/design/README.md): pictures, measurements, prototypes, data
+- [docs/redesign_contract.md](docs/redesign_contract.md): the shared code interface
+- [docs/redesign_plan.md](docs/redesign_plan.md): the work packages
+
 ## Git Hooks
 
 This repo includes versioned git hooks in `.githooks/`.
