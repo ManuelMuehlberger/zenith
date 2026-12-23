@@ -310,8 +310,9 @@ Test: closing a sheet in all four ways. Keyboard open in a sheet with a field. A
 **References:** `volume-7d`, `volume-7d--back-view`, `strength`, `exercise-info`, `exercise-own`, `body.json`.
 
 1. Turn `body.json` into Dart constants with a small script in `scripts/`, so that nothing is parsed while running.
-2. Paint order and outline as described in the file. Paths are built once.
-3. Tapping: exact shape first, then the nearest within 11 px. Turning front to back in 300 ms.
+2. Paint order `behind`, `body`, `detail`, `muscles`, `hair`, `ponytail`; `behind` has the colour of the ponytail. All paths are whole, nothing is mirrored, nothing is stroked. Colours for light and dark are in the file and in DESIGN.md. Paths are built once.
+3. The figure in the reference pictures is an older drawing. Compare its place, size and muscle colours with the pictures, its shape with `body.json`.
+4. Tapping: exact shape first, then the nearest within 11 px. Turning front to back in 300 ms.
 
 Test: a tap in the middle of every muscle, on both figures and sides, returns that muscle. A tap on forearm or head returns nothing.
 
