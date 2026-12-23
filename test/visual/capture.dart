@@ -6,10 +6,9 @@
 // Images go to build/screenshots, or to --dart-define=OUT=<directory>.
 import 'dart:io';
 import 'dart:ui' as ui;
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zenith/screens/main_screen.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zenith/models/workout.dart';
 import 'package:zenith/screens/advanced_insights_screen.dart';
 import 'package:zenith/screens/create_workout_screen.dart';
@@ -19,6 +18,7 @@ import 'package:zenith/screens/edit_profile_screen.dart';
 import 'package:zenith/screens/exercise_browser_screen.dart';
 import 'package:zenith/screens/exercise_info_screen.dart';
 import 'package:zenith/screens/exercise_picker_screen.dart';
+import 'package:zenith/screens/main_screen.dart';
 import 'package:zenith/screens/onboarding_screen.dart';
 import 'package:zenith/screens/settings_screen.dart';
 import 'package:zenith/screens/timeline_screen.dart';
