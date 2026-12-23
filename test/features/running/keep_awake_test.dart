@@ -44,6 +44,23 @@ void main() {
     expect(calls, [true, false]);
   });
 
+  testWidgets('stays on while another page still keeps it on', (tester) async {
+    final calls = <bool>[];
+    Widget awake(String name) => KeepAwake(
+      key: ValueKey(name),
+      switchLock: (on) async => calls.add(on),
+      child: const SizedBox(),
+    );
+    // The page that is left is still there while the next one opens.
+    await tester.pumpWidget(Column(children: [awake('old')]));
+    await tester.pumpWidget(Column(children: [awake('old'), awake('new')]));
+    await tester.pumpWidget(Column(children: [awake('new')]));
+    expect(calls, isNot(contains(false)));
+
+    await tester.pumpWidget(const SizedBox());
+    expect(calls.last, false);
+  });
+
   testWidgets('goes on when the system refuses', (tester) async {
     await tester.pumpWidget(
       KeepAwake(

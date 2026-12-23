@@ -116,6 +116,25 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('two moves before the next frame move the row once', (
+    tester,
+  ) async {
+    final stores = await pumpPlan(tester);
+    final finger = await _grab(tester, 'Bench press');
+
+    // A fast screen reports the finger more than once a frame.
+    await finger.moveBy(const Offset(0, 60));
+    await finger.moveBy(const Offset(0, 2));
+    await tester.pumpAndSettle();
+    await finger.up();
+    await tester.pumpAndSettle();
+
+    expect(_order(pushDayOf(stores)).take(2), [
+      'Overhead press',
+      'Bench press',
+    ]);
+  });
+
   testWidgets('Move down lets both rows slide', (tester) async {
     final semantics = tester.ensureSemantics();
     await pumpPlan(tester);

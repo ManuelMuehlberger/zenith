@@ -30,6 +30,10 @@ class KeepAwake extends StatefulWidget {
 }
 
 class _KeepAwakeState extends State<KeepAwake> with WidgetsBindingObserver {
+  /// How many keep the screen on. A page that is left can still be there when
+  /// the next one opens, and must not switch it off under that one.
+  static var _holders = 0;
+
   final _logger = Logger('KeepAwake');
 
   var _on = false;
@@ -47,7 +51,16 @@ class _KeepAwakeState extends State<KeepAwake> with WidgetsBindingObserver {
     final on = context.dependOnInheritedWidgetOfExactType<AllowSleep>() == null;
     if (on == _on) return;
     _on = on;
-    unawaited(_switch(on));
+    if (on) {
+      _holders++;
+      unawaited(_switch(true));
+    } else {
+      _release();
+    }
+  }
+
+  void _release() {
+    if (--_holders == 0) unawaited(_switch(false));
   }
 
   /// The system may have taken the lock back in the meantime.
@@ -59,7 +72,7 @@ class _KeepAwakeState extends State<KeepAwake> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    if (_on) unawaited(_switch(false));
+    if (_on) _release();
     super.dispose();
   }
 

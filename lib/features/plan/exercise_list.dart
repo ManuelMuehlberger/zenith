@@ -146,7 +146,15 @@ class _ExerciseListState extends State<ExerciseList> {
     }
     if (to == from) return;
     unawaited(HapticFeedback.lightImpact());
+    // The next event may come before the list shows the new order.
+    _awaitRows();
     widget.onMove(from, to);
+  }
+
+  /// Holds [_follow] back until the moved rows are laid out.
+  void _awaitRows() {
+    _moving = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _moving = false);
   }
 
   /// Lets the rows that changed places slide there from where they were.
@@ -172,8 +180,7 @@ class _ExerciseListState extends State<ExerciseList> {
         _keyOf(id).currentState?.slide(shift);
       }
     }
-    _moving = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _moving = false);
+    _awaitRows();
   }
 
   void _drop() {
