@@ -45,7 +45,7 @@ Values live in `ZColors` in `lib/theme/zenith_tokens.dart` and nowhere else.
 | `onNight`, `onNightSoft` | `#FFFFFF`, `#ADB1AD` | Text on dark surfaces |
 | `training`, `trainingRaised` | `#141515`, `#2C2E2E` | Open exercise in a running workout, its number fields |
 | `nightRaised` | `#3A3D3D` | Chips on `night` |
-| `noteButton` | `#434646` | Undo in the note |
+| `noteButton` | `#434646` | Undo in the note, Pause on dark |
 | `folder` | `#D9DBD7` | Folder pocket |
 | `switchOff` | `#7A7E7B` | Track of a switch that is off |
 | `grabber` | `#C4C7C2` | Grabber of a sheet |

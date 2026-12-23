@@ -67,9 +67,9 @@ final _moreHorizontal = _Art(
 final _moreVertical = _Art(
   Path(),
   dots: Path()
-    ..addOval(Rect.fromCircle(center: const Offset(12, 5), radius: 1.4))
-    ..addOval(Rect.fromCircle(center: const Offset(12, 12), radius: 1.4))
-    ..addOval(Rect.fromCircle(center: const Offset(12, 19), radius: 1.4)),
+    ..addOval(Rect.fromCircle(center: const Offset(12, 5), radius: 2.4))
+    ..addOval(Rect.fromCircle(center: const Offset(12, 12), radius: 2.4))
+    ..addOval(Rect.fromCircle(center: const Offset(12, 19), radius: 2.4)),
 );
 final _home = _Art(
   Path()
