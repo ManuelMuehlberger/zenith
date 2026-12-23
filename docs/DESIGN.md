@@ -66,6 +66,7 @@ Values live in `ZColors` in `lib/theme/zenith_tokens.dart` and nowhere else.
 |---|---|
 | Figure, share of the largest group | 0 → `#CDD0CB`; below 0.35 → `#F7B5A2`; below 0.8 → `#FF6A48`; else `#C4320F` |
 | Figure, roles | main `#FF5330`, helper `#F7B5A2`, none `#CDD0CB`; none on dark `#4A4D4D` |
+| Figure, uncoloured parts | Body `#E3E5E1`, detail `#D3D6D1`, hair `#A9ADA8`, ponytail `#979C96`. On dark `#353838`, `#414545`, `#5E6262`, `#6F7474` |
 | Plates, kg | 25 `#C9301A`, 20 `#FF5330`, 10 `#4B5A58`, 5 `#E8E9E6`, 2.5 `#8C918E`, 1.25 `#C3C7C4` |
 | Plate text | White on 10 and 25, ink on all others |
 | Covers | Tables `COVER`, `TILE`, `SHAPE` and `LOOK` in [plan.html](design/prototypes/plan.html), see 7.2 |
@@ -180,7 +181,7 @@ Screens are built from these components. A screen must not draw its own button, 
 
 - **FG1** Only where muscles are the subject: Volume card on Home, volume page, strength page, exercise info, own exercise, first start.
 - **FG2** Forearms, hands, feet, knees, neck and head are never coloured.
-- **FG3** Where muscles can be tapped, the target is the shape plus 11 px around it. The front shows chest, shoulders, biceps, core and quads, the back shows back, triceps, hamstrings and glutes. Calves are on both.
+- **FG3** Where muscles can be tapped, the target is the shape plus 11 px around it. The front shows chest, shoulders, biceps, core, quads, calves and a narrow strip of the back. The back shows back, shoulders, triceps, glutes, hamstrings, calves and a narrow strip of the core. Every coloured part can be tapped, on both sides.
 - **FG4** Every figure has a text label with the same content: "Chest 7 sets, Back 11 sets, …".
 
 ### Charts

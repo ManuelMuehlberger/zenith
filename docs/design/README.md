@@ -43,7 +43,8 @@ x,y WxH  tag  label="read out"  "text"  size/weight  colour  lh line height  ls 
 
 | File | Content |
 |---|---|
-| `body.json` | Paths of the figure, female and male, front and back, and which path belongs to which muscle |
+| `body.json` | Paths of the figure, female and male, front and back, one path for each muscle, and its colours. Newer than the pictures and prototypes, which still show the first drawing |
+| `app_icon.svg` | The app icon. The files for iOS and Android are made from it |
 | `icons.json` | All icons, equipment and mood faces as strokes on 24 × 24 |
 | `covers.json` | 49 covers with every path. Test cases for the port of `cover` |
 | `sample_history.json` | 51 workouts, 12 exercises, body weights. The data in every picture |
