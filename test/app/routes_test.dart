@@ -10,6 +10,7 @@ import 'package:zenith/features/exercises/exercise_info_page.dart';
 import 'package:zenith/features/exercises/exercise_library_page.dart';
 import 'package:zenith/features/exercises/exercise_picker_page.dart';
 import 'package:zenith/features/first_start/first_start_page.dart';
+import 'package:zenith/features/own_exercise/own_exercise_page.dart';
 import 'package:zenith/ui/controls.dart';
 import 'package:zenith/ui/navigation.dart';
 
@@ -20,11 +21,6 @@ final _routes = <(String, Future<Object?> Function(BuildContext), String?)>[
   ('Running workout', Routes.runningWorkout, null),
   ('Finish', Routes.finishWorkout, null),
   ('Workout', (c) => Routes.plan(c, 'push'), 'planId: push'),
-  (
-    'Own exercise',
-    (c) => Routes.ownExercise(c, name: 'Zercher'),
-    'name: Zercher',
-  ),
   (
     'Strength',
     (c) => Routes.strength(c, muscle: Muscle.back),
@@ -82,6 +78,16 @@ void main() {
     await tester.pumpAndSettle();
     final info = find.byType(ExerciseInfoPage);
     expect(tester.widget<ExerciseInfoPage>(info).id, 'bench-press');
+  });
+
+  testWidgets('opens the form of an own exercise', (tester) async {
+    final context = await _pumpStart(tester);
+
+    unawaited(Routes.ownExercise(context, name: 'Zercher'));
+    await tester.pumpAndSettle();
+
+    final form = find.byType(OwnExercisePage);
+    expect(tester.widget<OwnExercisePage>(form).name, 'Zercher');
   });
 
   testWidgets('closing the picker gives no exercises', (tester) async {
