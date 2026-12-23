@@ -6,6 +6,7 @@ import 'package:zenith/domain/history.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/domain/plan.dart';
+import 'package:zenith/domain/profile.dart';
 import 'package:zenith/domain/wording.dart';
 
 import '../helpers/sample_history.dart';
@@ -182,6 +183,20 @@ void main() {
 
     expect(early.usual, isNull);
     expect(early.verdict, UsualVerdict.noComparison);
+  });
+
+  test('in lb the usual range ends at round lb', () {
+    final usual = volumeReport(
+      sample.workouts,
+      today: today,
+      frame: Timeframe.days7,
+      unit: VolumeUnit.kg,
+      weightUnit: WeightUnit.lb,
+    ).total.usual!;
+    for (final end in [usual.low, usual.high]) {
+      final hundreds = weightIn(end, WeightUnit.lb) / 100;
+      expect(hundreds, closeTo(hundreds.roundToDouble(), 1e-6));
+    }
   });
 
   test('an empty history has nothing to compare', () {
