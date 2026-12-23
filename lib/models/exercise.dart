@@ -16,6 +16,9 @@ class Exercise {
   final bool
   isBodyWeightExercise; // bodyweight exercises do not have a "weight" associated to them in the active workout page.
   final bool isCustom;
+
+  /// Deleted by the user. It stays stored so that past workouts keep its name.
+  final bool isArchived;
   final ExerciseType type;
 
   Exercise({
@@ -31,6 +34,7 @@ class Exercise {
     this.exerciseIntensity = 1.0,
     this.isBodyWeightExercise = false,
     this.isCustom = false,
+    this.isArchived = false,
     this.type = ExerciseType.strength,
   }) : secondaryMuscleGroups = List.unmodifiable(secondaryMuscleGroups),
        instructions = List.unmodifiable(instructions),
@@ -57,6 +61,7 @@ class Exercise {
         'isBodyWeightExercise',
       ]),
       isCustom: _readBool(map, const ['custom', 'is_custom', 'isCustom']),
+      isArchived: _readBool(map, const ['is_archived', 'isArchived']),
       type: ExerciseType.fromStorage(
         _readString(map, ['type', 'exercise_type', 'exerciseType']),
       ),
@@ -82,6 +87,7 @@ class Exercise {
       'exercise_intensity': exerciseIntensity,
       'is_bodyweight_exercise': isBodyWeightExercise ? 1 : 0,
       'is_custom': isCustom ? 1 : 0,
+      'is_archived': isArchived ? 1 : 0,
       'type': type.storageValue,
     };
   }

@@ -35,6 +35,7 @@ class ExerciseDao extends BaseDao<Exercise> {
       'exerciseIntensity': exercise.exerciseIntensity,
       'isBodyWeightExercise': exercise.isBodyWeightExercise ? 1 : 0,
       'isCustom': exercise.isCustom ? 1 : 0,
+      'isArchived': exercise.isArchived ? 1 : 0,
       'type': exercise.type.storageValue,
     };
   }
@@ -76,7 +77,14 @@ class ExerciseDao extends BaseDao<Exercise> {
     return await update(exercise, idColumn: 'slug');
   }
 
-  Future<int> deleteExerciseBySlug(String slug) async {
-    return await delete(slug, idColumn: 'slug');
+  // policy: allow-public-api how a custom exercise is deleted.
+  Future<void> archiveBySlug(String slug) async {
+    final db = await database;
+    await db.update(
+      tableName,
+      {'isArchived': 1},
+      where: 'slug = ?',
+      whereArgs: [slug],
+    );
   }
 }

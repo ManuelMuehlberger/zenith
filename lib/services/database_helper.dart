@@ -21,7 +21,7 @@ class DatabaseHelper {
   static const String _dbName = 'workout_tracker.db';
 
   /// Schema version this build creates and can upgrade to.
-  static const int schemaVersion = 17; // Weights stored in kilograms
+  static const int schemaVersion = 18; // Deleted exercises are archived
 
   Future<String> get databasePath async {
     final documentsDirectory = await getApplicationDocumentsDirectory();
@@ -100,6 +100,7 @@ class DatabaseHelper {
           isBodyWeightExercise INTEGER DEFAULT 0, -- 0 for false, 1 for true
           isCustom INTEGER DEFAULT 0, -- 0 for bundled, 1 for user-created
           type TEXT NOT NULL DEFAULT 'strength',
+          isArchived INTEGER DEFAULT 0, -- 1 once the user deleted it
           FOREIGN KEY (primaryMuscleGroup) REFERENCES MuscleGroup (name)
         )
       ''');
@@ -522,6 +523,14 @@ class DatabaseHelper {
         _logger.info('Applying version 17 upgrades');
         await WeightUnitMigration.run(db);
         _logger.info('Version 17 upgrades completed');
+      }
+
+      if (oldVersion < 18) {
+        await _addColumnIfMissing(
+          db,
+          'Exercise',
+          'isArchived INTEGER DEFAULT 0',
+        );
       }
 
       _logger.info('Database upgrade completed successfully');

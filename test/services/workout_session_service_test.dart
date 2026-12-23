@@ -44,6 +44,31 @@ void main() {
   Future<Workout> stored(String id) async =>
       (await WorkoutDao().getWorkoutById(id))!;
 
+  test('a workout with a deleted exercise still shows its name', () async {
+    await ExerciseService.instance.loadExercises();
+    final created = await ExerciseService.instance.createCustomExercise(
+      name: 'Wall Sit',
+      primaryMuscleGroup: 'Quads',
+      secondaryMuscleGroups: const [],
+      instructions: const [],
+      equipment: 'None',
+      image: '',
+      isBodyWeightExercise: true,
+    );
+    await ExerciseService.instance.deleteCustomExercise(created);
+
+    final session = await service.startWorkout(
+      completedWorkout(
+        DateTime(2026, 6, 1),
+        exercises: [
+          exerciseWith([goal(10, 0)], slug: created.slug),
+        ],
+      ),
+    );
+
+    expect(session.exercises.single.exerciseDetail?.name, 'Wall Sit');
+  });
+
   test('stored kilograms are shown in the unit of the profile', () {
     useImperialUnits();
 

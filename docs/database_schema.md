@@ -343,3 +343,7 @@ To ship a changed catalog to existing users, add a schema version that calls `Bu
 All weights (`WorkoutSet.targetWeight`, `WorkoutSet.actualWeight`, `WeightEntry.value` and `totalWeight` in achievement metrics) are stored in kilograms. `UserData.units` only decides how they are shown and typed (`UnitConverter`).
 
 Earlier versions stored the typed number. If the profile is set to `imperial`, the upgrade (`WeightUnitMigration`) converts all stored weights from pounds once. Weights typed before a switch from kg to lbs cannot be told apart and are converted too.
+
+## Version 18
+
+`Exercise.isArchived` marks a custom exercise the user deleted. The row stays, so past workouts and templates keep its name; it is no longer offered for picking (`ExerciseService.exercises` against `ExerciseService.allExercises`). Exercises deleted before this version are gone and cannot be restored.

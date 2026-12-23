@@ -202,7 +202,7 @@ class WorkoutSessionService extends ChangeNotifier {
       if (_exerciseService.exercises.isEmpty) {
         await _exerciseService.loadExercises();
       }
-      final all = _exerciseService.exercises;
+      final all = _exerciseService.allExercises;
       final bySlug = {for (final e in all) e.slug: e};
       for (int i = 0; i < exercises.length; i++) {
         final slug = exercises[i].exerciseSlug;

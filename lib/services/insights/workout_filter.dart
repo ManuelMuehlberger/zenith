@@ -20,7 +20,7 @@ class WorkoutFilter {
   final bool? _isBodyWeight;
 
   late final Map<String, Exercise> _catalog = {
-    for (final exercise in ExerciseService.instance.exercises)
+    for (final exercise in ExerciseService.instance.allExercises)
       exercise.slug: exercise,
   };
 
