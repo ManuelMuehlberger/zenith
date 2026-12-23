@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/workout_achievement.dart';
+import '../../services/user_service.dart';
 import '../../theme/app_theme.dart';
 import 'award_stack.dart';
 
@@ -21,7 +22,7 @@ Award _awardForAchievement(
   return Award(
     title: achievement.title,
     reason: achievement.reason,
-    metrics: achievement.metrics,
+    metrics: _shownMetrics(achievement.metrics),
     icon: visual.icon,
     modelAsset: visual.modelAsset,
     thumbnailAsset: visual.thumbnailAsset,
@@ -229,4 +230,14 @@ class _AwardVisualSpec {
     required this.previewRenderScale,
     required this.color,
   });
+}
+
+/// Volume is stored in kilograms.
+Map<String, Object?> _shownMetrics(Map<String, Object?> metrics) {
+  final volume = metrics['totalWeight'];
+  if (volume is! num) {
+    return metrics;
+  }
+  final shown = UserService.instance.displayWeight(volume.toDouble());
+  return {...metrics, 'totalWeight': shown.roundToDouble()};
 }

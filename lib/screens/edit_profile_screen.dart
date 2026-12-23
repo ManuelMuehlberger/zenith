@@ -9,6 +9,7 @@ import '../constants/app_constants.dart';
 import '../models/user_data.dart';
 import '../services/user_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/unit_converter.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -631,8 +632,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
-  String _latestWeightText(UserData profile) =>
-      profile.weightHistory.lastOrNull?.value.toStringAsFixed(1) ?? '';
+  String _latestWeightText(UserData profile) {
+    final latest = profile.weightHistory.lastOrNull?.value;
+    return latest == null
+        ? ''
+        : UnitConverter.fromKg(latest, profile.units).toStringAsFixed(1);
+  }
 
   /// Adds an entry only if the weight was changed.
   List<WeightEntry> _editedWeightHistory(UserData profile) {
@@ -641,7 +646,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     return [
       ...profile.weightHistory,
       if (weight != null && !isUnchanged)
-        WeightEntry(timestamp: DateTime.now(), value: weight),
+        WeightEntry(
+          timestamp: DateTime.now(),
+          value: UnitConverter.toKg(weight, profile.units),
+        ),
     ];
   }
 

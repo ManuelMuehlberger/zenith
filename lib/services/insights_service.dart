@@ -17,7 +17,7 @@ class InsightsService {
   final Logger _logger = Logger('InsightsService');
   static InsightsService get instance => _instance;
 
-  static const String _cacheKey = 'insights_cache';
+  static const String _cacheKey = 'insights_cache_kg';
   static const Duration _cacheExpiry = Duration(hours: 1);
 
   final InsightsCacheStore _cacheStore = const InsightsCacheStore(

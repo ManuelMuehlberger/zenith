@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/user_data.dart';
 import '../../screens/edit_profile_screen.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/unit_converter.dart';
 
 class SettingsProfileSection extends StatelessWidget {
   final UserData? userProfile;
@@ -99,7 +100,10 @@ class SettingsProfileSection extends StatelessWidget {
               label: 'Weight',
               value:
                   userProfile != null && userProfile!.weightHistory.isNotEmpty
-                  ? '${userProfile!.weightHistory.last.value.toStringAsFixed(1)} ${userProfile!.weightUnit}'
+                  ? UnitConverter.formatWeight(
+                      userProfile!.weightHistory.last.value,
+                      userProfile!.units.name,
+                    )
                   : 'Not set',
             ),
           ],

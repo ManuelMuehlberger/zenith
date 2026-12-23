@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../insights_service.dart';
+import '../user_service.dart';
 import 'insight_data_provider.dart';
 import 'insights_timeframe_resolver.dart';
 import 'workout_filter.dart';
@@ -36,7 +37,17 @@ class ExerciseTrendProvider implements InsightDataProvider {
       ),
       grouping: InsightsService.getGroupingForTimeframe(timeframe),
     );
-    return trendOf(type, instances, slots);
+    final points = trendOf(type, instances, slots);
+    if (type == ExerciseTrendType.frequency) {
+      return points;
+    }
+    return [
+      for (final point in points)
+        InsightDataPoint(
+          date: point.date,
+          value: UserService.instance.displayWeight(point.value),
+        ),
+    ];
   }
 
   // policy: allow-public-api shared with ExerciseInsightsProvider.

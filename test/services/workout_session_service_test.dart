@@ -44,6 +44,12 @@ void main() {
   Future<Workout> stored(String id) async =>
       (await WorkoutDao().getWorkoutById(id))!;
 
+  test('stored kilograms are shown in the unit of the profile', () {
+    useImperialUnits();
+
+    expect(service.formatWeight(45.359237), '100.0');
+  });
+
   group('starting', () {
     test('copies the plan under new ids and leaves the plan alone', () async {
       final template = twoExercises();

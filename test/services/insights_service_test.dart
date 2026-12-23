@@ -10,7 +10,7 @@ import 'package:zenith/services/insights_service.dart';
 import '../helpers/test_database.dart';
 
 void main() {
-  const store = InsightsCacheStore(cacheKey: 'insights_cache');
+  const store = InsightsCacheStore(cacheKey: 'insights_cache_kg');
   final service = InsightsService.instance;
   late List<Workout> history;
   late int loads;
@@ -147,7 +147,7 @@ void main() {
     });
 
     test('is rebuilt if the stored one cannot be read', () async {
-      SharedPreferences.setMockInitialValues({'insights_cache': '{broken'});
+      SharedPreferences.setMockInitialValues({'insights_cache_kg': '{broken'});
 
       await service.initialize();
 

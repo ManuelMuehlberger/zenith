@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/models/user_data.dart';
 import 'package:zenith/services/insights/weight_trend_provider.dart';
+import '../../helpers/test_database.dart';
 
 void main() {
   group('WeightTrendProvider', () {
@@ -98,5 +99,18 @@ void main() {
       ]);
       expect(data.map((point) => point.value), [0, 0, 77, 0, 0, 0, 76]);
     });
+  });
+
+  test('body weight is charted in the unit of the profile', () async {
+    useImperialUnits();
+    final provider = WeightTrendProvider(
+      weightHistoryProvider: () => [
+        WeightEntry(timestamp: DateTime(2026, 5, 1), value: 45.359237),
+      ],
+    );
+
+    final data = await provider.getData(timeframe: '1M', monthsBack: 1);
+
+    expect(data.first.value, closeTo(100, 1e-9));
   });
 }

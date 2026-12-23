@@ -9,6 +9,7 @@ import '../models/user_data.dart';
 import '../screens/app_wrapper.dart';
 import '../services/export_import_service.dart';
 import '../services/user_service.dart';
+import '../utils/unit_converter.dart';
 import '../widgets/onboarding/completion_page.dart';
 import '../widgets/onboarding/profile_setup_pages.dart';
 import '../widgets/onboarding/welcome_page.dart';
@@ -319,7 +320,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     try {
       final birthdate = DateTime(DateTime.now().year - _age, 1, 1);
       final weightHistory = [
-        WeightEntry(timestamp: DateTime.now(), value: _weight),
+        WeightEntry(
+          timestamp: DateTime.now(),
+          value: UnitConverter.toKg(_weight, _units ?? Units.metric),
+        ),
       ];
 
       final profile = UserData(

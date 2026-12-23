@@ -181,6 +181,7 @@ void main() {
             'workoutExerciseId': 'exercise-1',
             'setIndex': 0,
             'targetReps': 10,
+            'targetWeight': 60.0,
           });
         },
       ),
@@ -547,6 +548,8 @@ void main() {
         whereArgs: ['set-1'],
       );
       expect(workoutSet.single['isCompleted'], 0);
+      // There is no profile set to pounds, so nothing is converted.
+      expect(workoutSet.single['targetWeight'], 60);
       expect(await db.query('Exercise'), hasLength(3));
     });
 

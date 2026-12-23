@@ -15,6 +15,7 @@ import 'package:zenith/models/workout_set.dart';
 import 'package:zenith/services/insights/cache/insights_cache_store.dart';
 import 'package:zenith/services/insights/insight_feed_service.dart';
 import 'package:zenith/services/workout_muscle_activation_service.dart';
+import '../../helpers/test_database.dart';
 
 class _StringAssetBundle extends CachingAssetBundle {
   _StringAssetBundle(this.assets);
@@ -1071,6 +1072,33 @@ void main() {
       InsightFeedCardType.trainingBalance,
       InsightFeedCardType.bodyWeightTrend,
     ]);
+  });
+
+  test('body weight is shown in the unit of the profile', () async {
+    useImperialUnits();
+    final now = DateTime(2026, 6, 20, 12);
+    WeightEntry entry(int daysAgo, double pounds) => WeightEntry(
+      timestamp: now.subtract(Duration(days: daysAgo)),
+      value: pounds * 0.45359237,
+    );
+    final service = InsightFeedService(
+      assetBundle: _StringAssetBundle({
+        rulesAsset: '''
+{"rules": [{"id": "weight", "type": "bodyWeightTrend", "enabled": true, "priority": 70, "params": {"lookbackDays": 90, "minSamples": 2}, "visual": {"enabled": true, "type": "bodyWeightLine", "size": "wide", "params": {}}}]}
+''',
+      }),
+      workoutsProvider: () async => [
+        _workout(id: 'w', completedAt: now.subtract(const Duration(days: 1))),
+      ],
+      weightHistoryProvider: () => [entry(30, 180), entry(1, 177.5)],
+      nowProvider: () => now,
+      cacheStore: const InsightsCacheStore(cacheKey: 'feed-test-pounds'),
+    );
+
+    final card = (await service.generateCards()).single;
+
+    expect(card.metric, '-2.5');
+    expect(card.visualData['latest'], closeTo(177.5, 1e-9));
   });
 
   test('generates a comeback card after a long gap', () async {

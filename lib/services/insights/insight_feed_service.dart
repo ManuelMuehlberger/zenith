@@ -41,7 +41,7 @@ class InsightFeedService {
   static const String defaultRulesAsset =
       'assets/insights/insight_feed_rules.json';
   static const String _feedCacheKey = 'insight_feed_cache';
-  static const int _feedStackCacheVersion = 10;
+  static const int _feedStackCacheVersion = 11;
 
   final AssetBundle _assetBundle;
   final Future<List<Workout>> Function()? _workoutsProvider;
@@ -815,7 +815,10 @@ class InsightFeedService {
       id: '${rule.id}_${latest.id}',
       title: 'New volume best',
       body: '${latest.name} moved more total volume than any prior workout.',
-      metric: latest.totalWeight.round().toString(),
+      metric: UserService.instance
+          .displayWeight(latest.totalWeight)
+          .round()
+          .toString(),
       accent: 'success',
       icon: 'chart',
       generatedAt: now,
@@ -1041,7 +1044,7 @@ class InsightFeedService {
 
     final first = visible.first.value;
     final latest = visible.last.value;
-    final delta = latest - first;
+    final delta = UserService.instance.displayWeight(latest - first);
     final metric = '${delta >= 0 ? '+' : ''}${delta.toStringAsFixed(1)}';
 
     return _card(
@@ -1060,12 +1063,12 @@ class InsightFeedService {
               (entry) => {
                 'label': '${entry.timestamp.month}/${entry.timestamp.day}',
                 'date': entry.timestamp.toIso8601String(),
-                'value': entry.value,
+                'value': UserService.instance.displayWeight(entry.value),
               },
             )
             .toList(growable: false),
-        'baseline': first,
-        'latest': latest,
+        'baseline': UserService.instance.displayWeight(first),
+        'latest': UserService.instance.displayWeight(latest),
         'unit': '',
       },
     );
@@ -1370,11 +1373,11 @@ class InsightFeedService {
             (workout) => {
               'label':
                   '${_workoutDate(workout).month}/${_workoutDate(workout).day}',
-              'value': workout.totalWeight,
+              'value': UserService.instance.displayWeight(workout.totalWeight),
             },
           )
           .toList(growable: false),
-      'baseline': previousBest,
+      'baseline': UserService.instance.displayWeight(previousBest),
       'unit': 'volume',
     };
   }

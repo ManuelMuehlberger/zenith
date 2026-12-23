@@ -93,7 +93,7 @@
       "id": "heavy",
       "type": "heavy",
       "title": "Heavy",
-      "reasonTemplate": "Moved {totalWeight} kg of completed volume.",
+      "reasonTemplate": "Moved {totalWeight} of completed volume.",
       "conditions": [
         { "metric": "totalWeight", "operator": "greaterThanOrEqual", "value": 10000 }
       ]

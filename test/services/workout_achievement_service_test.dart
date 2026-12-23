@@ -5,6 +5,7 @@ import 'package:zenith/models/workout_achievement.dart';
 import 'package:zenith/models/workout_exercise.dart';
 import 'package:zenith/models/workout_set.dart';
 import 'package:zenith/services/workout_achievement_service.dart';
+import '../helpers/test_database.dart';
 
 class StringAssetBundle extends CachingAssetBundle {
   StringAssetBundle(this.rulesJson);
@@ -347,6 +348,24 @@ void main() {
 
       expect(await isHighVolume(full), isTrue);
       expect(await isHighVolume(barelyDone), isFalse);
+    });
+
+    test('the volume in the reason is in the unit of the profile', () async {
+      useImperialUnits();
+      final service = WorkoutAchievementService(
+        assetBundle: StringAssetBundle(
+          '{"rules": [{"id": "heavy", "type": "heavy", "title": "Heavy", '
+          '"reasonTemplate": "Moved {totalWeight}.", "conditions": []}]}',
+        ),
+      );
+
+      final awards = await service.evaluateForWorkout(
+        _workout(id: 'current', sets: 2),
+        history: [],
+      );
+
+      expect(awards.single.reason, 'Moved 2205 lbs.');
+      expect(awards.single.metrics['totalWeight'], 1000);
     });
   });
 }

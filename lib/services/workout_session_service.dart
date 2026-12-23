@@ -726,7 +726,8 @@ class WorkoutSessionService extends ChangeNotifier {
     }
   }
 
+  /// A stored weight as a number in the unit of the profile.
   String formatWeight(double weight) {
-    return weight.toStringAsFixed(1);
+    return UserService.instance.displayWeight(weight).toStringAsFixed(1);
   }
 }

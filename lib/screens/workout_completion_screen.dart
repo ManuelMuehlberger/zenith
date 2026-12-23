@@ -16,6 +16,7 @@ import '../services/workout_muscle_activation_service.dart';
 import '../services/workout_session_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/navigation_helper.dart';
+import '../utils/unit_converter.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/weight_picker_wheel.dart';
 import '../widgets/workout_muscle_activation_radar_card.dart';
@@ -543,7 +544,7 @@ class _WorkoutCompletionScreenState extends State<WorkoutCompletionScreen> {
 
     final history = UserService.instance.currentProfile?.weightHistory;
     if (history != null && history.isNotEmpty) {
-      return history.last.value;
+      return UserService.instance.displayWeight(history.last.value);
     }
 
     final gender =
@@ -560,7 +561,7 @@ class _WorkoutCompletionScreenState extends State<WorkoutCompletionScreen> {
 
     final history = UserService.instance.currentProfile?.weightHistory;
     if (history != null && history.isNotEmpty) {
-      return 'Latest: ${history.last.value.toStringAsFixed(1)} ${_weightUnits.weightUnit}';
+      return 'Latest: ${UnitConverter.formatWeight(history.last.value, _weightUnits.name)}';
     }
 
     return 'Log weight';
@@ -718,7 +719,9 @@ class _WorkoutCompletionScreenState extends State<WorkoutCompletionScreen> {
             : _notesController.text.trim(),
         mood: _selectedMood,
         durationOverride: _editedDuration,
-        postWorkoutWeight: _selectedWeight,
+        postWorkoutWeight: _selectedWeight == null
+            ? null
+            : UserService.instance.storedWeight(_selectedWeight!),
       );
 
       unawaited(HapticFeedback.mediumImpact());

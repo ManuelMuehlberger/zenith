@@ -13,7 +13,8 @@ class PastWorkoutListItem extends StatelessWidget {
 
   const PastWorkoutListItem({super.key, required this.workout, this.onDeleted});
 
-  String _formatWeight(double weight) {
+  String _formatWeight(double kg) {
+    final weight = UserService.instance.displayWeight(kg);
     final units = UserService.instance.currentProfile?.units ?? Units.metric;
     final isImperial = units == Units.imperial;
     final unitLabel = isImperial ? 'lbs' : 'kg';

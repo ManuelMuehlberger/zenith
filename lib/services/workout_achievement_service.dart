@@ -7,6 +7,8 @@ import 'package:logging/logging.dart';
 import '../models/workout.dart';
 import '../models/workout_achievement.dart';
 import '../utils/calendar_days.dart';
+import '../utils/unit_converter.dart';
+import 'user_service.dart';
 
 // policy: allow-public-api core logic for calculating rewards.
 class WorkoutAchievementService {
@@ -48,6 +50,11 @@ class WorkoutAchievementService {
           title: rule.title,
           reason: _interpolate(rule.reasonTemplate, {
             ...metrics.values,
+            'totalWeight': UnitConverter.formatWeight(
+              workout.totalWeight,
+              UserService.instance.units.name,
+              decimals: 0,
+            ),
             'workoutName': workout.name,
           }),
           earnedAt: awardTime,
