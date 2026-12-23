@@ -83,7 +83,7 @@ Take the first free package from this list. It keeps the longest chain moving an
 
 **Branch and pull request**
 
-- Branch `redesign/<package>-<name>` from the current `redesign`, for example `redesign/s1-running-workout`. One pull request per package into `redesign`.
+- Branch `rd/<package>-<name>` from the current `redesign`, for example `rd/s1-running-workout`. One pull request per package into `redesign`.
 - Merge `redesign` into the branch before opening the pull request and whenever a needed package was merged.
 - Never credit an AI tool in commits or pull requests.
 - Never skip the hooks. A `// policy:` exception needs a real reason in the same line.
@@ -124,7 +124,7 @@ Read first, in this order:
 3. docs/redesign_contract.md: the files you use
 4. docs/design/README.md, then the pictures and measurement sheets of the package
 
-Work on branch redesign/<id>-<name>, created from origin/redesign.
+Work on branch rd/<id>-<name>, created from origin/redesign.
 Edit only the files the package owns, and their tests.
 When every point of "Done" is met, open a pull request into redesign. In it, list:
 what was built, differences from the pictures with reasons, open questions.
