@@ -1,8 +1,3 @@
-// These tests write real database files. The CI runner's disk can stall long
-// enough to pass the default 30 seconds.
-@Timeout(Duration(minutes: 2))
-library;
-
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
