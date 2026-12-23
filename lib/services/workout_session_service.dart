@@ -29,6 +29,34 @@ class WorkoutInProgressException implements Exception {
   String toString() => 'Finish or discard the current workout first.';
 }
 
+/// The planned values of one set of an exercise that joins a running workout.
+// policy: allow-public-api input of the running workout changes.
+typedef SetTarget = ({
+  int? reps,
+  double? weight,
+  int? restSeconds,
+  int? durationSeconds,
+  int? difficulty,
+});
+
+/// What a set was logged with. Cardio has a duration and a difficulty.
+// policy: allow-public-api input of logging a set.
+typedef SetValues = ({
+  int? reps,
+  double? weight,
+  int? durationSeconds,
+  int? difficulty,
+});
+
+/// Where a removed exercise was, so that it can be put back.
+// policy: allow-public-api what removing an exercise can be undone with.
+typedef RemovedExercise = ({
+  String sessionId,
+  WorkoutExercise exercise,
+  int index,
+  bool wasCurrent,
+});
+
 class WorkoutSessionService extends ChangeNotifier {
   static final WorkoutSessionService _instance =
       WorkoutSessionService._internal();
@@ -83,6 +111,9 @@ class WorkoutSessionService extends ChangeNotifier {
   @visibleForTesting
   set achievementService(WorkoutAchievementService service) =>
       _achievementService = service;
+
+  /// Tells the time of starts and ends.
+  DateTime Function() clock = DateTime.now;
 
   Workout? _currentSession;
   @visibleForTesting
@@ -276,40 +307,50 @@ class WorkoutSessionService extends ChangeNotifier {
 
   /// Starts a workout from a template. Throws a [WorkoutInProgressException]
   /// if the running workout has completed sets, which would be lost.
-  Future<Workout> startWorkout(Workout template) => _serialized(() async {
-    final sessionId = const Uuid().v4();
-    final exercises = [
-      for (final (index, exercise) in template.exercises.indexed)
-        cloneTemplateExerciseForSession(exercise, sessionId, index),
-    ];
-    await enrichExercisesWithDetails(exercises);
+  Future<Workout> startWorkout(Workout template, {bool onlyIfIdle = false}) =>
+      _serialized(() async {
+        _requireIdle(onlyIfIdle);
+        final sessionId = const Uuid().v4();
+        final exercises = [
+          for (final (index, exercise) in template.exercises.indexed)
+            cloneTemplateExerciseForSession(exercise, sessionId, index),
+        ];
+        await enrichExercisesWithDetails(exercises);
+        return _startSession(
+          Workout(
+            id: sessionId,
+            name: template.name,
+            description: template.description,
+            iconCodePoint: template.iconCodePoint,
+            colorValue: template.colorValue,
+            folderId: template.folderId,
+            notes: template.notes,
+            coverStyle: template.coverStyle,
+            coverColor: template.coverColor,
+            status: WorkoutStatus.inProgress,
+            templateId: template.id,
+            startedAt: clock(),
+            exercises: exercises,
+          ),
+        );
+      });
+
+  /// Starts an empty workout, under the same condition as [startWorkout].
+  Future<Workout> startFreeWorkout({
+    String name = 'Free Workout',
+    bool onlyIfIdle = false,
+  }) => _serialized(() async {
+    _requireIdle(onlyIfIdle);
     return _startSession(
-      Workout(
-        id: sessionId,
-        name: template.name,
-        description: template.description,
-        iconCodePoint: template.iconCodePoint,
-        colorValue: template.colorValue,
-        folderId: template.folderId,
-        notes: template.notes,
-        status: WorkoutStatus.inProgress,
-        templateId: template.id,
-        startedAt: DateTime.now(),
-        exercises: exercises,
-      ),
+      Workout(name: name, status: WorkoutStatus.inProgress, startedAt: clock()),
     );
   });
 
-  /// Starts an empty workout, under the same condition as [startWorkout].
-  Future<Workout> startFreeWorkout() => _serialized(
-    () => _startSession(
-      Workout(
-        name: 'Free Workout',
-        status: WorkoutStatus.inProgress,
-        startedAt: DateTime.now(),
-      ),
-    ),
-  );
+  void _requireIdle(bool onlyIfIdle) {
+    if (onlyIfIdle && hasActiveSession) {
+      throw StateError('Another workout is running.');
+    }
+  }
 
   Future<Workout> _startSession(Workout session) async {
     final replaced = hasActiveSession ? _currentSession : null;
@@ -318,36 +359,380 @@ class WorkoutSessionService extends ChangeNotifier {
     }
 
     await _workoutDao.saveWithExercises(session);
+    final started = await _withStoredCover(session);
     if (replaced != null) {
       await _workoutDao.deleteWorkout(replaced.id);
       await _attempt('stop the notification', _notificationService.stopService);
     }
-    _currentSession = session;
+    _currentSession = started;
     _currentExerciseIndex = 0;
     _currentSetIndex = 0;
-    _logger.info('Started session ${session.id}');
+    _logger.info('Started session ${started.id}');
 
-    if (session.exercises.isNotEmpty) {
+    if (started.exercises.isNotEmpty) {
       await _attempt(
         'start the notification',
-        () => _notificationService.startService(session, 0, 0),
+        () => _notificationService.startService(started, 0, 0),
       );
     }
     notifyListeners();
-    return session;
+    return started;
   }
 
-  Future<void> addSet(String exerciseId) => _changeExercises((exercises) {
-    final index = exercises.indexWhere((e) => e.id == exerciseId);
-    if (index == -1) {
-      return false;
-    }
-    final exercise = exercises[index];
-    exercises[index] = exercise.copyWith(
-      sets: [...exercise.sets, _nextSetFor(exercise)],
+  /// The database gives a new workout its cover, so it is read back.
+  Future<Workout> _withStoredCover(Workout session) async {
+    Workout? stored;
+    await _attempt('read the cover', () async {
+      stored = await _workoutDao.getWorkoutById(session.id);
+    });
+    return session.copyWith(
+      coverStyle: stored?.coverStyle,
+      coverColor: stored?.coverColor,
     );
-    return true;
+  }
+
+  /// With [takeOverLoggedWeight] the new set plans the weight the last one was
+  /// logged with.
+  Future<void> addSet(String exerciseId, {bool takeOverLoggedWeight = false}) =>
+      _changeExercises((exercises) {
+        final index = exercises.indexWhere((e) => e.id == exerciseId);
+        if (index == -1) {
+          return false;
+        }
+        final exercise = exercises[index];
+        var added = _nextSetFor(exercise);
+        final last = exercise.sets.isEmpty ? null : exercise.sets.last;
+        if (takeOverLoggedWeight && last != null && last.isCompleted) {
+          added = added.copyWith(targetWeight: last.actualWeight);
+        }
+        exercises[index] = exercise.copyWith(sets: [...exercise.sets, added]);
+        return true;
+      });
+
+  /// Opens an exercise at its first open set.
+  Future<void> selectExercise(String exerciseId) => _serialized(() async {
+    final index = _indexOf(exerciseId);
+    if (index == -1) {
+      return;
+    }
+    _focus(_currentSession!.exercises, index);
+    await _updateNotification();
+    notifyListeners();
   });
+
+  /// Logs the first open set of an exercise. The open sets after it plan the
+  /// same weight. After its last set the next unfinished exercise is opened.
+  ///
+  /// Returns null if there was no open set, else the logged set and whether any
+  /// set of the workout is still open.
+  Future<({WorkoutSet set, bool hasOpenSets})?> logSet(
+    String exerciseId,
+    SetValues values,
+  ) => _serialized(() async {
+    final exerciseIndex = _indexOf(exerciseId);
+    if (exerciseIndex == -1) {
+      _logger.warning('Exercise $exerciseId is not in the active session');
+      return null;
+    }
+    final sets = _currentSession!.exercises[exerciseIndex].sets;
+    final setIndex = sets.indexWhere((set) => !set.isCompleted);
+    if (setIndex == -1) {
+      _logger.warning('Exercise $exerciseId has no open set');
+      return null;
+    }
+    final logged = _withLogged(sets[setIndex], values);
+    final exercises = await _storeLogged(exerciseIndex, setIndex, logged);
+
+    var next = exerciseIndex;
+    if (!_hasOpenSet(exercises[exerciseIndex])) {
+      next = _nextUnfinished(exercises, exerciseIndex) ?? exerciseIndex;
+    }
+    _focus(exercises, next);
+    await _updateNotification();
+    notifyListeners();
+    return (set: logged, hasOpenSets: exercises.any(_hasOpenSet));
+  });
+
+  /// Changes a logged set. The open exercise stays as it is. The open sets take
+  /// over the weight only if no later set was logged.
+  Future<void> correctSet(String exerciseId, String setId, SetValues values) =>
+      _serialized(() async {
+        final exerciseIndex = _indexOf(exerciseId);
+        if (exerciseIndex == -1) {
+          return;
+        }
+        final sets = _currentSession!.exercises[exerciseIndex].sets;
+        final setIndex = sets.indexWhere((set) => set.id == setId);
+        if (setIndex == -1 || !sets[setIndex].isCompleted) {
+          _logger.warning('Set $setId is not a logged set');
+          return;
+        }
+        await _storeLogged(
+          exerciseIndex,
+          setIndex,
+          _withLogged(sets[setIndex], values),
+        );
+        await _updateNotification();
+        notifyListeners();
+      });
+
+  WorkoutSet _withLogged(WorkoutSet set, SetValues values) => set.copyWith(
+    actualReps: values.reps,
+    actualWeight: values.weight,
+    actualDurationSeconds: values.durationSeconds,
+    actualDifficulty: values.difficulty,
+    isCompleted: true,
+  );
+
+  Future<List<WorkoutExercise>> _storeLogged(
+    int exerciseIndex,
+    int setIndex,
+    WorkoutSet logged,
+  ) async {
+    final session = _currentSession!;
+    final exercise = session.exercises[exerciseIndex];
+    final sets = [...exercise.sets]..[setIndex] = logged;
+    final changed = [logged];
+    final later = sets.skip(setIndex + 1);
+    if (logged.actualWeight != null && !later.any((set) => set.isCompleted)) {
+      for (var i = setIndex + 1; i < sets.length; i++) {
+        sets[i] = sets[i].copyWith(targetWeight: logged.actualWeight);
+        changed.add(sets[i]);
+      }
+    }
+    await _workoutSetDao.updateAll(changed);
+
+    final exercises = [...session.exercises]
+      ..[exerciseIndex] = exercise.copyWith(sets: sets);
+    _currentSession = session.copyWith(exercises: exercises);
+    return exercises;
+  }
+
+  int _indexOf(String exerciseId) => hasActiveSession
+      ? _currentSession!.exercises.indexWhere((e) => e.id == exerciseId)
+      : -1;
+
+  bool _hasOpenSet(WorkoutExercise exercise) =>
+      exercise.sets.any((set) => !set.isCompleted);
+
+  /// The first unfinished exercise after [from], else the first one before it.
+  int? _nextUnfinished(List<WorkoutExercise> exercises, int from) {
+    for (var step = 1; step <= exercises.length; step++) {
+      final index = (from + step) % exercises.length;
+      if (_hasOpenSet(exercises[index])) {
+        return index;
+      }
+    }
+    return null;
+  }
+
+  /// Makes the exercise at [index] current, at its first open set.
+  void _focus(List<WorkoutExercise> exercises, int index) {
+    if (exercises.isEmpty) {
+      _currentExerciseIndex = 0;
+      _currentSetIndex = 0;
+      return;
+    }
+    _currentExerciseIndex = index.clamp(0, exercises.length - 1);
+    final sets = exercises[_currentExerciseIndex].sets;
+    final open = sets.indexWhere((set) => !set.isCompleted);
+    _currentSetIndex = open == -1 ? max(0, sets.length - 1) : open;
+  }
+
+  WorkoutExercise? get _currentExercise =>
+      _currentSession?.exercises.elementAtOrNull(_currentExerciseIndex);
+
+  Future<WorkoutExercise> _plannedExercise(
+    String slug,
+    List<SetTarget> targets,
+  ) async {
+    final id = const Uuid().v4();
+    final exercises = [
+      WorkoutExercise(
+        id: id,
+        workoutId: _currentSession!.id,
+        exerciseSlug: slug,
+        sets: [
+          for (final (index, target) in targets.indexed)
+            WorkoutSet(
+              workoutExerciseId: id,
+              setIndex: index,
+              targetReps: target.reps,
+              targetWeight: target.weight,
+              targetRestSeconds: target.restSeconds,
+              targetDurationSeconds: target.durationSeconds,
+              targetDifficulty: target.difficulty,
+            ),
+        ],
+      ),
+    ];
+    await enrichExercisesWithDetails(exercises);
+    return exercises.single;
+  }
+
+  /// Saves [exercises] and opens the one with [currentId].
+  Future<void> _saveExercises(
+    List<WorkoutExercise> exercises,
+    String? currentId,
+  ) {
+    final index = exercises.indexWhere((e) => e.id == currentId);
+    _focus(exercises, index == -1 ? 0 : index);
+    return _saveSession(_currentSession!.copyWith(exercises: exercises));
+  }
+
+  /// Adds an exercise at the end. It is opened if the current one is finished.
+  Future<void> addPlannedExercise(String slug, List<SetTarget> targets) =>
+      _serialized(() async {
+        if (!hasActiveSession) {
+          return;
+        }
+        final added = await _plannedExercise(slug, targets);
+        final current = _currentExercise;
+        final isBusy = current != null && _hasOpenSet(current);
+        await _saveExercises([
+          ..._currentSession!.exercises,
+          added,
+        ], isBusy ? current.id : added.id);
+      });
+
+  /// Puts [slug] in the place of an exercise and opens it. Logged sets stay
+  /// under the old exercise; then the new one follows it. [targetsFor] gets the
+  /// sets that the new exercise takes over.
+  Future<void> swapExercise(
+    String exerciseId,
+    String slug,
+    List<SetTarget> Function(List<WorkoutSet> replaced) targetsFor,
+  ) => _serialized(() async {
+    final index = _indexOf(exerciseId);
+    if (index == -1) {
+      return;
+    }
+    final exercises = [..._currentSession!.exercises];
+    final old = exercises[index];
+    final done = [
+      for (final set in old.sets)
+        if (set.isCompleted) set,
+    ];
+    final open = [
+      for (final set in old.sets)
+        if (!set.isCompleted) set,
+    ];
+    final added = await _plannedExercise(
+      slug,
+      targetsFor(open.isEmpty ? old.sets : open),
+    );
+    if (done.isEmpty) {
+      exercises[index] = added;
+    } else {
+      exercises[index] = old.copyWith(sets: done);
+      exercises.insert(index + 1, added);
+    }
+    await _saveExercises(exercises, added.id);
+  });
+
+  /// Removes an exercise with all its sets.
+  Future<RemovedExercise?> removeExercise(String exerciseId) =>
+      _serialized(() async {
+        final index = _indexOf(exerciseId);
+        if (index == -1) {
+          return null;
+        }
+        final currentId = _currentExercise?.id;
+        final exercises = [..._currentSession!.exercises];
+        final removed = (
+          sessionId: _currentSession!.id,
+          exercise: exercises.removeAt(index),
+          index: index,
+          wasCurrent: currentId == exerciseId,
+        );
+        var nextId = currentId;
+        if (removed.wasCurrent && exercises.isNotEmpty) {
+          final next =
+              _nextUnfinished(exercises, index - 1) ??
+              min(index, exercises.length - 1);
+          nextId = exercises[next].id;
+        }
+        await _saveExercises(exercises, nextId);
+        return removed;
+      });
+
+  /// Puts a removed exercise back, if its workout still runs.
+  Future<void> restoreExercise(RemovedExercise removed) =>
+      _serialized(() async {
+        if (!hasActiveSession ||
+            _currentSession!.id != removed.sessionId ||
+            _indexOf(removed.exercise.id) != -1) {
+          return;
+        }
+        final currentId = removed.wasCurrent
+            ? removed.exercise.id
+            : _currentExercise?.id;
+        final exercises = [..._currentSession!.exercises];
+        exercises.insert(
+          removed.index.clamp(0, exercises.length),
+          removed.exercise,
+        );
+        await _saveExercises(exercises, currentId);
+      });
+
+  /// For each of [slugs] the logged sets of the last completed workout that had
+  /// this exercise.
+  Future<Map<String, List<WorkoutSet>>> lastLoggedSets(
+    Set<String> slugs,
+  ) async {
+    final completed = await _workoutDao.getWorkoutsByStatus(
+      WorkoutStatus.completed,
+    );
+    final epoch = DateTime.fromMillisecondsSinceEpoch(0);
+    final startedAt = {
+      for (final workout in completed) workout.id: workout.startedAt ?? epoch,
+    };
+    final exercises = [
+      for (final exercise in await _workoutExerciseDao.getWhereIn(
+        'exerciseSlug',
+        slugs.toList(),
+      ))
+        if (startedAt.containsKey(exercise.workoutId)) exercise,
+    ];
+    exercises.sort((a, b) {
+      final newestFirst = startedAt[b.workoutId]!.compareTo(
+        startedAt[a.workoutId]!,
+      );
+      if (newestFirst != 0) return newestFirst;
+      final sameWorkout = a.workoutId!.compareTo(b.workoutId!);
+      if (sameWorkout != 0) return sameWorkout;
+      return (a.orderIndex ?? 0).compareTo(b.orderIndex ?? 0);
+    });
+    final sets = await _workoutSetDao.getWorkoutSetsByWorkoutExerciseIds([
+      for (final exercise in exercises) exercise.id,
+    ]);
+    final loggedByExercise = <String, List<WorkoutSet>>{};
+    for (final set in sets.where((set) => set.isCompleted)) {
+      loggedByExercise.putIfAbsent(set.workoutExerciseId, () => []).add(set);
+    }
+
+    final last = <String, List<WorkoutSet>>{};
+    final sources = <String, String>{};
+    for (final exercise in exercises) {
+      final logged = loggedByExercise[exercise.id];
+      if (logged == null) continue;
+      final slug = exercise.exerciseSlug;
+      if (sources.putIfAbsent(slug, () => exercise.workoutId!) ==
+          exercise.workoutId) {
+        last.putIfAbsent(slug, () => []).addAll(logged);
+      }
+    }
+    return last;
+  }
+
+  /// The rest of each exercise of a stored workout, where one was planned.
+  Future<Map<String, int>> restSecondsOf(String workoutId) async => {
+    for (final exercise in await _workoutExerciseDao.getWithSetsByWorkoutIds([
+      workoutId,
+    ]))
+      if (exercise.sets.firstOrNull?.targetRestSeconds case final int seconds)
+        exercise.exerciseSlug: seconds,
+  };
 
   /// Removes a set. An exercise without sets is removed with it.
   Future<void> removeSet(String exerciseId, String setId) =>
@@ -626,12 +1011,14 @@ class WorkoutSessionService extends ChangeNotifier {
     int? mood,
     Duration? durationOverride,
     double? postWorkoutWeight,
+    bool onlyCompletedSets = false,
   }) => _serialized(
     () => _completeWorkout(
       notes: notes,
       mood: mood,
       durationOverride: durationOverride,
       postWorkoutWeight: postWorkoutWeight,
+      onlyCompletedSets: onlyCompletedSets,
     ),
   );
 
@@ -644,6 +1031,7 @@ class WorkoutSessionService extends ChangeNotifier {
     int? mood,
     Duration? durationOverride,
     double? postWorkoutWeight,
+    required bool onlyCompletedSets,
   }) async {
     final session = _currentSession;
     if (session == null) {
@@ -651,19 +1039,24 @@ class WorkoutSessionService extends ChangeNotifier {
       throw Exception('No active workout session');
     }
 
-    final now = DateTime.now();
+    final now = clock();
     final startTime = session.startedAt ?? now;
     final duration =
         durationOverride ?? _roundUpToMinute(now.difference(startTime));
     // The clock can move back during a workout.
     final endTime = duration.isNegative ? startTime : startTime.add(duration);
-    final completed = session.copyWith(
+    var completed = session.copyWith(
       status: WorkoutStatus.completed,
       completedAt: endTime,
       notes: notes,
       mood: mood,
     );
-    await _workoutDao.updateWorkout(completed);
+    if (onlyCompletedSets) {
+      completed = _withPositions(_withoutOpenSets(completed));
+      await _workoutDao.saveWithExercises(completed);
+    } else {
+      await _workoutDao.updateWorkout(completed);
+    }
     _logger.info('Completed session ${completed.id}');
 
     // The workout is saved. Reporting a failure from here on would make the
@@ -695,6 +1088,19 @@ class WorkoutSessionService extends ChangeNotifier {
     await _clearActiveSession();
     return completed.copyWith(achievements: achievements);
   }
+
+  Workout _withoutOpenSets(Workout session) => session.copyWith(
+    exercises: [
+      for (final exercise in session.exercises)
+        if (exercise.sets.any((set) => set.isCompleted))
+          exercise.copyWith(
+            sets: [
+              for (final set in exercise.sets)
+                if (set.isCompleted) set,
+            ],
+          ),
+    ],
+  );
 
   Future<void> clearActiveSession({bool deleteFromDb = false}) =>
       _serialized(() => _clearActiveSession(deleteFromDb: deleteFromDb));

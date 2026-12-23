@@ -238,15 +238,12 @@ void main() {
               notificationsPlugin.shownNotifications.single;
           expect(firstNotification.id, notificationId);
           expect(firstNotification.title, startsWith('bench-press | '));
-          expect(
-            firstNotification.body,
-            'Set 2 of 2 | 8 reps at 70.0 kg | Next: row',
-          );
+          expect(firstNotification.body, 'Set 2 of 2, 70 kg × 8 | Next: row');
           expect(firstNotification.payload, 'active_workout_screen');
           expect(firstNotification.notificationDetails!.android!.progress, 33);
           expect(
             firstNotification.notificationDetails!.android!.subText,
-            'Sets: 1/3',
+            '1 of 3 sets done',
           );
 
           async.elapse(const Duration(seconds: 1));
@@ -281,7 +278,7 @@ void main() {
         );
         expect(
           notificationsPlugin.shownNotifications.last.body,
-          'Set 1 of 1 | 12 reps | Final exercise!',
+          'Set 1 of 1, 12 reps | Final exercise!',
         );
         expect(
           notificationsPlugin
@@ -290,7 +287,7 @@ void main() {
               .notificationDetails!
               .android!
               .subText,
-          'Sets: 1/3',
+          '1 of 3 sets done',
         );
       },
     );
@@ -353,6 +350,24 @@ void main() {
       expect(notificationsPlugin.requestPermissionCallCount, 2);
     });
 
+    test('says that the rest is over, with its own notification', () async {
+      await service.showRestOver(vibrate: true);
+      await service.showRestOver(vibrate: false);
+      await service.cancelRestOver();
+
+      final [buzzing, silent] = notificationsPlugin.shownNotifications;
+      expect(buzzing.id, restOverNotificationId);
+      expect(buzzing.title, 'Rest is over');
+      final android = buzzing.notificationDetails!.android!;
+      final quiet = silent.notificationDetails!.android!;
+      expect(android.enableVibration, isTrue);
+      expect(quiet.enableVibration, isFalse);
+      expect(quiet.channelId, isNot(android.channelId));
+      expect(notificationsPlugin.cancelledNotificationIds, [
+        restOverNotificationId,
+      ]);
+    });
+
     test('goals are shown in minutes or in the unit of the user', () async {
       addTearDown(UserService.instance.resetForTesting);
       UserService.instance.currentProfileForTesting = UserData(
@@ -366,7 +381,7 @@ void main() {
       await service.startService(buildSession(), 0, 1);
       expect(
         notificationsPlugin.shownNotifications.last.body,
-        contains('8 reps at 154.3 lbs'),
+        contains('154.32 lb × 8'),
       );
 
       final cardio = WorkoutExercise(
@@ -393,7 +408,7 @@ void main() {
       await service.updateNotification(buildSession(exercises: [cardio]), 0, 0);
       expect(
         notificationsPlugin.shownNotifications.last.body,
-        contains('| 15 min |'),
+        contains(', 15 min |'),
       );
     });
 
@@ -438,7 +453,7 @@ void main() {
         );
         expect(
           notificationsPlugin.shownNotifications.last.body,
-          'Set 1 of 1 | 12 reps | Final exercise!',
+          'Set 1 of 1, 12 reps | Final exercise!',
         );
       },
     );

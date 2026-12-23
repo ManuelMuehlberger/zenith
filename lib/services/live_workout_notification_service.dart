@@ -4,6 +4,10 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:logging/logging.dart';
 import 'package:meta/meta.dart';
 
+import '../constants/app_constants.dart';
+import '../domain/plan.dart';
+import '../domain/profile.dart';
+import '../domain/wording.dart';
 import '../models/exercise.dart';
 import '../models/workout.dart';
 import '../models/workout_exercise.dart';
@@ -39,6 +43,16 @@ const String notificationChannelDescription =
     'Notifications for active workout progress';
 const int notificationId = 888;
 const String appIcon = '@mipmap/ic_launcher';
+
+const int restOverNotificationId = 889;
+const String restOverText = 'Rest is over';
+
+/// Tells a user who left the app that the rest has ended.
+// policy: allow-public-api what the session store needs of this service.
+abstract class RestNotifications {
+  Future<void> showRestOver({required bool vibrate});
+  Future<void> cancelRestOver();
+}
 
 // policy: allow-public-api adapter boundary for notification plugin testing.
 abstract class LiveWorkoutNotificationsPlugin {
@@ -137,7 +151,9 @@ class FlutterLocalNotificationsPluginAdapter
   }
 }
 
-class LiveWorkoutNotificationService implements NotificationServiceAPI {
+// policy: allow-public-api production notification service.
+class LiveWorkoutNotificationService
+    implements NotificationServiceAPI, RestNotifications {
   final LiveWorkoutNotificationsPlugin _notificationsPlugin;
   final Logger _logger;
 
@@ -310,6 +326,37 @@ class LiveWorkoutNotificationService implements NotificationServiceAPI {
     _logger.info('Notification service stopped');
   }
 
+  /// A channel keeps its vibration setting on Android, so there are two.
+  @override
+  Future<void> showRestOver({required bool vibrate}) =>
+      _notificationsPlugin.show(
+        restOverNotificationId,
+        restOverText,
+        null,
+        NotificationDetails(
+          android: AndroidNotificationDetails(
+            vibrate ? 'rest_over_channel' : 'rest_over_silent_channel',
+            vibrate ? restOverText : '$restOverText, silent',
+            channelDescription: 'Says when the rest between sets has ended',
+            icon: appIcon,
+            importance: Importance.high,
+            priority: Priority.high,
+            playSound: false,
+            enableVibration: vibrate,
+            category: AndroidNotificationCategory.workout,
+          ),
+          iOS: DarwinNotificationDetails(
+            presentAlert: true,
+            presentSound: vibrate,
+          ),
+        ),
+        payload: 'active_workout_screen',
+      );
+
+  @override
+  Future<void> cancelRestOver() =>
+      _notificationsPlugin.cancel(restOverNotificationId);
+
   @override
   Future<void> restartServiceIfNeeded(
     Workout? session,
@@ -372,7 +419,9 @@ class LiveWorkoutNotificationService implements NotificationServiceAPI {
           maxProgress: 100,
           progress: progressValue,
           ticker: 'Workout Progress Update',
-          subText: totalSets > 0 ? 'Sets: $completedSets/$totalSets' : null,
+          subText: totalSets > 0
+              ? '$completedSets of $totalSets sets done'
+              : null,
           actions: actions,
           category: AndroidNotificationCategory.workout,
         ),
@@ -390,18 +439,26 @@ class LiveWorkoutNotificationService implements NotificationServiceAPI {
 
   String _formatGoal(WorkoutSet set, {required bool isCardio}) {
     if (isCardio) {
-      final seconds = set.targetDurationSeconds;
-      return seconds == null ? 'Time not set' : '${(seconds / 60).round()} min';
+      final seconds = set.targetDurationSeconds ?? 0;
+      return seconds == 0
+          ? ''
+          : setText(
+              SetEntry.cardio(seconds: seconds, level: 0),
+              _weightUnit,
+              planned: true,
+            );
     }
-    final reps = set.targetReps;
+    final reps = set.targetReps ?? 0;
     final weight = set.targetWeight ?? 0;
-    final unit = UserService.instance.currentProfile?.weightUnit ?? 'kg';
-    return [
-      reps == null ? 'Reps not set' : '$reps reps',
-      if (weight > 0)
-        'at ${UserService.instance.displayWeight(weight).toStringAsFixed(1)} $unit',
-    ].join(' ');
+    if (reps == 0) {
+      return weight > 0 ? weightText(weight, _weightUnit) : '';
+    }
+    return setText(SetEntry.strength(reps: reps, kg: weight), _weightUnit);
   }
+
+  WeightUnit get _weightUnit => UserService.instance.units == Units.imperial
+      ? WeightUnit.lb
+      : WeightUnit.kg;
 
   Map<String, dynamic> _formatSessionData(
     Workout session,
@@ -441,7 +498,9 @@ class LiveWorkoutNotificationService implements NotificationServiceAPI {
         final int currentSetNum = currentSetIndex + 1;
         final int totalSetsForExercise = currentWorkoutExercise.sets.length;
 
-        setProgress = "Set $currentSetNum of $totalSetsForExercise";
+        setProgress = currentWorkoutExercise.sets.every((s) => s.isCompleted)
+            ? 'All sets done'
+            : 'Set $currentSetNum of $totalSetsForExercise';
 
         progressDetails = _formatGoal(
           currentWorkoutSet,
@@ -497,7 +556,10 @@ class LiveWorkoutNotificationService implements NotificationServiceAPI {
 
     return {
       'title': currentExerciseName,
-      'body': '$setProgress | $progressDetails',
+      'body': [
+        setProgress,
+        progressDetails,
+      ].where((part) => part.isNotEmpty).join(', '),
       'subText': nextExerciseName,
       'elapsedTime': elapsedTimeStr,
       'totalExercises': totalWorkoutExercises,
