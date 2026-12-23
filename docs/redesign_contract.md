@@ -1103,8 +1103,9 @@ class ZColors extends ThemeExtension<ZColors> {
     peach: Color(0xFFFFD3C6),
     onPeachSoft: Color(0xFF434646),
     steel: LinearGradient(
-      begin: Alignment(-0.34, -0.94),
-      end: Alignment(0.34, 0.94),
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      // Turned to 160 degrees by a private GradientTransform.
       colors: [Color(0xFFE9EBE8), Color(0xFFB9BEBA)],
     ),
     onSteelSoft: Color(0xFF343737),
@@ -1125,7 +1126,7 @@ class ZColors extends ThemeExtension<ZColors> {
     grabber: Color(0xFFC4C7C2),
     dashed: Color(0xFF8D918C),
     danger: Color(0xFFB3260A),
-    backdrop: Color(0x80141515),
+    backdrop: Color(0x80000000),
     selected: Color(0xFF141515),
     onSelected: Color(0xFFFFFFFF),
   );
@@ -1647,6 +1648,10 @@ class ZCard extends StatelessWidget {
 /// The surface that belongs to a cover colour.
 ZSurface surfaceOf(CoverColor color) => throw UnimplementedError();
 
+/// list: a strong name and value. setting: plain text, grey value, 56 high.
+/// menu: an action in a sheet, strong name, small grey value, 56 high.
+enum ZRowKind { list, setting, menu }
+
 /// 68 high with a picture, 52 without. The whole row is the button.
 class ZRow extends StatelessWidget {
   const ZRow({
@@ -1658,6 +1663,7 @@ class ZRow extends StatelessWidget {
     this.arrow = false,
     this.divider = true,
     this.danger = false,
+    this.kind = ZRowKind.list,
     this.onTap,
     super.key,
   });
@@ -1669,13 +1675,17 @@ class ZRow extends StatelessWidget {
   final bool arrow;
   final bool divider;
   final bool danger;
+  final ZRowKind kind;
   final VoidCallback? onTap;
 }
 
+/// In a card the card title, on the page the title of a group of rows.
+/// [line] draws a divider below, for a card whose rows follow.
 class ZSectionTitle extends StatelessWidget {
-  const ZSectionTitle(this.title, {this.note, super.key});
+  const ZSectionTitle(this.title, {this.note, this.line = false, super.key});
   final String title;
   final String? note;
+  final bool line;
 }
 
 /// Peach for an improvement, grey for everything else.
@@ -1686,17 +1696,32 @@ class ZChangePill extends StatelessWidget {
 }
 
 /// Opens a bottom sheet with grabber, title and content. Closes with a tap
-/// outside, a swipe down, the back gesture, or by popping.
+/// outside, a swipe down, the back gesture, or by popping. A sheet opened from
+/// a sheet replaces it. [bottom] is the main button: it stays while the content
+/// scrolls. The content ends with its own space above it.
 Future<T?> showZSheet<T>(
   BuildContext context, {
   required String title,
   required WidgetBuilder builder,
+  WidgetBuilder? bottom,
 }) => throw UnimplementedError();
 
-/// The note above the tab bar. With [onUndo] it stays 5 seconds, else 3.5.
-/// A new note replaces the old one.
-void showZNote(BuildContext context, String text, {VoidCallback? onUndo}) =>
-    throw UnimplementedError();
+/// The note above the tab bar or bottom button. With [onUndo] it stays 5
+/// seconds, else 3.5. A new note replaces the old one. [icon] stands before the
+/// text. Call it with a context that is still shown, for example before a pop.
+void showZNote(
+  BuildContext context,
+  String text, {
+  VoidCallback? onUndo,
+  ZIcon? icon,
+}) => throw UnimplementedError();
+
+/// Marks a bar at the bottom of the screen. Notes float above it while it is
+/// shown. ZPage and the app shell do this for their bars.
+class ZNoteFloor extends StatefulWidget {
+  const ZNoteFloor({required this.child, super.key});
+  final Widget child;
+}
 
 /// Shown where content could not be loaded.
 class ZProblemCard extends StatelessWidget {

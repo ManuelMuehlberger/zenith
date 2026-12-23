@@ -10,6 +10,7 @@ import '../features/workouts/workouts_page.dart';
 import '../theme/zenith_tokens.dart';
 import '../ui/cover.dart';
 import '../ui/navigation.dart';
+import '../ui/surfaces.dart';
 import 'app_scope.dart';
 import 'app_state.dart';
 import 'routes.dart';
@@ -39,11 +40,18 @@ class AppShell extends StatelessWidget {
                 ),
               ),
             ),
-            if (session.current case final workout?)
-              _runningBar(context, workout),
-            ZTabBar(
-              selected: state.tab.value,
-              onSelected: (tab) => state.tab.value = tab,
+            ZNoteFloor(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (session.current case final workout?)
+                    _runningBar(context, workout),
+                  ZTabBar(
+                    selected: state.tab.value,
+                    onSelected: (tab) => state.tab.value = tab,
+                  ),
+                ],
+              ),
             ),
           ],
         ),
