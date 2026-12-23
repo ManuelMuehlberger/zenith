@@ -59,3 +59,43 @@ class NotesCard extends StatelessWidget {
     ),
   );
 }
+
+/// Whether cardio is logged with a level.
+class LevelCard extends StatelessWidget {
+  const LevelCard(this.controller, {super.key});
+  final OwnExerciseController controller;
+
+  @override
+  Widget build(BuildContext context) => ZCard(
+    padding: const EdgeInsets.fromLTRB(18, 12, 20, 12),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 52),
+      child: Row(
+        spacing: 12,
+        children: [
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // The switch says it.
+                const ExcludeSemantics(
+                  child: Text('Log a level', style: ZText.label),
+                ),
+                Text(
+                  'From 1 to 10, next to the time',
+                  style: ZText.small.copyWith(color: context.z.inkSoft),
+                ),
+              ],
+            ),
+          ),
+          ZSwitch(
+            label: 'Log a level',
+            value: controller.logsLevel,
+            onChanged: (on) => controller.logsLevel = on,
+          ),
+        ],
+      ),
+    ),
+  );
+}

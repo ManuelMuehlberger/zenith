@@ -1,8 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
-import 'package:zenith/domain/cover.dart';
-import 'package:zenith/domain/plan.dart';
 import 'package:zenith/features/running/cardio_panel.dart';
 import 'package:zenith/ui/training.dart';
 
@@ -21,20 +19,7 @@ Future<Running> _rowing(
   size: size,
   textScale: textScale,
   prepare: (stores) => stores.session.start(
-    WorkoutPlan(
-      id: 'row',
-      name: 'Row',
-      style: CoverStyle.rings,
-      color: CoverColor.peach,
-      exercises: [
-        PlannedExercise(
-          id: 'row-1',
-          exercise: catalogue(stores, 'Rowing machine'),
-          restSeconds: 0,
-          sets: [SetEntry.cardio(seconds: seconds, level: 0)],
-        ),
-      ],
-    ),
+    cardioPlan(catalogue(stores, 'Rowing machine'), seconds: seconds),
   ),
 );
 
@@ -64,6 +49,21 @@ void main() {
     final done = page.logged('Rowing machine').single;
     expect((done.seconds, done.level), (100, 6));
     expect(find.text('Finish workout'), findsOneWidget);
+  });
+
+  testWidgets('an exercise without a level asks for none', (tester) async {
+    final page = await Running.pump(
+      tester,
+      variant: SampleVariant.full,
+      prepare: startWalk,
+    );
+    expect(find.text('Level'), findsNothing);
+
+    await page.tap('Start');
+    await page.pass(const Duration(seconds: 90));
+    await page.tap('Done');
+    final done = page.logged('Walk').single;
+    expect((done.seconds, done.level), (90, 0));
   });
 
   testWidgets('a typed time is logged with Save', (tester) async {

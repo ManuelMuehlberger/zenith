@@ -29,6 +29,7 @@ class OwnExerciseController extends ChangeNotifier {
   final _helpers = <Muscle>{};
   Equipment? _equipment;
   String? _imagePath;
+  var _logsLevel = true;
   Muscle? _refused;
   var _saving = false;
 
@@ -37,6 +38,7 @@ class OwnExerciseController extends ChangeNotifier {
   Muscle? get main => _main;
   Equipment? get equipment => _equipment;
   String? get imagePath => _imagePath;
+  bool get logsLevel => _logsLevel;
   bool get saving => _saving;
 
   /// In the order of the groups (WD2).
@@ -77,6 +79,7 @@ class OwnExerciseController extends ChangeNotifier {
     _helpers.addAll(exercise.helpers);
     _equipment = exercise.equipment;
     _imagePath = exercise.imagePath;
+    _logsLevel = exercise.logsLevel;
     noteField.text = exercise.note;
   }
 
@@ -99,6 +102,11 @@ class OwnExerciseController extends ChangeNotifier {
 
   set imagePath(String? value) {
     _imagePath = value;
+    notifyListeners();
+  }
+
+  set logsLevel(bool value) {
+    _logsLevel = value;
     notifyListeners();
   }
 
@@ -131,6 +139,7 @@ class OwnExerciseController extends ChangeNotifier {
       equipment: _equipment,
       note: noteField.text.trim(),
       imagePath: _imagePath,
+      logsLevel: !cardio || _logsLevel,
     );
     try {
       final id = editId;

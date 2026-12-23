@@ -78,5 +78,6 @@ ExerciseInfo exerciseInfoOf(Exercise exercise) {
     note: exercise.isCustom ? exercise.instructions.join('\n') : '',
     imagePath: exercise.image.isEmpty ? null : exercise.image,
     isOwn: exercise.isCustom,
+    logsLevel: exercise.logsLevel,
   );
 }

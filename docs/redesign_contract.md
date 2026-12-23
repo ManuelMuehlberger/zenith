@@ -133,6 +133,7 @@ class ExerciseInfo {
     this.note = '',
     this.imagePath,
     this.isOwn = false,
+    this.logsLevel = true,
   });
 
   /// The exercise slug of the database.
@@ -148,6 +149,9 @@ class ExerciseInfo {
   final String note;
   final String? imagePath;
   final bool isOwn;
+
+  /// Whether cardio is logged with a level next to the time.
+  final bool logsLevel;
 }
 
 class OwnExerciseDraft {
@@ -159,6 +163,7 @@ class OwnExerciseDraft {
     this.equipment,
     this.note = '',
     this.imagePath,
+    this.logsLevel = true,
   });
   final String name;
   final ExerciseKind kind;
@@ -167,6 +172,7 @@ class OwnExerciseDraft {
   final Equipment? equipment;
   final String note;
   final String? imagePath;
+  final bool logsLevel;
 }
 ```
 

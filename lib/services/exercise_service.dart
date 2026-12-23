@@ -85,6 +85,7 @@ class ExerciseService {
     required String image,
     required bool isBodyWeightExercise,
     ExerciseType type = ExerciseType.strength,
+    bool logsLevel = true,
   }) async {
     final trimmedName = name.trim();
     if (trimmedName.isEmpty) {
@@ -109,6 +110,7 @@ class ExerciseService {
       isBodyWeightExercise: isBodyWeightExercise,
       isCustom: true,
       type: type,
+      logsLevel: logsLevel,
     );
 
     await _exerciseDao.createCustomExercise(exercise);
@@ -127,6 +129,7 @@ class ExerciseService {
     required String image,
     required bool isBodyWeightExercise,
     required ExerciseType type,
+    bool? logsLevel,
   }) async {
     if (!original.isCustom) {
       throw ArgumentError('Only custom exercises can be edited');
@@ -154,6 +157,7 @@ class ExerciseService {
       isCustom: true,
       isArchived: original.isArchived,
       type: type,
+      logsLevel: logsLevel ?? original.logsLevel,
     );
 
     await _exerciseDao.updateExercise(updated);

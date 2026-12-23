@@ -24,6 +24,7 @@ void main() {
     isBodyWeightExercise: true,
     isCustom: true,
     type: ExerciseType.cardio,
+    logsLevel: false,
   );
 
   test('stores every column', () async {

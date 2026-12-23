@@ -95,6 +95,7 @@ class _OwnExercisePageState extends State<OwnExercisePage> {
               selected: controller.equipment,
               onChanged: (equipment) => controller.equipment = equipment,
             ),
+            if (controller.kind == ExerciseKind.cardio) LevelCard(controller),
             PictureRow(
               path: controller.imagePath,
               onAdd: () => unawaited(_addPicture()),

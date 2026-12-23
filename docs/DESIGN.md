@@ -335,7 +335,7 @@ Pictures: `workout`, `workout-first`, `workout-cardio`, and their states.
 - **Options:** swap for one of two alternatives, add a set, remove from today (with Undo). Changes here never change the plan.
 - **Swap** keeps logged sets under the old exercise. If there are any, the new exercise is added after it instead.
 - **Add exercise:** opens a sheet with the five most used exercises that are not in the workout, and "All exercises" for the picker. *(The last row is not drawn.)*
-- **Cardio:** clock with 60 ticks against the planned time, over it the ticks turn white from the start. Level 1 to 10. Start, then Pause and Done. A tap on the time stops the clock and opens the time ruler. Done logs it.
+- **Cardio:** clock with 60 ticks against the planned time, over it the ticks turn white from the start. Level 1 to 10. Start, then Pause and Done. A tap on the time stops the clock and opens the time ruler. Done logs it. An own exercise with "Log a level" switched off shows no level and is logged without one.
 - **Finish** with open sets asks: "8 sets left. Only the sets you logged are saved." with Finish workout, Keep going, Discard workout. Discard asks once more: "Discard 5 logged sets?". With no logged set it offers Discard workout and Keep going only.
 - **Minimise** (arrow down or back gesture) goes back to the tabs with the running bar.
 - The screen stays on while this page is open.
@@ -389,7 +389,7 @@ Pictures: `exercise-picker`, `exercise-picker-none`, `exercise-info`, `exercise-
 - Nothing found: "Create “Zercher squat”" opens the form with the name filled in.
 - **Library** is the same page without adding. A tap opens the info.
 - **Info:** muscles, own results if there are any, steps. Own exercises can be edited and deleted from the three dots.
-- **Own exercise:** name, Strength or Cardio, main and helping muscles on the figure, equipment, picture, notes. After the main muscle is chosen, the next taps choose helpers. Hints below the figure as in the prototype.
+- **Own exercise:** name, Strength or Cardio, main and helping muscles on the figure, equipment, picture, notes. After the main muscle is chosen, the next taps choose helpers. Cardio has the switch "Log a level" instead of the figure, on for a new exercise. Hints below the figure as in the prototype.
 - Button texts in this order: "Give it a name", "This name is taken", "Choose a main muscle", "Choose the equipment", "Save exercise".
 
 ### 9.6 Home

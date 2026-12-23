@@ -54,9 +54,13 @@ class RunningController extends ChangeNotifier {
   SetEntry entryOf(SessionSet set) =>
       _drafts._values[set.id] ?? set.logged ?? set.planned;
 
-  /// Like [entryOf], with an effort level also where none was planned.
-  SetEntry cardioEntryOf(SessionSet set) {
+  /// Like [entryOf], with an effort level also where none was planned, and
+  /// without one if [exercise] does not log it.
+  SetEntry cardioEntryOf(SessionExercise exercise, SessionSet set) {
     final entry = entryOf(set);
+    if (!exercise.exercise.logsLevel) {
+      return SetEntry.cardio(seconds: entry.seconds, level: 0);
+    }
     if (entry.level > 0) return entry;
     final last = set.last?.level ?? 0;
     return SetEntry.cardio(

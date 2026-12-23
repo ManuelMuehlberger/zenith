@@ -259,8 +259,9 @@ void showTimeSheet(
   String exerciseId,
   String setId,
 ) {
+  final exercise = controller.exercise(exerciseId);
   final set = controller.setOf(exerciseId, setId);
-  if (set == null) return;
+  if (exercise == null || set == null) return;
   var seconds = set.logged?.seconds ?? 0;
   final clock = controller.session.cardio;
   if (set.logged == null && clock?.exerciseId == exerciseId) {
@@ -278,7 +279,7 @@ void showTimeSheet(
     Navigator.of(sheet).pop();
     final entry = SetEntry.cardio(
       seconds: minutes.value * 60,
-      level: controller.cardioEntryOf(set).level,
+      level: controller.cardioEntryOf(exercise, set).level,
     );
     HapticFeedback.mediumImpact();
     unawaited(

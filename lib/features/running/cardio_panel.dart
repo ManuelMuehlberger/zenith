@@ -58,11 +58,13 @@ class CardioPanel extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             _dial(context, set, own),
-            const SizedBox(height: 14),
-            ListenableBuilder(
-              listenable: controller.drafts,
-              builder: (context, _) => _level(context, set),
-            ),
+            if (exercise.exercise.logsLevel) ...[
+              const SizedBox(height: 14),
+              ListenableBuilder(
+                listenable: controller.drafts,
+                builder: (context, _) => _level(context, set),
+              ),
+            ],
             if (set.logged == null) ...[
               const SizedBox(height: 14),
               _buttons(set, own),
@@ -104,7 +106,7 @@ class CardioPanel extends StatelessWidget {
   }
 
   void _setLevel(SessionSet set, int level) {
-    final entry = controller.cardioEntryOf(set);
+    final entry = controller.cardioEntryOf(exercise, set);
     final next = SetEntry.cardio(seconds: entry.seconds, level: level);
     // A logged set has no button to save it, so it is saved at once.
     if (set.logged != null) {
@@ -115,7 +117,7 @@ class CardioPanel extends StatelessWidget {
   }
 
   Widget _level(BuildContext context, SessionSet set) {
-    final level = controller.cardioEntryOf(set).level;
+    final level = controller.cardioEntryOf(exercise, set).level;
     Widget button(ZIcon icon, String label, int next) => StepButton(
       icon: icon,
       label: label,
@@ -188,7 +190,7 @@ class CardioPanel extends StatelessWidget {
       set.id,
       entry: SetEntry.cardio(
         seconds: seconds < 1 ? 1 : seconds,
-        level: controller.cardioEntryOf(set).level,
+        level: controller.cardioEntryOf(exercise, set).level,
       ),
     );
   }

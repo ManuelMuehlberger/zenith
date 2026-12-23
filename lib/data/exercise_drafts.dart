@@ -89,6 +89,7 @@ Future<Exercise> createFromDraft(
     image: draft.imagePath ?? '',
     isBodyWeightExercise: fields.isBodyWeight,
     type: fields.type,
+    logsLevel: draft.logsLevel,
   );
 }
 
@@ -109,5 +110,6 @@ Future<void> updateFromDraft(
     image: draft.imagePath ?? '',
     isBodyWeightExercise: fields.isBodyWeight,
     type: fields.type,
+    logsLevel: draft.logsLevel,
   );
 }

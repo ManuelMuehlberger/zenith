@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/ui/training.dart';
 
 import '../../helpers/redesign_checks.dart';
@@ -58,6 +59,22 @@ void main() {
     expect(find.text('Reps'), findsOneWidget);
     await page.tap('Log set 2');
     expect(page.logged('Overhead press').last.reps, 12);
+  });
+
+  testWidgets('a typed time has no level if the exercise logs none', (
+    tester,
+  ) async {
+    final page = await Running.pump(
+      tester,
+      variant: SampleVariant.full,
+      prepare: startWalk,
+    );
+
+    await page.tap('Time 0:00, type it in');
+    await page.tap('Save');
+
+    final done = page.logged('Walk').single;
+    expect((done.seconds, done.level), (600, 0));
   });
 
   testWidgets('the sheets fit 200% text on a small phone', (tester) async {

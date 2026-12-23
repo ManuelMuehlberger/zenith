@@ -407,6 +407,21 @@ void main() {
           containsAll(['coverStyle', 'coverColor']),
         );
       }
+      expect(await columnNames(db, 'Exercise'), contains('logsLevel'));
+    });
+
+    test('upgrading from version 19 adds the level of exercises', () async {
+      final current = await openHelperDatabase();
+      await current.execute('ALTER TABLE Exercise DROP COLUMN logsLevel');
+      await current.setVersion(19);
+      await databaseHelper.close();
+
+      final upgraded = await openHelperDatabase();
+
+      final levels = await upgraded.rawQuery(
+        'SELECT DISTINCT logsLevel FROM Exercise',
+      );
+      expect(levels.single['logsLevel'], 1);
     });
 
     test('databasePath uses the application documents directory', () async {

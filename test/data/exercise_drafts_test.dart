@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/data/exercise_drafts.dart';
+import 'package:zenith/data/exercise_mapping.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/models/exercise.dart';
@@ -49,6 +50,27 @@ void main() {
     ]);
     expect(updated.equipment, 'Kettlebell');
     expect(updated.instructions, ['One', 'Two']);
+  });
+
+  test('whether a level is logged is stored', () async {
+    final service = ExerciseService.instance;
+    await service.reload();
+    final created = await createFromDraft(
+      service,
+      const OwnExerciseDraft(
+        name: 'Walk',
+        kind: ExerciseKind.cardio,
+        logsLevel: false,
+      ),
+    );
+    expect(exerciseInfoOf(await stored(created.slug)).logsLevel, isFalse);
+
+    await updateFromDraft(
+      service,
+      created,
+      const OwnExerciseDraft(name: 'Walk', kind: ExerciseKind.cardio),
+    );
+    expect(exerciseInfoOf(await stored(created.slug)).logsLevel, isTrue);
   });
 
   test('every choice of the form can be stored and read again', () async {

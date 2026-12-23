@@ -18,7 +18,8 @@ import 'starter_plans.dart';
 /// Sets, reps and cardio values of an exercise that joins a plan.
 const _newSets = 3;
 const _newReps = 10;
-const _newCardio = SetEntry.cardio(seconds: 600, level: 5);
+const _newCardioSeconds = 600;
+const _newLevel = 5;
 
 // The order in which new workouts get their covers (CV4).
 const _styles = [
@@ -125,7 +126,12 @@ class StoredPlanStore extends ChangeNotifier implements PlanStore {
     restSeconds: _restSeconds,
     sets: List.unmodifiable(
       exercise.kind == ExerciseKind.cardio
-          ? const [_newCardio]
+          ? [
+              SetEntry.cardio(
+                seconds: _newCardioSeconds,
+                level: exercise.logsLevel ? _newLevel : 0,
+              ),
+            ]
           : List.filled(
               _newSets,
               SetEntry.strength(reps: _newReps, kg: _lastBestKg(exercise.id)),

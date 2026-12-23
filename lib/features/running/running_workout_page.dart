@@ -7,6 +7,7 @@ import '../../domain/session.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/surfaces.dart';
 import 'finish_sheets.dart';
+import 'keep_awake.dart';
 import 'running_controller.dart';
 import 'running_header.dart';
 import 'workout_list.dart';
@@ -126,35 +127,37 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage> {
           );
         }
         _hadWorkout = true;
-        return Scaffold(
-          backgroundColor: context.z.page,
-          body: SafeArea(
-            bottom: false,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _centred(
-                  RunningHeader(
-                    workout: workout,
-                    now: stores.now,
-                    onFinish: () => askToFinish(context, controller),
-                  ),
-                ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    controller: _scroll,
-                    padding: EdgeInsets.only(
-                      bottom: _end + MediaQuery.paddingOf(context).bottom,
+        return KeepAwake(
+          child: Scaffold(
+            backgroundColor: context.z.page,
+            body: SafeArea(
+              bottom: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _centred(
+                    RunningHeader(
+                      workout: workout,
+                      now: stores.now,
+                      onFinish: () => askToFinish(context, controller),
                     ),
-                    child: _centred(
-                      WorkoutList(
-                        controller: controller,
-                        rowKey: (id) => _rows.putIfAbsent(id, GlobalKey.new),
+                  ),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      controller: _scroll,
+                      padding: EdgeInsets.only(
+                        bottom: _end + MediaQuery.paddingOf(context).bottom,
+                      ),
+                      child: _centred(
+                        WorkoutList(
+                          controller: controller,
+                          rowKey: (id) => _rows.putIfAbsent(id, GlobalKey.new),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );

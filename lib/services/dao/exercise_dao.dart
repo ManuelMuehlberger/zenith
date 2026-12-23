@@ -37,6 +37,7 @@ class ExerciseDao extends BaseDao<Exercise> {
       'isCustom': exercise.isCustom ? 1 : 0,
       'isArchived': exercise.isArchived ? 1 : 0,
       'type': exercise.type.storageValue,
+      'logsLevel': exercise.logsLevel ? 1 : 0,
     };
   }
 

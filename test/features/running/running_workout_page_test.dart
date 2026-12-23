@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/exercise.dart';
+import 'package:zenith/features/running/keep_awake.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
 
 import '../../helpers/redesign_checks.dart';
@@ -67,6 +68,13 @@ void main() {
 
     expect(find.text('No workout is running'), findsOneWidget);
     expect(find.bySemanticsLabel('Back'), findsOneWidget);
+    expect(find.byType(KeepAwake), findsNothing);
+  });
+
+  testWidgets('keeps the screen on while a workout is running', (tester) async {
+    await Running.pump(tester);
+
+    expect(find.byType(KeepAwake), findsOneWidget);
   });
 
   testWidgets('has large enough, named targets', (tester) async {

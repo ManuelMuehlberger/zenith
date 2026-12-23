@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/domain/cover.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
@@ -84,3 +85,36 @@ Future<void> useLb(SampleStores stores) =>
 /// An exercise of the catalogue.
 ExerciseInfo catalogue(SampleStores stores, String name) =>
     stores.exercises.all.firstWhere((e) => e.name == name);
+
+/// A workout with one set of [exercise].
+WorkoutPlan cardioPlan(
+  ExerciseInfo exercise, {
+  int seconds = 600,
+  int level = 0,
+}) => WorkoutPlan(
+  id: 'row',
+  name: 'Row',
+  style: CoverStyle.rings,
+  color: CoverColor.peach,
+  exercises: [
+    PlannedExercise(
+      id: 'row-1',
+      exercise: exercise,
+      restSeconds: 0,
+      sets: [SetEntry.cardio(seconds: seconds, level: level)],
+    ),
+  ],
+);
+
+/// Starts a workout with an own exercise that is logged without a level.
+Future<void> startWalk(SampleStores stores) async {
+  final walk = await stores.exercises.create(
+    const OwnExerciseDraft(
+      name: 'Walk',
+      kind: ExerciseKind.cardio,
+      logsLevel: false,
+    ),
+  );
+  // Planned before the level was switched off.
+  await stores.session.start(cardioPlan(walk, level: 5));
+}

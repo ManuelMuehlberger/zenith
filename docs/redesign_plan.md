@@ -205,6 +205,7 @@ The old app has to keep working with this version.
 - **Folders to one level:** a workout in a nested folder moves to the outermost folder above it. Nested folders are then removed. Broken or circular parents count as outermost. No workout may get lost. The old screens may no longer create nested folders.
 - `birthdate` and `gender` stay for the old app. I2 removes them.
 - Import of older backups runs the same upgrade. A backup of version 19 is refused by older app versions, as before.
+- Version 20 added `Exercise.logsLevel` later.
 
 **Tests:** fresh install and upgrade end with the same schema. Upgrade from 18 with nested folders three levels deep, an orphan, a circle, an empty folder: the number of workouts stays the same. Upgrade twice changes nothing. Import of a version 18 backup. All three genders.
 
@@ -405,6 +406,8 @@ Test: leave a new workout empty, with a name only, with exercises only. Switch b
 
 **From S1:** the steps of rule UN2 are in `lib/domain/weight_step.dart`. S12 needs them too.
 
+**Level:** cardio with `ExerciseInfo.logsLevel` off has a time only. S4, S11 and S12 hide the level and store 0.
+
 ### S5: Exercise picker, library, info
 
 **Folder:** `exercises/`. **Design:** 9.5. **References:** `exercise-picker*`, `exercise-picker-none`, `exercise-info`, `workouts--exercises`.
@@ -514,6 +517,7 @@ Test: start while another one runs with all three answers. Reopen after 59 and 6
 4. A failed start shows what happened with "Try again", never a white page.
 5. End-to-end tests with the real database: first start → ready-made plan → workout → finish → Home and Insights show it. Restore a backup of version 18 → everything is there.
 6. All pictures once more with real stores.
+7. Pictures of own exercises: the picker returns a temporary file. Copy it to the documents folder and store the file name only, because the path of that folder changes with an update on iPhone. `Exercise.image` of older data can hold a JSON list; the first readable picture is shown.
 
 ### I2: Remove the old app
 
@@ -522,7 +526,7 @@ Test: start while another one runs with all three answers. Reopen after 59 and 6
 - `lib/screens/`, `lib/widgets/`, `lib/theme/app_theme.dart`, `lib/services/insights/`, `lib/services/insights_service.dart`, `lib/services/workout_muscle_activation_service.dart`, `lib/constants/`, `lib/utils/` as far as unused, their tests and assets.
 - **Check first, then delete:** anything still used by `lib/data/` stays. The 3D viewer code stays for L1 in a branch or tag that is named in the pull request, the current models are removed.
 - Packages that are no longer used: probably `fl_chart`, `confetti`, `pull_down_button`, `flutter_3d_controller`, `flutter_inappwebview`, `cupertino_ui`, `cupertino_icons`. Then the bridge in `main.dart`, the `INTERNET` permission, `usesCleartextTraffic` and the network security config, if nothing needs them.
-- Database version 20 without `birthdate`, `gender`, `theme`, `iconCodePoint`, `colorValue` and `parentFolderId`. Earned achievements stay stored. Same tests as D1.
+- Database version 21 without `birthdate`, `gender`, `theme`, `iconCodePoint`, `colorValue` and `parentFolderId`. Earned achievements stay stored. Same tests as D1.
 - `.ci-base`, the old picture tool, exceptions in the check scripts. `README.md` and `.github/copilot-instructions.md` describe the new structure.
 
 Several pull requests are fine: screens, services, packages, database.

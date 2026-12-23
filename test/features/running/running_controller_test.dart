@@ -42,11 +42,12 @@ void main() {
 
   test('gives a cardio set the level of last time, else 5', () {
     start(SampleVariant.running);
-    final set = controller.workout!.exercises[1].sets[1];
+    final exercise = controller.workout!.exercises[1];
+    final set = exercise.sets[1];
 
     controller.change(set, const SetEntry.cardio(seconds: 60, level: 0));
 
-    expect(controller.cardioEntryOf(set).level, 5);
+    expect(controller.cardioEntryOf(exercise, set).level, 5);
   });
 
   test('keeps what was entered when it could not be stored', () async {

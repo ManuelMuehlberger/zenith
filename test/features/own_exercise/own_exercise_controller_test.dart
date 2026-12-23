@@ -82,6 +82,26 @@ void main() {
     expect(saved.kind, ExerciseKind.cardio);
     expect(saved.main, isNull);
     expect(saved.helpers, isEmpty);
+    expect(saved.logsLevel, isTrue);
+  });
+
+  test('cardio can go without a level', () async {
+    final stores = sampleStores();
+    final form = OwnExerciseController(stores.exercises, name: 'Walk')
+      ..kind = ExerciseKind.cardio
+      ..logsLevel = false;
+    final id = (await form.save())!;
+    expect(stores.exercises.byId(id)!.logsLevel, isFalse);
+
+    final edit = OwnExerciseController(stores.exercises, editId: id);
+    expect(edit.logsLevel, isFalse);
+    // Strength has no switch, so the choice must not stay behind.
+    edit
+      ..kind = ExerciseKind.strength
+      ..tapMuscle(Muscle.quads)
+      ..equipment = Equipment.bodyweight;
+    await edit.save();
+    expect(stores.exercises.byId(id)!.logsLevel, isTrue);
   });
 
   test('editing keeps its own name free and updates', () async {

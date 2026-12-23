@@ -37,6 +37,7 @@ class RedesignMigration {
       ('WorkoutTemplate', 'coverColor TEXT'),
       ('Workout', 'coverStyle TEXT'),
       ('Workout', 'coverColor TEXT'),
+      ('Exercise', 'logsLevel INTEGER NOT NULL DEFAULT 1'),
     ]) {
       await _addColumn(db, table, definition);
     }

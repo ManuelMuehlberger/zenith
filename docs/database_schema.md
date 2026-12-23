@@ -371,3 +371,7 @@ The upgrade (`RedesignMigration`) adds the columns for the redesign. The old scr
 *   **Profile**: `figure` is 'male' if `gender` is 'male', else 'female'. `weeklyGoal`, `restSeconds` and `vibrate` get their defaults.
 *   **One level of folders**: everything in a nested folder moves to the outermost folder above it, listed as before (a folder's own workouts, then those of its subfolders), and the nested folders are removed. A folder whose parent is missing or that is part of a circle counts as outermost and goes to the end of the list. Workouts in a folder that does not exist move to no folder. No workout is deleted. Folders can no longer be created in or moved into another folder.
 *   **Covers** (`CoverAssignment`): templates rotate in list order through the styles mosaic, horizon, rings, bloom and the colours orange, peach, steel, night, white. A workout copies its template, or the workout it was started from. The others share one cover per name, continuing the rotation. New templates and workouts follow the same rules when the DAO inserts them. The models leave the two columns out of a write when they are unknown, so an update never erases a cover.
+
+## Version 20
+
+`Exercise.logsLevel` says whether a cardio exercise is logged with a level from 1 to 10 next to the time. It is 1 for every existing exercise and is only changed in the form of an own exercise. Sets that already have a level keep it.
