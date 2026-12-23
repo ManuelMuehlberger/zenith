@@ -13,7 +13,7 @@ import '../../ui/training.dart';
 
 /// The unit and the body weight, by ruler or buttons.
 // policy: allow-public-api a step of the first start.
-class WeightStep extends StatelessWidget {
+class WeightStep extends StatefulWidget {
   const WeightStep({
     required this.kg,
     required this.unit,
@@ -26,10 +26,29 @@ class WeightStep extends StatelessWidget {
   final ValueChanged<double> onKg;
   final ValueChanged<WeightUnit> onUnit;
 
+  @override
+  State<WeightStep> createState() => _WeightStepState();
+}
+
+class _WeightStepState extends State<WeightStep> {
+  /// What passes the mark of the ruler while it rolls.
+  final _rolling = ValueNotifier<double?>(null);
+
+  double get kg => widget.kg;
+  WeightUnit get unit => widget.unit;
+  ValueChanged<double> get onKg => widget.onKg;
+  ValueChanged<WeightUnit> get onUnit => widget.onUnit;
+
+  @override
+  void dispose() {
+    _rolling.dispose();
+    super.dispose();
+  }
+
   bool get _pounds => unit == WeightUnit.lb;
 
   // The same steps and ends as everywhere else for the body weight.
-  double get _step => _pounds ? 0.2 : 0.1;
+  double get _step => 0.1;
   double get _min => _pounds ? 44 : 20;
   double get _max => _pounds ? 660 : 300;
 
@@ -77,13 +96,14 @@ class WeightStep extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: ZSize.margin - 4),
         child: ZRuler(
           value: _shown,
-          step: _step,
+          grid: StepGrid(_step),
           min: _min,
           max: _max,
           major: 10,
           format: numberText,
           label: 'Body weight',
           onChanged: _set,
+          rolling: _rolling,
         ),
       ),
     ],
@@ -141,8 +161,10 @@ class WeightStep extends StatelessWidget {
         textBaseline: TextBaseline.alphabetic,
         spacing: 6,
         children: [
-          Text(
-            bodyWeightText(kg, unit, withUnit: false),
+          RollingNumber(
+            value: _shown,
+            rolling: _rolling,
+            format: (value) => value.toStringAsFixed(1),
             style: ZText.number.copyWith(
               fontFeatures: const [FontFeature.tabularFigures()],
             ),

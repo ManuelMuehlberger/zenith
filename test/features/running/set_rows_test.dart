@@ -38,6 +38,26 @@ void main() {
     expect(page.named('Overhead press').sets.last.planned.kg, 42.5);
   });
 
+  testWidgets('in lb the wheel leads from a kg weight to round ones', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester, prepare: useLb);
+    final wheel = find.byType(NumberWheel).first;
+    expect(tester.widget<NumberWheel>(wheel).value, 88);
+
+    await tester.drag(wheel, const Offset(0, -48));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<NumberWheel>(wheel).value, 90);
+    await page.tap('Log set 2');
+    expect(
+      page.logged('Overhead press').last.kg,
+      closeTo(90 * 0.45359237, 1e-9),
+    );
+    // The set before was only looked at.
+    expect(page.logged('Overhead press').first.kg, 40);
+  });
+
   testWidgets('keeps a turned wheel while another set is corrected', (
     tester,
   ) async {

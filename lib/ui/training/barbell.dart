@@ -93,10 +93,11 @@ class _BarbellPickerState extends State<BarbellPicker>
     super.dispose();
   }
 
-  /// Changes the weight by [amount] in the shown unit. Adding stops at what the
-  /// bar holds.
+  /// Changes what is on the bar by [amount] in the shown unit, so that a weight
+  /// that cannot be loaded becomes one that can. Adding stops at what the bar
+  /// holds.
   void _add(double amount) {
-    final shown = weightIn(widget.kg, widget.unit) + amount;
+    final shown = loadedWeight(widget.kg, widget.unit) + amount;
     final most = widget.unit == WeightUnit.kg ? 260 : 600;
     if (amount > 0 && shown > most) return;
     widget.onChanged(shown / weightIn(1, widget.unit));

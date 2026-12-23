@@ -2,8 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/first_start/weight_step.dart';
+import 'package:zenith/ui/training.dart';
 
 import '../../helpers/redesign_checks.dart';
+import '../../ui/training/parent.dart';
 import 'first_start_harness.dart';
 
 /// The step with a state of its own.
@@ -34,6 +36,10 @@ void main() {
     await tap(tester, 'Less');
     await tap(tester, 'lb');
     expect(find.text('172.8'), findsOneWidget);
+    expect(
+      tester.widget<ZRuler>(find.byType(ZRuler)).grid,
+      const StepGrid(0.1),
+    );
     await tap(tester, 'kg');
     expect(find.text('78.4'), findsOneWidget);
   });
@@ -58,6 +64,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(changes.last, closeTo(78.5, 1e-9));
     semantics.dispose();
+  });
+
+  testWidgets('the number follows the ruler while it rolls', (tester) async {
+    final changes = <double>[];
+    await pumpZ(tester, _step(onKg: changes.add));
+
+    await flickAndCatchRolling(tester);
+    final between = double.parse(rollingText(tester));
+    expect(between, lessThan(changes.last));
+    await tester.pumpAndSettle();
+
+    expect(rollingText(tester), changes.last.toStringAsFixed(1));
   });
 
   testWidgets('a button at the end of the range is off', (tester) async {

@@ -15,10 +15,7 @@ When a point is done, `docs/DESIGN.md` is updated in the same change and the poi
 | 6 | Equipment icons | Design | After the first version |
 | 7 | Workout cards on Home | Design | After the first version |
 | 8 | Running bar and tab bar in one colour | Design | After the first version |
-| 10 | Round weights in lb and kg | Build | After the first version |
 | 12 | Ask before leaving a changed workout | Build, small design | After the first version |
-| 13 | Number and ruler move together | Build | After the first version |
-| 14 | Minus and plus of single sets | Build | After the first version |
 
 ### 1. Female figure
 
@@ -68,27 +65,12 @@ A partial redesign, so that it feels better and is clearer. To do at the canvas,
 - The running bar is black and the tab bar below it white. They should look like one piece.
 - To compare on the canvas, with rest running and with rest over: both white, both dark, and the running workout as a part of the tab bar.
 
-### 10. Round weights in lb and kg
-
-- A weight saved in kg shows as "132.28 lb", and plus makes "147.28 lb" of it.
-- **Shown:** always a number that exists in a gym. Suggested: lb to 0.5, kg to 0.25.
-- **Changed:** minus, plus, wheel and ruler go to the next round step (132.28 → 135 → 140), not a step further from the crooked value.
-- A weight that is only looked at keeps its exact value (UN1). This counts everywhere: plan, running workout, history, records, medals, graphs.
 
 ### 12. Ask before leaving a changed workout
 
 - Today every change in the workout page is saved at once, so there is nothing to save, but also no way to drop changes. The page does not say so.
 - Wanted: leaving with changes asks, with Save, Discard and Keep editing. Without changes it just closes. This counts for the arrow and the back gesture.
 - This replaces "All changes save at once" (DESIGN 9.4). The page then needs a visible Save. An interrupted app must not lose the changes: they are kept and offered again.
-
-### 13. Number and ruler move together
-
-- After a flick the ruler keeps rolling, but the weight above already shows where it will stop. The number has to follow the line that is under the marker, in every ruler: body weight, first start and weight sheet.
-- Only the place where it stops is saved and read out. The wheels of the running workout are checked for the same.
-
-### 14. Minus and plus of single sets
-
-- In "Each set" the minus stands bare and the plus lies in a white circle with a shadow. It is drawn that way, but looks like a mistake. Both get the grey circle, as in the sheet for correcting a past workout.
 
 ## Found with real data
 
@@ -102,7 +84,6 @@ Small things from the reports of the packages. **I3** is a package of the plan.
 
 - [ ] The three dots in page headers are thinner than drawn (stroke 2.2 instead of 3.4). The workout page has its own button for this, which can then go.
 - [ ] `ZTap` should be its own node for screen readers (`container: true`). Then the wrappers in `picture_row.dart` and `volume_exercises.dart` can go.
-- [ ] The minus and plus of a single set are read as "Less" and "More", without what they change.
 - [ ] `ZSegments` with `hug` measures wrong inside `IntrinsicWidth`.
 - [ ] A cover in the choice of covers has corner 19 instead of 16.
 - [ ] The first medal without a unit is drawn in Home and in Finish. It belongs in `Medal`.
@@ -111,12 +92,11 @@ Small things from the reports of the packages. **I3** is a package of the plan.
 - [ ] The formats of months, dates, percentages and time spans are written more than once (`finish_data.dart`, `volume_texts.dart`, `insights_texts.dart`, `body_weight/weight_data.dart`). They belong in `wording.dart`.
 - [ ] Pages in the tabs end with 16 or with 20 free space. One value for all.
 - [ ] Home and Workouts each have their own card for the first workout and their own list of ready-made workouts. One shared place.
-- [ ] Mood faces are built twice (Finish, a past workout), and so are the minus and plus of a set (`ZStepper` does not match the picture).
+- [ ] Mood faces are built twice (Finish, a past workout).
 - [ ] A new workout cannot be created inside a folder, it has to be moved there afterwards.
 - [ ] The name field in the folder sheet is regular instead of bold.
 - [ ] The time of day ("14:20") is written in `open_workout.dart` and belongs in `wording.dart` as well.
 - [ ] Before a release: check the source and licence of the exercise list. The profile shows "strengthlog.com/exercise-directory" for now.
-- [ ] In lb, the ruler of the body weight stops at even tenths only (154.2, 154.4), its buttons also reach odd ones.
 - [ ] The first start shows fixed covers for the ready-made workouts. They should be the covers the workouts get later.
 - [ ] If the profile is saved but the body weight or the workouts fail in the first start, they cannot be tried again there.
 - [ ] If the very last change of a workout cannot be saved and the page is closed, it is lost.

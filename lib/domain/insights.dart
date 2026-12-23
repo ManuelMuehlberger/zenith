@@ -208,13 +208,17 @@ class ExerciseChange {
     required this.exercise,
     required this.sets,
     this.kg = 0,
+    this.previousKg = 0,
     this.reps = 0,
     this.seconds = 0,
     this.isFirstTime = false,
   });
   final PastExercise exercise;
   final List<SetEntry> sets;
+
+  /// How much heavier the heaviest set is than [previousKg], the one before.
   final double kg;
+  final double previousKg;
   final int reps;
   final int seconds;
   final bool isFirstTime;

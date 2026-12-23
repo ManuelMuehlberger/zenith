@@ -160,7 +160,7 @@ Future<double?> showBodyWeightSheet(
     title: 'Body weight',
     unit: unit.name,
     ruler: 'Body weight',
-    step: unit == WeightUnit.lb ? 0.2 : 0.1,
+    step: 0.1,
     min: weightIn(_lightestKg, unit).floorToDouble(),
     max: weightIn(_heaviestKg, unit).floorToDouble(),
     format: numberText,
@@ -177,6 +177,7 @@ Future<double?> _showAmountSheet(
   _Amount amount,
 ) {
   final value = ValueNotifier(start.clamp(amount.min, amount.max));
+  final rolling = ValueNotifier<double?>(null);
   return showZSheet<double>(
     context,
     title: amount.title,
@@ -185,6 +186,7 @@ Future<double?> _showAmountSheet(
       builder: (context, shown, _) => _AmountContent(
         amount: amount,
         value: shown,
+        rolling: rolling,
         onChanged: (next) => value.value = double.parse(
           next.clamp(amount.min, amount.max).toStringAsFixed(1),
         ),
@@ -199,10 +201,12 @@ class _AmountContent extends StatelessWidget {
   const _AmountContent({
     required this.amount,
     required this.value,
+    required this.rolling,
     required this.onChanged,
   });
   final _Amount amount;
   final double value;
+  final ValueNotifier<double?> rolling;
   final ValueChanged<double> onChanged;
 
   @override
@@ -231,13 +235,14 @@ class _AmountContent extends StatelessWidget {
       const SizedBox(height: 14),
       ZRuler(
         value: value,
-        step: amount.step,
+        grid: StepGrid(amount.step),
         min: amount.min,
         max: amount.max,
         major: 10,
         format: amount.format,
         label: amount.ruler,
         onChanged: onChanged,
+        rolling: rolling,
       ),
       const SizedBox(height: 18),
     ],
@@ -253,8 +258,10 @@ class _AmountContent extends StatelessWidget {
         textBaseline: TextBaseline.alphabetic,
         spacing: 6,
         children: [
-          Text(
-            amount.value(value),
+          RollingNumber(
+            value: value,
+            rolling: rolling,
+            format: amount.value,
             textScaler: MediaQuery.textScalerOf(
               context,
             ).clamp(maxScaleFactor: 1.3),

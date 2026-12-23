@@ -61,6 +61,21 @@ void main() {
       expect(values.single, closeTo(225 * lbInKg, 1e-9));
     });
 
+    testWidgets('goes on from what is on the bar', (tester) async {
+      final values = <double>[];
+      await pumpZ(
+        tester,
+        BarbellPicker(kg: 60, unit: WeightUnit.lb, onChanged: values.add),
+      );
+
+      // 132.5 lb is written, 130 is on the bar.
+      await tester.tap(find.text('25'));
+      await tester.tapAt(tester.getTopLeft(find.byType(BarbellPicker)));
+
+      expect(values.first, closeTo(180 * lbInKg, 1e-9));
+      expect(values.last, lessThan(130 * lbInKg));
+    });
+
     testWidgets('drops nothing when the phone asks for less motion', (
       tester,
     ) async {

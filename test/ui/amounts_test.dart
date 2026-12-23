@@ -6,8 +6,10 @@ import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/amounts.dart';
 import 'package:zenith/ui/icons.dart';
 import 'package:zenith/ui/press.dart';
+import 'package:zenith/ui/training.dart';
 
 import '../helpers/redesign_checks.dart';
+import 'training/parent.dart';
 
 /// Opens a sheet and returns what it closes with.
 Future<List<Object?>> _open(
@@ -124,12 +126,16 @@ void main() {
       (context) => showBodyWeightSheet(context, kg: 78.4, unit: WeightUnit.lb),
     );
     expect(find.text('172.8'), findsOneWidget);
+    expect(
+      tester.widget<ZRuler>(find.byType(ZRuler)).grid,
+      const StepGrid(0.1),
+    );
     await _tap(tester, 'Save');
 
     expect(results, [78.4]);
   });
 
-  testWidgets('steps of 0.2 lb', (tester) async {
+  testWidgets('steps of 0.1 lb, also onto odd tenths', (tester) async {
     final results = await _open(
       tester,
       (context) => showBodyWeightSheet(context, kg: 78.4, unit: WeightUnit.lb),
@@ -139,8 +145,24 @@ void main() {
 
     expect(
       weightIn(results.single! as double, WeightUnit.lb),
-      closeTo(173, 0.001),
+      closeTo(172.9, 0.001),
     );
+  });
+
+  testWidgets('the number follows the ruler, Save takes where it stops', (
+    tester,
+  ) async {
+    final results = await _open(
+      tester,
+      (context) => showWorkoutTimeSheet(context, 50),
+    );
+
+    await flickAndCatchRolling(tester);
+    final between = int.parse(rollingText(tester));
+    await tester.tap(find.bySemanticsLabel('Save'));
+    await tester.pumpAndSettle();
+
+    expect(results.single! as int, greaterThan(between));
   });
 
   testWidgets('fits large text and has targets', (tester) async {

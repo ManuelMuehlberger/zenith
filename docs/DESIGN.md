@@ -147,7 +147,7 @@ Screens are built from these components. A screen must not draw its own button, 
 - **CH2** Chips: a filter, one row that scrolls sideways. The selected chip scrolls into view. At most one chip row per screen.
 - **CH3** Switch: 52 × 32, black when on. The whole row toggles it.
 - **CH4** Radio mark: 24, for picking one of several rows. The whole row is the button.
-- **CH5** Stepper: minus, value, plus. Holding repeats after 400 ms, then every 80 ms. The button at the end of the range is disabled, not hidden.
+- **CH5** Stepper: minus, value, plus. Holding repeats after 400 ms, then every 80 ms. The button at the end of the range is disabled, not hidden. Minus and plus have the same grey circle, also in a row per set. A screen reader hears what they change, for example "Less weight, set 2".
 
 ### Page and header
 
@@ -206,7 +206,7 @@ Simple English, no exclamation marks, no emoji. All formatting comes from `lib/d
 | One set | `40 kg × 8` |
 | No weight | `4 × 8` and `8 reps` |
 | Cardio | `10:24, level 5`, planned `10 min` |
-| Weight | At most two decimals, no trailing zeros. Always with its unit, except in a column headed `kg`. Body weight always has one decimal |
+| Weight | Rounded as in UN5, at most two decimals, no trailing zeros. Always with its unit, except in a column headed `kg`. Body weight always has one decimal |
 | Thousands | `3,834` |
 | Half sets | `12.5 sets` |
 | Day | `Today`, `Yesterday`, else `Sat 19 Dec`. The year only for past years: `19 Dec 2025` |
@@ -273,11 +273,11 @@ A cover is the picture of a workout, drawn from its exercises and sets. It is us
 - **ST4** An exercise belongs to its main muscle only. A chip appears only for muscles that have data.
 - **ST5** The top of the axis is the maximum rounded up to 20%, at least 20%.
 - **ST6** Exercises done without weight are left out of strength. Their own page shows "Most reps" instead of the one-rep max.
-- **ST7** New best: the heaviest completed set is heavier than in every earlier workout. The first time an exercise is done is not a new best. Adding weight to an exercise that was always done without is one, shown without the weight before.
+- **ST7** New best: the heaviest completed set is heavier than in every earlier workout, also as it is written (UN5). The first time an exercise is done is not a new best. Adding weight to an exercise that was always done without is one, shown without the weight before.
 
 ### 7.5 Changes and history
 
-- **HI1** Change since last time compares with the last workout from the same plan, exercise by exercise. An exercise that was not in it compares with the last time it was done. First the weight of the heaviest set. If that is equal, the total reps, of as many sets as were done now. For cardio, the time.
+- **HI1** Change since last time compares with the last workout from the same plan, exercise by exercise. An exercise that was not in it compares with the last time it was done. First the weight of the heaviest set, equal when it is written the same (UN5); a change of weight is the difference of the two written numbers. If that is equal, the total reps, of as many sets as were done now. For cardio, the time.
 - **HI2** "This week" is Monday to Sunday. "Last 7 days" is rolling. Never mix them up.
 - **HI3** Weeks in a row counts calendar weeks that reached the weekly goal. The running week counts once reached and does not break the row before it is over. Milestones: 3 and 7 weeks. Workouts: 1, 10, 50, 100, 200. Of each kind, all reached ones are shown and the next open one.
 - **HI4** Workouts per week: number of workouts divided by the weeks since the first one, one decimal.
@@ -293,9 +293,11 @@ Everything in 7.3 to 7.5 is tested against [sample_history.json](design/data/sam
 ### 7.7 Weights and units
 
 - **UN1** Stored in kg, always. Converted only for display and input. An untouched value is never converted back and saved again.
-- **UN2** Steps in kg: barbell 2.5; dumbbell 2, up to 10 kg 1; machine 5; cable 2.5; bodyweight 2.5. In lb: 5 for all, dumbbell up to 25 lb 2.5.
-- **UN3** Bars and plates: 20 kg bar with 25, 20, 10, 5, 2.5, 1.25. In lb 45 bar with 45, 35, 25, 10, 5, 2.5. Fewest plates first. A weight that cannot be loaded shows the nearest lower load and keeps its number.
+- **UN2** Steps in kg: barbell 2.5; dumbbell 2, up to 10 kg 1; machine 5; cable 2.5; bodyweight 2.5. In lb: 5 for all, dumbbell up to 25 lb 2.5. Minus, plus, wheel and ruler stop at the multiples of the step.
+- **UN3** Bars and plates: 20 kg bar with 25, 20, 10, 5, 2.5, 1.25. In lb 45 bar with 45, 35, 25, 10, 5, 2.5. Fewest plates first. The plates show the written weight (UN5). A weight that cannot be loaded shows the nearest lower load and keeps its number. A tap on a plate, or on the bar, goes on from what is on the bar.
 - **UN4** Bodyweight exercises start at 0 kg, so weight can be added. At 0 the text leaves the weight out.
+- **UN5** A training weight is written rounded, in lb to the nearest 0.5 and in kg to the nearest 0.25: 60 kg is 132.5 lb. This counts everywhere: plan, running workout, notification, history, records, medals and screen readers. Changes such as "+5 lb" are the difference of the written numbers, so that no two numbers contradict each other. The stored weight is not rounded (UN1). Volume and body weight keep their own rules.
+- **UN6** A value beside the steps, such as 132.5 lb, moves to the next one in that direction: plus gives 135, minus 130. A wheel shows it in its middle until it is left, a ruler shows it between two lines.
 
 ## 8. Motion and touch feedback
 
@@ -315,6 +317,7 @@ Everything in 7.3 to 7.5 is tested against [sample_history.json](design/data/sam
 - **MO2** With "reduce motion" every screen shows its end state at once. No replacement effects.
 - **MO3** An animation never blocks input. A tap skips it.
 - **MO4** Haptics: light on each step of a wheel, ruler or stepper; medium when a set is logged; strong when rest ends (if switched on) and when a workout is finished. None anywhere else.
+- **MO5** While a ruler rolls, the number beside it is the line under the mark, and a light tick goes with the lines that pass. The value that counts is the one it stops at: that one is saved and read out, also when the page is left while the ruler still rolls.
 
 ## 9. Screens
 
@@ -415,7 +418,7 @@ Pictures: `insights-7d`, `insights-4w`, `insights-6m`, `insights-empty`, `insigh
 - **Strength:** figures, chips, curve, list. "Split" shows every exercise, the chosen one stands out. A tap on a row opens the exercise.
 - **Exercise:** the name opens "All lifts" to switch. Dragging the bars shows one day. A row opens that workout.
 - **Volume:** a tap on a muscle row filters everything and turns the figure if needed. A second tap clears it. Dragging the bars picks one block and names its dates.
-- **Body weight:** ruler in steps of 0.1 kg (0.2 lb), 20 to 300 kg. "Save for today" replaces an entry from today. First time: starts at 70 kg. Without entries only the ruler is shown.
+- **Body weight:** ruler and buttons in steps of 0.1, in kg and in lb, 20 to 300 kg. "Save for today" replaces an entry from today. First time: starts at 70 kg. Without entries only the ruler is shown.
 
 ### 9.8 History
 

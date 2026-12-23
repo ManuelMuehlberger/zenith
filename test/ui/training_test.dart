@@ -38,6 +38,10 @@ void main() {
     );
   }
 
+  test('brings the grid of the wheel and the ruler', () {
+    expect(const StepGrid(2.5).next(21, 1), 22.5);
+  });
+
   testWidgets('has targets of 44 with labels', (tester) async {
     await pumpZ(tester, every());
     await expectAccessibleTargets(tester);

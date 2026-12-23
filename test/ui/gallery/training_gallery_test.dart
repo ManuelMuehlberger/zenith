@@ -27,6 +27,10 @@ void main() {
       42.5,
     );
     expect(tester.widget<BarbellPicker>(find.byType(BarbellPicker)).kg, 60);
+    expect(
+      tester.widget<NumberWheel>(find.byType(NumberWheel).first).grid,
+      const StepGrid(2.5),
+    );
   });
 
   testWidgets('fits large text', (tester) async {

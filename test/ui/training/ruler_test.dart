@@ -33,6 +33,67 @@ void main() {
       expect(parent.value, 20);
     });
 
+    testWidgets('what passes the mark is said while it rolls', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final parent = Parent(70);
+      await pumpZ(tester, parent.ruler());
+      final passed = <double>[];
+      parent.rolling.addListener(() {
+        if (parent.rolling.value case final value?) passed.add(value);
+      });
+      final ticks = countTicks(tester);
+
+      await flickAndCatchRolling(tester);
+      final stop = parent.value;
+      final between = parent.rolling.value!;
+      expect(between, lessThan(stop));
+      expect(tester.getSemantics(ruler).value, plain(stop));
+      await tester.pumpAndSettle();
+
+      expect(parent.rolling.value, isNull);
+      expect(parent.value, stop);
+      expect(passed.last, stop);
+      expect(passed, [...passed]..sort());
+      expect(ticks.length, greaterThan(passed.toSet().length ~/ 2));
+      semantics.dispose();
+    });
+
+    testWidgets('a finger catches the rolling ruler', (tester) async {
+      final parent = Parent(70);
+      await pumpZ(tester, parent.ruler());
+      await flickAndCatchRolling(tester);
+      final between = parent.rolling.value!;
+
+      await tester.tap(ruler);
+      await tester.pumpAndSettle();
+
+      expect(parent.value, between);
+      expect(parent.rolling.value, isNull);
+    });
+
+    testWidgets('a value from outside ends the rolling', (tester) async {
+      final parent = Parent(70);
+      await pumpZ(tester, parent.ruler());
+      await flickAndCatchRolling(tester);
+
+      parent.rebuild(() => parent.value = 90);
+      await tester.pump();
+      await tester.pump();
+
+      expect(parent.rolling.value, isNull);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('with less motion nothing rolls', (tester) async {
+      final parent = Parent(70);
+      await pumpZ(tester, parent.ruler(), calm: true);
+
+      await flickAndCatchRolling(tester);
+
+      expect(parent.value, greaterThan(70));
+      expect(parent.rolling.value, isNull);
+    });
+
     testWidgets('a screen reader goes up and down', (tester) async {
       final semantics = tester.ensureSemantics();
       final parent = Parent(70);
@@ -66,12 +127,34 @@ void main() {
       expect(parent.value, 78.5);
     });
 
+    testWidgets('steps from an uneven weight onto the lines', (tester) async {
+      final values = <double>[];
+      await pumpZ(
+        tester,
+        ZRuler(
+          value: 26.5,
+          grid: const StepGrid(2.5, from: 25, coarse: 5),
+          min: 0,
+          max: 999,
+          format: plain,
+          label: 'Weight',
+          onChanged: values.add,
+        ),
+      );
+
+      await slowDrag(tester, ruler, const Offset(-24, 0));
+      expect(values.last, 35);
+      await slowDrag(tester, ruler, const Offset(48, 0));
+
+      expect(values, everyElement(isIn([35, 30, 25, 22.5, 20])));
+    });
+
     testWidgets('without a callback is a picture', (tester) async {
       await pumpZ(
         tester,
         const ZRuler(
           value: 70,
-          step: 1,
+          grid: StepGrid(1),
           min: 20,
           max: 300,
           major: 10,

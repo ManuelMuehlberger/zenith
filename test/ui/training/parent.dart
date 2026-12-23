@@ -16,6 +16,7 @@ class Parent {
   double value;
   final reported = <double>[];
   var opened = 0;
+  final rolling = ValueNotifier<double?>(null);
   late StateSetter rebuild;
 
   Widget wheel({double step = 1, double min = 1, double max = 50}) =>
@@ -26,7 +27,7 @@ class Parent {
             width: 116,
             child: NumberWheel(
               value: value,
-              step: step,
+              grid: StepGrid(step),
               min: min,
               max: max,
               format: plain,
@@ -48,7 +49,7 @@ class Parent {
         width: 350,
         child: ZRuler(
           value: value,
-          step: 0.1,
+          grid: const StepGrid(0.1),
           min: 20,
           max: 300,
           major: 10,
@@ -60,6 +61,7 @@ class Parent {
             setState(() => value = next);
           },
           earlier: const [70, 71],
+          rolling: rolling,
         ),
       );
     },
@@ -90,3 +92,20 @@ Future<void> slowDrag(WidgetTester tester, Finder finder, Offset by) async {
   await tester.timedDrag(finder, by, const Duration(seconds: 5));
   await tester.pumpAndSettle();
 }
+
+/// Flicks a ruler upwards in value and stops the time while it still rolls.
+Future<void> flickAndCatchRolling(WidgetTester tester) async {
+  await tester.fling(find.byType(ZRuler), const Offset(-100, 0), 3000);
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 100));
+}
+
+/// The text of the number that follows the ruler.
+String rollingText(WidgetTester tester) => tester
+    .widget<Text>(
+      find.descendant(
+        of: find.byType(RollingNumber),
+        matching: find.byType(Text),
+      ),
+    )
+    .data!;

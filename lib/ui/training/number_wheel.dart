@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/weight_step.dart';
 import '../../theme/zenith_tokens.dart';
 import 'step_motion.dart';
 
@@ -15,11 +16,11 @@ const _centre = 74.0;
 /// One column of the set logger, 48 per value, on dark.
 ///
 /// Drag or flick to change the value, tap the value above or below to move one
-/// [step], tap the chosen one for [onTapValue]. It takes the width it gets.
+/// step of the [grid], tap the chosen one for [onTapValue]. It takes the width it gets.
 class NumberWheel extends StatefulWidget {
   const NumberWheel({
     required this.value,
-    required this.step,
+    required this.grid,
     required this.min,
     required this.max,
     required this.format,
@@ -29,7 +30,9 @@ class NumberWheel extends StatefulWidget {
     super.key,
   });
   final double value;
-  final double step;
+
+  /// The values it stops at.
+  final StepGrid grid;
   final double min;
   final double max;
   final String Function(double) format;
@@ -48,12 +51,13 @@ class _NumberWheelState extends State<NumberWheel>
     scale: _scale,
     extent: _extent,
     flickLimit: 14,
+    ownStop: true,
     onChanged: (value) => widget.onChanged(value),
   );
 
   StepScale get _scale => (
     value: widget.value,
-    step: widget.step,
+    grid: widget.grid,
     min: widget.min,
     max: widget.max,
   );
@@ -143,7 +147,7 @@ class _WheelPainter extends CustomPainter {
     required this.box,
     required this.scaler,
   }) : scale = motion.scale,
-       super(repaint: motion.position);
+       super(repaint: Listenable.merge([motion.position, motion.stop]));
 
   final StepMotion motion;
   final StepScale scale;

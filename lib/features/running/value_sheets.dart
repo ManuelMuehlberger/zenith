@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -50,7 +51,7 @@ void showWeightSheet(
   ),
 );
 
-class _WeightContent extends StatelessWidget {
+class _WeightContent extends StatefulWidget {
   const _WeightContent(
     this.controller, {
     required this.exerciseId,
@@ -61,14 +62,30 @@ class _WeightContent extends StatelessWidget {
   final String setId;
 
   @override
+  State<_WeightContent> createState() => _WeightContentState();
+}
+
+class _WeightContentState extends State<_WeightContent> {
+  final _rolling = ValueNotifier<double?>(null);
+
+  @override
+  void dispose() {
+    _rolling.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final controller = widget.controller;
+    final exerciseId = widget.exerciseId;
+    final setId = widget.setId;
     final set = controller.setOf(exerciseId, setId);
     final exercise = controller.exercise(exerciseId)?.exercise;
     if (set == null || exercise == null) return const SizedBox.shrink();
     final unit = controller.unit;
     final entry = controller.entryOf(set);
-    final shown = weightIn(entry.kg, unit);
-    final step = weightStep(exercise.equipment, shown, unit);
+    final shown = shownWeight(entry.kg, unit);
+    final grid = weightGrid(exercise.equipment, unit);
 
     void change(double next) => controller.change(
       set,
@@ -83,30 +100,33 @@ class _WeightContent extends StatelessWidget {
       children: [
         const SizedBox(height: 6),
         _AmountRow(
-          value: numberText(shown),
+          value: shown,
+          rolling: _rolling,
           unit: unit.name,
           lessLabel: 'Lighter',
           moreLabel: 'Heavier',
-          onLess: shown <= 0 ? null : () => change(shown - step),
-          onMore: shown >= heaviestShown ? null : () => change(shown + step),
+          onLess: shown <= 0 ? null : () => change(grid.next(shown, -1)),
+          onMore: shown >= heaviestShown
+              ? null
+              : () => change(grid.next(shown, 1)),
         ),
         const SizedBox(height: 14),
         if (exercise.equipment == Equipment.barbell)
           BarbellPicker(
             kg: entry.kg,
             unit: unit,
-            onChanged: (kg) => change(weightIn(kg, unit)),
+            onChanged: (kg) => change(shownWeight(kg, unit)),
           )
         else
           ZRuler(
             value: shown,
-            step: step,
+            grid: grid,
             min: 0,
             max: heaviestShown,
-            major: rulerMajor(step),
             format: numberText,
             label: 'Weight',
             onChanged: change,
+            rolling: _rolling,
           ),
         const SizedBox(height: 20),
       ],
@@ -118,13 +138,15 @@ class _WeightContent extends StatelessWidget {
 class _AmountRow extends StatelessWidget {
   const _AmountRow({
     required this.value,
+    required this.rolling,
     required this.unit,
     required this.lessLabel,
     required this.moreLabel,
     required this.onLess,
     required this.onMore,
   });
-  final String value;
+  final double value;
+  final ValueListenable<double?> rolling;
   final String unit;
   final String lessLabel;
   final String moreLabel;
@@ -149,8 +171,10 @@ class _AmountRow extends StatelessWidget {
             textBaseline: TextBaseline.alphabetic,
             spacing: 5,
             children: [
-              Text(
-                value,
+              RollingNumber(
+                value: value,
+                rolling: rolling,
+                format: numberText,
                 textScaler: MediaQuery.textScalerOf(
                   context,
                 ).clamp(maxScaleFactor: 1.3),
@@ -305,17 +329,34 @@ void showTimeSheet(
   );
 }
 
-class _TimeContent extends StatelessWidget {
+class _TimeContent extends StatefulWidget {
   const _TimeContent({required this.minutes, required this.onChanged});
   final int minutes;
   final ValueChanged<int> onChanged;
+
+  @override
+  State<_TimeContent> createState() => _TimeContentState();
+}
+
+class _TimeContentState extends State<_TimeContent> {
+  final _rolling = ValueNotifier<double?>(null);
+
+  int get minutes => widget.minutes;
+  ValueChanged<int> get onChanged => widget.onChanged;
+
+  @override
+  void dispose() {
+    _rolling.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       _AmountRow(
-        value: '$minutes',
+        value: minutes.toDouble(),
+        rolling: _rolling,
         unit: 'min',
         lessLabel: 'Less',
         moreLabel: 'More',
@@ -325,13 +366,14 @@ class _TimeContent extends StatelessWidget {
       const SizedBox(height: 14),
       ZRuler(
         value: minutes.toDouble(),
-        step: 1,
+        grid: const StepGrid(1),
         min: 1,
         max: _mostMinutes.toDouble(),
         major: 10,
         format: numberText,
         label: 'Time in minutes',
         onChanged: (value) => onChanged(value.round()),
+        rolling: _rolling,
       ),
       const SizedBox(height: 18),
     ],

@@ -4,6 +4,7 @@ import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/ui/training.dart';
 
 import '../../helpers/redesign_checks.dart';
+import '../../ui/training/parent.dart';
 import 'running_harness.dart';
 
 void main() {
@@ -36,6 +37,36 @@ void main() {
     expect(page.logged('Lateral raise').single.kg, 12);
   });
 
+  testWidgets('the weight follows the ruler, Done takes where it stops', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester);
+    await page.tap('Lateral raise');
+    await page.tap('Set weight');
+
+    await flickAndCatchRolling(tester);
+    final between = double.parse(rollingText(tester));
+    await page.tap('Done');
+    await page.tap('Log set 1');
+
+    expect(page.logged('Lateral raise').single.kg, greaterThan(between));
+  });
+
+  testWidgets('the typed time follows its ruler', (tester) async {
+    final page = await Running.pump(
+      tester,
+      variant: SampleVariant.full,
+      prepare: startWalk,
+    );
+    await page.tap('Time 0:00, type it in');
+
+    await flickAndCatchRolling(tester);
+    final between = int.parse(rollingText(tester));
+    await page.tap('Save');
+
+    expect(page.logged('Walk').single.seconds, greaterThan(between * 60));
+  });
+
   testWidgets('the weight sheet works in pounds', (tester) async {
     final page = await Running.pump(tester, prepare: useLb);
 
@@ -45,8 +76,28 @@ void main() {
 
     await page.tap('Log set 2');
 
-    // 88.18 lb and two 25 lb plates.
-    expect(page.logged('Overhead press').last.kg, closeTo(62.68, 0.01));
+    // 88 lb is written, 85 is on the bar, and two 25 lb plates make 135.
+    expect(
+      page.logged('Overhead press').last.kg,
+      closeTo(135 * 0.45359237, 1e-9),
+    );
+  });
+
+  testWidgets('opening the weight sheets in lb changes nothing', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester, prepare: useLb);
+
+    await page.tap('Set weight');
+    await page.tap('Done');
+    await page.tap('Log set 2');
+    expect(page.logged('Overhead press').last.kg, 40);
+
+    await page.tap('Lateral raise');
+    await page.tap('Set weight');
+    await page.tap('Done');
+    await page.tap('Log set 1');
+    expect(page.logged('Lateral raise').single.kg, 10);
   });
 
   testWidgets('a number of reps is picked with one tap', (tester) async {

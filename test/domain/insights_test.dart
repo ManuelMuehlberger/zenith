@@ -91,6 +91,7 @@ void main() {
     final change = ExerciseChange(
       exercise: PastExercise(id: 'e', exercise: exercise, sets: []),
       sets: [],
+      previousKg: 60,
     );
     final best = NewBest(
       exercise: exercise,
@@ -121,6 +122,7 @@ void main() {
     expect(weight.changeKg, isNull);
     expect(time.averageByName.values.single, 52);
     expect(summary.changes.single.isFirstTime, isFalse);
+    expect(summary.changes.single.previousKg, 60);
     expect(suggestion.restedMuscles, isEmpty);
     expect(achievements.weeksInARow.single.reachedOn, isNull);
   });

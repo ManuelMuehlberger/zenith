@@ -98,18 +98,43 @@ void main() {
       expect(parent.value, 11);
     });
 
-    testWidgets('steps from an uneven value and ends at the minimum', (
+    testWidgets('steps from an uneven value onto the grid', (tester) async {
+      final parent = Parent(132.5);
+      await pumpZ(tester, parent.wheel(step: 5, min: 0, max: 999));
+
+      await _tapWheel(tester, 122);
+      expect(parent.value, 135);
+      await _tapWheel(tester, 122);
+      expect(parent.value, 140);
+      // The uneven value is gone once the wheel has left it.
+      await _tapWheel(tester, 26);
+      await _tapWheel(tester, 26);
+      expect(parent.value, 130);
+    });
+
+    testWidgets('goes down from an uneven value and ends at the minimum', (
       tester,
     ) async {
       final parent = Parent(6);
       await pumpZ(tester, parent.wheel(step: 2.5, min: 0, max: 500));
 
-      await _tapWheel(tester, 122);
-      expect(parent.value, 8.5);
+      await _tapWheel(tester, 26);
+      expect(parent.value, 5);
       await slowDrag(tester, wheel, const Offset(0, 480));
       expect(parent.value, 0);
       await _tapWheel(tester, 122);
       expect(parent.value, 2.5);
+    });
+
+    testWidgets('a drag from an uneven value reaches round ones only', (
+      tester,
+    ) async {
+      final parent = Parent(132.5);
+      await pumpZ(tester, parent.wheel(step: 5, min: 0, max: 999));
+
+      await slowDrag(tester, wheel, const Offset(0, -96));
+
+      expect(parent.reported, [135, 140]);
     });
 
     testWidgets('a screen reader goes up and down', (tester) async {

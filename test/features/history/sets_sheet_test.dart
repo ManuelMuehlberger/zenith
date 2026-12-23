@@ -54,9 +54,22 @@ void main() {
     final id = december(stores, 16).id;
     await _open(tester, stores, id, unit: WeightUnit.lb);
 
-    await step(tester, 'More', 'Set 1, 132.28 lb');
+    await step(tester, 'More', 'Set 1, 132.5 lb');
+    await step(tester, 'Less', 'Set 2, 132.5 lb');
 
-    expect(_bench(stores, id)[0].kg, closeTo(60 + 5 * 0.45359237, 0.001));
+    expect(_bench(stores, id)[0].kg, closeTo(135 * 0.45359237, 1e-9));
+    expect(_bench(stores, id)[1].kg, closeTo(130 * 0.45359237, 1e-9));
+    expect(_bench(stores, id)[2].kg, 60);
+  });
+
+  testWidgets('looking at sets in lb changes nothing', (tester) async {
+    final stores = sampleStores();
+    final id = december(stores, 16).id;
+    await _open(tester, stores, id, unit: WeightUnit.lb);
+
+    await tap(tester, 'Done');
+
+    expect(_bench(stores, id).map((set) => set.kg), everyElement(60));
   });
 
   testWidgets('adds and removes a set, down to one', (tester) async {

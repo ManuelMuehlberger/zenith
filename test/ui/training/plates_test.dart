@@ -25,4 +25,14 @@ void main() {
     expect(side(135, WeightUnit.lb), [45]);
     expect(side(165, WeightUnit.lb), [35, 25]);
   });
+
+  test('the plates and the number beside them say the same', () {
+    // 61.2 kg is 134.92 lb and is written as 135.
+    expect(plateLoad(61.2, WeightUnit.lb), [0]);
+    expect(loadedWeight(61.2, WeightUnit.lb), 135);
+    // 60 kg is written as 132.5 lb, which the bar cannot hold.
+    expect(loadedWeight(60, WeightUnit.lb), 130);
+    expect(loadedWeight(10, WeightUnit.kg), 10);
+    expect(loadedWeight(20, WeightUnit.kg), 20);
+  });
 }

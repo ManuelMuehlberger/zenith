@@ -490,7 +490,7 @@ void main() {
       await service.startService(buildSession(), 0, 1);
       expect(
         notificationsPlugin.shownNotifications.last.body,
-        contains('154.32 lb × 8'),
+        contains('154.5 lb × 8'),
       );
 
       final cardio = WorkoutExercise(

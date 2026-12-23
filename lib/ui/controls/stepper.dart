@@ -34,10 +34,8 @@ class ZStepper extends StatelessWidget {
     required ZIcon icon,
     required String label,
     required VoidCallback? onStep,
-    required bool raised,
   }) {
     final z = context.z;
-    final filled = !compact || raised;
     return ZTap(
       label: label,
       repeats: true,
@@ -54,16 +52,7 @@ class ZStepper extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: !filled
-              ? null
-              : onStep == null
-              ? z.line
-              : compact
-              ? z.card
-              : z.page,
-          boxShadow: compact && raised && onStep != null
-              ? ZShadows.header
-              : null,
+          color: onStep == null ? z.line : z.page,
         ),
         child: ZGlyph(icon, size: 22, color: onStep == null ? z.dashed : z.ink),
       ),
@@ -100,21 +89,9 @@ class ZStepper extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     spacing: _large ? 12 : 0,
     children: [
-      _button(
-        context,
-        icon: ZIcon.less,
-        label: lessLabel,
-        onStep: onLess,
-        raised: false,
-      ),
+      _button(context, icon: ZIcon.less, label: lessLabel, onStep: onLess),
       _value(),
-      _button(
-        context,
-        icon: ZIcon.add,
-        label: moreLabel,
-        onStep: onMore,
-        raised: true,
-      ),
+      _button(context, icon: ZIcon.add, label: moreLabel, onStep: onMore),
     ],
   );
 }

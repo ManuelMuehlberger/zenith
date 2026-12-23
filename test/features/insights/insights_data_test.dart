@@ -84,6 +84,7 @@ void main() {
     final stores = sampleStores();
     await useLb(stores);
 
-    expect(read(Timeframe.days7, stores).topGain?.change, '+5.51 lb');
+    // 115.5 lb and then 121.5 lb, as both are written.
+    expect(read(Timeframe.days7, stores).topGain?.change, '+6 lb');
   });
 }

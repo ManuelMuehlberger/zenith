@@ -28,7 +28,7 @@ void main() {
     PlannedExercise bench() => pushDayOf(stores).exercises.first;
 
     await tap(tester, 'More sets');
-    await tap(tester, 'Less Reps');
+    await tap(tester, 'Less reps');
     await tap(tester, 'More weight');
     await tap(tester, 'Less rest');
 
@@ -48,8 +48,7 @@ void main() {
     await tap(tester, 'Each set');
     expect(find.text('62.5 kg'), findsNWidgets(4));
     // The plus of the reps of the second set.
-    await tester.tap(find.bySemanticsLabel('More').at(2));
-    await tester.pumpAndSettle();
+    await tap(tester, 'More reps, set 2');
     expect(sets().map((s) => s.reps), [8, 9, 8, 8]);
 
     await tap(tester, 'Same sets');
@@ -60,11 +59,29 @@ void main() {
     expect(find.text('62.5 kg'), findsNWidgets(4));
   });
 
+  testWidgets('a single set says what its minus and plus change', (
+    tester,
+  ) async {
+    await pumpPlan(tester);
+    await openBench(tester);
+    await tap(tester, 'Each set');
+
+    for (final label in [
+      'Less reps, set 2',
+      'More reps, set 2',
+      'Less weight, set 2',
+      'More weight, set 2',
+    ]) {
+      expect(find.bySemanticsLabel(label), findsOneWidget);
+    }
+    expect(find.bySemanticsLabel('Less'), findsNothing);
+  });
+
   testWidgets('opens in each set mode when the sets differ', (tester) async {
     await pumpPlan(tester);
     await openBench(tester);
     await tap(tester, 'Each set');
-    await tester.tap(find.bySemanticsLabel('More').first);
+    await tester.tap(find.bySemanticsLabel('More reps, set 1'));
     await tester.pumpAndSettle();
     await closeSheet(tester);
 
@@ -77,11 +94,30 @@ void main() {
     final stores = sampleStores();
     await usePounds(stores);
     await pumpPlan(tester, stores: stores);
-    await tap(tester, 'Bench press, 4 × 8, 137.79 lb');
+    await tap(tester, 'Bench press, 4 × 8, 138 lb');
 
     await tap(tester, 'More weight');
+    expect(find.text('140 lb'), findsOneWidget);
+    await tap(tester, 'Less weight');
 
-    expect(find.text('142.79 lb'), findsOneWidget);
+    expect(find.text('135 lb'), findsOneWidget);
+    expect(
+      pushDayOf(stores).exercises.first.sets.first.kg,
+      closeTo(135 * 0.45359237, 1e-9),
+    );
+  });
+
+  testWidgets('looking at weights in lb changes nothing', (tester) async {
+    final stores = sampleStores();
+    await usePounds(stores);
+    await pumpPlan(tester, stores: stores);
+    final before = pushDayOf(stores).exercises.first.sets;
+
+    await tap(tester, 'Bench press, 4 × 8, 138 lb');
+    await tap(tester, 'Each set');
+    await closeSheet(tester);
+
+    expect(pushDayOf(stores).exercises.first.sets, same(before));
   });
 
   testWidgets('ends of the range are disabled', (tester) async {

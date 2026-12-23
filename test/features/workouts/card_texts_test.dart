@@ -43,7 +43,7 @@ void main() {
   });
 
   test('pounds and no sets', () {
-    expect(exerciseColumns([_set(8, 20)], WeightUnit.lb).weight, '44.09 lb');
+    expect(exerciseColumns([_set(8, 20)], WeightUnit.lb).weight, '44 lb');
     expect(_kg([]), (sets: '', weight: ''));
   });
 }

@@ -38,6 +38,8 @@ class StoredInsightsReader extends ChangeNotifier implements InsightsReader {
   final Map<Object, Object> _results = {};
   Object? _sources;
 
+  WeightUnit get _unit => profile.profile?.unit ?? WeightUnit.kg;
+
   DateTime get _today {
     final time = now();
     return DateTime(time.year, time.month, time.day);
@@ -69,7 +71,7 @@ class StoredInsightsReader extends ChangeNotifier implements InsightsReader {
       unit: unit,
       muscle: muscle,
       block: block,
-      weightUnit: profile.profile?.unit ?? WeightUnit.kg,
+      weightUnit: _unit,
     ),
   );
 
@@ -112,7 +114,7 @@ class StoredInsightsReader extends ChangeNotifier implements InsightsReader {
   WorkoutSummary summary(PastWorkout workout) => _cached((
     'summary',
     workout,
-  ), () => workoutSummary(history.workouts, workout));
+  ), () => workoutSummary(history.workouts, workout, unit: _unit));
 
   @override
   List<WorkoutSuggestion> suggestions() => _cached(
@@ -129,6 +131,7 @@ class StoredInsightsReader extends ChangeNotifier implements InsightsReader {
       history.workouts,
       today: _today,
       weeklyGoal: profile.profile?.weeklyGoal ?? 3,
+      unit: _unit,
     ),
   );
 

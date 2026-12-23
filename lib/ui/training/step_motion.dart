@@ -1,8 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/weight_step.dart';
+
 /// The numbers a wheel or ruler moves through.
-typedef StepScale = ({double value, double step, double min, double max});
+typedef StepScale = ({double value, StepGrid grid, double min, double max});
 
 const _near = 1e-6;
 
@@ -12,10 +14,10 @@ bool _same(double a, double b) => (a - b).abs() < _near;
 /// position follows the finger, a flick slows down and snaps, the ends stop and
 /// every value that passes gives a light tick.
 ///
-/// [position] counts in steps, so at rest it is value / step. The values a
-/// gesture can reach are whole steps apart. With [fixedGrid] they are the
-/// multiples of the step, else they are counted from the value the gesture
-/// started at, so that 21 with a step of 2.5 goes to 23.5.
+/// [position] counts the values of the grid. A value between two of them lies
+/// between them, and the first movement leads to the grid. With [ownStop] such
+/// a value gets a place of its own while it is the value, so that a wheel can
+/// show it in its middle.
 // policy: allow-public-api shared by the wheel and the ruler
 class StepMotion {
   StepMotion({
@@ -24,15 +26,15 @@ class StepMotion {
     required this.extent,
     required this.flickLimit,
     required this.onChanged,
-    this.fixedGrid = false,
+    this.onRolling,
+    this.ownStop = false,
   }) : _scale = scale,
        _value = scale.value,
-       position = AnimationController.unbounded(
-         vsync: vsync,
-         value: scale.value / scale.step,
-       ) {
-    _phase = _phaseOf(_value);
-    position.addListener(_tickPassing);
+       position = AnimationController.unbounded(vsync: vsync) {
+    _placeStop(_value);
+    position
+      ..value = positionOf(_value)
+      ..addListener(_tickPassing);
   }
 
   /// Pixels per step.
@@ -40,9 +42,21 @@ class StepMotion {
 
   /// The most steps a flick adds.
   final int flickLimit;
-  final bool fixedGrid;
+  final bool ownStop;
   final ValueChanged<double> onChanged;
+
+  /// The value passing the mark while the position rolls after a flick or a
+  /// tap, and null once it stands. [onChanged] names the value it stops at
+  /// right away, so that whatever saves takes that one.
+  final ValueChanged<double?>? onRolling;
   final AnimationController position;
+
+  /// The value between two of the grid that has a place of its own, else null.
+  /// A painter repaints when it changes.
+  final stop = ValueNotifier<double?>(null);
+
+  /// The place of [stop].
+  var _stopAt = 0.0;
 
   /// True when the phone asks for less motion.
   bool calm = false;
@@ -51,10 +65,10 @@ class StepMotion {
 
   /// The last value taken from or given to the parent.
   double _value;
-  late double _phase;
   double? _start;
   var _travel = 0.0;
   var _flinging = false;
+  var _rolling = false;
   var _ticking = false;
   var _ticked = 0.0;
 
@@ -63,42 +77,76 @@ class StepMotion {
 
   StepScale get scale => _scale;
 
-  double _phaseOf(double value) {
-    if (fixedGrid) return 0;
-    final steps = value / _scale.step;
-    return steps - (steps + _near).floorToDouble();
+  void _placeStop(double value) {
+    final at = _scale.grid.positionOf(value);
+    final between = (at - at.roundToDouble()).abs() > _near;
+    _stopAt = at.floorToDouble() + 1;
+    stop.value = ownStop && between ? value : null;
+  }
+
+  /// Where [value] lies.
+  double positionOf(double value) {
+    final own = stop.value;
+    if (own != null && _same(value, own)) return _stopAt;
+    var at = _scale.grid.positionOf(value);
+    if ((at - at.roundToDouble()).abs() < _near) at = at.roundToDouble();
+    // The own place pushes all above it up by one.
+    return own != null && at >= _stopAt ? at + 1 : at;
   }
 
   /// The first position of the range.
   double get first =>
-      (_scale.min / _scale.step - _phase + (fixedGrid ? -_near : _near))
-          .roundedDown(up: fixedGrid) +
-      _phase;
+      (_scale.grid.positionOf(_scale.min) - _near).ceilToDouble();
 
   /// The last position of the range.
   double get last =>
-      (_scale.max / _scale.step - _phase + (fixedGrid ? _near : -_near))
-          .roundedDown(up: !fixedGrid) +
-      _phase;
+      (_scale.grid.positionOf(_scale.max) + _near).floorToDouble() +
+      (stop.value == null ? 0 : 1);
 
   double _inRange(double at) => at.clamp(first, last);
 
-  /// The position of the value nearest to [at].
-  double snap(double at) => _inRange((at - _phase).roundToDouble() + _phase);
+  /// The whole position nearest to [at].
+  double snap(double at) => _inRange(at.roundToDouble());
 
-  /// The value at a position.
+  /// The value at a whole position.
   double valueAt(double at) {
-    final value = (at * _scale.step).clamp(_scale.min, _scale.max);
-    return (value * 1000).round() / 1000;
+    final own = stop.value;
+    if (own != null && (at - _stopAt).abs() < 0.5) return own;
+    final below = own != null && at > _stopAt ? at - 1 : at;
+    return _scale.grid.valueAt(below).clamp(_scale.min, _scale.max);
+  }
+
+  /// The position [steps] values away from the value.
+  double _target(int steps) {
+    final from = positionOf(_value);
+    final whole = steps > 0
+        ? (from + _near).floorToDouble()
+        : (from - _near).ceilToDouble();
+    return _inRange(whole + steps);
   }
 
   /// The value [steps] away, or null at an end.
   double? neighbour(int steps) {
-    final next = valueAt(snap(_value / _scale.step + steps));
+    if (steps == 0) return null;
+    final next = valueAt(_target(steps));
     return _same(next, _value) ? null : next;
   }
 
+  /// Starts to say what passes, from the value at the mark now.
+  void _roll() {
+    if (calm) return;
+    _rolling = true;
+    onRolling?.call(valueAt(snap(position.value)));
+  }
+
+  void _stopRolling() {
+    if (!_rolling) return;
+    _rolling = false;
+    onRolling?.call(null);
+  }
+
   void _tickPassing() {
+    if (_rolling) onRolling?.call(valueAt(snap(position.value)));
     if (!_ticking) return;
     final passing = valueAt(snap(position.value));
     if (_same(passing, _ticked)) return;
@@ -116,8 +164,9 @@ class StepMotion {
   void _settle() {
     _flinging = false;
     _ticking = false;
-    _phase = _phaseOf(_value);
-    position.value = _value / _scale.step;
+    _placeStop(_value);
+    position.value = positionOf(_value);
+    _stopRolling();
   }
 
   void _glide(double to, int milliseconds) {
@@ -147,6 +196,7 @@ class StepMotion {
       _flinging = false;
       position.stop();
       final stop = snap(position.value);
+      _stopRolling();
       _report(valueAt(stop));
       _glide(stop, 200);
     } else if (!position.isAnimating) {
@@ -157,6 +207,7 @@ class StepMotion {
   void dragStart() {
     position.stop();
     _flinging = false;
+    _stopRolling();
     _start = position.value;
     _travel = 0;
     _follow();
@@ -182,6 +233,7 @@ class StepMotion {
         : 0;
     final to = _inRange(from + flick);
     _flinging = !_same(to, from);
+    if (_flinging) _roll();
     _report(valueAt(to));
     _glide(to, (180 + (to - from).abs() * 45).clamp(180, 810).round());
   }
@@ -190,8 +242,9 @@ class StepMotion {
   void move(int steps) {
     if (neighbour(steps) == null) return;
     _flinging = false;
-    final to = snap(_value / _scale.step + steps);
+    final to = _target(steps);
     _follow();
+    _roll();
     _report(valueAt(to));
     _glide(to, 200);
   }
@@ -199,34 +252,42 @@ class StepMotion {
   /// The parent rebuilt. A value changed from outside rolls into place.
   void update(StepScale next) {
     final old = _scale;
-    _scale = next;
     final outside = !_same(next.value, old.value) && !_same(next.value, _value);
-    if (!outside && next.step == old.step) return;
+    if (!outside && next.grid == old.grid) {
+      _scale = next;
+      return;
+    }
     final target = outside ? next.value : _value;
-    final shift = target / next.step - _value / old.step;
+    final before = _value;
+    final away = position.value - positionOf(before);
+    _scale = next;
+    _value = target;
+    _placeStop(target);
     final start = _start;
     if (start != null) {
-      _value = target;
-      _phase = _phaseOf(target);
+      final shift = positionOf(target) - (position.value - away);
       _start = start + shift;
       position.value += shift;
       return;
     }
-    final away =
-        position.value - _value / old.step + (_value - target) / next.step;
     position.stop();
     _ticking = false;
     _flinging = false;
-    _value = target;
-    _phase = _phaseOf(target);
-    position.value = target / next.step + away.clamp(-3, 3);
-    _glide(target / next.step, 200);
+    // The parent is building, so it hears that nothing rolls a frame later.
+    if (_rolling) {
+      _rolling = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        onRolling?.call(null);
+      });
+    }
+    // It rolls from where it was, three values at most.
+    final behind = away + positionOf(before) - positionOf(target);
+    position.value = positionOf(target) + behind.clamp(-3, 3);
+    _glide(positionOf(target), 200);
   }
 
-  void dispose() => position.dispose();
-}
-
-extension on double {
-  double roundedDown({required bool up}) =>
-      up ? ceilToDouble() : floorToDouble();
+  void dispose() {
+    position.dispose();
+    stop.dispose();
+  }
 }

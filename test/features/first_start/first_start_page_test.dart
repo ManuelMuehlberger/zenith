@@ -88,8 +88,8 @@ void main() {
 
     expect(saved.value!.unit, WeightUnit.lb);
     expect(saved.value!.weeklyGoal, 5);
-    // 172.8 lb and one step of 0.2.
-    expect(saved.bodyWeight, closeTo(173 * 0.45359237, 1e-9));
+    // 172.8 lb and one step of 0.1.
+    expect(saved.bodyWeight, closeTo(172.9 * 0.45359237, 1e-9));
   });
 
   testWidgets('back, by button and by system, keeps every entry', (

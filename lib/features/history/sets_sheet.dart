@@ -86,8 +86,8 @@ class _Sets extends StatelessWidget {
 
   SetStepper _weight(int index) {
     final set = _sets[index];
-    final shown = weightIn(set.kg, unit);
-    final step = weightStep(done.exercise.equipment, shown, unit);
+    final shown = shownWeight(set.kg, unit);
+    final grid = weightGrid(done.exercise.equipment, unit);
     void change(double next) => _set(
       index,
       SetEntry.strength(
@@ -99,8 +99,8 @@ class _Sets extends StatelessWidget {
       value: weightText(set.kg, unit),
       said: 'Set ${index + 1}, ${weightText(set.kg, unit)}',
       width: 74,
-      onLess: shown <= 0 ? null : () => change(shown - step),
-      onMore: shown >= heaviestShown ? null : () => change(shown + step),
+      onLess: shown <= 0 ? null : () => change(grid.next(shown, -1)),
+      onMore: shown >= heaviestShown ? null : () => change(grid.next(shown, 1)),
     );
   }
 
