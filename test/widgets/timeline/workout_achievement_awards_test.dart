@@ -4,7 +4,37 @@ import 'package:zenith/models/workout_achievement.dart';
 import 'package:zenith/widgets/timeline/award_stack.dart';
 import 'package:zenith/widgets/timeline/workout_achievement_awards.dart';
 
+import '../../helpers/test_database.dart';
+
 void main() {
+  testWidgets('the volume of an award is shown in pounds', (tester) async {
+    useImperialUnits();
+    late final List<Award> awards;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) {
+            awards = buildWorkoutAchievementAwards(context, [
+              WorkoutAchievement(
+                workoutId: 'workout-1',
+                ruleId: 'heavy',
+                type: WorkoutAchievementType.heavy,
+                title: 'Heavy',
+                reason: 'Heavy',
+                earnedAt: DateTime(2026),
+                metrics: const {'totalWeight': 1000.0, 'completedSets': 3},
+              ),
+            ]);
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+
+    expect(awards.single.metrics, {'totalWeight': 2205.0, 'completedSets': 3});
+  });
+
   testWidgets('maps persisted achievement types to the right award visuals', (
     tester,
   ) async {

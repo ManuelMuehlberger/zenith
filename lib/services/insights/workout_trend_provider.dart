@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../insights_service.dart';
+import '../user_service.dart';
 import 'insight_data_provider.dart';
 import 'insights_timeframe_resolver.dart';
 import 'workout_filter.dart';
@@ -48,7 +49,9 @@ class WorkoutTrendProvider implements InsightDataProvider {
               switch (type) {
                 WorkoutTrendType.count => 1,
                 WorkoutTrendType.duration => workout.durationMinutes.toDouble(),
-                WorkoutTrendType.volume => filter.volumeOf(workout),
+                WorkoutTrendType.volume => UserService.instance.displayWeight(
+                  filter.volumeOf(workout),
+                ),
                 WorkoutTrendType.sets => filter.setCountOf(workout).toDouble(),
               },
         ]),

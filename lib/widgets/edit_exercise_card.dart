@@ -424,7 +424,9 @@ class _EditExerciseCardState extends State<EditExerciseCard>
                 widget.onUpdateSet(
                   widget.exerciseIndex,
                   setIndex,
-                  targetWeight: weight ?? (value.isEmpty ? 0.0 : null),
+                  targetWeight: weight != null
+                      ? UserService.instance.storedWeight(weight)
+                      : (value.isEmpty ? 0.0 : null),
                 );
               },
               showWeightSuffix: true,

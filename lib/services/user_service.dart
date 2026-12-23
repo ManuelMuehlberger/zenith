@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
+
+import '../constants/app_constants.dart';
 import '../models/user_data.dart';
+import '../utils/unit_converter.dart';
 import 'dao/user_dao.dart';
 import 'dao/weight_entry_dao.dart';
 import 'insights/insight_feed_service.dart';
@@ -116,11 +119,19 @@ class UserService with ChangeNotifier {
     notifyListeners();
   }
 
+  // policy: allow-public-api the unit every weight is shown in.
+  Units get units => _currentProfile?.units ?? Units.metric;
+
+  // policy: allow-public-api stored kilograms to the unit of the profile.
+  double displayWeight(double kg) => UnitConverter.fromKg(kg, units);
+
+  // policy: allow-public-api typed weights back to stored kilograms.
+  double storedWeight(double shown) => UnitConverter.toKg(shown, units);
+
   String formatWeight(double weight) {
     if (_currentProfile == null) return weight.toString();
 
-    final unit = _currentProfile!.weightUnit;
-    return '${weight.toStringAsFixed(1)} $unit';
+    return UnitConverter.formatWeight(weight, units.name);
   }
 
   // Method for testing to reset the service state

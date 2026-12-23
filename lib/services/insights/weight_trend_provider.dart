@@ -42,7 +42,8 @@ class WeightTrendProvider implements InsightDataProvider {
     for (final slot in slots) {
       final values = [
         for (final entry in entries)
-          if (slot.contains(entry.timestamp)) entry.value,
+          if (slot.contains(entry.timestamp))
+            UserService.instance.displayWeight(entry.value),
       ];
       if (values.isEmpty && grouping == InsightsGrouping.week) {
         continue;

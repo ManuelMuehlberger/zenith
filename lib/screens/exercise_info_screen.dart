@@ -226,7 +226,8 @@ class _ExerciseInfoScreenState extends State<ExerciseInfoScreen>
     });
   }
 
-  String _formatWeight(double weight) {
+  String _formatWeight(double kg) {
+    final weight = UserService.instance.displayWeight(kg);
     final units = _useKg ? 'metric' : 'imperial';
     final unitLabel = UnitConverter.getWeightUnit(units);
     return '${weight.toStringAsFixed(1)} $unitLabel';

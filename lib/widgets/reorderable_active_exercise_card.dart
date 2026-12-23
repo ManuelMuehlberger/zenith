@@ -6,6 +6,7 @@ import '../models/exercise.dart';
 import '../models/workout_exercise.dart';
 import '../models/workout_set.dart';
 import '../screens/exercise_info_screen.dart';
+import '../services/user_service.dart';
 import '../services/workout_session_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/weight_text_input_formatter.dart';
@@ -138,6 +139,11 @@ class _ReorderableActiveExerciseCardState
 
   void _clearValue(WorkoutSet set, SetValue value) {
     widget.onUpdateSet(widget.exercise.id, set.id, cleared: {value});
+  }
+
+  double? _typedWeight(String value) {
+    final shown = double.tryParse(value);
+    return shown == null ? null : UserService.instance.storedWeight(shown);
   }
 
   String _durationText(WorkoutSet set) {
@@ -565,7 +571,7 @@ class _ReorderableActiveExerciseCardState
                     widget.onUpdateSet(
                       widget.exercise.id,
                       set.id,
-                      weight: double.tryParse(value),
+                      weight: _typedWeight(value),
                     );
                   }
                 },

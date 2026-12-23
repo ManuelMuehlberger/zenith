@@ -168,6 +168,8 @@ void main() {
     expect(service.formatWeight(75), '75.0 kg');
 
     await service.saveUserProfile(user(units: Units.imperial));
-    expect(service.formatWeight(165.25), endsWith(' lbs'));
+    expect(service.formatWeight(100), '220.5 lbs');
+    expect(service.displayWeight(45.359237), 100);
+    expect(service.storedWeight(100), 45.359237);
   });
 }

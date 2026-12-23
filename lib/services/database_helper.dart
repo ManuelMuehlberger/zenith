@@ -8,6 +8,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:zenith/models/muscle_group.dart';
 import 'package:zenith/services/bundled_exercises.dart';
 import 'package:zenith/services/database_repair.dart';
+import 'weight_unit_migration.dart';
 
 class DatabaseHelper {
   static final DatabaseHelper _instance = DatabaseHelper._internal();
@@ -20,7 +21,7 @@ class DatabaseHelper {
   static const String _dbName = 'workout_tracker.db';
 
   /// Schema version this build creates and can upgrade to.
-  static const int schemaVersion = 16; // Repaired rows and exercises
+  static const int schemaVersion = 17; // Weights stored in kilograms
 
   Future<String> get databasePath async {
     final documentsDirectory = await getApplicationDocumentsDirectory();
@@ -515,6 +516,12 @@ class DatabaseHelper {
         _logger.info('Applying version 16 upgrades');
         await DatabaseRepair.run(db);
         _logger.info('Version 16 upgrades completed');
+      }
+
+      if (oldVersion < 17) {
+        _logger.info('Applying version 17 upgrades');
+        await WeightUnitMigration.run(db);
+        _logger.info('Version 17 upgrades completed');
       }
 
       _logger.info('Database upgrade completed successfully');

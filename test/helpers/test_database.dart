@@ -10,6 +10,9 @@ import 'package:zenith/models/workout_set.dart';
 import 'package:zenith/services/dao/base_dao.dart';
 import 'package:zenith/services/database_helper.dart';
 import 'package:zenith/services/live_workout_notification_service.dart';
+import 'package:zenith/constants/app_constants.dart';
+import 'package:zenith/models/user_data.dart';
+import 'package:zenith/services/user_service.dart';
 
 /// Gives every test in the file its own empty database, built by the real
 /// schema code. Services under test then run against real SQL.
@@ -191,4 +194,17 @@ Future<void> expectStoresEveryColumn<T>(
   };
   expect(nullColumns, unset);
   expect(dao.toMap(dao.fromMap(rows.single)), written);
+}
+
+/// Shows and accepts weights in pounds until the test ends.
+void useImperialUnits() {
+  UserService.instance.currentProfileForTesting = UserData(
+    name: 'Test',
+    birthdate: DateTime(1990),
+    units: Units.imperial,
+    weightHistory: const [],
+    createdAt: DateTime(2026),
+    theme: 'system',
+  );
+  addTearDown(UserService.instance.resetForTesting);
 }

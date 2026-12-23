@@ -366,7 +366,7 @@ void main() {
       await service.startService(buildSession(), 0, 1);
       expect(
         notificationsPlugin.shownNotifications.last.body,
-        contains('8 reps at 70.0 lbs'),
+        contains('8 reps at 154.3 lbs'),
       );
 
       final cardio = WorkoutExercise(

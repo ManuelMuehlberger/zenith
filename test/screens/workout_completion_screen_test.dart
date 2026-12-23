@@ -204,6 +204,35 @@ void main() {
       );
     });
 
+    testWidgets('the latest weight and the picker use pounds', (tester) async {
+      UserService.instance.currentProfileForTesting = UserService
+          .instance
+          .currentProfile!
+          .copyWith(units: Units.imperial);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: WorkoutCompletionScreen(
+            session: Workout(
+              name: 'Weight Log',
+              status: WorkoutStatus.inProgress,
+              startedAt: DateTime.now(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Latest: 163.6 lbs'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('weight_summary')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('weight_summary')));
+      await tester.pumpAndSettle();
+      final picker = tester.widget<WeightPickerWheel>(
+        find.byType(WeightPickerWheel),
+      );
+      expect(picker.weight, closeTo(163.6, 0.05));
+    });
+
     testWidgets('shows both completion actions', (WidgetTester tester) async {
       final startedAt = DateTime.now().subtract(const Duration(minutes: 1));
       final session = Workout(

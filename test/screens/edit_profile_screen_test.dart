@@ -101,6 +101,22 @@ void main() {
         expect(saved.weightHistory.map((entry) => entry.value), [61.4, 62]);
       });
 
+      testWidgets('a weight typed in pounds is stored in kilograms', (
+        tester,
+      ) async {
+        UserService.instance.currentProfileForTesting = UserService
+            .instance
+            .currentProfile!
+            .copyWith(units: Units.imperial);
+
+        final saved = await edit(tester, 'Weight (lbs)', '150');
+
+        expect(saved.weightHistory.map((entry) => entry.value), [
+          61.4,
+          150 * 0.45359237,
+        ]);
+      });
+
       testWidgets('units can be switched without any weight', (tester) async {
         UserService.instance.currentProfileForTesting = UserService
             .instance

@@ -139,4 +139,30 @@ void main() {
       expect(await values(ExerciseTrendType.frequency), [0, 0, 0, 0, 0, 0, 1]);
     });
   });
+
+  test('weights are charted in pounds, and frequency stays a count', () async {
+    useImperialUnits();
+    InsightsService.instance.setWorkoutsProvider(
+      () async => [
+        _buildExerciseWorkout(
+          startedAt: DateTime(2026, 5, 1, 9),
+          weight: 45.359237,
+          reps: 5,
+        ),
+      ],
+    );
+    addTearDown(InsightsService.instance.reset);
+
+    Future<double> total(ExerciseTrendType type) async {
+      final data = await ExerciseTrendProvider(
+        'bench-press',
+        type,
+      ).getData(timeframe: '1M', monthsBack: 1);
+      return data.first.value;
+    }
+
+    expect(await total(ExerciseTrendType.volume), closeTo(500, 1e-9));
+    expect(await total(ExerciseTrendType.maxWeight), closeTo(100, 1e-9));
+    expect(await total(ExerciseTrendType.frequency), 1);
+  });
 }

@@ -380,41 +380,35 @@ class DebugDataService {
     required _TrainingWeekType weekType,
     required _TrainingDayType dayType,
   }) {
-    final trendGain = profile.units == Units.metric ? 2.4 : 5.3;
+    const trendGain = 2.4;
     final latestKnownWeight = profile.weightHistory.isNotEmpty
         ? profile.weightHistory.last.value
-        : _defaultBodyWeight(profile.units, profile.gender);
+        : _defaultBodyWeight(profile.gender);
     final trendDirection = _profileWeightTrendDirection(profile);
     final baseline = latestKnownWeight - (trendGain * trendDirection);
     final phase = _profileWeightPhase(profile);
 
     final weekAdjustment = switch (weekType) {
-      _TrainingWeekType.peak => profile.units == Units.metric ? 0.4 : 0.9,
-      _TrainingWeekType.deload => profile.units == Units.metric ? -0.3 : -0.7,
-      _TrainingWeekType.pause => profile.units == Units.metric ? -0.5 : -1.0,
+      _TrainingWeekType.peak => 0.4,
+      _TrainingWeekType.deload => -0.3,
+      _TrainingWeekType.pause => -0.5,
       _TrainingWeekType.normal => 0.0,
     };
     final dayAdjustment = switch (dayType) {
-      _TrainingDayType.peak => profile.units == Units.metric ? 0.3 : 0.7,
-      _TrainingDayType.heavy => profile.units == Units.metric ? 0.2 : 0.4,
-      _TrainingDayType.volume => profile.units == Units.metric ? 0.1 : 0.3,
-      _TrainingDayType.bad => profile.units == Units.metric ? -0.3 : -0.7,
-      _TrainingDayType.deload => profile.units == Units.metric ? -0.2 : -0.4,
+      _TrainingDayType.peak => 0.3,
+      _TrainingDayType.heavy => 0.2,
+      _TrainingDayType.volume => 0.1,
+      _TrainingDayType.bad => -0.3,
+      _TrainingDayType.deload => -0.2,
       _TrainingDayType.baseline => 0.0,
     };
-    final seasonalSwing =
-        sin((progress * pi * 5) + phase) *
-        (profile.units == Units.metric ? 0.55 : 1.2);
-    final reboundSwing =
-        sin((progress * pi * 2.2) + (phase / 2)) *
-        (profile.units == Units.metric ? 0.25 : 0.55);
+    final seasonalSwing = sin((progress * pi * 5) + phase) * (0.55);
+    final reboundSwing = sin((progress * pi * 2.2) + (phase / 2)) * (0.25);
     final irregularShock = _random.nextDouble() < 0.18
-        ? (_random.nextDouble() - 0.5) *
-              (profile.units == Units.metric ? 1.0 : 2.2)
+        ? (_random.nextDouble() - 0.5) * (1.0)
         : 0.0;
     final noise =
-        ((_random.nextDouble() - 0.5) + (_random.nextDouble() - 0.5)) *
-        (profile.units == Units.metric ? 0.35 : 0.8);
+        ((_random.nextDouble() - 0.5) + (_random.nextDouble() - 0.5)) * (0.35);
 
     return _roundWeightMeasurement(
       baseline +
@@ -442,8 +436,8 @@ class DebugDataService {
     return (value * 10).round() / 10;
   }
 
-  double _defaultBodyWeight(Units units, Gender gender) {
-    return gender.defaultStartingWeight(units);
+  double _defaultBodyWeight(Gender gender) {
+    return gender.defaultStartingWeight(Units.metric);
   }
 
   Future<void> _seedWorkoutTemplates() async {

@@ -398,7 +398,8 @@ class LiveWorkoutNotificationService implements NotificationServiceAPI {
     final unit = UserService.instance.currentProfile?.weightUnit ?? 'kg';
     return [
       reps == null ? 'Reps not set' : '$reps reps',
-      if (weight > 0) 'at $weight $unit',
+      if (weight > 0)
+        'at ${UserService.instance.displayWeight(weight).toStringAsFixed(1)} $unit',
     ].join(' ');
   }
 

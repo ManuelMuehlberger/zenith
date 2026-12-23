@@ -126,5 +126,25 @@ void main() {
       expect(await latest(WorkoutTrendType.sets), 1);
       expect(await latest(WorkoutTrendType.duration), 1);
     });
+
+    test('volume is charted in the unit of the profile', () async {
+      useImperialUnits();
+      InsightsService.instance.setWorkoutsProvider(
+        () async => [
+          _buildWorkout(
+            id: 'w',
+            startedAt: DateTime.now().subtract(const Duration(hours: 1)),
+            reps: 5,
+            weight: 45.359237,
+          ),
+        ],
+      );
+
+      final data = await WorkoutTrendProvider(
+        WorkoutTrendType.volume,
+      ).getData(timeframe: '1W', monthsBack: 1);
+
+      expect(data.last.value, closeTo(500, 1e-9));
+    });
   });
 }

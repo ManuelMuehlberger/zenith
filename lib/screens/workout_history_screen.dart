@@ -321,7 +321,8 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
     return '${minutes}m';
   }
 
-  String _formatWeight(double weight) {
+  String _formatWeight(double kg) {
+    final weight = UserService.instance.displayWeight(kg);
     final units = UserService.instance.currentProfile?.units ?? Units.metric;
     final unitLabel = UnitConverter.getWeightUnit(units.name);
     final kUnitLabel = units == Units.imperial ? 'k lbs' : 'k kg';

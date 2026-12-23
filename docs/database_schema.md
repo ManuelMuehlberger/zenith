@@ -337,3 +337,9 @@ The upgrade to version 16 (`DatabaseRepair`) changes no columns. It repairs what
 *   **Bundled exercises**: the catalog in `assets/gym_exercises_complete.toml` is synchronised with the `Exercise` table (`BundledExercises`). New exercises are added and existing ones updated. Custom exercises are never touched, and an exercise that is already in use keeps its `type`.
 
 To ship a changed catalog to existing users, add a schema version that calls `BundledExercises.sync` again.
+
+## Version 17
+
+All weights (`WorkoutSet.targetWeight`, `WorkoutSet.actualWeight`, `WeightEntry.value` and `totalWeight` in achievement metrics) are stored in kilograms. `UserData.units` only decides how they are shown and typed (`UnitConverter`).
+
+Earlier versions stored the typed number. If the profile is set to `imperial`, the upgrade (`WeightUnitMigration`) converts all stored weights from pounds once. Weights typed before a switch from kg to lbs cannot be told apart and are converted too.

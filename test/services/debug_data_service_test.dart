@@ -598,5 +598,29 @@ void main() {
         expect(deltas.any((delta) => delta < 0), isTrue);
       },
     );
+
+    test('body weights are generated in kilograms for pounds too', () async {
+      service.weeksToGenerate = 2;
+      service.nowProvider = () => DateTime(2025, 1, 15, 12);
+      service.currentProfileProvider = () => UserData(
+        id: 'user-1',
+        name: 'Tester',
+        birthdate: DateTime(1990),
+        units: Units.imperial,
+        weightHistory: [
+          WeightEntry(timestamp: DateTime(2024, 12, 31), value: 74.0),
+        ],
+        createdAt: DateTime(2024),
+        theme: 'system',
+      );
+      service.random = Random(10);
+
+      await service.generateDebugData();
+
+      expect(weightEntryDao.insertedWeightEntries, isNotEmpty);
+      for (final (_, entry) in weightEntryDao.insertedWeightEntries) {
+        expect(entry.value, closeTo(74, 8));
+      }
+    });
   });
 }
