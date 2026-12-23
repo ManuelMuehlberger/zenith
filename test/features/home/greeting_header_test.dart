@@ -1,0 +1,33 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/features/home/greeting_header.dart';
+
+import '../../helpers/redesign_checks.dart';
+
+void main() {
+  GreetingHeader header(VoidCallback onProfile, {String name = 'Alex'}) =>
+      GreetingHeader(
+        greeting: 'Hey, $name',
+        weekText: '1 of 3 workouts this week',
+        initial: name[0],
+        onProfile: onProfile,
+      );
+
+  testWidgets('the circle opens the profile and is a large target', (
+    tester,
+  ) async {
+    var opened = 0;
+    await pumpZ(tester, header(() => opened++));
+    await tester.tap(find.bySemanticsLabel('Profile and settings'));
+
+    expect(opened, 1);
+    await expectAccessibleTargets(tester);
+  });
+
+  testWidgets('a name of 30 letters fits with large text', (tester) async {
+    await expectFitsLargeText(
+      tester,
+      header(() {}, name: 'Bartholomewmaximiliankonstantin'),
+    );
+  });
+}

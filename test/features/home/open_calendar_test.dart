@@ -1,0 +1,40 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/features/home/open_calendar.dart';
+import 'package:zenith/ui/surfaces.dart';
+
+import '../../helpers/redesign_checks.dart';
+import 'home_harness.dart';
+
+void main() {
+  testWidgets('months can be chosen, and it closes', (tester) async {
+    final history = sample().history.workouts;
+    final months = <DateTime>[];
+    var closed = 0;
+    var all = 0;
+    await pumpPart(
+      tester,
+      ZCard(
+        surface: ZSurface.night,
+        padding: EdgeInsets.zero,
+        child: OpenCalendar(
+          today: today,
+          history: history,
+          month: DateTime(2026, 12),
+          onMonth: months.add,
+          onClose: () => closed++,
+          onWorkout: (_) {},
+          onHistory: () => all++,
+        ),
+      ),
+    );
+
+    await tester.tap(find.bySemanticsLabel('October, 12 workouts'));
+    await tester.tap(find.bySemanticsLabel('Close'));
+    await tester.tap(find.bySemanticsLabel('All workouts, 51'));
+
+    expect(months, [DateTime(2026, 10)]);
+    expect((closed, all), (1, 1));
+    await expectAccessibleTargets(tester);
+  });
+}
