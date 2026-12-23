@@ -19,6 +19,20 @@ class FakeRestNotifications implements RestNotifications {
   /// When the scheduled notification is due, null if none is.
   DateTime? scheduled;
 
+  /// How often the permission was asked for, and what that does.
+  var asked = 0;
+  Object? refusal;
+
+  /// Whether the rest was already scheduled when it was asked.
+  bool? scheduledFirst;
+
+  @override
+  Future<void> askPermission() async {
+    asked++;
+    scheduledFirst ??= scheduled != null;
+    if (refusal case final refusal?) throw refusal;
+  }
+
   @override
   Future<void> scheduleRestOver(
     DateTime endsAt, {
@@ -367,6 +381,44 @@ void main() {
 
     expect(store.cardio!.elapsed, const Duration(seconds: 40));
     expect(store.cardio!.runningSince, now);
+  });
+
+  group('notifications', () {
+    test('are asked for with the first rest, before it is scheduled', () async {
+      await store.start(_push);
+      await reopen();
+      expect(alerts.asked, 0);
+
+      await log(0);
+      await pumpEventQueue();
+
+      expect((alerts.asked, alerts.scheduledFirst), (1, false));
+      expect(alerts.scheduled, store.rest!.endsAt);
+    });
+
+    test('are not asked for without a rest', () async {
+      await store.start(
+        _plan([
+          _planned(_bench, [_ten], rest: 90),
+        ]),
+      );
+      await log(0);
+      await pumpEventQueue();
+
+      expect(alerts.asked, 0);
+    });
+
+    test('that fail disturb neither the set nor the rest', () async {
+      alerts.refusal = StateError('no permission');
+      await store.start(_push);
+
+      await log(0);
+      await pumpEventQueue();
+
+      expect(exercise(0).sets.first.logged, isNotNull);
+      expect(store.rest, isNotNull);
+      expect(alerts.scheduled, store.rest!.endsAt);
+    });
   });
 
   group('the end of a rest', () {

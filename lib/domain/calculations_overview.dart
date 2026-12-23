@@ -92,12 +92,14 @@ List<WorkoutSuggestion> workoutSuggestions(
   bool waits(WorkoutPlan plan) =>
       trained.contains(_mainMuscles(plan).firstOrNull);
 
-  final candidates = [
+  final recent = [
     for (final plan in plans)
       if (plan.folderId == null ||
           (doneOn(plan) != null && rank(plan) <= _folderDays))
         plan,
   ];
+  // After a long break with everything in folders, all of them come back.
+  final candidates = recent.isEmpty ? plans : recent;
   // The index keeps the list order among equals.
   final ordered = candidates.indexed.toList()
     ..sort((a, b) {

@@ -43,11 +43,15 @@ void main() {
     expect(saved.writes, ['profile']);
   });
 
-  test('only a restore that did not happen has a note', () {
-    expect(restoreProblem(BackupResult.done), isNull);
-    expect(restoreProblem(BackupResult.cancelled), isNull);
-    expect(restoreProblem(BackupResult.tooNew), contains('newer'));
-    expect(restoreProblem(BackupResult.notABackup), contains('not a Zenith'));
-    expect(restoreProblem(BackupResult.failed), startsWith("Couldn't"));
+  test('a restore that leaves the page open has a note', () {
+    String? note(BackupResult result, [bool hasProfile = false]) =>
+        restoreNote(result, hasProfile: hasProfile);
+
+    expect(note(BackupResult.done, true), isNull);
+    expect(note(BackupResult.done), contains('set up your profile'));
+    expect(note(BackupResult.cancelled), isNull);
+    expect(note(BackupResult.tooNew), contains('newer'));
+    expect(note(BackupResult.notABackup), contains('not a Zenith'));
+    expect(note(BackupResult.failed), startsWith("Couldn't"));
   });
 }

@@ -77,10 +77,10 @@ void main() {
   });
 
   test('a single block can be picked', () {
-    final report = insights.volume(Timeframe.months6, block: 0);
+    final report = insights.volume(Timeframe.months6, block: 8);
 
     expect(report.total.value, 34);
-    expect(report.blocks, hasLength(18));
+    expect(report.blocks, hasLength(26));
   });
 
   test('totals, body weight and the week', () {

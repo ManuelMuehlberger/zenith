@@ -208,4 +208,24 @@ void main() {
       expect(ring.color, color);
     }
   });
+
+  testWidgets('a problem can have a second way out', (tester) async {
+    var other = 0;
+    await pumpZ(
+      tester,
+      ZProblemCard(
+        text: 'problem',
+        onRetry: () {},
+        other: (label: 'Save it', onPressed: () => other++),
+      ),
+    );
+
+    await tester.tap(find.text('Save it'));
+
+    expect(other, 1);
+    expect(
+      tester.getTopLeft(find.text('Save it')).dy,
+      greaterThan(tester.getTopLeft(find.text('Try again')).dy),
+    );
+  });
 }

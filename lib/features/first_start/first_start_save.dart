@@ -46,11 +46,15 @@ Future<FirstStartPart?> saveFirstStart(
   return failed;
 }
 
-/// The note for a restore that did not happen, or null where none is needed.
+/// The note after a restore on the first page, or null where none is needed.
+/// With a profile the app leaves that page and needs no words.
 // policy: allow-public-api the wording of a restore on the first page.
-String? restoreProblem(BackupResult result) => switch (result) {
-  BackupResult.done || BackupResult.cancelled => null,
-  BackupResult.notABackup => 'This is not a Zenith backup',
-  BackupResult.tooNew => 'This backup is from a newer version',
-  BackupResult.failed => "Couldn't restore the backup",
-};
+String? restoreNote(BackupResult result, {required bool hasProfile}) =>
+    switch (result) {
+      BackupResult.done when !hasProfile =>
+        'Backup restored. Now set up your profile.',
+      BackupResult.done || BackupResult.cancelled => null,
+      BackupResult.notABackup => 'This is not a Zenith backup',
+      BackupResult.tooNew => 'This backup is from a newer version',
+      BackupResult.failed => "Couldn't restore the backup",
+    };

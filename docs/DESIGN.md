@@ -170,6 +170,7 @@ Screens are built from these components. A screen must not draw its own button, 
 - **NT3** An action that failed shows a note with what did not work: "Couldn't save the backup". What the user entered stays on screen.
 - **NT4** Content that could not be loaded shows `ZProblemCard` in its place, with "Try again". The rest of the page works.
 - **NT5** No spinners below 300 ms. After that, cards appear as empty shapes in their own colour, without shimmer.
+- **NT6** If the stored data cannot be read at the start, the page shows the problem card "Couldn't load your workouts" with "Try again" and, quieter, "Save a backup". It shares the database file as it is. An unreadable file is never shown as an empty app or a first start. A damaged file is found by a read-only look at its header and tables before it is opened for writing, and is not opened then: Android would delete it.
 
 ### Rows
 
@@ -259,7 +260,7 @@ A cover is the picture of a workout, drawn from its exercises and sets. It is us
 - **VO1** Counted: completed sets of strength exercises, in rolling blocks of 7 days. The newest block ends today. Cardio never counts.
 - **VO2** The main muscle gets 1 set and each helping muscle 0.5. "All" counts each set once, not the sum of the muscles.
 - **VO3** In kg: reps × weight, with the same shares.
-- **VO4** 7 days shows the newest block. 4 weeks shows the average of the newest 4 blocks, 6 months of the newest 18.
+- **VO4** 7 days shows the newest block. 4 weeks shows the average of the newest 4 blocks, 6 months of the newest 26 (182 days, as far as a change looks back). Blocks before the first workout are not part of the average, so a shorter history is divided by its own blocks, at least one.
 - **VO5** Usual is the average of the four blocks before the oldest block shown, 15% either way and at least 1 set. Both ends are rounded to whole sets, or to 100 in kg and lb. The amount itself is compared unrounded and shown in half sets. 6 months has no usual and names the busiest week instead.
 - **VO6** If the average of those four blocks is zero, or the history starts after the first of them, it says "No comparison yet". If nothing was trained in the shown span either, "Not trained lately".
 - **VO7** "Less than usual" on the overview names two muscles at most, then "and 2 more".
@@ -285,7 +286,7 @@ Everything in 7.3 to 7.5 is tested against [sample_history.json](design/data/sam
 
 ### 7.6 Suggestions on Home
 
-- **SU1** Candidates: every workout outside folders, and workouts in folders that were done in the last 30 days. Never done ones first in list order, then the longest ago.
+- **SU1** Candidates: every workout outside folders, and workouts in folders that were done in the last 30 days. If that leaves none, all workouts are candidates, so that Home is not empty after a long break. Never done ones first in list order, then the longest ago.
 - **SU2** A workout whose first main muscle was trained today or yesterday moves behind all others.
 - **SU3** Only the first card says why: "Chest and shoulders are rested", with the main muscles of its first exercises, two at most, and only if none of them was trained in the last two days. All others say "Last trained on Saturday", "Last trained yesterday", from 7 days on "Last trained 2 weeks ago".
 
@@ -330,6 +331,7 @@ Pictures: `workout`, `workout-first`, `workout-cardio`, and their states.
 - **Weight sheet:** steps, the loaded bar, and the plates. A plate button adds one per side, a tap on the bar takes the outer pair off. Without a barbell: number and ruler only.
 - **Reps sheet:** 1 to 15, a tap picks and closes. More than 15 through the wheel.
 - **Log set:** stores at once, starts the rest, opens the next set. After the last set the next unfinished exercise opens.
+- **Notifications** are asked for when the first rest starts in a workout, not at the start of the app, and once per run of the app at most. Without them everything else works.
 - **Rest** stands between the logged and the next set: time in orange, "+30 s", "Skip". It counts down from the rest of the exercise. At zero it shows "Go", vibrates once if switched on, and disappears after 10 s.
 - **Correct a set:** a tap on a logged set opens it, the button says "Save set 1". Rest does not start again.
 - **Options:** swap for one of two alternatives, add a set, remove from today (with Undo). Changes here never change the plan.
@@ -408,6 +410,7 @@ Pictures: `insights-7d`, `insights-4w`, `insights-6m`, `insights-empty`, `insigh
 
 - The three timeframes have different cards on purpose. Follow each picture.
 - 7 days without a workout: "No workouts in the last 7 days" in the Workouts card, the other cards stay.
+- A number or graph on a card of a timeframe is from that timeframe. The Workouts card of 6 months counts the last 26 calendar weeks, the same as its dots, and divides by them for the average. A shorter history is divided by its own weeks, at least one.
 - **Strength:** figures, chips, curve, list. "Split" shows every exercise, the chosen one stands out. A tap on a row opens the exercise.
 - **Exercise:** the name opens "All lifts" to switch. Dragging the bars shows one day. A row opens that workout.
 - **Volume:** a tap on a muscle row filters everything and turns the figure if needed. A second tap clears it. Dragging the bars picks one block and names its dates.
@@ -431,6 +434,7 @@ Pictures: `profile`, `profile-edit`, `achievements`, `start-*`, and their states
 - **Exercise list** and **Version** show information only.
 - **Achievements:** records, weeks in a row, workouts. A tap opens the medal in a sheet, where it can be turned by dragging.
 - **First start:** welcome, name, figure, body weight (can be skipped), goal, plan. Back keeps what was entered. No question about gender, age or e-mail. "Restore a backup" on the first page skips everything else.
+- **A restored backup without a profile** keeps the welcome page, with the note "Backup restored. Now set up your profile." The first start then keeps the restored workouts and body weights.
 - **Ready-made workouts:** Push pull legs (3), Full body (2), Upper lower (2). They are normal workouts that can be changed and deleted.
 - Closing the app during first start begins again at the welcome page.
 

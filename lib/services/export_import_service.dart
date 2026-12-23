@@ -156,6 +156,71 @@ class ExportImportService {
     }
   }
 
+  /// Shares the database as it is, for a file that cannot be opened. The file
+  /// itself is only read. Returns false if the share sheet was closed.
+  Future<bool> exportDatabaseFile() async {
+    await _databaseHelper.close();
+    final dbPath = await _databaseHelper.databasePath;
+    if (!await File(dbPath).exists()) {
+      throw Exception('Database file not found at $dbPath');
+    }
+    final folder = await _tempDirectoryProvider().createTemp('zenith_rescue');
+    try {
+      final name = 'zenith_backup_${_nowProvider().millisecondsSinceEpoch}.db';
+      final files = await _rescueCopy(dbPath, '${folder.path}/$name');
+      final shared = await _shareFiles([
+        for (final file in files) XFile(file),
+      ], subject: 'Zenith Workout Tracker Backup');
+      return shared?.status != ShareResultStatus.dismissed;
+    } finally {
+      await folder.delete(recursive: true);
+    }
+  }
+
+  /// Copies the database to [target] and returns the files to share. Changes
+  /// that are still in a `-wal` or `-journal` file are merged into one file, so
+  /// that it can be restored. If SQLite cannot do that, the files are shared
+  /// as they are.
+  Future<List<String>> _rescueCopy(String dbPath, String target) async {
+    Future<List<String>> copy() async {
+      final copies = [target];
+      await File(dbPath).copy(target);
+      for (final suffix in ['-wal', '-journal']) {
+        final sidecar = File('$dbPath$suffix');
+        if (await sidecar.exists() && await sidecar.length() > 0) {
+          await sidecar.copy('$target$suffix');
+          copies.add('$target$suffix');
+        }
+      }
+      return copies;
+    }
+
+    final copies = await copy();
+    if (copies.length == 1 || await _mergeSidecars(target)) return [target];
+    // The attempt may have changed or removed the copies.
+    await _deleteSidecars(target);
+    return copy();
+  }
+
+  /// Works on a copy only: SQLite may delete a damaged file on Android.
+  Future<bool> _mergeSidecars(String path) async {
+    Database? database;
+    try {
+      database = await openDatabase(path, singleInstance: false);
+      await database.rawQuery('PRAGMA wal_checkpoint(TRUNCATE)');
+      // An empty file in place of a deleted one has no tables.
+      final tables = await database.rawQuery(
+        "SELECT name FROM sqlite_master WHERE name = 'Workout'",
+      );
+      return tables.isNotEmpty;
+    } catch (error, stackTrace) {
+      _logger.warning('Could not merge the copy', error, stackTrace);
+      return false;
+    } finally {
+      await database?.close();
+    }
+  }
+
   /// Copies the database while it is closed, so that the copy is complete.
   Future<void> _copyDatabase(File database, String path) async {
     await _databaseHelper.close();

@@ -24,6 +24,13 @@ class UserDao extends BaseDao<UserData> {
     final db = await database;
     await db.transaction((txn) async {
       await upsert(txn, toMap(user));
+      // A restored backup without a profile can hold body weights. They belong
+      // to the profile that is set up then.
+      await txn.rawUpdate(
+        'UPDATE ${_weightEntryDao.tableName} SET userDataId = ? '
+        'WHERE userDataId NOT IN (SELECT id FROM $tableName)',
+        [user.id],
+      );
       for (final entry in user.weightHistory) {
         await _weightEntryDao.upsert(txn, {
           ..._weightEntryDao.toMap(entry),

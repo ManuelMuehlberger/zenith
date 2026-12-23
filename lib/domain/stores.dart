@@ -116,7 +116,7 @@ abstract interface class InsightsReader implements Listenable {
     VolumeUnit unit = VolumeUnit.sets,
     Muscle? muscle,
 
-    /// 0 is the oldest of the 18 blocks. Null means the whole timeframe.
+    /// 0 is the oldest block of the graph. Null means the whole timeframe.
     int? block,
   });
   StrengthReport strength(Timeframe frame, {Muscle? muscle});

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../domain/stores.dart';
 import '../theme/zenith_theme.dart';
+import '../ui/icons.dart';
 import '../ui/surfaces.dart';
 import 'zenith_app.dart';
 
@@ -19,8 +20,11 @@ typedef OpenApp = Future<OpenedApp> Function(VoidCallback onReadFailed);
 /// Opens the stored data and then shows the app. A failed read is never shown
 /// as an empty app or a first start.
 class AppStart extends StatefulWidget {
-  const AppStart({required this.open, super.key});
+  const AppStart({required this.open, required this.saveBackup, super.key});
   final OpenApp open;
+
+  /// Saves the stored file when it cannot be read.
+  final Future<BackupResult> Function() saveBackup;
 
   @override
   State<AppStart> createState() => _AppStartState();
@@ -31,6 +35,7 @@ class _AppStartState extends State<AppStart> {
   OpenedApp? _app;
   var _opening = false;
   var _failed = false;
+  var _saving = false;
 
   @override
   void initState() {
@@ -39,7 +44,8 @@ class _AppStartState extends State<AppStart> {
   }
 
   Future<void> _open() async {
-    if (_opening) return;
+    // Opening would change the file that is being copied.
+    if (_opening || _saving) return;
     _opening = true;
     if (_failed) setState(() => _failed = false);
     try {
@@ -51,6 +57,30 @@ class _AppStartState extends State<AppStart> {
       if (mounted) setState(() => _failed = true);
     } finally {
       _opening = false;
+    }
+  }
+
+  Future<void> _save(BuildContext context) async {
+    if (_opening || _saving) return;
+    _saving = true;
+    var result = BackupResult.failed;
+    try {
+      result = await widget.saveBackup();
+    } catch (error, stackTrace) {
+      _logger.severe('Failed to save a backup', error, stackTrace);
+    } finally {
+      _saving = false;
+    }
+    if (!context.mounted) return;
+    switch (result) {
+      case BackupResult.done:
+        showZNote(context, 'Backup file saved', icon: ZIcon.check);
+      case BackupResult.cancelled:
+        break;
+      case BackupResult.failed ||
+          BackupResult.notABackup ||
+          BackupResult.tooNew:
+        showZNote(context, "Couldn't save the backup");
     }
   }
 
@@ -92,9 +122,16 @@ class _AppStartState extends State<AppStart> {
     child: Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
-        child: ZProblemCard(
-          text: "Couldn't load your workouts",
-          onRetry: () => unawaited(_open()),
+        child: Builder(
+          // The note needs a context below the app.
+          builder: (context) => ZProblemCard(
+            text: "Couldn't load your workouts",
+            onRetry: () => unawaited(_open()),
+            other: (
+              label: 'Save a backup',
+              onPressed: () => unawaited(_save(context)),
+            ),
+          ),
         ),
       ),
     ),

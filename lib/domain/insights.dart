@@ -6,7 +6,7 @@ import 'plan.dart';
 enum Timeframe {
   days7('7 days', '7d', 1),
   weeks4('4 weeks', '4w', 4),
-  months6('6 months', '6m', 18);
+  months6('6 months', '6m', 26);
 
   const Timeframe(this.label, this.short, this.blocks);
   final String label;
@@ -81,7 +81,7 @@ class VolumeReport {
   /// Always all ten groups, whatever the filter is.
   final Map<Muscle, VolumeAmount> byMuscle;
 
-  /// 18 blocks, oldest first.
+  /// The blocks of the graph, oldest first: 18, or all of a longer timeframe.
   final List<VolumeBlock> blocks;
   final List<ExerciseVolume> exercises;
 }

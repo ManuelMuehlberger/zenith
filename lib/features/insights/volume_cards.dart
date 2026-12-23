@@ -148,9 +148,9 @@ class VolumeMonthsCard extends StatelessWidget {
   final InsightsData data;
   final VoidCallback onTap;
 
-  /// Less than the padding of the card, so that the bars are 12 wide with the
-  /// outer ones at the edges of the text.
-  static const _chartSide = 15.0;
+  /// Less than the padding of the card, so that the outer bars are at the edges
+  /// of the text.
+  static const _chartSide = 16.0;
   static const _textSide = ZSize.cardPadding - _chartSide;
 
   Widget _inset(Widget child) => Padding(

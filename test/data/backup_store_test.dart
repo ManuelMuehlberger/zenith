@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:zenith/data/backup_store.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/domain/stores.dart';
@@ -112,6 +113,18 @@ void main() {
     picked = '${folder.path}/missing.db';
     expect(await stores.backup.restore(), BackupResult.failed);
     expect(stores.profile.profile!.name, 'Alex');
+  });
+
+  test('the file of a failed start is saved without reading it', () async {
+    final path = await DatabaseHelper().databasePath;
+    await DatabaseHelper().close();
+    File(path).writeAsStringSync('not a database');
+
+    expect(await saveDatabaseFile(service: service), BackupResult.done);
+    expect(File(picked!).readAsStringSync(), 'not a database');
+
+    File(path).deleteSync();
+    expect(await saveDatabaseFile(service: service), BackupResult.failed);
   });
 
   test('a backup that cannot be written fails', () async {

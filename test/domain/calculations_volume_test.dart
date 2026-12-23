@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/domain/calculations_volume.dart';
+import 'package:zenith/domain/calendar.dart';
 import 'package:zenith/domain/cover.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/history.dart';
@@ -166,14 +167,62 @@ void main() {
     expect(exercises.map((e) => e.helps), everyElement(isFalse));
   });
 
+  test('6 months are 26 blocks, 182 days, also in the graph', () {
+    final volume = report(
+      Timeframe.months6,
+      history: [
+        _workout(daysBefore(today, 181), bench),
+        _workout(daysBefore(today, 182), _info('old', main: Muscle.back)),
+      ],
+    );
+
+    expect(volume.blocks, hasLength(26));
+    expect(volume.blocks.every((b) => b.inFrame), isTrue);
+    expect(volume.blocks.first.from, daysBefore(today, 181));
+    expect(volume.blocks.first.value, 3);
+    expect(volume.exercises.map((e) => e.exercise.id), ['bench']);
+  });
+
+  test('weeks before the first workout do not lower the average', () {
+    VolumeReport since(int days, Timeframe frame) => report(
+      frame,
+      history: [
+        _workout(daysBefore(today, days), bench, sets: 13),
+        _workout(today, bench, sets: 13),
+      ],
+    );
+
+    // One, two and all blocks of the timeframe.
+    expect(since(6, Timeframe.months6).total.value, 26);
+    expect(since(7, Timeframe.months6).total.value, 13);
+    expect(since(7, Timeframe.months6).exercises.single.sets, 13);
+    expect(since(7, Timeframe.weeks4).total.value, 13);
+    expect(since(181, Timeframe.months6).total.value, 1);
+    // A break does count.
+    expect(since(182, Timeframe.months6).total.value, 0.5);
+  });
+
+  test('a picked block of 6 months compares with blocks before the graph', () {
+    final volume = report(
+      Timeframe.months6,
+      block: 0,
+      history: [
+        for (var week = 25; week < 30; week++)
+          _workout(daysBefore(today, week * 7), bench),
+      ],
+    );
+
+    expect(volume.total.usual, isNotNull);
+  });
+
   test('a single block compares with the four blocks before it', () {
-    final volume = report(Timeframe.months6, block: 16);
+    final volume = report(Timeframe.months6, block: 24);
 
     expect(volume.total.value, 28);
     // 32, 22, 33 and 21 sets before it, the newest of them first.
     expect([volume.total.usual!.low, volume.total.usual!.high], [23, 31]);
     expect(volume.total.verdict, UsualVerdict.usual);
-    expect(volume.blocks.where((b) => b.inFrame), [volume.blocks[16]]);
+    expect(volume.blocks.where((b) => b.inFrame), [volume.blocks[24]]);
     expect(volume.exercises.fold<double>(0, (sum, e) => sum + e.sets), 28);
   });
 

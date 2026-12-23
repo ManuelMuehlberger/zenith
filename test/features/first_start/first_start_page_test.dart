@@ -193,7 +193,7 @@ void main() {
   });
 
   for (final (result, note) in [
-    (BackupResult.done, null),
+    (BackupResult.done, 'Backup restored. Now set up your profile.'),
     (BackupResult.cancelled, null),
     (BackupResult.notABackup, 'This is not a Zenith backup'),
     (BackupResult.tooNew, 'This backup is from a newer version'),
@@ -210,6 +210,7 @@ void main() {
       expect(saved.writes, isEmpty);
       expect(find.text('Get started'), findsOneWidget);
       for (final text in [
+        'Backup restored. Now set up your profile.',
         'This is not a Zenith backup',
         'This backup is from a newer version',
         "Couldn't restore the backup",

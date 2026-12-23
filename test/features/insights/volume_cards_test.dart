@@ -6,7 +6,7 @@ import 'package:zenith/ui/charts.dart';
 
 import 'insights_harness.dart';
 
-final _later = DateTime(2027, 6, 1);
+final _later = DateTime(2027, 8, 1);
 
 void main() {
   testWidgets('says how the sets of 7 days compare', (tester) async {
@@ -38,7 +38,7 @@ void main() {
       VolumeMonthsCard(data: read(Timeframe.months6), onTap: () {}),
     );
 
-    expect(tester.widget<ZBars>(find.byType(ZBars)).values, hasLength(18));
+    expect(tester.widget<ZBars>(find.byType(ZBars)).values, hasLength(26));
     expect(find.text('31 sets'), findsOneWidget);
     expect(find.text('busiest 44'), findsOneWidget);
   });

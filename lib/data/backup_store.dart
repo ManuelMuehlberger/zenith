@@ -3,6 +3,25 @@ import 'package:logging/logging.dart';
 import '../domain/stores.dart';
 import '../services/export_import_service.dart';
 
+Future<BackupResult> _saved(
+  Future<bool> Function() export,
+  Logger logger,
+) async {
+  try {
+    return await export() ? BackupResult.done : BackupResult.cancelled;
+  } catch (error, stackTrace) {
+    logger.severe('Failed to save a backup', error, stackTrace);
+    return BackupResult.failed;
+  }
+}
+
+/// Saves the database file as it is, for a start that could not read it.
+// policy: allow-public-api the backup of the start page.
+Future<BackupResult> saveDatabaseFile({ExportImportService? service}) => _saved(
+  (service ?? ExportImportService.instance).exportDatabaseFile,
+  Logger('StoredBackupStore'),
+);
+
 /// Saving and restoring the whole database.
 // policy: allow-public-api the BackupStore of the real app.
 class StoredBackupStore implements BackupStore {
@@ -15,16 +34,7 @@ class StoredBackupStore implements BackupStore {
   final Logger _logger = Logger('StoredBackupStore');
 
   @override
-  Future<BackupResult> save() async {
-    try {
-      return await _service.exportData()
-          ? BackupResult.done
-          : BackupResult.cancelled;
-    } catch (error, stackTrace) {
-      _logger.severe('Failed to save a backup', error, stackTrace);
-      return BackupResult.failed;
-    }
-  }
+  Future<BackupResult> save() => _saved(_service.exportData, _logger);
 
   @override
   Future<BackupResult> restore() async {
