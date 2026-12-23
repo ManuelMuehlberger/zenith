@@ -183,13 +183,23 @@ void main() {
     expect(volume.exercises.map((e) => e.exercise.id), ['bench']);
   });
 
-  test('a history shorter than 6 months is divided by all 26 blocks', () {
-    final volume = report(
-      Timeframe.months6,
-      history: [_workout(today, bench, sets: 13)],
+  test('weeks before the first workout do not lower the average', () {
+    VolumeReport since(int days, Timeframe frame) => report(
+      frame,
+      history: [
+        _workout(daysBefore(today, days), bench, sets: 13),
+        _workout(today, bench, sets: 13),
+      ],
     );
 
-    expect(volume.total.value, 0.5);
+    // One, two and all blocks of the timeframe.
+    expect(since(6, Timeframe.months6).total.value, 26);
+    expect(since(7, Timeframe.months6).total.value, 13);
+    expect(since(7, Timeframe.months6).exercises.single.sets, 13);
+    expect(since(7, Timeframe.weeks4).total.value, 13);
+    expect(since(181, Timeframe.months6).total.value, 1);
+    // A break does count.
+    expect(since(182, Timeframe.months6).total.value, 0.5);
   });
 
   test('a picked block of 6 months compares with blocks before the graph', () {

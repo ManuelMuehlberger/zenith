@@ -39,7 +39,7 @@ void main() {
     );
 
     expect(tester.widget<ZBars>(find.byType(ZBars)).values, hasLength(26));
-    expect(find.text('21.5 sets'), findsOneWidget);
+    expect(find.text('31 sets'), findsOneWidget);
     expect(find.text('busiest 44'), findsOneWidget);
   });
 

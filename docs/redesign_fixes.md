@@ -116,6 +116,9 @@ From a check with a real backup (54 workouts, none in the last five months). Not
 - [ ] A workout that was finished a day late in the old app counts with 23 hours and spoils the average time. Decide whether the time of a past workout can be corrected.
 - [ ] Backups do not contain the pictures of own exercises. Decide whether they should.
 
+- [ ] The page for a database that cannot be read also needs "Restore a backup". A damaged file is kept now, so the only way out would be to clear the data of the app.
+- [ ] Damage deep inside the database passes the quick look at the start. If a later query meets it, Android still deletes the file. This needs an own error handler in the Android part.
+
 ## Found while building
 
 Small things from the reports of the packages. **I3** is a package of the plan.

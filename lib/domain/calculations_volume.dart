@@ -129,6 +129,11 @@ class _Tally {
   /// Days since the first workout, -1 without any.
   int _historyDays = -1;
 
+  /// The blocks an amount is divided by. Those before the first workout do not
+  /// count, or the average would be too low until the timeframe is full.
+  int get _averaged =>
+      max(1, shown.where((age) => age * 7 <= _historyDays).length);
+
   void count(PastWorkout workout) {
     final days = daysBetween(workout.startedAt, today);
     if (days < 0) return;
@@ -171,7 +176,7 @@ class _Tally {
   VolumeAmount amount(Muscle? of, {required bool compares}) {
     final amounts = blocks[of]!;
     final value =
-        shown.fold<double>(0, (sum, age) => sum + amounts[age]) / shown.length;
+        shown.fold<double>(0, (sum, age) => sum + amounts[age]) / _averaged;
     final usual = compares ? _usual(amounts) : null;
     return VolumeAmount(
       value: value,
@@ -216,8 +221,8 @@ class _Tally {
       for (final tally in tallies)
         ExerciseVolume(
           exercise: tally.exercise,
-          sets: tally.sets / shown.length,
-          kg: tally.kg / shown.length,
+          sets: tally.sets / _averaged,
+          kg: tally.kg / _averaged,
           helps: helps(tally),
         ),
     ];
