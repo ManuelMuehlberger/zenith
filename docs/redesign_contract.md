@@ -956,6 +956,7 @@ List<WorkoutSuggestion> workoutSuggestions(
 ### `lib/domain/wording.dart`
 
 ```dart
+import 'exercise.dart';
 import 'insights.dart';
 import 'plan.dart';
 import 'profile.dart';
@@ -963,16 +964,29 @@ import 'profile.dart';
 // Every formatted value on screen comes from here. F1 implements them,
 // with the wording table of the design spec as test cases.
 
+const helpsText = 'Helps, counts half';
+const strengthMeasureText = 'Estimated one-rep max, from weight and reps';
+const notYetText = 'Not yet';
+const repeatFirstText = 'Repeat an exercise first';
+
+/// `3,834` or `12.5`: at most two decimals, no trailing zeros.
+String numberText(num value) => throw UnimplementedError();
+
+/// `1 set`, `12.5 sets`, `3 workouts`. Counts are whole or half.
+String countText(num count, String noun) => throw UnimplementedError();
+
 /// `62.5 kg`, or `137.5 lb`.
-String weightText(double kg, WeightUnit unit, {bool withUnit = true}) =>
-    throw UnimplementedError();
+String weightText(double kg, WeightUnit unit, {bool withUnit = true}) => throw UnimplementedError();
 
-/// `4 × 8, 62.5 kg`, or `8, 8, 8, 7 reps, 62.5 kg`.
-String setsText(List<SetEntry> sets, WeightUnit unit) =>
-    throw UnimplementedError();
+/// `78.0 kg`. Body weight always has one decimal.
+String bodyWeightText(double kg, WeightUnit unit, {bool withUnit = true}) => throw UnimplementedError();
 
-/// `40 kg × 8`, or `10:24, level 5`.
-String setText(SetEntry set, WeightUnit unit) => throw UnimplementedError();
+/// `4 × 8, 62.5 kg`, or `8, 8, 8, 7 reps, 62.5 kg`. [planned] writes cardio as
+/// `10 min`.
+String setsText(List<SetEntry> sets, WeightUnit unit, {bool planned = false}) => throw UnimplementedError();
+
+/// `40 kg × 8`, or `10:24, level 5`. [planned] writes cardio as `10 min`.
+String setText(SetEntry set, WeightUnit unit, {bool planned = false}) => throw UnimplementedError();
 
 /// `Today`, `Yesterday`, `Sat 19 Dec`.
 String dayText(DateTime day, DateTime today) => throw UnimplementedError();
@@ -984,13 +998,14 @@ String clockText(Duration duration) => throw UnimplementedError();
 String hoursText(int minutes) => throw UnimplementedError();
 
 /// `+2.5 kg`, `+1 rep`, `Same`, `First time`.
-String changeText(ExerciseChange change, WeightUnit unit) =>
-    throw UnimplementedError();
+String changeText(ExerciseChange change, WeightUnit unit) => throw UnimplementedError();
 
-String verdictText(UsualVerdict verdict) => throw UnimplementedError();
+/// [trained] is false when nothing was trained in the shown span.
+String verdictText(UsualVerdict verdict, {bool trained = true}) => throw UnimplementedError();
 
 /// `About 50 min`: 60 s work plus rest per set, 3 min per exercise, rounded to
-/// 5 minutes.
+/// 5 minutes. A cardio set counts its planned time instead. 0 without
+/// exercises, else at least 5.
 int plannedMinutes(WorkoutPlan plan) => throw UnimplementedError();
 ```
 
