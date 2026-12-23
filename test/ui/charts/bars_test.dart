@@ -102,6 +102,34 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('26 bars of 6 months fit and can each be picked', (tester) async {
+    final picked = <int?>[];
+    await pumpZ(
+      tester,
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 30),
+        child: ZBars(
+          values: List.filled(26, 4),
+          onSelected: picked.add,
+          describe: _say,
+        ),
+      ),
+      size: const Size(360, 700),
+    );
+
+    final chart = tester.getRect(find.byType(ZBars));
+    final slot = chart.width / 26;
+    for (var i = 0; i < 26; i++) {
+      await tester.tapAt(
+        Offset(chart.left + slot * (i + 0.5), chart.center.dy),
+      );
+    }
+
+    expect(picked, List.generate(26, (i) => i));
+    expect(chart.height, greaterThanOrEqualTo(44));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the chosen span is orange until a bar is picked', (
     tester,
   ) async {

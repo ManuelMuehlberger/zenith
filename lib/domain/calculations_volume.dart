@@ -11,11 +11,10 @@ import 'wording.dart';
 
 // Pure functions, no clock and no store.
 
-const _chartBlocks = 18;
 const _usualBlocks = 4;
 
-/// The chart, and the blocks its oldest one is compared with.
-const _countedBlocks = _chartBlocks + _usualBlocks;
+/// Blocks of the graph. A longer timeframe shows all of its own.
+int _chartBlocks(Timeframe frame) => max(18, frame.blocks);
 
 /// Rules VO1 to VO7. Blocks of 7 days are numbered by age inside this file: 0
 /// ends [today]. The [block] of the caller counts the other way, 0 is the oldest
@@ -30,15 +29,18 @@ VolumeReport volumeReport(
   int? block,
   WeightUnit weightUnit = WeightUnit.kg,
 }) {
+  final charted = _chartBlocks(frame);
   final shown = block == null
       ? List.generate(frame.blocks, (age) => age)
-      : [_chartBlocks - 1 - block];
+      : [charted - 1 - block];
   final tally = _Tally(
     today: today,
     unit: unit,
     weightUnit: weightUnit,
     muscle: muscle,
     shown: shown,
+    // The graph, and the blocks its oldest one is compared with.
+    counted: charted + _usualBlocks,
   );
   history.forEach(tally.count);
   // Six months as a whole have no usual amount, a single block of them does.
@@ -50,7 +52,7 @@ VolumeReport volumeReport(
     total: amount(muscle),
     byMuscle: {for (final group in Muscle.values) group: amount(group)},
     blocks: [
-      for (var age = _chartBlocks - 1; age >= 0; age--)
+      for (var age = charted - 1; age >= 0; age--)
         VolumeBlock(
           from: daysBefore(today, age * 7 + 6),
           to: daysBefore(today, age * 7),
@@ -103,6 +105,7 @@ class _Tally {
     required this.weightUnit,
     required this.muscle,
     required this.shown,
+    required this.counted,
   });
 
   final DateTime today;
@@ -113,10 +116,13 @@ class _Tally {
   /// Ages of the blocks that are averaged.
   final List<int> shown;
 
+  /// How many blocks back the history is read.
+  final int counted;
+
   /// Amount per block age, for all muscles (null) and for each group.
-  final Map<Muscle?, List<double>> blocks = {
+  late final Map<Muscle?, List<double>> blocks = {
     for (final muscle in [null, ...Muscle.values])
-      muscle: List.filled(_countedBlocks, 0),
+      muscle: List.filled(counted, 0),
   };
   final Map<String, _ExerciseTally> _exercises = {};
 
@@ -128,7 +134,7 @@ class _Tally {
     if (days < 0) return;
     _historyDays = max(_historyDays, days);
     final block = days ~/ 7;
-    if (block >= _countedBlocks) return;
+    if (block >= counted) return;
     for (final done in workout.exercises) {
       if (done.exercise.kind == ExerciseKind.cardio || done.sets.isEmpty) {
         continue;

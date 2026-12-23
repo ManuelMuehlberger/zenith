@@ -15,7 +15,7 @@ void readAll(AppStores stores) {
     for (final unit in VolumeUnit.values) {
       final volume = stores.insights.volume(frame, unit: unit);
       expect(volume.byMuscle, hasLength(Muscle.values.length));
-      expect(volume.blocks, hasLength(18));
+      expect(volume.blocks, hasLength(frame == Timeframe.months6 ? 26 : 18));
     }
     stores.insights.volume(frame, muscle: Muscle.back, block: 3);
     stores.insights.strength(frame);

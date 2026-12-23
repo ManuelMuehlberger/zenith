@@ -259,7 +259,7 @@ A cover is the picture of a workout, drawn from its exercises and sets. It is us
 - **VO1** Counted: completed sets of strength exercises, in rolling blocks of 7 days. The newest block ends today. Cardio never counts.
 - **VO2** The main muscle gets 1 set and each helping muscle 0.5. "All" counts each set once, not the sum of the muscles.
 - **VO3** In kg: reps × weight, with the same shares.
-- **VO4** 7 days shows the newest block. 4 weeks shows the average of the newest 4 blocks, 6 months of the newest 18.
+- **VO4** 7 days shows the newest block. 4 weeks shows the average of the newest 4 blocks, 6 months of the newest 26 (182 days, as far as a change looks back). A history that is shorter is still divided by all blocks of the span. The graph has 18 bars, for 6 months 26.
 - **VO5** Usual is the average of the four blocks before the oldest block shown, 15% either way and at least 1 set. Both ends are rounded to whole sets, or to 100 in kg and lb. The amount itself is compared unrounded and shown in half sets. 6 months has no usual and names the busiest week instead.
 - **VO6** If the average of those four blocks is zero, or the history starts after the first of them, it says "No comparison yet". If nothing was trained in the shown span either, "Not trained lately".
 - **VO7** "Less than usual" on the overview names two muscles at most, then "and 2 more".

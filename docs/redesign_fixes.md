@@ -113,7 +113,6 @@ A partial redesign, so that it feels better and is clearer. To do at the canvas,
 
 From a check with a real backup (54 workouts, none in the last five months). Nothing was lost. To be built right away, together with the rules they change in `docs/DESIGN.md`.
 
-- [ ] **6 months of volume are only 18 weeks** (VO4). After a break the page says "Not trained in these 6 months", although there were workouts in that time, and strength and body weight count the full 182 days. 6 months are 26 weeks everywhere, also in the graph.
 - [ ] **The Workouts card for 6 months shows all workouts ever** and the average since the first one. It has to count the last 26 weeks, like the dots above it.
 - [ ] **Home suggests nothing after a break** (SU1). If all workouts are in folders and none was done in the last 30 days, only "Empty workout" is left. If there is no candidate, all workouts are candidates.
 - [ ] **A database that cannot be read** only offers "Try again". The page also has to offer saving a backup of the file.
