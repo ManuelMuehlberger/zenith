@@ -13,7 +13,7 @@ import '../../ui/training.dart';
 
 /// The unit and the body weight, by ruler or buttons.
 // policy: allow-public-api a step of the first start.
-class WeightStep extends StatelessWidget {
+class WeightStep extends StatefulWidget {
   const WeightStep({
     required this.kg,
     required this.unit,
@@ -25,6 +25,25 @@ class WeightStep extends StatelessWidget {
   final WeightUnit unit;
   final ValueChanged<double> onKg;
   final ValueChanged<WeightUnit> onUnit;
+
+  @override
+  State<WeightStep> createState() => _WeightStepState();
+}
+
+class _WeightStepState extends State<WeightStep> {
+  /// What passes the mark of the ruler while it rolls.
+  final _rolling = ValueNotifier<double?>(null);
+
+  double get kg => widget.kg;
+  WeightUnit get unit => widget.unit;
+  ValueChanged<double> get onKg => widget.onKg;
+  ValueChanged<WeightUnit> get onUnit => widget.onUnit;
+
+  @override
+  void dispose() {
+    _rolling.dispose();
+    super.dispose();
+  }
 
   bool get _pounds => unit == WeightUnit.lb;
 
@@ -84,6 +103,7 @@ class WeightStep extends StatelessWidget {
           format: numberText,
           label: 'Body weight',
           onChanged: _set,
+          rolling: _rolling,
         ),
       ),
     ],
@@ -141,8 +161,10 @@ class WeightStep extends StatelessWidget {
         textBaseline: TextBaseline.alphabetic,
         spacing: 6,
         children: [
-          Text(
-            bodyWeightText(kg, unit, withUnit: false),
+          RollingNumber(
+            value: _shown,
+            rolling: _rolling,
+            format: (value) => value.toStringAsFixed(1),
             style: ZText.number.copyWith(
               fontFeatures: const [FontFeature.tabularFigures()],
             ),

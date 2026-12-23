@@ -177,6 +177,7 @@ Future<double?> _showAmountSheet(
   _Amount amount,
 ) {
   final value = ValueNotifier(start.clamp(amount.min, amount.max));
+  final rolling = ValueNotifier<double?>(null);
   return showZSheet<double>(
     context,
     title: amount.title,
@@ -185,6 +186,7 @@ Future<double?> _showAmountSheet(
       builder: (context, shown, _) => _AmountContent(
         amount: amount,
         value: shown,
+        rolling: rolling,
         onChanged: (next) => value.value = double.parse(
           next.clamp(amount.min, amount.max).toStringAsFixed(1),
         ),
@@ -199,10 +201,12 @@ class _AmountContent extends StatelessWidget {
   const _AmountContent({
     required this.amount,
     required this.value,
+    required this.rolling,
     required this.onChanged,
   });
   final _Amount amount;
   final double value;
+  final ValueNotifier<double?> rolling;
   final ValueChanged<double> onChanged;
 
   @override
@@ -238,6 +242,7 @@ class _AmountContent extends StatelessWidget {
         format: amount.format,
         label: amount.ruler,
         onChanged: onChanged,
+        rolling: rolling,
       ),
       const SizedBox(height: 18),
     ],
@@ -253,8 +258,10 @@ class _AmountContent extends StatelessWidget {
         textBaseline: TextBaseline.alphabetic,
         spacing: 6,
         children: [
-          Text(
-            amount.value(value),
+          RollingNumber(
+            value: value,
+            rolling: rolling,
+            format: amount.value,
             textScaler: MediaQuery.textScalerOf(
               context,
             ).clamp(maxScaleFactor: 1.3),

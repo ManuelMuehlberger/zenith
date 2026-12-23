@@ -4,6 +4,7 @@ import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/first_start/weight_step.dart';
 
 import '../../helpers/redesign_checks.dart';
+import '../../ui/training/parent.dart';
 import 'first_start_harness.dart';
 
 /// The step with a state of its own.
@@ -58,6 +59,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(changes.last, closeTo(78.5, 1e-9));
     semantics.dispose();
+  });
+
+  testWidgets('the number follows the ruler while it rolls', (tester) async {
+    final changes = <double>[];
+    await pumpZ(tester, _step(onKg: changes.add));
+
+    await flickAndCatchRolling(tester);
+    final between = double.parse(rollingText(tester));
+    expect(between, lessThan(changes.last));
+    await tester.pumpAndSettle();
+
+    expect(rollingText(tester), changes.last.toStringAsFixed(1));
   });
 
   testWidgets('a button at the end of the range is off', (tester) async {

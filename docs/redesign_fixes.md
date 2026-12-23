@@ -20,7 +20,6 @@ When a point is done, `docs/DESIGN.md` is updated in the same change and the poi
 | 10 | Round weights in lb and kg | Build | After the first version |
 | 11 | Move exercises with an animation | Build | After the first version |
 | 12 | Ask before leaving a changed workout | Build, small design | After the first version |
-| 13 | Number and ruler move together | Build | After the first version |
 
 ### 1. Female figure
 
@@ -98,11 +97,6 @@ A partial redesign, so that it feels better and is clearer. To do at the canvas,
 - Today every change in the workout page is saved at once, so there is nothing to save, but also no way to drop changes. The page does not say so.
 - Wanted: leaving with changes asks, with Save, Discard and Keep editing. Without changes it just closes. This counts for the arrow and the back gesture.
 - This replaces "All changes save at once" (DESIGN 9.4). The page then needs a visible Save. An interrupted app must not lose the changes: they are kept and offered again.
-
-### 13. Number and ruler move together
-
-- After a flick the ruler keeps rolling, but the weight above already shows where it will stop. The number has to follow the line that is under the marker, in every ruler: body weight, first start and weight sheet.
-- Only the place where it stops is saved and read out. The wheels of the running workout are checked for the same.
 
 ## Found with real data
 

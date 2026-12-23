@@ -4,6 +4,7 @@ import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/ui/training.dart';
 
 import '../../helpers/redesign_checks.dart';
+import '../../ui/training/parent.dart';
 import 'running_harness.dart';
 
 void main() {
@@ -34,6 +35,36 @@ void main() {
     await page.tap('Done');
     await page.tap('Log set 1');
     expect(page.logged('Lateral raise').single.kg, 12);
+  });
+
+  testWidgets('the weight follows the ruler, Done takes where it stops', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester);
+    await page.tap('Lateral raise');
+    await page.tap('Set weight');
+
+    await flickAndCatchRolling(tester);
+    final between = double.parse(rollingText(tester));
+    await page.tap('Done');
+    await page.tap('Log set 1');
+
+    expect(page.logged('Lateral raise').single.kg, greaterThan(between));
+  });
+
+  testWidgets('the typed time follows its ruler', (tester) async {
+    final page = await Running.pump(
+      tester,
+      variant: SampleVariant.full,
+      prepare: startWalk,
+    );
+    await page.tap('Time 0:00, type it in');
+
+    await flickAndCatchRolling(tester);
+    final between = int.parse(rollingText(tester));
+    await page.tap('Save');
+
+    expect(page.logged('Walk').single.seconds, greaterThan(between * 60));
   });
 
   testWidgets('the weight sheet works in pounds', (tester) async {

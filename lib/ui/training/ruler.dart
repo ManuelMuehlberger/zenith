@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -58,6 +59,7 @@ class ZRuler extends StatefulWidget {
     required this.format,
     required this.label,
     this.onChanged,
+    this.rolling,
     this.earlier = const [],
     this.large = false,
     super.key,
@@ -72,6 +74,11 @@ class ZRuler extends StatefulWidget {
   final String Function(double) format;
   final String label;
   final ValueChanged<double>? onChanged;
+
+  /// Takes the value under the mark while the ruler rolls, else null. A number
+  /// beside the ruler shows it with [RollingNumber]. [onChanged] already gives
+  /// the value the ruler stops at.
+  final ValueNotifier<double?>? rolling;
 
   /// Earlier values, drawn as dots above the lines, oldest lightest. Only the
   /// large ruler has room for them.
@@ -92,6 +99,9 @@ class _ZRulerState extends State<ZRuler> with SingleTickerProviderStateMixin {
     flickLimit: 60,
     fixedGrid: true,
     onChanged: (value) => widget.onChanged?.call(value),
+    onRolling: (value) {
+      if (mounted) widget.rolling?.value = value;
+    },
   );
 
   StepScale get _scale => (
@@ -173,6 +183,37 @@ class _ZRulerState extends State<ZRuler> with SingleTickerProviderStateMixin {
         _motion.move(((details.localPosition.dx - middle) / _extent).round());
       },
       child: child,
+    ),
+  );
+}
+
+/// The number of a ruler. It follows the line under the mark while the ruler
+/// rolls, and a screen reader only hears [value], where it stops.
+class RollingNumber extends StatelessWidget {
+  const RollingNumber({
+    required this.value,
+    required this.rolling,
+    required this.format,
+    required this.style,
+    this.textScaler,
+    super.key,
+  });
+  final double value;
+
+  /// [ZRuler.rolling] of the ruler it belongs to.
+  final ValueListenable<double?> rolling;
+  final String Function(double) format;
+  final TextStyle style;
+  final TextScaler? textScaler;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: rolling,
+    builder: (context, passing, _) => Text(
+      format(passing ?? value),
+      semanticsLabel: passing == null ? null : format(value),
+      style: style,
+      textScaler: textScaler,
     ),
   );
 }

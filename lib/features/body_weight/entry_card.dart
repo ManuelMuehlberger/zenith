@@ -14,7 +14,7 @@ import 'weight_data.dart';
 
 /// The number, the ruler and the button that saves it for today. Turning
 /// rebuilds the number and the ruler, the rest only when it looks different.
-class EntryCard extends StatelessWidget {
+class EntryCard extends StatefulWidget {
   const EntryCard({
     required this.data,
     required this.turned,
@@ -26,6 +26,24 @@ class EntryCard extends StatelessWidget {
   /// The chosen weight in kg, null while the ruler is untouched.
   final ValueNotifier<double?> turned;
   final VoidCallback onSave;
+
+  @override
+  State<EntryCard> createState() => _EntryCardState();
+}
+
+class _EntryCardState extends State<EntryCard> {
+  /// What passes the mark of the ruler while it rolls.
+  final _rolling = ValueNotifier<double?>(null);
+
+  WeightData get data => widget.data;
+  ValueNotifier<double?> get turned => widget.turned;
+  VoidCallback get onSave => widget.onSave;
+
+  @override
+  void dispose() {
+    _rolling.dispose();
+    super.dispose();
+  }
 
   double get _value => data.shown(turned.value ?? data.startKg);
 
@@ -67,8 +85,10 @@ class EntryCard extends StatelessWidget {
             valueListenable: turned,
             builder: (context, _, _) => FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(
-                data.amount(_value),
+              child: RollingNumber(
+                value: _value,
+                rolling: _rolling,
+                format: data.amount,
                 style: ZText.number.copyWith(
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
@@ -109,6 +129,7 @@ class EntryCard extends StatelessWidget {
       earlier: data.earlier,
       large: true,
       onChanged: _turn,
+      rolling: _rolling,
     ),
   );
 }

@@ -8,6 +8,7 @@ import 'package:zenith/ui/icons.dart';
 import 'package:zenith/ui/press.dart';
 
 import '../helpers/redesign_checks.dart';
+import 'training/parent.dart';
 
 /// Opens a sheet and returns what it closes with.
 Future<List<Object?>> _open(
@@ -141,6 +142,22 @@ void main() {
       weightIn(results.single! as double, WeightUnit.lb),
       closeTo(173, 0.001),
     );
+  });
+
+  testWidgets('the number follows the ruler, Save takes where it stops', (
+    tester,
+  ) async {
+    final results = await _open(
+      tester,
+      (context) => showWorkoutTimeSheet(context, 50),
+    );
+
+    await flickAndCatchRolling(tester);
+    final between = int.parse(rollingText(tester));
+    await tester.tap(find.bySemanticsLabel('Save'));
+    await tester.pumpAndSettle();
+
+    expect(results.single! as int, greaterThan(between));
   });
 
   testWidgets('fits large text and has targets', (tester) async {

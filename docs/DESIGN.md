@@ -314,6 +314,7 @@ Everything in 7.3 to 7.5 is tested against [sample_history.json](design/data/sam
 - **MO2** With "reduce motion" every screen shows its end state at once. No replacement effects.
 - **MO3** An animation never blocks input. A tap skips it.
 - **MO4** Haptics: light on each step of a wheel, ruler or stepper; medium when a set is logged; strong when rest ends (if switched on) and when a workout is finished. None anywhere else.
+- **MO5** While a ruler rolls, the number beside it is the line under the mark, and a light tick goes with the lines that pass. The value that counts is the one it stops at: that one is saved and read out, also when the page is left while the ruler still rolls.
 
 ## 9. Screens
 

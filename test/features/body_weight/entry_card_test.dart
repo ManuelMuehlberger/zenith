@@ -5,6 +5,7 @@ import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/body_weight/body_weight_page.dart';
 import 'package:zenith/ui/training.dart';
 
+import '../../ui/training/parent.dart';
 import 'body_weight_harness.dart';
 
 const _page = BodyWeightPage();
@@ -73,6 +74,21 @@ void main() {
 
     expect(onRuler('78.4 kg'), findsNothing);
     expect(ticks, greaterThan(1));
+  });
+
+  testWidgets('the number follows the ruler, Save takes where it stops', (
+    tester,
+  ) async {
+    final book = await pumpBook(tester, _page);
+    double shown() => double.parse(rollingText(tester).split(' ').first);
+
+    await flickAndCatchRolling(tester);
+    final between = shown();
+    await tester.tap(find.bySemanticsLabel('Save for today'));
+    await tester.pumpAndSettle();
+
+    expect(book.saved.single, greaterThan(between));
+    expect(shown(), closeTo(book.saved.single, 1e-9));
   });
 
   testWidgets('turns with the ruler and brings the button back', (

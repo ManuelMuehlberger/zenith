@@ -55,4 +55,31 @@ void main() {
     expect(motion.position.value, 6);
     expect(motion.neighbour(1), 14);
   });
+
+  testWidgets('a move says what passes, and null where it stops', (
+    tester,
+  ) async {
+    final reported = <double>[];
+    final rolling = <double?>[];
+    final motion = StepMotion(
+      vsync: tester,
+      scale: (value: 10, step: 1, min: 0, max: 50),
+      extent: 12,
+      flickLimit: 60,
+      fixedGrid: true,
+      onChanged: reported.add,
+      onRolling: rolling.add,
+    );
+    addTearDown(motion.dispose);
+
+    motion.move(5);
+    expect(reported, [15]);
+    expect(rolling, [10]);
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+
+    expect(rolling, containsAllInOrder([10, 13, 15, null]));
+    expect(rolling.last, isNull);
+  });
 }

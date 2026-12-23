@@ -24,6 +24,7 @@ class StepMotion {
     required this.extent,
     required this.flickLimit,
     required this.onChanged,
+    this.onRolling,
     this.fixedGrid = false,
   }) : _scale = scale,
        _value = scale.value,
@@ -42,6 +43,11 @@ class StepMotion {
   final int flickLimit;
   final bool fixedGrid;
   final ValueChanged<double> onChanged;
+
+  /// The value passing the mark while the position rolls after a flick or a
+  /// tap, and null once it stands. [onChanged] names the value it stops at
+  /// right away, so that whatever saves takes that one.
+  final ValueChanged<double?>? onRolling;
   final AnimationController position;
 
   /// True when the phone asks for less motion.
@@ -55,6 +61,7 @@ class StepMotion {
   double? _start;
   var _travel = 0.0;
   var _flinging = false;
+  var _rolling = false;
   var _ticking = false;
   var _ticked = 0.0;
 
@@ -98,7 +105,21 @@ class StepMotion {
     return _same(next, _value) ? null : next;
   }
 
+  /// Starts to say what passes, from the value at the mark now.
+  void _roll() {
+    if (calm) return;
+    _rolling = true;
+    onRolling?.call(valueAt(snap(position.value)));
+  }
+
+  void _stopRolling() {
+    if (!_rolling) return;
+    _rolling = false;
+    onRolling?.call(null);
+  }
+
   void _tickPassing() {
+    if (_rolling) onRolling?.call(valueAt(snap(position.value)));
     if (!_ticking) return;
     final passing = valueAt(snap(position.value));
     if (_same(passing, _ticked)) return;
@@ -118,6 +139,7 @@ class StepMotion {
     _ticking = false;
     _phase = _phaseOf(_value);
     position.value = _value / _scale.step;
+    _stopRolling();
   }
 
   void _glide(double to, int milliseconds) {
@@ -147,6 +169,7 @@ class StepMotion {
       _flinging = false;
       position.stop();
       final stop = snap(position.value);
+      _stopRolling();
       _report(valueAt(stop));
       _glide(stop, 200);
     } else if (!position.isAnimating) {
@@ -157,6 +180,7 @@ class StepMotion {
   void dragStart() {
     position.stop();
     _flinging = false;
+    _stopRolling();
     _start = position.value;
     _travel = 0;
     _follow();
@@ -182,6 +206,7 @@ class StepMotion {
         : 0;
     final to = _inRange(from + flick);
     _flinging = !_same(to, from);
+    if (_flinging) _roll();
     _report(valueAt(to));
     _glide(to, (180 + (to - from).abs() * 45).clamp(180, 810).round());
   }
@@ -192,6 +217,7 @@ class StepMotion {
     _flinging = false;
     final to = snap(_value / _scale.step + steps);
     _follow();
+    _roll();
     _report(valueAt(to));
     _glide(to, 200);
   }
@@ -217,6 +243,13 @@ class StepMotion {
     position.stop();
     _ticking = false;
     _flinging = false;
+    // The parent is building, so it hears that nothing rolls a frame later.
+    if (_rolling) {
+      _rolling = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        onRolling?.call(null);
+      });
+    }
     _value = target;
     _phase = _phaseOf(target);
     position.value = target / next.step + away.clamp(-3, 3);
