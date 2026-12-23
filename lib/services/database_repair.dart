@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:sqflite/sqflite.dart';
 
 import 'bundled_exercises.dart';
@@ -23,6 +25,32 @@ const String workoutExerciseTableSql = '''
 /// The version 16 upgrade: repairs data that earlier versions left behind.
 class DatabaseRepair {
   const DatabaseRepair._();
+
+  /// SQLITE_CORRUPT and SQLITE_NOTADB, what Android takes for corruption.
+  static const _damageCodes = {11, 26};
+
+  /// Throws if the file is damaged, before it is opened for writing: Android
+  /// then deletes it and starts an empty one. A read-only open does not, see
+  /// `Database.openReadOnly` of sqflite_android. It reads the header and the
+  /// list of tables only, so it costs next to nothing.
+  static Future<void> refuseDamaged(String path) async {
+    if (!await File(path).exists()) return;
+    Database? database;
+    try {
+      database = await openDatabase(
+        path,
+        readOnly: true,
+        singleInstance: false,
+      );
+      await database.rawQuery('SELECT count(*) FROM sqlite_master');
+    } on DatabaseException catch (error) {
+      // The code is extended, its low byte is the kind of error. Everything
+      // else is for the real open, such as a write that was not finished.
+      if (_damageCodes.contains((error.getResultCode() ?? 0) & 0xff)) rethrow;
+    } finally {
+      await database?.close();
+    }
+  }
 
   static Future<void> run(DatabaseExecutor db) async {
     await _allowTemplateExercises(db);

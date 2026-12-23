@@ -53,6 +53,8 @@ class DatabaseHelper {
       final String path = _joinPath(documentsDirectory.path, _dbName);
       _logger.info('Database path: $path');
 
+      await DatabaseRepair.refuseDamaged(path);
+
       _logger.info('Opening database with version $schemaVersion');
       return await openDatabase(
         path,
