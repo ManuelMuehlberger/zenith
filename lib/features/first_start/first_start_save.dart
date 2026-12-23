@@ -1,0 +1,56 @@
+import '../../domain/plan.dart';
+import '../../domain/profile.dart';
+import '../../domain/stores.dart';
+
+/// What could not be saved at the end of the first start.
+// policy: allow-public-api result of saveFirstStart.
+enum FirstStartPart {
+  profile("Couldn't save your profile"),
+  bodyWeight("Couldn't save your body weight"),
+  plan("Couldn't add the workouts");
+
+  const FirstStartPart(this.problem);
+  final String problem;
+}
+
+/// Saves the profile first, then the body weight, then the picked workouts,
+/// and returns the first part that failed. Nothing is written without a
+/// profile. The other two do not depend on each other.
+// policy: allow-public-api the writing of the first start page.
+Future<FirstStartPart?> saveFirstStart(
+  AppStores stores, {
+  required Profile profile,
+  required double? bodyWeight,
+  required StarterPlan? plan,
+}) async {
+  Future<bool> tried(Future<void> Function() write) async {
+    try {
+      await write();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  if (!await tried(() => stores.profile.save(profile))) {
+    return FirstStartPart.profile;
+  }
+  FirstStartPart? failed;
+  if (bodyWeight != null &&
+      !await tried(() => stores.profile.saveBodyWeight(bodyWeight))) {
+    failed = FirstStartPart.bodyWeight;
+  }
+  if (plan != null && !await tried(() => stores.plans.addStarter(plan))) {
+    failed ??= FirstStartPart.plan;
+  }
+  return failed;
+}
+
+/// The note for a restore that did not happen, or null where none is needed.
+// policy: allow-public-api the wording of a restore on the first page.
+String? restoreProblem(BackupResult result) => switch (result) {
+  BackupResult.done || BackupResult.cancelled => null,
+  BackupResult.notABackup => 'This is not a Zenith backup',
+  BackupResult.tooNew => 'This backup is from a newer version',
+  BackupResult.failed => "Couldn't restore the backup",
+};
