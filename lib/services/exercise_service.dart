@@ -19,8 +19,20 @@ class ExerciseService {
   WorkoutExerciseDao _workoutExerciseDao = WorkoutExerciseDao();
 
   // Cache for exercises
-  List<Exercise> _exercises = [];
-  List<Exercise> get exercises => _exercises;
+  List<Exercise> _all = [];
+
+  /// The exercises that can be picked for a workout.
+  List<Exercise> get exercises => [
+    for (final exercise in _all)
+      if (!exercise.isArchived) exercise,
+  ];
+
+  /// What search looks through.
+  List<Exercise> get _exercises => exercises;
+
+  // policy: allow-public-api name lookups must include deleted exercises.
+  /// Every exercise, to show the ones that past workouts refer to.
+  List<Exercise> get allExercises => _all;
 
   // Cache for exercise frequency
   Map<String, int> _exerciseFrequency = {};
@@ -35,11 +47,11 @@ class ExerciseService {
   Future<void> loadExercises() async {
     _logger.info('Loading exercises');
     try {
-      _exercises = await _exerciseDao.getAllExercises();
-      _logger.info('Successfully loaded ${_exercises.length} exercises');
+      _all = await _exerciseDao.getAllExercises();
+      _logger.info('Successfully loaded ${_all.length} exercises');
     } catch (e) {
       _logger.severe('Failed to load exercises: $e');
-      _exercises = [];
+      _all = [];
     }
 
     await loadExerciseFrequency();
@@ -94,8 +106,7 @@ class ExerciseService {
     );
 
     await _exerciseDao.createCustomExercise(exercise);
-    _exercises = [..._exercises, exercise]
-      ..sort((a, b) => a.name.compareTo(b.name));
+    _all = [..._all, exercise]..sort((a, b) => a.name.compareTo(b.name));
     _logger.info('Created custom exercise ${exercise.slug}');
     return exercise;
   }
@@ -135,12 +146,13 @@ class ExerciseService {
       animation: original.animation,
       isBodyWeightExercise: isBodyWeightExercise,
       isCustom: true,
+      isArchived: original.isArchived,
       type: type,
     );
 
     await _exerciseDao.updateExercise(updated);
-    _exercises =
-        _exercises
+    _all =
+        _all
             .map(
               (exercise) => exercise.slug == updated.slug ? updated : exercise,
             )
@@ -154,10 +166,8 @@ class ExerciseService {
     if (!exercise.isCustom) {
       throw ArgumentError('Only custom exercises can be deleted');
     }
-    await _exerciseDao.deleteExerciseBySlug(exercise.slug);
-    _exercises = _exercises
-        .where((candidate) => candidate.slug != exercise.slug)
-        .toList();
+    await _exerciseDao.archiveBySlug(exercise.slug);
+    _all = await _exerciseDao.getAllExercises();
     _logger.info('Deleted custom exercise ${exercise.slug}');
   }
 
@@ -167,7 +177,7 @@ class ExerciseService {
     var suffix = 2;
 
     while (await _exerciseDao.getExerciseBySlug(slug) != null ||
-        _exercises.any((exercise) => exercise.slug == slug)) {
+        _all.any((exercise) => exercise.slug == slug)) {
       slug = 'custom-$baseSlug-$suffix';
       suffix++;
     }
@@ -357,15 +367,15 @@ class ExerciseService {
       _logger.fine('setDependenciesForTesting: exerciseDao overridden');
     }
     if (seedExercises != null) {
-      _exercises = seedExercises;
+      _all = seedExercises;
       _logger.fine(
-        'setDependenciesForTesting: seeded ${_exercises.length} exercises',
+        'setDependenciesForTesting: seeded ${_all.length} exercises',
       );
     }
   }
 
   void resetForTesting() {
     _logger.fine('resetForTesting: clearing exercises');
-    _exercises = [];
+    _all = [];
   }
 }

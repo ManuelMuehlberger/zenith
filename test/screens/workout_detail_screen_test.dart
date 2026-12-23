@@ -4,6 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:zenith/models/workout.dart';
+import 'package:zenith/services/exercise_service.dart';
+import 'package:zenith/models/muscle_group.dart';
+import 'package:zenith/models/exercise.dart';
 import 'package:zenith/models/workout_exercise.dart';
 import 'package:zenith/models/workout_set.dart';
 import 'package:zenith/screens/workout_detail_screen.dart';
@@ -43,6 +46,46 @@ void main() {
       expect(find.byIcon(Icons.sentiment_very_satisfied), findsOneWidget);
       expect(find.text('Mood: Neutral'), findsNothing);
     });
+  });
+
+  testWidgets('a deleted exercise keeps its name', (tester) async {
+    ExerciseService.instance.setDependenciesForTesting(
+      seedExercises: [
+        Exercise(
+          slug: 'custom-wall-sit',
+          name: 'Wall Sit',
+          primaryMuscleGroup: MuscleGroup.quads,
+          secondaryMuscleGroups: const [],
+          instructions: const [],
+          equipment: 'None',
+          image: '',
+          animation: '',
+          isCustom: true,
+          isArchived: true,
+        ),
+      ],
+    );
+    addTearDown(ExerciseService.instance.resetForTesting);
+    final workout = Workout(
+      id: 'w-archived',
+      name: 'Legs',
+      status: WorkoutStatus.completed,
+      startedAt: DateTime(2026, 6, 1, 12),
+      completedAt: DateTime(2026, 6, 1, 13),
+      exercises: [
+        WorkoutExercise(
+          workoutId: 'w-archived',
+          exerciseSlug: 'custom-wall-sit',
+          sets: const [],
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(_wrap(WorkoutDetailScreen(workout: workout)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Wall Sit'), findsOneWidget);
+    expect(find.text('custom-wall-sit'), findsNothing);
   });
 
   group('WorkoutDetailScreen - Delete Workout', () {

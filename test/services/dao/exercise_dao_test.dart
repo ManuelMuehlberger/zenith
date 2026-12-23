@@ -30,7 +30,7 @@ void main() {
     await expectStoresEveryColumn(dao, exercise(), idColumn: 'slug');
   });
 
-  test('finds, updates and deletes by slug', () async {
+  test('finds, updates and archives by slug', () async {
     await dao.createCustomExercise(exercise());
     expect((await dao.getExerciseBySlug('custom-mine'))!.name, 'Mine');
     expect(await dao.getExerciseBySlug('missing'), isNull);
@@ -39,7 +39,8 @@ void main() {
     expect((await dao.getExerciseBySlug('custom-mine'))!.name, 'New');
 
     final count = (await dao.getAllExercises()).length;
-    expect(await dao.deleteExerciseBySlug('custom-mine'), 1);
-    expect(await dao.getAllExercises(), hasLength(count - 1));
+    await dao.archiveBySlug('custom-mine');
+    expect((await dao.getExerciseBySlug('custom-mine'))!.isArchived, isTrue);
+    expect(await dao.getAllExercises(), hasLength(count));
   });
 }

@@ -136,7 +136,7 @@ class _ExerciseInfoScreenState extends State<ExerciseInfoScreen>
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete exercise?'),
-        content: Text('Delete ${_exercise.name}? This cannot be undone.'),
+        content: Text('Delete ${_exercise.name}? Past workouts keep it.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),

@@ -15,6 +15,7 @@ void main() {
     MuscleGroup muscle,
     String equipment, {
     bool bodyWeight = false,
+    bool archived = false,
   }) => Exercise(
     slug: slug,
     name: slug,
@@ -25,6 +26,7 @@ void main() {
     animation: '',
     equipment: equipment,
     isBodyWeightExercise: bodyWeight,
+    isArchived: archived,
   );
 
   setUp(() {
@@ -69,6 +71,16 @@ void main() {
     expect(names({'equipment': 'Barbell'}), ['Push', 'Legs']);
     expect(names({'isBodyWeight': true}), ['Push']);
     expect(names({'muscleGroup': 'Quads', 'isBodyWeight': true}), isEmpty);
+  });
+
+  test('filters still know exercises that were deleted', () {
+    ExerciseService.instance.setDependenciesForTesting(
+      seedExercises: [
+        exercise('squat', MuscleGroup.quads, 'Barbell', archived: true),
+      ],
+    );
+
+    expect(names({'muscleGroup': 'Quads'}), ['Legs']);
   });
 
   test('running, undated and future workouts do not count', () {

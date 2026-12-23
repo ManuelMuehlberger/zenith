@@ -1509,7 +1509,7 @@ class InsightFeedService {
       return provider();
     }
     return {
-      for (final exercise in ExerciseService.instance.exercises)
+      for (final exercise in ExerciseService.instance.allExercises)
         exercise.slug: exercise,
     };
   }

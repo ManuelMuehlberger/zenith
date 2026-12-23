@@ -22,9 +22,8 @@ class _FakeExerciseDao extends ExerciseDao {
   Future<List<Exercise>> getAllExercises() async => seed;
 
   @override
-  Future<int> deleteExerciseBySlug(String slug) async {
+  Future<void> archiveBySlug(String slug) async {
     seed.removeWhere((exercise) => exercise.slug == slug);
-    return 1;
   }
 }
 

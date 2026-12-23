@@ -92,13 +92,33 @@ void main() {
       await expectLater(rename(updated, ' '), throwsArgumentError);
     });
 
-    test('can be deleted', () async {
+    test('a deleted one is no longer offered but keeps its name', () async {
       final created = await create('Wall Sit');
 
       await service.deleteCustomExercise(created);
+      await service.loadExercises();
 
-      expect(service.exercises, isNot(contains(created)));
-      expect(await countRows('Exercise', 'isCustom = 1'), 0);
+      expect(
+        service.exercises.map((e) => e.slug),
+        isNot(contains(created.slug)),
+      );
+      expect(
+        service.searchExercises('Wall Sit').map((e) => e.slug),
+        isNot(contains(created.slug)),
+      );
+      expect(
+        service.allExercises.singleWhere((e) => e.slug == created.slug).name,
+        'Wall Sit',
+      );
+    });
+
+    test('a new one with a deleted name starts its own history', () async {
+      final first = await create('Wall Sit');
+      await service.deleteCustomExercise(first);
+
+      final second = await create('Wall Sit');
+
+      expect(second.slug, isNot(first.slug));
     });
 
     test('are the only ones that can be edited or deleted', () async {

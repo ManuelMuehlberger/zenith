@@ -537,6 +537,7 @@ void main() {
         ]),
       );
       expect(await columnNames(db, 'UserData'), contains('gender'));
+      expect(await columnNames(db, 'Exercise'), contains('isArchived'));
       expect(await columnNames(db, 'Exercise'), contains('isCustom'));
       expect(await columnNames(db, 'Exercise'), contains('muscleActivation'));
       expect(await columnNames(db, 'Exercise'), contains('exerciseIntensity'));

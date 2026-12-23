@@ -149,7 +149,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     }
 
     try {
-      final match = ExerciseService.instance.exercises.firstWhere(
+      final match = ExerciseService.instance.allExercises.firstWhere(
         (candidate) => candidate.slug == exercise.exerciseSlug,
       );
       return match.name;
@@ -163,7 +163,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
 
     if (fullExercise == null) {
       try {
-        fullExercise = ExerciseService.instance.exercises.firstWhere(
+        fullExercise = ExerciseService.instance.allExercises.firstWhere(
           (candidate) => candidate.slug == exercise.exerciseSlug,
         );
       } catch (_) {

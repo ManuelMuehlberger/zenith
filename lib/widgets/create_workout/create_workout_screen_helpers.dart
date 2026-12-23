@@ -62,7 +62,7 @@ Future<List<WorkoutExercise>> loadCreateWorkoutTemplateExercises({
   if (ExerciseService.instance.exercises.isEmpty) {
     await ExerciseService.instance.loadExercises();
   }
-  final allExercises = ExerciseService.instance.exercises;
+  final allExercises = ExerciseService.instance.allExercises;
   final withDetails = exercises.map((exercise) {
     final matches = allExercises.where(
       (item) => item.slug == exercise.exerciseSlug,
