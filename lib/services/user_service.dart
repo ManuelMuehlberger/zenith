@@ -38,13 +38,39 @@ class UserService with ChangeNotifier {
   /// Loads the profile. If that fails, the last loaded one stays.
   Future<void> loadUserProfile() async {
     try {
-      final users = await _userDao.getAll();
-      _currentProfile = users.isEmpty
-          ? null
-          : await _withStoredWeights(users.first);
-      _logger.info('Loaded profile: ${_currentProfile?.id ?? 'none'}');
+      await reloadProfile();
     } catch (e, stackTrace) {
       _logger.severe('Failed to load user profile', e, stackTrace);
+      notifyListeners();
+    }
+  }
+
+  /// Like [loadUserProfile], but throws if the profile cannot be read.
+  Future<void> reloadProfile() async {
+    final users = await _userDao.getAll();
+    _currentProfile = users.isEmpty
+        ? null
+        : await _withStoredWeights(users.first);
+    _logger.info('Loaded profile: ${_currentProfile?.id ?? 'none'}');
+    notifyListeners();
+  }
+
+  /// Stores the body weight of the day of [timestamp]. It replaces what was
+  /// entered on that day.
+  Future<void> saveDailyWeight(double value, DateTime timestamp) async {
+    final profile = _currentProfile;
+    if (profile == null) {
+      throw StateError('No user profile loaded');
+    }
+    final history = await _weightEntryDao.replaceDay(
+      profile.id,
+      WeightEntry(timestamp: timestamp, value: value),
+    );
+    _currentProfile = profile.copyWith(weightHistory: history);
+    try {
+      await InsightFeedService.instance.invalidateCache();
+    } catch (e, stackTrace) {
+      _logger.warning('Failed to clear the insight feed', e, stackTrace);
     }
     notifyListeners();
   }

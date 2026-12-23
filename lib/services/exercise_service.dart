@@ -57,6 +57,12 @@ class ExerciseService {
     await loadExerciseFrequency();
   }
 
+  /// Like [loadExercises], but throws if the exercises cannot be read.
+  Future<void> reload() async {
+    _all = await _exerciseDao.getAllExercises();
+    await loadExerciseFrequency();
+  }
+
   Future<void> loadExerciseFrequency() async {
     _logger.info('Loading exercise frequency');
     try {
@@ -169,6 +175,12 @@ class ExerciseService {
     await _exerciseDao.archiveBySlug(exercise.slug);
     _all = await _exerciseDao.getAllExercises();
     _logger.info('Deleted custom exercise ${exercise.slug}');
+  }
+
+  /// Takes back [deleteCustomExercise].
+  Future<void> restoreCustomExercise(String slug) async {
+    await _exerciseDao.unarchiveBySlug(slug);
+    _all = await _exerciseDao.getAllExercises();
   }
 
   Future<String> _buildUniqueCustomSlug(String name) async {

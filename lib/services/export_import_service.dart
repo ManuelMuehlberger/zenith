@@ -15,16 +15,22 @@ import 'package:zenith/services/workout_template_service.dart';
 
 // policy: allow-public-api test seam for file sharing integration.
 typedef ShareFilesCallback =
-    Future<void> Function(List<XFile> files, {String? subject});
+    Future<ShareResult?> Function(List<XFile> files, {String? subject});
 // policy: allow-public-api test seam for picker integration.
 typedef PickFileCallback =
     Future<PlatformFile?> Function({required FileType type});
 
 // policy: allow-public-api shown to the user when a picked file is refused.
 class BackupRejectedException implements Exception {
-  const BackupRejectedException(this.message);
+  const BackupRejectedException(
+    this.message, {
+    this.isTooNew = false,
+    this.isDamaged = false,
+  });
 
   final String message;
+  final bool isTooNew;
+  final bool isDamaged;
 
   @override
   String toString() => message;
@@ -99,12 +105,10 @@ class ExportImportService {
     );
   }
 
-  static Future<void> _defaultShareFiles(
+  static Future<ShareResult?> _defaultShareFiles(
     List<XFile> files, {
     String? subject,
-  }) async {
-    await SharePlus.instance.share(ShareParams(files: files, subject: subject));
-  }
+  }) => SharePlus.instance.share(ShareParams(files: files, subject: subject));
 
   static Future<PlatformFile?> _defaultPickFile({required FileType type}) {
     return FilePicker.pickFile(type: type);
@@ -123,7 +127,8 @@ class ExportImportService {
     await WorkoutSessionService.instance.loadActiveSession();
   }
 
-  Future<void> exportData() async {
+  /// Returns false if the user closed the share sheet without sharing.
+  Future<bool> exportData() async {
     _logger.info('Starting database export');
     try {
       // Get the database path
@@ -137,9 +142,10 @@ class ExportImportService {
       final timestamp = _nowProvider().millisecondsSinceEpoch;
       final exportPath =
           '${_tempDirectoryProvider().path}/zenith_backup_$timestamp.db';
+      final ShareResult? shared;
       try {
         await _copyDatabase(dbFile, exportPath);
-        await _shareFiles([
+        shared = await _shareFiles([
           XFile(exportPath),
         ], subject: 'Zenith Workout Tracker Backup');
       } finally {
@@ -147,6 +153,7 @@ class ExportImportService {
       }
 
       _logger.info('Database export completed');
+      return shared?.status != ShareResultStatus.dismissed;
     } catch (e) {
       _logger.severe('Failed to export database: $e');
       rethrow;
@@ -217,7 +224,10 @@ class ExportImportService {
       await _verifyContents(database);
     } on DatabaseException catch (e) {
       _logger.warning('Could not read the picked database: $e');
-      throw const BackupRejectedException('This backup is damaged.');
+      throw const BackupRejectedException(
+        'This backup is damaged.',
+        isDamaged: true,
+      );
     } finally {
       await database?.close();
     }
@@ -228,6 +238,7 @@ class ExportImportService {
     if (version > DatabaseHelper.schemaVersion) {
       throw const BackupRejectedException(
         'This backup is from a newer version of the app. Update the app first.',
+        isTooNew: true,
       );
     }
 
@@ -245,7 +256,10 @@ class ExportImportService {
 
     final check = await database.rawQuery('PRAGMA quick_check');
     if (check.first.values.first != 'ok') {
-      throw const BackupRejectedException('This backup is damaged.');
+      throw const BackupRejectedException(
+        'This backup is damaged.',
+        isDamaged: true,
+      );
     }
   }
 

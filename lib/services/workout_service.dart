@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
 import '../models/workout.dart';
 import '../models/workout_exercise.dart';
+import '../models/workout_set.dart';
 import '../utils/calendar_days.dart';
 import 'dao/workout_achievement_dao.dart';
 import 'dao/workout_dao.dart';
@@ -42,12 +43,57 @@ class WorkoutService extends ChangeNotifier {
   Future<void> loadData() async {
     _logger.info('Loading all workout data');
     try {
-      _workouts = await _readWorkouts();
-      _logger.info('Loaded ${_workouts.length} workouts');
+      await reload();
     } catch (e, stackTrace) {
       _logger.severe('Failed to load workout data', e, stackTrace);
+      notifyListeners();
     }
+  }
+
+  /// Like [loadData], but throws if the history cannot be read.
+  Future<void> reload() async {
+    _workouts = await _readWorkouts();
+    _logger.info('Loaded ${_workouts.length} workouts');
     notifyListeners();
+  }
+
+  /// Replaces the sets of one exercise of a stored workout.
+  Future<void> changeSets(
+    String workoutId,
+    String workoutExerciseId,
+    List<WorkoutSet> Function(List<WorkoutSet> stored) change,
+  ) async {
+    await _workoutExerciseDao.changeSets(workoutId, workoutExerciseId, change);
+    await _reloadAfterWrite();
+  }
+
+  Future<void> saveMood(
+    String workoutId, {
+    int? mood,
+    required String note,
+  }) async {
+    await _workoutDao.saveMood(workoutId, mood: mood, note: note);
+    await _reloadAfterWrite();
+  }
+
+  /// Deletes a workout and returns how to take that back.
+  Future<Future<void> Function()> deleteWithUndo(String workoutId) async {
+    final restore = await _workoutDao.deleteWithUndo(workoutId);
+    await _reloadAfterWrite();
+    return () async {
+      await restore();
+      await _reloadAfterWrite();
+    };
+  }
+
+  /// The write is done, so a problem from here on must not report it as failed.
+  Future<void> _reloadAfterWrite() async {
+    try {
+      await _clearInsightCaches();
+    } catch (e, stackTrace) {
+      _logger.warning('Failed to clear insight caches', e, stackTrace);
+    }
+    await loadData();
   }
 
   Future<List<Workout>> _readWorkouts() async {

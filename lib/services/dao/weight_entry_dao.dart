@@ -51,6 +51,47 @@ class WeightEntryDao extends BaseDao<WeightEntry> {
     }
   }
 
+  /// Makes [entry] the only one of its local day and returns all entries of the
+  /// user, oldest first. An entry of that day keeps its id.
+  Future<List<WeightEntry>> replaceDay(
+    UserDataId userDataId,
+    WeightEntry entry,
+  ) async {
+    final db = await database;
+    return db.transaction((txn) async {
+      final rows = await txn.query(
+        tableName,
+        where: 'userDataId = ?',
+        whereArgs: [userDataId],
+      );
+      final day = _dayOf(entry.timestamp);
+      final entries = [for (final row in rows) fromMap(row)];
+      final sameDay = [
+        for (final old in entries)
+          if (_dayOf(old.timestamp) == day) old,
+      ];
+      for (final old in sameDay) {
+        await txn.delete(tableName, where: 'id = ?', whereArgs: [old.id]);
+      }
+      final saved = WeightEntry(
+        id: sameDay.lastOrNull?.id ?? entry.id,
+        timestamp: entry.timestamp,
+        value: entry.value,
+      );
+      await txn.insert(tableName, {...toMap(saved), 'userDataId': userDataId});
+      return [
+        for (final old in entries)
+          if (!sameDay.contains(old)) old,
+        saved,
+      ]..sort((a, b) => a.timestamp.compareTo(b.timestamp));
+    });
+  }
+
+  DateTime _dayOf(DateTime time) {
+    final local = time.toLocal();
+    return DateTime(local.year, local.month, local.day);
+  }
+
   /// Add a weight entry for a user
   Future<int> addWeightEntryForUser(
     UserDataId userDataId,

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/models/workout_folder.dart';
 import 'package:zenith/models/workout_template.dart';
+import 'package:zenith/services/dao/plan_dao.dart';
 import 'package:zenith/services/workout_template_service.dart';
 
 import '../helpers/test_database.dart';
@@ -301,5 +302,48 @@ void main() {
     await service.loadFolders();
     await service.getAllWorkoutTemplates();
     expect(notifications, 0);
+  });
+
+  group('whole plans', () {
+    StoredPlan plan(String id, {String? folderId}) => (
+      template: WorkoutTemplate(id: id, name: id, folderId: folderId),
+      exercises: [
+        exerciseWith([goal(8, 60)], templateId: id),
+      ],
+    );
+
+    Future<List<String>> ids() async => [
+      for (final stored in await service.readPlans()) stored.template.id,
+    ];
+
+    test('are saved, duplicated, deleted and brought back', () async {
+      await service.savePlans([plan('a'), plan('b')]);
+      var told = 0;
+      void count() => told++;
+      service.addListener(count);
+      addTearDown(() => service.removeListener(count));
+
+      final copy = await service.duplicatePlan('a', name: 'a copy');
+      final undo = await service.deletePlanWithUndo('a');
+      expect(await ids(), [copy, 'b']);
+      await undo();
+
+      expect(await ids(), ['a', copy, 'b']);
+      expect(told, 3);
+    });
+
+    test('move out of a removed folder and back', () async {
+      final folder = await service.createFolder('Folder');
+      await service.savePlans([plan('a', folderId: folder.id)]);
+
+      final undo = await service.removeFolderWithUndo(folder.id);
+      expect(service.folders, isEmpty);
+      expect(await namesIn(null), ['a']);
+      await undo();
+      await service.reloadFolders();
+
+      expect(foldersIn(null), ['Folder']);
+      expect(await namesIn(folder.id), ['a']);
+    });
   });
 }
