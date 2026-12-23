@@ -165,8 +165,10 @@ Gain? _topGain(AppStores stores, StrengthReport report, DateTime today) {
       if (!now.inFrame || before.oneRepMaxKg <= 0) continue;
       final rise = now.oneRepMaxKg / before.oneRepMaxKg - 1;
       if (rise <= best) continue;
-      best = rise;
       final added = shownWeightChange(before.best.kg, now.best.kg, unit);
+      // Two weights that look the same are no step.
+      if (added <= 0 && now.best.reps <= before.best.reps) continue;
+      best = rise;
       top = (
         name: line.exercise.name,
         change: added > 0

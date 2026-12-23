@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -125,6 +126,27 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(parent.value, 78.5);
+    });
+
+    testWidgets('the first stop of a drag lies the way of the finger', (
+      tester,
+    ) async {
+      // A mouse drags from the first pixels, long before half a line.
+      for (final (dx, stop) in [(2.0, 78.4), (-2.0, 78.5)]) {
+        final parent = Parent(dx > 0 ? 78.47 : 78.43);
+        await tester.pumpWidget(const SizedBox());
+        await pumpZ(tester, parent.ruler());
+
+        final mouse = await tester.startGesture(
+          tester.getCenter(ruler),
+          kind: PointerDeviceKind.mouse,
+        );
+        await mouse.moveBy(Offset(dx, 0));
+        await mouse.up();
+        await tester.pumpAndSettle();
+
+        expect(parent.value, stop, reason: '$dx');
+      }
     });
 
     testWidgets('steps from an uneven weight onto the lines', (tester) async {

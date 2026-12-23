@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/muscle.dart';
+import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
 
 import 'insights_harness.dart';
@@ -80,6 +81,15 @@ void main() {
     expect(data.dots.weeks, hasLength(26));
   });
 
+  test('names no step between two weights that look the same', () {
+    final stores = sampleStores();
+    final insights = _SameLooking(stores.insights);
+
+    final data = read(Timeframe.days7, withInsights(stores, insights));
+
+    expect(data.topGain, isNull);
+  });
+
   test('writes the largest step in pounds', () async {
     final stores = sampleStores();
     await useLb(stores);
@@ -87,4 +97,25 @@ void main() {
     // 115.5 lb and then 121.5 lb, as both are written.
     expect(read(Timeframe.days7, stores).topGain?.change, '+6 lb');
   });
+}
+
+/// Every exercise went from 60 to 60.05 kg with the same repetitions.
+class _SameLooking extends FakeInsights {
+  _SameLooking(super.real);
+
+  @override
+  ExerciseReport exercise(String exerciseId, Timeframe frame) {
+    final report = super.exercise(exerciseId, frame);
+    ExerciseSession session(double kg) => ExerciseSession(
+      workout: report.sessions.last.workout,
+      sets: const [],
+      best: SetEntry.strength(reps: 8, kg: kg),
+      oneRepMaxKg: kg,
+      inFrame: true,
+    );
+    return ExerciseReport(
+      exercise: report.exercise,
+      sessions: [session(60), session(60.05)],
+    );
+  }
 }

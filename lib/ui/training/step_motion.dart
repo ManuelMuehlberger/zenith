@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -219,15 +221,29 @@ class StepMotion {
     if (start == null) return;
     _travel += steps;
     position.value = _inRange(start + _travel);
-    _report(valueAt(snap(position.value)));
+    _report(valueAt(_draggedTo(start)));
+  }
+
+  /// The position a drag from [start] stops at. From between two values, the
+  /// first stop lies the way of the finger.
+  double _draggedTo(double start) {
+    final nearest = snap(position.value);
+    if (_travel > 0) {
+      return max(nearest, _inRange((start - _near).ceilToDouble()));
+    }
+    if (_travel < 0) {
+      return min(nearest, _inRange((start + _near).floorToDouble()));
+    }
+    return nearest;
   }
 
   /// The finger lifts with [velocity] in pixels per second, positive upwards in
   /// value.
   void release(double velocity) {
-    if (_start == null) return;
+    final start = _start;
+    if (start == null) return;
     _start = null;
-    final from = snap(position.value);
+    final from = _draggedTo(start);
     final flick = velocity.abs() > 350
         ? (velocity * 0.17 / extent).round().clamp(-flickLimit, flickLimit)
         : 0;
