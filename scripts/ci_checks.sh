@@ -18,6 +18,8 @@ unset $(git rev-parse --local-env-vars)
 repo_root=$(git rev-parse --show-toplevel)
 cd "$repo_root"
 
+. scripts/heavy_lock.sh
+
 check_toolchain() {
   local required current
   required=$(cat .flutter-version)
@@ -38,8 +40,14 @@ run_step() {
     deps) flutter pub get ;;
     format) dart format --output=none --set-exit-if-changed lib test ;;
     analyze) flutter analyze ;;
-    gate) bash scripts/ci_quality_gate.sh ;;
-    build) flutter build apk --debug ;;
+    gate)
+      acquire_heavy_lock
+      bash scripts/ci_quality_gate.sh
+      ;;
+    build)
+      acquire_heavy_lock
+      flutter build apk --debug
+      ;;
     *) usage ;;
   esac
 }

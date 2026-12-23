@@ -15,7 +15,8 @@ commit_exists() {
 
 pull_request_base_sha=${GITHUB_BASE_SHA:-}
 push_before_sha=${GITHUB_BEFORE_SHA:-}
-main_ref=${CI_MAIN_REF:-origin/main}
+# .ci-base names the branch that pull requests of this branch go into.
+main_ref=${CI_MAIN_REF:-$(cat .ci-base 2>/dev/null || echo origin/main)}
 
 if [ "${GITHUB_EVENT_NAME:-}" = "pull_request" ] && commit_exists "$pull_request_base_sha"; then
   printf '%s\n' "$pull_request_base_sha"
@@ -24,6 +25,12 @@ fi
 
 if commit_exists "$push_before_sha" && [ "$push_before_sha" != "$zero_sha" ]; then
   printf '%s\n' "$push_before_sha"
+  exit 0
+fi
+
+# With a .ci-base, the upstream branch and origin/HEAD are the wrong comparison.
+if [ -f .ci-base ] && git rev-parse --verify "$main_ref" >/dev/null 2>&1; then
+  git merge-base "$main_ref" "$head_ref"
   exit 0
 fi
 
