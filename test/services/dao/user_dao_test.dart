@@ -23,6 +23,24 @@ void main() {
 
   test('stores every column', () => expectStoresEveryColumn(dao, user));
 
+  test('reads the settings back', () async {
+    await dao.saveWithWeightHistory(
+      user.copyWith(
+        figure: 'male',
+        weeklyGoal: 5,
+        restSeconds: 90,
+        vibrate: false,
+      ),
+    );
+
+    final stored = (await dao.getAll()).single;
+
+    expect(stored.figure, 'male');
+    expect(stored.weeklyGoal, 5);
+    expect(stored.restSeconds, 90);
+    expect(stored.vibrate, isFalse);
+  });
+
   test('saves a user with new and changed weights', () async {
     await dao.saveWithWeightHistory(user);
     final later = WeightEntry(timestamp: DateTime(2026, 6, 2), value: 81);

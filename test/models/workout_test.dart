@@ -359,5 +359,20 @@ void main() {
       expect(completedWorkout.startedAt, startedAt);
       expect(completedWorkout.completedAt, completedAt);
     });
+
+    test('keeps the cover, also when a map has none', () {
+      final covered = Workout(
+        name: 'Push',
+        coverStyle: 'bloom',
+        coverColor: 'steel',
+      );
+
+      final read = Workout.fromMap(covered.copyWith(name: 'New').toMap());
+
+      expect((read.coverStyle, read.coverColor), ('bloom', 'steel'));
+      final old = Workout(name: 'Push').toMap();
+      expect(old, isNot(contains('coverColor')));
+      expect(Workout.fromMap(old).coverColor, isNull);
+    });
   });
 }

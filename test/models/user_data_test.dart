@@ -54,6 +54,38 @@ void main() {
       expect(fromMap.createdAt, userData.createdAt);
     });
 
+    test('settings are kept by copyWith, toMap and fromMap', () {
+      final changed = userData.copyWith(
+        figure: 'female',
+        weeklyGoal: 5,
+        restSeconds: 90,
+        vibrate: false,
+      );
+
+      final read = UserData.fromMap(changed.copyWith().toMap());
+
+      expect(read.figure, 'female');
+      expect(read.weeklyGoal, 5);
+      expect(read.restSeconds, 90);
+      expect(read.vibrate, isFalse);
+    });
+
+    test('a map without settings gets the defaults', () {
+      final map = userData.toMap()
+        ..remove('figure')
+        ..remove('weeklyGoal')
+        ..remove('restSeconds')
+        ..remove('vibrate');
+
+      final read = UserData.fromMap(map);
+
+      // The figure follows the gender.
+      expect(read.figure, 'male');
+      expect(read.weeklyGoal, 3);
+      expect(read.restSeconds, 120);
+      expect(read.vibrate, isTrue);
+    });
+
     test('fromMap handles empty weightHistory', () {
       final map = {
         'name': 'Test',

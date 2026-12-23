@@ -1,4 +1,5 @@
 import 'package:uuid/uuid.dart';
+
 import '../constants/app_constants.dart';
 import 'typedefs.dart';
 
@@ -66,6 +67,14 @@ class UserData {
   final DateTime createdAt;
   final String theme;
 
+  /// The body shown in muscle figures, 'female' or 'male'.
+  final String figure;
+
+  /// Workouts per week.
+  final int weeklyGoal;
+  final int restSeconds;
+  final bool vibrate;
+
   UserData({
     UserDataId? id,
     required this.name,
@@ -75,7 +84,12 @@ class UserData {
     required List<WeightEntry> weightHistory,
     required this.createdAt,
     required this.theme,
+    String? figure,
+    this.weeklyGoal = 3,
+    this.restSeconds = 120,
+    this.vibrate = true,
   }) : id = id ?? const Uuid().v4(),
+       figure = figure ?? (gender == Gender.male ? 'male' : 'female'),
        weightHistory = List.unmodifiable(weightHistory);
 
   Map<String, dynamic> toMap() {
@@ -87,6 +101,10 @@ class UserData {
       'units': units.name, // Convert enum to string for storage
       'createdAt': createdAt.toIso8601String(),
       'theme': theme,
+      'figure': figure,
+      'weeklyGoal': weeklyGoal,
+      'restSeconds': restSeconds,
+      'vibrate': vibrate ? 1 : 0,
     };
   }
 
@@ -101,6 +119,10 @@ class UserData {
           [], // Weight history will be loaded separately from WeightEntry table
       createdAt: _readNullableDateTime(map, 'createdAt') ?? DateTime.now(),
       theme: _readNullableString(map, 'theme') ?? 'system',
+      figure: _readNullableString(map, 'figure'),
+      weeklyGoal: map['weeklyGoal'] as int? ?? 3,
+      restSeconds: map['restSeconds'] as int? ?? 120,
+      vibrate: map['vibrate'] != 0,
     );
   }
 
@@ -113,6 +135,10 @@ class UserData {
     List<WeightEntry>? weightHistory,
     DateTime? createdAt,
     String? theme,
+    String? figure,
+    int? weeklyGoal,
+    int? restSeconds,
+    bool? vibrate,
   }) {
     return UserData(
       id: id ?? this.id,
@@ -123,6 +149,10 @@ class UserData {
       weightHistory: weightHistory ?? this.weightHistory,
       createdAt: createdAt ?? this.createdAt,
       theme: theme ?? this.theme,
+      figure: figure ?? this.figure,
+      weeklyGoal: weeklyGoal ?? this.weeklyGoal,
+      restSeconds: restSeconds ?? this.restSeconds,
+      vibrate: vibrate ?? this.vibrate,
     );
   }
 

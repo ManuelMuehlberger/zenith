@@ -16,17 +16,7 @@ class UserDao extends BaseDao<UserData> {
   }
 
   @override
-  Map<String, dynamic> toMap(UserData userData) {
-    return {
-      'id': userData.id,
-      'name': userData.name,
-      'birthdate': userData.birthdate.toIso8601String(),
-      'gender': userData.gender.storageValue,
-      'units': userData.units.name, // Convert enum to string for storage
-      'createdAt': userData.createdAt.toIso8601String(),
-      'theme': userData.theme,
-    };
-  }
+  Map<String, dynamic> toMap(UserData userData) => userData.toMap();
 
   /// Writes a user and adds or updates the entries of their weight history,
   /// all in one transaction.

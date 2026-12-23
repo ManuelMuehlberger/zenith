@@ -8,6 +8,8 @@ import 'package:sqflite/sqflite.dart';
 import 'package:zenith/models/muscle_group.dart';
 import 'package:zenith/services/bundled_exercises.dart';
 import 'package:zenith/services/database_repair.dart';
+import 'package:zenith/services/redesign_migration.dart';
+
 import 'weight_unit_migration.dart';
 
 class DatabaseHelper {
@@ -21,7 +23,7 @@ class DatabaseHelper {
   static const String _dbName = 'workout_tracker.db';
 
   /// Schema version this build creates and can upgrade to.
-  static const int schemaVersion = 18; // Deleted exercises are archived
+  static const int schemaVersion = 19; // Profile settings and covers
 
   Future<String> get databasePath async {
     final documentsDirectory = await getApplicationDocumentsDirectory();
@@ -211,6 +213,7 @@ class DatabaseHelper {
 
       await _createWorkoutAchievementTable(db);
       await _createChildLookupIndexes(db);
+      await RedesignMigration.addColumns(db);
 
       // Insert default muscle groups
       _logger.info('Inserting default muscle groups');
@@ -531,6 +534,10 @@ class DatabaseHelper {
           'Exercise',
           'isArchived INTEGER DEFAULT 0',
         );
+      }
+
+      if (oldVersion < 19) {
+        await RedesignMigration.run(db);
       }
 
       _logger.info('Database upgrade completed successfully');

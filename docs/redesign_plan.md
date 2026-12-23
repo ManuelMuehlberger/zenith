@@ -262,6 +262,7 @@ All follow DESIGN chapter 7 and are tested with the sample history. The calculat
 5. End of rest: one vibration when the app is open and `vibrate` is on. When it is in the background, a notification "Rest is over". Try on real phones how punctual it is and write the result into the pull request. Android must not need a special alarm permission.
 6. The running notification shows exercise, set and planned values in the new wording.
 7. The old screens keep working.
+8. The database gives a started workout its cover (D1), but the object in memory does not have it. Read the workout back after saving it.
 
 **Tests:** extend the existing session tests. Log quickly twice, log and correct at the same time, swap with and without logged sets, remove and undo, last set of the last exercise, close and reopen in the middle of a rest and of cardio, finish at the time of the last set, preview without logged sets, discard.
 
@@ -275,7 +276,8 @@ All follow DESIGN chapter 7 and are tested with the sample history. The calculat
 4. `InsightsReader` computes when asked and keeps results until its sources change.
 5. History keeps names and muscles of deleted exercises.
 6. Ready-made workouts as data: 7 workouts with exercises of the bundled list, checked by a test. Sets and reps as in the usual versions of these plans, weight 0.
-7. If a service lacks something, add it there with a test. Do not go around the service to the database.
+7. `createWorkoutTemplate` returns a template without the cover that the database gave it (D1). Read it back. Save the profile with `copyWith`, so that no setting is lost.
+8. If a service lacks something, add it there with a test. Do not go around the service to the database.
 
 **Tests:** each store against the real test database (`test/helpers/test_database.dart`). The sample history written into the database gives the same insights as the pure functions.
 
@@ -477,7 +479,7 @@ Test: start while another one runs with all three answers. Reopen after 59 and 6
 
 1. `main.dart` starts the new shell with `realStores()`. First start is shown when there is no profile.
 2. Existing users keep everything and do not see the first start.
-3. Lock to portrait and light. Remove the old theme setting from view.
+3. Lock to light and remove the old theme setting from view. Portrait and the light start screen are already set in the platform files by N1. Set the `MaterialApp` title to Zenith.
 4. A failed start shows what happened with "Try again", never a white page.
 5. End-to-end tests with the real database: first start → ready-made plan → workout → finish → Home and Insights show it. Restore a backup of version 18 → everything is there.
 6. All pictures once more with real stores.
@@ -488,7 +490,7 @@ Test: start while another one runs with all three answers. Reopen after 59 and 6
 
 - `lib/screens/`, `lib/widgets/`, `lib/theme/app_theme.dart`, `lib/services/insights/`, `lib/services/insights_service.dart`, `lib/services/workout_muscle_activation_service.dart`, `lib/constants/`, `lib/utils/` as far as unused, their tests and assets.
 - **Check first, then delete:** anything still used by `lib/data/` stays. The 3D viewer code stays for L1 in a branch or tag that is named in the pull request, the current models are removed.
-- Packages that are no longer used: probably `fl_chart`, `confetti`, `pull_down_button`, `flutter_3d_controller`, `flutter_inappwebview`, `cupertino_ui`, `cupertino_icons`. Then the bridge in `main.dart` and the `INTERNET` permission, if nothing needs them.
+- Packages that are no longer used: probably `fl_chart`, `confetti`, `pull_down_button`, `flutter_3d_controller`, `flutter_inappwebview`, `cupertino_ui`, `cupertino_icons`. Then the bridge in `main.dart`, the `INTERNET` permission, `usesCleartextTraffic` and the network security config, if nothing needs them.
 - Database version 20 without `birthdate`, `gender`, `theme`, `iconCodePoint`, `colorValue` and `parentFolderId`. Earned achievements stay stored. Same tests as D1.
 - `.ci-base`, the old picture tool, exceptions in the check scripts. `README.md` and `.github/copilot-instructions.md` describe the new structure.
 
@@ -496,6 +498,8 @@ Several pull requests are fine: screens, services, packages, database.
 
 ### I3: Phones, accessibility, speed
 
+- Android cold start in light and dark system mode: start screen in page colour, dark icons in the system bars. N1 could only check this on iOS.
+- The upgrade to the new database with a copy of real data: restore a backup from the current app and compare the number of workouts, templates and history entries.
 - One small and one large iPhone, one Android with gestures and one with buttons. A whole workout on each, with VoiceOver and TalkBack for S1, S4 and S2.
 - 200% text, bold text, reduced motion, region with a comma as decimal sign, 12-hour clock, change of time zone during a workout.
 - Scrolling and wheels without dropped frames in profile mode, with 1,000 workouts. Cold start under 2 s on the slowest phone.
