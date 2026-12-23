@@ -2,7 +2,7 @@ import '../domain/exercise.dart';
 
 /// Every word typed has to be part of the name, or one typing mistake away from
 /// the start of one of its words. Best match first, else in the given order.
-// policy: allow-public-api the search of the sample exercise store.
+// policy: allow-public-api the search of the real and the sample exercises.
 List<ExerciseInfo> searchExercises(
   Iterable<ExerciseInfo> exercises,
   String text,

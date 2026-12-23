@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zenith/dev/sample_search.dart';
+import 'package:zenith/data/exercise_search.dart';
 import 'package:zenith/dev/sample_stores.dart';
 
 void main() {

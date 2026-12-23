@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../data/exercise_search.dart';
 import '../domain/cover.dart';
 import '../domain/exercise.dart';
 import '../domain/history.dart';
@@ -8,7 +9,6 @@ import '../domain/plan.dart';
 import '../domain/profile.dart';
 import '../domain/stores.dart';
 import 'sample_data.dart';
-import 'sample_search.dart';
 
 /// Listeners of any sample store hear of every change.
 // policy: allow-public-api base of the sample stores in several files.

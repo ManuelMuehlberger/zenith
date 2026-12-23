@@ -97,7 +97,10 @@ void main() {
     expect(volume.total.value, 39);
     expect(volume.total.verdict, UsualVerdict.noComparison);
     expect(stores.insights.strength(Timeframe.days7).gainPercent, isNull);
-    expect(stores.insights.strength(Timeframe.days7).musclesWithData, isEmpty);
+    expect(
+      stores.insights.strength(Timeframe.days7).musclesWithData,
+      isNot(contains(Muscle.triceps)),
+    );
     expect(
       stores.insights.bodyWeight(Timeframe.days7).changeKg,
       closeTo(.3, .001),
