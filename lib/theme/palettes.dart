@@ -17,8 +17,19 @@ abstract final class FigurePalette {
   static const helper = Color(0xFFF7B5A2);
 
   static const noneOnDark = Color(0xFF4A4D4D);
-  static const hair = Color(0xFF8C918E);
-  static const hairOnDark = Color(0xFF606464);
+
+  /// The parts that are never coloured.
+  static const body = Color(0xFFE3E5E1);
+  static const detail = Color(0xFFD3D6D1);
+  static const hair = Color(0xFFA9ADA8);
+  static const ponytail = Color(0xFF979C96);
+  static const bodyOnDark = Color(0xFF353838);
+  static const detailOnDark = Color(0xFF414545);
+  static const hairOnDark = Color(0xFF5E6262);
+  static const ponytailOnDark = Color(0xFF6F7474);
+
+  /// Around a main muscle on a dark card.
+  static const glowOnDark = Color(0x8CFF5330);
 
   /// The line around the silhouette, the colour of the surface behind it.
   static const edge = Color(0xFFFFFFFF);
