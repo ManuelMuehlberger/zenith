@@ -120,8 +120,8 @@ From a check with a real backup (54 workouts, none in the last five months). Not
 - [ ] **Android may delete a damaged database** when it is opened. It has to be kept.
 - [ ] **The question about notifications** comes at the very first start. It should come when it is first needed, with the first rest.
 - [ ] **A restored backup without a profile** leaves the welcome page as it was. It needs a note.
-- [ ] A workout that was finished a day late in the old app counts with 23 hours and spoils the average time. Decide whether the time of a past workout can be corrected.
-- [ ] Backups do not contain the pictures of own exercises. Decide whether they should.
+- [ ] **The time of a past workout can be corrected**, with the pencil beside the minutes and the sheet of Finish. The start stays. A workout that was finished a day late in the old app counts with 23 hours and spoils the average. *(Decided 23 Dec.)*
+- [ ] **Backups contain the pictures of own exercises.** It stays one file: the saved copy gets an extra table with the pictures, which is unpacked and removed when restoring. Backups without pictures, also those of the old app, can still be restored. *(Decided 23 Dec.)*
 
 ## Found while building
 
