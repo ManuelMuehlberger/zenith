@@ -77,7 +77,11 @@ class ExercisePictures {
     Iterable<String> dropped, {
     Iterable<String> used = const [],
   }) async {
-    final needed = {for (final image in used) ..._entries(image)};
+    // Older data names a file by its whole path.
+    final needed = {
+      for (final image in used)
+        for (final entry in _entries(image)) entry.split('/').last,
+    };
     for (final image in dropped) {
       for (final name in _entries(image)) {
         if (!name.contains('/') && !needed.contains(name)) await _delete(name);

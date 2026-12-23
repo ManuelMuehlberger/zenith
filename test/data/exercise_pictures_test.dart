@@ -77,4 +77,12 @@ void main() {
     expect(kept(shared).existsSync(), isTrue);
     expect(kept(dropped).existsSync(), isFalse);
   });
+
+  test('a file that older data names by its path stays', () async {
+    final name = await pictures.keep(picked('a.png').path);
+
+    await pictures.remove([name], used: [kept(name).path]);
+
+    expect(kept(name).existsSync(), isTrue);
+  });
 }

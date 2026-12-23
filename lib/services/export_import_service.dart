@@ -4,6 +4,7 @@ import 'package:logging/logging.dart';
 import 'package:meta/meta.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:sqflite/sqflite.dart';
+import 'package:zenith/services/backup_pictures.dart';
 import 'package:zenith/services/database_helper.dart';
 import 'package:zenith/services/exercise_service.dart';
 import 'package:zenith/services/user_service.dart';
@@ -141,6 +142,10 @@ class ExportImportService {
       final ShareResult? shared;
       try {
         await _copyDatabase(dbFile, exportPath);
+        // Only a database has exercises that can name pictures.
+        if (await _isDatabase(exportPath)) {
+          await (await BackupPictures.open()).pack(exportPath);
+        }
         shared = await _shareFiles([
           XFile(exportPath),
         ], subject: 'Zenith Workout Tracker Backup');
@@ -157,7 +162,8 @@ class ExportImportService {
   }
 
   /// Shares the database as it is, for a file that cannot be opened. The file
-  /// itself is only read. Returns false if the share sheet was closed.
+  /// itself is only read. Pictures are added to the copy if it can be read.
+  /// Returns false if the share sheet was closed.
   Future<bool> exportDatabaseFile() async {
     await _databaseHelper.close();
     final dbPath = await _databaseHelper.databasePath;
@@ -168,12 +174,25 @@ class ExportImportService {
     try {
       final name = 'zenith_backup_${_nowProvider().millisecondsSinceEpoch}.db';
       final files = await _rescueCopy(dbPath, '${folder.path}/$name');
+      if (files.length == 1) await _addPicturesIfReadable(files.single);
       final shared = await _shareFiles([
         for (final file in files) XFile(file),
       ], subject: 'Zenith Workout Tracker Backup');
       return shared?.status != ShareResultStatus.dismissed;
     } finally {
       await folder.delete(recursive: true);
+    }
+  }
+
+  /// Leaves [path] as it is if there is no picture or it cannot be written.
+  Future<void> _addPicturesIfReadable(String path) async {
+    try {
+      // Android deletes a damaged file that it opens, so a copy takes that.
+      final copy = await File(path).copy('$path.pictures');
+      final pictures = await BackupPictures.open();
+      if (await pictures.pack(copy.path) > 0) await copy.rename(path);
+    } catch (error, stackTrace) {
+      _logger.warning('Saved without pictures', error, stackTrace);
     }
   }
 
@@ -231,8 +250,9 @@ class ExportImportService {
     }
   }
 
-  /// Replaces the database with a picked backup. Returns false if nothing was
-  /// picked. On any error the existing data stays in place.
+  /// Replaces the database with a picked backup and brings its pictures.
+  /// Returns false if nothing was picked. On any error the existing data and
+  /// pictures stay in place.
   Future<bool> importData() async {
     _logger.info('Starting database import');
     try {
@@ -257,7 +277,7 @@ class ExportImportService {
       try {
         await pickedFile.copy(staged.path);
         await _verifyBackup(staged.path);
-        await _replaceDatabase(staged, dbPath);
+        await _replaceData(staged, dbPath);
       } finally {
         await _deleteIfExists(staged.path);
       }
@@ -271,11 +291,35 @@ class ExportImportService {
     }
   }
 
-  Future<void> _verifyBackup(String path) async {
+  /// Puts the verified backup and its pictures in the place of the data.
+  Future<void> _replaceData(File staged, String dbPath) async {
+    final pictures = await BackupPictures.open();
+    try {
+      await pictures.unpack(staged.path);
+      final replaced = await pictures.imagesIn(dbPath);
+      try {
+        // Before the database, so that restored data never lacks them.
+        await pictures.place();
+        await _replaceDatabase(staged, dbPath);
+      } catch (_) {
+        await pictures.undo();
+        rethrow;
+      }
+      await pictures.removeReplaced(replaced, dbPath);
+    } finally {
+      await pictures.discard();
+    }
+  }
+
+  Future<bool> _isDatabase(String path) async {
     final reader = await File(path).open();
     final header = await reader.read(_sqliteHeader.length);
     await reader.close();
-    if (String.fromCharCodes(header) != _sqliteHeader) {
+    return String.fromCharCodes(header) == _sqliteHeader;
+  }
+
+  Future<void> _verifyBackup(String path) async {
+    if (!await _isDatabase(path)) {
       throw const BackupRejectedException('This file is not a Zenith backup.');
     }
 
@@ -337,6 +381,9 @@ class ExportImportService {
       }
 
       try {
+        // The latest changes of the old database can be in these files.
+        await _deleteSidecars(backupPath);
+        await _moveSidecars(dbPath, backupPath);
         await _deleteSidecars(dbPath);
         await staged.rename(dbPath);
         await _databaseHelper.database;
@@ -346,13 +393,32 @@ class ExportImportService {
         if (hadDatabase) {
           await File(backupPath).rename(dbPath);
         }
+        await _moveSidecars(backupPath, dbPath);
         rethrow;
       }
       // Only now is the old copy redundant. After a failed restore it is the
       // only one left, so it stays on disk.
-      await _deleteIfExists(backupPath);
+      try {
+        await _deleteIfExists(backupPath);
+        await _deleteSidecars(backupPath);
+      } catch (e) {
+        _logger.warning('Failed to delete the old database: $e');
+      }
     } finally {
-      await _databaseHelper.database;
+      // A damaged database that was not replaced cannot be opened, and that
+      // must not hide why the restore failed.
+      try {
+        await _databaseHelper.database;
+      } catch (e) {
+        _logger.warning('The database cannot be opened: $e');
+      }
+    }
+  }
+
+  Future<void> _moveSidecars(String from, String to) async {
+    for (final suffix in ['-journal', '-wal']) {
+      final file = File('$from$suffix');
+      if (await file.exists()) await file.rename('$to$suffix');
     }
   }
 
