@@ -325,8 +325,6 @@ class WorkoutSessionService extends ChangeNotifier {
             id: sessionId,
             name: template.name,
             description: template.description,
-            iconCodePoint: template.iconCodePoint,
-            colorValue: template.colorValue,
             folderId: template.folderId,
             notes: template.notes,
             coverStyle: template.coverStyle,

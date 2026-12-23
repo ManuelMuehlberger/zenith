@@ -15,8 +15,6 @@ void main() {
       WorkoutTemplate(
         name: 'Push',
         description: 'Chest',
-        iconCodePoint: 1,
-        colorValue: 2,
         folderId: 'folder',
         notes: 'Slow',
         lastUsed: '2026-06-01',

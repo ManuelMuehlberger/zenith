@@ -20,6 +20,12 @@ const _tables = [
   'WorkoutAchievement',
 ];
 
+const _benchPress = {
+  'slug': 'bench-press',
+  'name': 'Bench Press',
+  'primaryMuscleGroup': 'Chest',
+};
+
 Future<void> _folder(
   Database db,
   String id, {
@@ -216,7 +222,6 @@ void main() {
         'loopB',
         'self',
       ]);
-      expect(folders.map((f) => f['parentFolderId']).toSet(), {null});
       expect(folders.map((f) => f['depth']).toSet(), {0});
     });
 
@@ -245,7 +250,7 @@ void main() {
       final db = await _upgraded();
       await db.update('UserData', {'figure': 'female', 'weeklyGoal': 5});
       final first = await _dump(db);
-      await db.setVersion(18);
+      await db.setVersion(20);
       await DatabaseHelper().close();
 
       expect(await _dump(await _upgraded()), first);
@@ -341,10 +346,159 @@ void main() {
         expect(row['weeklyGoal'], 3);
         expect(row['restSeconds'], 120);
         expect(row['vibrate'], 1);
-        expect(row['gender'], gender);
-        expect(row['birthdate'], '1990-01-01');
+        expect(row, isNot(contains('gender')));
+        expect(row, isNot(contains('birthdate')));
       });
     }
+  });
+
+  group('the columns of the old app', () {
+    /// Every column that only the old app used has a value.
+    Future<void> fillOldColumns(Database db) async {
+      await _fillFolders(db);
+      await db.insert('Exercise', _benchPress);
+      await db.update('UserData', {'theme': 'light'});
+      for (final table in ['WorkoutTemplate', 'Workout']) {
+        await db.update(table, {'iconCodePoint': 57, 'colorValue': 99});
+      }
+      await db.insert('Exercise', {
+        'slug': 'own',
+        'name': 'Own',
+        'primaryMuscleGroup': 'Chest',
+        'isCustom': 1,
+      });
+    }
+
+    const old = {
+      'birthdate',
+      'gender',
+      'theme',
+      'parentFolderId',
+      'iconCodePoint',
+      'colorValue',
+    };
+
+    Map<String, Object?> kept(Map<String, Object?> row) => {
+      for (final MapEntry(:key, :value) in row.entries)
+        if (!old.contains(key)) key: value,
+    };
+
+    Future<Map<String, List<Map<String, Object?>>>> contents(
+      Database db,
+    ) async => {
+      for (final table in [..._tables, 'Exercise', 'MuscleGroup'])
+        table: [
+          for (final row in await db.rawQuery(
+            'SELECT rowid AS position, * FROM $table ORDER BY rowid',
+          ))
+            kept(row),
+        ],
+    };
+
+    Future<T> onFile<T>(Future<T> Function(Database db) action) async {
+      final db = await openDatabase(await livePath(), singleInstance: false);
+      final result = await action(db);
+      await db.close();
+      return result;
+    }
+
+    Future<void> expectSound(Database db) async {
+      expect(await db.getVersion(), DatabaseHelper.schemaVersion);
+      expect(await db.rawQuery('PRAGMA foreign_key_check'), isEmpty);
+      for (final table in _tables) {
+        for (final row in await db.query(table)) {
+          expect(row.keys.toSet().intersection(old), isEmpty, reason: table);
+        }
+      }
+    }
+
+    test('are removed from version 20 without changing a row', () async {
+      await createVersion20(await livePath(), fillOldColumns);
+      final before = await onFile(contents);
+
+      final db = await _upgraded();
+
+      await expectSound(db);
+      // The seed may add exercises, so the old ones have to be among them.
+      final after = await contents(db);
+      for (final table in _tables) {
+        expect(after[table], before[table], reason: table);
+      }
+      expect(after['Exercise'], containsAll(before['Exercise']!));
+      expect(after['MuscleGroup'], containsAll(before['MuscleGroup']!));
+    });
+
+    test('are removed from version 18 without losing a row', () async {
+      await createVersion18(await livePath(), fillOldColumns);
+      final before = await onFile(contents);
+
+      final db = await _upgraded();
+
+      await expectSound(db);
+      final after = await contents(db);
+      for (final table in _tables) {
+        // Version 19 merged the nested folders.
+        if (table != 'WorkoutFolder') {
+          expect(
+            after[table]!.map((row) => row['id']).toSet(),
+            before[table]!.map((row) => row['id']).toSet(),
+            reason: table,
+          );
+        }
+      }
+      expect(after['WeightEntry'], before['WeightEntry']);
+      expect(after['WorkoutSet'], before['WorkoutSet']);
+      expect(after['WorkoutExercise'], before['WorkoutExercise']);
+      expect(after['WorkoutAchievement'], before['WorkoutAchievement']);
+    });
+
+    test('a workout of a folder that is gone has no folder', () async {
+      await createVersion20(await livePath());
+      await onFile((db) async {
+        await db.insert('Exercise', _benchPress);
+        await _workout(db, 'free', folder: 'deleted', day: 1);
+      });
+
+      final db = await _upgraded();
+
+      await expectSound(db);
+      expect(await _column(db, 'Workout', 'folderId'), {'free': null});
+      expect(await countRows('WorkoutSet'), 1);
+    });
+
+    test('stay when the upgrade fails, and every row with them', () async {
+      await createVersion20(await livePath(), fillOldColumns);
+      // In the way of the last table, after the others were built again.
+      await onFile((db) => db.execute('CREATE TABLE WorkoutCopy (a)'));
+      Future<Object> everything(Database db) async => [
+        await db.query('sqlite_master', columns: ['sql'], orderBy: 'name'),
+        await _dump(db),
+      ];
+      final before = await onFile(everything);
+
+      await expectLater(_upgraded(), throwsA(isA<DatabaseException>()));
+
+      expect(await onFile((db) => db.getVersion()), 20);
+      expect(await onFile(everything), before);
+    });
+
+    test('are removed from an imported version 20 backup', () async {
+      await _upgraded();
+      final backup = '${await livePath()}.picked';
+      await createVersion20(backup, fillOldColumns);
+      final service = ExportImportService.withDependencies(
+        databaseHelper: DatabaseHelper(),
+        pickFile: ({required type}) async => _PickedFile(backup),
+        reloadServices: () async {},
+      );
+
+      expect(await service.importData(), isTrue);
+
+      await expectSound(await _upgraded());
+      expect(await countRows('Workout'), 2);
+      expect(await countRows('WorkoutSet'), 15);
+      expect(await countRows('Exercise', "slug = 'own'"), 1);
+    });
   });
 
   test('a new database and an upgraded one have the same schema', () async {
@@ -359,19 +513,27 @@ void main() {
                   for (final column in await db.rawQuery(
                     'PRAGMA table_info(${row['name']})',
                   ))
-                    '${column['name']} ${column['type']} '
+                    '${column['name']} ${column['type']} ${column['pk']} '
                         '${column['notnull']} ${column['dflt_value']}',
+                  ...[
+                    for (final key in await db.rawQuery(
+                      'PRAGMA foreign_key_list(${row['name']})',
+                    ))
+                      '${key['from']} ${key['table']} ${key['on_delete']}',
+                  ]..sort(),
                 ]
               : row['type']!,
       };
     }
 
     final fresh = await schema(await _upgraded());
-    await DatabaseHelper().close();
-    File(await livePath()).deleteSync();
-    await createVersion18(await livePath());
+    for (final create in [createVersion18, createVersion20]) {
+      await DatabaseHelper().close();
+      File(await livePath()).deleteSync();
+      await create(await livePath());
 
-    expect(await schema(await _upgraded()), fresh);
+      expect(await schema(await _upgraded()), fresh);
+    }
   });
 
   test('an imported version 18 backup is upgraded', () async {
@@ -390,7 +552,10 @@ void main() {
     expect(await db.getVersion(), DatabaseHelper.schemaVersion);
     expect(await countRows('Workout'), 2);
     expect(await countRows('WorkoutTemplate', 'coverStyle IS NULL'), 0);
-    expect(await countRows('WorkoutFolder', 'parentFolderId IS NOT NULL'), 0);
+    expect(
+      (await db.query('WorkoutFolder')).first,
+      isNot(contains('parentFolderId')),
+    );
   });
 }
 

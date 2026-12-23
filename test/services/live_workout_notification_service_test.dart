@@ -464,11 +464,9 @@ void main() {
       addTearDown(UserService.instance.resetForTesting);
       UserService.instance.currentProfileForTesting = UserData(
         name: 'Test',
-        birthdate: DateTime(1990),
         units: Units.imperial,
         weightHistory: const [],
         createdAt: DateTime(2026),
-        theme: 'system',
       );
       await service.startService(buildSession(), 0, 1);
       expect(

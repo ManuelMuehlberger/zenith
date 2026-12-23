@@ -2,8 +2,9 @@ import 'package:sqflite/sqflite.dart';
 
 import 'dao/cover_assignment.dart';
 
-/// The version 19 upgrade for the redesign: profile settings, covers, and
-/// folders that no longer contain folders. No workout is deleted.
+/// The upgrades for the redesign. Version 19 adds profile settings and covers
+/// and flattens the folders, version 21 removes the columns only the old app
+/// used. No workout is deleted.
 // policy: allow-public-api split out of DatabaseHelper, its only caller.
 class RedesignMigration {
   const RedesignMigration._();
@@ -43,6 +44,80 @@ class RedesignMigration {
     }
     return addedFigure;
   }
+
+  static const Map<String, Set<String>> _oldColumns = {
+    'UserData': {'birthdate', 'gender', 'theme'},
+    'WorkoutFolder': {'parentFolderId'},
+    'WorkoutTemplate': {'iconCodePoint', 'colorValue'},
+    'Workout': {'iconCodePoint', 'colorValue'},
+  };
+
+  /// The version 21 upgrade. SQLite on older Android cannot drop a column, so
+  /// each table is built again from a copy of its rows. Foreign keys have to be
+  /// off, or dropping a table would delete or change the rows that refer to it.
+  static Future<void> removeOldColumns(DatabaseExecutor db) async {
+    // Folders that are gone were never cleared from workouts.
+    await _releaseFromMissingFolders(db);
+    for (final MapEntry(key: table, value: old) in _oldColumns.entries) {
+      await _rebuildWithout(db, table, old);
+    }
+  }
+
+  static Future<void> _rebuildWithout(
+    DatabaseExecutor db,
+    String table,
+    Set<String> old,
+  ) async {
+    final columns = await db.rawQuery('PRAGMA table_info($table)');
+    if (!columns.any((column) => old.contains(column['name']))) {
+      return;
+    }
+    final kept = [
+      for (final column in columns)
+        if (!old.contains(column['name'])) column,
+    ];
+    final names = [for (final column in kept) column['name']].join(', ');
+    final definitions = [
+      for (final column in kept) _definition(column),
+      ...await _foreignKeys(db, table, old),
+    ].join(', ');
+
+    // Renaming a table would rewrite the references of other tables.
+    // The row ids are kept, because they break ties in the order of lists.
+    await db.execute(
+      'CREATE TABLE ${table}Copy AS SELECT rowid AS keptRowId, $names '
+      'FROM $table',
+    );
+    await db.execute('DROP TABLE $table');
+    await db.execute('CREATE TABLE $table ($definitions)');
+    await db.execute(
+      'INSERT INTO $table (rowid, $names) '
+      'SELECT keptRowId, $names FROM ${table}Copy',
+    );
+    await db.execute('DROP TABLE ${table}Copy');
+  }
+
+  static String _definition(Map<String, Object?> column) => [
+    column['name'],
+    column['type'],
+    if (column['pk'] != 0) 'PRIMARY KEY',
+    if (column['notnull'] != 0) 'NOT NULL',
+    if (column['dflt_value'] != null) 'DEFAULT ${column['dflt_value']}',
+  ].join(' ');
+
+  /// The references of [table] that stay. `Workout.templateId` was declared to
+  /// refer to a workout, but holds the id of a template, so it refers to
+  /// nothing now.
+  static Future<List<String>> _foreignKeys(
+    DatabaseExecutor db,
+    String table,
+    Set<String> old,
+  ) async => [
+    for (final key in await db.rawQuery('PRAGMA foreign_key_list($table)'))
+      if (!old.contains(key['from']) && key['from'] != 'templateId')
+        'FOREIGN KEY (${key['from']}) REFERENCES ${key['table']} '
+            '(${key['to']}) ON DELETE ${key['on_delete']}',
+  ];
 
   static Future<bool> _addColumn(
     DatabaseExecutor db,

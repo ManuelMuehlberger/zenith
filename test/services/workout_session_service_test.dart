@@ -356,11 +356,9 @@ void main() {
       await UserService.instance.saveUserProfile(
         UserData(
           name: 'Test',
-          birthdate: DateTime(1990),
           units: Units.metric,
           weightHistory: const [],
           createdAt: startedAt,
-          theme: 'system',
         ),
       );
       await startAt(startedAt);

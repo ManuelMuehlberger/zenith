@@ -1,4 +1,6 @@
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:zenith/models/muscle_group.dart';
+import 'package:zenith/services/redesign_migration.dart';
 
 /// The schema as version 18 created it. Keep it as it is: it stands for the
 /// databases on the phones of users.
@@ -79,7 +81,22 @@ Future<void> createVersion18(
   for (final statement in version18Schema) {
     await db.execute(statement);
   }
+  for (final group in MuscleGroup.values) {
+    await db.insert('MuscleGroup', {'name': group.name});
+  }
   await fill?.call(db);
   await db.setVersion(18);
+  await db.close();
+}
+
+/// The same as version 20, which the redesign upgraded it to.
+Future<void> createVersion20(
+  String path, [
+  Future<void> Function(Database db)? fill,
+]) async {
+  await createVersion18(path, fill);
+  final db = await openDatabase(path, singleInstance: false);
+  await db.transaction(RedesignMigration.run);
+  await db.setVersion(20);
   await db.close();
 }

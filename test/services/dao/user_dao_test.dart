@@ -14,11 +14,9 @@ void main() {
   final entry = WeightEntry(timestamp: DateTime(2026, 6, 1), value: 80);
   final user = UserData(
     name: 'Test',
-    birthdate: DateTime(1990, 5, 4),
     units: Units.imperial,
     weightHistory: [entry],
     createdAt: DateTime(2026),
-    theme: 'dark',
   );
 
   test('stores every column', () => expectStoresEveryColumn(dao, user));

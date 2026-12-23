@@ -17,8 +17,6 @@ void main() {
       Workout(
         name: 'Push',
         description: 'Chest',
-        iconCodePoint: 1,
-        colorValue: 2,
         folderId: 'folder',
         notes: 'Good',
         lastUsed: '2026-06-01',

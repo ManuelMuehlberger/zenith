@@ -9,10 +9,6 @@ import '../models/user_data.dart';
 import '../services/user_service.dart';
 import 'serial_queue.dart';
 
-/// The redesign asks for no birth date, but the column needs one until the old
-/// screens are removed.
-final _unknownBirthdate = DateTime(2000);
-
 /// The profile and body weight on top of [UserService].
 // policy: allow-public-api the ProfileStore of the real app.
 class StoredProfileStore extends ChangeNotifier implements ProfileStore {
@@ -83,11 +79,9 @@ class StoredProfileStore extends ChangeNotifier implements ProfileStore {
         data ??
         UserData(
           name: profile.name,
-          birthdate: _unknownBirthdate,
           units: Units.metric,
           weightHistory: const [],
           createdAt: now(),
-          theme: 'system',
         );
     await _service.saveUserProfile(
       base.copyWith(

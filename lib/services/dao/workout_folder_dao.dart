@@ -1,4 +1,3 @@
-import '../../models/typedefs.dart';
 import '../../models/workout_folder.dart';
 import 'base_dao.dart';
 
@@ -9,26 +8,11 @@ class WorkoutFolderDao extends BaseDao<WorkoutFolder> {
   String get tableName => 'WorkoutFolder';
 
   @override
-  WorkoutFolder fromMap(Map<String, dynamic> map) {
-    return WorkoutFolder(
-      id: map['id'] as WorkoutFolderId,
-      name: map['name'] as String,
-      parentFolderId: map['parentFolderId'] as WorkoutFolderId?,
-      depth: (map['depth'] as int?) ?? 0,
-      orderIndex: map['orderIndex'] as int?,
-    );
-  }
+  WorkoutFolder fromMap(Map<String, dynamic> map) => WorkoutFolder.fromMap(map);
 
   @override
-  Map<String, dynamic> toMap(WorkoutFolder workoutFolder) {
-    return {
-      'id': workoutFolder.id,
-      'name': workoutFolder.name,
-      'parentFolderId': workoutFolder.parentFolderId,
-      'depth': workoutFolder.depth,
-      'orderIndex': workoutFolder.orderIndex,
-    };
-  }
+  Map<String, dynamic> toMap(WorkoutFolder workoutFolder) =>
+      workoutFolder.toMap();
 
   /// Get all workout folders ordered by orderIndex
   Future<List<WorkoutFolder>> getAllWorkoutFoldersOrdered() async {
@@ -37,8 +21,7 @@ class WorkoutFolderDao extends BaseDao<WorkoutFolder> {
     try {
       final List<Map<String, dynamic>> maps = await db.query(
         tableName,
-        orderBy:
-            'depth ASC, parentFolderId ASC, orderIndex ASC, name COLLATE NOCASE ASC',
+        orderBy: 'orderIndex ASC, name COLLATE NOCASE ASC',
       );
       final folders = maps.map((map) => fromMap(map)).toList();
       logger.fine('Found ${folders.length} workout folders');

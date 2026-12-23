@@ -1,7 +1,5 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
-import '../constants/app_constants.dart';
 import 'typedefs.dart';
 import 'workout_achievement.dart';
 import 'workout_exercise.dart';
@@ -12,8 +10,6 @@ class Workout {
   final WorkoutId id;
   final String name;
   final String? description;
-  final int? iconCodePoint;
-  final int? colorValue;
   final WorkoutFolderId? folderId;
   final String? notes;
   final String? lastUsed; // ISO8601 string
@@ -34,8 +30,6 @@ class Workout {
     WorkoutId? id,
     required this.name,
     this.description,
-    this.iconCodePoint,
-    this.colorValue,
     this.folderId,
     this.notes,
     this.lastUsed,
@@ -58,8 +52,6 @@ class Workout {
       id: _readRequiredString(map, 'id'),
       name: _readRequiredString(map, 'name'),
       description: _readNullableString(map, 'description'),
-      iconCodePoint: _readNullableInt(map, 'iconCodePoint'),
-      colorValue: _readNullableInt(map, 'colorValue'),
       folderId: _readNullableString(map, 'folderId'),
       notes: _readNullableString(map, 'notes'),
       lastUsed: _readNullableString(map, 'lastUsed'),
@@ -81,8 +73,6 @@ class Workout {
       'id': id,
       'name': name,
       'description': description,
-      'iconCodePoint': iconCodePoint,
-      'colorValue': colorValue,
       'folderId': folderId,
       'notes': notes,
       'lastUsed': lastUsed,
@@ -102,8 +92,6 @@ class Workout {
     WorkoutId? id,
     String? name,
     Object? description = _undefined,
-    Object? iconCodePoint = _undefined,
-    Object? colorValue = _undefined,
     Object? folderId = _undefined,
     Object? notes = _undefined,
     Object? lastUsed = _undefined,
@@ -124,12 +112,6 @@ class Workout {
       description: description == _undefined
           ? this.description
           : description as String?,
-      iconCodePoint: iconCodePoint == _undefined
-          ? this.iconCodePoint
-          : iconCodePoint as int?,
-      colorValue: colorValue == _undefined
-          ? this.colorValue
-          : colorValue as int?,
       folderId: folderId == _undefined
           ? this.folderId
           : folderId as WorkoutFolderId?,
@@ -180,14 +162,6 @@ class Workout {
             return setSum;
           });
     });
-  }
-
-  IconData get icon {
-    return WorkoutIcons.getIconDataFromCodePoint(iconCodePoint);
-  }
-
-  Color get color {
-    return Color(colorValue ?? 0xFF2196F3);
   }
 }
 

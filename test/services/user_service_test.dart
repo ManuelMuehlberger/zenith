@@ -21,11 +21,9 @@ void main() {
     List<WeightEntry> weights = const [],
   }) => UserData(
     name: name,
-    birthdate: DateTime(1990, 5, 4),
     units: units,
     weightHistory: weights,
     createdAt: DateTime(2026),
-    theme: 'dark',
   );
 
   List<double> weights() => [
@@ -44,8 +42,7 @@ void main() {
 
     final loaded = service.currentProfile!;
     expect((loaded.id, loaded.name), (profile.id, 'Test'));
-    expect(loaded.birthdate, DateTime(1990, 5, 4));
-    expect((loaded.units, loaded.theme), (Units.imperial, 'dark'));
+    expect((loaded.units, loaded.createdAt), (Units.imperial, DateTime(2026)));
     expect(weights(), [80, 81]);
   });
 
