@@ -1384,6 +1384,44 @@ What screens rely on and the C packages keep:
 - `ExerciseRail` spans the page width, its `child` starts 52 from the left.
 - `ChartPalette.dialOff` (`#C9CCC7`) in `lib/theme/palettes.dart` is an open tick of the average workout time.
 
+### `lib/ui/press.dart`
+
+Pressed look, focus outline and semantics of everything that can be tapped. Components use it, screens use the components. A screen that needs a tappable shape of its own uses `ZTap`.
+
+```dart
+class ZTap extends StatelessWidget {
+  const ZTap({
+    required this.label,
+    required this.onTap,
+    required this.corner,
+    required this.child,
+    this.value,
+    this.onDark = false,
+    this.repeats = false,
+    this.selected,
+    this.toggled,
+    super.key,
+  });
+}
+
+/// The same without semantics.
+class ZPress extends StatefulWidget {
+  const ZPress({
+    required this.onTap,
+    required this.corner,
+    required this.child,
+    this.onDark = false,
+    this.repeats = false,
+    super.key,
+  });
+  const ZPress.custom({required this.onTap, required this.builder, super.key});
+}
+
+class ZFocusRing extends CustomPainter {
+  const ZFocusRing(this.color, this.corner, {this.inside = false});
+}
+```
+
 ### `lib/ui/icons.dart`
 
 ```dart
@@ -1422,10 +1460,20 @@ enum ZIcon {
 
 /// Draws an icon in the current text colour.
 class ZGlyph extends StatelessWidget {
-  const ZGlyph(this.icon, {this.size = 24, this.color, super.key});
+  const ZGlyph(
+    this.icon, {
+    this.size = 24,
+    this.color,
+    this.stroke,
+    super.key,
+  });
   final ZIcon icon;
   final double size;
   final Color? color;
+
+  /// Line width on the 24 × 24 drawing, when a place draws an icon bolder than
+  /// its data, like a small check.
+  final double? stroke;
 }
 
 /// Icon in a filled square, corner 12.
@@ -1435,7 +1483,7 @@ class EquipmentIcon extends StatelessWidget {
   final double size;
 }
 
-/// 1 (Bad) to 5 (Great).
+/// 1 (Bad) to 5 (Great). Eyes and mouth only; the circle belongs to the button.
 class MoodFace extends StatelessWidget {
   const MoodFace(this.mood, {this.size = 38, super.key});
   final int mood;
@@ -1451,10 +1499,11 @@ import 'package:material_ui/material_ui.dart';
 import 'icons.dart';
 
 /// main: the one main button. second: beside or below it. training: orange,
-/// only while a workout runs. quiet: no fill.
-enum ZButtonKind { main, second, training, quiet }
+/// only while a workout runs. quiet: no fill. dashed: nothing there yet.
+enum ZButtonKind { main, second, training, quiet, dashed }
 
-/// 56 high. With [onPressed] null, [label] says what is missing.
+/// 56 high, dashed 60. With [onPressed] null, [label] says what is missing.
+/// [onColor] is for a button on a coloured card.
 class ZButton extends StatelessWidget {
   const ZButton(
     this.label, {
@@ -1473,17 +1522,23 @@ class ZButton extends StatelessWidget {
   final bool danger;
 }
 
-/// 44 high, for Finish, Skip, +30 s, Undo and Add.
+/// filled: a quiet fill. raised: white with a shadow, such as Finish. quiet:
+/// no fill, such as +30 s.
+enum ZSmallKind { filled, raised, quiet }
+
+/// 44 high, for Finish, Skip, +30 s, Remove and Add.
 class ZSmallButton extends StatelessWidget {
   const ZSmallButton(
     this.label, {
     required this.onPressed,
+    this.kind = ZSmallKind.filled,
     this.onDark = false,
     this.dashed = false,
     super.key,
   });
   final String label;
   final VoidCallback? onPressed;
+  final ZSmallKind kind;
   final bool onDark;
   final bool dashed;
 }
@@ -1511,29 +1566,60 @@ class ZChoice<T> {
   final String label;
 }
 
-/// Two or three choices.
+/// Two or three choices. Fills the width it gets, or with [hug] is only as
+/// wide as its labels need, with [labelPadding] beside each. The track is the
+/// page colour, for a white card. [onPage] makes it white, [onColor]
+/// see-through white for a coloured card.
 class ZSegments<T> extends StatelessWidget {
   const ZSegments({
     required this.choices,
     required this.selected,
     required this.onChanged,
     this.onDark = false,
+    this.onPage = false,
+    this.onColor = false,
+    this.hug = false,
+    this.labelPadding = 18,
     super.key,
   });
   final List<ZChoice<T>> choices;
   final T selected;
   final ValueChanged<T> onChanged;
   final bool onDark;
+  final bool onPage;
+  final bool onColor;
+  final bool hug;
+  final double labelPadding;
+}
+
+/// A single chip, such as the one that opens the equipment filter. [icon]
+/// stands after the label.
+class ZChip extends StatelessWidget {
+  const ZChip(
+    this.label, {
+    required this.onPressed,
+    this.selected,
+    this.icon,
+    this.onDark = false,
+    super.key,
+  });
+  final String label;
+  final VoidCallback onPressed;
+  final bool? selected;
+  final ZIcon? icon;
+  final bool onDark;
 }
 
 /// One row that scrolls sideways and keeps the selected chip visible.
-class ZChips<T> extends StatelessWidget {
+/// [padding] is inside the scrolling area, so chips run to its edges.
+class ZChips<T> extends StatefulWidget {
   const ZChips({
     required this.choices,
     required this.selected,
     required this.onChanged,
     this.leading,
     this.onDark = false,
+    this.padding = EdgeInsets.zero,
     super.key,
   });
   final List<ZChoice<T>> choices;
@@ -1541,6 +1627,7 @@ class ZChips<T> extends StatelessWidget {
   final ValueChanged<T> onChanged;
   final Widget? leading;
   final bool onDark;
+  final EdgeInsets padding;
 }
 
 class ZSwitch extends StatelessWidget {
@@ -1562,6 +1649,9 @@ class ZRadio extends StatelessWidget {
 }
 
 /// Buttons repeat while held. A null callback marks the end of the range.
+/// [size] is 44 in rows and above that in a sheet about one number, where the
+/// value is large. [compact] is for several steppers in a row, such as one per
+/// set. [valueWidth] replaces the usual width of the value.
 class ZStepper extends StatelessWidget {
   const ZStepper({
     required this.value,
@@ -1570,6 +1660,8 @@ class ZStepper extends StatelessWidget {
     required this.onLess,
     required this.onMore,
     this.size = 44,
+    this.compact = false,
+    this.valueWidth,
     super.key,
   });
   final String value;
@@ -1578,12 +1670,21 @@ class ZStepper extends StatelessWidget {
   final VoidCallback? onLess;
   final VoidCallback? onMore;
   final double size;
+  final bool compact;
+  final double? valueWidth;
 }
 
-class ZTextField extends StatelessWidget {
+/// filled: in a white card or sheet. search: the white pill above a list.
+/// name: a large name on a line. title: the answer to a question, on the page.
+enum ZFieldKind { filled, search, name, title }
+
+/// [label] is read out. [hint] stands in the empty field, else the label.
+class ZTextField extends StatefulWidget {
   const ZTextField({
     required this.label,
     required this.controller,
+    this.kind = ZFieldKind.filled,
+    this.hint,
     this.maxLines = 1,
     this.maxLength,
     this.leading,
@@ -1592,6 +1693,8 @@ class ZTextField extends StatelessWidget {
   });
   final String label;
   final TextEditingController controller;
+  final ZFieldKind kind;
+  final String? hint;
   final int maxLines;
   final int? maxLength;
   final Widget? leading;
@@ -1760,6 +1863,7 @@ class ZRunningBar extends StatelessWidget {
     this.rest,
     this.restShare = 0,
     this.restOver = false,
+    this.elapsed,
     required this.onTap,
     super.key,
   });
@@ -1770,11 +1874,15 @@ class ZRunningBar extends StatelessWidget {
   final Duration? rest;
   final double restShare;
   final bool restOver;
+
+  /// The workout time, shown when there is no rest and [restOver] is false.
+  final Duration? elapsed;
   final VoidCallback onTap;
 }
 
-/// The circle in the header that opens to the left.
-class ZTimeframeButton extends StatelessWidget {
+/// The circle in the header that opens to the left. Open, it hides the header
+/// title beside it.
+class ZTimeframeButton extends StatefulWidget {
   const ZTimeframeButton({
     required this.value,
     required this.onChanged,

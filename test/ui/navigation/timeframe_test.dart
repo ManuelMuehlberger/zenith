@@ -1,0 +1,165 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/domain/insights.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
+import 'package:zenith/ui/navigation.dart';
+
+import '../../helpers/redesign_checks.dart';
+
+/// Where the header of a tab page has it.
+Widget header(ValueChanged<Timeframe> onChanged) => Align(
+  alignment: Alignment.topRight,
+  child: Padding(
+    padding: const EdgeInsets.fromLTRB(0, 10, 12, 0),
+    child: ZTimeframeButton(value: Timeframe.days7, onChanged: onChanged),
+  ),
+);
+
+/// The white shape around the choices.
+Finder pill() => find
+    .ancestor(
+      of: find.byType(SingleChildScrollView),
+      matching: find.byType(Container),
+    )
+    .first;
+
+Future<void> open(WidgetTester tester) async {
+  await tester.tap(find.text('7d'));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('opens to the left to 248 with a slight overshoot', (
+    tester,
+  ) async {
+    await pumpZ(tester, header((_) {}));
+    expect(tester.getSize(find.byType(ZTimeframeButton)), const Size(48, 48));
+
+    await tester.tap(find.text('7d'));
+    await tester.pump();
+    var widest = 0.0;
+    for (var ms = 0; ms < 320; ms += 20) {
+      await tester.pump(const Duration(milliseconds: 20));
+      final width = tester.getSize(pill()).width;
+      if (width > widest) widest = width;
+    }
+    await tester.pumpAndSettle();
+
+    expect(widest, inExclusiveRange(248, 262));
+    expect(tester.getRect(pill()), const Rect.fromLTWH(130, 10, 248, 48));
+    expect(tester.getSize(find.bySemanticsLabel('7 days')), const Size(74, 48));
+    expect(
+      tester.getSize(find.bySemanticsLabel('4 weeks')),
+      const Size(82, 48),
+    );
+    expect(
+      tester.getSize(find.bySemanticsLabel('6 months')),
+      const Size(92, 48),
+    );
+    await expectAccessibleTargets(tester);
+  });
+
+  testWidgets('a choice closes it and is reported', (tester) async {
+    Timeframe? chosen;
+    await pumpZ(tester, header((frame) => chosen = frame));
+    await open(tester);
+
+    await tester.tap(find.text('4 weeks'));
+    await tester.pumpAndSettle();
+
+    expect(chosen, Timeframe.weeks4);
+    expect(find.text('4 weeks'), findsNothing);
+    expect(find.text('7d'), findsOneWidget);
+  });
+
+  testWidgets('a tap or a swipe anywhere else closes it', (tester) async {
+    Timeframe? chosen;
+    await pumpZ(tester, header((frame) => chosen = frame));
+
+    await open(tester);
+    await tester.tapAt(const Offset(20, 600));
+    await tester.pumpAndSettle();
+    expect(find.text('4 weeks'), findsNothing);
+
+    await open(tester);
+    await tester.dragFrom(const Offset(1, 400), const Offset(200, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('4 weeks'), findsNothing);
+    expect(chosen, isNull);
+  });
+
+  testWidgets('the back gesture closes it and keeps the page', (tester) async {
+    await pumpZ(tester, header((_) {}));
+    await open(tester);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.text('4 weeks'), findsNothing);
+    expect(find.text('7d'), findsOneWidget);
+  });
+
+  testWidgets('the escape key closes it', (tester) async {
+    await pumpZ(tester, header((_) {}));
+    await open(tester);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+
+    expect(find.text('4 weeks'), findsNothing);
+  });
+
+  testWidgets('names the circle and the selected choice', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpZ(tester, header((_) {}));
+    expect(
+      find.bySemanticsLabel('Timeframe, now 7 days. Change it'),
+      findsOneWidget,
+    );
+
+    await open(tester);
+
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('7 days')),
+      isSemantics(isButton: true, isSelected: true),
+    );
+    expect(find.bySemanticsLabel('Close the timeframe'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('hides the header title beside it', (tester) async {
+    await pumpZ(tester, header((_) {}));
+    await open(tester);
+
+    final veil = find.byWidgetPredicate(
+      (w) => w is ColoredBox && w.color == ZColors.light.page,
+    );
+    expect(tester.getRect(veil), const Rect.fromLTWH(0, 0, 154, 68));
+  });
+
+  testWidgets('switches at once with reduced motion', (tester) async {
+    await pumpZ(tester, header((_) {}), calm: true);
+
+    await tester.tap(find.text('7d'));
+    await tester.pump();
+    await tester.pump();
+    expect(tester.getSize(pill()).width, 248);
+    expect(tester.hasRunningAnimations, isFalse);
+
+    await tester.tapAt(const Offset(20, 600));
+    await tester.pump();
+    expect(find.text('4 weeks'), findsNothing);
+  });
+
+  testWidgets('gets wider and higher for large text', (tester) async {
+    await expectFitsLargeText(tester, header((_) {}));
+    await open(tester);
+
+    expect(tester.takeException(), isNull);
+    final shape = tester.getRect(pill());
+    expect(shape.left, greaterThanOrEqualTo(12));
+    expect(shape.width, greaterThan(248));
+    expect(shape.height, greaterThan(48));
+  });
+}

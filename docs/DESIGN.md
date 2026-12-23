@@ -118,7 +118,7 @@ Archivo, one variable font, bundled with the app. "Wide" is width 118 at weight 
 | Card, top corners of a sheet | corner 28 |
 | Open exercise in a running workout | corner 20, full width |
 | Text field, filled row inside a card | corner 16 |
-| Icon square in a row | 48, corner 12, icon 24 |
+| Icon square in a row | 48, corner 12, icon 26 with lines of 2.2 |
 | Cover | corner is a quarter of the width, 24 at most. Sizes 48 in rows, 56 on Home, 116 on the workout page |
 
 - **SZ1** Every touch target is at least 44 × 44. The visible shape may be smaller, the target may not.
