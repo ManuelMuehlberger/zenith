@@ -39,7 +39,12 @@ void main() {
       );
 
       final stored = (await service.getWorkoutTemplateById(created.id))!;
-      expect(stored.toMap(), created.toMap());
+      // The cover is given when the template is stored.
+      final expected = created.copyWith(
+        coverStyle: 'mosaic',
+        coverColor: 'orange',
+      );
+      expect(stored.toMap(), expected.toMap());
       expect(await service.getWorkoutTemplateById('missing'), isNull);
     });
 
@@ -161,36 +166,28 @@ void main() {
 
   group('folders', () {
     late WorkoutFolder root;
-    late WorkoutFolder child;
-    late WorkoutFolder leaf;
 
     setUp(() async {
       root = await service.createFolder('Root');
-      child = await service.createFolder('Child', parentFolderId: root.id);
-      leaf = await service.createFolder('Leaf', parentFolderId: child.id);
     });
 
     /// Reads what is stored, not what the service remembers.
     Future<void> reload() => service.loadFolders();
 
-    test('know their depth and path', () async {
-      await reload();
-
-      expect([root.depth, child.depth, leaf.depth], [0, 1, 2]);
-      expect(service.getFolderPathSync(leaf.id).map((f) => f.name), [
-        'Root',
-        'Child',
-        'Leaf',
-      ]);
-      expect(service.getFolderById('missing'), isNull);
+    test('cannot be created inside another', () async {
       await expectLater(
-        service.createFolder('Too deep', parentFolderId: leaf.id),
+        service.createFolder('Child', parentFolderId: root.id),
         throwsStateError,
       );
       await expectLater(
         service.createFolder('Lost', parentFolderId: 'missing'),
         throwsStateError,
       );
+      await reload();
+
+      expect(await countRows('WorkoutFolder'), 1);
+      expect(service.getFolderPathSync(root.id).map((f) => f.name), ['Root']);
+      expect(service.getFolderById('missing'), isNull);
     });
 
     test('can be renamed', () async {
@@ -200,7 +197,7 @@ void main() {
       expect(foldersIn(null), ['New']);
     });
 
-    test('are reordered within their parent', () async {
+    test('are reordered', () async {
       await service.createFolder('Second');
       await service.createFolder('Third');
 
@@ -211,44 +208,27 @@ void main() {
       expect(foldersIn(null), ['Third', 'Root', 'Second']);
     });
 
-    test('move with everything inside them', () async {
+    test('cannot be moved into another', () async {
       final other = await service.createFolder('Other');
 
-      await service.moveFolderToParent(child.id, null);
-      await reload();
-      expect(foldersIn(null), ['Root', 'Other', 'Child']);
-      expect(service.getFolderById(leaf.id)!.depth, 1);
-
-      await service.moveFolderToParent(child.id, other.id);
-      await reload();
-      expect(foldersIn(other.id), ['Child']);
-      expect(service.getFolderById(leaf.id)!.depth, 2);
-    });
-
-    test('cannot move into themselves, a descendant or too deep', () async {
-      final other = await service.createFolder('Other');
-      final targets = [
-        (root.id, root.id),
-        (root.id, leaf.id),
-        (root.id, other.id),
-        (root.id, 'missing'),
-      ];
-
-      for (final (folder, parent) in targets) {
-        expect(service.canMoveFolderToParentSync(folder, parent), isFalse);
+      for (final parent in [root.id, other.id, 'missing']) {
+        expect(service.canMoveFolderToParentSync(root.id, parent), isFalse);
         await expectLater(
-          service.moveFolderToParent(folder, parent),
+          service.moveFolderToParent(root.id, parent),
           throwsStateError,
         );
       }
-      expect(service.canMoveFolderToParentSync(leaf.id, null), isTrue);
+      expect(service.canMoveFolderToParentSync(root.id, null), isTrue);
+      await service.moveFolderToParent(root.id, null);
+      await reload();
+
+      expect(foldersIn(null), ['Other', 'Root']);
     });
 
     test('a deleted one puts its templates at the end of the list', () async {
       await template('First');
       await template('Second');
       await template('Inside', root.id);
-      await template('Deep inside', leaf.id);
       await service.createFolder('Kept');
 
       await service.deleteFolder(root.id);
@@ -256,9 +236,7 @@ void main() {
 
       expect(foldersIn(null), ['Kept']);
       expect(await countRows('WorkoutFolder'), 1);
-      final names = await namesIn(null);
-      expect(names.take(2), ['First', 'Second']);
-      expect(names.skip(2), unorderedEquals(['Inside', 'Deep inside']));
+      expect(await namesIn(null), ['First', 'Second', 'Inside']);
     });
 
     test('unreadable folders leave the list empty', () async {
@@ -270,10 +248,9 @@ void main() {
     });
   });
 
-  test('clearing removes nested folders, templates and their sets', () async {
-    final root = await service.createFolder('Root');
-    final child = await service.createFolder('Child', parentFolderId: root.id);
-    final push = await template('Push', child.id);
+  test('clearing removes folders, templates and their sets', () async {
+    final folder = await service.createFolder('Folder');
+    final push = await template('Push', folder.id);
     await service.saveTemplateExercises(push.id, [
       exerciseWith([goal(8, 40)]),
     ]);
@@ -309,7 +286,7 @@ void main() {
       () => service.moveTemplateToFolder(push.id, folder.id),
       () => service.updateFolder(folder.copyWith(name: 'New')),
       () => service.reorderFoldersInParent(null, 0, 1),
-      () => service.moveFolderToParent(other.id, folder.id),
+      () => service.moveFolderToParent(other.id, null),
       () => service.deleteFolder(folder.id),
       () => service.deleteWorkoutTemplate(push.id),
       service.clearUserTemplatesAndFolders,

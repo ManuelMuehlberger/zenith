@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
+
 import '../constants/app_constants.dart';
 import 'typedefs.dart';
 import 'workout_achievement.dart';
@@ -17,6 +18,8 @@ class Workout {
   final String? notes;
   final String? lastUsed; // ISO8601 string
   final int? orderIndex;
+  final String? coverStyle;
+  final String? coverColor;
   final List<WorkoutExercise> exercises;
 
   // New fields for sessions and history
@@ -37,6 +40,8 @@ class Workout {
     this.notes,
     this.lastUsed,
     this.orderIndex,
+    this.coverStyle,
+    this.coverColor,
     List<WorkoutExercise> exercises = const [],
     this.status = WorkoutStatus.template,
     this.templateId,
@@ -59,6 +64,8 @@ class Workout {
       notes: _readNullableString(map, 'notes'),
       lastUsed: _readNullableString(map, 'lastUsed'),
       orderIndex: _readNullableInt(map, 'orderIndex'),
+      coverStyle: _readNullableString(map, 'coverStyle'),
+      coverColor: _readNullableString(map, 'coverColor'),
       status: _readWorkoutStatus(map['status']),
       templateId: _readNullableString(map, 'templateId'),
       startedAt: _readNullableDateTime(map, 'startedAt'),
@@ -85,6 +92,9 @@ class Workout {
       'startedAt': startedAt?.toIso8601String(),
       'completedAt': completedAt?.toIso8601String(),
       'mood': mood,
+      // Left out when unknown, so that writing never erases a stored cover.
+      'coverStyle': ?coverStyle,
+      'coverColor': ?coverColor,
     };
   }
 
@@ -98,6 +108,8 @@ class Workout {
     Object? notes = _undefined,
     Object? lastUsed = _undefined,
     Object? orderIndex = _undefined,
+    String? coverStyle,
+    String? coverColor,
     List<WorkoutExercise>? exercises,
     WorkoutStatus? status,
     Object? templateId = _undefined,
@@ -126,6 +138,8 @@ class Workout {
       orderIndex: orderIndex == _undefined
           ? this.orderIndex
           : orderIndex as int?,
+      coverStyle: coverStyle ?? this.coverStyle,
+      coverColor: coverColor ?? this.coverColor,
       exercises: exercises ?? this.exercises,
       status: status ?? this.status,
       templateId: templateId == _undefined

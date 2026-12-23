@@ -394,6 +394,21 @@ void main() {
       await expectChildLookupsIndexed(upgraded);
     });
 
+    test('a fresh install has the columns of the redesign', () async {
+      final db = await openHelperDatabase();
+
+      expect(
+        await columnNames(db, 'UserData'),
+        containsAll(['figure', 'weeklyGoal', 'restSeconds', 'vibrate']),
+      );
+      for (final table in ['WorkoutTemplate', 'Workout']) {
+        expect(
+          await columnNames(db, table),
+          containsAll(['coverStyle', 'coverColor']),
+        );
+      }
+    });
+
     test('databasePath uses the application documents directory', () async {
       expect(await databaseHelper.databasePath, databasePath);
     });

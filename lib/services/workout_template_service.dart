@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
+
 import '../models/typedefs.dart';
 import '../models/workout_exercise.dart';
 import '../models/workout_folder.dart';
@@ -14,7 +15,7 @@ import 'dao/workout_template_dao.dart';
 // policy: allow-public-api existing service, now observable.
 /// Notifies listeners once after each change to templates or folders.
 class WorkoutTemplateService extends ChangeNotifier {
-  static const int maxFolderDepth = 2;
+  static const int maxFolderDepth = 0; // Folders hold workouts only.
 
   static final WorkoutTemplateService _instance =
       WorkoutTemplateService._internal();
@@ -288,7 +289,7 @@ class WorkoutTemplateService extends ChangeNotifier {
         : _requireFolderById(parentFolderId);
     final depth = parentFolder == null ? 0 : parentFolder.depth + 1;
     if (depth > maxFolderDepth) {
-      throw StateError('Folders can only be nested 3 levels deep.');
+      throw StateError('Folders cannot contain folders.');
     }
 
     final folder = WorkoutFolder(
@@ -392,7 +393,7 @@ class WorkoutTemplateService extends ChangeNotifier {
     final depthDelta = targetDepth - folder.depth;
 
     if (maxSubtreeDepth + depthDelta > maxFolderDepth) {
-      throw StateError('Folders can only be nested 3 levels deep.');
+      throw StateError('Folders cannot contain folders.');
     }
 
     final movedFolders = [
