@@ -414,7 +414,7 @@ Pictures: `insights-7d`, `insights-4w`, `insights-6m`, `insights-empty`, `insigh
 - **Strength:** figures, chips, curve, list. "Split" shows every exercise, the chosen one stands out. A tap on a row opens the exercise.
 - **Exercise:** the name opens "All lifts" to switch. Dragging the bars shows one day. A row opens that workout.
 - **Volume:** a tap on a muscle row filters everything and turns the figure if needed. A second tap clears it. Dragging the bars picks one block and names its dates.
-- **Body weight:** ruler in steps of 0.1 kg (0.2 lb), 20 to 300 kg. "Save for today" replaces an entry from today. First time: starts at 70 kg. Without entries only the ruler is shown.
+- **Body weight:** ruler and buttons in steps of 0.1, in kg and in lb, 20 to 300 kg. "Save for today" replaces an entry from today. First time: starts at 70 kg. Without entries only the ruler is shown.
 
 ### 9.8 History
 

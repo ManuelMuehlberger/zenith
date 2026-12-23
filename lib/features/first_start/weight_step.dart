@@ -48,7 +48,7 @@ class _WeightStepState extends State<WeightStep> {
   bool get _pounds => unit == WeightUnit.lb;
 
   // The same steps and ends as everywhere else for the body weight.
-  double get _step => _pounds ? 0.2 : 0.1;
+  double get _step => 0.1;
   double get _min => _pounds ? 44 : 20;
   double get _max => _pounds ? 660 : 300;
 

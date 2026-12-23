@@ -160,7 +160,7 @@ Future<double?> showBodyWeightSheet(
     title: 'Body weight',
     unit: unit.name,
     ruler: 'Body weight',
-    step: unit == WeightUnit.lb ? 0.2 : 0.1,
+    step: 0.1,
     min: weightIn(_lightestKg, unit).floorToDouble(),
     max: weightIn(_heaviestKg, unit).floorToDouble(),
     format: numberText,

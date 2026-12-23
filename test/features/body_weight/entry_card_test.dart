@@ -11,7 +11,7 @@ import 'body_weight_harness.dart';
 const _page = BodyWeightPage();
 
 void main() {
-  testWidgets('steps with 0.2 lb and saves kg', (tester) async {
+  testWidgets('steps with 0.1 lb and saves kg', (tester) async {
     final book = await pumpBook(
       tester,
       _page,
@@ -20,22 +20,22 @@ void main() {
     expect(onRuler('172.8 lb'), findsOneWidget);
     expect(
       tester.widget<ZRuler>(find.byType(ZRuler)).grid,
-      const StepGrid(0.2),
+      const StepGrid(0.1),
     );
 
-    await tapLabel(tester, '0.2 lb more');
-    expect(onRuler('173.0 lb'), findsOneWidget);
+    await tapLabel(tester, '0.1 lb more');
+    expect(onRuler('172.9 lb'), findsOneWidget);
     await tapLabel(tester, 'Save for today');
 
-    expect(book.saved.single, closeTo(173 * 0.45359237, 1e-9));
+    expect(book.saved.single, closeTo(172.9 * 0.45359237, 1e-9));
     expect(find.text('Saved for today'), findsOneWidget);
   });
 
   for (final (kg, unit, label, shown) in [
     (300.0, WeightUnit.kg, '0.1 kg more', '300.0 kg'),
     (20.0, WeightUnit.kg, '0.1 kg less', '20.0 kg'),
-    (299.4, WeightUnit.lb, '0.2 lb more', '660.0 lb'),
-    (15.0, WeightUnit.lb, '0.2 lb less', '44.0 lb'),
+    (299.4, WeightUnit.lb, '0.1 lb more', '660.0 lb'),
+    (15.0, WeightUnit.lb, '0.1 lb less', '44.0 lb'),
   ]) {
     testWidgets('stops at $shown', (tester) async {
       await pumpBook(

@@ -38,7 +38,7 @@ void main() {
     expect(find.text('172.8'), findsOneWidget);
     expect(
       tester.widget<ZRuler>(find.byType(ZRuler)).grid,
-      const StepGrid(0.2),
+      const StepGrid(0.1),
     );
     await tap(tester, 'kg');
     expect(find.text('78.4'), findsOneWidget);

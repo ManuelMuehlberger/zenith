@@ -38,7 +38,7 @@ void main() {
     final data = _data([_on(2026, 12, 20, 78.4)], unit: WeightUnit.lb);
 
     expect(data.values, [172.8]);
-    expect(data.step, 0.2);
+    expect(data.step, 0.1);
     expect(data.shown(data.kgOf(173)), 173);
     expect(data.amount(172.8), '172.8 lb');
   });

@@ -131,7 +131,7 @@ class WeightCard extends StatelessWidget {
         child: ExcludeSemantics(
           child: ZRuler(
             value: _shown(latest, data.unit),
-            grid: StepGrid(pounds ? 0.2 : 0.1),
+            grid: const StepGrid(0.1),
             min: pounds ? 44 : 20,
             max: pounds ? 660 : 300,
             major: 10,

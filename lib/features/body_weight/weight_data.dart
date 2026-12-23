@@ -45,7 +45,9 @@ class WeightData {
   static const _firstKg = 70.0;
 
   bool get _pounds => unit == WeightUnit.lb;
-  double get step => _pounds ? 0.2 : 0.1;
+
+  /// One step for each tenth that is shown, in both units.
+  double get step => 0.1;
   double get min => _pounds ? 44 : 20;
   double get max => _pounds ? 660 : 300;
 

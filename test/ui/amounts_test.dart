@@ -128,14 +128,14 @@ void main() {
     expect(find.text('172.8'), findsOneWidget);
     expect(
       tester.widget<ZRuler>(find.byType(ZRuler)).grid,
-      const StepGrid(0.2),
+      const StepGrid(0.1),
     );
     await _tap(tester, 'Save');
 
     expect(results, [78.4]);
   });
 
-  testWidgets('steps of 0.2 lb', (tester) async {
+  testWidgets('steps of 0.1 lb, also onto odd tenths', (tester) async {
     final results = await _open(
       tester,
       (context) => showBodyWeightSheet(context, kg: 78.4, unit: WeightUnit.lb),
@@ -145,7 +145,7 @@ void main() {
 
     expect(
       weightIn(results.single! as double, WeightUnit.lb),
-      closeTo(173, 0.001),
+      closeTo(172.9, 0.001),
     );
   });
 
