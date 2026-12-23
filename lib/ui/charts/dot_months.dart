@@ -1,0 +1,160 @@
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../domain/calendar.dart';
+import '../../domain/wording.dart';
+import '../../theme/palettes.dart';
+import '../../theme/zenith_tokens.dart';
+
+/// Three months as dots, for the workouts card on Home, each with its name and
+/// count. The count is the number of entries of [workoutDays] in the month, so
+/// two workouts of one day count twice when their times differ.
+class DotMonths extends StatelessWidget {
+  const DotMonths({required this.today, required this.workoutDays, super.key});
+  final DateTime today;
+  final Set<DateTime> workoutDays;
+
+  List<DateTime> get _months => [
+    for (var back = 2; back >= 0; back--)
+      DateTime(today.year, today.month - back),
+  ];
+
+  int _count(DateTime month) => workoutDays
+      .where((d) => d.year == month.year && d.month == month.month)
+      .length;
+
+  // The short month, as the wording writes it in a date.
+  static String _name(DateTime month) =>
+      dayText(month, DateTime(month.year, 12, 31)).split(' ').last;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    label: [
+      for (final month in _months)
+        '${_name(month)} ${countText(_count(month), 'workout')}',
+    ].join(', '),
+    excludeSemantics: true,
+    child: Row(
+      spacing: 22,
+      children: [
+        for (final month in _months) Expanded(child: _month(context, month)),
+      ],
+    ),
+  );
+
+  Widget _month(BuildContext context, DateTime month) {
+    final z = context.z;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 8,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            spacing: 4,
+            children: [
+              _fitted(_name(month), ZText.small.copyWith(color: z.onNightSoft)),
+              _fitted(
+                '${_count(month)}',
+                ZText.smallStrong.copyWith(
+                  color: z.onNight,
+                  fontVariations: const [FontVariation('wght', 750)],
+                ),
+              ),
+            ],
+          ),
+        ),
+        RepaintBoundary(
+          child: CustomPaint(
+            painter: _DotsPainter(
+              accent: z.accent,
+              month: month,
+              today: DateTime(today.year, today.month, today.day),
+              trained: {
+                for (final d in workoutDays)
+                  if (d.year == month.year && d.month == month.month) d.day,
+              },
+            ),
+            // Six weeks, so that all months are equally high.
+            child: const SizedBox(height: 90, width: double.infinity),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _fitted(String text, TextStyle style) => Flexible(
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(text, style: style),
+    ),
+  );
+}
+
+class _DotsPainter extends CustomPainter {
+  _DotsPainter({
+    required this.month,
+    required this.today,
+    required this.trained,
+    required this.accent,
+  });
+  final DateTime month;
+  final DateTime today;
+  final Set<int> trained;
+  final Color accent;
+
+  /// A soft round light, as far out as a shadow of this blur and spread.
+  void _light(
+    Canvas canvas,
+    Offset at,
+    Color color,
+    double blur,
+    double spread,
+  ) => canvas.drawCircle(
+    at,
+    4 + spread,
+    Paint()
+      ..color = color
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, blur / 2),
+  );
+
+  void _dot(Canvas canvas, Offset at, double radius, Color color) =>
+      canvas.drawCircle(at, radius, Paint()..color = color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cell = size.width / 7;
+    final lead = month.weekday - DateTime.monday;
+    final length = DateTime(month.year, month.month + 1, 0).day;
+    for (var day = 1; day <= length; day++) {
+      final slot = lead + day - 1;
+      final at = Offset((slot % 7 + 0.5) * cell, (slot ~/ 7 + 0.5) * 15);
+      final age = daysBetween(DateTime(month.year, month.month, day), today);
+      if (age == 0) {
+        _light(canvas, at, ChartPalette.todayHalo, 18, 6);
+        _light(canvas, at, ChartPalette.todayGlow, 5, 1);
+        _dot(canvas, at, 4, accent);
+      } else if (trained.contains(day)) {
+        _light(canvas, at, ChartPalette.dotHalo, 14, 4);
+        _light(canvas, at, ChartPalette.dotGlow, 4, 1);
+        _dot(canvas, at, 4, ChartPalette.dotOn);
+      } else {
+        _dot(
+          canvas,
+          at,
+          3,
+          age < 0 ? ChartPalette.dotAhead : ChartPalette.dotOff,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DotsPainter old) =>
+      month != old.month ||
+      today != old.today ||
+      accent != old.accent ||
+      !setEquals(trained, old.trained);
+}

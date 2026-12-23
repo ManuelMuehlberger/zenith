@@ -2138,12 +2138,16 @@ enum RailMark { done, current, open, add, none }
 
 ### `lib/ui/charts.dart`
 
+One library; the parts are in `lib/ui/charts/`. All are painted directly.
+
 ```dart
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/insights.dart';
 
 /// Bars with an optional usual band. Dragging selects a bar.
+///
+/// [highlighted] is the chosen time span. A [selected] bar takes its place.
 class ZBars extends StatelessWidget {
   const ZBars({
     required this.values,
@@ -2154,6 +2158,9 @@ class ZBars extends StatelessWidget {
     this.onSelected,
     required this.describe,
     this.onOrange = false,
+    this.inside,
+    this.below,
+    this.bleed = 0,
     super.key,
   });
   final List<double> values;
@@ -2164,9 +2171,22 @@ class ZBars extends StatelessWidget {
   final ValueChanged<int?>? onSelected;
   final String Function(int) describe;
   final bool onOrange;
+
+  /// A short text at the top of each bar. It makes the bars wide columns.
+  final List<String>? inside;
+
+  /// A short text under each bar. They add to [height].
+  final List<String>? below;
+
+  /// How far the usual band reaches past both sides, to the edges of a card.
+  final double bleed;
 }
 
 /// The part from [highlightFrom] on is orange, the rest dark.
+///
+/// With [axes] there are percent lines on the right and months below, which
+/// add to [height]. Without, the line fills the box from its lowest to its
+/// highest value. [onDark] draws it white and glowing.
 class ZLine extends StatelessWidget {
   const ZLine({
     required this.points,
@@ -2175,6 +2195,11 @@ class ZLine extends StatelessWidget {
     this.height = 150,
     this.axes = true,
     required this.semanticLabel,
+    this.onDark = false,
+    this.until,
+    this.selected,
+    this.onSelected,
+    this.describe,
     super.key,
   });
   final List<StrengthPoint> points;
@@ -2183,9 +2208,23 @@ class ZLine extends StatelessWidget {
   final double height;
   final bool axes;
   final String semanticLabel;
+  final bool onDark;
+
+  /// The right end of the time axis, usually today. Without it, the last date.
+  final DateTime? until;
+
+  /// An index into [points].
+  final int? selected;
+
+  /// Set to pick a point by dragging, tapping, keys or screen reader.
+  final ValueChanged<int?>? onSelected;
+
+  /// Says one point.
+  final String Function(int)? describe;
 }
 
-/// The small gauge in a muscle row.
+/// The small gauge in a muscle row, 18 high. Hidden from screen readers, the
+/// row says the amount and how it compares.
 class UsualGauge extends StatelessWidget {
   const UsualGauge({
     required this.value,
@@ -2209,7 +2248,9 @@ class ZCalendarDay {
   final String label;
 }
 
-/// Weeks from Monday to Sunday with covers on the days that had a workout.
+/// Weekday names and weeks from Monday to Sunday, with covers on the days that
+/// had a workout. Only days from [from] to [to] are shown. It takes its width
+/// from the card, rows are 48 high.
 class ZCalendar extends StatelessWidget {
   const ZCalendar({
     required this.from,
@@ -2228,14 +2269,17 @@ class ZCalendar extends StatelessWidget {
   final bool onDark;
 }
 
-/// Three months as dots, for the workouts card on Home.
+/// Three months as dots, for the workouts card on Home, each with its name and
+/// count. The count is the number of entries of [workoutDays] in the month. For
+/// dark cards.
 class DotMonths extends StatelessWidget {
   const DotMonths({required this.today, required this.workoutDays, super.key});
   final DateTime today;
   final Set<DateTime> workoutDays;
 }
 
-/// One orange disc per workout this week, dashed for open ones.
+/// One orange disc per workout this week, dashed for open ones. The disc
+/// [landing] drops in once.
 class GoalDiscs extends StatelessWidget {
   const GoalDiscs({
     required this.done,
@@ -2248,7 +2292,9 @@ class GoalDiscs extends StatelessWidget {
   final int? landing;
 }
 
-/// A flat disc for now. [progress] draws an open medal.
+/// A flat disc. [progress] draws an open medal. [turn] is in degrees, narrows
+/// the disc and shows its edge. A [turnable] medal is turned by dragging
+/// sideways, runs on after that, and a tap shows the other side.
 class Medal extends StatelessWidget {
   const Medal({
     required this.value,
@@ -2257,6 +2303,8 @@ class Medal extends StatelessWidget {
     required this.size,
     this.progress,
     this.turn = 0,
+    this.turnable = false,
+    this.valueSize,
     super.key,
   });
   final String value;
@@ -2265,6 +2313,10 @@ class Medal extends StatelessWidget {
   final double size;
   final double? progress;
   final double turn;
+  final bool turnable;
+
+  /// The size of the number, where it is not the usual one for [size].
+  final double? valueSize;
 }
 
 enum MedalKind { record, weeks, workouts }
