@@ -7,6 +7,8 @@ import 'dao/workout_achievement_dao.dart';
 import 'dao/workout_dao.dart';
 import 'dao/workout_exercise_dao.dart';
 import 'dao/workout_set_dao.dart';
+import 'insights/insight_feed_service.dart';
+import 'insights_service.dart';
 import 'workout_achievement_service.dart';
 
 class WorkoutService extends ChangeNotifier {
@@ -211,6 +213,7 @@ class WorkoutService extends ChangeNotifier {
     await _workoutDao.deleteWorkout(workoutId);
     _workouts.removeWhere((w) => w.id == workoutId);
     _logger.fine('Workout deleted from database and cache');
+    await _clearInsightCaches();
     notifyListeners();
   }
 
@@ -259,6 +262,11 @@ class WorkoutService extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> _clearInsightCaches() async {
+    await InsightsService.instance.clearCache();
+    await InsightFeedService.instance.invalidateCache();
+  }
+
   // Helper methods
   List<Workout> getWorkoutsInFolder(String? folderId) {
     final workouts = _workouts.where((w) => w.folderId == folderId).toList();
@@ -286,6 +294,7 @@ class WorkoutService extends ChangeNotifier {
 
     _workouts = [];
     _logger.info('All user workouts cleared');
+    await _clearInsightCaches();
     notifyListeners();
   }
 }

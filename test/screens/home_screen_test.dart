@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:zenith/models/workout.dart';
 import 'package:zenith/models/workout_achievement.dart';
@@ -57,6 +58,9 @@ void main() {
     late MockWorkoutSetDao mockWorkoutSetDao;
 
     setUp(() async {
+      // Deleting a workout clears the cached insights.
+      SharedPreferences.setMockInitialValues({});
+
       // Set up WorkoutService with mocks
       workoutService = WorkoutService.instance;
       mockWorkoutDao = MockWorkoutDao();

@@ -37,5 +37,32 @@ void main() {
       expect(find.text('Gender'), findsOneWidget);
       expect(find.text('Female'), findsOneWidget);
     });
+
+    testWidgets('shows the name under the picture', (tester) async {
+      final profile = UserData(
+        id: 'user-1',
+        name: 'Taylor',
+        birthdate: DateTime(1994, 5, 1),
+        units: Units.metric,
+        weightHistory: const [],
+        createdAt: DateTime(2026, 1, 1),
+        theme: 'system',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: SettingsProfileSection(
+              userProfile: profile,
+              onProfileUpdated: () {},
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Taylor'), findsOneWidget);
+      expect(find.text('${profile.age}'), findsOneWidget);
+    });
   });
 }
