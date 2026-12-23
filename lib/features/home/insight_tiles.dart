@@ -183,7 +183,8 @@ class _AwardTile extends StatelessWidget {
         child: Align(
           alignment: Alignment.topCenter,
           child: Padding(
-            padding: const EdgeInsets.only(top: 10),
+            // The smaller first medal hangs lower, in the middle of the space.
+            padding: EdgeInsets.only(top: award.first ? 20 : 10),
             child: award.first
                 ? const FirstDisc(size: 96)
                 : Medal(

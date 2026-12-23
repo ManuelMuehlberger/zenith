@@ -104,6 +104,7 @@ void main() {
       first: true,
     );
     await pumpPart(tester, tiles(award: first));
-    expect(find.byType(FirstDisc), findsOneWidget);
+    final tile = tester.getRect(find.bySemanticsLabel('first'));
+    expect(tester.getTopLeft(find.byType(FirstDisc)).dy - tile.top, 34);
   });
 }
