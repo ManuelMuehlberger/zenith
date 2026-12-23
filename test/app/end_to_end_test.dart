@@ -11,6 +11,7 @@ import 'package:zenith/app/app_shell.dart';
 import 'package:zenith/app/app_start.dart';
 import 'package:zenith/domain/stores.dart';
 import 'package:zenith/features/first_start/first_start_page.dart';
+import 'package:zenith/data/backup_store.dart';
 import 'package:zenith/main.dart';
 import 'package:zenith/services/bundled_exercises.dart';
 import 'package:zenith/services/database_helper.dart';
@@ -67,6 +68,7 @@ Future<void> _start(
       key: UniqueKey(),
       open: (failed) =>
           openZenith(failed, now: now, backupService: backupService),
+      saveBackup: () => saveDatabaseFile(service: backupService),
     ),
   );
   await _settle(tester);

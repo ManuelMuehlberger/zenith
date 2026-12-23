@@ -3,6 +3,7 @@ import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/app_start.dart';
+import 'data/backup_store.dart';
 import 'data/real_stores.dart';
 import 'domain/stores.dart';
 import 'services/app_startup_service.dart';
@@ -16,7 +17,7 @@ void main() {
 
   final logger = Logger('ZenithApp');
   logger.info('Starting application shell');
-  runApp(const AppStart(open: openZenith));
+  runApp(const AppStart(open: openZenith, saveBackup: saveDatabaseFile));
 }
 
 /// One start of the app on the stored data. Throws if it cannot be read.

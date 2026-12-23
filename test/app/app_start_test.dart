@@ -5,7 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/app_shell.dart';
 import 'package:zenith/app/app_start.dart';
 import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/domain/stores.dart';
 import 'package:zenith/ui/surfaces.dart';
+
+import '../helpers/redesign_checks.dart';
 
 /// Every attempt waits until the test answers it.
 class _Opener {
@@ -33,9 +36,19 @@ class _Opener {
 void main() {
   late _Opener opener;
 
+  late int saves;
+  late Completer<BackupResult> saving;
+
+  Future<BackupResult> save() {
+    saves++;
+    saving = Completer();
+    return saving.future;
+  }
+
   Future<void> start(WidgetTester tester) async {
     opener = _Opener();
-    await tester.pumpWidget(AppStart(open: opener.open));
+    saves = 0;
+    await tester.pumpWidget(AppStart(open: opener.open, saveBackup: save));
   }
 
   testWidgets('shows only the page colour until the data is read', (
@@ -74,6 +87,32 @@ void main() {
     opener.succeed();
     await tester.pumpAndSettle();
     expect(find.byType(AppShell), findsOneWidget);
+  });
+
+  testWidgets('a failed start offers to save the file', (tester) async {
+    await start(tester);
+    opener.fail();
+    await tester.pumpAndSettle();
+
+    for (final (result, note) in [
+      (BackupResult.done, 'Backup file saved'),
+      (BackupResult.failed, "Couldn't save the backup"),
+      (BackupResult.cancelled, null),
+    ]) {
+      await tester.tap(find.text('Save a backup'));
+      // Neither a second run nor a new start while the file is copied.
+      await tester.tap(find.text('Save a backup'));
+      await tester.tap(find.text('Try again'));
+      saving.complete(result);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      if (note != null) expect(find.text(note), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 4));
+      expect(find.byType(Text), findsNWidgets(3));
+    }
+    expect(saves, 3);
+    expect(opener.attempts, hasLength(1));
+    await expectAccessibleTargets(tester);
   });
 
   testWidgets('a read that fails later closes the app until it works', (

@@ -170,6 +170,7 @@ Screens are built from these components. A screen must not draw its own button, 
 - **NT3** An action that failed shows a note with what did not work: "Couldn't save the backup". What the user entered stays on screen.
 - **NT4** Content that could not be loaded shows `ZProblemCard` in its place, with "Try again". The rest of the page works.
 - **NT5** No spinners below 300 ms. After that, cards appear as empty shapes in their own colour, without shimmer.
+- **NT6** If the stored data cannot be read at the start, the page shows the problem card "Couldn't load your workouts" with "Try again" and, quieter, "Save a backup". It shares the database file as it is. An unreadable file is never shown as an empty app or a first start.
 
 ### Rows
 

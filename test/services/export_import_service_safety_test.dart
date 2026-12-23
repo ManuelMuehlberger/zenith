@@ -87,6 +87,81 @@ void main() {
     expect(await workoutIds(), ['existing']);
   }
 
+  group('the file as it is', () {
+    late Map<String, List<int>> shared;
+
+    ExportImportService sharing() => ExportImportService.withDependencies(
+      databaseHelper: DatabaseHelper(),
+      tempDirectoryProvider: () => sandbox,
+      shareFiles: (files, {subject}) async {
+        for (final file in files) {
+          shared[file.name] = File(file.path).readAsBytesSync();
+        }
+        return null;
+      },
+    );
+
+    setUp(() => shared = {});
+
+    /// Leaves the database as a killed app does, with a change only in `-wal`.
+    Future<String> leaveChangeInWal() async {
+      final path = await DatabaseHelper().databasePath;
+      final db = await DatabaseHelper().database;
+      await db.rawQuery('PRAGMA journal_mode = WAL');
+      await db.insert('Workout', {'id': 'late', 'name': 'Late'});
+      File(path).copySync('$path.keep');
+      File('$path-wal').copySync('$path-wal.keep');
+      await DatabaseHelper().close();
+      File('$path.keep').renameSync(path);
+      File('$path-wal.keep').renameSync('$path-wal');
+      return path;
+    }
+
+    test('is one file with the changes of the -wal', () async {
+      final path = await leaveChangeInWal();
+      final before = File(path).readAsBytesSync();
+
+      expect(await sharing().exportDatabaseFile(), isTrue);
+
+      expect(shared, hasLength(1));
+      expect(File(path).readAsBytesSync(), before);
+      final copy = File('${sandbox.path}/shared.db')
+        ..writeAsBytesSync(shared.values.single);
+      final db = await openDatabase(copy.path, singleInstance: false);
+      final rows = await db.query('Workout', orderBy: 'id');
+      await db.close();
+      expect(rows.map((row) => row['id']), ['existing', 'late']);
+    });
+
+    test('is shared untouched when it is no database', () async {
+      await DatabaseHelper().close();
+      final path = await DatabaseHelper().databasePath;
+      File(path).writeAsStringSync('not a database at all');
+
+      await sharing().exportDatabaseFile();
+
+      expect(shared.values.single, File(path).readAsBytesSync());
+      File(path).deleteSync();
+    });
+
+    test('keeps the -wal beside a file that cannot be read', () async {
+      await DatabaseHelper().close();
+      final path = await DatabaseHelper().databasePath;
+      File(path).writeAsStringSync('not a database at all');
+      File('$path-wal').writeAsStringSync('the last changes');
+
+      await sharing().exportDatabaseFile();
+
+      expect(shared.keys.map((name) => name.split('.').last).toSet(), {
+        'db',
+        'db-wal',
+      });
+      expect(shared.values.last, 'the last changes'.codeUnits);
+      File(path).deleteSync();
+      File('$path-wal').deleteSync();
+    });
+  });
+
   test('after an import the services show the imported data', () async {
     SharedPreferences.setMockInitialValues({});
     WorkoutSessionService.instance.notificationService = _NoNotifications();
