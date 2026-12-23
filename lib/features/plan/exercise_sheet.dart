@@ -239,8 +239,8 @@ class _ContentState extends State<_Content> {
       value: '${set.reps}',
       compact: !all,
       valueWidth: all ? null : 44,
-      lessLabel: all ? 'Less Reps' : 'Less',
-      moreLabel: all ? 'More Reps' : 'More',
+      lessLabel: all ? 'Less reps' : 'Less reps, set ${index + 1}',
+      moreLabel: all ? 'More reps' : 'More reps, set ${index + 1}',
       onLess: set.reps <= 1 ? null : () => change(set.reps - 1),
       onMore: set.reps >= _mostReps ? null : () => change(set.reps + 1),
     );
@@ -264,8 +264,8 @@ class _ContentState extends State<_Content> {
       value: weightText(set.kg, unit),
       compact: !all,
       valueWidth: all ? null : 68,
-      lessLabel: all ? 'Less weight' : 'Less',
-      moreLabel: all ? 'More weight' : 'More',
+      lessLabel: all ? 'Less weight' : 'Less weight, set ${index + 1}',
+      moreLabel: all ? 'More weight' : 'More weight, set ${index + 1}',
       onLess: shown <= 0 ? null : () => change(shown - step),
       onMore: shown >= heaviestShown ? null : () => change(shown + step),
     );

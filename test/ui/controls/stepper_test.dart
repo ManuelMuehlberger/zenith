@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/controls.dart';
 
 import '../../helpers/redesign_checks.dart';
@@ -64,6 +65,38 @@ void main() {
       tester.getSemantics(_semantics('More sets')),
       isSemantics(isButton: true, hasEnabledState: true, isEnabled: false),
     );
+  });
+
+  testWidgets('in a list minus and plus have the same grey circle', (
+    tester,
+  ) async {
+    await pumpZ(
+      tester,
+      ZStepper(
+        value: '8',
+        compact: true,
+        lessLabel: 'Less reps',
+        moreLabel: 'More reps',
+        onLess: () {},
+        onMore: () {},
+      ),
+    );
+
+    BoxDecoration circle(String label) =>
+        tester
+                .widget<Container>(
+                  find.descendant(
+                    of: _semantics(label),
+                    matching: find.byType(Container),
+                  ),
+                )
+                .decoration!
+            as BoxDecoration;
+    final z = tester.element(find.byType(ZStepper)).z;
+    for (final label in ['Less reps', 'More reps']) {
+      expect(circle(label).color, z.page);
+      expect(circle(label).boxShadow, isNull);
+    }
   });
 
   testWidgets('a short tap steps once, with a light haptic', (tester) async {

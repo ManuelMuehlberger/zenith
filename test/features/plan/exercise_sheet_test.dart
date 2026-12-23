@@ -28,7 +28,7 @@ void main() {
     PlannedExercise bench() => pushDayOf(stores).exercises.first;
 
     await tap(tester, 'More sets');
-    await tap(tester, 'Less Reps');
+    await tap(tester, 'Less reps');
     await tap(tester, 'More weight');
     await tap(tester, 'Less rest');
 
@@ -48,8 +48,7 @@ void main() {
     await tap(tester, 'Each set');
     expect(find.text('62.5 kg'), findsNWidgets(4));
     // The plus of the reps of the second set.
-    await tester.tap(find.bySemanticsLabel('More').at(2));
-    await tester.pumpAndSettle();
+    await tap(tester, 'More reps, set 2');
     expect(sets().map((s) => s.reps), [8, 9, 8, 8]);
 
     await tap(tester, 'Same sets');
@@ -60,11 +59,29 @@ void main() {
     expect(find.text('62.5 kg'), findsNWidgets(4));
   });
 
+  testWidgets('a single set says what its minus and plus change', (
+    tester,
+  ) async {
+    await pumpPlan(tester);
+    await openBench(tester);
+    await tap(tester, 'Each set');
+
+    for (final label in [
+      'Less reps, set 2',
+      'More reps, set 2',
+      'Less weight, set 2',
+      'More weight, set 2',
+    ]) {
+      expect(find.bySemanticsLabel(label), findsOneWidget);
+    }
+    expect(find.bySemanticsLabel('Less'), findsNothing);
+  });
+
   testWidgets('opens in each set mode when the sets differ', (tester) async {
     await pumpPlan(tester);
     await openBench(tester);
     await tap(tester, 'Each set');
-    await tester.tap(find.bySemanticsLabel('More').first);
+    await tester.tap(find.bySemanticsLabel('More reps, set 1'));
     await tester.pumpAndSettle();
     await closeSheet(tester);
 

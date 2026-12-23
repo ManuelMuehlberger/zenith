@@ -21,7 +21,6 @@ When a point is done, `docs/DESIGN.md` is updated in the same change and the poi
 | 11 | Move exercises with an animation | Build | After the first version |
 | 12 | Ask before leaving a changed workout | Build, small design | After the first version |
 | 13 | Number and ruler move together | Build | After the first version |
-| 14 | Minus and plus of single sets | Build | After the first version |
 
 ### 1. Female figure
 
@@ -105,10 +104,6 @@ A partial redesign, so that it feels better and is clearer. To do at the canvas,
 - After a flick the ruler keeps rolling, but the weight above already shows where it will stop. The number has to follow the line that is under the marker, in every ruler: body weight, first start and weight sheet.
 - Only the place where it stops is saved and read out. The wheels of the running workout are checked for the same.
 
-### 14. Minus and plus of single sets
-
-- In "Each set" the minus stands bare and the plus lies in a white circle with a shadow. It is drawn that way, but looks like a mistake. Both get the grey circle, as in the sheet for correcting a past workout.
-
 ## Found with real data
 
 From a check with a real backup (54 workouts, none in the last five months). Nothing was lost. To be built right away, together with the rules they change in `docs/DESIGN.md`.
@@ -128,7 +123,6 @@ Small things from the reports of the packages. **I3** is a package of the plan.
 
 - [ ] The three dots in page headers are thinner than drawn (stroke 2.2 instead of 3.4). The workout page has its own button for this, which can then go.
 - [ ] `ZTap` should be its own node for screen readers (`container: true`). Then the wrappers in `picture_row.dart` and `volume_exercises.dart` can go.
-- [ ] The minus and plus of a single set are read as "Less" and "More", without what they change.
 - [ ] `ZSegments` with `hug` measures wrong inside `IntrinsicWidth`.
 - [ ] A cover in the choice of covers has corner 19 instead of 16.
 - [ ] The first medal without a unit is drawn in Home and in Finish. It belongs in `Medal`.
@@ -137,7 +131,7 @@ Small things from the reports of the packages. **I3** is a package of the plan.
 - [ ] The formats of months, dates, percentages and time spans are written more than once (`finish_data.dart`, `volume_texts.dart`, `insights_texts.dart`, `body_weight/weight_data.dart`). They belong in `wording.dart`.
 - [ ] Pages in the tabs end with 16 or with 20 free space. One value for all.
 - [ ] Home and Workouts each have their own card for the first workout and their own list of ready-made workouts. One shared place.
-- [ ] Mood faces are built twice (Finish, a past workout), and so are the minus and plus of a set (`ZStepper` does not match the picture).
+- [ ] Mood faces are built twice (Finish, a past workout).
 - [ ] A new workout cannot be created inside a folder, it has to be moved there afterwards.
 - [ ] The name field in the folder sheet is regular instead of bold.
 - [ ] The time of day ("14:20") is written in `open_workout.dart` and belongs in `wording.dart` as well.
