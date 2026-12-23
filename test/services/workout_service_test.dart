@@ -169,4 +169,44 @@ void main() {
     expect(await sessions(), 0);
     expect(await feedCache.load(), isNull);
   });
+
+  test('reload throws where loading only keeps the old history', () async {
+    await store('a', DateTime(2026, 6, 1));
+    await service.reload();
+    await dropTable('WorkoutSet');
+
+    await expectLater(service.reload(), throwsException);
+
+    expect(service.workouts, hasLength(1));
+  });
+
+  test('mood and note are saved, and a deletion can be undone', () async {
+    await store('a', DateTime(2026, 6, 1));
+    await service.loadData();
+
+    await service.saveMood('a', mood: 5, note: 'Strong');
+    final undo = await service.deleteWithUndo('a');
+    expect(service.workouts, isEmpty);
+    await undo();
+
+    final workout = service.workouts.single;
+    expect((workout.mood, workout.notes), (5, 'Strong'));
+    expect(workout.totalSets, 2);
+    await expectLater(service.saveMood('b', note: ''), throwsStateError);
+  });
+
+  test('sets of an exercise are changed, only in its workout', () async {
+    await store('a', DateTime(2026, 6, 1));
+    await service.loadData();
+    final exercise = service.workouts.single.exercises.single;
+
+    await service.changeSets('a', exercise.id, (sets) => [sets.last]);
+
+    expect(service.workouts.single.totalSets, 1);
+    expect(service.workouts.single.exercises.single.sets.single.setIndex, 0);
+    await expectLater(
+      service.changeSets('b', exercise.id, (sets) => sets),
+      throwsStateError,
+    );
+  });
 }

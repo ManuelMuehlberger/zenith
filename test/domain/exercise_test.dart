@@ -14,6 +14,8 @@ void main() {
     expect(info.main, isNull);
     expect(info.helpers, isEmpty);
     expect(info.isOwn, isFalse);
+    expect(info.logsLevel, isTrue);
+    expect(draft.logsLevel, isTrue);
     expect(draft.name, isEmpty);
     expect(draft.kind, ExerciseKind.strength);
   });

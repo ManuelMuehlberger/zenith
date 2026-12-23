@@ -53,6 +53,19 @@ void main() {
       expect(ex.isBodyWeightExercise, isFalse);
     });
 
+    test('a level is logged unless it is switched off', () {
+      final old = {
+        'slug': 'row',
+        'name': 'Row',
+        'primary_muscle_group': 'Cardio',
+      };
+
+      expect(Exercise.fromMap(old).logsLevel, isTrue);
+      final off = Exercise.fromMap({...old, 'logsLevel': 0});
+      expect(off.logsLevel, isFalse);
+      expect(Exercise.fromMap(off.toMap()).logsLevel, isFalse);
+    });
+
     test('parses mixed keys and different bodyweight representations', () {
       final mapBool = {
         'slug': 'air-squat',

@@ -1,29 +1,18 @@
-import 'dart:convert';
-
+import '../domain/calculations_overview.dart';
+import '../domain/calculations_strength.dart';
+import '../domain/calculations_volume.dart';
+import '../domain/calendar.dart';
 import '../domain/history.dart';
 import '../domain/insights.dart';
 import '../domain/muscle.dart';
+import '../domain/profile.dart';
 import '../domain/stores.dart';
-import 'sample_insights_json.dart';
 import 'sample_library_stores.dart';
-import 'sample_overview.dart';
-import 'sample_strength.dart';
 
-/// Stands in until the calculations exist. Usual amounts, verdicts and gains
-/// come from expected_insights.json and only fit the whole sample history
-/// ([hasExpected]). Everything else is simply counted.
+/// The real calculations over the sample data.
 // policy: allow-public-api one of the sample stores.
 class SampleInsightsReader extends SampleStore implements InsightsReader {
-  SampleInsightsReader(super.data, {required this.hasExpected});
-
-  final bool hasExpected;
-
-  static final Map<String, dynamic> _frames =
-      (jsonDecode(sampleInsightsJson) as Map<String, dynamic>)['frames']
-          as Map<String, dynamic>;
-
-  Map<String, dynamic>? _expected(Timeframe frame) =>
-      hasExpected ? _frames[frame.short] as Map<String, dynamic> : null;
+  SampleInsightsReader(super.data);
 
   @override
   VolumeReport volume(
@@ -31,39 +20,65 @@ class SampleInsightsReader extends SampleStore implements InsightsReader {
     VolumeUnit unit = VolumeUnit.sets,
     Muscle? muscle,
     int? block,
-  }) => sampleVolume(
-    data,
-    _expected(frame),
+  }) => volumeReport(
+    data.history,
+    today: data.today,
     frame: frame,
     unit: unit,
     muscle: muscle,
     block: block,
+    weightUnit: data.profile?.unit ?? WeightUnit.kg,
   );
 
   @override
-  StrengthReport strength(Timeframe frame, {Muscle? muscle}) =>
-      sampleStrength(data, _expected(frame), frame: frame, muscle: muscle);
+  StrengthReport strength(Timeframe frame, {Muscle? muscle}) => strengthReport(
+    data.history,
+    today: data.today,
+    frame: frame,
+    muscle: muscle,
+  );
 
   @override
-  ExerciseReport exercise(String exerciseId, Timeframe frame) =>
-      sampleExercise(data, exerciseId, frame);
+  ExerciseReport exercise(String exerciseId, Timeframe frame) => exerciseReport(
+    data.history,
+    exerciseId,
+    today: data.today,
+    frame: frame,
+    exercise: data.exercises.where((e) => e.id == exerciseId).firstOrNull,
+  );
 
   @override
-  BodyWeightReport bodyWeight(Timeframe frame) => sampleBodyWeight(data, frame);
+  BodyWeightReport bodyWeight(Timeframe frame) =>
+      bodyWeightReport(data.bodyWeights, today: data.today, frame: frame);
 
   @override
-  WorkoutTimeReport workoutTime() => sampleWorkoutTime(data);
+  WorkoutTimeReport workoutTime() =>
+      workoutTimeReport(data.history, today: data.today);
 
   @override
-  WorkoutSummary summary(PastWorkout workout) => sampleSummary(data, workout);
+  WorkoutSummary summary(PastWorkout workout) =>
+      workoutSummary(data.history, workout);
 
   @override
-  List<WorkoutSuggestion> suggestions() =>
-      sampleSuggestions(data, SamplePlanStore(data).plans);
+  List<WorkoutSuggestion> suggestions() => workoutSuggestions(
+    SamplePlanStore(data).plans,
+    data.history,
+    today: data.today,
+  );
 
   @override
-  AchievementReport achievements() => sampleAchievements(data);
+  AchievementReport achievements() => achievementReport(
+    data.history,
+    today: data.today,
+    weeklyGoal: data.profile?.weeklyGoal ?? 3,
+  );
 
   @override
-  int get doneThisWeek => sampleDoneThisWeek(data.history, data.today);
+  int get doneThisWeek => data.history
+      .where(
+        (workout) =>
+            mondayOf(workout.startedAt) == mondayOf(data.today) &&
+            daysBetween(workout.startedAt, data.today) >= 0,
+      )
+      .length;
 }

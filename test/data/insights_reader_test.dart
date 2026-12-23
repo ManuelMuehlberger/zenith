@@ -1,0 +1,296 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/data/real_stores.dart';
+import 'package:zenith/domain/calculations_overview.dart';
+import 'package:zenith/domain/calculations_strength.dart';
+import 'package:zenith/domain/calculations_volume.dart';
+import 'package:zenith/domain/cover.dart';
+import 'package:zenith/domain/exercise.dart';
+import 'package:zenith/domain/insights.dart';
+import 'package:zenith/domain/muscle.dart';
+import 'package:zenith/domain/plan.dart';
+import 'package:zenith/domain/profile.dart';
+import 'package:zenith/models/workout.dart';
+import 'package:zenith/services/dao/workout_dao.dart';
+
+import '../helpers/sample_history.dart';
+import '../helpers/test_database.dart';
+import 'store_fixtures.dart';
+
+/// Writes the sample history into the database: own exercises with the muscles
+/// of the sample, one plan per workout name, and every workout with its sets.
+Future<void> _write(RealStores stores, SampleHistory sample) async {
+  await saveProfile(
+    stores,
+    profile: Profile(name: 'Alex', weeklyGoal: sample.weeklyGoal),
+  );
+  final ids = <String, String>{};
+  for (final exercise in sample.exercises.values) {
+    final created = await stores.exercises.create(
+      OwnExerciseDraft(
+        name: exercise.name,
+        main: exercise.main,
+        helpers: exercise.helpers,
+        equipment: exercise.equipment,
+      ),
+    );
+    ids[exercise.name] = created.id;
+  }
+  final plans = <String, String>{};
+  for (final plan in _plansOf(sample)) {
+    plans[plan.name] = (await savedPlan(
+      stores,
+      plan.name,
+      slugs: [for (final e in plan.exercises) ids[e.exercise.name]!],
+    )).id;
+  }
+  for (final workout in sample.workouts) {
+    final id = workout.id;
+    await WorkoutDao().saveWithExercises(
+      completedWorkout(
+        workout.startedAt,
+        id: id,
+        name: workout.name,
+        exercises: [
+          for (final (index, e) in workout.exercises.indexed)
+            exerciseWith(
+              [for (final set in e.sets) done(set.reps, set.kg)],
+              slug: ids[e.exercise.name]!,
+              workoutId: id,
+            ).copyWith(orderIndex: index),
+        ],
+      ).copyWith(
+        status: WorkoutStatus.completed,
+        completedAt: workout.startedAt.add(Duration(minutes: workout.minutes)),
+        templateId: plans[workout.name],
+        mood: workout.mood,
+      ),
+    );
+  }
+  for (final entry in sample.bodyWeight) {
+    testTime = entry.date;
+    await stores.profile.saveBodyWeight(entry.kg);
+  }
+  testTime = DateTime(2026, 12, 22, 18);
+  await stores.load();
+}
+
+/// The plans of the sample, with the exercises of their first workout.
+List<WorkoutPlan> _plansOf(SampleHistory sample) => [
+  for (final name in {for (final w in sample.workouts) w.name})
+    WorkoutPlan(
+      id: slug(name),
+      name: name,
+      style: CoverStyle.mosaic,
+      color: CoverColor.orange,
+      exercises: [
+        for (final e
+            in sample.workouts.firstWhere((w) => w.name == name).exercises)
+          PlannedExercise(
+            id: e.id,
+            exercise: e.exercise,
+            sets: e.sets,
+            restSeconds: 120,
+          ),
+      ],
+    ),
+];
+
+// The reports as plain values, without ids, which differ.
+
+Object _volume(VolumeReport r) => [
+  for (final a in [r.total, ...r.byMuscle.values])
+    [a.value, a.verdict, a.usual?.low, a.usual?.high],
+  for (final b in r.blocks) [b.from, b.to, b.value, b.inFrame],
+  for (final e in r.exercises) [e.exercise.name, e.sets, e.kg, e.helps],
+];
+
+Object _points(List<StrengthPoint> points) => [
+  for (final p in points) [p.date, p.percent],
+];
+
+Object _strength(StrengthReport r) => [
+  r.gainPercent,
+  r.musclesWithData.map((m) => m.name).toList()..sort(),
+  _points(r.together),
+  for (final e in r.exercises)
+    [e.exercise.name, e.fromKg, e.toKg, e.gainPercent, _points(e.points)],
+];
+
+Object _exercise(ExerciseReport r) => [
+  r.exercise.name,
+  r.gainKg,
+  r.bestKg,
+  for (final s in r.sessions)
+    [s.workout.startedAt, s.best.kg, s.best.reps, s.oneRepMaxKg, s.inFrame],
+];
+
+Object _summary(WorkoutSummary s) => [
+  s.doneThisWeek,
+  s.comparedWith,
+  for (final c in s.changes)
+    [c.exercise.exercise.name, c.kg, c.reps, c.isFirstTime],
+  for (final b in s.newBests) [b.exercise.name, b.kg, b.previousKg, b.date],
+];
+
+Object _achievements(AchievementReport r) => [
+  for (final b in r.records) [b.exercise.name, b.kg, b.previousKg, b.date],
+  for (final m in [...r.weeksInARow, ...r.workouts])
+    [m.target, m.current, m.reachedOn],
+];
+
+void main() {
+  useTestDatabase();
+
+  test('the database gives the insights of the pure functions', () async {
+    final sample = SampleHistory.load();
+    final stores = await openStores();
+    await _write(stores, sample);
+    final insights = stores.insights;
+    final history = sample.workouts;
+    final today = sample.today;
+
+    expect(stores.history.workouts, hasLength(history.length));
+    for (final frame in Timeframe.values) {
+      for (final unit in VolumeUnit.values) {
+        for (final muscle in [null, Muscle.back, Muscle.shoulders]) {
+          expect(
+            _volume(insights.volume(frame, unit: unit, muscle: muscle)),
+            _volume(
+              volumeReport(
+                history,
+                today: today,
+                frame: frame,
+                unit: unit,
+                muscle: muscle,
+              ),
+            ),
+          );
+        }
+      }
+      expect(
+        _strength(insights.strength(frame)),
+        _strength(strengthReport(history, today: today, frame: frame)),
+      );
+      for (final exercise in sample.exercises.values) {
+        final own = stores.exercises.all.firstWhere(
+          (e) => e.name == exercise.name,
+        );
+        expect(
+          _exercise(insights.exercise(own.id, frame)),
+          _exercise(
+            exerciseReport(
+              history,
+              exercise.id,
+              today: today,
+              frame: frame,
+              exercise: exercise,
+            ),
+          ),
+        );
+      }
+      final weight = insights.bodyWeight(frame);
+      final known = bodyWeightReport(
+        sample.bodyWeight,
+        today: today,
+        frame: frame,
+      );
+      expect(
+        weight.entries.map((e) => e.date),
+        sample.bodyWeight.map((e) => e.date),
+      );
+      expect(
+        (weight.latestKg, weight.changeKg, weight.changeSince),
+        (known.latestKg, known.changeKg, known.changeSince),
+      );
+    }
+
+    final time = insights.workoutTime();
+    final knownTime = workoutTimeReport(history, today: today);
+    expect(
+      (time.totalWorkouts, time.perWeek, time.averageMinutes),
+      (51, 2.8, 54),
+    );
+    expect(time.minutesByWeek, knownTime.minutesByWeek);
+    expect(time.averageByName, knownTime.averageByName);
+    for (var i = 0; i < 5; i++) {
+      expect(
+        _summary(insights.summary(stores.history.workouts[i])),
+        _summary(workoutSummary(history, history[history.length - 1 - i])),
+      );
+    }
+    expect(
+      _achievements(insights.achievements()),
+      _achievements(
+        achievementReport(history, today: today, weeklyGoal: sample.weeklyGoal),
+      ),
+    );
+    expect(
+      [
+        for (final s in insights.suggestions())
+          (s.plan.name, s.restedMuscles.join()),
+      ],
+      [
+        for (final s in workoutSuggestions(
+          _plansOf(sample),
+          history,
+          today: today,
+        ))
+          (s.plan.name, s.restedMuscles.join()),
+      ],
+    );
+  });
+
+  test('results are kept until a source or the day changes', () async {
+    final stores = await openStores();
+    await writeWorkout(stores, 'a', DateTime(2026, 12, 22, 9));
+    final first = stores.insights.strength(Timeframe.days7);
+    final workout = stores.history.workouts.single;
+
+    expect(stores.insights.strength(Timeframe.days7), same(first));
+    expect(stores.insights.summary(workout).doneThisWeek, 1);
+    expect(stores.insights.doneThisWeek, 1);
+    final volume = stores.insights.volume(Timeframe.days7);
+    expect(volume.total.value, 1);
+
+    testTime = DateTime(2026, 12, 29, 9);
+    expect(stores.insights.strength(Timeframe.days7), isNot(same(first)));
+    expect(stores.insights.volume(Timeframe.days7).total.value, 0);
+    expect(stores.insights.doneThisWeek, 0);
+
+    testTime = DateTime(2026, 12, 22, 18);
+    await stores.history.delete('a');
+    expect(stores.insights.volume(Timeframe.days7).total.value, 0);
+    expect(stores.insights.achievements().workouts.single.current, 0);
+  });
+
+  test('a changed goal and a renamed exercise show at once', () async {
+    final stores = await openStores();
+    final own = await stores.exercises.create(
+      const OwnExerciseDraft(name: 'Carry', main: Muscle.core),
+    );
+    await writeWorkout(
+      stores,
+      'a',
+      DateTime(2026, 12, 21),
+      exercises: [
+        exerciseWith([done(8, 20)], slug: own.id, workoutId: 'a'),
+      ],
+    );
+    expect(stores.insights.achievements().weeksInARow.first.current, 0);
+    expect(stores.insights.strength(Timeframe.days7).exercises, hasLength(1));
+
+    await saveProfile(
+      stores,
+      profile: const Profile(name: 'Alex', weeklyGoal: 1),
+    );
+    await stores.exercises.update(
+      own.id,
+      const OwnExerciseDraft(name: 'Walk', main: Muscle.calves),
+    );
+
+    expect(stores.insights.achievements().weeksInARow.first.current, 1);
+    final strength = stores.insights.strength(Timeframe.days7);
+    expect(strength.exercises.single.exercise.name, 'Walk');
+    expect(strength.musclesWithData, {Muscle.calves});
+  });
+}

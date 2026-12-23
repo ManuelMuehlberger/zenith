@@ -179,10 +179,17 @@ class _ZChipsState<T> extends State<ZChips<T>> {
         if (!mounted) return;
         final chip = _keys[widget.selected]?.currentContext?.findRenderObject();
         if (chip == null) return;
-        // In the middle, so that the chips on both sides can be seen. Scrolls
-        // this row alone, never the page around it.
+        // A chip in full view stays where it is. One that is cut off goes to
+        // the middle, so that the chips on both sides can be seen.
+        final viewport = RenderAbstractViewport.of(chip);
+        final position = _scroll.position;
+        if (position.pixels <= viewport.getOffsetToReveal(chip, 0).offset &&
+            position.pixels >= viewport.getOffsetToReveal(chip, 1).offset) {
+          return;
+        }
+        // Scrolls this row alone, never the page around it.
         unawaited(
-          _scroll.position.ensureVisible(
+          position.ensureVisible(
             chip,
             alignment: 0.5,
             duration: animate && !ZMotion.calm(context)

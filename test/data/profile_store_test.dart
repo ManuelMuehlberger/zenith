@@ -1,0 +1,128 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/domain/insights.dart';
+import 'package:zenith/domain/muscle.dart';
+import 'package:zenith/domain/profile.dart';
+import 'package:zenith/models/user_data.dart';
+import 'package:zenith/services/dao/user_dao.dart';
+import 'package:zenith/services/user_service.dart';
+
+import '../helpers/test_database.dart';
+import 'store_fixtures.dart';
+
+void main() {
+  useTestDatabase();
+
+  const profile = Profile(
+    name: ' Alex ',
+    figure: FigureShape.male,
+    unit: WeightUnit.lb,
+    weeklyGoal: 5,
+    restSeconds: 90,
+    vibrate: false,
+  );
+
+  test('there is no profile before the first one is saved', () async {
+    final stores = await openStores();
+    var told = 0;
+    stores.profile.addListener(() => told++);
+    expect(stores.profile.profile, isNull);
+
+    await saveProfile(stores, profile: profile);
+
+    expect(told, greaterThan(0));
+    final loaded = (await restart()).profile.profile!;
+    expect(
+      (loaded.name, loaded.figure, loaded.unit),
+      ('Alex', FigureShape.male, WeightUnit.lb),
+    );
+    expect(
+      (loaded.weeklyGoal, loaded.restSeconds, loaded.vibrate),
+      (5, 90, false),
+    );
+  });
+
+  test('saving keeps what the profile does not show', () async {
+    await UserService.instance.saveUserProfile(
+      UserData(
+        name: 'Old',
+        birthdate: DateTime(1990, 5, 4),
+        gender: Gender.male,
+        units: UserService.instance.units,
+        weightHistory: [WeightEntry(timestamp: DateTime(2026), value: 80)],
+        createdAt: DateTime(2025),
+        theme: 'dark',
+      ),
+    );
+    final stores = await openStores();
+    expect(stores.profile.profile!.figure, FigureShape.male);
+
+    await stores.profile.save(stores.profile.profile!.copyWith(name: 'New'));
+
+    final users = await UserDao().getAll();
+    expect(users, hasLength(1));
+    expect(users.single.birthdate, DateTime(1990, 5, 4));
+    expect((users.single.gender, users.single.theme), (Gender.male, 'dark'));
+    expect(await countRows('WeightEntry'), 1);
+  });
+
+  test('a second body weight of a day replaces the first', () async {
+    final stores = await openStores();
+    await saveProfile(stores);
+    testTime = DateTime(2026, 3, 28, 23, 30);
+    await stores.profile.saveBodyWeight(78);
+    // The night of the change to summer time.
+    testTime = DateTime(2026, 3, 29, 0, 30);
+    await stores.profile.saveBodyWeight(79);
+    testTime = DateTime(2026, 3, 29, 23, 30);
+    await stores.profile.saveBodyWeight(80);
+
+    expect(await countRows('WeightEntry'), 2);
+    final report = stores.insights.bodyWeight(Timeframe.days7);
+    expect([for (final e in report.entries) e.kg], [78, 80]);
+    expect(report.entries.last.date, DateTime(2026, 3, 29));
+  });
+
+  test('of several entries of one day the last one counts', () async {
+    final stores = await openStores();
+    await saveProfile(stores);
+    for (final (hour, kg) in [(20, 81.0), (8, 80.0)]) {
+      await UserService.instance.recordWeightEntry(
+        value: kg,
+        timestamp: DateTime(2026, 12, 1, hour),
+      );
+    }
+
+    expect(stores.insights.bodyWeight(Timeframe.days7).latestKg, 81);
+    expect(stores.insights.bodyWeight(Timeframe.days7).entries, hasLength(1));
+  });
+
+  test('a refused write leaves the profile and weight as before', () async {
+    final stores = await openStores();
+    await saveProfile(stores);
+    await stores.profile.saveBodyWeight(78);
+    await failWritesTo('UserData', operation: 'UPDATE');
+    await failWritesTo('WeightEntry');
+
+    await expectLater(
+      saveProfile(stores, profile: const Profile(name: 'Sam')),
+      throwsException,
+    );
+    await expectLater(stores.profile.saveBodyWeight(90), throwsException);
+
+    expect(stores.profile.profile!.name, 'Alex');
+    expect(stores.insights.bodyWeight(Timeframe.days7).latestKg, 78);
+    expect(await countRows('WeightEntry', 'value = 78'), 1);
+  });
+
+  test('an unreadable profile is not replaced by a second one', () async {
+    final stores = await openStores();
+    await saveProfile(stores);
+    UserService.instance.resetForTesting();
+    await dropTable('WeightEntry');
+
+    await expectLater(saveProfile(stores), throwsException);
+    await expectLater(stores.load(), throwsException);
+
+    expect(await countRows('UserData'), 1);
+  });
+}

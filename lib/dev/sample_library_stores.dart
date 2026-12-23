@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../data/exercise_search.dart';
 import '../domain/cover.dart';
 import '../domain/exercise.dart';
 import '../domain/history.dart';
@@ -8,7 +9,6 @@ import '../domain/plan.dart';
 import '../domain/profile.dart';
 import '../domain/stores.dart';
 import 'sample_data.dart';
-import 'sample_search.dart';
 
 /// Listeners of any sample store hear of every change.
 // policy: allow-public-api base of the sample stores in several files.
@@ -139,6 +139,7 @@ class SampleExerciseStore extends SampleStore implements ExerciseStore {
     note: draft.note,
     imagePath: draft.imagePath,
     isOwn: true,
+    logsLevel: draft.logsLevel,
   );
 }
 
@@ -304,7 +305,7 @@ PlannedExercise plannedExercise(SampleData data, ExerciseInfo exercise) {
     exercise: exercise,
     restSeconds: data.profile?.restSeconds ?? 120,
     sets: exercise.kind == ExerciseKind.cardio
-        ? const [SetEntry.cardio(seconds: 600, level: 5)]
+        ? [SetEntry.cardio(seconds: 600, level: exercise.logsLevel ? 5 : 0)]
         : List.filled(3, SetEntry.strength(reps: 10, kg: best)),
   );
 }

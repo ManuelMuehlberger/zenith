@@ -4,6 +4,7 @@ import '../../models/typedefs.dart';
 import '../../models/workout.dart';
 import 'base_dao.dart';
 import 'cover_assignment.dart';
+import 'deleted_rows.dart';
 import 'workout_exercise_dao.dart';
 
 class WorkoutDao extends BaseDao<Workout> {
@@ -78,6 +79,40 @@ class WorkoutDao extends BaseDao<Workout> {
   /// Update workout
   Future<int> updateWorkout(Workout workout) async {
     return await update(workout);
+  }
+
+  /// Writes only mood and note. An empty note is stored as none.
+  Future<void> saveMood(WorkoutId id, {int? mood, required String note}) async {
+    final db = await database;
+    final count = await db.update(
+      tableName,
+      {'mood': mood, 'notes': note.isEmpty ? null : note},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    if (count == 0) {
+      throw StateError('Workout not found: $id');
+    }
+  }
+
+  /// Deletes a workout like [deleteWorkout] and returns how to put it back.
+  Future<Future<void> Function()> deleteWithUndo(WorkoutId id) async {
+    final db = await database;
+    final rows = await db.transaction(
+      (txn) => DeletedRows.take(txn, [
+        (
+          table: 'WorkoutSet',
+          where:
+              'workoutExerciseId IN '
+              '(SELECT id FROM WorkoutExercise WHERE workoutId = ?)',
+          args: [id],
+        ),
+        (table: 'WorkoutExercise', where: 'workoutId = ?', args: [id]),
+        (table: 'WorkoutAchievement', where: 'workoutId = ?', args: [id]),
+        (table: tableName, where: 'id = ?', args: [id]),
+      ]),
+    );
+    return rows.restore;
   }
 
   /// Writes a workout with all its exercises and sets in one transaction,

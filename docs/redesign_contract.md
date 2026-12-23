@@ -133,6 +133,7 @@ class ExerciseInfo {
     this.note = '',
     this.imagePath,
     this.isOwn = false,
+    this.logsLevel = true,
   });
 
   /// The exercise slug of the database.
@@ -148,6 +149,9 @@ class ExerciseInfo {
   final String note;
   final String? imagePath;
   final bool isOwn;
+
+  /// Whether cardio is logged with a level next to the time.
+  final bool logsLevel;
 }
 
 class OwnExerciseDraft {
@@ -159,6 +163,7 @@ class OwnExerciseDraft {
     this.equipment,
     this.note = '',
     this.imagePath,
+    this.logsLevel = true,
   });
   final String name;
   final ExerciseKind kind;
@@ -167,6 +172,7 @@ class OwnExerciseDraft {
   final Equipment? equipment;
   final String note;
   final String? imagePath;
+  final bool logsLevel;
 }
 ```
 
@@ -1953,7 +1959,8 @@ import 'package:material_ui/material_ui.dart';
 import '../domain/cover.dart';
 
 /// Corner is a quarter of [size], 24 at most. [visibleSets] hides the later
-/// sets while the cover is built up.
+/// sets. [ring] draws a hairline outside. From 116 on a cover always has the
+/// hairline and its shadow. The shapes and painted images are kept.
 class WorkoutCover extends StatelessWidget {
   const WorkoutCover(
     this.spec, {
@@ -1968,17 +1975,30 @@ class WorkoutCover extends StatelessWidget {
   final bool ring;
 }
 
-/// The finish animation. Ends in [target], a tap skips it.
-class CoverBuildAnimation extends StatelessWidget {
+/// The finish animation. It covers its space with the card colour, builds the
+/// cover and moves it into [target]. A tap skips it. Plays once, then lets
+/// touches through.
+class CoverBuildAnimation extends StatefulWidget {
   const CoverBuildAnimation({
     required this.spec,
     required this.target,
     required this.onDone,
+    this.card,
+    this.onSet,
     super.key,
   });
   final CoverSpec spec;
   final Rect target;
   final VoidCallback onDone;
+
+  /// The card the background shrinks into. Without it the background fades.
+  final Rect? card;
+
+  /// Reports how many sets are shown.
+  final ValueChanged<int>? onSet;
+
+  /// When the cover starts to move into its card.
+  static Duration shrinkStartOf(CoverSpec spec);
 }
 ```
 

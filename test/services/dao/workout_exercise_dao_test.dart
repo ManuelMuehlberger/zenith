@@ -70,4 +70,30 @@ void main() {
 
     expect(await dao.getExerciseFrequency(), {'squat': 2, 'deadlift': 1});
   });
+
+  test('changes the sets of an exercise, and removes an empty one', () async {
+    final exercise = exerciseWith([done(5, 100), done(6, 100)], workoutId: 'a');
+    await WorkoutDao().saveWithExercises(
+      completedWorkout(DateTime(2026, 6, 1), id: 'a', exercises: [exercise]),
+    );
+
+    await dao.changeSets('a', exercise.id, (sets) => [sets.last]);
+    expect(await countRows('WorkoutSet', 'setIndex = 0'), 1);
+    expect(await countRows('WorkoutSet'), 1);
+
+    await dao.changeSets('a', exercise.id, (sets) => []);
+    expect(await countRows('WorkoutExercise'), 0);
+  });
+
+  test('loads the exercises of several templates', () async {
+    for (final id in ['a', 'b']) {
+      await dao.replaceForTemplate(id, [
+        exerciseWith([goal(5, 100)], templateId: id),
+      ]);
+    }
+
+    final loaded = await dao.getWithSetsByTemplateIds(['a', 'b']);
+
+    expect(loaded.map((e) => e.sets.length), [1, 1]);
+  });
 }

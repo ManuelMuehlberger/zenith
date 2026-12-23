@@ -45,7 +45,7 @@ Values live in `ZColors` in `lib/theme/zenith_tokens.dart` and nowhere else.
 | `onNight`, `onNightSoft` | `#FFFFFF`, `#ADB1AD` | Text on dark surfaces |
 | `training`, `trainingRaised` | `#141515`, `#2C2E2E` | Open exercise in a running workout, its number fields |
 | `nightRaised` | `#3A3D3D` | Chips on `night` |
-| `noteButton` | `#434646` | Undo in the note |
+| `noteButton` | `#434646` | Undo in the note, Pause on dark |
 | `folder` | `#D9DBD7` | Folder pocket |
 | `switchOff` | `#7A7E7B` | Track of a switch that is off |
 | `grabber` | `#C4C7C2` | Grabber of a sheet |
@@ -137,7 +137,7 @@ Screens are built from these components. A screen must not draw its own button, 
 - **BT3** `training`: orange, only inside a running workout and the weight sheet it opens.
 - **BT4** `quiet`: no fill, always below the others.
 - **BT5** A button that cannot be used yet is `line` coloured and says what is missing: "Give it a name". It never just greys out.
-- **BT6** Dashed outline means empty or not reached yet: "Add exercises", open discs, open medals.
+- **BT6** Dashed outline means empty or not reached yet: "Add exercises", open discs. An open medal shows how far it is as a ring instead.
 - **BT7** Pressed: scale 0.95 in 120 ms. No ripple.
 - **BT8** Keyboard or switch focus: 3 px ink outline with 2 px distance, orange on dark.
 
@@ -186,7 +186,7 @@ Screens are built from these components. A screen must not draw its own button, 
 
 ### Charts
 
-- **GR1** Bars: 4 px gap, corner a third of the width, 3 px minimum height, one colour. The chosen span is orange, everything before is dark. On orange cards the chosen span is white.
+- **GR1** Bars: 6 px gap, with many bars a third of the space, corner a third of the width, 3 px minimum height, one colour. The chosen span is orange, everything before is dark. On orange cards the chosen span is white.
 - **GR2** The usual band is white behind the bars, with the key "usual 24 to 33" below.
 - **GR3** Lines: 3 px, round joints, a filled dot at the end.
 - **GR4** Dragging across bars selects one and updates number, name and date above. Every value can also be reached with screen reader swipes.
@@ -335,7 +335,7 @@ Pictures: `workout`, `workout-first`, `workout-cardio`, and their states.
 - **Options:** swap for one of two alternatives, add a set, remove from today (with Undo). Changes here never change the plan.
 - **Swap** keeps logged sets under the old exercise. If there are any, the new exercise is added after it instead.
 - **Add exercise:** opens a sheet with the five most used exercises that are not in the workout, and "All exercises" for the picker. *(The last row is not drawn.)*
-- **Cardio:** clock with 60 ticks against the planned time, over it the ticks turn white from the start. Level 1 to 10. Start, then Pause and Done. A tap on the time stops the clock and opens the time ruler. Done logs it.
+- **Cardio:** clock with 60 ticks against the planned time, over it the ticks turn white from the start. Level 1 to 10. Start, then Pause and Done. A tap on the time stops the clock and opens the time ruler. Done logs it. An own exercise with "Log a level" switched off shows no level and is logged without one.
 - **Finish** with open sets asks: "8 sets left. Only the sets you logged are saved." with Finish workout, Keep going, Discard workout. Discard asks once more: "Discard 5 logged sets?". With no logged set it offers Discard workout and Keep going only.
 - **Minimise** (arrow down or back gesture) goes back to the tabs with the running bar.
 - The screen stays on while this page is open.
@@ -389,7 +389,7 @@ Pictures: `exercise-picker`, `exercise-picker-none`, `exercise-info`, `exercise-
 - Nothing found: "Create “Zercher squat”" opens the form with the name filled in.
 - **Library** is the same page without adding. A tap opens the info.
 - **Info:** muscles, own results if there are any, steps. Own exercises can be edited and deleted from the three dots.
-- **Own exercise:** name, Strength or Cardio, main and helping muscles on the figure, equipment, picture, notes. After the main muscle is chosen, the next taps choose helpers. Hints below the figure as in the prototype.
+- **Own exercise:** name, Strength or Cardio, main and helping muscles on the figure, equipment, picture, notes. After the main muscle is chosen, the next taps choose helpers. Cardio has the switch "Log a level" instead of the figure, on for a new exercise. Hints below the figure as in the prototype.
 - Button texts in this order: "Give it a name", "This name is taken", "Choose a main muscle", "Choose the equipment", "Save exercise".
 
 ### 9.6 Home

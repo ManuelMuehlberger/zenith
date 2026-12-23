@@ -161,4 +161,22 @@ void main() {
       expect(() => search('*[(\\' * 50), returnsNormally);
     });
   });
+
+  test('a deleted custom exercise can be restored', () async {
+    final created = await create('Wall Sit');
+    await service.deleteCustomExercise(created);
+
+    await service.restoreCustomExercise(created.slug);
+
+    expect(service.exercises.map((e) => e.slug), contains(created.slug));
+  });
+
+  test('reloading throws where loading leaves the list empty', () async {
+    await service.reload();
+    await dropTable('Exercise');
+
+    await expectLater(service.reload(), throwsException);
+
+    expect(service.exercises, isNotEmpty);
+  });
 }

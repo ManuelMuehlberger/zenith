@@ -172,4 +172,28 @@ void main() {
     expect(service.displayWeight(45.359237), 100);
     expect(service.storedWeight(100), 45.359237);
   });
+
+  test('the weight of a day replaces the one stored for it', () async {
+    await expectLater(
+      service.saveDailyWeight(80, DateTime(2026, 6, 1)),
+      throwsStateError,
+    );
+    await service.saveUserProfile(user(weights: [weight(1, 80)]));
+
+    await service.saveDailyWeight(81, DateTime(2026, 6, 1, 20));
+    await service.saveDailyWeight(82, DateTime(2026, 6, 2));
+
+    expect(weights(), [81, 82]);
+    expect(await countRows('WeightEntry'), 2);
+  });
+
+  test('reloading throws where loading keeps the old profile', () async {
+    await service.saveUserProfile(user());
+    await dropTable('WeightEntry');
+
+    await service.loadUserProfile();
+    await expectLater(service.reloadProfile(), throwsException);
+
+    expect(service.currentProfile!.name, 'Test');
+  });
 }

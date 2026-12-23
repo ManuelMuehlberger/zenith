@@ -8,6 +8,7 @@ import '../models/workout_exercise.dart';
 import '../models/workout_folder.dart';
 import '../models/workout_set.dart';
 import '../models/workout_template.dart';
+import 'dao/plan_dao.dart';
 import 'dao/workout_exercise_dao.dart';
 import 'dao/workout_folder_dao.dart';
 import 'dao/workout_template_dao.dart';
@@ -617,6 +618,49 @@ class WorkoutTemplateService extends ChangeNotifier {
     } else {
       _folders[index] = folder;
     }
+  }
+
+  // WHOLE PLANS, each change in one transaction
+
+  /// Every template with its exercises.
+  Future<List<StoredPlan>> readPlans() => PlanDao().readAll();
+
+  /// Like [loadFolders], but throws if the folders cannot be read.
+  Future<void> reloadFolders() async {
+    _folders = await _workoutFolderDao.getAllWorkoutFoldersOrdered();
+    _foldersLoaded = true;
+  }
+
+  Future<void> savePlans(List<StoredPlan> plans) async {
+    await PlanDao().save(plans);
+    notifyListeners();
+  }
+
+  /// Returns the id of the copy.
+  Future<String> duplicatePlan(String id, {required String name}) async {
+    final copy = await PlanDao().duplicate(id, name: name);
+    notifyListeners();
+    return copy;
+  }
+
+  Future<Future<void> Function()> deletePlanWithUndo(String id) async =>
+      _withUndo(await PlanDao().delete(id));
+
+  /// The templates inside move out of the folder.
+  Future<Future<void> Function()> removeFolderWithUndo(String id) async {
+    final restore = await PlanDao().removeFolder(id);
+    _folders.removeWhere((folder) => folder.id == id);
+    return _withUndo(restore);
+  }
+
+  Future<void> Function() _withUndo(Future<void> Function() restore) {
+    notifyListeners();
+    return () async {
+      await restore();
+      // Reads the folders again when they are next needed.
+      _foldersLoaded = false;
+      notifyListeners();
+    };
   }
 
   // TEMPLATE EXERCISE MANAGEMENT

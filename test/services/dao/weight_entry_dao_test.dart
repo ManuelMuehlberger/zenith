@@ -27,4 +27,20 @@ void main() {
     ]);
     expect(await dao.getWeightEntriesByUserId('missing'), isEmpty);
   });
+
+  test('one entry stays for a replaced day and keeps its id', () async {
+    final dao = WeightEntryDao();
+    final first = await dao.replaceDay(
+      'user',
+      WeightEntry(timestamp: DateTime(2026, 6, 1, 8), value: 80),
+    );
+
+    final second = await dao.replaceDay(
+      'user',
+      WeightEntry(timestamp: DateTime(2026, 6, 1, 22), value: 81),
+    );
+
+    expect(second.single.id, first.single.id);
+    expect(second.single.value, 81);
+  });
 }

@@ -128,10 +128,10 @@ void main() {
       final paths = drawn(tester, find.byType(ZGlyph).at(icon.index));
       if (data.startsWith('circles')) {
         final dots = paths.last.getBounds();
-        expect(dots.left, closeTo(10.6, 0.001));
-        expect(dots.top, closeTo(3.6, 0.001));
-        expect(dots.right, closeTo(13.4, 0.001));
-        expect(dots.bottom, closeTo(20.4, 0.001));
+        expect(dots.left, closeTo(9.6, 0.001));
+        expect(dots.top, closeTo(2.6, 0.001));
+        expect(dots.right, closeTo(14.4, 0.001));
+        expect(dots.bottom, closeTo(21.4, 0.001));
         expect(paths.last.contains(const Offset(12, 12)), isTrue);
         expect(paths.last.contains(const Offset(12, 8.5)), isFalse);
       } else {

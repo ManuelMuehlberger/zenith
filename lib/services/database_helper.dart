@@ -23,7 +23,7 @@ class DatabaseHelper {
   static const String _dbName = 'workout_tracker.db';
 
   /// Schema version this build creates and can upgrade to.
-  static const int schemaVersion = 19; // Profile settings and covers
+  static const int schemaVersion = 20; // Level of cardio exercises
 
   Future<String> get databasePath async {
     final documentsDirectory = await getApplicationDocumentsDirectory();
@@ -538,6 +538,11 @@ class DatabaseHelper {
 
       if (oldVersion < 19) {
         await RedesignMigration.run(db);
+      }
+
+      if (oldVersion < 20) {
+        // Databases of the redesign preview already are at version 19.
+        await RedesignMigration.addColumns(db);
       }
 
       _logger.info('Database upgrade completed successfully');

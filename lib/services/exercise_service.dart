@@ -57,6 +57,12 @@ class ExerciseService {
     await loadExerciseFrequency();
   }
 
+  /// Like [loadExercises], but throws if the exercises cannot be read.
+  Future<void> reload() async {
+    _all = await _exerciseDao.getAllExercises();
+    await loadExerciseFrequency();
+  }
+
   Future<void> loadExerciseFrequency() async {
     _logger.info('Loading exercise frequency');
     try {
@@ -79,6 +85,7 @@ class ExerciseService {
     required String image,
     required bool isBodyWeightExercise,
     ExerciseType type = ExerciseType.strength,
+    bool logsLevel = true,
   }) async {
     final trimmedName = name.trim();
     if (trimmedName.isEmpty) {
@@ -103,6 +110,7 @@ class ExerciseService {
       isBodyWeightExercise: isBodyWeightExercise,
       isCustom: true,
       type: type,
+      logsLevel: logsLevel,
     );
 
     await _exerciseDao.createCustomExercise(exercise);
@@ -121,6 +129,7 @@ class ExerciseService {
     required String image,
     required bool isBodyWeightExercise,
     required ExerciseType type,
+    bool? logsLevel,
   }) async {
     if (!original.isCustom) {
       throw ArgumentError('Only custom exercises can be edited');
@@ -148,6 +157,7 @@ class ExerciseService {
       isCustom: true,
       isArchived: original.isArchived,
       type: type,
+      logsLevel: logsLevel ?? original.logsLevel,
     );
 
     await _exerciseDao.updateExercise(updated);
@@ -169,6 +179,12 @@ class ExerciseService {
     await _exerciseDao.archiveBySlug(exercise.slug);
     _all = await _exerciseDao.getAllExercises();
     _logger.info('Deleted custom exercise ${exercise.slug}');
+  }
+
+  /// Takes back [deleteCustomExercise].
+  Future<void> restoreCustomExercise(String slug) async {
+    await _exerciseDao.unarchiveBySlug(slug);
+    _all = await _exerciseDao.getAllExercises();
   }
 
   Future<String> _buildUniqueCustomSlug(String name) async {

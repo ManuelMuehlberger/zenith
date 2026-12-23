@@ -6,6 +6,7 @@ import 'package:zenith/app/start_workout.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/history.dart';
 import 'package:zenith/domain/plan.dart';
+import 'package:zenith/features/running/running_workout_page.dart';
 
 import '../helpers/redesign_checks.dart';
 
@@ -26,7 +27,7 @@ Future<void> _startWith(
     ),
   );
   await tester.pumpAndSettle();
-  expect(find.text('Running workout'), findsOneWidget);
+  expect(find.byType(RunningWorkoutPage), findsOneWidget);
 }
 
 void main() {

@@ -45,22 +45,17 @@ class SampleStores extends AppStores {
       fails: variant == SampleVariant.failing,
     );
     _fill(data, variant);
-    final full = const {
-      SampleVariant.full,
-      SampleVariant.running,
-      SampleVariant.failing,
-    }.contains(variant);
-    return SampleStores._(data, variant, full: full);
+    return SampleStores._(data, variant);
   }
 
-  SampleStores._(SampleData data, this.variant, {required bool full})
+  SampleStores._(SampleData data, this.variant)
     : super(
         profile: SampleProfileStore(data),
         exercises: SampleExerciseStore(data),
         plans: SamplePlanStore(data),
         session: SampleSessionStore(data),
         history: SampleHistoryStore(data),
-        insights: SampleInsightsReader(data, hasExpected: full),
+        insights: SampleInsightsReader(data),
         backup: SampleBackupStore(data),
         now: data.now,
       );

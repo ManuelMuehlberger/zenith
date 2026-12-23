@@ -1,0 +1,73 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/data/plan_mapping.dart';
+import 'package:zenith/domain/cover.dart';
+import 'package:zenith/domain/plan.dart';
+import 'package:zenith/models/workout_exercise.dart';
+import 'package:zenith/models/workout_set.dart';
+import 'package:zenith/models/workout_template.dart';
+
+void main() {
+  // Sets as older versions stored them, with a different rest after each.
+  final old = WorkoutExercise(
+    id: 'e',
+    workoutTemplateId: 't',
+    exerciseSlug: 'squat',
+    notes: 'Deep',
+    sets: [
+      for (final (index, rest) in [60, 180].indexed)
+        WorkoutSet(
+          id: 's$index',
+          workoutExerciseId: 'e',
+          setIndex: index,
+          targetReps: 5,
+          targetRestSeconds: rest,
+        ),
+    ],
+  );
+  final stored = (
+    template: WorkoutTemplate(id: 't', name: 'Legs'),
+    exercises: [old],
+  );
+  final plan = planOf(stored, infoOf: (_) => null, defaultRestSeconds: 120);
+
+  test('a template reads as a plan', () {
+    expect((plan.style, plan.color), (CoverStyle.mosaic, CoverColor.orange));
+    expect(plan.exercises.single.restSeconds, 60);
+    expect(plan.exercises.single.exercise.name, 'squat');
+    expect(plan.exercises.single.sets.map((set) => set.kg), [0, 0]);
+  });
+
+  test('an unchanged exercise keeps its stored sets', () {
+    final rows = storedPlanOf(plan, stored: stored, defaultRestSeconds: 120);
+
+    final sets = rows.exercises.single.sets;
+    expect(sets.map((set) => set.id), ['s0', 's1']);
+    expect(sets.map((set) => set.targetRestSeconds), [60, 180]);
+    expect(sets.first.targetWeight, isNull);
+  });
+
+  test('a changed one is written anew, and a name is never empty', () {
+    final changed = WorkoutPlan(
+      id: 't',
+      name: '  ',
+      style: plan.style,
+      color: plan.color,
+      exercises: [
+        PlannedExercise(
+          id: 'e',
+          exercise: plan.exercises.single.exercise,
+          restSeconds: 90,
+          sets: const [SetEntry.strength(reps: 8, kg: 100)],
+        ),
+      ],
+    );
+
+    final rows = storedPlanOf(changed, stored: stored, defaultRestSeconds: 120);
+
+    expect(rows.template.name, unnamedWorkout);
+    final exercise = rows.exercises.single;
+    expect((exercise.id, exercise.notes), ('e', 'Deep'));
+    expect(exercise.sets.single.targetWeight, 100);
+    expect(exercise.sets.single.targetRestSeconds, 90);
+  });
+}

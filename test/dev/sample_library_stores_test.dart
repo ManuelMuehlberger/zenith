@@ -93,6 +93,19 @@ void main() {
     ]);
     expect(planned('plank').sets.first.kg, 0);
     expect(planned('treadmill').sets.single.seconds, 600);
+    expect(planned('treadmill').sets.single.level, 5);
+  });
+
+  test('cardio without a level is planned without one', () async {
+    final walk = await stores.exercises.create(
+      const OwnExerciseDraft(
+        name: 'Walk',
+        kind: ExerciseKind.cardio,
+        logsLevel: false,
+      ),
+    );
+
+    expect(stores.plans.plannedFor(walk).sets.single.level, 0);
   });
 
   test('plans are duplicated, deleted and restored', () async {

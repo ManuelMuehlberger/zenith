@@ -1,0 +1,213 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../domain/cover.dart';
+import '../../domain/cover_spec.dart';
+import '../../theme/palettes.dart';
+import '../../theme/zenith_tokens.dart';
+import '../../ui/controls.dart';
+import '../../ui/cover.dart';
+import '../../ui/press.dart';
+import '../../ui/surfaces.dart';
+import 'plan_controller.dart';
+
+const _tile = 76.0;
+const _dot = 46.0;
+
+/// The corner a cover of [_tile] has.
+const _tileCorner = 19.0;
+
+/// Four styles and five colours, shown at once behind the sheet.
+void showCoverSheet(BuildContext context, PlanController controller) =>
+    unawaited(
+      showZSheet<void>(
+        context,
+        title: 'Cover',
+        builder: (_) => ListenableBuilder(
+          listenable: controller,
+          builder: (context, _) => _Content(controller),
+        ),
+        bottom: (sheet) =>
+            ZButton('Done', onPressed: () => Navigator.of(sheet).pop()),
+      ),
+    );
+
+class _Content extends StatelessWidget {
+  const _Content(this.controller);
+  final PlanController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final plan = controller.plan;
+    final exercises = plan.cover.exercises;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 10),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 12,
+            runSpacing: 14,
+            children: [
+              for (final style in CoverStyle.values)
+                _StyleTile(
+                  CoverSpec(
+                    style: style,
+                    color: plan.color,
+                    exercises: exercises,
+                  ),
+                  selected: style == plan.style,
+                  onTap: () => controller.setStyle(style),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 26),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 8,
+            runSpacing: 14,
+            children: [
+              for (final color in CoverColor.values)
+                _ColorDot(
+                  color,
+                  selected: color == plan.color,
+                  onTap: () => controller.setColor(color),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 22),
+      ],
+    );
+  }
+}
+
+class _StyleTile extends StatelessWidget {
+  const _StyleTile(this.spec, {required this.selected, required this.onTap});
+  final CoverSpec spec;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = context.z;
+    final name = styleName(spec.style);
+    return ZTap(
+      label: name,
+      selected: selected,
+      corner: _tileCorner,
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: _tile),
+        child: IntrinsicWidth(
+          child: Column(
+            spacing: 12,
+            children: [
+              CustomPaint(
+                painter: _Outline(
+                  selected ? z.ink : z.ink.withValues(alpha: 0.12),
+                  selected ? z.card : null,
+                  _tileCorner,
+                ),
+                child: WorkoutCover(spec, size: _tile),
+              ),
+              Text(
+                name,
+                style: ZText.small.copyWith(
+                  color: z.ink,
+                  fontVariations: selected ? ZText.label.fontVariations : null,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ColorDot extends StatelessWidget {
+  const _ColorDot(this.color, {required this.selected, required this.onTap});
+  final CoverColor color;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = context.z;
+    final look = CoverPalette.looks[color.index];
+    return ZTap(
+      label: color.name,
+      selected: selected,
+      corner: _dot / 2,
+      onTap: onTap,
+      child: CustomPaint(
+        painter: selected ? _Outline(z.ink, z.card, _dot / 2) : null,
+        foregroundPainter: selected ? null : _Inset(z.grabber),
+        child: Container(
+          width: _dot,
+          height: _dot,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: look.background,
+            gradient: color == CoverColor.steel ? z.steel : look.gradient,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Behind a shape: with [gap] the mark of the chosen one, 3 of the gap colour
+/// and 3 of [color] around it, else a hairline of [color].
+class _Outline extends CustomPainter {
+  const _Outline(this.color, this.gap, this.corner);
+  final Color color;
+  final Color? gap;
+  final double corner;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final shape = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(corner),
+    );
+    final between = gap;
+    if (between == null) {
+      canvas.drawRRect(shape.inflate(1), Paint()..color = color);
+      return;
+    }
+    canvas
+      ..drawRRect(shape.inflate(6), Paint()..color = color)
+      ..drawRRect(shape.inflate(3), Paint()..color = between);
+  }
+
+  @override
+  bool shouldRepaint(_Outline old) =>
+      color != old.color || gap != old.gap || corner != old.corner;
+}
+
+/// The hairline along the inside of a colour that is not chosen.
+class _Inset extends CustomPainter {
+  const _Inset(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawCircle(
+    size.center(Offset.zero),
+    size.width / 2 - 0.5,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = color,
+  );
+
+  @override
+  bool shouldRepaint(_Inset old) => color != old.color;
+}

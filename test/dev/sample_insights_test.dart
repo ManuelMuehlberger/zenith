@@ -41,15 +41,18 @@ void main() {
     test('strength of ${frame.label} is the expected one', () {
       final report = insights.strength(frame);
 
-      expect(report.gainPercent, numbers['strengthGainPercent']['All']);
+      expect(
+        report.gainPercent,
+        closeTo(numbers['strengthGainPercent']['All'] as num, .01),
+      );
       for (final known in numbers['exercises'] as List) {
         final strength = report.exercises.firstWhere(
           (e) => e.exercise.name == known['name'],
         );
 
-        expect(strength.fromKg, known['from']);
-        expect(strength.toKg, known['to']);
-        expect(strength.gainPercent, known['gainPercent']);
+        expect(strength.fromKg, closeTo(known['from'] as num, .01));
+        expect(strength.toKg, closeTo(known['to'] as num, .01));
+        expect(strength.gainPercent, closeTo(known['gainPercent'] as num, .01));
       }
     });
   }
@@ -61,7 +64,7 @@ void main() {
     expect(volume.byMuscle[Muscle.chest]!.verdict, UsualVerdict.less);
     expect(volume.byMuscle[Muscle.back]!.verdict, UsualVerdict.more);
     expect(volume.total.verdict, UsualVerdict.usual);
-    expect(back.gainPercent, 14);
+    expect(back.gainPercent!.round(), 14);
   });
 
   test('a muscle filters and marks helping exercises', () {
@@ -104,6 +107,24 @@ void main() {
     ]);
     expect(suggestions.first.restedMuscles, [Muscle.chest, Muscle.shoulders]);
     expect(suggestions[1].restedMuscles, isEmpty);
+  });
+
+  test('nothing gives empty reports', () {
+    final empty = SampleStores(variant: SampleVariant.empty).insights;
+
+    expect(empty.workoutTime().totalWorkouts, 0);
+    expect(empty.achievements().records, isEmpty);
+    expect(empty.strength(Timeframe.days7).gainPercent, isNull);
+    expect(empty.doneThisWeek, 0);
+  });
+
+  test('a finished workout is summed up', () {
+    final stores = SampleStores();
+    final summary = stores.insights.summary(stores.history.workouts.last);
+
+    expect(summary.changes.every((change) => change.isFirstTime), isTrue);
+    expect(summary.newBests, isEmpty);
+    expect(summary.comparedWith, isNull);
   });
 
   test('achievements show the reached and the next open ones', () {

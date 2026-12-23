@@ -24,6 +24,7 @@ void main() {
     isBodyWeightExercise: true,
     isCustom: true,
     type: ExerciseType.cardio,
+    logsLevel: false,
   );
 
   test('stores every column', () async {
@@ -42,5 +43,17 @@ void main() {
     await dao.archiveBySlug('custom-mine');
     expect((await dao.getExerciseBySlug('custom-mine'))!.isArchived, isTrue);
     expect(await dao.getAllExercises(), hasLength(count));
+  });
+
+  test('an archived exercise can be brought back', () async {
+    final dao = ExerciseDao();
+    Future<bool> archived() async =>
+        (await dao.getExerciseBySlug('squat'))!.isArchived;
+
+    await dao.archiveBySlug('squat');
+    expect(await archived(), isTrue);
+    await dao.unarchiveBySlug('squat');
+
+    expect(await archived(), isFalse);
   });
 }

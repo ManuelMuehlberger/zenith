@@ -77,4 +77,34 @@ void main() {
     expect(stored.single.sets.single.actualWeight, 60);
     expect(await countRows('WorkoutSet'), 2);
   });
+
+  test('mood and note are written alone, an empty note as none', () async {
+    await dao.insert(Workout(id: 'a', name: 'A', notes: 'Old'));
+
+    await dao.saveMood('a', mood: 2, note: '');
+
+    final stored = (await dao.getWorkoutById('a'))!;
+    expect((stored.mood, stored.notes, stored.name), (2, null, 'A'));
+    await expectLater(dao.saveMood('b', note: ''), throwsStateError);
+  });
+
+  test('a deletion with undo restores every row', () async {
+    await dao.saveWithExercises(
+      completedWorkout(
+        DateTime(2026, 6, 1),
+        id: 'a',
+        exercises: [
+          exerciseWith([done(5, 100)], workoutId: 'a'),
+        ],
+      ),
+    );
+
+    final undo = await dao.deleteWithUndo('a');
+    expect(await countRows('WorkoutSet'), 0);
+    await undo();
+
+    expect(await countRows('Workout'), 1);
+    expect(await countRows('WorkoutExercise'), 1);
+    expect(await countRows('WorkoutSet'), 1);
+  });
 }

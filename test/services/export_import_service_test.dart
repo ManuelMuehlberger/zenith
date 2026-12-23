@@ -125,6 +125,27 @@ void main() {
       },
     );
 
+    test('exportData reports a share sheet that was closed', () async {
+      final dbFile = writeFile('workout_tracker.db', 'db-backup-data');
+      var status = ShareResultStatus.dismissed;
+      final service = buildService(
+        databaseHelper: FakeDatabaseHelper(databasePathValue: dbFile.path),
+        shareFiles: (files, {subject}) async => ShareResult('', status),
+      );
+
+      expect(await service.exportData(), isFalse);
+      status = ShareResultStatus.unavailable;
+      expect(await service.exportData(), isTrue);
+    });
+
+    test('a rejection says whether the file is newer or damaged', () {
+      const newer = BackupRejectedException('', isTooNew: true);
+      const damaged = BackupRejectedException('', isDamaged: true);
+
+      expect((newer.isTooNew, newer.isDamaged), (true, false));
+      expect((damaged.isTooNew, damaged.isDamaged), (false, true));
+    });
+
     test('exportData throws when there is no database file', () async {
       final databaseHelper = FakeDatabaseHelper(
         databasePathValue: '${sandboxDir.path}/missing_database.db',
