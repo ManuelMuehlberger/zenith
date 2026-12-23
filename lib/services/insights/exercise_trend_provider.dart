@@ -1,7 +1,9 @@
-import '../../models/workout.dart';
+import 'dart:math';
+
 import '../insights_service.dart';
 import 'insight_data_provider.dart';
 import 'insights_timeframe_resolver.dart';
+import 'workout_filter.dart';
 
 // policy: allow-public-api shared trend selector used by insights UI and tests.
 enum ExerciseTrendType { volume, maxWeight, frequency }
@@ -18,179 +20,67 @@ class ExerciseTrendProvider implements InsightDataProvider {
     required int monthsBack,
     Map<String, dynamic> filters = const {},
   }) async {
-    final grouping = InsightsService.getGroupingForTimeframe(timeframe);
-    final workouts = await InsightsService.instance.getWorkouts();
-    final weeksBack = (timeframe == '1W' && monthsBack <= 1) ? 1 : null;
-
-    // Find all instances of this exercise across ALL workouts
-    final allExerciseInstances = <ExerciseInstance>[];
-
-    for (final workout in workouts) {
-      if (workout.startedAt == null ||
-          workout.status != WorkoutStatus.completed) {
-        continue;
-      }
-
-      for (final exercise in workout.exercises) {
-        if (exercise.exerciseSlug.toLowerCase() == exerciseName.toLowerCase()) {
-          allExerciseInstances.add(
-            ExerciseInstance(
-              date: workout.startedAt!,
-              sets: exercise.sets,
-              totalWeight: exercise.sets.fold<double>(
-                0,
-                (sum, set) =>
-                    sum + ((set.actualWeight ?? 0.0) * (set.actualReps ?? 0)),
-              ),
-              totalReps: exercise.sets.fold<int>(
-                0,
-                (sum, set) => sum + (set.actualReps ?? 0),
-              ),
-              maxWeight: exercise.sets.isEmpty
-                  ? 0
-                  : exercise.sets
-                        .map((s) => s.actualWeight ?? 0.0)
-                        .reduce((a, b) => a > b ? a : b),
-              totalSets: exercise.sets.length,
-            ),
-          );
-        }
-      }
-    }
-
-    if (allExerciseInstances.isEmpty) {
+    final instances = await instancesOf(exerciseName);
+    if (instances.isEmpty) {
       return [];
     }
-
-    // Determine reference date
-    final now = DateTime.now();
-    final latestInstanceDate = allExerciseInstances
-        .map((i) => i.date)
-        .reduce((latest, date) => date.isAfter(latest) ? date : latest);
-    final referenceDate = latestInstanceDate.isAfter(now)
-        ? now
-        : latestInstanceDate;
-
-    // Calculate trend data
-    return _calculateExerciseTrendData(
-      allExerciseInstances,
-      monthsBack,
-      weeksBack,
-      grouping,
-      referenceDate,
-    );
-  }
-
-  List<InsightDataPoint> _calculateExerciseTrendData(
-    List<ExerciseInstance> allInstances,
-    int monthsBack,
-    int? weeksBack,
-    InsightsGrouping grouping,
-    DateTime referenceDate,
-  ) {
-    final trendData = <InsightDataPoint>[];
-
-    final slots = InsightsTimeframeResolver.resolveSlotCount(
-      referenceDate: referenceDate,
+    final slots = InsightsTimeframeResolver.slots(
+      referenceDate: InsightsTimeframeResolver.referenceDate(
+        instances.map((instance) => instance.date),
+        DateTime.now(),
+      ),
       monthsBack: monthsBack,
-      weeksBack: weeksBack,
-      grouping: grouping,
+      weeksBack: InsightsTimeframeResolver.weeksBackFor(
+        timeframe: timeframe,
+        monthsBack: monthsBack,
+      ),
+      grouping: InsightsService.getGroupingForTimeframe(timeframe),
     );
-
-    // Calculate initial PR (max weight before the first slot)
-    DateTime firstSlotStart;
-    if (grouping == InsightsGrouping.month) {
-      firstSlotStart = DateTime(
-        referenceDate.year,
-        referenceDate.month - (slots - 1),
-        1,
-      );
-    } else if (grouping == InsightsGrouping.week) {
-      final weekStart = _getWeekStart(referenceDate);
-      firstSlotStart = weekStart.subtract(Duration(days: (slots - 1) * 7));
-    } else {
-      final dayStart = DateTime(
-        referenceDate.year,
-        referenceDate.month,
-        referenceDate.day,
-      );
-      firstSlotStart = dayStart.subtract(Duration(days: (slots - 1)));
-    }
-
-    double currentMaxWeight = 0;
-    if (type == ExerciseTrendType.maxWeight) {
-      final priorInstances = allInstances.where(
-        (i) => i.date.isBefore(firstSlotStart),
-      );
-      if (priorInstances.isNotEmpty) {
-        currentMaxWeight = priorInstances
-            .map((i) => i.maxWeight)
-            .reduce((a, b) => a > b ? a : b);
-      }
-    }
-
-    for (int i = slots - 1; i >= 0; i--) {
-      final DateTime slotStart;
-      final DateTime slotEnd;
-
-      if (grouping == InsightsGrouping.month) {
-        slotStart = DateTime(referenceDate.year, referenceDate.month - i, 1);
-        slotEnd = DateTime(slotStart.year, slotStart.month + 1, 1);
-      } else if (grouping == InsightsGrouping.week) {
-        final weekStart = _getWeekStart(referenceDate);
-        slotStart = weekStart.subtract(Duration(days: i * 7));
-        slotEnd = slotStart.add(const Duration(days: 7));
-      } else {
-        final dayStart = DateTime(
-          referenceDate.year,
-          referenceDate.month,
-          referenceDate.day,
-        );
-        slotStart = dayStart.subtract(Duration(days: i));
-        slotEnd = slotStart.add(const Duration(days: 1));
-      }
-
-      final slotInstances = allInstances.where((instance) {
-        return !instance.date.isBefore(slotStart) &&
-            instance.date.isBefore(slotEnd);
-      }).toList();
-
-      double value = 0;
-      switch (type) {
-        case ExerciseTrendType.volume:
-          value = slotInstances.fold<double>(
-            0,
-            (sum, instance) => sum + instance.totalWeight,
-          );
-          break;
-        case ExerciseTrendType.frequency:
-          value = slotInstances.length.toDouble();
-          break;
-        case ExerciseTrendType.maxWeight:
-          if (slotInstances.isNotEmpty) {
-            final slotMax = slotInstances
-                .map((i) => i.maxWeight)
-                .reduce((a, b) => a > b ? a : b);
-            if (slotMax > currentMaxWeight) {
-              currentMaxWeight = slotMax;
-            }
-          }
-          value = currentMaxWeight;
-          break;
-      }
-
-      trendData.add(InsightDataPoint(date: slotStart, value: value));
-    }
-
-    return trendData;
+    return trendOf(type, instances, slots);
   }
 
-  DateTime _getWeekStart(DateTime date) {
-    final daysFromMonday = date.weekday - 1;
-    return DateTime(
-      date.year,
-      date.month,
-      date.day,
-    ).subtract(Duration(days: daysFromMonday));
+  // policy: allow-public-api shared with ExerciseInsightsProvider.
+  /// Every time the exercise was done, across the whole history. Only
+  /// completed sets count.
+  static Future<List<ExerciseInstance>> instancesOf(String slug) async {
+    final workouts = await InsightsService.instance.getWorkouts();
+    final wanted = slug.toLowerCase();
+    return [
+      for (final workout in WorkoutFilter.completed(workouts))
+        for (final exercise in workout.exercises)
+          if (exercise.exerciseSlug.toLowerCase() == wanted &&
+              exercise.sets.any((set) => set.isCompleted))
+            ExerciseInstance.fromSets(
+              workout.startedAt!,
+              exercise.sets.where((set) => set.isCompleted).toList(),
+            ),
+    ];
+  }
+
+  // policy: allow-public-api shared with ExerciseInsightsProvider.
+  static List<InsightDataPoint> trendOf(
+    ExerciseTrendType type,
+    List<ExerciseInstance> instances,
+    List<InsightsSlot> slots,
+  ) {
+    // The best weight never goes down, so it starts at the best before.
+    var best = instances
+        .where((instance) => instance.date.isBefore(slots.first.start))
+        .fold(0.0, (best, instance) => max(best, instance.maxWeight));
+    final points = <InsightDataPoint>[];
+    for (final slot in slots) {
+      final inSlot = instances.where((i) => slot.contains(i.date));
+      best = inSlot.fold(best, (best, i) => max(best, i.maxWeight));
+      final value = switch (type) {
+        ExerciseTrendType.volume => inSlot.fold(
+          0.0,
+          (sum, instance) => sum + instance.totalWeight,
+        ),
+        ExerciseTrendType.frequency => inSlot.length.toDouble(),
+        ExerciseTrendType.maxWeight => best,
+      };
+      points.add(InsightDataPoint(date: slot.start, value: value));
+    }
+    return points;
   }
 }

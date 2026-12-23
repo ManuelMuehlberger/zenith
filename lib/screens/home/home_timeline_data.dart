@@ -1,4 +1,5 @@
 import '../../models/workout.dart';
+import '../../utils/calendar_days.dart';
 import '../../widgets/timeline/timeline_list_item.dart';
 
 class HomeTimelineData {
@@ -146,11 +147,11 @@ class HomeOverviewAssembler {
     final completedWorkouts = _completedWorkouts(workouts);
     final workoutDays = {
       for (final workout in completedWorkouts)
-        _dayOf(_timestampOf(workout)!): true,
+        _timestampOf(workout)!.dateOnly: true,
     };
     final workoutWeeks = {
       for (final workout in completedWorkouts)
-        _startOfWeek(_timestampOf(workout)!): true,
+        _timestampOf(workout)!.weekStart: true,
     };
 
     return HomeOverviewData(
@@ -202,13 +203,13 @@ class HomeOverviewAssembler {
     required DateTime today,
     required Iterable<DateTime> workoutDays,
   }) {
-    final currentMonday = _startOfWeek(today);
+    final currentMonday = today.weekStart;
     final displayMonday = today.weekday == DateTime.monday
-        ? currentMonday.subtract(const Duration(days: 7))
+        ? currentMonday.addDays(-7)
         : currentMonday;
     final workoutDaySet = workoutDays.toSet();
     final days = List.generate(7, (index) {
-      final date = displayMonday.add(Duration(days: index));
+      final date = displayMonday.addDays(index);
       return HomeWeekDay(
         label: _weekdayLabel(index),
         hasWorkout: workoutDaySet.contains(date),
@@ -233,15 +234,16 @@ class HomeOverviewAssembler {
     }
 
     final workoutWeekSet = workoutWeeks.toSet();
-    final latestWorkoutWeek = _startOfWeek(
-      _timestampOf(completedWorkouts.first)!,
-    );
+    final latestWorkoutWeek = _timestampOf(completedWorkouts.first)!.weekStart;
+    if (latestWorkoutWeek.isBefore(today.weekStart.addDays(-7))) {
+      return 0; // A whole week went by without a workout.
+    }
     var weekStreak = 0;
 
     for (
       var cursor = latestWorkoutWeek;
       workoutWeekSet.contains(cursor);
-      cursor = cursor.subtract(const Duration(days: 7))
+      cursor = cursor.addDays(-7)
     ) {
       weekStreak++;
     }
@@ -253,7 +255,7 @@ class HomeOverviewAssembler {
     required DateTime today,
     required List<Workout> workouts,
   }) {
-    final recentStart = today.subtract(const Duration(days: 13));
+    final recentStart = today.addDays(-13);
     final recentDurations = <Duration>[];
     final baselineDurations = <Duration>[];
 
@@ -264,7 +266,7 @@ class HomeOverviewAssembler {
         continue;
       }
 
-      final workoutDay = _dayOf(timestamp);
+      final workoutDay = timestamp.dateOnly;
       if (!workoutDay.isBefore(recentStart) && !workoutDay.isAfter(today)) {
         recentDurations.add(duration);
       } else if (workoutDay.isBefore(recentStart)) {
@@ -361,15 +363,6 @@ class HomeOverviewAssembler {
           ) ~/
           durations.length,
     );
-  }
-
-  static DateTime _startOfWeek(DateTime date) {
-    final day = _dayOf(date);
-    return day.subtract(Duration(days: day.weekday - 1));
-  }
-
-  static DateTime _dayOf(DateTime date) {
-    return DateTime(date.year, date.month, date.day);
   }
 
   static String _weekdayLabel(int index) {

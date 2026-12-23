@@ -1,9 +1,12 @@
 import '../../models/typedefs.dart';
 import '../../models/workout_template.dart';
 import 'base_dao.dart';
+import 'workout_exercise_dao.dart';
 
 class WorkoutTemplateDao extends BaseDao<WorkoutTemplate> {
   WorkoutTemplateDao() : super('WorkoutTemplateDao');
+
+  final WorkoutExerciseDao _exerciseDao = WorkoutExerciseDao();
 
   @override
   String get tableName => 'WorkoutTemplate';
@@ -109,49 +112,14 @@ class WorkoutTemplateDao extends BaseDao<WorkoutTemplate> {
     return await update(workoutTemplate);
   }
 
-  /// Delete workout template
+  /// Deletes a template with its exercises and sets.
   Future<int> deleteWorkoutTemplate(WorkoutTemplateId id) async {
-    return await delete(id);
-  }
-
-  /// Update the lastUsed timestamp for a workout template
-  Future<int> updateLastUsed(WorkoutTemplateId id, String timestamp) async {
     final db = await database;
-    logger.fine('Updating lastUsed for workout template: $id');
-    try {
-      final count = await db.update(
-        tableName,
-        {'lastUsed': timestamp},
-        where: 'id = ?',
-        whereArgs: [id],
-      );
-      logger.fine('Updated lastUsed for workout template $id');
-      return count;
-    } catch (e) {
-      logger.severe('Failed to update lastUsed for workout template $id: $e');
-      rethrow;
-    }
-  }
-
-  /// Get workout templates ordered by last used (most recent first)
-  Future<List<WorkoutTemplate>> getWorkoutTemplatesByLastUsed({
-    int? limit,
-  }) async {
-    final db = await database;
-    logger.fine('Getting workout templates ordered by lastUsed');
-    try {
-      final List<Map<String, dynamic>> maps = await db.query(
-        tableName,
-        where: 'lastUsed IS NOT NULL',
-        orderBy: 'lastUsed DESC',
-        limit: limit,
-      );
-      final templates = maps.map((map) => fromMap(map)).toList();
-      logger.fine('Found ${templates.length} recently used workout templates');
-      return templates;
-    } catch (e) {
-      logger.severe('Failed to get workout templates by lastUsed: $e');
-      rethrow;
-    }
+    return db.transaction((txn) async {
+      final batch = txn.batch();
+      _exerciseDao.addChildDeletes(batch, 'workoutTemplateId', id);
+      await batch.commit(noResult: true);
+      return txn.delete(tableName, where: 'id = ?', whereArgs: [id]);
+    });
   }
 }

@@ -174,7 +174,7 @@ Represents an actual workout session (either in-progress or completed) that was 
 | `notes` | String | Nullable | Session-specific notes for this workout instance. |
 | `startedAt` | DateTime | Not Null | Timestamp when the workout session started. |
 | `completedAt` | DateTime | Nullable | Timestamp when the workout session was completed (null if in-progress). |
-| `status` | int | Not Null | The status of the workout (0: inProgress, 1: completed). Maps to `WorkoutSessionStatus` enum. |
+| `status` | int | Not Null | The status of the workout (0: template, 1: inProgress, 2: completed). Maps to the `WorkoutStatus` enum. |
 
 ### `WorkoutExercise`
 Represents an exercise within a workout. Can belong to either a template (for defining structure) or a workout session (for tracking performance).
@@ -314,15 +314,26 @@ A lookup table for muscle groups.
 ## Notes
 
 *   **Primary Keys**: Most tables use a String `id` as the primary key, typically a UUID. `Exercise` uses `slug` and `MuscleGroup` uses `name` as natural primary keys.
-*   **Foreign Keys**: Foreign key relationships are indicated by the "FK" constraint. Referential integrity should be enforced at the database or application level.
+*   **Foreign Keys**: Foreign key relationships are indicated by the "FK" constraint. They are declared but SQLite does not enforce them here, so nothing cascades. The DAOs delete child rows themselves, in the same transaction as the parent: `WorkoutDao.deleteWorkout`, `WorkoutTemplateDao.deleteWorkoutTemplate`, `UserDao.deleteAllUsers`. Use these instead of deleting a row directly.
 *   **Data Types**: Data types are mapped from Dart types to common SQL-like types. Actual implementation might vary depending on the database system used.
     *   `DateTime` in Dart typically maps to `TEXT` (ISO8601 string), `INTEGER` (Unix timestamp), or a native `DATETIME` type.
     *   `bool` in Dart maps to `INTEGER` (0 for false, 1 for true) or a native `BOOLEAN` type.
     *   `List` types in Dart are typically serialized to a string format (e.g., JSON) for storage.
 *   **Nullable Fields**: Columns that can be null are marked as "Nullable".
-*   **Enums**: The `WorkoutSessionStatus` enum is stored as an `int` representing the enum's index.
+*   **Enums**: The `WorkoutStatus` enum is stored as an `int` representing the enum's index.
 *   **Separation of Concerns**: The separation of `WorkoutTemplate` from `Workout` provides:
     *   Clear distinction between templates (reusable workout definitions) and sessions (actual workout instances)
     *   Better data organization and query performance
     *   Easier tracking of workout history and template usage
     *   Flexibility to modify session data without affecting the original template
+
+## Version 16
+
+The upgrade to version 16 (`DatabaseRepair`) changes no columns. It repairs what earlier versions left behind:
+
+*   **Oldest databases**: `WorkoutExercise.workoutId` could not be null in databases created before version 4, so templates could not store exercises. The table is rebuilt.
+*   **Replaced sessions**: starting a workout did not delete the running one. Replaced sessions without a completed set are deleted. Sessions with completed sets stay.
+*   **Orphans**: exercises, sets, achievements and weight entries whose parent is gone are deleted.
+*   **Bundled exercises**: the catalog in `assets/gym_exercises_complete.toml` is synchronised with the `Exercise` table (`BundledExercises`). New exercises are added and existing ones updated. Custom exercises are never touched, and an exercise that is already in use keeps its `type`.
+
+To ship a changed catalog to existing users, add a schema version that calls `BundledExercises.sync` again.

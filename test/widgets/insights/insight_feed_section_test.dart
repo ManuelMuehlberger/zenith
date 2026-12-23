@@ -1629,33 +1629,23 @@ void main() {
 
 class _FakeInsightFeedService extends InsightFeedService {
   _FakeInsightFeedService({
-    List<InsightFeedCard>? cards,
+    List<InsightFeedCard> cards = const [],
     List<InsightFeedStack>? stacks,
-  }) : cards = cards ?? const [],
-       stacks =
+  }) : stacks =
            stacks ??
            [
              InsightFeedStack(
                id: 'last_workout',
                title: 'Last Workout',
                priority: 100,
-               cards: cards ?? const [],
+               cards: cards,
              ),
            ],
        super(
          cacheStore: const InsightsCacheStore(cacheKey: 'insight-feed-fake'),
        );
 
-  final List<InsightFeedCard> cards;
   final List<InsightFeedStack> stacks;
-
-  @override
-  Future<List<InsightFeedCard>> getCards({
-    bool forceRefresh = false,
-    int maxCards = 5,
-  }) async {
-    return cards;
-  }
 
   @override
   Future<List<InsightFeedStack>> getCardStacks({

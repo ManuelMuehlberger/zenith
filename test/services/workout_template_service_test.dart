@@ -1,758 +1,328 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
-import 'package:mockito/mockito.dart';
 import 'package:zenith/models/workout_folder.dart';
 import 'package:zenith/models/workout_template.dart';
-import 'package:zenith/services/dao/workout_folder_dao.dart';
-import 'package:zenith/services/dao/workout_template_dao.dart';
 import 'package:zenith/services/workout_template_service.dart';
 
-// Generate mocks
-@GenerateMocks([WorkoutTemplateDao, WorkoutFolderDao])
-import 'workout_template_service_test.mocks.dart';
+import '../helpers/test_database.dart';
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
+  useTestDatabase();
 
-  group('WorkoutTemplateService Tests', () {
-    late WorkoutTemplateService service;
-    late MockWorkoutTemplateDao mockTemplateDao;
-    late MockWorkoutFolderDao mockFolderDao;
-    late WorkoutTemplate testTemplate;
-    late List<WorkoutTemplate> testTemplates;
-    late WorkoutFolder testFolder;
-    late List<WorkoutFolder> testFolders;
+  final service = WorkoutTemplateService.instance;
+
+  // The service outlives the database of a single test.
+  setUp(service.loadFolders);
+
+  Future<WorkoutTemplate> template(String name, [String? folderId]) =>
+      service.createWorkoutTemplate(name: name, folderId: folderId);
+
+  Future<List<String>> namesIn(String? folderId) async => [
+    for (final template in await service.getTemplatesInFolder(folderId))
+      template.name,
+  ];
+
+  List<String> foldersIn(String? parentId) => [
+    for (final folder in service.getFoldersInParentSync(parentId)) folder.name,
+  ];
+
+  group('templates', () {
+    test('are stored with every field', () async {
+      final folder = await service.createFolder('Folder');
+
+      final created = await service.createWorkoutTemplate(
+        name: 'Push',
+        description: 'Chest',
+        iconCodePoint: 1,
+        colorValue: 2,
+        folderId: folder.id,
+        notes: 'Slow',
+      );
+
+      final stored = (await service.getWorkoutTemplateById(created.id))!;
+      expect(stored.toMap(), created.toMap());
+      expect(await service.getWorkoutTemplateById('missing'), isNull);
+    });
+
+    test('can be renamed', () async {
+      final created = await template('Push');
+
+      await service.updateWorkoutTemplate(created.copyWith(name: 'Pull'));
+
+      expect(await namesIn(null), ['Pull']);
+    });
+
+    test('a new one goes to the end, also after reordering', () async {
+      await template('A');
+      await template('B');
+      await service.reorderTemplatesInFolder(null, 0, 1);
+      expect(await namesIn(null), ['B', 'A']);
+
+      await template('C');
+
+      expect(await namesIn(null), ['B', 'A', 'C']);
+    });
+
+    test('a new one goes to the end after a deletion', () async {
+      final first = await template('A');
+      await template('B');
+      await template('C');
+      await service.deleteWorkoutTemplate(first.id);
+
+      await template('D');
+
+      expect(await namesIn(null), ['B', 'C', 'D']);
+    });
+
+    test('a moved one goes to the end of the other folder', () async {
+      final folder = await service.createFolder('Folder');
+      await template('In folder', folder.id);
+      final moved = await template('Moved');
+
+      await service.moveTemplateToFolder(moved.id, folder.id);
+
+      expect(await namesIn(folder.id), ['In folder', 'Moved']);
+      expect(await service.getTemplateCountByFolder(), {folder.id: 2});
+      await expectLater(
+        service.moveTemplateToFolder('missing', null),
+        throwsException,
+      );
+    });
+
+    test('reordering ignores positions that do not exist', () async {
+      await template('A');
+      await template('B');
+
+      await service.reorderTemplatesInFolder(null, 0, 2);
+      await service.reorderTemplatesInFolder(null, -1, 0);
+
+      expect(await namesIn(null), ['A', 'B']);
+    });
+  });
+
+  group('exercises of a template', () {
+    test('are numbered, linked to the template and stay in order', () async {
+      final push = await template('Push');
+
+      await service.saveTemplateExercises(push.id, [
+        exerciseWith([goal(8, 40), goal(6, 45)], slug: 'overhead-press'),
+        exerciseWith([done(10, 20)], slug: 'pull-up', workoutId: 'workout'),
+      ]);
+
+      final [first, second] = await service.getTemplateExercises(push.id);
+      expect((first.exerciseSlug, first.orderIndex), ('overhead-press', 0));
+      expect((second.exerciseSlug, second.orderIndex), ('pull-up', 1));
+      expect((second.workoutTemplateId, second.workoutId), (push.id, null));
+      expect(first.sets.map((s) => (s.setIndex, s.targetWeight)), [
+        (0, 40.0),
+        (1, 45.0),
+      ]);
+      expect(second.sets.single.isCompleted, isFalse);
+      expect(second.sets.single.actualReps, isNull);
+    });
+
+    test('saving again or deleting leaves no old rows behind', () async {
+      final push = await template('Push');
+      final other = await template('Other');
+      final exercises = [
+        exerciseWith([goal(8, 40), goal(6, 45)]),
+      ];
+      await service.saveTemplateExercises(other.id, exercises);
+
+      await service.saveTemplateExercises(push.id, exercises);
+      await service.saveTemplateExercises(push.id, exercises);
+      expect(await countRows('WorkoutExercise'), 2);
+      expect(await countRows('WorkoutSet'), 4);
+
+      await service.deleteWorkoutTemplate(push.id);
+      expect(await countRows('WorkoutExercise'), 1);
+      expect(await countRows('WorkoutSet'), 2);
+      expect(await service.getTemplateExercises(other.id), hasLength(1));
+    });
+
+    test('a failed save keeps the previous exercises', () async {
+      final push = await template('Push');
+      await service.saveTemplateExercises(push.id, [
+        exerciseWith([goal(8, 40)]),
+      ]);
+      await failWritesTo('WorkoutSet');
+
+      await expectLater(
+        service.saveTemplateExercises(push.id, [
+          exerciseWith([goal(1, 1)], slug: 'squat'),
+        ]),
+        throwsException,
+      );
+
+      final kept = (await service.getTemplateExercises(push.id)).single;
+      expect(kept.exerciseSlug, 'bench-press');
+      expect(kept.sets.single.targetWeight, 40);
+    });
+  });
+
+  group('folders', () {
+    late WorkoutFolder root;
+    late WorkoutFolder child;
+    late WorkoutFolder leaf;
 
     setUp(() async {
-      mockTemplateDao = MockWorkoutTemplateDao();
-      mockFolderDao = MockWorkoutFolderDao();
-      service = WorkoutTemplateService(
-        workoutTemplateDao: mockTemplateDao,
-        workoutFolderDao: mockFolderDao,
-      );
+      root = await service.createFolder('Root');
+      child = await service.createFolder('Child', parentFolderId: root.id);
+      leaf = await service.createFolder('Leaf', parentFolderId: child.id);
+    });
 
-      testTemplate = WorkoutTemplate(
-        id: 'template123',
-        name: 'Push Day',
-        description: 'Focus on push exercises',
-        iconCodePoint: 0xe1a3,
-        colorValue: 0xFF2196F3,
-        folderId: 'folder123',
-        notes: 'Warm up properly',
-        orderIndex: 1,
-      );
+    /// Reads what is stored, not what the service remembers.
+    Future<void> reload() => service.loadFolders();
 
-      testTemplates = [
-        testTemplate,
-        WorkoutTemplate(
-          id: 'template456',
-          name: 'Pull Day',
-          folderId: 'folder123',
-          orderIndex: 2,
-        ),
-        WorkoutTemplate(
-          id: 'template789',
-          name: 'Leg Day',
-          folderId: 'folder456',
-          orderIndex: 1,
-        ),
+    test('know their depth and path', () async {
+      await reload();
+
+      expect([root.depth, child.depth, leaf.depth], [0, 1, 2]);
+      expect(service.getFolderPathSync(leaf.id).map((f) => f.name), [
+        'Root',
+        'Child',
+        'Leaf',
+      ]);
+      expect(service.getFolderById('missing'), isNull);
+      await expectLater(
+        service.createFolder('Too deep', parentFolderId: leaf.id),
+        throwsStateError,
+      );
+      await expectLater(
+        service.createFolder('Lost', parentFolderId: 'missing'),
+        throwsStateError,
+      );
+    });
+
+    test('can be renamed', () async {
+      await service.updateFolder(root.copyWith(name: 'New'));
+      await reload();
+
+      expect(foldersIn(null), ['New']);
+    });
+
+    test('are reordered within their parent', () async {
+      await service.createFolder('Second');
+      await service.createFolder('Third');
+
+      await service.reorderFoldersInParent(null, 2, 0);
+      await service.reorderFoldersInParent(null, 0, 3);
+      await reload();
+
+      expect(foldersIn(null), ['Third', 'Root', 'Second']);
+    });
+
+    test('move with everything inside them', () async {
+      final other = await service.createFolder('Other');
+
+      await service.moveFolderToParent(child.id, null);
+      await reload();
+      expect(foldersIn(null), ['Root', 'Other', 'Child']);
+      expect(service.getFolderById(leaf.id)!.depth, 1);
+
+      await service.moveFolderToParent(child.id, other.id);
+      await reload();
+      expect(foldersIn(other.id), ['Child']);
+      expect(service.getFolderById(leaf.id)!.depth, 2);
+    });
+
+    test('cannot move into themselves, a descendant or too deep', () async {
+      final other = await service.createFolder('Other');
+      final targets = [
+        (root.id, root.id),
+        (root.id, leaf.id),
+        (root.id, other.id),
+        (root.id, 'missing'),
       ];
 
-      testFolder = WorkoutFolder(
-        id: 'folder123',
-        name: 'Upper Body',
-        orderIndex: 0,
-      );
-
-      testFolders = [
-        testFolder,
-        WorkoutFolder(id: 'folder456', name: 'Lower Body', orderIndex: 1),
-      ];
-
-      when(
-        mockFolderDao.getAllWorkoutFoldersOrdered(),
-      ).thenAnswer((_) async => <WorkoutFolder>[]);
-      await service.loadFolders();
-      clearInteractions(mockFolderDao);
-    });
-
-    test('should be a singleton', () {
-      final service1 = WorkoutTemplateService();
-      final service2 = WorkoutTemplateService();
-      expect(service1, same(service2));
-    });
-
-    test(
-      'getAllWorkoutTemplates should return all templates ordered',
-      () async {
-        when(
-          mockTemplateDao.getAllWorkoutTemplatesOrdered(),
-        ).thenAnswer((_) async => testTemplates);
-
-        final result = await service.getAllWorkoutTemplates();
-
-        expect(result, testTemplates);
-        verify(mockTemplateDao.getAllWorkoutTemplatesOrdered()).called(1);
-      },
-    );
-
-    test(
-      'getWorkoutTemplatesByFolder should return templates for a specific folder',
-      () async {
-        const folderId = 'folder123';
-        final expected = testTemplates
-            .where((t) => t.folderId == folderId)
-            .toList();
-        when(
-          mockTemplateDao.getWorkoutTemplatesByFolderId(folderId),
-        ).thenAnswer((_) async => expected);
-
-        final result = await service.getWorkoutTemplatesByFolder(folderId);
-
-        expect(result, expected);
-        verify(
-          mockTemplateDao.getWorkoutTemplatesByFolderId(folderId),
-        ).called(1);
-      },
-    );
-
-    test(
-      'getWorkoutTemplatesWithoutFolder should return templates with no folder',
-      () async {
-        final expected = testTemplates
-            .where((t) => t.folderId == null)
-            .toList();
-        when(
-          mockTemplateDao.getWorkoutTemplatesWithoutFolder(),
-        ).thenAnswer((_) async => expected);
-
-        final result = await service.getWorkoutTemplatesWithoutFolder();
-
-        expect(result, expected);
-        verify(mockTemplateDao.getWorkoutTemplatesWithoutFolder()).called(1);
-      },
-    );
-
-    test(
-      'getWorkoutTemplateById should return a template when found',
-      () async {
-        when(
-          mockTemplateDao.getWorkoutTemplateById('template123'),
-        ).thenAnswer((_) async => testTemplate);
-
-        final result = await service.getWorkoutTemplateById('template123');
-
-        expect(result, testTemplate);
-        verify(mockTemplateDao.getWorkoutTemplateById('template123')).called(1);
-      },
-    );
-
-    test('getWorkoutTemplateById should return null when not found', () async {
-      when(
-        mockTemplateDao.getWorkoutTemplateById('not-found'),
-      ).thenAnswer((_) async => null);
-
-      final result = await service.getWorkoutTemplateById('not-found');
-
-      expect(result, isNull);
-      verify(mockTemplateDao.getWorkoutTemplateById('not-found')).called(1);
-    });
-
-    test(
-      'createWorkoutTemplate should create and return a new template',
-      () async {
-        when(mockTemplateDao.insert(any)).thenAnswer((_) async => 1);
-
-        final newTemplate = await service.createWorkoutTemplate(
-          name: 'New Workout',
-          description: 'A new workout for testing',
+      for (final (folder, parent) in targets) {
+        expect(service.canMoveFolderToParentSync(folder, parent), isFalse);
+        await expectLater(
+          service.moveFolderToParent(folder, parent),
+          throwsStateError,
         );
-
-        expect(newTemplate.name, 'New Workout');
-        expect(newTemplate.description, 'A new workout for testing');
-        verify(mockTemplateDao.insert(any)).called(1);
-      },
-    );
-
-    test('updateWorkoutTemplate should call the dao to update', () async {
-      when(
-        mockTemplateDao.updateWorkoutTemplate(testTemplate),
-      ).thenAnswer((_) async => 1);
-
-      await service.updateWorkoutTemplate(testTemplate);
-
-      verify(mockTemplateDao.updateWorkoutTemplate(testTemplate)).called(1);
+      }
+      expect(service.canMoveFolderToParentSync(leaf.id, null), isTrue);
     });
 
-    test('deleteWorkoutTemplate should call the dao to delete', () async {
-      when(
-        mockTemplateDao.deleteWorkoutTemplate('template123'),
-      ).thenAnswer((_) async => 1);
+    test('a deleted one puts its templates at the end of the list', () async {
+      await template('First');
+      await template('Second');
+      await template('Inside', root.id);
+      await template('Deep inside', leaf.id);
+      await service.createFolder('Kept');
 
-      await service.deleteWorkoutTemplate('template123');
+      await service.deleteFolder(root.id);
+      await reload();
 
-      verify(mockTemplateDao.deleteWorkoutTemplate('template123')).called(1);
+      expect(foldersIn(null), ['Kept']);
+      expect(await countRows('WorkoutFolder'), 1);
+      final names = await namesIn(null);
+      expect(names.take(2), ['First', 'Second']);
+      expect(names.skip(2), unorderedEquals(['Inside', 'Deep inside']));
     });
 
-    test('markTemplateAsUsed should update the lastUsed timestamp', () async {
-      when(mockTemplateDao.updateLastUsed(any, any)).thenAnswer((_) async => 1);
+    test('unreadable folders leave the list empty', () async {
+      await dropTable('WorkoutFolder');
 
-      await service.markTemplateAsUsed('template123');
+      await reload();
 
-      verify(
-        mockTemplateDao.updateLastUsed('template123', argThat(isA<String>())),
-      ).called(1);
+      expect(service.folders, isEmpty);
     });
-
-    test(
-      'getRecentlyUsedTemplates should return a list of templates',
-      () async {
-        when(
-          mockTemplateDao.getWorkoutTemplatesByLastUsed(limit: 5),
-        ).thenAnswer((_) async => testTemplates);
-
-        final result = await service.getRecentlyUsedTemplates(limit: 5);
-
-        expect(result, testTemplates);
-        verify(
-          mockTemplateDao.getWorkoutTemplatesByLastUsed(limit: 5),
-        ).called(1);
-      },
-    );
-
-    test('moveTemplateToFolder should update the template folderId', () async {
-      when(
-        mockTemplateDao.getWorkoutTemplateById('template123'),
-      ).thenAnswer((_) async => testTemplate);
-      when(
-        mockTemplateDao.updateWorkoutTemplate(any),
-      ).thenAnswer((_) async => 1);
-
-      await service.moveTemplateToFolder('template123', 'new-folder');
-
-      final verification = verify(
-        mockTemplateDao.updateWorkoutTemplate(captureAny),
-      );
-      verification.called(1);
-      expect(verification.captured.single.folderId, 'new-folder');
-    });
-
-    test('duplicateTemplate should create a copy of a template', () async {
-      when(
-        mockTemplateDao.getWorkoutTemplateById('template123'),
-      ).thenAnswer((_) async => testTemplate);
-      when(mockTemplateDao.insert(any)).thenAnswer((_) async => 1);
-
-      final newTemplate = await service.duplicateTemplate('template123');
-
-      expect(newTemplate.name, '${testTemplate.name} (Copy)');
-      expect(newTemplate.id, isNot(testTemplate.id));
-      verify(mockTemplateDao.insert(any)).called(1);
-    });
-
-    test(
-      'getTemplateCountByFolder should return a map of folder counts',
-      () async {
-        when(
-          mockTemplateDao.getAllWorkoutTemplatesOrdered(),
-        ).thenAnswer((_) async => testTemplates);
-
-        final result = await service.getTemplateCountByFolder();
-
-        expect(result, {'folder123': 2, 'folder456': 1});
-        verify(mockTemplateDao.getAllWorkoutTemplatesOrdered()).called(1);
-      },
-    );
-
-    test(
-      'loadFolders should recover from DAO errors with an empty cache',
-      () async {
-        when(
-          mockFolderDao.getAllWorkoutFoldersOrdered(),
-        ).thenThrow(Exception('boom'));
-
-        await service.loadFolders();
-
-        expect(service.folders, isEmpty);
-        verify(mockFolderDao.getAllWorkoutFoldersOrdered()).called(1);
-      },
-    );
-
-    test(
-      'clearUserTemplatesAndFolders should delete all templates and folders',
-      () async {
-        when(
-          mockFolderDao.getAllWorkoutFoldersOrdered(),
-        ).thenAnswer((_) async => testFolders);
-        when(
-          mockTemplateDao.getAllWorkoutTemplatesOrdered(),
-        ).thenAnswer((_) async => testTemplates);
-        when(
-          mockTemplateDao.deleteWorkoutTemplate(any),
-        ).thenAnswer((_) async => 1);
-        when(mockFolderDao.deleteWorkoutFolder(any)).thenAnswer((_) async => 1);
-
-        await service.loadFolders();
-        await service.clearUserTemplatesAndFolders();
-
-        verify(mockTemplateDao.getAllWorkoutTemplatesOrdered()).called(1);
-        verify(mockTemplateDao.deleteWorkoutTemplate('template123')).called(1);
-        verify(mockTemplateDao.deleteWorkoutTemplate('template456')).called(1);
-        verify(mockTemplateDao.deleteWorkoutTemplate('template789')).called(1);
-        verify(mockFolderDao.deleteWorkoutFolder('folder123')).called(1);
-        verify(mockFolderDao.deleteWorkoutFolder('folder456')).called(1);
-        expect(service.folders, isEmpty);
-      },
-    );
-
-    group('Folder Operations', () {
-      test('loadFolders should load folders into cache', () async {
-        when(
-          mockFolderDao.getAllWorkoutFoldersOrdered(),
-        ).thenAnswer((_) async => testFolders);
-
-        await service.loadFolders();
-
-        expect(service.folders, testFolders);
-        verify(mockFolderDao.getAllWorkoutFoldersOrdered()).called(1);
-      });
-
-      test('getFolderById should return folder when found', () async {
-        // Set up folders in cache first
-        when(
-          mockFolderDao.getAllWorkoutFoldersOrdered(),
-        ).thenAnswer((_) async => testFolders);
-        await service.loadFolders();
-
-        final result = service.getFolderById('folder123');
-
-        expect(result, testFolder);
-      });
-
-      test('getFolderById should return null when not found', () async {
-        // Set up folders in cache first
-        when(
-          mockFolderDao.getAllWorkoutFoldersOrdered(),
-        ).thenAnswer((_) async => testFolders);
-        await service.loadFolders();
-
-        final result = service.getFolderById('not-found');
-
-        expect(result, isNull);
-      });
-
-      test(
-        'getFoldersInParentSync should return sorted direct children',
-        () async {
-          final unsortedFolders = [
-            WorkoutFolder(id: 'root', name: 'Root', depth: 0, orderIndex: 0),
-            WorkoutFolder(
-              id: 'child-b',
-              name: 'Child B',
-              parentFolderId: 'root',
-              depth: 1,
-              orderIndex: 2,
-            ),
-            WorkoutFolder(
-              id: 'child-a',
-              name: 'Child A',
-              parentFolderId: 'root',
-              depth: 1,
-              orderIndex: 1,
-            ),
-          ];
-          when(
-            mockFolderDao.getAllWorkoutFoldersOrdered(),
-          ).thenAnswer((_) async => unsortedFolders);
-          await service.loadFolders();
-
-          final directChildren = service.getFoldersInParentSync('root');
-
-          expect(directChildren.map((folder) => folder.id), [
-            'child-a',
-            'child-b',
-          ]);
-        },
-      );
-
-      test(
-        'getFolderPathSync should resolve ancestors from root to leaf',
-        () async {
-          final nestedFolders = [
-            WorkoutFolder(id: 'root', name: 'Root', depth: 0, orderIndex: 0),
-            WorkoutFolder(
-              id: 'mid',
-              name: 'Middle',
-              parentFolderId: 'root',
-              depth: 1,
-              orderIndex: 0,
-            ),
-            WorkoutFolder(
-              id: 'leaf',
-              name: 'Leaf',
-              parentFolderId: 'mid',
-              depth: 2,
-              orderIndex: 0,
-            ),
-          ];
-          when(
-            mockFolderDao.getAllWorkoutFoldersOrdered(),
-          ).thenAnswer((_) async => nestedFolders);
-          await service.loadFolders();
-
-          final path = service.getFolderPathSync('leaf');
-
-          expect(path.map((folder) => folder.id), ['root', 'mid', 'leaf']);
-        },
-      );
-
-      test('canMoveFolderToParentSync should reject invalid targets', () async {
-        final nestedFolders = [
-          WorkoutFolder(id: 'root', name: 'Root', depth: 0, orderIndex: 0),
-          WorkoutFolder(
-            id: 'child',
-            name: 'Child',
-            parentFolderId: 'root',
-            depth: 1,
-            orderIndex: 0,
-          ),
-        ];
-        when(
-          mockFolderDao.getAllWorkoutFoldersOrdered(),
-        ).thenAnswer((_) async => nestedFolders);
-        await service.loadFolders();
-
-        expect(service.canMoveFolderToParentSync('root', 'child'), isFalse);
-        expect(service.canMoveFolderToParentSync('root', 'root'), isFalse);
-        expect(service.canMoveFolderToParentSync('missing', null), isFalse);
-      });
-
-      test('createFolder should create and return a new folder', () async {
-        when(
-          mockFolderDao.getAllWorkoutFoldersOrdered(),
-        ).thenAnswer((_) async => testFolders);
-        when(mockFolderDao.insert(any)).thenAnswer((_) async => 1);
-
-        final newFolder = await service.createFolder('New Folder');
-
-        expect(newFolder.name, 'New Folder');
-        expect(newFolder.parentFolderId, isNull);
-        expect(newFolder.depth, 0);
-        verify(mockFolderDao.insert(any)).called(1);
-      });
-
-      test(
-        'createFolder should create nested folder with derived depth',
-        () async {
-          when(
-            mockFolderDao.getAllWorkoutFoldersOrdered(),
-          ).thenAnswer((_) async => testFolders);
-          when(mockFolderDao.insert(any)).thenAnswer((_) async => 1);
-          await service.loadFolders();
-
-          final newFolder = await service.createFolder(
-            'Child Folder',
-            parentFolderId: 'folder123',
-          );
-
-          expect(newFolder.parentFolderId, 'folder123');
-          expect(newFolder.depth, 1);
-          verify(mockFolderDao.insert(any)).called(1);
-        },
-      );
-
-      test(
-        'createFolder should reject nesting deeper than max depth',
-        () async {
-          final deepFolders = [
-            WorkoutFolder(id: 'root', name: 'Root', depth: 0, orderIndex: 0),
-            WorkoutFolder(
-              id: 'child',
-              name: 'Child',
-              parentFolderId: 'root',
-              depth: 1,
-              orderIndex: 0,
-            ),
-            WorkoutFolder(
-              id: 'grandchild',
-              name: 'Grandchild',
-              parentFolderId: 'child',
-              depth: 2,
-              orderIndex: 0,
-            ),
-          ];
-          when(
-            mockFolderDao.getAllWorkoutFoldersOrdered(),
-          ).thenAnswer((_) async => deepFolders);
-          await service.loadFolders();
-
-          expect(
-            () =>
-                service.createFolder('Too Deep', parentFolderId: 'grandchild'),
-            throwsA(isA<StateError>()),
-          );
-        },
-      );
-
-      test('updateFolder should call the dao to update', () async {
-        when(
-          mockFolderDao.getAllWorkoutFoldersOrdered(),
-        ).thenAnswer((_) async => testFolders);
-        when(
-          mockFolderDao.updateWorkoutFolder(testFolder),
-        ).thenAnswer((_) async => 1);
-
-        await service.updateFolder(testFolder);
-
-        verify(mockFolderDao.updateWorkoutFolder(testFolder)).called(1);
-      });
-
-      test(
-        'deleteFolder should delete folder and move templates out',
-        () async {
-          when(
-            mockFolderDao.getAllWorkoutFoldersOrdered(),
-          ).thenAnswer((_) async => testFolders);
-          when(
-            mockTemplateDao.getAllWorkoutTemplatesOrdered(),
-          ).thenAnswer((_) async => [testTemplate]);
-          when(
-            mockTemplateDao.updateWorkoutTemplate(any),
-          ).thenAnswer((_) async => 1);
-          when(
-            mockFolderDao.deleteWorkoutFolder('folder123'),
-          ).thenAnswer((_) async => 1);
-          when(
-            mockFolderDao.updateWorkoutFolder(any),
-          ).thenAnswer((_) async => 1);
-          await service.loadFolders();
-
-          await service.deleteFolder('folder123');
-
-          verify(mockTemplateDao.getAllWorkoutTemplatesOrdered()).called(1);
-          verify(mockTemplateDao.updateWorkoutTemplate(any)).called(1);
-          verify(mockFolderDao.deleteWorkoutFolder('folder123')).called(1);
-        },
-      );
-
-      test('moveFolderToParent should update folder hierarchy', () async {
-        final nestedFolders = [
-          WorkoutFolder(id: 'root-a', name: 'Root A', depth: 0, orderIndex: 0),
-          WorkoutFolder(id: 'root-b', name: 'Root B', depth: 0, orderIndex: 1),
-          WorkoutFolder(
-            id: 'child-a',
-            name: 'Child A',
-            parentFolderId: 'root-a',
-            depth: 1,
-            orderIndex: 0,
-          ),
-        ];
-        when(
-          mockFolderDao.getAllWorkoutFoldersOrdered(),
-        ).thenAnswer((_) async => nestedFolders);
-        when(mockFolderDao.updateWorkoutFolder(any)).thenAnswer((_) async => 1);
-        await service.loadFolders();
-
-        await service.moveFolderToParent('child-a', 'root-b');
-
-        final captured = verify(
-          mockFolderDao.updateWorkoutFolder(captureAny),
-        ).captured.cast<WorkoutFolder>();
-        expect(captured.first.id, 'child-a');
-        expect(captured.first.parentFolderId, 'root-b');
-        expect(captured.first.depth, 1);
-      });
-
-      test('moveFolderToParent should reject cycles', () async {
-        final nestedFolders = [
-          WorkoutFolder(id: 'root-a', name: 'Root A', depth: 0, orderIndex: 0),
-          WorkoutFolder(
-            id: 'child-a',
-            name: 'Child A',
-            parentFolderId: 'root-a',
-            depth: 1,
-            orderIndex: 0,
-          ),
-        ];
-        when(
-          mockFolderDao.getAllWorkoutFoldersOrdered(),
-        ).thenAnswer((_) async => nestedFolders);
-        await service.loadFolders();
-
-        expect(
-          () => service.moveFolderToParent('root-a', 'child-a'),
-          throwsA(isA<StateError>()),
-        );
-      });
-
-      test('moveFolderToParent should reject depth overflow', () async {
-        final nestedFolders = [
-          WorkoutFolder(id: 'root-a', name: 'Root A', depth: 0, orderIndex: 0),
-          WorkoutFolder(
-            id: 'child-a',
-            name: 'Child A',
-            parentFolderId: 'root-a',
-            depth: 1,
-            orderIndex: 0,
-          ),
-          WorkoutFolder(
-            id: 'grandchild-a',
-            name: 'Grandchild A',
-            parentFolderId: 'child-a',
-            depth: 2,
-            orderIndex: 0,
-          ),
-          WorkoutFolder(id: 'root-b', name: 'Root B', depth: 0, orderIndex: 1),
-          WorkoutFolder(
-            id: 'child-b',
-            name: 'Child B',
-            parentFolderId: 'root-b',
-            depth: 1,
-            orderIndex: 0,
-          ),
-        ];
-        when(
-          mockFolderDao.getAllWorkoutFoldersOrdered(),
-        ).thenAnswer((_) async => nestedFolders);
-        await service.loadFolders();
-
-        expect(
-          () => service.moveFolderToParent('root-a', 'child-b'),
-          throwsA(isA<StateError>()),
-        );
-      });
-
-      test(
-        'moveTemplateToFolder should throw when the template is missing',
-        () async {
-          when(
-            mockTemplateDao.getWorkoutTemplateById('missing'),
-          ).thenAnswer((_) async => null);
-
-          expect(
-            () => service.moveTemplateToFolder('missing', 'folder123'),
-            throwsA(isA<Exception>()),
-          );
-        },
-      );
-
-      test('duplicateTemplate should respect an explicit new name', () async {
-        when(
-          mockTemplateDao.getWorkoutTemplateById('template123'),
-        ).thenAnswer((_) async => testTemplate);
-        when(mockTemplateDao.insert(any)).thenAnswer((_) async => 1);
-
-        final duplicated = await service.duplicateTemplate(
-          'template123',
-          newName: 'Push Day v2',
-        );
-
-        expect(duplicated.name, 'Push Day v2');
-      });
-
-      test('reorderFolders should reorder folders successfully', () async {
-        // Set up folders in cache first
-        when(
-          mockFolderDao.getAllWorkoutFoldersOrdered(),
-        ).thenAnswer((_) async => testFolders);
-        await service.loadFolders();
-
-        when(mockFolderDao.updateWorkoutFolder(any)).thenAnswer((_) async => 1);
-
-        await service.reorderFolders(0, 1);
-
-        verify(mockFolderDao.updateWorkoutFolder(any)).called(2);
-      });
-
-      test('reorderFolders should handle invalid indices', () async {
-        // Set up folders in cache first
-        when(
-          mockFolderDao.getAllWorkoutFoldersOrdered(),
-        ).thenAnswer((_) async => testFolders);
-        await service.loadFolders();
-
-        await service.reorderFolders(-1, 0);
-        await service.reorderFolders(0, 5);
-
-        verifyNever(mockFolderDao.updateWorkoutFolder(any));
-      });
-
-      test(
-        'reorderTemplatesInFolder should reorder templates successfully',
-        () async {
-          final templatesInFolder = [
-            testTemplate,
-            WorkoutTemplate(
-              id: 'template456',
-              name: 'Pull Day',
-              folderId: 'folder123',
-              orderIndex: 2,
-            ),
-          ];
-          when(
-            mockTemplateDao.getWorkoutTemplatesByFolderId('folder123'),
-          ).thenAnswer((_) async => templatesInFolder);
-          when(
-            mockTemplateDao.updateWorkoutTemplate(any),
-          ).thenAnswer((_) async => 1);
-
-          await service.reorderTemplatesInFolder('folder123', 0, 1);
-
-          verify(
-            mockTemplateDao.getWorkoutTemplatesByFolderId('folder123'),
-          ).called(1);
-          verify(mockTemplateDao.updateWorkoutTemplate(any)).called(2);
-        },
-      );
-
-      test('reorderTemplatesInFolder should handle invalid indices', () async {
-        final templatesInFolder = [testTemplate];
-        when(
-          mockTemplateDao.getWorkoutTemplatesByFolderId('folder123'),
-        ).thenAnswer((_) async => templatesInFolder);
-
-        await service.reorderTemplatesInFolder('folder123', -1, 0);
-        await service.reorderTemplatesInFolder('folder123', 0, 5);
-
-        verify(
-          mockTemplateDao.getWorkoutTemplatesByFolderId('folder123'),
-        ).called(2);
-        verifyNever(mockTemplateDao.updateWorkoutTemplate(any));
-      });
-
-      test(
-        'getTemplatesInFolder should return templates for a specific folder',
-        () async {
-          final templatesInFolder = [testTemplate];
-          when(
-            mockTemplateDao.getWorkoutTemplatesByFolderId('folder123'),
-          ).thenAnswer((_) async => templatesInFolder);
-
-          final result = await service.getTemplatesInFolder('folder123');
-
-          expect(result, templatesInFolder);
-          verify(
-            mockTemplateDao.getWorkoutTemplatesByFolderId('folder123'),
-          ).called(1);
-        },
-      );
-
-      test(
-        'getTemplatesInFolder should return templates without folder when folderId is null',
-        () async {
-          final templatesWithoutFolder = [
-            WorkoutTemplate(id: 'template999', name: 'No Folder Template'),
-          ];
-          when(
-            mockTemplateDao.getWorkoutTemplatesWithoutFolder(),
-          ).thenAnswer((_) async => templatesWithoutFolder);
-
-          final result = await service.getTemplatesInFolder(null);
-
-          expect(result, templatesWithoutFolder);
-          verify(mockTemplateDao.getWorkoutTemplatesWithoutFolder()).called(1);
-        },
-      );
-    });
+  });
+
+  test('clearing removes nested folders, templates and their sets', () async {
+    final root = await service.createFolder('Root');
+    final child = await service.createFolder('Child', parentFolderId: root.id);
+    final push = await template('Push', child.id);
+    await service.saveTemplateExercises(push.id, [
+      exerciseWith([goal(8, 40)]),
+    ]);
+
+    await service.clearUserTemplatesAndFolders();
+
+    expect(service.folders, isEmpty);
+    for (final table in [
+      'WorkoutFolder',
+      'WorkoutTemplate',
+      'WorkoutExercise',
+      'WorkoutSet',
+    ]) {
+      expect(await countRows(table), 0, reason: table);
+    }
+  });
+
+  test('every change notifies once, and reading does not', () async {
+    var notifications = 0;
+    void count() => notifications++;
+    service.addListener(count);
+    addTearDown(() => service.removeListener(count));
+    final folder = await service.createFolder('Folder');
+    final other = await service.createFolder('Other');
+    final push = await template('Push');
+    await template('Pull');
+    expect(notifications, 4);
+
+    final changes = <Future<void> Function()>[
+      () => service.updateWorkoutTemplate(push.copyWith(name: 'New')),
+      () => service.saveTemplateExercises(push.id, const []),
+      () => service.reorderTemplatesInFolder(null, 0, 1),
+      () => service.moveTemplateToFolder(push.id, folder.id),
+      () => service.updateFolder(folder.copyWith(name: 'New')),
+      () => service.reorderFoldersInParent(null, 0, 1),
+      () => service.moveFolderToParent(other.id, folder.id),
+      () => service.deleteFolder(folder.id),
+      () => service.deleteWorkoutTemplate(push.id),
+      service.clearUserTemplatesAndFolders,
+    ];
+    for (final (index, change) in changes.indexed) {
+      notifications = 0;
+      await change();
+      expect(notifications, 1, reason: 'change $index');
+    }
+
+    notifications = 0;
+    await service.loadFolders();
+    await service.getAllWorkoutTemplates();
+    expect(notifications, 0);
   });
 }

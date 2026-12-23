@@ -3,7 +3,6 @@ import 'package:logging/logging.dart';
 import '../models/exercise.dart';
 import '../models/muscle_group.dart';
 import 'dao/exercise_dao.dart';
-import 'dao/muscle_group_dao.dart';
 import 'dao/workout_exercise_dao.dart';
 
 class ExerciseService {
@@ -17,15 +16,11 @@ class ExerciseService {
 
   // Inject DAOs - now can be overridden for testing
   ExerciseDao _exerciseDao = ExerciseDao();
-  MuscleGroupDao _muscleGroupDao = MuscleGroupDao();
   WorkoutExerciseDao _workoutExerciseDao = WorkoutExerciseDao();
 
   // Cache for exercises
   List<Exercise> _exercises = [];
   List<Exercise> get exercises => _exercises;
-
-  // Cache for muscle groups
-  List<String> _muscleGroups = [];
 
   // Cache for exercise frequency
   Map<String, int> _exerciseFrequency = {};
@@ -33,29 +28,18 @@ class ExerciseService {
   // Constructor for testing with dependency injection
   ExerciseService.withDependencies({
     required ExerciseDao exerciseDao,
-    required MuscleGroupDao muscleGroupDao,
     WorkoutExerciseDao? workoutExerciseDao,
   }) : _exerciseDao = exerciseDao,
-       _muscleGroupDao = muscleGroupDao,
        _workoutExerciseDao = workoutExerciseDao ?? WorkoutExerciseDao();
 
   Future<void> loadExercises() async {
-    _logger.info('Loading exercises and muscle groups');
+    _logger.info('Loading exercises');
     try {
       _exercises = await _exerciseDao.getAllExercises();
       _logger.info('Successfully loaded ${_exercises.length} exercises');
     } catch (e) {
       _logger.severe('Failed to load exercises: $e');
       _exercises = [];
-    }
-
-    try {
-      final muscleGroups = await _muscleGroupDao.getAllMuscleGroups();
-      _muscleGroups = muscleGroups.map((mg) => mg.name).toList()..sort();
-      _logger.info('Successfully loaded ${_muscleGroups.length} muscle groups');
-    } catch (e) {
-      _logger.severe('Failed to load muscle groups: $e');
-      _muscleGroups = [];
     }
 
     await loadExerciseFrequency();
@@ -129,6 +113,9 @@ class ExerciseService {
   }) async {
     if (!original.isCustom) {
       throw ArgumentError('Only custom exercises can be edited');
+    }
+    if (name.trim().isEmpty) {
+      throw ArgumentError('Exercise name cannot be empty');
     }
 
     final updated = Exercise(
@@ -359,86 +346,15 @@ class ExerciseService {
     return blob;
   }
 
-  List<Exercise> filterByMuscleGroup(String muscleGroup) {
-    final trimmedMuscleGroup = muscleGroup.trim();
-    _logger.fine('Filtering exercises by muscle group: "$trimmedMuscleGroup"');
-    if (trimmedMuscleGroup.isEmpty) {
-      _logger.fine('Muscle group is empty, returning all exercises');
-      return _exercises;
-    }
-
-    final results = _exercises.where((exercise) {
-      return exercise.primaryMuscleGroup.name.toLowerCase() ==
-          trimmedMuscleGroup.toLowerCase();
-    }).toList();
-
-    _logger.fine(
-      'Found ${results.length} exercises for muscle group: "$trimmedMuscleGroup"',
-    );
-    return results;
-  }
-
-  List<String> get allMuscleGroups {
-    return _muscleGroups;
-  }
-
-  // Filter exercises by equipment type.
-  //
-  // Example inputs: "Barbell", "Dumbbell", "Machine", "Cable", "None"
-  List<Exercise> filterByEquipment(String equipment) {
-    final eq = equipment.trim().toLowerCase();
-    _logger.fine('Filtering exercises by equipment: "$eq"');
-    if (eq.isEmpty) {
-      _logger.fine('Equipment filter is empty, returning all exercises');
-      return _exercises;
-    }
-
-    // Handle the spelling variation in the data ("Dumbell" vs "Dumbbell")
-    final normalizedEquipment = eq == 'dumbbell' ? 'dumbell' : eq;
-    _logger.fine(
-      'filterByEquipment: searching for normalized equipment="$normalizedEquipment"',
-    );
-    final results = _exercises
-        .where((e) => (e.equipment).toLowerCase() == normalizedEquipment)
-        .toList();
-    _logger.fine(
-      'filterByEquipment: matched ${results.length} exercises for equipment="$equipment" (normalized="$normalizedEquipment")',
-    );
-    return results;
-  }
-
-  // New: Filter by bodyweight flag
-  // If isBodyweight == null, returns all. Otherwise filters to matching flag.
-  List<Exercise> filterByBodyweight(bool? isBodyweight) {
-    if (isBodyweight == null) {
-      _logger.fine('Bodyweight filter is null, returning all exercises');
-      return _exercises;
-    }
-    _logger.fine('Filtering exercises by bodyweight: $isBodyweight');
-    final results = _exercises
-        .where((e) => e.isBodyWeightExercise == isBodyweight)
-        .toList();
-    _logger.fine(
-      'filterByBodyweight: matched ${results.length} exercises for isBodyweight=$isBodyweight',
-    );
-    return results;
-  }
-
   // Test-only helpers to enable widget testing without DB
   void setDependenciesForTesting({
     ExerciseDao? exerciseDao,
-    MuscleGroupDao? muscleGroupDao,
     List<Exercise>? seedExercises,
-    List<String>? seedMuscleGroups,
   }) {
     _logger.fine('setDependenciesForTesting called');
     if (exerciseDao != null) {
       _exerciseDao = exerciseDao;
       _logger.fine('setDependenciesForTesting: exerciseDao overridden');
-    }
-    if (muscleGroupDao != null) {
-      _muscleGroupDao = muscleGroupDao;
-      _logger.fine('setDependenciesForTesting: muscleGroupDao overridden');
     }
     if (seedExercises != null) {
       _exercises = seedExercises;
@@ -446,17 +362,10 @@ class ExerciseService {
         'setDependenciesForTesting: seeded ${_exercises.length} exercises',
       );
     }
-    if (seedMuscleGroups != null) {
-      _muscleGroups = seedMuscleGroups;
-      _logger.fine(
-        'setDependenciesForTesting: seeded ${_muscleGroups.length} muscle groups',
-      );
-    }
   }
 
   void resetForTesting() {
-    _logger.fine('resetForTesting: clearing exercises and muscle groups');
+    _logger.fine('resetForTesting: clearing exercises');
     _exercises = [];
-    _muscleGroups = [];
   }
 }

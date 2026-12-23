@@ -80,5 +80,23 @@ void main() {
       expect(data.last.date, DateTime(2026, 5, 13));
       expect(data.last.value, 75.5);
     });
+
+    test('unsorted and future entries do not move the chart', () async {
+      final provider = WeightTrendProvider(
+        weightHistoryProvider: () => [
+          WeightEntry(timestamp: DateTime(2126), value: 99),
+          WeightEntry(timestamp: DateTime(2026, 4, 1, 9), value: 76),
+          WeightEntry(timestamp: DateTime(2026, 3, 28, 9), value: 77),
+        ],
+      );
+
+      final data = await provider.getData(timeframe: '1W', monthsBack: 1);
+
+      // The clocks change on 2026-03-29 in Europe.
+      expect(data.map((point) => point.date), [
+        for (var day = 26; day < 33; day++) DateTime(2026, 3, day),
+      ]);
+      expect(data.map((point) => point.value), [0, 0, 77, 0, 0, 0, 76]);
+    });
   });
 }

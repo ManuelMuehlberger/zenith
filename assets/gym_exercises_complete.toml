@@ -717,8 +717,8 @@ exercise_intensity = 0.45
 [exercise_052_devils-press]
 name = "Devils Press"
 slug = "devils-press"
-primary_muscle_group = "Full Body"
-secondary_muscle_groups = [ "Forearms", "Calves", "Abs", "Back", "Triceps", "Shoulders", "Glutes", "Hamstrings", "Quads",]
+primary_muscle_group = "Glutes"
+secondary_muscle_groups = [ "Forearms", "Calves", "Abs", "Back", "Triceps", "Shoulders", "Hamstrings", "Quads",]
 instructions = [ "Stand with a dumbbell in each hand, feet shoulder-width apart.", "Go down into a burpee by placing the dumbbells on the ground and jumping back into a plank position.", "Lower your chest all the way to the floor.", "Push yourself up from the ground and jump so that your feet lands between the dumbbells.", "With power from your hips, explosively lift the dumbbells up, as in a snatch, until you are standing with the dumbbells fully extended overhead.", "Lower the dumbbells back to the ground in a controlled manner.", "Repeat for reps.",]
 equipment = "Dumbbell"
 bodyweight = false
@@ -1015,11 +1015,11 @@ primary_muscle_group = "Shoulders"
 secondary_muscle_groups = [ "Quads", "Glutes", "Adductors", "Back", "Back", "Triceps", "Shoulders",]
 instructions = [ "Get into the starting position by cleaning the bar or lifting it out from a rack. Grip the bar slightly wider than shoulder-width apart, and let it rest on the front of your shoulders.", "Hold your breath and brace your core slightly.", "Slightly bend your knees, and then forcefully extend them to push the bar up.", "Duck under the bar and catch it on straight arms, by slightly bending your knees.", "Stand up on straight legs again.", "Lower the bar in front of you, with control, or lower it back unto the front of your shoulders.",]
 equipment = "Barbell"
-bodyweight = "false"
+bodyweight = false
 image = ""
 animation = ""
-cardio = "false"
-timed = "false"
+cardio = false
+timed = false
 exercise_intensity = 0.95
 
 [exercise_074_push-press]
@@ -1029,11 +1029,11 @@ primary_muscle_group = "Shoulders"
 secondary_muscle_groups = [ "Quads", "Glutes", "Adductors", "Back", "Back", "Triceps", "Shoulders",]
 instructions = [ "Clean a bar to your shoulders, or lift it out from a rack.", "Let the bar rest against the front of your shoulders, with your grip slightly outside your shoulders.", "Inhale and lightly brace your core.", "Bend your knees, and then forcefully push yourself and the bar upwards using your legs.", "When your legs are extended, immediately start pressing the bar with your arms, until your arms are fully extended.", "With control, lower the bar back to your shoulders.",]
 equipment = "Barbell"
-bodyweight = "false"
+bodyweight = false
 image = ""
 animation = ""
-cardio = "false"
-timed = "false"
+cardio = false
+timed = false
 exercise_intensity = 0.85
 
 [exercise_075_reverse-dumbbell-flyes]
@@ -1043,11 +1043,11 @@ primary_muscle_group = "Shoulders"
 secondary_muscle_groups = [ "Back",]
 instructions = [ "Hold a pair of dumbbells, lean forward, and let your arms hang towards the floor.", "With almost straight arms (just a slight bend at the elbow), slowly lift the dumbbells by raising your arms out to the sides.", "Reverse the movement and lower the dumbbells back to the starting position.",]
 equipment = "Dumbbell"
-bodyweight = "false"
+bodyweight = false
 image = ""
 animation = ""
-cardio = "false"
-timed = "false"
+cardio = false
+timed = false
 exercise_intensity = 0.4
 
 [exercise_076_reverse-machine-fly]
@@ -1070,7 +1070,7 @@ slug = "seated-dumbbell-shoulder-press"
 primary_muscle_group = "Shoulders"
 secondary_muscle_groups = [ "Triceps", "Shoulders",]
 instructions = [ "Sit down on a bench with a raised backrest.", "Grab a pair of dumbbells and lift them up to the starting position at your shoulders.", "Inhale and lightly brace your core.", "Press the dumbbells up to straight arms while exhaling.", "Inhale at the top or while lowering the dumbbells with control back to your shoulders.", "Repeat for reps.",]
-equipment = "Dumbell"
+equipment = "Dumbbell"
 bodyweight = false
 image = ""
 animation = ""
@@ -1406,7 +1406,7 @@ slug = "spider-curl"
 primary_muscle_group = "Biceps"
 secondary_muscle_groups = [ "Forearms",]
 instructions = [ "Lie down on your chest and stomach on a 45-degree bench, holding a pair of dumbbells in an underhand (supinated) grip.", "With your upper arms vertical, lift the dumbbells with control, by flexing your elbows.", "Don’t let your upper arms travel back or forwards during the curl. Keep the movement to your forearms only.", "Reverse the movement and lower the dumbbells back to the starting position.",]
-equipment = "Dumbbell, Bench"
+equipment = "Dumbbell"
 bodyweight = false
 image = ""
 animation = ""
@@ -1683,8 +1683,8 @@ exercise_intensity = 0.3
 [exercise_121_box-jump]
 name = "Box Jump"
 slug = "box-jump"
-primary_muscle_group = "Full Body"
-secondary_muscle_groups = [ "Quads", "Calves", "Glutes", "Hamstrings",]
+primary_muscle_group = "Quads"
+secondary_muscle_groups = [ "Calves", "Glutes", "Hamstrings",]
 instructions = [ "Stand in front of a sturdy box with your feet shoulder-width apart.", "Slightly bend your knees and lower into a half-squat while swinging your arms back.", "Explode upward by pushing off the ground with your feet and swinging your arms forward to create momentum.", "Jump onto the box, landing softly with your knees slightly bent, feet fully on the box, and your torso upright.", "Stand up fully once you’ve landed on the box.", "Step, or carefully jump, down and repeat for the desired number of repetitions.",]
 equipment = "None"
 bodyweight = true
@@ -2299,7 +2299,7 @@ exercise_intensity = 0.55
 [exercise_165_banded-muscle-up]
 name = "Banded Muscle-Up"
 slug = "banded-muscle-up"
-primary_muscle_group = "Full Body"
+primary_muscle_group = "Lats"
 secondary_muscle_groups = [ "Biceps", "Forearms", "Shoulders", "Chest", "Triceps", "Back",]
 instructions = [ "Use a rubber band of self-selected resistance. The thicker the band, the easier it’ll be to get over the bar.", "Start with the band wrapped around one or both feet.", "Hang with straight elbows and a firm grip on the bar.", "Pull hard and use the assistance from the band to get through the transition part.", "Find a balanced position to land above the bar. It might help to make a stomach-to-bar contact.", "Finish with a press to locked elbows.",]
 equipment = "None"
@@ -2439,8 +2439,8 @@ exercise_intensity = 0.7
 [exercise_175_clean]
 name = "Clean"
 slug = "clean"
-primary_muscle_group = "Full Body"
-secondary_muscle_groups = [ "Hamstrings", "Back", "Forearms", "Calves", "Quads", "Glutes", "Shoulders",]
+primary_muscle_group = "Quads"
+secondary_muscle_groups = [ "Hamstrings", "Back", "Forearms", "Calves", "Glutes", "Shoulders",]
 instructions = [ "Step up close to the bar, so that it is about over the middle of your foot.", "Lean forward and grip the bar with an overhand grip, about shoulder-width apart.", "Hold your breath, and brace your core slightly.", "Lift the bar in a smooth but fast motion. Then squat down again to receive the bar on the front of your shoulders.", "Stand up on straight legs again.", "Lower the bar in front of you, with control.",]
 equipment = "Barbell"
 bodyweight = false
@@ -2453,8 +2453,8 @@ exercise_intensity = 0.98
 [exercise_176_clean-and-jerk]
 name = "Clean and Jerk"
 slug = "clean-and-jerk"
-primary_muscle_group = "Full Body"
-secondary_muscle_groups = [ "Hamstrings", "Back", "Forearms", "Triceps", "Shoulders", "Calves", "Quads", "Glutes",]
+primary_muscle_group = "Quads"
+secondary_muscle_groups = [ "Hamstrings", "Back", "Forearms", "Triceps", "Shoulders", "Calves", "Glutes",]
 instructions = [ "Step up close to the bar, so that it is about over the middle of your foot.", "Lean forward and grip the bar with an overhand grip, about shoulder-width apart.", "Hold your breath, and brace your core slightly.", "Lift the bar in a smooth but fast motion. Then squat down again to receive the bar on the front of your shoulders. Stand up on straight legs again.", "Slightly bend your knees, and then forcefully extend them to push the bar up.", "Duck under the bar and catch it on straight arms, with your legs in a lunge position.", "First, take a step back with your front foot and then step forward with your back foot, until you’re standing with your feet side by side again, while controlling the bar on straight arms above your head.", "Lower the bar in front of you, with control.",]
 equipment = "Barbell"
 bodyweight = false
@@ -2485,11 +2485,11 @@ primary_muscle_group = "Glutes"
 secondary_muscle_groups = [ "Quads", "Hamstrings", "Adductors", "Back", "Forearms",]
 instructions = [ "Step up close to the bar so that it is about over the middle of your foot.", "Inhale, lean forward, and grip the bar.", "Hold your breath, brace your core slightly, and lift the bar.", "Pull the bar close to your body, with a straight back, until you are standing straight.", "Lower the bar back to the ground with control.", "Take another breath, and repeat for reps.",]
 equipment = "Barbell"
-bodyweight = "false"
+bodyweight = false
 image = ""
 animation = ""
-cardio = "false"
-timed = "false"
+cardio = false
+timed = false
 exercise_intensity = 0.95
 
 [exercise_179_deficit-deadlift]
@@ -2499,11 +2499,11 @@ primary_muscle_group = "Glutes"
 secondary_muscle_groups = [ "Quads", "Hamstrings", "Adductors", "Back", "Forearms",]
 instructions = [ "Stand on an elevation of optional height (i.e. a weight plate), and stand close to the bar, so that it is about over the middle of your foot.", "Inhale, lean forward, and grip the bar.", "Hold your breath, brace your core slightly, and lift the bar.", "Pull the bar close to your body, with a straight back, until you are standing straight.", "Lower the bar back to the ground with control.", "Take another breath, and repeat for reps.",]
 equipment = "Barbell"
-bodyweight = "false"
+bodyweight = false
 image = ""
 animation = ""
-cardio = "false"
-timed = "false"
+cardio = false
+timed = false
 exercise_intensity = 0.98
 
 [exercise_180_dumbbell-deadlift]
@@ -2513,11 +2513,11 @@ primary_muscle_group = "Glutes"
 secondary_muscle_groups = [ "Quads", "Hamstrings", "Adductors", "Back", "Forearms",]
 instructions = [ "Hold a dumbbell in each hand, and stand with your feet about hip-width apart.", "Inhale and lightly brace your core.", "Lower the dumbbells close to the floor, by leaning forward and bending your knees.", "Reverse the movement, and return to a standing position. Exhale on the way up.",]
 equipment = "Dumbbell"
-bodyweight = "false"
+bodyweight = false
 image = ""
 animation = ""
-cardio = "false"
-timed = "false"
+cardio = false
+timed = false
 exercise_intensity = 0.7
 
 [exercise_181_dumbbell-row]
@@ -2607,8 +2607,8 @@ exercise_intensity = 0.9
 [exercise_187_hang-power-clean]
 name = "Hang Power Clean"
 slug = "hang-power-clean"
-primary_muscle_group = "Full Body"
-secondary_muscle_groups = [ "Glutes", "Adductors", "Hamstrings", "Back", "Forearms", "Quads", "Shoulders", "Triceps",]
+primary_muscle_group = "Glutes"
+secondary_muscle_groups = [ "Adductors", "Hamstrings", "Back", "Forearms", "Quads", "Shoulders", "Triceps",]
 instructions = [ "Grip the bar with an overhand grip, about shoulder-width apart, and lift it up to get into the starting position.", "Hold your breath, and brace your core slightly.", "Lower the bar along your thighs, down to about knee-level, by bending your hips and knees.", "Reverse the movement, and lift the bar in a smooth but fast motion by extending your legs and knees simultaneously.", "Bend your knees slightly and receive the bar on the front of your shoulders.", "Stand up on straight legs again.", "Lower the bar in front of you, with control.",]
 equipment = "Barbell"
 bodyweight = false
@@ -2621,8 +2621,8 @@ exercise_intensity = 0.92
 [exercise_188_hang-power-snatch]
 name = "Hang Power Snatch"
 slug = "hang-power-snatch"
-primary_muscle_group = "Full Body"
-secondary_muscle_groups = [ "Glutes", "Adductors", "Hamstrings", "Back", "Forearms", "Quads", "Shoulders", "Triceps",]
+primary_muscle_group = "Glutes"
+secondary_muscle_groups = [ "Adductors", "Hamstrings", "Back", "Forearms", "Quads", "Shoulders", "Triceps",]
 instructions = [ "Grip the bar with a wide overhand grip, and lift it up to get into the starting position, with the bar resting in the hip crease.", "Hold your breath, and brace your core slightly.", "Lower the bar along your thighs, down to about knee-level, by bending your hips and knees.", "Reverse the movement, and lift the bar in a smooth but fast motion, by extending your legs and knees simultaneously.", "Once the bar has reached maximum speed, bend your knees slightly and catch the bar on straight arms over your head.", "When you’ve got control of the bar, stand up straight.", "Lower the bar in front of you, with control.",]
 equipment = "Barbell"
 bodyweight = false
@@ -2635,8 +2635,8 @@ exercise_intensity = 0.93
 [exercise_189_hang-snatch]
 name = "Hang Snatch"
 slug = "hang-snatch"
-primary_muscle_group = "Full Body"
-secondary_muscle_groups = [ "Glutes", "Hamstrings", "Back", "Forearms", "Calves", "Quads", "Shoulders", "Triceps",]
+primary_muscle_group = "Glutes"
+secondary_muscle_groups = [ "Hamstrings", "Back", "Forearms", "Calves", "Quads", "Shoulders", "Triceps",]
 instructions = [ "Grip the bar with a wide overhand grip and lift it up to get into the starting position, with the bar resting in the hip crease.", "Hold your breath and brace your core slightly.", "Lower the bar along your thighs, down to about knee-level, by bending your hips and knees.", "Reverse the movement and lift the bar in a smooth but fast motion, by extending your legs and knees simultaneously.", "Once the bar has reached maximum speed, squat down deep and catch the bar on straight arms over your head.", "When you’ve got control of the bar, stand up straight.", "Lower the bar in front of you, with control.",]
 equipment = "Barbell"
 bodyweight = false
@@ -2887,8 +2887,8 @@ exercise_intensity = 0.65
 [exercise_207_power-clean]
 name = "Power Clean"
 slug = "power-clean"
-primary_muscle_group = "Full Body"
-secondary_muscle_groups = [ "Glutes", "Quads", "Adductors", "Hamstrings", "Back", "Forearms", "Shoulders",]
+primary_muscle_group = "Glutes"
+secondary_muscle_groups = [ "Quads", "Adductors", "Hamstrings", "Back", "Forearms", "Shoulders",]
 instructions = [ "Step up close to the bar, so that it is about over the middle of your foot.", "Lean forward and grip the bar with an overhand grip, about shoulder-width apart.", "Hold your breath, and brace your core slightly.", "Lift the bar in a smooth but fast motion. Bend your knees slightly and receive the bar on the front of your shoulders.", "Stand up on straight legs again.", "Lower the bar in front of you, with control.",]
 equipment = "Barbell"
 bodyweight = false
@@ -3500,20 +3500,6 @@ cardio = false
 timed = false
 exercise_intensity = 0.45
 
-[exercise_251_romanian-deadlift]
-name = "Romanian Deadlift"
-slug = "romanian-deadlift"
-primary_muscle_group = "Glutes"
-secondary_muscle_groups = [ "Adductors", "Back", "Forearms",]
-instructions = [ "Get into the starting position by deadlifting a barbell off the floor, or by unracking it from a barbell rack.", "Inhale, brace your core slightly, and lean forward by hinging in your hips. Keep your knees almost completely extended.", "Lean forward as far as possible without rounding your back. You don’t have to touch the barbell to the floor, although it is OK if you do.", "Reverse the movement and return to the starting position. Exhale on the way up.", "Take another breath, and repeat for reps.",]
-equipment = "Barbell"
-bodyweight = false
-image = ""
-animation = ""
-cardio = false
-timed = false
-exercise_intensity = 0.75
-
 [exercise_252_smith-machine-hip-thrust]
 name = "Smith Machine Hip Thrust"
 slug = "smith-machine-hip-thrust"
@@ -3570,20 +3556,6 @@ cardio = false
 timed = false
 exercise_intensity = 0.4
 
-[exercise_256_step-up]
-name = "Step Up"
-slug = "step-up"
-primary_muscle_group = "Glutes"
-secondary_muscle_groups = [ "Glutes", "Hamstrings", "Abs",]
-instructions = [ "Stand in front of a chair, bench or something else that you can step up on.", "Place your foot on the chair.", "Lightly brace your core, and step up until your leg is straight.", "Lower yourself in a controlled motion.", "You can keep your foot at the chair, and repeat for reps.",]
-equipment = "None"
-bodyweight = true
-image = ""
-animation = ""
-cardio = false
-timed = false
-exercise_intensity = 0.5
-
 [exercise_257_banded-side-kicks]
 name = "Banded Side Kicks"
 slug = "banded-side-kicks"
@@ -3601,7 +3573,7 @@ exercise_intensity = 0.25
 [exercise_258_ball-slams]
 name = "Ball Slams"
 slug = "ball-slams"
-primary_muscle_group = "Full Body"
+primary_muscle_group = "Abs"
 secondary_muscle_groups = [ "Glutes", "Shoulders",]
 instructions = [ "Stand with your feet about shoulder-width apart, your knees and hips slightly bent, holding the ball in both hands at chest height. Engage your core, and keep a good posture.", "Extend your knees and drive your hips forward while simultaneously lifting the ball. Aim for being as tall as possible, the ball overhead, arms up, hips slightly forward, and on your toes from the force of your drive.", "Use your core and arms to slam the medicine ball straight down between your feet with as much force as possible. Press your hips back and bend your knees to further power the slam. Exhale as you slam the ball down.", "Squat down to pick up the ball from the floor, then immediately move into the next slam by repeating the movement. Repeat for reps or time.",]
 equipment = "Medicine Ball"
@@ -6048,14 +6020,6 @@ Glutes = 1.0
 Hamstrings = 0.6
 Core = 0.3
 
-[exercise_251_romanian-deadlift.muscle_activation]
-Glutes = 1.0
-Hamstrings = 0.9
-"Lower Back" = 0.7
-Back = 0.5
-Forearms = 0.4
-Adductors = 0.3
-
 [exercise_252_smith-machine-hip-thrust.muscle_activation]
 Glutes = 1.0
 Quads = 0.4
@@ -6083,13 +6047,6 @@ Glutes = 1.0
 Hamstrings = 0.5
 Adductors = 0.2
 Core = 0.2
-
-[exercise_256_step-up.muscle_activation]
-Glutes = 1.0
-Quads = 0.8
-Hamstrings = 0.4
-Abs = 0.3
-Core = 0.3
 
 [exercise_257_banded-side-kicks.muscle_activation]
 Glutes = 1.0

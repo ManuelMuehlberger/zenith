@@ -9,7 +9,6 @@ import 'package:zenith/models/workout_set.dart';
 import 'package:zenith/screens/exercise_image_gallery_screen.dart';
 import 'package:zenith/screens/exercise_info_screen.dart';
 import 'package:zenith/services/dao/exercise_dao.dart';
-import 'package:zenith/services/dao/muscle_group_dao.dart';
 import 'package:zenith/services/exercise_service.dart';
 import 'package:zenith/services/insights_service.dart';
 import 'package:zenith/widgets/exercise_info/exercise_image_section.dart';
@@ -27,15 +26,6 @@ class _FakeExerciseDao extends ExerciseDao {
     seed.removeWhere((exercise) => exercise.slug == slug);
     return 1;
   }
-}
-
-class _FakeMuscleGroupDao extends MuscleGroupDao {
-  _FakeMuscleGroupDao(this.seed);
-
-  final List<MuscleGroup> seed;
-
-  @override
-  Future<List<MuscleGroup>> getAllMuscleGroups() async => seed;
 }
 
 Future<void> pumpUntilVisible(
@@ -297,11 +287,7 @@ void main() {
       final exercises = [customExercise];
       ExerciseService.instance.setDependenciesForTesting(
         exerciseDao: _FakeExerciseDao(exercises),
-        muscleGroupDao: _FakeMuscleGroupDao(MuscleGroup.values.toList()),
         seedExercises: exercises,
-        seedMuscleGroups: MuscleGroup.values
-            .map((group) => group.name)
-            .toList(),
       );
       InsightsService.instance.setWorkoutsProvider(() async => []);
 

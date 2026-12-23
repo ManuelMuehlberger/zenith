@@ -73,36 +73,4 @@ class WeightEntryDao extends BaseDao<WeightEntry> {
       rethrow;
     }
   }
-
-  /// Update a weight entry
-  Future<int> updateWeightEntry(
-    UserDataId userDataId,
-    WeightEntry weightEntry,
-  ) async {
-    final db = await database;
-    final map = toMap(weightEntry);
-    map['userDataId'] = userDataId; // Ensure the user ID is set
-
-    final id = map['id'];
-    map.remove('id');
-    logger.fine('Updating weight entry with id: $id for user: $userDataId');
-    try {
-      final count = await db.update(
-        tableName,
-        map,
-        where: 'id = ?',
-        whereArgs: [id],
-      );
-      logger.fine('Updated $count weight entry/ies for user: $userDataId');
-      return count;
-    } catch (e) {
-      logger.severe('Failed to update weight entry for user $userDataId: $e');
-      rethrow;
-    }
-  }
-
-  /// Delete a weight entry
-  Future<int> deleteWeightEntry(String id) async {
-    return await delete(id);
-  }
 }

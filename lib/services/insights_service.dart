@@ -5,8 +5,6 @@ import '../models/workout.dart';
 import 'insights/cache/insights_cache_store.dart';
 import 'insights/exercise_insights_provider.dart';
 import 'insights/insights_timeframe_resolver.dart';
-import 'insights/workout_insights_provider.dart';
-import 'insights/workout_trend_provider.dart';
 import 'workout_service.dart';
 
 export '../models/insights.dart';
@@ -36,9 +34,11 @@ class InsightsService {
     }
   }
 
-  // Cache structure
-  Map<String, dynamic>? _cache;
-  DateTime? _lastCacheUpdate;
+  /// Holds each value with the time it was calculated.
+  Map<String, dynamic> _cache = {};
+
+  /// Counts how often the cache was cleared.
+  int _cacheGeneration = 0;
 
   // Concurrency lock for calculations
   final Map<String, Future<dynamic>> _ongoingRequests = {};
@@ -88,89 +88,50 @@ class InsightsService {
     if (!forceRefresh) {
       final cachedItem = _getCachedItem<T>(key, fromMap);
       if (cachedItem != null) {
-        _logger.finer('Returning cached item for key: $key');
         return cachedItem;
       }
-
-      if (_ongoingRequests.containsKey(key)) {
-        _logger.finer('Waiting for ongoing request for key: $key');
-        return await _ongoingRequests[key]!;
+      final ongoing = _ongoingRequests[key];
+      if (ongoing != null) {
+        return await ongoing as T;
       }
-    } else {
-      _logger.fine('Forcing refresh for key: $key');
     }
 
-    _logger.fine('Calculating value for key: $key');
-    final completer = Completer<T>();
-    _ongoingRequests[key] = completer.future;
-
+    final request = _calculate(key, calculator, toMap);
+    _ongoingRequests[key] = request;
     try {
-      final result = await calculator();
-      await _updateCache(key, toMap(result));
-      completer.complete(result);
-      _logger.fine('Successfully calculated and cached value for key: $key');
-      return result;
-    } catch (e, s) {
-      _logger.severe('Failed to calculate value for key: $key: $e');
-      completer.completeError(e, s);
-      rethrow;
+      return await request;
     } finally {
-      unawaited(_ongoingRequests.remove(key));
+      if (identical(_ongoingRequests[key], request)) {
+        unawaited(_ongoingRequests.remove(key));
+      }
     }
+  }
+
+  Future<T> _calculate<T>(
+    String key,
+    Future<T> Function() calculator,
+    Map<String, dynamic> Function(T) toMap,
+  ) async {
+    final generation = _cacheGeneration;
+    final result = await calculator();
+    // A result from before the cache was cleared is out of date.
+    if (generation == _cacheGeneration) {
+      await _updateCache(key, toMap(result));
+    }
+    return result;
   }
 
   T? _getCachedItem<T>(String key, T Function(Map<String, dynamic>) fromMap) {
-    if (_cache != null && _lastCacheUpdate != null) {
-      final timeSinceUpdate = DateTime.now().difference(_lastCacheUpdate!);
-      if (timeSinceUpdate < _cacheExpiry && _cache!.containsKey(key)) {
-        return fromMap(_cache![key]);
-      }
+    final entry = _cache[key];
+    if (entry is! Map || entry['updatedAt'] is! int) {
+      return null;
     }
-    return null;
-  }
-
-  Future<WorkoutInsights> getWorkoutInsights({
-    int monthsBack = 6,
-    int? weeksBack,
-    String? workoutName,
-    String? muscleGroup,
-    String? equipment,
-    bool? isBodyWeight,
-    bool forceRefresh = false,
-    InsightsGrouping? grouping,
-  }) {
-    final finalGrouping = InsightsTimeframeResolver.resolveGrouping(
-      monthsBack: monthsBack,
-      weeksBack: weeksBack,
-      grouping: grouping,
-    );
-
-    final cacheKey = InsightsTimeframeResolver.workoutInsightsCacheKey(
-      monthsBack: monthsBack,
-      weeksBack: weeksBack,
-      grouping: finalGrouping,
-      workoutName: workoutName,
-      muscleGroup: muscleGroup,
-      equipment: equipment,
-      isBodyWeight: isBodyWeight,
-    );
-    return _withCache<WorkoutInsights>(
-      key: cacheKey,
-      calculator: () => WorkoutInsightsProvider().getData(
-        monthsBack: monthsBack,
-        weeksBack: weeksBack,
-        grouping: finalGrouping,
-        filters: {
-          'workoutName': workoutName,
-          'muscleGroup': muscleGroup,
-          'equipment': equipment,
-          'isBodyWeight': isBodyWeight,
-        },
-      ),
-      fromMap: (map) => WorkoutInsights.fromMap(map),
-      toMap: (insights) => insights.toMap(),
-      forceRefresh: forceRefresh,
-    );
+    final updatedAt = DateTime.fromMillisecondsSinceEpoch(entry['updatedAt']);
+    final age = DateTime.now().difference(updatedAt);
+    if (age.isNegative || age >= _cacheExpiry) {
+      return null;
+    }
+    return fromMap(Map<String, dynamic>.from(entry['value'] as Map));
   }
 
   Future<ExerciseInsights> getExerciseInsights({
@@ -206,196 +167,23 @@ class InsightsService {
     );
   }
 
-  Future<WeeklyInsights> getWeeklyInsights({
-    int? weeksBack,
-    int? monthsBack,
-    String? workoutName,
-    String? muscleGroup,
-    String? equipment,
-    bool? isBodyWeight,
-    bool forceRefresh = false,
-    InsightsGrouping? grouping,
-  }) async {
-    final int effectiveMonths = monthsBack ?? 6;
-    final finalGrouping = InsightsTimeframeResolver.resolveGrouping(
-      monthsBack: effectiveMonths,
-      weeksBack: weeksBack,
-      grouping: grouping,
-    );
-    final timeSlots = InsightsTimeframeResolver.weeklyTimeSlots(
-      grouping: finalGrouping,
-      effectiveMonths: effectiveMonths,
-      weeksBack: weeksBack,
-    );
-
-    final cacheKey = InsightsTimeframeResolver.weeklyInsightsCacheKey(
-      effectiveMonths: effectiveMonths,
-      timeSlots: timeSlots,
-      grouping: finalGrouping,
-      workoutName: workoutName,
-      muscleGroup: muscleGroup,
-      equipment: equipment,
-      isBodyWeight: isBodyWeight,
-    );
-    return _withCache<WeeklyInsights>(
-      key: cacheKey,
-      calculator: () async {
-        final filters = {
-          'workoutName': workoutName,
-          'muscleGroup': muscleGroup,
-          'equipment': equipment,
-          'isBodyWeight': isBodyWeight,
-        };
-
-        final timeframe = InsightsTimeframeResolver.weeklyTimeframeLabel(
-          effectiveMonths: effectiveMonths,
-          weeksBack: weeksBack,
-        );
-
-        final countProvider = WorkoutTrendProvider(WorkoutTrendType.count);
-        final durationProvider = WorkoutTrendProvider(
-          WorkoutTrendType.duration,
-        );
-        final volumeProvider = WorkoutTrendProvider(WorkoutTrendType.sets);
-
-        final countData = await countProvider.getData(
-          timeframe: timeframe,
-          monthsBack: effectiveMonths,
-          filters: filters,
-        );
-
-        final durationData = await durationProvider.getData(
-          timeframe: timeframe,
-          monthsBack: effectiveMonths,
-          filters: filters,
-        );
-
-        final volumeData = await volumeProvider.getData(
-          timeframe: timeframe,
-          monthsBack: effectiveMonths,
-          filters: filters,
-        );
-
-        final weeklyWorkoutCounts = countData
-            .map(
-              (e) => WeeklyDataPoint(
-                weekStart: e.date,
-                minValue: e.minValue ?? 0,
-                maxValue: e.maxValue ?? e.value,
-              ),
-            )
-            .toList();
-
-        final weeklyDurations = durationData
-            .map(
-              (e) => WeeklyDataPoint(
-                weekStart: e.date,
-                minValue: e.minValue ?? 0,
-                maxValue: e.maxValue ?? e.value,
-              ),
-            )
-            .toList();
-
-        final weeklyVolumes = volumeData
-            .map(
-              (e) => WeeklyDataPoint(
-                weekStart: e.date,
-                minValue: e.minValue ?? 0,
-                maxValue: e.maxValue ?? e.value,
-              ),
-            )
-            .toList();
-
-        double avgCount = 0;
-        final activeWeeks = countData.where((e) => e.value > 0).toList();
-        if (activeWeeks.isNotEmpty) {
-          avgCount =
-              activeWeeks.fold(0.0, (sum, e) => sum + e.value) /
-              activeWeeks.length;
-        }
-
-        double avgDuration = 0;
-        int totalWorkoutsDuration = 0;
-        double totalDurationMins = 0;
-        for (var d in durationData) {
-          totalDurationMins += d.value * 60;
-          totalWorkoutsDuration += d.count ?? 0;
-        }
-        if (totalWorkoutsDuration > 0) {
-          avgDuration = totalDurationMins / totalWorkoutsDuration;
-        }
-
-        double avgVolume = 0;
-        int totalWorkoutsVolume = 0;
-        double totalSets = 0;
-        for (var d in volumeData) {
-          totalSets += d.value;
-          totalWorkoutsVolume += d.count ?? 0;
-        }
-        if (totalWorkoutsVolume > 0) {
-          avgVolume = totalSets / totalWorkoutsVolume;
-        }
-
-        return WeeklyInsights(
-          weeklyWorkoutCounts: weeklyWorkoutCounts,
-          weeklyDurations: weeklyDurations,
-          weeklyVolumes: weeklyVolumes,
-          averageWorkoutsPerWeek: avgCount,
-          averageDuration: avgDuration,
-          averageVolume: avgVolume,
-          lastUpdated: DateTime.now(),
-        );
-      },
-      fromMap: (map) => WeeklyInsights.fromMap(map),
-      toMap: (insights) => insights.toMap(),
-      forceRefresh: forceRefresh,
-    );
-  }
-
-  Future<void> _updateCache(
-    String key,
-    Map<String, dynamic> insightsMap,
-  ) async {
-    _logger.fine('Updating cache for key: $key');
+  Future<void> _updateCache(String key, Map<String, dynamic> value) async {
+    final now = DateTime.now();
+    _cache[key] = {'updatedAt': now.millisecondsSinceEpoch, 'value': value};
     try {
-      _cache ??= {};
-      _cache![key] = insightsMap;
-      _lastCacheUpdate = DateTime.now();
-      await _cacheStore.save(cache: _cache!, lastUpdate: _lastCacheUpdate!);
-      _logger.fine('Cache updated successfully');
+      await _cacheStore.save(cache: _cache, lastUpdate: now);
     } catch (e) {
-      _logger.severe('Failed to update cache: $e');
+      _logger.severe('Failed to store the insights cache: $e');
     }
   }
 
-  Future<void> _loadCache() async {
-    _logger.info('Loading insights cache from SharedPreferences');
-    try {
-      final snapshot = await _cacheStore.load();
-
-      if (snapshot != null) {
-        _cache = snapshot.cache;
-        _lastCacheUpdate = snapshot.lastUpdate;
-        _logger.info('Insights cache loaded successfully');
-      } else {
-        _logger.info('No insights cache found');
-      }
-    } catch (e) {
-      _logger.warning('Failed to load insights cache, clearing it: $e');
-      _cache = null;
-      _lastCacheUpdate = null;
-      await clearCache();
-    }
-  }
-
+  /// Never throws: the data change that made the cache stale is already saved.
   Future<void> clearCache() async {
-    _logger.info('Clearing insights cache');
+    _cacheGeneration++;
+    _cache = {};
+    _ongoingRequests.clear();
     try {
-      _cache = null;
-      _lastCacheUpdate = null;
-
       await _cacheStore.clear();
-      _logger.info('Insights cache cleared successfully');
     } catch (e) {
       _logger.severe('Failed to clear insights cache: $e');
     }
@@ -404,15 +192,17 @@ class InsightsService {
   /// For testing purposes only. Resets the singleton's state.
   void reset() {
     _logger.warning('Resetting InsightsService state for testing');
-    _cache = null;
-    _lastCacheUpdate = null;
-    _ongoingRequests.clear();
     _workoutsProvider = null;
-    clearCache();
+    unawaited(clearCache());
   }
 
-  // Initialize cache on service creation
+  /// Loads the values that were cached before the app was closed.
   Future<void> initialize() async {
-    await _loadCache();
+    try {
+      _cache = (await _cacheStore.load())?.cache ?? {};
+    } catch (e) {
+      _logger.warning('Failed to load insights cache, clearing it: $e');
+      await clearCache();
+    }
   }
 }

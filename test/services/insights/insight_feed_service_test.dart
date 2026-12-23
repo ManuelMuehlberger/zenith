@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -103,7 +105,7 @@ void main() {
         cacheStore: const InsightsCacheStore(cacheKey: 'feed-test-1'),
       );
 
-      final cards = await service.getCards();
+      final cards = await service.generateCards();
 
       expect(cards.map((card) => card.type), [
         InsightFeedCardType.recentAchievementShoutout,
@@ -119,34 +121,60 @@ void main() {
 
   test('reuses the daily cache until the local date changes', () async {
     var now = DateTime(2026, 6, 11, 12);
-    var loadCount = 0;
-    final service = InsightFeedService(
-      assetBundle: _StringAssetBundle({
-        rulesAsset: '''
-{
-  "rules": [
-    {"id": "consistency", "type": "consistencyPulse", "enabled": true, "priority": 50, "params": {"recentDays": 7, "minimumWorkouts": 1}}
-  ]
-}
-''',
-      }),
-      workoutsProvider: () async {
-        loadCount++;
-        return [_workout(id: 'w$loadCount', completedAt: now)];
+    var loads = 0;
+    final service = _consistencyService(
+      cacheKey: 'feed-test-daily',
+      now: () => now,
+      workouts: () async {
+        loads++;
+        return [_workout(id: 'w$loads', completedAt: now)];
       },
-      nowProvider: () => now,
-      cacheStore: const InsightsCacheStore(cacheKey: 'feed-test-2'),
     );
+    Future<DateTime> generatedAt() async =>
+        (await service.getCardStacks()).single.cards.single.generatedAt;
 
-    final first = await service.getCards();
-    final second = await service.getCards();
+    expect(await generatedAt(), now);
+    now = DateTime(2026, 6, 11, 23);
+    expect(await generatedAt(), DateTime(2026, 6, 11, 12));
     now = DateTime(2026, 6, 12, 9);
-    final third = await service.getCards();
+    expect(await generatedAt(), now);
+    expect(loads, 2);
 
-    expect(first.single.sourceWorkoutId, isNull);
-    expect(second.single.generatedAt, first.single.generatedAt);
-    expect(third.single.generatedAt, DateTime(2026, 6, 12, 9));
-    expect(loadCount, 2);
+    await service.invalidateCache();
+    await service.getCardStacks();
+    expect(loads, 3);
+  });
+
+  test('cards of data that changed meanwhile are not cached', () async {
+    final now = DateTime(2026, 6, 11, 12);
+    var history = Completer<List<Workout>>();
+    final service = _consistencyService(
+      cacheKey: 'feed-test-race',
+      now: () => now,
+      workouts: () => history.future,
+    );
+    final outdated = service.getCardStacks();
+    await pumpEventQueue();
+
+    await service.invalidateCache();
+    history.complete([_workout(id: 'deleted', completedAt: now)]);
+    expect(await outdated, isNotEmpty);
+    history = Completer()..complete(const []);
+
+    expect(await service.getCardStacks(), isEmpty);
+  });
+
+  test('the rhythm counts whole days, including the first one', () async {
+    final now = DateTime(2026, 6, 11, 12);
+    Future<List<InsightFeedCard>> cardsFor(DateTime completedAt) =>
+        _consistencyService(
+          cacheKey: 'feed-test-window',
+          now: () => now,
+          workouts: () async => [_workout(id: 'w', completedAt: completedAt)],
+        ).generateCards();
+
+    expect(await cardsFor(DateTime(2026, 6, 5, 1)), hasLength(1));
+    expect(await cardsFor(DateTime(2026, 6, 4, 23)), isEmpty);
   });
 
   test('training rhythm copy reflects recent cadence changes', () async {
@@ -168,7 +196,7 @@ void main() {
       nowProvider: () => now,
       cacheStore: const InsightsCacheStore(cacheKey: 'feed-test-rhythm-rise'),
     );
-    final risingCard = (await risingService.getCards()).single;
+    final risingCard = (await risingService.generateCards()).single;
     expect(
       risingCard.body,
       'Your rhythm is picking up: 2 workouts across 2 active days recently.',
@@ -184,7 +212,7 @@ void main() {
       nowProvider: () => now,
       cacheStore: const InsightsCacheStore(cacheKey: 'feed-test-rhythm-dip'),
     );
-    final dippedCard = (await dippedService.getCards()).single;
+    final dippedCard = (await dippedService.generateCards()).single;
     expect(
       dippedCard.body,
       'This stretch was a little lighter, with 1 workout in the last 7 days.',
@@ -210,7 +238,7 @@ void main() {
       cacheStore: const InsightsCacheStore(cacheKey: 'feed-test-3'),
     );
 
-    expect(await service.getCards(), isEmpty);
+    expect(await service.generateCards(), isEmpty);
   });
 
   test('suppresses non-velocity cards with unsafe rule parameters', () async {
@@ -264,7 +292,7 @@ void main() {
       activationService: _FakeWorkoutMuscleActivationService(),
     );
 
-    expect(await service.getCards(maxCards: 10), isEmpty);
+    expect(await service.generateCards(), isEmpty);
   });
 
   test('generates configured card stacks in priority order', () async {
@@ -419,43 +447,6 @@ void main() {
     );
   });
 
-  test('legacy getCards remains globally capped and priority sorted', () async {
-    final now = DateTime(2026, 6, 20, 12);
-    final service = InsightFeedService(
-      assetBundle: _StringAssetBundle({
-        rulesAsset: '''
-{
-  "stacks": [
-    {"id": "last_workout", "title": "Last Workout", "enabled": true, "priority": 100, "minCompletedWorkouts": 1, "maxCards": 2},
-    {"id": "recent_trends", "title": "Recent Trends", "enabled": true, "priority": 80, "minCompletedWorkouts": 1, "maxCards": 2}
-  ],
-  "rules": [
-    {"id": "latest", "stackId": "last_workout", "type": "latestWorkoutComparison", "enabled": true, "priority": 90, "params": {"baselineWorkouts": 2, "minBaselineWorkouts": 1}, "visual": {"enabled": true, "type": "baselineBars", "size": "wide", "params": {}}},
-    {"id": "consistency", "stackId": "recent_trends", "type": "consistencyPulse", "enabled": true, "priority": 80, "params": {"recentDays": 14, "minimumWorkouts": 2}}
-  ]
-}
-''',
-      }),
-      workoutsProvider: () async => [
-        _workout(
-          id: 'older',
-          completedAt: now.subtract(const Duration(days: 8)),
-        ),
-        _workout(
-          id: 'latest',
-          completedAt: now.subtract(const Duration(days: 1)),
-        ),
-      ],
-      nowProvider: () => now,
-      cacheStore: const InsightsCacheStore(cacheKey: 'feed-test-flat-compat'),
-    );
-
-    final cards = await service.getCards(maxCards: 1);
-
-    expect(cards, hasLength(1));
-    expect(cards.single.type, InsightFeedCardType.latestWorkoutComparison);
-  });
-
   test('latest workout comparison uses a recent one-month baseline', () async {
     final now = DateTime(2026, 6, 20, 12);
     final service = InsightFeedService(
@@ -500,7 +491,7 @@ void main() {
       ),
     );
 
-    final cards = await service.getCards(maxCards: 10);
+    final cards = await service.generateCards();
     final latest = cards.singleWhere(
       (card) => card.type == InsightFeedCardType.latestWorkoutComparison,
     );
@@ -591,7 +582,7 @@ void main() {
       cacheStore: const InsightsCacheStore(cacheKey: 'feed-test-4'),
     );
 
-    final cards = await service.getCards(maxCards: 10);
+    final cards = await service.generateCards();
     final types = cards.map((card) => card.type).toSet();
 
     expect(types, contains(InsightFeedCardType.trainingVelocity));
@@ -635,7 +626,7 @@ void main() {
       cacheStore: const InsightsCacheStore(cacheKey: 'feed-test-visuals'),
     );
 
-    final cards = await service.getCards(maxCards: 10);
+    final cards = await service.generateCards();
     final velocity = cards.firstWhere(
       (card) => card.type == InsightFeedCardType.trainingVelocity,
     );
@@ -679,7 +670,7 @@ void main() {
           nowProvider: () => now,
           cacheStore: InsightsCacheStore(cacheKey: cacheKey),
         );
-        return service.getCards(maxCards: 10);
+        return service.generateCards();
       }
 
       expect(
@@ -777,7 +768,7 @@ void main() {
       ),
     );
 
-    final cards = await service.getCards(maxCards: 10);
+    final cards = await service.generateCards();
 
     expect(cards.single.type, InsightFeedCardType.personalBestMomentum);
     expect(cards.single.visualType, InsightFeedVisualType.none);
@@ -839,7 +830,7 @@ void main() {
       cacheStore: const InsightsCacheStore(cacheKey: 'feed-test-new-rules'),
     );
 
-    final cards = await service.getCards(maxCards: 10);
+    final cards = await service.generateCards();
     final types = cards.map((card) => card.type).toSet();
 
     expect(types, contains(InsightFeedCardType.muscleActivationRadar));
@@ -935,7 +926,7 @@ void main() {
         ),
       );
 
-      final cards = await service.getCards(maxCards: 10);
+      final cards = await service.generateCards();
       final card = cards.single;
 
       expect(card.type, InsightFeedCardType.trainingBalance);
@@ -985,7 +976,7 @@ void main() {
           nowProvider: () => now,
           cacheStore: InsightsCacheStore(cacheKey: cacheKey),
         );
-        return service.getCards(maxCards: 10);
+        return service.generateCards();
       }
 
       expect(
@@ -1108,7 +1099,7 @@ void main() {
       cacheStore: const InsightsCacheStore(cacheKey: 'feed-test-6'),
     );
 
-    final cards = await service.getCards();
+    final cards = await service.generateCards();
 
     expect(cards.single.type, InsightFeedCardType.comebackCard);
     expect(cards.single.metric, '11d');
@@ -1138,7 +1129,7 @@ void main() {
       ),
     );
 
-    expect(await service.getCards(), isEmpty);
+    expect(await service.generateCards(), isEmpty);
   });
 
   test('generates workout motivation in the last workout stack', () async {
@@ -1208,7 +1199,7 @@ void main() {
         nowProvider: () => now,
         cacheStore: InsightsCacheStore(cacheKey: cacheKey),
       );
-      return (await service.getCards()).single;
+      return (await service.generateCards()).single;
     }
 
     final now = DateTime(2026, 6, 20, 12);
@@ -1285,35 +1276,27 @@ void main() {
       InsightFeedCardType.workoutMotivation,
     );
   });
+}
 
-  test('invalidateCache forces regeneration on the same day', () async {
-    final now = DateTime(2026, 6, 11, 12);
-    var callCount = 0;
-    final service = InsightFeedService(
-      assetBundle: _StringAssetBundle({
-        rulesAsset: '''
+/// A feed with a single card, shown after one workout in the last seven days.
+InsightFeedService _consistencyService({
+  required String cacheKey,
+  required DateTime Function() now,
+  required Future<List<Workout>> Function() workouts,
+}) => InsightFeedService(
+  assetBundle: _StringAssetBundle({
+    InsightFeedService.defaultRulesAsset: '''
 {
   "rules": [
     {"id": "consistency", "type": "consistencyPulse", "enabled": true, "priority": 50, "params": {"recentDays": 7, "minimumWorkouts": 1}}
   ]
 }
 ''',
-      }),
-      workoutsProvider: () async {
-        callCount++;
-        return [_workout(id: 'w$callCount', completedAt: now)];
-      },
-      nowProvider: () => now,
-      cacheStore: const InsightsCacheStore(cacheKey: 'feed-test-5'),
-    );
-
-    await service.getCards();
-    await service.invalidateCache();
-    await service.getCards();
-
-    expect(callCount, 2);
-  });
-}
+  }),
+  workoutsProvider: workouts,
+  nowProvider: now,
+  cacheStore: InsightsCacheStore(cacheKey: cacheKey),
+);
 
 Workout _workout({
   required String id,

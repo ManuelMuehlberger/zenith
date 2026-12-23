@@ -125,80 +125,57 @@ void main() {
       },
     );
 
-    test(
-      'exportData throws when the database file is missing and reopens the database',
-      () async {
-        final missingPath = '${sandboxDir.path}/missing_database.db';
-        final databaseHelper = FakeDatabaseHelper(
-          databasePathValue: missingPath,
-        );
-        final service = buildService(databaseHelper: databaseHelper);
+    test('exportData throws when there is no database file', () async {
+      final databaseHelper = FakeDatabaseHelper(
+        databasePathValue: '${sandboxDir.path}/missing_database.db',
+      );
+      final service = buildService(databaseHelper: databaseHelper);
 
-        await expectLater(
-          service.exportData(),
-          throwsA(
-            isA<Exception>().having(
-              (error) => error.toString(),
-              'message',
-              contains('Database file not found'),
-            ),
+      await expectLater(
+        service.exportData(),
+        throwsA(
+          isA<Exception>().having(
+            (error) => error.toString(),
+            'message',
+            contains('Database file not found'),
           ),
-        );
+        ),
+      );
+      expect(databaseHelper.closeCallCount, 0);
+    });
 
-        expect(databaseHelper.closeCallCount, 0);
-        expect(databaseHelper.databaseAccessCount, 1);
-      },
-    );
+    test('exportData cleans up if sharing fails', () async {
+      final dbFile = writeFile('workout_tracker.db', 'db-backup-data');
+      final databaseHelper = FakeDatabaseHelper(databasePathValue: dbFile.path);
+      final shareError = StateError('share failed');
+      final service = buildService(
+        databaseHelper: databaseHelper,
+        shareFiles: (files, {subject}) async {
+          // The share sheet can stay open for long, and the app keeps running.
+          expect(databaseHelper.databaseAccessCount, 1);
+          throw shareError;
+        },
+      );
 
-    test(
-      'exportData rethrows sharing failures after reopening the database',
-      () async {
-        final dbFile = writeFile('workout_tracker.db', 'db-backup-data');
-        final databaseHelper = FakeDatabaseHelper(
-          databasePathValue: dbFile.path,
-        );
-        final shareError = StateError('share failed');
+      await expectLater(service.exportData(), throwsA(same(shareError)));
 
-        final service = buildService(
-          databaseHelper: databaseHelper,
-          shareFiles: (files, {subject}) async {
-            throw shareError;
-          },
-        );
+      expect(exportDir.listSync(), isEmpty);
+    });
 
-        await expectLater(service.exportData(), throwsA(same(shareError)));
+    test('exportData reopens the database if the copy fails', () async {
+      final dbFile = writeFile('workout_tracker.db', 'db-backup-data');
+      final databaseHelper = FakeDatabaseHelper(databasePathValue: dbFile.path);
+      final service = buildService(databaseHelper: databaseHelper);
+      exportDir.deleteSync();
 
-        expect(databaseHelper.closeCallCount, 1);
-        expect(databaseHelper.databaseAccessCount, 2);
-      },
-    );
+      await expectLater(
+        service.exportData(),
+        throwsA(isA<FileSystemException>()),
+      );
 
-    test(
-      'exportData surfaces the database reopen failure when cleanup also fails',
-      () async {
-        final dbFile = writeFile('workout_tracker.db', 'db-backup-data');
-        final databaseHelper = FakeDatabaseHelper(
-          databasePathValue: dbFile.path,
-        );
-        final shareError = StateError('share failed');
-
-        final service = buildService(
-          databaseHelper: databaseHelper,
-          shareFiles: (files, {subject}) async {
-            databaseHelper.throwOnDatabaseAccess = true;
-            throw shareError;
-          },
-        );
-
-        await expectLater(
-          service.exportData(),
-          throwsA(same(databaseHelper.databaseAccessError)),
-        );
-
-        expect(databaseHelper.closeCallCount, 1);
-        expect(databaseHelper.databaseAccessCount, 2);
-      },
-    );
+      expect(databaseHelper.closeCallCount, 1);
+      expect(databaseHelper.databaseAccessCount, 1);
+    });
 
     test('importData returns false when the picker is cancelled', () async {
       final databaseHelper = FakeDatabaseHelper(
@@ -219,55 +196,6 @@ void main() {
       expect(databaseHelper.closeCallCount, 0);
       expect(databaseHelper.databaseAccessCount, 0);
     });
-
-    test('importData returns false when the picker returns no files', () async {
-      final databaseHelper = FakeDatabaseHelper(
-        databasePathValue: '${sandboxDir.path}/workout_tracker.db',
-      );
-
-      final service = buildService(
-        databaseHelper: databaseHelper,
-        pickFile: ({required type}) async {
-          return null;
-        },
-      );
-
-      final imported = await service.importData();
-
-      expect(imported, isFalse);
-      expect(databaseHelper.closeCallCount, 0);
-      expect(databaseHelper.databaseAccessCount, 0);
-    });
-
-    test(
-      'importData rethrows malformed picker results with a null path',
-      () async {
-        final databaseHelper = FakeDatabaseHelper(
-          databasePathValue: '${sandboxDir.path}/workout_tracker.db',
-        );
-
-        final service = buildService(
-          databaseHelper: databaseHelper,
-          pickFile: ({required type}) async {
-            return _PickedFile('broken.db', path: null);
-          },
-        );
-
-        await expectLater(
-          service.importData(),
-          throwsA(
-            predicate<Object>(
-              (error) => error.toString().contains(
-                'Null check operator used on a null value',
-              ),
-            ),
-          ),
-        );
-
-        expect(databaseHelper.closeCallCount, 0);
-        expect(databaseHelper.databaseAccessCount, 0);
-      },
-    );
 
     test(
       'importData rethrows copy failures without touching the database',

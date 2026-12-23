@@ -1,8 +1,12 @@
 import 'dart:async';
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
+import 'package:uuid/uuid.dart';
 import '../models/exercise.dart';
 import '../models/workout.dart';
+import '../models/workout_achievement.dart';
 import '../models/workout_exercise.dart';
 import '../models/workout_set.dart';
 import 'dao/workout_achievement_dao.dart';
@@ -16,6 +20,14 @@ import 'live_workout_notification_service.dart';
 import 'user_service.dart';
 import 'workout_achievement_service.dart';
 import 'workout_service.dart';
+
+// policy: allow-public-api shown to the user when a workout cannot start.
+class WorkoutInProgressException implements Exception {
+  const WorkoutInProgressException();
+
+  @override
+  String toString() => 'Finish or discard the current workout first.';
+}
 
 class WorkoutSessionService extends ChangeNotifier {
   static final WorkoutSessionService _instance =
@@ -109,24 +121,33 @@ class WorkoutSessionService extends ChangeNotifier {
     return result;
   }
 
-  Future<void> _updateNotificationIfNeeded(Workout session) async {
-    if (session.status != WorkoutStatus.inProgress) {
-      return;
+  /// Runs a step whose failure must not undo or block the change it follows.
+  Future<void> _attempt(String step, Future<void> Function() action) async {
+    try {
+      await action();
+    } catch (e, stackTrace) {
+      _logger.severe('Failed to $step', e, stackTrace);
     }
-
-    await _notificationService.updateNotification(
-      session,
-      _currentExerciseIndex,
-      _currentSetIndex,
-    );
   }
+
+  Future<void> _updateNotification() =>
+      _attempt('update the notification', () async {
+        final session = _currentSession;
+        if (session != null && hasActiveSession) {
+          await _notificationService.updateNotification(
+            session,
+            _currentExerciseIndex,
+            _currentSetIndex,
+          );
+        }
+      });
 
   void initializeNotificationCallback() {
     _logger.info('Initializing notification callback');
     _notificationService.setNextSetCallback(() {
       if (hasActiveSession) {
         _logger.fine('Notification callback triggered for next set');
-        unawaited(nextSet());
+        unawaited(_attempt('advance to the next set', nextSet));
       }
     });
   }
@@ -196,160 +217,125 @@ class WorkoutSessionService extends ChangeNotifier {
   Future<void> loadActiveSession() => _serialized(_loadActiveSession);
 
   Future<void> _loadActiveSession() async {
-    _logger.info('Loading active workout session');
     try {
-      final inProgressWorkouts = await _workoutDao.getInProgressWorkouts();
-
-      if (inProgressWorkouts.isNotEmpty) {
-        final loadedSession = inProgressWorkouts.first;
-        _currentSession = loadedSession;
-        _logger.fine('Found active session with id: ${loadedSession.id}');
-
-        final workoutExercises = await _workoutExerciseDao
-            .getWorkoutExercisesByWorkoutId(loadedSession.id);
-
-        final List<WorkoutExercise> exercisesWithSets = [];
-        for (final workoutExercise in workoutExercises) {
-          final sets = await _workoutSetDao.getWorkoutSetsByWorkoutExerciseId(
-            workoutExercise.id,
-          );
-          exercisesWithSets.add(workoutExercise.copyWith(sets: sets));
-        }
-
-        await enrichExercisesWithDetails(exercisesWithSets);
-        final hydratedSession = loadedSession.copyWith(
-          exercises: exercisesWithSets,
-        );
-        _currentSession = hydratedSession;
-
-        if (hydratedSession.status == WorkoutStatus.completed) {
-          _logger.warning('Loaded session is already completed, clearing it');
-          await _clearActiveSession();
-        } else if (hydratedSession.exercises.isNotEmpty) {
-          _logger.info('Restarting notification service for active session');
-          await _notificationService.restartServiceIfNeeded(
-            hydratedSession,
-            _currentExerciseIndex,
-            _currentSetIndex,
-          );
-        } else {
-          _logger.info(
-            'Active session has no exercises; skipping notification restart',
-          );
-        }
-      } else {
-        _logger.info('No active session found');
-        _currentSession = null;
-      }
-    } catch (e) {
-      _logger.severe('Failed to load active session: $e');
+      final session = await _readNewestSession();
+      _currentSession = session;
+      _moveToFirstOpenSet();
+      _logger.info('Active session: ${session?.id ?? 'none'}');
+    } catch (e, stackTrace) {
+      _logger.severe('Failed to load active session', e, stackTrace);
       await _clearActiveSession();
       return;
     }
 
+    final session = _currentSession;
+    if (session != null && session.exercises.isNotEmpty) {
+      await _attempt(
+        'restart the notification',
+        () => _notificationService.restartServiceIfNeeded(
+          session,
+          _currentExerciseIndex,
+          _currentSetIndex,
+        ),
+      );
+    }
     notifyListeners();
   }
 
-  Future<Workout> startWorkout(Workout workout) =>
-      _serialized(() => _startWorkout(workout));
-
-  Future<Workout> _startWorkout(Workout workout) async {
-    _logger.info('Starting new workout session from template: ${workout.id}');
-    await _clearActiveSession();
-
-    // Pre-generate session ID so cloned exercises can reference it
-    final String sessionId = DateTime.now().millisecondsSinceEpoch.toString();
-
-    final sessionExercises = <WorkoutExercise>[];
-
-    for (int i = 0; i < workout.exercises.length; i++) {
-      // Clone to session-scoped exercise with fresh IDs and proper foreign keys
-      final cloned = cloneTemplateExerciseForSession(
-        workout.exercises[i],
-        sessionId,
-        i,
-      );
-      sessionExercises.add(cloned);
+  Future<Workout?> _readNewestSession() async {
+    final sessions = await _workoutDao.getInProgressWorkouts();
+    if (sessions.isEmpty) {
+      return null;
     }
-
-    // Attach exercise details (name, muscle groups) by slug for UI
-    await enrichExercisesWithDetails(sessionExercises);
-
-    final session = Workout(
-      id: sessionId,
-      name: workout.name,
-      description: workout.description,
-      iconCodePoint: workout.iconCodePoint,
-      colorValue: workout.colorValue,
-      folderId: workout.folderId,
-      notes: workout.notes,
-      status: WorkoutStatus.inProgress,
-      templateId: workout.id,
-      startedAt: DateTime.now(),
-      exercises: sessionExercises,
+    final epoch = DateTime.fromMillisecondsSinceEpoch(0);
+    final newest = sessions.reduce(
+      (a, b) => (b.startedAt ?? epoch).isAfter(a.startedAt ?? epoch) ? b : a,
     );
-    _currentSession = session;
-    await _insertSession(session);
+    final exercises = await _workoutExerciseDao.getWithSetsByWorkoutIds([
+      newest.id,
+    ]);
+    await enrichExercisesWithDetails(exercises);
+    return newest.copyWith(exercises: exercises);
+  }
 
+  /// The position is not stored, so a restored session continues at the first
+  /// set that is not completed.
+  void _moveToFirstOpenSet() {
     _currentExerciseIndex = 0;
     _currentSetIndex = 0;
-
-    if (session.exercises.isNotEmpty) {
-      _logger.info('Starting notification service for new session');
-      await _notificationService.startService(
-        session,
-        _currentExerciseIndex,
-        _currentSetIndex,
-      );
-    }
-
-    notifyListeners();
-    return session;
-  }
-
-  Future<void> _insertSession(Workout session) async {
-    await _workoutDao.insert(session);
-    _logger.fine('Saved new session to database with id: ${session.id}');
-
-    for (final exercise in session.exercises) {
-      await _workoutExerciseDao.insert(exercise);
-      for (final set in exercise.sets) {
-        await _workoutSetDao.insert(set);
+    final exercises = _currentSession?.exercises ?? const <WorkoutExercise>[];
+    for (final (exerciseIndex, exercise) in exercises.indexed) {
+      final setIndex = exercise.sets.indexWhere((set) => !set.isCompleted);
+      if (setIndex != -1) {
+        _currentExerciseIndex = exerciseIndex;
+        _currentSetIndex = setIndex;
+        return;
       }
     }
-    _logger.fine('Saved exercises and sets for new session');
   }
 
-  Future<Workout> startFreeWorkout() => _serialized(_startFreeWorkout);
-
-  Future<Workout> _startFreeWorkout() async {
-    _logger.info('Starting new free workout session');
-    await _clearActiveSession();
-
-    final session = Workout(
-      name: 'Free Workout',
-      status: WorkoutStatus.inProgress,
-      templateId: null,
-      startedAt: DateTime.now(),
-      exercises: const [],
+  /// Starts a workout from a template. Throws a [WorkoutInProgressException]
+  /// if the running workout has completed sets, which would be lost.
+  Future<Workout> startWorkout(Workout template) => _serialized(() async {
+    final sessionId = const Uuid().v4();
+    final exercises = [
+      for (final (index, exercise) in template.exercises.indexed)
+        cloneTemplateExerciseForSession(exercise, sessionId, index),
+    ];
+    await enrichExercisesWithDetails(exercises);
+    return _startSession(
+      Workout(
+        id: sessionId,
+        name: template.name,
+        description: template.description,
+        iconCodePoint: template.iconCodePoint,
+        colorValue: template.colorValue,
+        folderId: template.folderId,
+        notes: template.notes,
+        status: WorkoutStatus.inProgress,
+        templateId: template.id,
+        startedAt: DateTime.now(),
+        exercises: exercises,
+      ),
     );
+  });
+
+  /// Starts an empty workout, under the same condition as [startWorkout].
+  Future<Workout> startFreeWorkout() => _serialized(
+    () => _startSession(
+      Workout(
+        name: 'Free Workout',
+        status: WorkoutStatus.inProgress,
+        startedAt: DateTime.now(),
+      ),
+    ),
+  );
+
+  Future<Workout> _startSession(Workout session) async {
+    final replaced = hasActiveSession ? _currentSession : null;
+    if (replaced != null && replaced.completedSets > 0) {
+      throw const WorkoutInProgressException();
+    }
+
+    await _workoutDao.saveWithExercises(session);
+    if (replaced != null) {
+      await _workoutDao.deleteWorkout(replaced.id);
+      await _attempt('stop the notification', _notificationService.stopService);
+    }
     _currentSession = session;
-
-    await _workoutDao.insert(session);
-    _logger.fine('Saved new free session to database with id: ${session.id}');
-
     _currentExerciseIndex = 0;
     _currentSetIndex = 0;
+    _logger.info('Started session ${session.id}');
 
+    if (session.exercises.isNotEmpty) {
+      await _attempt(
+        'start the notification',
+        () => _notificationService.startService(session, 0, 0),
+      );
+    }
     notifyListeners();
     return session;
   }
-
-  /// Replaces the whole session. The app changes it through the methods below,
-  /// which cannot overwrite newer edits with an older copy.
-  @visibleForTesting
-  Future<void> updateSession(Workout session) =>
-      _serialized(() => _saveSession(session));
 
   Future<void> addSet(String exerciseId) => _changeExercises((exercises) {
     final index = exercises.indexWhere((e) => e.id == exerciseId);
@@ -431,28 +417,35 @@ class WorkoutSessionService extends ChangeNotifier {
       return;
     }
     _currentExerciseIndex = index;
-    if (_currentSetIndex >= after[index].sets.length) {
-      _currentSetIndex = after[index].sets.length - 1;
-    }
+    final lastSetIndex = after[index].sets.length - 1;
+    _currentSetIndex = _currentSetIndex.clamp(0, max(0, lastSetIndex));
   }
 
+  /// A set that repeats the goal and the values of the last one.
   WorkoutSet _nextSetFor(WorkoutExercise exercise) {
     final last = exercise.sets.isNotEmpty ? exercise.sets.last : null;
     final isCardio = exercise.exerciseDetail?.type == ExerciseType.cardio;
+    final hasGoal = isCardio
+        ? last?.targetDurationSeconds != null
+        : last?.targetReps != null;
     return WorkoutSet(
       workoutExerciseId: exercise.id,
       setIndex: exercise.sets.length,
-      actualReps: isCardio ? null : (last?.actualReps ?? 10),
-      actualWeight: isCardio ? null : last?.actualWeight,
-      actualDurationSeconds: isCardio
-          ? (last?.actualDurationSeconds ?? 600)
-          : null,
-      actualDifficulty: isCardio ? last?.actualDifficulty : null,
+      targetReps: last?.targetReps,
+      targetWeight: last?.targetWeight,
+      targetRestSeconds: last?.targetRestSeconds,
+      targetDurationSeconds: last?.targetDurationSeconds,
+      targetDifficulty: last?.targetDifficulty,
+      actualReps: last?.actualReps ?? (isCardio || hasGoal ? null : 10),
+      actualWeight: last?.actualWeight,
+      actualDurationSeconds:
+          last?.actualDurationSeconds ?? (isCardio && !hasGoal ? 600 : null),
+      actualDifficulty: last?.actualDifficulty,
     );
   }
 
   WorkoutExercise _newSessionExercise(Exercise detail) {
-    final id = '${DateTime.now().millisecondsSinceEpoch}_${detail.slug}_wex';
+    final id = const Uuid().v4();
     final isCardio = detail.type == ExerciseType.cardio;
     return WorkoutExercise(
       id: id,
@@ -473,171 +466,57 @@ class WorkoutSessionService extends ChangeNotifier {
   }
 
   Future<void> _saveSession(Workout session) async {
-    _logger.fine('Updating session: ${session.id}');
-    final persistedSession = await _persistSessionChildren(session);
-    _currentSession = persistedSession;
-    await _workoutDao.updateWorkout(persistedSession);
-    await _updateNotificationIfNeeded(persistedSession);
+    final numbered = _withPositions(session);
+    await _workoutDao.saveWithExercises(numbered);
+    _currentSession = numbered;
+    await _updateNotification();
     notifyListeners();
   }
 
-  Future<Workout> _persistSessionChildren(Workout session) async {
-    final persistedExercises = await _workoutExerciseDao
-        .getWorkoutExercisesByWorkoutId(session.id);
-    final persistedById = {
-      for (final exercise in persistedExercises) exercise.id: exercise,
-    };
-    final currentExerciseIds = session.exercises.map((e) => e.id).toSet();
-
-    for (final persistedExercise in persistedExercises) {
-      if (!currentExerciseIds.contains(persistedExercise.id)) {
-        await _workoutSetDao.deleteWorkoutSetsByWorkoutExerciseId(
-          persistedExercise.id,
-        );
-        await _workoutExerciseDao.deleteWorkoutExercise(persistedExercise.id);
-      }
-    }
-
-    final normalizedExercises = <WorkoutExercise>[];
-    for (
-      var exerciseIndex = 0;
-      exerciseIndex < session.exercises.length;
-      exerciseIndex++
-    ) {
-      final exercise = session.exercises[exerciseIndex];
-      final normalizedSets = <WorkoutSet>[];
-
-      for (var setIndex = 0; setIndex < exercise.sets.length; setIndex++) {
-        normalizedSets.add(
-          exercise.sets[setIndex].copyWith(
-            workoutExerciseId: exercise.id,
-            setIndex: setIndex,
-          ),
-        );
-      }
-
-      final normalizedExercise = exercise.copyWith(
-        workoutTemplateId: null,
-        workoutId: session.id,
-        orderIndex: exerciseIndex,
-        sets: normalizedSets,
-      );
-      normalizedExercises.add(normalizedExercise);
-
-      if (persistedById.containsKey(normalizedExercise.id)) {
-        await _workoutExerciseDao.updateWorkoutExercise(normalizedExercise);
-      } else {
-        await _workoutExerciseDao.insert(normalizedExercise);
-      }
-
-      final persistedSets = await _workoutSetDao
-          .getWorkoutSetsByWorkoutExerciseId(normalizedExercise.id);
-      final persistedSetIds = persistedSets.map((set) => set.id).toSet();
-      final currentSetIds = normalizedSets.map((set) => set.id).toSet();
-
-      for (final persistedSet in persistedSets) {
-        if (!currentSetIds.contains(persistedSet.id)) {
-          await _workoutSetDao.deleteWorkoutSet(persistedSet.id);
-        }
-      }
-
-      for (final set in normalizedSets) {
-        if (persistedSetIds.contains(set.id)) {
-          await _workoutSetDao.updateWorkoutSet(set);
-        } else {
-          await _workoutSetDao.insert(set);
-        }
-      }
-    }
-
-    return session.copyWith(exercises: normalizedExercises);
-  }
-
-  Future<void> selectExercise(int index) =>
-      _serialized(() => _selectExercise(index));
-
-  Future<void> _selectExercise(int index) async {
-    _logger.fine('Selecting exercise at index: $index');
-    final session = _currentSession;
-    if (session == null || index < 0 || index >= session.exercises.length) {
-      _logger.warning('Invalid exercise index');
-      return;
-    }
-    _currentExerciseIndex = index;
-    _currentSetIndex = 0;
-    await _workoutDao.updateWorkout(session);
-    await _updateNotificationIfNeeded(session);
-    notifyListeners();
-  }
+  /// Numbers the exercises and sets in the order they are listed.
+  Workout _withPositions(Workout session) => session.copyWith(
+    exercises: [
+      for (final (exerciseIndex, exercise) in session.exercises.indexed)
+        exercise.copyWith(
+          orderIndex: exerciseIndex,
+          sets: [
+            for (final (setIndex, set) in exercise.sets.indexed)
+              set.copyWith(setIndex: setIndex),
+          ],
+        ),
+    ],
+  );
 
   Future<void> nextSet() => _serialized(_nextSet);
 
   Future<void> _nextSet() async {
-    _logger.fine('Moving to next set');
     final session = _currentSession;
-    if (session == null || session.status != WorkoutStatus.inProgress) {
-      _logger.warning('No active session to advance set');
+    if (session == null ||
+        !hasActiveSession ||
+        _currentExerciseIndex >= session.exercises.length) {
+      _logger.warning('There is no set to advance from');
       return;
     }
-    if (_currentExerciseIndex >= session.exercises.length) {
-      _logger.warning('The session has no exercise to advance');
+
+    final exercise = session.exercises[_currentExerciseIndex];
+    if (_currentSetIndex < exercise.sets.length) {
+      final set = exercise.sets[_currentSetIndex];
+      if (!set.isCompleted) {
+        await _changeSet(exercise.id, set.id, _completedWithGoals);
+      }
+    }
+    if (_currentSession == null) {
+      _logger.warning('Session was cleared while advancing to next set');
       return;
     }
 
-    final currentExercise = session.exercises[_currentExerciseIndex];
-    if (_currentSetIndex < currentExercise.sets.length) {
-      // Mark current set as completed first
-      final currentSet = currentExercise.sets[_currentSetIndex];
-      if (!currentSet.isCompleted) {
-        await _toggleSetCompletion(currentExercise.id, currentSet.id);
-      }
-
-      final updatedSession = _currentSession;
-      if (updatedSession == null) {
-        _logger.warning('Session was cleared while advancing to next set');
-        return;
-      }
-
-      // Then advance to next set or exercise
-      if (_currentSetIndex < currentExercise.sets.length - 1) {
-        _currentSetIndex++;
-      } else {
-        // Move to next exercise or complete workout
-        if (_currentExerciseIndex < updatedSession.exercises.length - 1) {
-          _currentExerciseIndex++;
-          _currentSetIndex = 0;
-        } else {}
-      }
-
-      await _workoutDao.updateWorkout(updatedSession);
-      await _updateNotificationIfNeeded(updatedSession);
+    if (_currentSetIndex < exercise.sets.length - 1) {
+      _currentSetIndex++;
+    } else if (_currentExerciseIndex < session.exercises.length - 1) {
+      _currentExerciseIndex++;
+      _currentSetIndex = 0;
     }
-    notifyListeners();
-  }
-
-  // Added: Method to go to the previous set or exercise
-  Future<void> previousSet() => _serialized(_previousSet);
-
-  Future<void> _previousSet() async {
-    _logger.fine('Moving to previous set');
-    final session = _currentSession;
-    if (session == null || session.status != WorkoutStatus.inProgress) {
-      _logger.warning('No active session to go to previous set');
-      return;
-    }
-    if (_currentSetIndex > 0) {
-      _currentSetIndex--;
-    } else {
-      if (_currentExerciseIndex > 0) {
-        _currentExerciseIndex--;
-        final previousExercise = session.exercises[_currentExerciseIndex];
-        _currentSetIndex = previousExercise.sets.isNotEmpty
-            ? previousExercise.sets.length - 1
-            : 0;
-      }
-    }
-    await _workoutDao.updateWorkout(session);
-    await _updateNotificationIfNeeded(session);
+    await _updateNotification();
     notifyListeners();
   }
 
@@ -653,88 +532,57 @@ class WorkoutSessionService extends ChangeNotifier {
     bool? isCompleted,
     Set<SetValue> cleared = const {},
   }) => _serialized(
-    () => _updateSet(
+    () => _changeSet(
       exerciseId,
       setId,
-      targetReps: targetReps,
-      targetWeight: targetWeight,
-      actualReps: actualReps,
-      actualWeight: actualWeight,
-      actualDurationSeconds: actualDurationSeconds,
-      actualDifficulty: actualDifficulty,
-      isCompleted: isCompleted,
-      cleared: cleared,
+      (set) => _withoutValues(
+        set.copyWith(
+          targetReps: targetReps ?? set.targetReps,
+          targetWeight: targetWeight ?? set.targetWeight,
+          actualReps: actualReps ?? set.actualReps,
+          actualWeight: actualWeight ?? set.actualWeight,
+          actualDurationSeconds:
+              actualDurationSeconds ?? set.actualDurationSeconds,
+          actualDifficulty: actualDifficulty ?? set.actualDifficulty,
+          isCompleted: isCompleted ?? set.isCompleted,
+        ),
+        cleared,
+      ),
     ),
   );
 
-  Future<void> _updateSet(
+  /// Stores the changed set and makes it the current one.
+  Future<void> _changeSet(
     String exerciseId,
-    String setId, {
-    int? targetReps,
-    double? targetWeight,
-    int? actualReps,
-    double? actualWeight,
-    int? actualDurationSeconds,
-    int? actualDifficulty,
-    bool? isCompleted,
-    Set<SetValue> cleared = const {},
-  }) async {
-    _logger.fine(
-      'Updating set $setId in exercise $exerciseId with: targetReps=$targetReps, targetWeight=$targetWeight, actualReps=$actualReps, actualWeight=$actualWeight, actualDurationSeconds=$actualDurationSeconds, actualDifficulty=$actualDifficulty, isCompleted=$isCompleted',
-    );
+    String setId,
+    WorkoutSet Function(WorkoutSet set) change,
+  ) async {
     final session = _currentSession;
-    if (session == null) {
-      _logger.warning('No active session to update set');
+    final exerciseIndex =
+        session?.exercises.indexWhere((e) => e.id == exerciseId) ?? -1;
+    if (session == null || exerciseIndex == -1) {
+      _logger.warning('Exercise $exerciseId is not in the active session');
+      return;
+    }
+    final exercise = session.exercises[exerciseIndex];
+    final setIndex = exercise.sets.indexWhere((s) => s.id == setId);
+    if (setIndex == -1) {
+      _logger.warning('Set $setId is not in exercise $exerciseId');
       return;
     }
 
-    final exerciseIdx = session.exercises.indexWhere((e) => e.id == exerciseId);
-    if (exerciseIdx == -1) {
-      _logger.warning('Exercise with id $exerciseId not found');
-      return;
-    }
+    final changed = change(exercise.sets[setIndex]);
+    await _workoutSetDao.updateWorkoutSet(changed);
 
-    final exercise = session.exercises[exerciseIdx];
-    final setIdx = exercise.sets.indexWhere((s) => s.id == setId);
-    if (setIdx == -1) {
-      _logger.warning('Set with id $setId not found');
-      return;
-    }
-
-    _currentExerciseIndex = exerciseIdx;
-    _currentSetIndex = setIdx;
-
-    final currentSet = exercise.sets[setIdx];
-    final edited = currentSet.copyWith(
-      targetReps: targetReps ?? currentSet.targetReps,
-      targetWeight: targetWeight ?? currentSet.targetWeight,
-      actualReps: actualReps ?? currentSet.actualReps,
-      actualWeight: actualWeight ?? currentSet.actualWeight,
-      actualDurationSeconds:
-          actualDurationSeconds ?? currentSet.actualDurationSeconds,
-      actualDifficulty: actualDifficulty ?? currentSet.actualDifficulty,
-      isCompleted: isCompleted ?? currentSet.isCompleted,
+    _currentExerciseIndex = exerciseIndex;
+    _currentSetIndex = setIndex;
+    _currentSession = session.copyWith(
+      exercises: [...session.exercises]
+        ..[exerciseIndex] = exercise.copyWith(
+          sets: [...exercise.sets]..[setIndex] = changed,
+        ),
     );
-    final updatedSet = _withoutValues(edited, cleared);
-
-    _logger.finer(
-      'Set ${updatedSet.id} updated from ${currentSet.toMap()} to ${updatedSet.toMap()}',
-    );
-
-    // Update the set in the database
-    await _workoutSetDao.updateWorkoutSet(updatedSet);
-
-    final updatedSets = List<WorkoutSet>.from(exercise.sets);
-    updatedSets[setIdx] = updatedSet;
-
-    final updatedExercise = exercise.copyWith(sets: updatedSets);
-    final updatedExercises = List<WorkoutExercise>.from(session.exercises);
-    updatedExercises[exerciseIdx] = updatedExercise;
-
-    final updatedSession = session.copyWith(exercises: updatedExercises);
-    _currentSession = updatedSession;
-    await _workoutDao.updateWorkout(updatedSession);
-    await _updateNotificationIfNeeded(updatedSession);
+    await _updateNotification();
     notifyListeners();
   }
 
@@ -763,53 +611,15 @@ class WorkoutSessionService extends ChangeNotifier {
   );
 
   Future<void> toggleSetCompletion(String exerciseId, String setId) =>
-      _serialized(() => _toggleSetCompletion(exerciseId, setId));
-
-  Future<void> _toggleSetCompletion(String exerciseId, String setId) async {
-    _logger.fine('Toggling completion for set $setId in exercise $exerciseId');
-    final session = _currentSession;
-    if (session == null) {
-      _logger.warning('No active session to toggle set completion');
-      return;
-    }
-
-    final exerciseIdx = session.exercises.indexWhere((e) => e.id == exerciseId);
-    if (exerciseIdx == -1) {
-      _logger.warning('Exercise with id $exerciseId not found');
-      return;
-    }
-
-    final exercise = session.exercises[exerciseIdx];
-    final setIdx = exercise.sets.indexWhere((s) => s.id == setId);
-    if (setIdx == -1) {
-      _logger.warning('Set with id $setId not found');
-      return;
-    }
-
-    _currentExerciseIndex = exerciseIdx;
-    _currentSetIndex = setIdx;
-
-    final currentSet = exercise.sets[setIdx];
-    final updatedSet = currentSet.isCompleted
-        ? currentSet.copyWith(isCompleted: false)
-        : _completedWithGoals(currentSet);
-
-    // Update the set in the database
-    await _workoutSetDao.updateWorkoutSet(updatedSet);
-
-    final updatedSets = List<WorkoutSet>.from(exercise.sets);
-    updatedSets[setIdx] = updatedSet;
-
-    final updatedExercise = exercise.copyWith(sets: updatedSets);
-    final updatedExercises = List<WorkoutExercise>.from(session.exercises);
-    updatedExercises[exerciseIdx] = updatedExercise;
-
-    final updatedSession = session.copyWith(exercises: updatedExercises);
-    _currentSession = updatedSession;
-    await _workoutDao.updateWorkout(updatedSession);
-    await _updateNotificationIfNeeded(updatedSession);
-    notifyListeners();
-  }
+      _serialized(
+        () => _changeSet(
+          exerciseId,
+          setId,
+          (set) => set.isCompleted
+              ? set.copyWith(isCompleted: false)
+              : _completedWithGoals(set),
+        ),
+      );
 
   Future<Workout> completeWorkout({
     String? notes,
@@ -835,7 +645,6 @@ class WorkoutSessionService extends ChangeNotifier {
     Duration? durationOverride,
     double? postWorkoutWeight,
   }) async {
-    _logger.info('Completing workout session: ${_currentSession?.id}');
     final session = _currentSession;
     if (session == null) {
       _logger.severe('No active workout session to complete');
@@ -844,98 +653,63 @@ class WorkoutSessionService extends ChangeNotifier {
 
     final now = DateTime.now();
     final startTime = session.startedAt ?? now;
-
-    final effectiveDuration =
+    final duration =
         durationOverride ?? _roundUpToMinute(now.difference(startTime));
-
-    _logger.fine(
-      'Completing workout: start=$startTime, '
-      '${durationOverride != null ? 'override=${durationOverride.inMinutes}m' : 'rounded=${effectiveDuration.inMinutes}m'}',
-    );
-
-    final endTime = startTime.add(effectiveDuration);
-    _logger.fine('Computed endTime: $endTime');
-
-    final completedSession = session.copyWith(
+    // The clock can move back during a workout.
+    final endTime = duration.isNegative ? startTime : startTime.add(duration);
+    final completed = session.copyWith(
       status: WorkoutStatus.completed,
       completedAt: endTime,
       notes: notes,
       mood: mood,
     );
+    await _workoutDao.updateWorkout(completed);
+    _logger.info('Completed session ${completed.id}');
 
-    await _workoutDao.updateWorkout(completedSession);
-    _logger.fine('Saved completed session to database');
-
-    final achievements = await _achievementService.evaluateForWorkout(
-      completedSession,
-      history: WorkoutService.instance.workouts,
-      earnedAt: endTime,
-    );
-    await _workoutAchievementDao.replaceAchievementsForWorkout(
-      completedSession.id,
-      achievements,
-    );
-    _logger.fine('Saved ${achievements.length} workout achievements');
-
+    // The workout is saved. Reporting a failure from here on would make the
+    // user complete it a second time.
+    var achievements = const <WorkoutAchievement>[];
+    await _attempt('award achievements', () async {
+      final awarded = await _achievementService.evaluateForWorkout(
+        completed,
+        history: WorkoutService.instance.workouts,
+        earnedAt: endTime,
+      );
+      await _workoutAchievementDao.replaceAchievementsForWorkout(
+        completed.id,
+        awarded,
+      );
+      achievements = awarded;
+    });
     if (postWorkoutWeight != null) {
-      await _recordWeightEntry(postWorkoutWeight, endTime);
-      _logger.fine('Recorded post-workout weight entry');
+      await _attempt(
+        'record the post-workout weight',
+        () => _recordWeightEntry(postWorkoutWeight, endTime),
+      );
     }
 
-    await WorkoutService.instance.loadData();
+    // Screens read the insights again as soon as the history reloads.
     await InsightsService.instance.clearCache();
     await InsightFeedService.instance.invalidateCache();
-
-    await _notificationService.stopService();
+    await WorkoutService.instance.loadData();
     await _clearActiveSession();
-    _logger.info('Workout session completed and cleared');
-    return completedSession.copyWith(achievements: achievements);
+    return completed.copyWith(achievements: achievements);
   }
 
   Future<void> clearActiveSession({bool deleteFromDb = false}) =>
       _serialized(() => _clearActiveSession(deleteFromDb: deleteFromDb));
 
   Future<void> _clearActiveSession({bool deleteFromDb = false}) async {
-    _logger.info('Clearing active session. Delete from DB: $deleteFromDb');
     final session = _currentSession;
     if (deleteFromDb && session != null) {
-      final workoutId = session.id;
-      _logger.info(
-        'Deleting workout and all associated data from database: $workoutId',
-      );
-
-      // Re-fetch the workout and its children from the DB to ensure we have the complete data to delete.
-      // This avoids issues with stale in-memory state.
-      final exercisesToDelete = await _workoutExerciseDao
-          .getWorkoutExercisesByWorkoutId(workoutId);
-
-      for (final exercise in exercisesToDelete) {
-        _logger.info('Deleting data for exercise: ${exercise.id}');
-        // Fetch sets for this specific exercise before deleting them.
-        final setsToDelete = await _workoutSetDao
-            .getWorkoutSetsByWorkoutExerciseId(exercise.id);
-        for (final set in setsToDelete) {
-          _logger.fine('Deleting set: ${set.id}');
-          await _workoutSetDao.deleteWorkoutSet(set.id);
-        }
-        _logger.fine('Deleting exercise: ${exercise.id}');
-        await _workoutExerciseDao.deleteWorkoutExercise(exercise.id);
-      }
-
-      await _workoutAchievementDao.deleteAchievementsByWorkoutId(workoutId);
-
-      // Finally, delete the main workout record.
-      _logger.info('Deleting workout record: $workoutId');
-      await _workoutDao.deleteWorkout(workoutId);
-      _logger.info(
-        'Workout deletion process complete for workout ID: $workoutId',
-      );
+      await _workoutDao.deleteWorkout(session.id);
+      _logger.info('Deleted session ${session.id}');
     }
 
     _currentSession = null;
     _currentExerciseIndex = 0;
     _currentSetIndex = 0;
-    await _notificationService.stopService();
+    await _attempt('stop the notification', _notificationService.stopService);
     notifyListeners();
   }
 

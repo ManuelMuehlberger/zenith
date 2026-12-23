@@ -38,7 +38,7 @@ class FakeWorkoutExerciseDao extends WorkoutExerciseDao {
   }
 
   @override
-  Future<List<WorkoutExercise>> getWorkoutExercisesByWorkoutTemplateId(
+  Future<List<WorkoutExercise>> getWithSetsByTemplateId(
     String workoutTemplateId,
   ) async {
     return insertedExercises

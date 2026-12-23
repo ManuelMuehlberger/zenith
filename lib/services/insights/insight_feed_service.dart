@@ -3,11 +3,13 @@ import 'dart:math' as math;
 
 import 'package:flutter/services.dart' show AssetBundle, rootBundle;
 import 'package:logging/logging.dart';
+import 'package:meta/meta.dart';
 
 import '../../models/exercise.dart';
 import '../../models/insight_feed.dart';
 import '../../models/user_data.dart';
 import '../../models/workout.dart';
+import '../../utils/calendar_days.dart';
 import '../exercise_service.dart';
 import '../insights_service.dart';
 import '../user_service.dart';
@@ -39,8 +41,7 @@ class InsightFeedService {
   static const String defaultRulesAsset =
       'assets/insights/insight_feed_rules.json';
   static const String _feedCacheKey = 'insight_feed_cache';
-  static const int _feedCacheVersion = 10;
-  static const int _feedStackCacheVersion = 9;
+  static const int _feedStackCacheVersion = 10;
 
   final AssetBundle _assetBundle;
   final Future<List<Workout>> Function()? _workoutsProvider;
@@ -51,35 +52,19 @@ class InsightFeedService {
   final InsightsCacheStore _cacheStore;
   final Logger _logger = Logger('InsightFeedService');
 
-  Future<List<InsightFeedCard>> getCards({
-    bool forceRefresh = false,
-    int maxCards = 5,
-  }) async {
-    final now = _nowProvider();
-    final cacheEntryKey = _cacheEntryKeyFor(now);
+  /// Counts how often the cache was invalidated.
+  int _cacheGeneration = 0;
 
-    if (!forceRefresh) {
-      final cached = await _readCachedCards(cacheEntryKey);
-      if (cached != null) {
-        return cached;
-      }
-    }
-
-    final rules = await _loadRules();
-    final workouts = await _loadWorkouts();
-    final cards =
-        await _generateCards(
-            rules: rules.where((rule) => rule.enabled).toList(growable: false),
-            workouts: workouts,
-            now: now,
-          )
-          ..sort((a, b) {
-            return _compareCards(a, b);
-          });
-
-    final capped = List<InsightFeedCard>.unmodifiable(cards.take(maxCards));
-    await _writeCachedCards(cacheEntryKey, capped, now);
-    return capped;
+  /// The cards of every enabled rule, without grouping or limits.
+  @visibleForTesting
+  Future<List<InsightFeedCard>> generateCards() async {
+    final config = await _loadConfig();
+    final cards = await _generateCards(
+      rules: config.rules.where((rule) => rule.enabled).toList(),
+      workouts: await _loadWorkouts(),
+      now: _nowProvider(),
+    );
+    return cards..sort(_compareCards);
   }
 
   Future<List<InsightFeedStack>> getCardStacks({
@@ -95,6 +80,7 @@ class InsightFeedService {
       }
     }
 
+    final generation = _cacheGeneration;
     final config = await _loadConfig();
     final workouts = await _loadWorkouts();
     final stacks = await _generateStacks(
@@ -103,44 +89,21 @@ class InsightFeedService {
       now: now,
     );
 
-    await _writeCachedStacks(cacheEntryKey, stacks, now);
+    // Data that changed in the meantime is not part of these cards.
+    if (generation == _cacheGeneration) {
+      await _writeCachedStacks(cacheEntryKey, stacks, now);
+    }
     return stacks;
   }
 
   /// Never throws: the data change that made the cache stale has already been
   /// saved, so a failure here must not be reported as a failure of that change.
   Future<void> invalidateCache() async {
+    _cacheGeneration++;
     try {
       await _cacheStore.clear();
     } catch (error, stackTrace) {
       _logger.warning('Failed to clear insight feed cache', error, stackTrace);
-    }
-  }
-
-  Future<List<InsightFeedCard>?> _readCachedCards(String cacheEntryKey) async {
-    try {
-      final snapshot = await _cacheStore.load();
-      final rawEntry = snapshot?.cache[cacheEntryKey];
-      if (rawEntry is! Map) {
-        return null;
-      }
-      final rawCards = rawEntry['cards'];
-      if (rawCards is! List) {
-        return null;
-      }
-      if (rawEntry['version'] != _feedCacheVersion) {
-        return null;
-      }
-      return rawCards
-          .map(
-            (entry) => InsightFeedCard.fromMap(
-              Map<String, dynamic>.from(entry as Map),
-            ),
-          )
-          .toList(growable: false);
-    } catch (error, stackTrace) {
-      _logger.warning('Failed to read insight feed cache', error, stackTrace);
-      return null;
     }
   }
 
@@ -174,26 +137,6 @@ class InsightFeedService {
         stackTrace,
       );
       return null;
-    }
-  }
-
-  Future<void> _writeCachedCards(
-    String cacheEntryKey,
-    List<InsightFeedCard> cards,
-    DateTime now,
-  ) async {
-    try {
-      await _cacheStore.save(
-        cache: {
-          cacheEntryKey: {
-            'version': _feedCacheVersion,
-            'cards': cards.map((card) => card.toMap()).toList(),
-          },
-        },
-        lastUpdate: now,
-      );
-    } catch (error, stackTrace) {
-      _logger.warning('Failed to write insight feed cache', error, stackTrace);
     }
   }
 
@@ -246,10 +189,6 @@ class InsightFeedService {
       throw const FormatException('Insight feed rules root must be an object');
     }
     return InsightFeedConfig.fromMap(decoded);
-  }
-
-  Future<List<InsightFeedRule>> _loadRules() async {
-    return (await _loadConfig()).rules;
   }
 
   Future<List<InsightFeedStack>> _generateStacks({
@@ -527,8 +466,8 @@ class InsightFeedService {
     }
 
     final percentile = _percentileAbove(
-      latest.totalSets,
-      history.map((workout) => workout.totalSets),
+      latest.completedSets,
+      history.map((workout) => workout.completedSets),
     );
     if (percentile < minimumPercentile) {
       return null;
@@ -548,8 +487,8 @@ class InsightFeedService {
       detailMetricLabel: 'Set count percentile',
       comparisonLabel: 'Last $lookbackDays days',
       visualData: {
-        'current': latest.totalSets,
-        'values': history.map((workout) => workout.totalSets).toList(),
+        'current': latest.completedSets,
+        'values': history.map((workout) => workout.completedSets).toList(),
         'percentile': percentile,
         'unit': 'sets',
       },
@@ -566,7 +505,8 @@ class InsightFeedService {
     if (recentDays <= 0 || minimumWorkouts <= 0) {
       return null;
     }
-    final cutoff = now.subtract(Duration(days: recentDays));
+    // Whole calendar days, so that every counted workout has a visible day.
+    final cutoff = now.addDays(1 - recentDays);
     final recentCount = workouts.where((workout) {
       final date = _workoutDate(workout);
       return !date.isBefore(cutoff) && !date.isAfter(now);
@@ -576,7 +516,7 @@ class InsightFeedService {
       return null;
     }
 
-    final baselineStart = cutoff.subtract(Duration(days: recentDays));
+    final baselineStart = cutoff.addDays(-recentDays);
     final recentDaysSet = _workoutDayKeys(
       workouts.where((workout) {
         final date = _workoutDate(workout);
@@ -590,27 +530,9 @@ class InsightFeedService {
       }),
     );
 
-    final recentDates = List.generate(recentDays, (index) {
-      return DateTime(
-        now.year,
-        now.month,
-        now.day,
-      ).subtract(Duration(days: recentDays - index - 1));
-    });
-    final baselineDates = List.generate(recentDays, (index) {
-      return DateTime(
-        cutoff.year,
-        cutoff.month,
-        cutoff.day,
-      ).subtract(Duration(days: recentDays - index));
-    });
-    final futureDates = List.generate(3, (index) {
-      return DateTime(
-        now.year,
-        now.month,
-        now.day,
-      ).add(Duration(days: index + 1));
-    });
+    final recentDates = List.generate(recentDays, cutoff.addDays);
+    final baselineDates = List.generate(recentDays, baselineStart.addDays);
+    final futureDates = List.generate(3, (index) => now.addDays(index + 1));
 
     return _card(
       rule: rule,
@@ -743,9 +665,7 @@ class InsightFeedService {
 
     final latest = workouts.last;
     final previous = workouts[workouts.length - 2];
-    final gapDays = _workoutDate(
-      latest,
-    ).difference(_workoutDate(previous)).inDays;
+    final gapDays = _workoutDate(previous).daysUntil(_workoutDate(latest));
     if (gapDays < minGapDays) {
       return null;
     }
@@ -774,7 +694,7 @@ class InsightFeedService {
     }
 
     final latest = workouts.last;
-    final idleDays = _wholeDaysBetween(_workoutDate(latest), now);
+    final idleDays = _workoutDate(latest).daysUntil(now);
     if (idleDays < minIdleDays) {
       return null;
     }
@@ -807,14 +727,6 @@ class InsightFeedService {
         'Days since last workout',
       ),
     );
-  }
-
-  int _wholeDaysBetween(DateTime from, DateTime to) {
-    final fromLocal = from.toLocal();
-    final toLocal = to.toLocal();
-    final fromDay = DateTime(fromLocal.year, fromLocal.month, fromLocal.day);
-    final toDay = DateTime(toLocal.year, toLocal.month, toLocal.day);
-    return toDay.difference(fromDay).inDays;
   }
 
   String _motivationBody({

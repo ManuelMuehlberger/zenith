@@ -6,6 +6,7 @@ import '../../constants/app_constants.dart';
 import '../../models/workout.dart';
 import '../../services/user_service.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/calendar_days.dart';
 import '../timeline/timeline_header_row.dart';
 import '../timeline/timeline_list_item.dart';
 import '../timeline/timeline_row.dart';
@@ -190,7 +191,7 @@ class HomeTimelineItemBuilder {
   String _relativeDayLabel(DateTime date) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final yesterday = today.subtract(const Duration(days: 1));
+    final yesterday = today.addDays(-1);
     final normalizedDate = DateTime(date.year, date.month, date.day);
 
     if (normalizedDate == today) {
@@ -200,7 +201,7 @@ class HomeTimelineItemBuilder {
       return 'Yesterday';
     }
 
-    final diffDays = today.difference(normalizedDate).inDays;
+    final diffDays = normalizedDate.daysUntil(today);
     if (diffDays > 1 && diffDays < 7) {
       return '$diffDays days ago';
     }

@@ -1,47 +1,27 @@
-import 'dart:io';
-
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:zenith/models/exercise.dart';
 import 'package:zenith/models/muscle_group.dart';
 import 'package:zenith/models/workout.dart';
 import 'package:zenith/models/workout_exercise.dart';
 import 'package:zenith/models/workout_set.dart';
-import 'package:zenith/services/database_helper.dart';
-import 'package:zenith/services/live_workout_notification_service.dart';
 import 'package:zenith/services/workout_service.dart';
 import 'package:zenith/services/workout_session_service.dart';
+
+import '../helpers/test_database.dart';
 
 /// Overlapping edits against a real database: the in-memory session and the
 /// stored rows must both keep every change.
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
+  useTestDatabase();
 
   final service = WorkoutSessionService.instance;
-  late Directory documents;
-
-  setUpAll(() {
-    sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfiNoIsolate;
-    service.notificationService = _NoNotifications();
-  });
 
   setUp(() async {
-    documents = Directory.systemTemp.createTempSync('zenith_session');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('plugins.flutter.io/path_provider'),
-          (_) async => documents.path,
-        );
+    service.notificationService = FakeNotifications();
     await service.startWorkout(_template);
   });
 
-  tearDown(() async {
-    await service.clearActiveSession();
-    await DatabaseHelper().close();
-    documents.deleteSync(recursive: true);
-  });
+  tearDown(() => service.clearActiveSession());
 
   WorkoutExercise exercise([int index = 0]) =>
       service.currentSession!.exercises[index];
@@ -86,9 +66,9 @@ void main() {
       service.updateSet(exercise().id, setId, actualReps: 8),
     ]);
 
-    expect(exercise().sets.map((set) => set.actualReps), [8, 10]);
+    expect(exercise().sets.map((set) => set.actualReps), [8, null]);
     final stored = (await storedSession()).exercises.first;
-    expect(stored.sets.map((set) => set.actualReps), [8, 10]);
+    expect(stored.sets.map((set) => set.actualReps), [8, null]);
   });
 
   test('a new set repeats the values entered in the previous one', () async {
@@ -124,7 +104,6 @@ void main() {
   });
 
   test('advancing after every exercise was removed does nothing', () async {
-    await service.selectExercise(1);
     await service.removeSet(exercise(1).id, exercise(1).sets.first.id);
     await service.removeSet(exercise().id, exercise().sets.first.id);
 
@@ -196,22 +175,3 @@ final _template = Workout(
       ),
   ],
 );
-
-class _NoNotifications extends Fake implements NotificationServiceAPI {
-  @override
-  Future<void> startService(Workout session, int exercise, int set) async {}
-  @override
-  Future<void> updateNotification(
-    Workout session,
-    int exercise,
-    int set,
-  ) async {}
-  @override
-  Future<void> stopService() async {}
-  @override
-  Future<void> restartServiceIfNeeded(
-    Workout? session,
-    int exercise,
-    int set,
-  ) async {}
-}

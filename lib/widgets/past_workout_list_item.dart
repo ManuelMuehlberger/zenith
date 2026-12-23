@@ -5,6 +5,7 @@ import '../models/workout.dart';
 import '../screens/workout_detail_screen.dart';
 import '../services/user_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/calendar_days.dart';
 
 class PastWorkoutListItem extends StatelessWidget {
   final Workout workout;
@@ -38,7 +39,7 @@ class PastWorkoutListItem extends StatelessWidget {
   String _formatDate(DateTime date) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final yesterday = today.subtract(const Duration(days: 1));
+    final yesterday = today.addDays(-1);
     final workoutDate = DateTime(date.year, date.month, date.day);
 
     if (workoutDate == today) {

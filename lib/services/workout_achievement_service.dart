@@ -6,6 +6,7 @@ import 'package:logging/logging.dart';
 
 import '../models/workout.dart';
 import '../models/workout_achievement.dart';
+import '../utils/calendar_days.dart';
 
 // policy: allow-public-api core logic for calculating rewards.
 class WorkoutAchievementService {
@@ -56,11 +57,6 @@ class WorkoutAchievementService {
     }
 
     return List<WorkoutAchievement>.unmodifiable(awards);
-  }
-
-  @Deprecated('Use persisted workout.achievements instead.')
-  static List<WorkoutAchievement> resolveForWorkout(Workout workout) {
-    return workout.achievements;
   }
 
   Future<List<_AchievementRule>> _loadRules() async {
@@ -159,8 +155,8 @@ class _AchievementMetrics {
         ? null
         : averageDurationMinutes * 1.75;
     final totalSetsPercentile = _percentileAboveHistory(
-      workout.totalSets,
-      recentHistory.map((candidate) => candidate.totalSets),
+      workout.completedSets,
+      recentHistory.map((candidate) => candidate.completedSets),
     );
     final consecutiveWorkoutDays = _consecutiveWorkoutDaysEndingAt(
       completedAt,
@@ -216,19 +212,19 @@ class _AchievementMetrics {
     DateTime completedAt,
     Iterable<Workout> history,
   ) {
-    final workoutDates = <DateTime>{_dateOnly(completedAt)};
+    final workoutDates = <DateTime>{completedAt.dateOnly};
     for (final workout in history) {
       final timestamp = workout.completedAt ?? workout.startedAt;
       if (timestamp != null) {
-        workoutDates.add(_dateOnly(timestamp));
+        workoutDates.add(timestamp.dateOnly);
       }
     }
 
     var streak = 0;
-    var cursor = _dateOnly(completedAt);
+    var cursor = completedAt.dateOnly;
     while (workoutDates.contains(cursor)) {
       streak++;
-      cursor = cursor.subtract(const Duration(days: 1));
+      cursor = cursor.addDays(-1);
     }
     return streak;
   }
@@ -253,7 +249,7 @@ class _AchievementMetrics {
     if (latest == null) {
       return 1000000;
     }
-    return _dateOnly(completedAt).difference(_dateOnly(latest)).inDays;
+    return latest.daysUntil(completedAt);
   }
 
   static double? _percentileAboveHistory(
@@ -276,10 +272,6 @@ class _AchievementMetrics {
     }
     final duration = completed.difference(started);
     return duration.isNegative ? Duration.zero : duration;
-  }
-
-  static DateTime _dateOnly(DateTime value) {
-    return DateTime(value.year, value.month, value.day);
   }
 }
 

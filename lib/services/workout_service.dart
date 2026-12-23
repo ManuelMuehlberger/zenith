@@ -2,11 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
 import '../models/workout.dart';
 import '../models/workout_exercise.dart';
-import '../models/workout_set.dart';
+import '../utils/calendar_days.dart';
 import 'dao/workout_achievement_dao.dart';
 import 'dao/workout_dao.dart';
 import 'dao/workout_exercise_dao.dart';
-import 'dao/workout_set_dao.dart';
 import 'insights/insight_feed_service.dart';
 import 'insights_service.dart';
 import 'workout_achievement_service.dart';
@@ -24,7 +23,6 @@ class WorkoutService extends ChangeNotifier {
   WorkoutDao _workoutDao = WorkoutDao();
   WorkoutAchievementDao _workoutAchievementDao = WorkoutAchievementDao();
   WorkoutExerciseDao _workoutExerciseDao = WorkoutExerciseDao();
-  WorkoutSetDao _workoutSetDao = WorkoutSetDao();
   WorkoutAchievementService _workoutAchievementService =
       WorkoutAchievementService.instance;
 
@@ -33,7 +31,6 @@ class WorkoutService extends ChangeNotifier {
   set workoutAchievementDao(WorkoutAchievementDao dao) =>
       _workoutAchievementDao = dao;
   set workoutExerciseDao(WorkoutExerciseDao dao) => _workoutExerciseDao = dao;
-  set workoutSetDao(WorkoutSetDao dao) => _workoutSetDao = dao;
   set workoutAchievementService(WorkoutAchievementService service) =>
       _workoutAchievementService = service;
 
@@ -41,69 +38,40 @@ class WorkoutService extends ChangeNotifier {
 
   List<Workout> get workouts => _workouts;
 
+  /// Loads the whole history. If that fails, the last loaded one stays.
   Future<void> loadData() async {
     _logger.info('Loading all workout data');
     try {
-      _workouts = await _workoutDao.getAllWorkouts();
-      _logger.fine('Loaded ${_workouts.length} workouts');
-
-      if (_workouts.isEmpty) {
-        _logger.info('No workouts found to load');
-        return;
-      }
-
-      final workoutIds = _workouts
-          .map((workout) => workout.id)
-          .toList(growable: false);
-      final workoutExercises = await _workoutExerciseDao
-          .getWorkoutExercisesByWorkoutIds(workoutIds);
-      final exerciseIds = workoutExercises
-          .map((exercise) => exercise.id)
-          .toList(growable: false);
-      final workoutSets = await _workoutSetDao
-          .getWorkoutSetsByWorkoutExerciseIds(exerciseIds);
-      final achievementsByWorkoutId = await _workoutAchievementDao
-          .getAchievementsByWorkoutIds(workoutIds);
-
-      final setsByExerciseId = <String, List<WorkoutSet>>{};
-      for (final workoutSet in workoutSets) {
-        setsByExerciseId
-            .putIfAbsent(workoutSet.workoutExerciseId, () => [])
-            .add(workoutSet);
-      }
-
-      final exercisesByWorkoutId = <String, List<WorkoutExercise>>{};
-      for (final workoutExercise in workoutExercises) {
-        final workoutId = workoutExercise.workoutId;
-        if (workoutId == null) {
-          continue;
-        }
-
-        final exerciseWithSets = workoutExercise.copyWith(
-          sets: setsByExerciseId[workoutExercise.id] ?? const <WorkoutSet>[],
-        );
-        exercisesByWorkoutId
-            .putIfAbsent(workoutId, () => [])
-            .add(exerciseWithSets);
-      }
-
-      _workouts = _workouts
-          .map(
-            (workout) => workout.copyWith(
-              exercises:
-                  exercisesByWorkoutId[workout.id] ?? const <WorkoutExercise>[],
-              achievements: achievementsByWorkoutId[workout.id] ?? const [],
-            ),
-          )
-          .toList();
-
-      _logger.info('Finished loading exercises and sets for all workouts');
-    } catch (e) {
-      _logger.severe('Failed to load workout data: $e');
-      _workouts = [];
-    } finally {
-      notifyListeners();
+      _workouts = await _readWorkouts();
+      _logger.info('Loaded ${_workouts.length} workouts');
+    } catch (e, stackTrace) {
+      _logger.severe('Failed to load workout data', e, stackTrace);
     }
+    notifyListeners();
+  }
+
+  Future<List<Workout>> _readWorkouts() async {
+    final workouts = await _workoutDao.getAllWorkouts();
+    final workoutIds = [for (final workout in workouts) workout.id];
+    final exercises = await _workoutExerciseDao.getWithSetsByWorkoutIds(
+      workoutIds,
+    );
+    final achievements = await _workoutAchievementDao
+        .getAchievementsByWorkoutIds(workoutIds);
+
+    final exercisesByWorkoutId = <String, List<WorkoutExercise>>{};
+    for (final exercise in exercises) {
+      exercisesByWorkoutId
+          .putIfAbsent(exercise.workoutId!, () => [])
+          .add(exercise);
+    }
+    return [
+      for (final workout in workouts)
+        workout.copyWith(
+          exercises: exercisesByWorkoutId[workout.id] ?? const [],
+          achievements: achievements[workout.id] ?? const [],
+        ),
+    ];
   }
 
   Future<List<Workout>> getWorkoutsSortedByStartedAt() async {
@@ -119,39 +87,25 @@ class WorkoutService extends ChangeNotifier {
     return workouts;
   }
 
+  /// Workouts completed on the calendar day of [date], newest first.
   Future<List<Workout>> getWorkoutsForDate(DateTime date) async {
-    _logger.fine('Getting workouts for date: ${date.toIso8601String()}');
-    final allWorkouts = await getWorkoutsSortedByStartedAt();
-    final targetDate = DateTime(date.year, date.month, date.day);
-
-    return allWorkouts.where((workout) {
-      final startedAt = workout.startedAt;
-      if (startedAt == null) {
-        return false;
-      }
-
-      final workoutDate = DateTime(
-        startedAt.year,
-        startedAt.month,
-        startedAt.day,
-      );
-      return workoutDate == targetDate;
-    }).toList();
+    final day = date.dateOnly;
+    final workouts = await _completedWorkouts();
+    return workouts.where((w) => w.startedAt!.dateOnly == day).toList();
   }
 
+  /// Days with at least one completed workout, oldest first.
   Future<List<DateTime>> getDatesWithWorkouts() async {
-    _logger.fine('Getting dates with workouts');
+    final workouts = await _completedWorkouts();
+    final days = {for (final workout in workouts) workout.startedAt!.dateOnly};
+    return days.toList()..sort();
+  }
+
+  Future<Iterable<Workout>> _completedWorkouts() async {
     final workouts = await getWorkoutsSortedByStartedAt();
-    final dates = <DateTime>{};
-
-    for (final workout in workouts) {
-      final startedAt = workout.startedAt;
-      if (startedAt != null) {
-        dates.add(DateTime(startedAt.year, startedAt.month, startedAt.day));
-      }
-    }
-
-    return dates.toList()..sort();
+    return workouts.where(
+      (w) => w.status == WorkoutStatus.completed && w.startedAt != null,
+    );
   }
 
   Future<int> rebuildAchievementsForCompletedWorkouts() async {
@@ -199,66 +153,9 @@ class WorkoutService extends ChangeNotifier {
   }
 
   Future<void> deleteWorkout(String workoutId) async {
-    _logger.info('Deleting workout with id: $workoutId');
-    final workoutExercises = await _workoutExerciseDao
-        .getWorkoutExercisesByWorkoutId(workoutId);
-    for (final exercise in workoutExercises) {
-      await _workoutSetDao.deleteWorkoutSetsByWorkoutExerciseId(exercise.id);
-    }
-    await _workoutExerciseDao.deleteWorkoutExercisesByWorkoutId(workoutId);
-    _logger.fine('Deleted associated exercises and sets');
-    await _workoutAchievementDao.deleteAchievementsByWorkoutId(workoutId);
-    _logger.fine('Deleted associated achievements');
-
     await _workoutDao.deleteWorkout(workoutId);
-    _workouts.removeWhere((w) => w.id == workoutId);
-    _logger.fine('Workout deleted from database and cache');
+    _workouts = _workouts.where((w) => w.id != workoutId).toList();
     await _clearInsightCaches();
-    notifyListeners();
-  }
-
-  Future<void> reorderExercisesInWorkout(
-    String workoutId,
-    int oldIndex,
-    int newIndex,
-  ) async {
-    _logger.info(
-      'Reordering exercises in workout $workoutId from $oldIndex to $newIndex',
-    );
-    final workoutIndex = _workouts.indexWhere((w) => w.id == workoutId);
-    if (workoutIndex == -1) {
-      _logger.warning('Workout with id $workoutId not found');
-      return;
-    }
-
-    final workout = _workouts[workoutIndex];
-    if (oldIndex < 0 ||
-        oldIndex >= workout.exercises.length ||
-        newIndex < 0 ||
-        newIndex >= workout.exercises.length) {
-      _logger.warning('Invalid reorder indices for exercises');
-      return;
-    }
-
-    // Create a copy of the exercises list
-    final exercises = List<WorkoutExercise>.from(workout.exercises);
-
-    // Remove the exercise from the old position
-    final exercise = exercises.removeAt(oldIndex);
-    // Insert it at the new position
-    exercises.insert(newIndex, exercise);
-
-    // Update orderIndex for all exercises in the workout
-    for (int i = 0; i < exercises.length; i++) {
-      final updatedExercise = exercises[i].copyWith(orderIndex: i);
-      await _workoutExerciseDao.updateWorkoutExercise(updatedExercise);
-      exercises[i] = updatedExercise;
-    }
-
-    // Update the workout with reordered exercises
-    final updatedWorkout = workout.copyWith(exercises: exercises);
-    await _workoutDao.updateWorkout(updatedWorkout);
-    _workouts[workoutIndex] = updatedWorkout;
     notifyListeners();
   }
 
@@ -267,33 +164,19 @@ class WorkoutService extends ChangeNotifier {
     await InsightFeedService.instance.invalidateCache();
   }
 
-  // Helper methods
-  List<Workout> getWorkoutsInFolder(String? folderId) {
-    final workouts = _workouts.where((w) => w.folderId == folderId).toList();
-    workouts.sort((a, b) => (a.orderIndex ?? 0).compareTo(b.orderIndex ?? 0));
-    return workouts;
-  }
-
   Workout? getWorkoutById(String id) {
-    try {
-      return _workouts.firstWhere((w) => w.id == id);
-    } catch (e) {
-      return null;
+    for (final workout in _workouts) {
+      if (workout.id == id) {
+        return workout;
+      }
     }
+    return null;
   }
 
   Future<void> clearUserWorkouts() async {
     _logger.warning('Clearing all user workouts');
-    for (final workout in _workouts) {
-      for (final exercise in workout.exercises) {
-        await _workoutSetDao.deleteWorkoutSetsByWorkoutExerciseId(exercise.id);
-      }
-      await _workoutExerciseDao.deleteWorkoutExercisesByWorkoutId(workout.id);
-      await _workoutDao.deleteWorkout(workout.id);
-    }
-
+    await _workoutDao.deleteAllWorkouts();
     _workouts = [];
-    _logger.info('All user workouts cleared');
     await _clearInsightCaches();
     notifyListeners();
   }

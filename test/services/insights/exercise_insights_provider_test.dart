@@ -5,6 +5,8 @@ import 'package:zenith/models/workout_set.dart';
 import 'package:zenith/services/insights/exercise_insights_provider.dart';
 import 'package:zenith/services/insights_service.dart';
 
+import '../../helpers/test_database.dart';
+
 Workout _buildExerciseWorkout({
   required DateTime startedAt,
   required double weight,
@@ -101,6 +103,35 @@ void main() {
         insights.monthlyFrequency.where((point) => point.value > 0),
         isNotEmpty,
       );
+    });
+
+    test('only completed sets count, also in the averages', () async {
+      InsightsService.instance.setWorkoutsProvider(
+        () async => [
+          completedWorkout(
+            DateTime(2026, 5, 11),
+            exercises: [
+              exerciseWith([done(5, 50), done(5, 60), unticked(5, 200)]),
+            ],
+          ),
+          completedWorkout(
+            DateTime(2026, 5, 12),
+            exercises: [
+              exerciseWith([unticked(5, 300)]),
+            ],
+          ),
+        ],
+      );
+
+      final insights = await ExerciseInsightsProvider().getData(
+        exerciseName: 'Bench-Press',
+        monthsBack: 1,
+      );
+
+      expect((insights.totalSessions, insights.totalSets), (1, 2));
+      expect((insights.maxWeight, insights.totalWeight), (60, 550));
+      expect((insights.averageSets, insights.averageReps), (2, 5));
+      expect(insights.averageWeight, 275);
     });
   });
 }

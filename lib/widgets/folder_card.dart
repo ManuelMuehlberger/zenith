@@ -5,7 +5,6 @@ import 'package:pull_down_button/pull_down_button.dart';
 
 import '../constants/app_constants.dart';
 import '../models/workout_folder.dart';
-import '../services/workout_service.dart';
 import '../theme/app_theme.dart';
 import 'workout_builder_drag_payload.dart';
 import 'workouts_page_menu_theme.dart';
@@ -43,9 +42,7 @@ class FolderCard extends StatelessWidget {
     final colors = context.appColors;
     final transparentSurface = colorScheme.surface.withValues(alpha: 0);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final workoutCount =
-        itemCount ??
-        WorkoutService.instance.getWorkoutsInFolder(folder.id).length;
+    final workoutCount = itemCount ?? 0;
     final nestedFolderCount = subfolderCount ?? 0;
 
     return DragTarget<WorkoutBuilderDragPayload>(

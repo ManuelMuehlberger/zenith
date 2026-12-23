@@ -97,6 +97,28 @@ void main() {
       },
     );
 
+    test('starts without notifications if they are unavailable', () async {
+      final steps = <String>[];
+      final service = AppStartupService(
+        initializeNotifications: () async => throw StateError('no plugin'),
+        initializeNotificationCallback: () => steps.add('callback'),
+        loadExercises: () async => steps.add('exercises'),
+        loadWorkoutData: () async => steps.add('workouts'),
+        loadUserProfile: () async => steps.add('profile'),
+        loadActiveSession: () async => steps.add('session'),
+      );
+
+      await service.initializeMainApp();
+
+      expect(steps, [
+        'callback',
+        'exercises',
+        'workouts',
+        'profile',
+        'session',
+      ]);
+    });
+
     test(
       'reuses successful initialization for later callers without rerunning startup',
       () async {

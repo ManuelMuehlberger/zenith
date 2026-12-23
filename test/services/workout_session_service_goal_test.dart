@@ -1,43 +1,23 @@
-import 'dart:io';
-
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:zenith/models/workout.dart';
 import 'package:zenith/models/workout_exercise.dart';
 import 'package:zenith/models/workout_set.dart';
-import 'package:zenith/services/database_helper.dart';
-import 'package:zenith/services/live_workout_notification_service.dart';
 import 'package:zenith/services/workout_session_service.dart';
+
+import '../helpers/test_database.dart';
 
 /// Ticking a set records its goal for any value that was left empty.
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
+  useTestDatabase();
 
   final service = WorkoutSessionService.instance;
-  late Directory documents;
-
-  setUpAll(() {
-    sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfiNoIsolate;
-    service.notificationService = _NoNotifications();
-  });
 
   setUp(() async {
-    documents = Directory.systemTemp.createTempSync('zenith_session');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('plugins.flutter.io/path_provider'),
-          (_) async => documents.path,
-        );
+    service.notificationService = FakeNotifications();
     await service.startWorkout(_template);
   });
 
-  tearDown(() async {
-    await service.clearActiveSession();
-    await DatabaseHelper().close();
-    documents.deleteSync(recursive: true);
-  });
+  tearDown(() => service.clearActiveSession());
 
   WorkoutSet set_([int exercise = 0]) =>
       service.currentSession!.exercises[exercise].sets.first;
@@ -141,22 +121,3 @@ final _template = Workout(
     ),
   ],
 );
-
-class _NoNotifications extends Fake implements NotificationServiceAPI {
-  @override
-  Future<void> startService(Workout session, int exercise, int set) async {}
-  @override
-  Future<void> updateNotification(
-    Workout session,
-    int exercise,
-    int set,
-  ) async {}
-  @override
-  Future<void> stopService() async {}
-  @override
-  Future<void> restartServiceIfNeeded(
-    Workout? session,
-    int exercise,
-    int set,
-  ) async {}
-}

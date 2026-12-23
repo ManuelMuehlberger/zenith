@@ -474,7 +474,7 @@ class DebugDataService {
       }
 
       final existingExercises = await _workoutExerciseDao
-          .getWorkoutExercisesByWorkoutTemplateId(existingTemplate.id);
+          .getWithSetsByTemplateId(existingTemplate.id);
       if (existingExercises.isNotEmpty) {
         continue;
       }

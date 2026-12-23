@@ -5,6 +5,8 @@ import 'package:zenith/models/workout_set.dart';
 import 'package:zenith/services/insights/workout_trend_provider.dart';
 import 'package:zenith/services/insights_service.dart';
 
+import '../../helpers/test_database.dart';
+
 Workout _buildWorkout({
   required String id,
   required DateTime startedAt,
@@ -102,6 +104,27 @@ void main() {
       );
       expect(may5Point.value, 500);
       expect(may5Point.count, 1);
+    });
+
+    test('sets that were never ticked do not count', () async {
+      InsightsService.instance.setWorkoutsProvider(
+        () async => [
+          completedWorkout(
+            DateTime(2026, 5, 5),
+            exercises: [
+              exerciseWith([done(5, 50), unticked(5, 200)]),
+            ],
+          ),
+        ],
+      );
+      Future<double> latest(WorkoutTrendType type) async =>
+          (await WorkoutTrendProvider(
+            type,
+          ).getData(timeframe: '1W', monthsBack: 1)).last.value;
+
+      expect(await latest(WorkoutTrendType.volume), 250);
+      expect(await latest(WorkoutTrendType.sets), 1);
+      expect(await latest(WorkoutTrendType.duration), 1);
     });
   });
 }

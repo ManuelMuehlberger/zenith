@@ -3,10 +3,15 @@ import 'dart:async';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/constants/app_constants.dart';
+import 'package:zenith/models/exercise.dart';
+import 'package:zenith/models/muscle_group.dart';
+import 'package:zenith/models/user_data.dart';
 import 'package:zenith/models/workout.dart';
 import 'package:zenith/models/workout_exercise.dart';
 import 'package:zenith/models/workout_set.dart';
 import 'package:zenith/services/live_workout_notification_service.dart';
+import 'package:zenith/services/user_service.dart';
 
 class TestNotificationsPlugin implements LiveWorkoutNotificationsPlugin {
   InitializationSettings? initializationSettings;
@@ -291,12 +296,8 @@ void main() {
     );
 
     test(
-      'stopService cancels notifications, clears callback, and stops timer updates',
+      'stopService cancels the notification and stops timer updates',
       () async {
-        var nextSetTapped = 0;
-        service.setNextSetCallback(() {
-          nextSetTapped += 1;
-        });
         await service.initialize();
 
         fakeAsync((async) {
@@ -313,22 +314,88 @@ void main() {
             contains(notificationId),
           );
 
-          notificationsPlugin.onDidReceiveNotificationResponse!(
-            const NotificationResponse(
-              notificationResponseType:
-                  NotificationResponseType.selectedNotificationAction,
-              actionId: 'next_set',
-            ),
-          );
-
           async.elapse(const Duration(seconds: 2));
           async.flushMicrotasks();
 
-          expect(nextSetTapped, 0);
           expect(notificationsPlugin.shownNotifications, hasLength(1));
         });
       },
     );
+
+    test('the next-set action works in the second workout too', () async {
+      var nextSetTapped = 0;
+      service.setNextSetCallback(() => nextSetTapped++);
+      await service.initialize();
+      await service.startService(buildSession(), 0, 1);
+      await service.stopService();
+      await service.startService(buildSession(), 0, 1);
+
+      notificationsPlugin.onDidReceiveNotificationResponse!(
+        const NotificationResponse(
+          notificationResponseType:
+              NotificationResponseType.selectedNotificationAction,
+          actionId: 'next_set',
+        ),
+      );
+
+      expect(nextSetTapped, 1);
+    });
+
+    test('a refused permission is asked for once per workout', () async {
+      notificationsPlugin.permissionGranted = false;
+
+      await service.startService(buildSession(), 0, 1);
+      await service.updateNotification(buildSession(), 0, 1);
+      await service.updateNotification(buildSession(), 1, 0);
+      expect(notificationsPlugin.requestPermissionCallCount, 1);
+
+      await service.startService(buildSession(), 0, 1);
+      expect(notificationsPlugin.requestPermissionCallCount, 2);
+    });
+
+    test('goals are shown in minutes or in the unit of the user', () async {
+      addTearDown(UserService.instance.resetForTesting);
+      UserService.instance.currentProfileForTesting = UserData(
+        name: 'Test',
+        birthdate: DateTime(1990),
+        units: Units.imperial,
+        weightHistory: const [],
+        createdAt: DateTime(2026),
+        theme: 'system',
+      );
+      await service.startService(buildSession(), 0, 1);
+      expect(
+        notificationsPlugin.shownNotifications.last.body,
+        contains('8 reps at 70.0 lbs'),
+      );
+
+      final cardio = WorkoutExercise(
+        workoutId: 'workout-1',
+        exerciseSlug: 'bike',
+        exerciseDetail: Exercise(
+          slug: 'bike',
+          name: 'Bike',
+          primaryMuscleGroup: MuscleGroup.cardio,
+          secondaryMuscleGroups: const [],
+          instructions: const [],
+          image: '',
+          animation: '',
+          type: ExerciseType.cardio,
+        ),
+        sets: [
+          WorkoutSet(
+            workoutExerciseId: 'bike',
+            setIndex: 0,
+            targetDurationSeconds: 900,
+          ),
+        ],
+      );
+      await service.updateNotification(buildSession(exercises: [cardio]), 0, 0);
+      expect(
+        notificationsPlugin.shownNotifications.last.body,
+        contains('| 15 min |'),
+      );
+    });
 
     test(
       'restartServiceIfNeeded only restarts for a stopped in-progress session',

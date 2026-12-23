@@ -1,8 +1,3 @@
-// These tests write real database files. The CI runner's disk can stall long
-// enough to pass the default 30 seconds.
-@Timeout(Duration(minutes: 2))
-library;
-
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -104,6 +99,17 @@ void main() {
     await serviceFor(path).importData();
 
     expect(WorkoutService.instance.workouts.map((w) => w.id), ['restored']);
+  });
+
+  test('a backup can replace a live database that is damaged', () async {
+    final path = await backupOfLiveDatabase((db) async {});
+    File(
+      await DatabaseHelper().databasePath,
+    ).writeAsStringSync('damaged' * 500);
+
+    await serviceFor(path).importData();
+
+    expect(await workoutIds(), ['existing']);
   });
 
   test('a file that is not a database leaves existing data intact', () async {

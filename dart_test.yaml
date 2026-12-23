@@ -1,0 +1,3 @@
+# Many tests write real database files, and the CI runner's disk can stall for
+# longer than the default 30 seconds.
+timeout: 2m

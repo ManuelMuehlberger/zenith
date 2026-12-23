@@ -10,6 +10,7 @@ import '../services/exercise_service.dart';
 import '../services/user_service.dart';
 import '../services/workout_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/calendar_days.dart';
 import '../utils/unit_converter.dart';
 import '../widgets/timeline/award_balloons.dart';
 import '../widgets/timeline/workout_achievement_awards.dart';
@@ -85,7 +86,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
   String _formatDate(DateTime date) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final yesterday = today.subtract(const Duration(days: 1));
+    final yesterday = today.addDays(-1);
     final workoutDate = DateTime(date.year, date.month, date.day);
 
     if (workoutDate == today) {

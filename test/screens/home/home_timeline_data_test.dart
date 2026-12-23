@@ -193,4 +193,20 @@ void main() {
       expect(overview.durationTrend.comparisonLabel, '+100% vs avg');
     },
   );
+
+  test('the weekly streak ends after a week without a workout', () {
+    int streakOn(DateTime now) => HomeOverviewAssembler.build([
+      for (final (index, day) in [
+        DateTime(2026, 3, 18),
+        DateTime(2026, 3, 25),
+        DateTime(2026, 4, 1),
+      ].indexed)
+        _buildCompletedWorkout(id: '$index', completedAt: day),
+    ], now: now).weeklyStreak;
+
+    // The clocks change on 2026-03-29 in Europe.
+    expect(streakOn(DateTime(2026, 4, 2)), 3);
+    expect(streakOn(DateTime(2026, 4, 12)), 3);
+    expect(streakOn(DateTime(2026, 4, 13)), 0);
+  });
 }
