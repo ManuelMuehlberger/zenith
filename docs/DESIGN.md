@@ -272,11 +272,11 @@ A cover is the picture of a workout, drawn from its exercises and sets. It is us
 - **ST4** An exercise belongs to its main muscle only. A chip appears only for muscles that have data.
 - **ST5** The top of the axis is the maximum rounded up to 20%, at least 20%.
 - **ST6** Exercises done without weight are left out of strength. Their own page shows "Most reps" instead of the one-rep max.
-- **ST7** New best: the heaviest completed set is heavier than in every earlier workout. The first time an exercise is done is not a new best.
+- **ST7** New best: the heaviest completed set is heavier than in every earlier workout. The first time an exercise is done is not a new best. Adding weight to an exercise that was always done without is one, shown without the weight before.
 
 ### 7.5 Changes and history
 
-- **HI1** Change since last time compares with the last workout from the same plan, exercise by exercise. An exercise that was not in it compares with the last time it was done. First the weight of the heaviest set. If that is equal, the total reps. For cardio, the time.
+- **HI1** Change since last time compares with the last workout from the same plan, exercise by exercise. An exercise that was not in it compares with the last time it was done. First the weight of the heaviest set. If that is equal, the total reps, of as many sets as were done now. For cardio, the time.
 - **HI2** "This week" is Monday to Sunday. "Last 7 days" is rolling. Never mix them up.
 - **HI3** Weeks in a row counts calendar weeks that reached the weekly goal. The running week counts once reached and does not break the row before it is over. Milestones: 3 and 7 weeks. Workouts: 1, 10, 50, 100, 200. Of each kind, all reached ones are shown and the next open one.
 - **HI4** Workouts per week: number of workouts divided by the weeks since the first one, one decimal.

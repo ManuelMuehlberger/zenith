@@ -284,6 +284,8 @@ All follow DESIGN chapter 7 and are tested with the sample history. The calculat
 
 **Tests:** each store against the real test database (`test/helpers/test_database.dart`). The sample history written into the database gives the same insights as the pure functions.
 
+**From D3:** pass `exercise` to `exerciseReport`, an exercise that was never done needs it. Remove the simpler calculations in `lib/dev/sample_strength.dart` and `sample_overview.dart` and let the sample stores use the real ones.
+
 ---
 
 ## 6. Component packages
@@ -429,6 +431,8 @@ Three layouts plus `empty` and `firstWeek`. All cards open their page. Cards mov
 
 Test: all timeframes with all variants, no workouts in the last 7 days, no body weight, less than usual with 0, 1, 2 and 5 muscles.
 
+**From D3:** the "+2.5 kg" of the last 7 days is not in `StrengthReport`. It comes from the sessions of `exerciseReport`.
+
 ### S9: Strength and exercise progress
 
 **Folder:** `strength/`. **Design:** 9.7, 7.4. **References:** `strength*`, `exercise-progress*`.
@@ -464,6 +468,8 @@ Test: all sheets, every result of `BackupResult`, unit change updates open pages
 **Folders:** `first_start/`, `achievements/`. **Design:** 9.9, HI3. **References:** `start-*`, `achievements*`.
 
 Test: whole path with and without skipping, back keeps entries, name of spaces only is refused, restore from the first page. Achievements with nothing, one record, everything reached. Turning the medal by dragging and by screen reader.
+
+**From D3:** the report returns every new best. The page shows the first one of each of the latest three workouts.
 
 ### S15: Tabs, running bar, open workout
 
