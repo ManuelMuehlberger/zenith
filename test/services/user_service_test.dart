@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/constants/app_constants.dart';
 import 'package:zenith/models/user_data.dart';
-import 'package:zenith/services/insights/cache/insights_cache_store.dart';
 import 'package:zenith/services/user_service.dart';
 
 import '../helpers/test_database.dart';
@@ -22,11 +21,9 @@ void main() {
     List<WeightEntry> weights = const [],
   }) => UserData(
     name: name,
-    birthdate: DateTime(1990, 5, 4),
     units: units,
     weightHistory: weights,
     createdAt: DateTime(2026),
-    theme: 'dark',
   );
 
   List<double> weights() => [
@@ -38,7 +35,6 @@ void main() {
       units: Units.imperial,
       weights: [weight(3, 81), weight(1, 80)],
     );
-    expect(await service.isOnboardingComplete(), isFalse);
 
     await service.saveUserProfile(profile);
     service.resetForTesting();
@@ -46,10 +42,8 @@ void main() {
 
     final loaded = service.currentProfile!;
     expect((loaded.id, loaded.name), (profile.id, 'Test'));
-    expect(loaded.birthdate, DateTime(1990, 5, 4));
-    expect((loaded.units, loaded.theme), (Units.imperial, 'dark'));
+    expect((loaded.units, loaded.createdAt), (Units.imperial, DateTime(2026)));
     expect(weights(), [80, 81]);
-    expect(await service.isOnboardingComplete(), isTrue);
   });
 
   test('saving again updates the profile and its weights', () async {
@@ -110,7 +104,7 @@ void main() {
     await service.loadUserProfile();
 
     expect(service.currentProfile!.name, 'Test');
-    await expectLater(service.isOnboardingComplete(), throwsException);
+    await expectLater(service.reloadProfile(), throwsException);
   });
 
   test('recorded weights are stored in order of time', () async {
@@ -123,54 +117,6 @@ void main() {
 
     service.resetForTesting();
     await expectLater(service.recordWeightEntry(value: 1), throwsStateError);
-  });
-
-  test('clearing removes the profile and every weight', () async {
-    await service.saveUserProfile(user(weights: [weight(1, 80)]));
-
-    await service.clearUserData();
-
-    expect(service.currentProfile, isNull);
-    expect(await countRows('UserData'), 0);
-    expect(await countRows('WeightEntry'), 0);
-  });
-
-  test('a failed clear keeps the profile', () async {
-    await service.saveUserProfile(user());
-    await failWritesTo('UserData', operation: 'DELETE');
-
-    await expectLater(service.clearUserData(), throwsException);
-
-    expect(service.currentProfile, isNotNull);
-  });
-
-  test('changes discard the cached insight feed', () async {
-    const cache = InsightsCacheStore(cacheKey: 'insight_feed_cache');
-    final changes = <Future<void> Function()>[
-      () => service.saveUserProfile(user()),
-      () => service.recordWeightEntry(value: 80),
-      service.clearUserData,
-    ];
-    for (final (index, change) in changes.indexed) {
-      await cache.save(
-        cache: {'entry': <String, dynamic>{}},
-        lastUpdate: DateTime.now(),
-      );
-      await change();
-      expect(await cache.load(), isNull, reason: 'change $index');
-    }
-  });
-
-  test('weights are shown with one decimal and the unit', () async {
-    expect(service.formatWeight(75.55), '75.55');
-
-    await service.saveUserProfile(user());
-    expect(service.formatWeight(75), '75.0 kg');
-
-    await service.saveUserProfile(user(units: Units.imperial));
-    expect(service.formatWeight(100), '220.5 lbs');
-    expect(service.displayWeight(45.359237), 100);
-    expect(service.storedWeight(100), 45.359237);
   });
 
   test('the weight of a day replaces the one stored for it', () async {

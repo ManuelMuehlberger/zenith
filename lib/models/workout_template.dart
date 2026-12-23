@@ -6,8 +6,6 @@ class WorkoutTemplate {
   final WorkoutTemplateId id;
   String name;
   String? description;
-  int? iconCodePoint;
-  int? colorValue;
   WorkoutFolderId? folderId;
   String? notes;
   String? lastUsed;
@@ -19,8 +17,6 @@ class WorkoutTemplate {
     WorkoutTemplateId? id,
     required this.name,
     this.description,
-    this.iconCodePoint,
-    this.colorValue,
     this.folderId,
     this.notes,
     this.lastUsed,
@@ -34,8 +30,6 @@ class WorkoutTemplate {
       id: map['id'] as WorkoutTemplateId,
       name: map['name'] as String,
       description: map['description'] as String?,
-      iconCodePoint: map['iconCodePoint'] as int?,
-      colorValue: map['colorValue'] as int?,
       folderId: map['folderId'] as WorkoutFolderId?,
       notes: map['notes'] as String?,
       lastUsed: map['lastUsed'] as String?,
@@ -50,8 +44,6 @@ class WorkoutTemplate {
       'id': id,
       'name': name,
       'description': description,
-      'iconCodePoint': iconCodePoint,
-      'colorValue': colorValue,
       'folderId': folderId,
       'notes': notes,
       'lastUsed': lastUsed,
@@ -66,8 +58,6 @@ class WorkoutTemplate {
     WorkoutTemplateId? id,
     String? name,
     Object? description = _undefined,
-    Object? iconCodePoint = _undefined,
-    Object? colorValue = _undefined,
     Object? folderId = _undefined,
     Object? notes = _undefined,
     Object? lastUsed = _undefined,
@@ -81,12 +71,6 @@ class WorkoutTemplate {
       description: description == _undefined
           ? this.description
           : description as String?,
-      iconCodePoint: iconCodePoint == _undefined
-          ? this.iconCodePoint
-          : iconCodePoint as int?,
-      colorValue: colorValue == _undefined
-          ? this.colorValue
-          : colorValue as int?,
       folderId: folderId == _undefined
           ? this.folderId
           : folderId as WorkoutFolderId?,

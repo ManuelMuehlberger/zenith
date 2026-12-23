@@ -5,13 +5,16 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:zenith/services/database_helper.dart';
 
 import '../helpers/test_database.dart';
+import '../helpers/version18.dart';
 
 void main() {
   useTestDatabase();
 
   /// Stores one of each weight as version 16 did, then upgrades.
   Future<Map<String, Object?>> upgradeWith(String units) async {
-    final db = await DatabaseHelper().database;
+    final path = await DatabaseHelper().databasePath;
+    await createVersion18(path);
+    final db = await openDatabase(path, singleInstance: false);
     await db.insert('UserData', {
       'id': 'user',
       'name': 'Test',
@@ -48,7 +51,7 @@ void main() {
       'metricsJson': '{"totalWeight":12000,"completedSets":4}',
     });
     await db.setVersion(16);
-    await DatabaseHelper().close();
+    await db.close();
 
     final upgraded = await DatabaseHelper().database;
     final set = (await upgraded.query('WorkoutSet')).single;

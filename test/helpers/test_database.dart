@@ -200,11 +200,9 @@ Future<void> expectStoresEveryColumn<T>(
 void useImperialUnits() {
   UserService.instance.currentProfileForTesting = UserData(
     name: 'Test',
-    birthdate: DateTime(1990),
     units: Units.imperial,
     weightHistory: const [],
     createdAt: DateTime(2026),
-    theme: 'system',
   );
   addTearDown(UserService.instance.resetForTesting);
 }

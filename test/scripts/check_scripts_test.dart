@@ -96,6 +96,17 @@ void main() {
     }
   });
 
+  test('services may not import the UI', () async {
+    final result = await check('check_changed_dart_maintainability.py', {
+      'lib/services/a.dart':
+          '// policy: no-test-needed fixture\n'
+          "import '../ui/surfaces.dart';\n",
+    });
+
+    expect(result.exitCode, 1);
+    expect(result.stdout, contains('must not import the UI'));
+  });
+
   group('public API', () {
     Future<ProcessResult> declare(String file) =>
         check('check_changed_dart_maintainability.py', {

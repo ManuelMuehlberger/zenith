@@ -6,8 +6,6 @@ import 'package:share_plus/share_plus.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:zenith/services/database_helper.dart';
 import 'package:zenith/services/exercise_service.dart';
-import 'package:zenith/services/insights/insight_feed_service.dart';
-import 'package:zenith/services/insights_service.dart';
 import 'package:zenith/services/user_service.dart';
 import 'package:zenith/services/workout_service.dart';
 import 'package:zenith/services/workout_session_service.dart';
@@ -117,8 +115,6 @@ class ExportImportService {
   static Directory _defaultTempDirectory() => Directory.systemTemp;
 
   static Future<void> _defaultReloadServices() async {
-    await InsightsService.instance.clearCache();
-    await InsightFeedService.instance.invalidateCache();
     await WorkoutSessionService.instance.clearActiveSession();
     await ExerciseService.instance.loadExercises();
     await WorkoutService.instance.loadData();

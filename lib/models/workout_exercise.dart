@@ -103,58 +103,6 @@ class WorkoutExercise {
       sets: sets ?? this.sets,
     );
   }
-
-  // Helper method to add a new set (for in-memory manipulation)
-  WorkoutExercise addSet({
-    int? targetReps,
-    double? targetWeight,
-    int? targetRestSeconds,
-    int? targetDurationSeconds,
-    int? targetDifficulty,
-  }) {
-    final newSet = WorkoutSet(
-      workoutExerciseId: id, // Link to this WorkoutExercise instance
-      setIndex: sets.length, // Simple index for now
-      targetReps: targetReps,
-      targetWeight: targetWeight,
-      targetRestSeconds: targetRestSeconds,
-      targetDurationSeconds: targetDurationSeconds,
-      targetDifficulty: targetDifficulty,
-    );
-    return copyWith(sets: [...sets, newSet]);
-  }
-
-  // Helper method to remove a set (for in-memory manipulation)
-  WorkoutExercise removeSet(String setId) {
-    return copyWith(sets: sets.where((set) => set.id != setId).toList());
-  }
-
-  // Helper method to update a set (for in-memory manipulation)
-  WorkoutExercise updateSet(
-    String setId, {
-    int? targetReps,
-    double? targetWeight,
-    int? targetRestSeconds,
-    int? targetDurationSeconds,
-    int? targetDifficulty,
-    int? setIndex,
-  }) {
-    final updatedSets = sets.map((set) {
-      if (set.id == setId) {
-        return set.copyWith(
-          targetReps: targetReps,
-          targetWeight: targetWeight,
-          targetRestSeconds: targetRestSeconds,
-          targetDurationSeconds: targetDurationSeconds,
-          targetDifficulty: targetDifficulty,
-          setIndex: setIndex,
-        );
-      }
-      return set;
-    }).toList();
-
-    return copyWith(sets: updatedSets);
-  }
 }
 
 String _readRequiredString(Map<String, dynamic> map, String key) {

@@ -6,7 +6,7 @@ import 'package:zenith/services/workout_session_service.dart';
 
 import '../helpers/test_database.dart';
 
-/// Ticking a set records its goal for any value that was left empty.
+/// The next-set action of the notification records the goal of a set for any value that was left empty.
 void main() {
   useTestDatabase();
 
@@ -22,26 +22,20 @@ void main() {
   WorkoutSet set_([int exercise = 0]) =>
       service.currentSession!.exercises[exercise].sets.first;
 
-  Future<void> tick([int exercise = 0]) => service.toggleSetCompletion(
-    service.currentSession!.exercises[exercise].id,
-    set_(exercise).id,
-  );
+  /// Puts [values] into the first set of the running workout.
+  void enter(WorkoutSet Function(WorkoutSet set) values) {
+    final session = service.currentSession!;
+    final first = session.exercises.first;
+    service.currentSession = session.copyWith(
+      exercises: [
+        first.copyWith(sets: [values(first.sets.first)]),
+        ...session.exercises.skip(1),
+      ],
+    );
+  }
 
-  Future<void> update({
-    int exercise = 0,
-    int? reps,
-    double? weight,
-    Set<SetValue> cleared = const {},
-  }) => service.updateSet(
-    service.currentSession!.exercises[exercise].id,
-    set_(exercise).id,
-    actualReps: reps,
-    actualWeight: weight,
-    cleared: cleared,
-  );
-
-  test('ticking an untouched set records its goal', () async {
-    await tick();
+  test('advancing past an untouched set records its goal', () async {
+    await service.nextSet();
 
     expect((set_().actualReps, set_().actualWeight), (10, 60.0));
     expect(service.currentSession!.totalWeight, 600);
@@ -49,43 +43,28 @@ void main() {
     expect(service.currentSession!.totalWeight, 600);
   });
 
-  test('typed values are kept, including a typed 0', () async {
-    await update(reps: 8, weight: 0);
+  test('values that are there are kept, including a 0', () async {
+    enter((set) => set.copyWith(actualReps: 8, actualWeight: 0.0));
 
-    await tick();
+    await service.nextSet();
 
     expect((set_().actualReps, set_().actualWeight), (8, 0.0));
   });
 
-  test('an emptied field takes the goal', () async {
-    await update(reps: 8, weight: 70);
-    await update(cleared: {SetValue.weight});
-    expect((set_().actualReps, set_().actualWeight), (8, null));
+  test('a missing value takes the goal', () async {
+    enter((set) => set.copyWith(actualReps: 8));
 
-    await tick();
+    await service.nextSet();
 
     expect((set_().actualReps, set_().actualWeight), (8, 60.0));
   });
 
-  test('unticking keeps the values', () async {
-    await tick();
-    await tick();
-
-    expect(set_().isCompleted, isFalse);
-    expect((set_().actualReps, set_().actualWeight), (10, 60.0));
-  });
-
-  test('ticking a cardio set records duration and difficulty', () async {
-    await tick(1);
+  test('a cardio set records duration and difficulty', () async {
+    await service.nextSet();
+    await service.nextSet();
 
     expect((set_(1).actualDurationSeconds, set_(1).actualDifficulty), (900, 6));
     expect((set_(1).actualReps, set_(1).actualWeight), (null, null));
-  });
-
-  test('the notification next-set action records the goal too', () async {
-    await service.nextSet();
-
-    expect((set_().actualReps, set_().actualWeight), (10, 60.0));
   });
 }
 

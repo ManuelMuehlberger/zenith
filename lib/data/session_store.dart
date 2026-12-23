@@ -443,7 +443,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     _workoutId = null;
   }
 
-  /// The old screens also change and end workouts.
+  /// The service also changes and ends workouts, not only this store.
   void _onServiceChanged() {
     final id = _service.hasActiveSession ? _service.currentSession!.id : null;
     if (_workoutId != null && _workoutId != id) {

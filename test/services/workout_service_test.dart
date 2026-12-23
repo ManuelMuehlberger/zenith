@@ -1,11 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/models/workout.dart';
 import 'package:zenith/models/workout_achievement.dart';
+import 'package:zenith/services/dao/workout_achievement_dao.dart';
 import 'package:zenith/services/dao/workout_dao.dart';
-import 'package:zenith/services/insights/cache/insights_cache_store.dart';
-import 'package:zenith/services/insights_service.dart';
 import 'package:zenith/services/workout_service.dart';
-import 'package:zenith/services/workout_template_service.dart';
 
 import '../helpers/test_database.dart';
 
@@ -15,7 +13,6 @@ void main() {
   final service = WorkoutService.instance;
 
   setUp(() async {
-    await InsightsService.instance.clearCache();
     await service.loadData();
   });
 
@@ -31,24 +28,33 @@ void main() {
         ),
       );
 
-  Future<void> storeUnfinished(DateTime startedAt) => WorkoutDao().insert(
-    Workout(
-      name: 'Running',
-      status: WorkoutStatus.inProgress,
-      startedAt: startedAt,
-    ),
-  );
+  Future<void> award(String id) =>
+      WorkoutAchievementDao().replaceAchievementsForWorkout(id, [
+        WorkoutAchievement(
+          workoutId: id,
+          ruleId: 'first_workout',
+          type: WorkoutAchievementType.firstWorkout,
+          title: 'First Workout',
+          reason: 'Completed your first workout ever.',
+          earnedAt: DateTime(2026, 6, 1),
+        ),
+      ]);
+
+  Workout loaded(String id) =>
+      service.workouts.singleWhere((workout) => workout.id == id);
 
   test('loads workouts with exercises, sets and achievements', () async {
     await store('a', DateTime(2026, 6, 1), exercises: 2);
     await store('b', DateTime(2026, 6, 2));
 
-    await service.rebuildAchievementsForCompletedWorkouts();
+    await award('a');
 
-    expect(service.getWorkoutById('a')!.totalSets, 4);
-    expect(service.getWorkoutById('b')!.totalWeight, 1050);
-    expect(service.getWorkoutById('a')!.achievements, isNotEmpty);
-    expect(service.getWorkoutById('missing'), isNull);
+    await service.loadData();
+
+    expect(loaded('a').totalSets, 4);
+    expect(loaded('b').totalWeight, 1050);
+    expect(loaded('a').achievements.single.title, 'First Workout');
+    expect(loaded('b').achievements, isEmpty);
   });
 
   test('a failed load keeps the history that was loaded before', () async {
@@ -61,50 +67,12 @@ void main() {
     expect(service.workouts.single.totalSets, 2);
   });
 
-  test('sorts by start, newest first', () async {
-    await store('old', DateTime(2026, 6, 1));
-    await store('new', DateTime(2026, 6, 3));
-    await store('middle', DateTime(2026, 6, 2));
-
-    final workouts = await service.getWorkoutsSortedByStartedAt();
-
-    expect(workouts.map((w) => w.id), ['new', 'middle', 'old']);
-  });
-
-  test('the calendar shows completed workouts only', () async {
-    final day = DateTime(2026, 6, 2);
-    await store('morning', DateTime(2026, 6, 2, 0, 1));
-    await store('evening', DateTime(2026, 6, 2, 23, 59));
-    await store('before', DateTime(2026, 6, 1, 23, 59));
-    await storeUnfinished(DateTime(2026, 6, 2, 12));
-    await storeUnfinished(DateTime(2026, 6, 5));
-
-    final onDay = await service.getWorkoutsForDate(day);
-
-    expect(onDay.map((w) => w.id), ['evening', 'morning']);
-    expect(await service.getDatesWithWorkouts(), [DateTime(2026, 6, 1), day]);
-  });
-
-  test('rebuilding awards each workout for what came before it', () async {
-    await store('second', DateTime(2026, 6, 2));
-    await store('first', DateTime(2026, 6, 1));
-    await storeUnfinished(DateTime(2026, 5, 1));
-
-    expect(await service.rebuildAchievementsForCompletedWorkouts(), 2);
-
-    bool isFirst(String id) => service
-        .getWorkoutById(id)!
-        .achievements
-        .any((a) => a.type == WorkoutAchievementType.firstWorkout);
-    expect((isFirst('first'), isFirst('second')), (true, false));
-  });
-
   test('deleting a workout removes everything stored for it', () async {
     await store('a', DateTime(2026, 6, 1));
     await store('b', DateTime(2026, 6, 2));
-    await service.rebuildAchievementsForCompletedWorkouts();
+    await award('a');
 
-    await service.deleteWorkout('a');
+    await service.deleteWithUndo('a');
 
     expect(service.workouts.map((w) => w.id), ['b']);
     expect(await countRows('Workout'), 1);
@@ -118,56 +86,10 @@ void main() {
     await service.loadData();
     await failWritesTo('Workout', operation: 'DELETE');
 
-    await expectLater(service.deleteWorkout('a'), throwsException);
+    await expectLater(service.deleteWithUndo('a'), throwsException);
 
     expect(service.workouts, hasLength(1));
     expect(await countRows('WorkoutSet'), 2);
-  });
-
-  test('clearing removes all workouts but no templates', () async {
-    final templates = WorkoutTemplateService.instance;
-    final template = await templates.createWorkoutTemplate(name: 'Push');
-    await templates.saveTemplateExercises(template.id, [
-      exerciseWith([goal(10, 60)]),
-    ]);
-    await store('a', DateTime(2026, 6, 1));
-    await service.rebuildAchievementsForCompletedWorkouts();
-
-    await service.clearUserWorkouts();
-
-    expect(service.workouts, isEmpty);
-    expect(await countRows('Workout'), 0);
-    expect(await countRows('WorkoutAchievement'), 0);
-    expect(
-      (await templates.getTemplateExercises(template.id)).single.sets,
-      hasLength(1),
-    );
-    expect(await countRows('WorkoutSet'), 1);
-  });
-
-  test('deleting and clearing discard the cached insights', () async {
-    const feedCache = InsightsCacheStore(cacheKey: 'insight_feed_cache');
-    Future<int> sessions() async =>
-        (await InsightsService.instance.getExerciseInsights(
-          exerciseName: 'bench-press',
-        )).totalSessions;
-    Future<void> cacheFeed() => feedCache.save(
-      cache: {'entry': <String, dynamic>{}},
-      lastUpdate: DateTime.now(),
-    );
-    await store('a', DateTime(2026, 6, 1));
-    await store('b', DateTime(2026, 6, 2));
-    expect(await sessions(), 2);
-    await cacheFeed();
-
-    await service.deleteWorkout('a');
-    expect(await sessions(), 1);
-    expect(await feedCache.load(), isNull);
-    await cacheFeed();
-
-    await service.clearUserWorkouts();
-    expect(await sessions(), 0);
-    expect(await feedCache.load(), isNull);
   });
 
   test('reload throws where loading only keeps the old history', () async {

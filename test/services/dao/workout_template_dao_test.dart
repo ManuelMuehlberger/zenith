@@ -15,8 +15,6 @@ void main() {
       WorkoutTemplate(
         name: 'Push',
         description: 'Chest',
-        iconCodePoint: 1,
-        colorValue: 2,
         folderId: 'folder',
         notes: 'Slow',
         lastUsed: '2026-06-01',
@@ -25,30 +23,5 @@ void main() {
         coverColor: 'night',
       ),
     );
-  });
-
-  test('lists templates by folder and order', () async {
-    for (final (name, folderId, orderIndex) in [
-      ('b2', 'b', 1),
-      ('loose', null, 0),
-      ('b1', 'b', 0),
-      ('a1', 'a', 0),
-    ]) {
-      await dao.insert(
-        WorkoutTemplate(name: name, folderId: folderId, orderIndex: orderIndex),
-      );
-    }
-    List<String> names(List<WorkoutTemplate> templates) => [
-      for (final template in templates) template.name,
-    ];
-
-    expect(names(await dao.getWorkoutTemplatesByFolderId('b')), ['b1', 'b2']);
-    expect(names(await dao.getWorkoutTemplatesWithoutFolder()), ['loose']);
-    expect(names(await dao.getAllWorkoutTemplatesOrdered()), [
-      'loose',
-      'a1',
-      'b1',
-      'b2',
-    ]);
   });
 }

@@ -36,13 +36,6 @@ class WorkoutExerciseDao extends BaseDao<WorkoutExercise> {
     List<WorkoutId> workoutIds,
   ) => _withSets(getWhereIn('workoutId', workoutIds, orderBy: 'orderIndex'));
 
-  /// The exercises of a template with their sets.
-  Future<List<WorkoutExercise>> getWithSetsByTemplateId(
-    WorkoutTemplateId templateId,
-  ) => _withSets(
-    getWhereIn('workoutTemplateId', [templateId], orderBy: 'orderIndex'),
-  );
-
   /// The exercises of several templates with their sets.
   Future<List<WorkoutExercise>> getWithSetsByTemplateIds(
     List<WorkoutTemplateId> templateIds,
@@ -109,17 +102,6 @@ class WorkoutExerciseDao extends BaseDao<WorkoutExercise> {
     ];
   }
 
-  /// Replaces everything stored for a template in one transaction.
-  Future<void> replaceForTemplate(
-    WorkoutTemplateId templateId,
-    List<WorkoutExercise> exercises,
-  ) async {
-    final db = await database;
-    await db.transaction(
-      (txn) => replaceChildren(txn, 'workoutTemplateId', templateId, exercises),
-    );
-  }
-
   /// Replaces the exercises and sets whose [ownerColumn] is [ownerId].
   Future<void> replaceChildren(
     Transaction txn,
@@ -148,31 +130,5 @@ class WorkoutExerciseDao extends BaseDao<WorkoutExercise> {
       whereArgs: [ownerId],
     );
     batch.delete(tableName, where: '$ownerColumn = ?', whereArgs: [ownerId]);
-  }
-
-  /// Get exercise frequency count from completed workouts
-  Future<Map<String, int>> getExerciseFrequency() async {
-    final db = await database;
-    logger.fine('Getting exercise frequency');
-    try {
-      final List<Map<String, dynamic>> results = await db.rawQuery('''
-        SELECT we.exerciseSlug, COUNT(*) as count
-        FROM WorkoutExercise we
-        JOIN Workout w ON we.workoutId = w.id
-        WHERE w.status = 2
-        GROUP BY we.exerciseSlug
-      ''');
-
-      final Map<String, int> frequencyMap = {};
-      for (final row in results) {
-        frequencyMap[row['exerciseSlug'] as String] = row['count'] as int;
-      }
-
-      logger.fine('Calculated frequency for ${frequencyMap.length} exercises');
-      return frequencyMap;
-    } catch (e) {
-      logger.severe('Failed to get exercise frequency: $e');
-      return {};
-    }
   }
 }

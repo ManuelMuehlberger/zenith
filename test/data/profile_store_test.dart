@@ -45,12 +45,10 @@ void main() {
     await UserService.instance.saveUserProfile(
       UserData(
         name: 'Old',
-        birthdate: DateTime(1990, 5, 4),
-        gender: Gender.male,
+        figure: 'male',
         units: UserService.instance.units,
         weightHistory: [WeightEntry(timestamp: DateTime(2026), value: 80)],
         createdAt: DateTime(2025),
-        theme: 'dark',
       ),
     );
     final stores = await openStores();
@@ -60,8 +58,8 @@ void main() {
 
     final users = await UserDao().getAll();
     expect(users, hasLength(1));
-    expect(users.single.birthdate, DateTime(1990, 5, 4));
-    expect((users.single.gender, users.single.theme), (Gender.male, 'dark'));
+    expect(users.single.createdAt, DateTime(2025));
+    expect(users.single.figure, 'male');
     expect(await countRows('WeightEntry'), 1);
   });
 

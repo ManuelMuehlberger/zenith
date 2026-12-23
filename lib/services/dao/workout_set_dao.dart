@@ -32,34 +32,6 @@ class WorkoutSetDao extends BaseDao<WorkoutSet> {
     };
   }
 
-  /// Get workout sets by workout exercise ID
-  Future<List<WorkoutSet>> getWorkoutSetsByWorkoutExerciseId(
-    WorkoutExerciseId workoutExerciseId,
-  ) async {
-    final db = await database;
-    logger.fine(
-      'Getting workout sets for workoutExerciseId: $workoutExerciseId',
-    );
-    try {
-      final List<Map<String, dynamic>> maps = await db.query(
-        tableName,
-        where: 'workoutExerciseId = ?',
-        whereArgs: [workoutExerciseId],
-      );
-      final sets = maps.map((map) => fromMap(map)).toList()
-        ..sort((a, b) => a.setIndex.compareTo(b.setIndex));
-      logger.fine(
-        'Found ${sets.length} sets for workoutExerciseId: $workoutExerciseId',
-      );
-      return sets;
-    } catch (e) {
-      logger.severe(
-        'Failed to get sets for workoutExerciseId $workoutExerciseId: $e',
-      );
-      rethrow;
-    }
-  }
-
   Future<List<WorkoutSet>> getWorkoutSetsByWorkoutExerciseIds(
     List<WorkoutExerciseId> workoutExerciseIds,
   ) => getWhereIn(

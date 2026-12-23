@@ -77,7 +77,9 @@ void main() {
     });
 
     test('should keep sets immutable and allow clearing nullable fields', () {
-      final exerciseWithSet = workoutExercise.addSet(targetReps: 10);
+      final exerciseWithSet = workoutExercise.copyWith(
+        sets: [WorkoutSet(workoutExerciseId: workoutExercise.id, setIndex: 0)],
+      );
       final copiedExercise = exerciseWithSet.copyWith(
         orderIndex: null,
         exerciseDetail: null,
@@ -93,19 +95,6 @@ void main() {
       );
     });
 
-    test('should support adding sets with duration and difficulty targets', () {
-      final exerciseWithSet = workoutExercise.addSet(
-        targetReps: 10,
-        targetDurationSeconds: 120,
-        targetDifficulty: 3,
-      );
-
-      expect(exerciseWithSet.sets, hasLength(1));
-      expect(exerciseWithSet.sets.first.targetReps, 10);
-      expect(exerciseWithSet.sets.first.targetDurationSeconds, 120);
-      expect(exerciseWithSet.sets.first.targetDifficulty, 3);
-    });
-
     test('should calculate total sets', () {
       final exerciseWithSets = workoutExercise.copyWith(
         sets: List.generate(
@@ -118,62 +107,6 @@ void main() {
       );
 
       expect(exerciseWithSets.totalSets, 3);
-    });
-
-    test('should add a new set', () {
-      final exerciseWithNewSet = workoutExercise.addSet(
-        targetReps: 10,
-        targetWeight: 50.0,
-        targetRestSeconds: 60,
-      );
-
-      expect(exerciseWithNewSet.sets.length, 1);
-      expect(exerciseWithNewSet.sets.first.targetReps, 10);
-      expect(exerciseWithNewSet.sets.first.targetWeight, 50.0);
-      expect(exerciseWithNewSet.sets.first.targetRestSeconds, 60);
-      expect(exerciseWithNewSet.sets.first.setIndex, 0);
-      expect(
-        exerciseWithNewSet.sets.first.workoutExerciseId,
-        workoutExercise.id,
-      );
-    });
-
-    test('should remove a set', () {
-      final exerciseWithSets = workoutExercise
-          .addSet(targetReps: 10)
-          .addSet(targetReps: 8)
-          .addSet(targetReps: 6);
-
-      expect(exerciseWithSets.sets.length, 3);
-
-      final exerciseWithSetRemoved = exerciseWithSets.removeSet(
-        exerciseWithSets.sets[1].id,
-      );
-
-      expect(exerciseWithSetRemoved.sets.length, 2);
-      expect(exerciseWithSetRemoved.sets[0].targetReps, 10);
-      expect(exerciseWithSetRemoved.sets[1].targetReps, 6);
-    });
-
-    test('should update a set', () {
-      final exerciseWithSet = workoutExercise.addSet(
-        targetReps: 10,
-        targetWeight: 50.0,
-      );
-
-      final setId = exerciseWithSet.sets.first.id;
-      final exerciseWithUpdatedSet = exerciseWithSet.updateSet(
-        setId,
-        targetReps: 12,
-        targetWeight: 55.0,
-        targetRestSeconds: 90,
-      );
-
-      expect(exerciseWithUpdatedSet.sets.length, 1);
-      expect(exerciseWithUpdatedSet.sets.first.id, setId);
-      expect(exerciseWithUpdatedSet.sets.first.targetReps, 12);
-      expect(exerciseWithUpdatedSet.sets.first.targetWeight, 55.0);
-      expect(exerciseWithUpdatedSet.sets.first.targetRestSeconds, 90);
     });
   });
 }

@@ -173,19 +173,4 @@ class WorkoutDao extends BaseDao<Workout> {
     });
     logger.fine('Deleted workout $id');
   }
-
-  /// Deletes every workout with its exercises, sets and achievements.
-  /// Templates and their exercises stay.
-  Future<void> deleteAllWorkouts() async {
-    final db = await database;
-    await db.transaction((txn) async {
-      await txn.rawDelete(
-        'DELETE FROM WorkoutSet WHERE workoutExerciseId IN '
-        '(SELECT id FROM WorkoutExercise WHERE workoutId IS NOT NULL)',
-      );
-      await txn.delete('WorkoutExercise', where: 'workoutId IS NOT NULL');
-      await txn.delete('WorkoutAchievement');
-      await txn.delete(tableName);
-    });
-  }
 }

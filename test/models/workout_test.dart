@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/models/workout.dart';
 import 'package:zenith/models/workout_exercise.dart';
@@ -12,8 +11,6 @@ void main() {
       workout = Workout(
         name: 'Test Workout',
         description: 'A test workout',
-        iconCodePoint: 0xe1a3,
-        colorValue: 0xFF2196F3,
         notes: 'Test notes',
         exercises: [],
       );
@@ -36,8 +33,6 @@ void main() {
         'id': 'test-id',
         'name': 'Test Workout',
         'description': 'A test workout',
-        'iconCodePoint': 0xe1a3,
-        'colorValue': 0xFF2196F3,
         'folderId': 'folder-id',
         'notes': 'Test notes',
         'lastUsed': now.toIso8601String(),
@@ -54,8 +49,6 @@ void main() {
       expect(workoutFromMap.id, 'test-id');
       expect(workoutFromMap.name, 'Test Workout');
       expect(workoutFromMap.description, 'A test workout');
-      expect(workoutFromMap.iconCodePoint, 0xe1a3);
-      expect(workoutFromMap.colorValue, 0xFF2196F3);
       expect(workoutFromMap.folderId, 'folder-id');
       expect(workoutFromMap.notes, 'Test notes');
       expect(workoutFromMap.lastUsed, now.toIso8601String());
@@ -81,8 +74,6 @@ void main() {
       expect(map['id'], workoutInProgress.id);
       expect(map['name'], 'Test Workout');
       expect(map['description'], 'A test workout');
-      expect(map['iconCodePoint'], 0xe1a3);
-      expect(map['colorValue'], 0xFF2196F3);
       expect(map['folderId'], isNull);
       expect(map['notes'], 'Test notes');
       expect(map['lastUsed'], isNull);
@@ -108,8 +99,6 @@ void main() {
       expect(copiedWorkout.mood, 2);
       // Other values should remain the same
       expect(copiedWorkout.description, workout.description);
-      expect(copiedWorkout.iconCodePoint, workout.iconCodePoint);
-      expect(copiedWorkout.colorValue, workout.colorValue);
       expect(copiedWorkout.notes, workout.notes);
     });
 
@@ -266,54 +255,6 @@ void main() {
       final workoutWithExercises = workout.copyWith(exercises: [exercise]);
 
       expect(workoutWithExercises.totalWeight, 0.0);
-    });
-
-    test('should get icon data', () {
-      expect(workout.icon, Icons.fitness_center);
-      expect(workout.icon.fontFamily, 'MaterialIcons');
-
-      final workoutWithoutIcon = Workout(name: 'Test');
-      expect(workoutWithoutIcon.icon, Icons.fitness_center); // Default
-    });
-
-    test('should get color', () {
-      expect(workout.color.toARGB32(), 0xFF2196F3);
-
-      final workoutWithoutColor = Workout(name: 'Test');
-      expect(workoutWithoutColor.color.toARGB32(), 0xFF2196F3); // Default
-    });
-
-    test('should handle different icon code points', () {
-      final runWorkout = workout.copyWith(iconCodePoint: 0xe02f);
-      expect(runWorkout.icon, Icons.directions_run);
-
-      final poolWorkout = workout.copyWith(iconCodePoint: 0xe047);
-      expect(poolWorkout.icon, Icons.pool);
-
-      final sportsWorkout = workout.copyWith(iconCodePoint: 0xe52f);
-      expect(sportsWorkout.icon, Icons.sports);
-
-      final gymnasticsWorkout = workout.copyWith(iconCodePoint: 0xe531);
-      expect(gymnasticsWorkout.icon, Icons.sports_gymnastics);
-
-      final handballWorkout = workout.copyWith(iconCodePoint: 0xe532);
-      expect(handballWorkout.icon, Icons.sports_handball);
-
-      final martialArtsWorkout = workout.copyWith(iconCodePoint: 0xe533);
-      expect(martialArtsWorkout.icon, Icons.sports_martial_arts);
-
-      final mmaWorkout = workout.copyWith(iconCodePoint: 0xe534);
-      expect(mmaWorkout.icon, Icons.sports_mma);
-
-      final motorsportsWorkout = workout.copyWith(iconCodePoint: 0xe535);
-      expect(motorsportsWorkout.icon, Icons.sports_motorsports);
-
-      final scoreWorkout = workout.copyWith(iconCodePoint: 0xe536);
-      expect(scoreWorkout.icon, Icons.sports_score);
-
-      final unknownWorkout = workout.copyWith(iconCodePoint: 0x123456);
-      expect(unknownWorkout.icon.codePoint, Icons.fitness_center.codePoint);
-      expect(unknownWorkout.icon.fontFamily, 'MaterialIcons');
     });
 
     test('should create workout with different statuses', () {
