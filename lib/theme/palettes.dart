@@ -30,10 +30,6 @@ abstract final class FigurePalette {
 
   /// Around a main muscle on a dark card.
   static const glowOnDark = Color(0x8CFF5330);
-
-  /// The line around the silhouette, the colour of the surface behind it.
-  static const edge = Color(0xFFFFFFFF);
-  static const edgeOnDark = Color(0xFF1B1D1D);
 }
 
 /// Plates, bar and the light on them.

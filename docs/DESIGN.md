@@ -137,7 +137,7 @@ Screens are built from these components. A screen must not draw its own button, 
 - **BT3** `training`: orange, only inside a running workout and the weight sheet it opens.
 - **BT4** `quiet`: no fill, always below the others.
 - **BT5** A button that cannot be used yet is `line` coloured and says what is missing: "Give it a name". It never just greys out.
-- **BT6** Dashed outline means empty or not reached yet: "Add exercises", open discs, open medals.
+- **BT6** Dashed outline means empty or not reached yet: "Add exercises", open discs. An open medal shows how far it is as a ring instead.
 - **BT7** Pressed: scale 0.95 in 120 ms. No ripple.
 - **BT8** Keyboard or switch focus: 3 px ink outline with 2 px distance, orange on dark.
 
@@ -186,7 +186,7 @@ Screens are built from these components. A screen must not draw its own button, 
 
 ### Charts
 
-- **GR1** Bars: 4 px gap, corner a third of the width, 3 px minimum height, one colour. The chosen span is orange, everything before is dark. On orange cards the chosen span is white.
+- **GR1** Bars: 6 px gap, with many bars a third of the space, corner a third of the width, 3 px minimum height, one colour. The chosen span is orange, everything before is dark. On orange cards the chosen span is white.
 - **GR2** The usual band is white behind the bars, with the key "usual 24 to 33" below.
 - **GR3** Lines: 3 px, round joints, a filled dot at the end.
 - **GR4** Dragging across bars selects one and updates number, name and date above. Every value can also be reached with screen reader swipes.
