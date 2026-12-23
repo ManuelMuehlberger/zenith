@@ -94,6 +94,19 @@ Coverage gate:
 
 Theme and token definitions now belong in `lib/theme/`. UI code should consume them through `context.appScheme`, `context.appText`, and `context.appColors`. Direct `AppThemeColors` and `AppTextStyles` references are compatibility aliases that should only shrink over time, not be added back into non-theme UI code.
 
+## Screenshots
+
+Render every screen in light and dark mode to PNG, using a seeded temporary
+database:
+
+```sh
+flutter test test/visual/capture.dart
+```
+
+Images are written to `build/screenshots`, or to the directory given with
+`--dart-define=OUT=<directory>`. The tool is not part of the test suite. Emoji
+render only on macOS.
+
 ## CI Toolchain Image
 
 This repo supports a promoted CI toolchain image that preinstalls Java,

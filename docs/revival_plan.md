@@ -132,6 +132,46 @@ These need a decision or carry more risk than they first appear to:
 - `flutter analyze` is clean and the full test suite passes.
 - The final report lists what changed, what was skipped, and anything new that was found.
 
+### Implementation (2026-12-22)
+
+All eight items are implemented, in stacked branches that merge in this order:
+
+| Item | Branch | Implemented |
+|---|---|---|
+| 1.1 | `fix/safe-import` | The picked file is checked on a copy before the live database is touched. The old database is restored if the new one fails to open, and stays on disk if restoring fails too. Services and screens reload, so no restart is needed. |
+| 1.2 | `fix/serialize-session-edits` | Session changes run one at a time. Add set, remove set, reorder and add exercise go through the service, and the screen follows its session. |
+| 1.3 | `fix/fill-goal-on-complete` | Ticking a set fills empty values from the goal (D1 as proposed). An emptied field is stored as empty, a typed 0 as 0. |
+| 1.4 | `fix/refresh-workout-list` | The template service notifies on every change and the builder screen observes it. |
+| 1.5 | `perf/start-workout-and-indexes` | The unused history lookup is gone. Database version 15 adds the three indexes. |
+| 1.6 | `chore/remove-dead-code` | The 19 listed files, their tests, unused `WorkoutService` methods and four packages are removed. |
+| 1.7 | `fix/settings-debug-and-caches` | Settings shows the name, the debug menu is limited to debug builds, and completing or deleting a workout clears both insight caches. |
+| 1.8 | `chore/screenshot-tool` | `flutter test test/visual/capture.dart` renders the screens to `build/screenshots`. It is not part of the test suite. |
+
+At the end, `flutter analyze` was clean, all 916 tests passed on the last branch and the pre-push gate passed for the whole stack. The count includes new tests and drops those of deleted code.
+
+**Added beyond the items above**
+
+- Removing every exercise no longer breaks the "next set" action.
+- A new set no longer starts with a weight of 0 that nobody typed.
+- A failed insight feed cache clear is logged instead of thrown, so it cannot make a delete or completion look failed.
+
+**Omitted or not verified**
+
+- Nothing in "Not in Phase 1" was touched (units, foreign keys).
+- Nothing was run on a phone or simulator. Export and import need a check on real devices, especially Android.
+- The debug menu limit has no release-build test, because tests always run as debug builds.
+
+**Found along the way**
+
+- Backups older than database version 3 are now refused. They use different table names, which the upgrade code cannot migrate.
+- The selected "kg" label in Settings and Edit Profile is grey on blue and hard to read.
+- The "Workouts" section heading is cut off to "WORKO…" at iPhone width.
+- `flutter analyze` excludes `test/`, so broken tests only show when they run or when the commit hook checks changed files.
+- In a linked git worktree the hooks fail: git exports `GIT_DIR`, and Flutter then reads its own version as `0.0.0-unknown`.
+- Debug data is written straight through the DAOs, so it does not notify the workout list. The list still reloads when Settings closes.
+- Button styles in the app theme name no font family. Devices use the system font, but the screenshot tool has to set one.
+- Emoji in screenshots render only on macOS.
+
 ---
 
 ## Phase 2: Choose a direction
