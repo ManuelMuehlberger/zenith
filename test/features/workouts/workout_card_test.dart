@@ -121,10 +121,4 @@ void main() {
     await pumpZ(tester, _card(_pushDay()));
     await expectAccessibleTargets(tester);
   });
-
-  testWidgets('the top light repaints for another colour only', (tester) async {
-    const light = TopLight(Color(0x47FFFFFF));
-    expect(light.shouldRepaint(const TopLight(Color(0x47FFFFFF))), isFalse);
-    expect(light.shouldRepaint(const TopLight(Color(0xB3FFFFFF))), isTrue);
-  });
 }

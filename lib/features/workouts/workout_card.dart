@@ -10,6 +10,7 @@ import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
 import '../../ui/cover.dart';
 import '../../ui/press.dart';
+import '../../ui/surfaces.dart';
 import 'card_texts.dart';
 import 'pile.dart';
 import 'slip.dart';
@@ -75,7 +76,7 @@ class WorkoutCard extends StatelessWidget {
           boxShadow: ZShadows.stackedCard,
         ),
         child: CustomPaint(
-          foregroundPainter: TopLight(context.z.card.withValues(alpha: 0.28)),
+          foregroundPainter: ZTopLight(context.z.card.withValues(alpha: 0.28)),
           child: DefaultTextStyle.merge(
             style: ZText.body.copyWith(color: look.ink),
             child: switch (reveal) {
@@ -87,29 +88,6 @@ class WorkoutCard extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The thin light along the upper edge of a card.
-class TopLight extends CustomPainter {
-  const TopLight(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final edge = RRect.fromRectAndRadius(
-      // Higher than the corners, so that they keep their shape on a short edge.
-      Offset.zero & Size(size.width, 2 * ZSize.cardCorner),
-      const Radius.circular(ZSize.cardCorner),
-    );
-    canvas.drawDRRect(
-      edge,
-      edge.shift(const Offset(0, 1)),
-      Paint()..color = color,
-    );
-  }
-
-  @override
-  bool shouldRepaint(TopLight old) => color != old.color;
 }
 
 class _Content extends StatefulWidget {

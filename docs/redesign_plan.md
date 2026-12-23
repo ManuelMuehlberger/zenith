@@ -185,7 +185,7 @@ Start with 1 and 2 right away, the rest after F1.
    | `first_start/`, `achievements/` | `FirstStartPage`, `AchievementsPage` | S14 |
 
 5. **Sample app:** `flutter run -t lib/main_sample.dart` starts the new app with `SampleStores`. A hidden debug page switches the variant and opens the gallery. The gallery has one file per component file, `lib/ui/gallery/<file>_gallery.dart`, owned by the same C package.
-6. **Picture tool:** `flutter test test/visual/redesign.dart` renders 390 wide at double resolution, full height, with the real fonts, to `build/redesign/`, using the names of the reference pictures. Scenes are listed per feature in `test/visual/scenes/<feature>.dart`, created empty here and owned by the S package. It also writes `build/redesign/compare.html` with reference, result and difference side by side.
+6. **Picture tool:** `flutter test --enable-impeller test/visual/redesign.dart` renders 390 wide at double resolution, full height, with the real fonts, to `build/redesign/`, using the names of the reference pictures. Scenes are listed per feature in `test/visual/scenes/<feature>.dart`, created empty here and owned by the S package. It also writes `build/redesign/compare.html` with reference, result and difference side by side.
 7. **Test helper** `test/helpers/redesign_checks.dart` with the checks 5 of "Done" as one call each.
 
 **Done:** the sample app starts on iPhone and Android, every route opens a placeholder, the font is right on both. `compare.html` works with one example scene.

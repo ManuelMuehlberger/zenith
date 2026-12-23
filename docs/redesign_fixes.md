@@ -76,7 +76,7 @@ Small things from the reports of the packages. **I1** and **I3** are packages of
 - [ ] The first medal without a unit is drawn in Home and in Finish. It belongs in `Medal`.
 - [ ] The calendar of a single month (first weeks on Home) is 26 higher than drawn: `ZCalendar` needs lower rows and a ring around today's cover.
 - [ ] Bars and lines for one exercise have no limit. After years the bars get very thin.
-- [ ] The formats of months, dates, percentages and time spans are written more than once (`finish_data.dart`, `volume_texts.dart`, `insights_texts.dart`). They belong in `wording.dart`.
+- [ ] The formats of months, dates, percentages and time spans are written more than once (`finish_data.dart`, `volume_texts.dart`, `insights_texts.dart`, `body_weight/weight_data.dart`). They belong in `wording.dart`.
 - [ ] Pages in the tabs end with 16 or with 20 free space. One value for all.
 - [ ] Home and Workouts each have their own card for the first workout and their own list of ready-made workouts. One shared place.
 - [ ] Mood faces are built twice (Finish, a past workout), and so are the minus and plus of a set (`ZStepper` does not match the picture).
@@ -85,6 +85,9 @@ Small things from the reports of the packages. **I1** and **I3** are packages of
 - [ ] The name field in the folder sheet is regular instead of bold.
 - [ ] The time of day ("14:20") is written in `open_workout.dart` and belongs in `wording.dart` as well.
 - [ ] Before a release: check the source and licence of the exercise list. The profile shows "strengthlog.com/exercise-directory" for now.
+- [ ] In lb, the ruler of the body weight stops at even tenths only (154.2, 154.4), its buttons also reach odd ones.
+- [ ] The first start shows fixed covers for the ready-made workouts. They should be the covers the workouts get later.
+- [ ] If the profile is saved but the body weight or the workouts fail in the first start, they cannot be tried again there.
 - [ ] If the very last change of a workout cannot be saved and the page is closed, it is lost.
 - [ ] Pictures of own exercises are stored as a temporary path (I1).
 - [ ] On real phones (I3): the feel of the wheels, vibration, 120 Hz, screen stays on, end of the rest while locked, VoiceOver and TalkBack, covers after the app was in the background.

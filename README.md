@@ -28,9 +28,10 @@ The app is being rebuilt on a new design, on the branch `redesign`:
 Holding two fingers on the screen opens the debug page, which switches the
 data and opens every page and the component gallery.
 
-`flutter test test/visual/redesign.dart` renders the scenes of
+`flutter test --enable-impeller test/visual/redesign.dart` renders the scenes of
 `test/visual/scenes/` to `build/redesign/`; add `--dart-define=ONLY=home` for
-one feature. Open `build/redesign/compare.html` to compare them with the design.
+one feature. Phones draw with Impeller, which shows mistakes that the usual test
+engine hides. Open `build/redesign/compare.html` to compare them with the design.
 
 ## Git Hooks
 
