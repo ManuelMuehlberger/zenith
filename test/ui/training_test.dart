@@ -4,91 +4,50 @@ import 'package:zenith/domain/profile.dart';
 import 'package:zenith/ui/training.dart';
 
 import '../helpers/redesign_checks.dart';
+import 'training/parent.dart';
 
-String _whole(double value) => value.toStringAsFixed(0);
-
+// Every component together: targets, labels, large text and reduced motion.
 void main() {
-  testWidgets('wheel and ruler move one step and stop at the end', (
-    tester,
-  ) async {
-    final values = <double>[];
-    var opened = 0;
-    await pumpZ(
-      tester,
-      Column(
-        children: [
-          NumberWheel(
-            value: 1,
-            step: 1,
-            min: 1,
-            max: 50,
-            format: _whole,
-            onChanged: values.add,
-            onTapValue: () => opened++,
-            label: 'Reps',
-          ),
-          ZRuler(
-            value: 70,
-            step: 5,
-            min: 20,
-            max: 300,
-            major: 10,
-            format: _whole,
-            label: 'Body weight',
-            onChanged: values.add,
-          ),
-        ],
+  Widget every() {
+    final parent = Parent(78.4);
+    return SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Column(
+          children: [
+            parent.wheel(max: 500),
+            parent.ruler(),
+            BarbellPicker(kg: 137.5, unit: WeightUnit.kg, onChanged: (_) {}),
+            BarbellPicker(kg: 135, unit: WeightUnit.lb, onChanged: (_) {}),
+            const BarbellView(kg: 260, unit: WeightUnit.kg),
+            TickDial(
+              share: 0.4,
+              value: '18:00',
+              caption: 'of 15 min',
+              onTap: () {},
+            ),
+            const TickDial(share: 1, value: '54', caption: 'min average'),
+            const ExerciseRail(
+              mark: RailMark.current,
+              number: 2,
+              child: Text('Overhead press'),
+            ),
+          ],
+        ),
       ),
     );
+  }
 
-    await tester.tap(find.text('2'));
-    await tester.tap(find.text('1'));
-    await tester.tap(find.text('+'));
-    await tester.tap(find.text('−'));
-
-    expect(values, [2, 75, 65]);
-    expect(opened, 1);
-    expect(find.text('0'), findsNothing);
+  testWidgets('has targets of 44 with labels', (tester) async {
+    await pumpZ(tester, every());
+    await expectAccessibleTargets(tester);
   });
 
-  testWidgets('a plate adds one per side', (tester) async {
-    final values = <double>[];
-    await pumpZ(
-      tester,
-      BarbellPicker(kg: 60, unit: WeightUnit.kg, onChanged: values.add),
-    );
-
-    await tester.tap(find.text('5'));
-    await tester.tap(find.text('60 kg'));
-
-    expect(values, [70, 57.5]);
+  testWidgets('fits large text', (tester) async {
+    await expectFitsLargeText(tester, every());
   });
 
-  testWidgets('dial and rail show what they are given', (tester) async {
-    var taps = 0;
-    await pumpZ(
-      tester,
-      Column(
-        children: [
-          const BarbellView(kg: 62.5, unit: WeightUnit.kg),
-          TickDial(
-            share: 0.5,
-            value: '5:00',
-            caption: 'of 10 min',
-            onTap: () => taps++,
-          ),
-          const ExerciseRail(mark: RailMark.current, child: Text('rail row')),
-        ],
-      ),
-    );
-
-    await tester.tap(find.text('5:00'));
-
-    expect(taps, 1);
-    expect(find.text('62.5 kg'), findsOneWidget);
-    expect(
-      tester.getTopLeft(find.text('rail row')).dx,
-      tester.getTopLeft(find.byType(ExerciseRail)).dx + 52,
-    );
+  testWidgets('is still when the phone asks for less motion', (tester) async {
+    await expectStillWhenCalm(tester, every());
   });
 }
