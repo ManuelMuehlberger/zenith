@@ -1,0 +1,89 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/domain/plan.dart';
+import 'package:zenith/features/running/running_controller.dart';
+
+void main() {
+  late SampleStores stores;
+  late RunningController controller;
+  final failures = <String>[];
+
+  void start(SampleVariant variant) {
+    failures.clear();
+    stores = SampleStores(variant: variant);
+    controller = RunningController(stores: stores, onError: failures.add);
+    addTearDown(controller.dispose);
+  }
+
+  test('logs only the first open set', () async {
+    start(SampleVariant.running);
+    final exercise = controller.workout!.exercises[1];
+
+    await controller.log(exercise.id, exercise.sets.last.id);
+    await controller.log(exercise.id, exercise.sets.first.id);
+
+    expect(controller.exercise(exercise.id)!.sets[1].logged, isNull);
+  });
+
+  test('keeps drafts until the set is logged', () async {
+    start(SampleVariant.running);
+    var turned = 0;
+    controller.drafts.addListener(() => turned++);
+    final exercise = controller.workout!.exercises[1];
+    final set = exercise.sets[1];
+
+    controller.change(set, const SetEntry.strength(reps: 5, kg: 30));
+    expect(controller.entryOf(set).reps, 5);
+    expect(turned, 1);
+
+    await controller.log(exercise.id, set.id);
+    expect(controller.setOf(exercise.id, set.id)!.logged!.kg, 30);
+  });
+
+  test('gives a cardio set the level of last time, else 5', () {
+    start(SampleVariant.running);
+    final set = controller.workout!.exercises[1].sets[1];
+
+    controller.change(set, const SetEntry.cardio(seconds: 60, level: 0));
+
+    expect(controller.cardioEntryOf(set).level, 5);
+  });
+
+  test('keeps what was entered when it could not be stored', () async {
+    start(SampleVariant.failing);
+    final exercise = controller.workout!.exercises[1];
+    final open = exercise.sets[1];
+    controller.change(open, const SetEntry.strength(reps: 5, kg: 30));
+
+    await controller.log(exercise.id, open.id);
+    expect(controller.entryOf(open).kg, 30);
+
+    final logged = exercise.sets.first;
+    controller
+      ..correct(logged)
+      ..change(logged, const SetEntry.strength(reps: 3, kg: 20));
+    await controller.save(exercise.id, logged);
+
+    expect(controller.correctingIn(exercise), same(logged));
+    expect(controller.entryOf(logged).reps, 3);
+  });
+
+  test('says what did not work', () async {
+    start(SampleVariant.failing);
+    final id = controller.workout!.exercises[1].id;
+
+    await controller.addSet(id);
+    await controller.extendRest();
+    await controller.skipRest();
+    expect(await controller.remove(id), isNull);
+    expect(await controller.discard(), isFalse);
+
+    expect(failures, [
+      "Couldn't add a set",
+      "Couldn't extend the rest",
+      "Couldn't skip the rest",
+      "Couldn't remove the exercise",
+      "Couldn't discard the workout",
+    ]);
+  });
+}

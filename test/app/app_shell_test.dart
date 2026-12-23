@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/app_shell.dart';
 import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/features/running/running_workout_page.dart';
 import 'package:zenith/ui/navigation.dart';
 import 'package:zenith/ui/surfaces.dart';
 
@@ -36,7 +37,7 @@ void main() {
     await tester.tap(find.byType(ZRunningBar));
     await tester.pumpAndSettle();
 
-    expect(find.text('Running workout'), findsOneWidget);
+    expect(find.byType(RunningWorkoutPage), findsOneWidget);
   });
 
   testWidgets('a note floats above the bars', (tester) async {

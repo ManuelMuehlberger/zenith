@@ -11,9 +11,9 @@ import 'package:zenith/ui/navigation.dart';
 
 import '../helpers/redesign_checks.dart';
 
-/// Every route with the title of its placeholder page and what it was given.
+/// Every route with a text of its page and what it was given.
 final _routes = <(String, Future<Object?> Function(BuildContext), String?)>[
-  ('Running workout', Routes.runningWorkout, null),
+  ('No workout is running', Routes.runningWorkout, null),
   ('Finish', Routes.finishWorkout, null),
   ('Workout', (c) => Routes.plan(c, 'push'), 'planId: push'),
   (
