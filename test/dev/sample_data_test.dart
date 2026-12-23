@@ -1,0 +1,51 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/dev/sample_data.dart';
+import 'package:zenith/domain/muscle.dart';
+
+void main() {
+  late SampleData data;
+
+  setUp(
+    () => data = SampleData(now: () => DateTime(2026, 12, 22, 18))
+      ..loadExercises()
+      ..loadPlans()
+      ..loadHistory(),
+  );
+
+  test('slugs as in the database', () {
+    expect(slug('Bench press'), 'bench-press');
+    expect(slug('Pull-up'), 'pull-up');
+  });
+
+  test('the history uses the plans and exercises', () {
+    final newest = data.history.first;
+    final bench = data.exerciseNamed('Bench press');
+
+    expect(newest.name, 'Leg day');
+    expect(newest.planId, 'leg-day');
+    expect(bench.main, Muscle.chest);
+    expect(bench.steps, hasLength(3));
+    expect(data.uses(bench.id), 17);
+    expect(data.lastSets(bench.id).first.kg, 60);
+    expect(data.lastSets('treadmill'), isEmpty);
+  });
+
+  test('one body weight per day', () {
+    data
+      ..putBodyWeight(79)
+      ..putBodyWeight(80);
+
+    expect(data.bodyWeights, hasLength(13));
+    expect(data.bodyWeights.last.kg, 80);
+  });
+
+  test('ids do not repeat and listeners hear of changes', () {
+    var heard = 0;
+    data.addListener(() => heard++);
+
+    data.changed();
+
+    expect(heard, 1);
+    expect(data.nextId('a'), isNot(data.nextId('a')));
+  });
+}
