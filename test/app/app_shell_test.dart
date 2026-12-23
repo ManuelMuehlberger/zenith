@@ -7,6 +7,7 @@ import 'package:zenith/features/home/home_page.dart';
 import 'package:zenith/features/home/workouts_card.dart';
 import 'package:zenith/features/insights/insights_page.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
+import 'package:zenith/features/workouts/workouts_page.dart';
 import 'package:zenith/ui/navigation.dart';
 import 'package:zenith/ui/surfaces.dart';
 
@@ -57,7 +58,7 @@ void main() {
     expect(find.byType(ZRunningBar), findsNothing);
 
     await _tab(tester, 'Workouts');
-    expect(find.text('Placeholder for S3'), findsOneWidget);
+    expect(find.byType(WorkoutsPage), findsOneWidget);
 
     await _tab(tester, 'Insights');
     expect(find.byType(InsightsPage), findsOneWidget);
@@ -96,6 +97,20 @@ void main() {
         tester.getTopLeft(find.byType(ZRunningBar)).dy - 16,
         epsilon: 0.5,
       ),
+    );
+  });
+
+  testWidgets('the opened calendar ends above the bar', (tester) async {
+    await pumpShell(tester);
+    final open = find.bySemanticsLabel(RegExp('Open the calendar'));
+    await tester.ensureVisible(open);
+    await tester.pumpAndSettle();
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getBottomLeft(find.byType(WorkoutsCard)).dy,
+      lessThan(tester.getTopLeft(find.byType(ZRunningBar)).dy),
     );
   });
 

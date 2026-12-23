@@ -60,7 +60,9 @@ class _WorkoutsCardState extends State<WorkoutsCard>
     final box = context.findRenderObject();
     if (position == null || box == null) return;
     final viewport = RenderAbstractViewport.of(box);
-    final bottom = viewport.getOffsetToReveal(box, 1).offset + _clear;
+    // The page reaches under the running bar.
+    final covered = MediaQuery.paddingOf(context).bottom;
+    final bottom = viewport.getOffsetToReveal(box, 1).offset + covered + _clear;
     final top = viewport.getOffsetToReveal(box, 0).offset - _clear;
     final target = math.min(math.min(bottom, top), position.maxScrollExtent);
     if (target <= position.pixels) return;

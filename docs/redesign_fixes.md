@@ -9,7 +9,7 @@ When a point is done, `docs/DESIGN.md` is updated in the same change and the poi
 | | Point | Kind | When |
 |---|---|---|---|
 | 1 | Female figure | Design | After the first version |
-| 2 | Running bar over the tabs | Build | With S15, which is not built yet |
+| 2 | Running bar over the tabs | Build | Done, the motion is to be tried on a phone |
 | 3 | Weight sheet and plates | Build, colours are design | After the first version |
 | 4 | Running workout page | Design | Later, on its own |
 | 5 | Number beside the month in the calendar | Build | After the first version |
@@ -78,6 +78,12 @@ Small things from the reports of the packages. **I1** and **I3** are packages of
 - [ ] Bars and lines for one exercise have no limit. After years the bars get very thin.
 - [ ] The formats of months, dates, percentages and time spans are written more than once (`finish_data.dart`, `volume_texts.dart`, `insights_texts.dart`). They belong in `wording.dart`.
 - [ ] Pages in the tabs end with 16 or with 20 free space. One value for all.
+- [ ] Home and Workouts each have their own card for the first workout and their own list of ready-made workouts. One shared place.
+- [ ] Mood faces are built twice (Finish, a past workout), and so are the minus and plus of a set (`ZStepper` does not match the picture).
+- [ ] Weights saved in kg show two decimals in lb, such as "132.28 lb". Round them for display.
+- [ ] A new workout cannot be created inside a folder, it has to be moved there afterwards.
+- [ ] The name field in the folder sheet is regular instead of bold.
+- [ ] The time of day ("14:20") is written in `open_workout.dart` and belongs in `wording.dart` as well.
 - [ ] If the very last change of a workout cannot be saved and the page is closed, it is lost.
 - [ ] Pictures of own exercises are stored as a temporary path (I1).
 - [ ] On real phones (I3): the feel of the wheels, vibration, 120 Hz, screen stays on, end of the rest while locked, VoiceOver and TalkBack, covers after the app was in the background.

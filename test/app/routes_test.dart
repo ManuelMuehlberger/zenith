@@ -11,6 +11,7 @@ import 'package:zenith/features/exercises/exercise_library_page.dart';
 import 'package:zenith/features/exercises/exercise_picker_page.dart';
 import 'package:zenith/features/finish/finish_page.dart';
 import 'package:zenith/features/first_start/first_start_page.dart';
+import 'package:zenith/features/history/past_workout_page.dart';
 import 'package:zenith/features/own_exercise/own_exercise_page.dart';
 import 'package:zenith/features/plan/plan_page.dart';
 import 'package:zenith/features/strength/strength_page.dart';
@@ -29,7 +30,6 @@ final _routes = <(String, Future<Object?> Function(BuildContext), String?)>[
   ('Body weight', Routes.bodyWeight, null),
   ('History', Routes.history, null),
   ('Workout time', Routes.workoutTime, null),
-  ('Past workout', (c) => Routes.pastWorkout(c, 'w1'), 'id: w1'),
   ('Achievements', Routes.achievements, null),
   ('Profile', Routes.profile, null),
 ];
@@ -103,6 +103,16 @@ void main() {
       expect(find.text('History'), toTabs ? findsNothing : findsOneWidget);
     });
   }
+
+  testWidgets('opens a past workout', (tester) async {
+    final context = await _pumpStart(tester);
+
+    unawaited(Routes.pastWorkout(context, 'w1'));
+    await tester.pumpAndSettle();
+
+    final page = find.byType(PastWorkoutPage);
+    expect(tester.widget<PastWorkoutPage>(page).id, 'w1');
+  });
 
   testWidgets('opens the finish page', (tester) async {
     final context = await _pumpStart(tester);

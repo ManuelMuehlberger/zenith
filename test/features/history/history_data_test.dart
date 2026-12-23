@@ -1,0 +1,42 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/features/history/history_data.dart';
+
+import 'history_harness.dart';
+
+void main() {
+  test('has the months newest first, from this one to the first', () {
+    final data = HistoryData.read(sampleStores());
+
+    expect(data.months.first.month, DateTime(2026, 12));
+    expect(data.months.first.workouts, hasLength(9));
+    expect(data.months.last.workouts, isNotEmpty);
+    expect(data.report, isNotNull);
+  });
+
+  test('keeps months without a workout, also across the new year', () {
+    final stores = sampleStores(SampleVariant.empty, DateTime(2027, 2, 3));
+    add(stores, id: 'old', at: DateTime(2026, 11, 30, 23, 50));
+
+    final data = HistoryData.read(stores);
+
+    expect(
+      [for (final month in data.months) month.month],
+      [
+        DateTime(2027, 2),
+        DateTime(2027),
+        DateTime(2026, 12),
+        DateTime(2026, 11),
+      ],
+    );
+    expect(data.months[1].workouts, isEmpty);
+    expect(data.months.last.workouts.single.id, 'old');
+  });
+
+  test('shows the running month and no report without workouts', () {
+    final data = HistoryData.read(sampleStores(SampleVariant.empty));
+
+    expect(data.months.single.workouts, isEmpty);
+    expect(data.report, isNull);
+  });
+}

@@ -13,6 +13,7 @@ void main() {
     double before = 0,
     Size size = tall,
     bool calm = false,
+    double covered = 0,
   }) async {
     final opened = <String>[];
     await pumpZ(
@@ -20,13 +21,19 @@ void main() {
       ListView(
         children: [
           SizedBox(height: before),
-          WorkoutsCard(
-            today: today,
-            history: sample().history.workouts,
-            onWorkout: opened.add,
-            onHistory: () {},
+          MediaQuery(
+            data: MediaQueryData(
+              disableAnimations: calm,
+              padding: EdgeInsets.only(bottom: covered),
+            ),
+            child: WorkoutsCard(
+              today: today,
+              history: sample().history.workouts,
+              onWorkout: opened.add,
+              onHistory: () {},
+            ),
           ),
-          const SizedBox(height: 40),
+          SizedBox(height: 40 + covered),
         ],
       ),
       stores: sample(),
@@ -76,6 +83,24 @@ void main() {
       lessThanOrEqualTo(844),
     );
     expect(tester.getRect(find.byType(OpenCalendar)).top, greaterThan(0));
+  });
+
+  testWidgets('it stays clear of what covers the page', (tester) async {
+    await pump(
+      tester,
+      before: 500,
+      size: const Size(390, 844),
+      calm: true,
+      covered: 90,
+    );
+    await tester.tap(_open());
+    await tester.pump();
+    await tester.pump();
+
+    expect(
+      tester.getRect(find.byType(OpenCalendar)).bottom,
+      lessThanOrEqualTo(844 - 90),
+    );
   });
 
   testWidgets('with reduced motion it is there at once', (tester) async {

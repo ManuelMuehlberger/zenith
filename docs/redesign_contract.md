@@ -1293,7 +1293,12 @@ import '../domain/muscle.dart';
 
 /// The only way to open a page. A feature never imports another feature.
 abstract final class Routes {
-  static Future<void> runningWorkout(BuildContext context) => _todo();
+  /// Comes up out of the running bar. With [toTabs] the pages between it and
+  /// the tabs are closed, so that minimising leads to the bar.
+  static Future<void> runningWorkout(
+    BuildContext context, {
+    bool toTabs = false,
+  }) => _todo();
   static Future<void> finishWorkout(BuildContext context) => _todo();
   static Future<void> plan(BuildContext context, String? planId) => _todo();
 
@@ -1372,7 +1377,7 @@ import '../domain/plan.dart';
 
 /// The only way a screen starts a workout. Asks what to do when another one
 /// is running, then opens the running workout. Without [plan] and [repeat] it
-/// starts an empty one.
+/// starts an empty one. Starting the plan that is running continues it.
 Future<void> startWorkout(
   BuildContext context, {
   WorkoutPlan? plan,
