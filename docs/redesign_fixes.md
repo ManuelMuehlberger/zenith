@@ -15,6 +15,13 @@ When a point is done, `docs/DESIGN.md` is updated in the same change and the poi
 | 5 | Number beside the month in the calendar | Build | After the first version |
 | 6 | Equipment icons | Design | After the first version |
 | 7 | Workout cards on Home | Design | After the first version |
+| 8 | Running bar and tab bar in one colour | Design | After the first version |
+| 9 | Pull the running workout up from its bar | Build | After the first version |
+| 10 | Round weights in lb and kg | Build | After the first version |
+| 11 | Move exercises with an animation | Build | After the first version |
+| 12 | Ask before leaving a changed workout | Build, small design | After the first version |
+| 13 | Number and ruler move together | Build | After the first version |
+| 14 | Minus and plus of single sets | Build | After the first version |
 
 ### 1. Female figure
 
@@ -64,9 +71,61 @@ A partial redesign, so that it feels better and is clearer. To do at the canvas,
 - Several alternatives on the canvas, for example the first exercises as a short list, the muscles of the workout on the figure, or the cover as the picture of the card.
 - A card with cardio or bodyweight exercises only has to work just as well.
 
+### 8. Running bar and tab bar in one colour
+
+- The running bar is black and the tab bar below it white. They should look like one piece.
+- To compare on the canvas, with rest running and with rest over: both white, both dark, and the running workout as a part of the tab bar.
+
+### 9. Pull the running workout up from its bar
+
+- The page can be pulled down into the bar, but the bar cannot be pulled up. It should follow the finger the same way in both directions, and open or fall back by distance and speed.
+- A tap still opens it. Pulling must not scroll the page behind.
+
+### 10. Round weights in lb and kg
+
+- A weight saved in kg shows as "132.28 lb", and plus makes "147.28 lb" of it.
+- **Shown:** always a number that exists in a gym. Suggested: lb to 0.5, kg to 0.25.
+- **Changed:** minus, plus, wheel and ruler go to the next round step (132.28 → 135 → 140), not a step further from the crooked value.
+- A weight that is only looked at keeps its exact value (UN1). This counts everywhere: plan, running workout, history, records, medals, graphs.
+
+### 11. Move exercises with an animation
+
+- While an exercise is dragged in the workout page, the others jump to their new place. They should slide there, and the dropped one should settle into its place.
+- Also for "Move up" and "Move down". With reduced motion nothing slides.
+- Check the order of exercises in the running workout for the same.
+
+### 12. Ask before leaving a changed workout
+
+- Today every change in the workout page is saved at once, so there is nothing to save, but also no way to drop changes. The page does not say so.
+- Wanted: leaving with changes asks, with Save, Discard and Keep editing. Without changes it just closes. This counts for the arrow and the back gesture.
+- This replaces "All changes save at once" (DESIGN 9.4). The page then needs a visible Save. An interrupted app must not lose the changes: they are kept and offered again.
+
+### 13. Number and ruler move together
+
+- After a flick the ruler keeps rolling, but the weight above already shows where it will stop. The number has to follow the line that is under the marker, in every ruler: body weight, first start and weight sheet.
+- Only the place where it stops is saved and read out. The wheels of the running workout are checked for the same.
+
+### 14. Minus and plus of single sets
+
+- In "Each set" the minus stands bare and the plus lies in a white circle with a shadow. It is drawn that way, but looks like a mistake. Both get the grey circle, as in the sheet for correcting a past workout.
+
+## Found with real data
+
+From a check with a real backup (54 workouts, none in the last five months). Nothing was lost. To be built right away, together with the rules they change in `docs/DESIGN.md`.
+
+- [ ] **6 months of volume are only 18 weeks** (VO4). After a break the page says "Not trained in these 6 months", although there were workouts in that time, and strength and body weight count the full 182 days. 6 months are 26 weeks everywhere, also in the graph.
+- [ ] **The Workouts card for 6 months shows all workouts ever** and the average since the first one. It has to count the last 26 weeks, like the dots above it.
+- [ ] **Home suggests nothing after a break** (SU1). If all workouts are in folders and none was done in the last 30 days, only "Empty workout" is left. If there is no candidate, all workouts are candidates.
+- [ ] **A database that cannot be read** only offers "Try again". The page also has to offer saving a backup of the file.
+- [ ] **Android may delete a damaged database** when it is opened. It has to be kept.
+- [ ] **The question about notifications** comes at the very first start. It should come when it is first needed, with the first rest.
+- [ ] **A restored backup without a profile** leaves the welcome page as it was. It needs a note.
+- [ ] A workout that was finished a day late in the old app counts with 23 hours and spoils the average time. Decide whether the time of a past workout can be corrected.
+- [ ] Backups do not contain the pictures of own exercises. Decide whether they should.
+
 ## Found while building
 
-Small things from the reports of the packages. **I1** and **I3** are packages of the plan.
+Small things from the reports of the packages. **I3** is a package of the plan.
 
 - [ ] The three dots in page headers are thinner than drawn (stroke 2.2 instead of 3.4). The workout page has its own button for this, which can then go.
 - [ ] `ZTap` should be its own node for screen readers (`container: true`). Then the wrappers in `picture_row.dart` and `volume_exercises.dart` can go.
@@ -80,7 +139,6 @@ Small things from the reports of the packages. **I1** and **I3** are packages of
 - [ ] Pages in the tabs end with 16 or with 20 free space. One value for all.
 - [ ] Home and Workouts each have their own card for the first workout and their own list of ready-made workouts. One shared place.
 - [ ] Mood faces are built twice (Finish, a past workout), and so are the minus and plus of a set (`ZStepper` does not match the picture).
-- [ ] Weights saved in kg show two decimals in lb, such as "132.28 lb". Round them for display.
 - [ ] A new workout cannot be created inside a folder, it has to be moved there afterwards.
 - [ ] The name field in the folder sheet is regular instead of bold.
 - [ ] The time of day ("14:20") is written in `open_workout.dart` and belongs in `wording.dart` as well.
@@ -89,5 +147,4 @@ Small things from the reports of the packages. **I1** and **I3** are packages of
 - [ ] The first start shows fixed covers for the ready-made workouts. They should be the covers the workouts get later.
 - [ ] If the profile is saved but the body weight or the workouts fail in the first start, they cannot be tried again there.
 - [ ] If the very last change of a workout cannot be saved and the page is closed, it is lost.
-- [ ] Pictures of own exercises are stored as a temporary path (I1).
 - [ ] On real phones (I3): the feel of the wheels, vibration, 120 Hz, screen stays on, end of the rest while locked, VoiceOver and TalkBack, covers after the app was in the background.
