@@ -275,11 +275,14 @@ class ExportImportService {
       // file: opening a damaged database can delete it on Android.
       final staged = File('$dbPath.import');
       try {
+        // SQLite would apply the journal of an interrupted restore to the copy.
+        await _deleteSidecars(staged.path);
         await pickedFile.copy(staged.path);
         await _verifyBackup(staged.path);
         await _replaceData(staged, dbPath);
       } finally {
         await _deleteIfExists(staged.path);
+        await _deleteSidecars(staged.path);
       }
 
       await _reloadAfterImport();

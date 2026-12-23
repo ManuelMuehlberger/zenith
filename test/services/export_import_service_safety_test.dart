@@ -281,6 +281,34 @@ void main() {
     Directory(databasePath).deleteSync(recursive: true);
   });
 
+  test('the journal of an interrupted restore is not applied', () async {
+    final picked = await backupOfLiveDatabase(
+      (db) => db.insert('Workout', {'id': 'picked', 'name': 'Picked'}),
+    );
+    // The app is killed while the pictures are taken out of the staged copy:
+    // the copy and its journal stay behind.
+    final staged = '${await DatabaseHelper().databasePath}.import';
+    final other = '${sandbox.path}/other.db';
+    File(picked).copySync(other);
+    final db = await openDatabase(other, singleInstance: false);
+    await db.execute('CREATE TABLE Filler (data BLOB)');
+    for (var i = 0; i < 50; i++) {
+      await db.execute('INSERT INTO Filler VALUES (zeroblob(4000))');
+    }
+    await db.execute('PRAGMA cache_size = 1');
+    await db.execute('BEGIN');
+    await db.execute('DELETE FROM Filler');
+    await db.execute("DELETE FROM Workout WHERE id = 'picked'");
+    File('$other-journal').copySync('$staged-journal');
+    await db.execute('ROLLBACK');
+    await db.close();
+
+    await serviceFor(picked).importData();
+
+    expect(await workoutIds(), ['existing', 'picked']);
+    expect(File('$staged-journal').existsSync(), isFalse);
+  });
+
   test('a valid backup replaces the data and leaves no extra files', () async {
     final path = await backupOfLiveDatabase((db) async {
       await db.delete('Workout');
