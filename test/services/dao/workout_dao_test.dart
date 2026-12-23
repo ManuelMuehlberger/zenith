@@ -28,6 +28,8 @@ void main() {
         startedAt: DateTime(2026, 6, 1, 12),
         completedAt: DateTime(2026, 6, 1, 13),
         mood: 4,
+        coverStyle: 'rings',
+        coverColor: 'night',
       ),
     );
   });

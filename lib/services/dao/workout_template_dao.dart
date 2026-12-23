@@ -1,6 +1,7 @@
 import '../../models/typedefs.dart';
 import '../../models/workout_template.dart';
 import 'base_dao.dart';
+import 'cover_assignment.dart';
 import 'workout_exercise_dao.dart';
 
 class WorkoutTemplateDao extends BaseDao<WorkoutTemplate> {
@@ -12,33 +13,22 @@ class WorkoutTemplateDao extends BaseDao<WorkoutTemplate> {
   String get tableName => 'WorkoutTemplate';
 
   @override
-  WorkoutTemplate fromMap(Map<String, dynamic> map) {
-    return WorkoutTemplate(
-      id: map['id'] as WorkoutTemplateId,
-      name: map['name'] as String,
-      description: map['description'] as String?,
-      iconCodePoint: map['iconCodePoint'] as int?,
-      colorValue: map['colorValue'] as int?,
-      folderId: map['folderId'] as WorkoutFolderId?,
-      notes: map['notes'] as String?,
-      lastUsed: map['lastUsed'] as String?,
-      orderIndex: map['orderIndex'] as int?,
-    );
-  }
+  WorkoutTemplate fromMap(Map<String, dynamic> map) =>
+      WorkoutTemplate.fromMap(map);
 
   @override
-  Map<String, dynamic> toMap(WorkoutTemplate workoutTemplate) {
-    return {
-      'id': workoutTemplate.id,
-      'name': workoutTemplate.name,
-      'description': workoutTemplate.description,
-      'iconCodePoint': workoutTemplate.iconCodePoint,
-      'colorValue': workoutTemplate.colorValue,
-      'folderId': workoutTemplate.folderId,
-      'notes': workoutTemplate.notes,
-      'lastUsed': workoutTemplate.lastUsed,
-      'orderIndex': workoutTemplate.orderIndex,
-    };
+  Map<String, dynamic> toMap(WorkoutTemplate workoutTemplate) =>
+      workoutTemplate.toMap();
+
+  /// Inserts a template. Without a cover it gets the next one.
+  @override
+  Future<int> insert(WorkoutTemplate model) async {
+    final db = await database;
+    return db.transaction((txn) async {
+      final id = await txn.insert(tableName, toMap(model));
+      await CoverAssignment.fillTemplates(txn);
+      return id;
+    });
   }
 
   /// Get workout template by ID

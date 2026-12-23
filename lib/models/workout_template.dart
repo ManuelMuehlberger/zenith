@@ -1,4 +1,5 @@
 import 'package:uuid/uuid.dart';
+
 import 'typedefs.dart';
 
 class WorkoutTemplate {
@@ -11,6 +12,8 @@ class WorkoutTemplate {
   String? notes;
   String? lastUsed;
   int? orderIndex;
+  String? coverStyle;
+  String? coverColor;
 
   WorkoutTemplate({
     WorkoutTemplateId? id,
@@ -22,6 +25,8 @@ class WorkoutTemplate {
     this.notes,
     this.lastUsed,
     this.orderIndex,
+    this.coverStyle,
+    this.coverColor,
   }) : id = id ?? const Uuid().v4();
 
   factory WorkoutTemplate.fromMap(Map<String, dynamic> map) {
@@ -35,6 +40,8 @@ class WorkoutTemplate {
       notes: map['notes'] as String?,
       lastUsed: map['lastUsed'] as String?,
       orderIndex: map['orderIndex'] as int?,
+      coverStyle: map['coverStyle'] as String?,
+      coverColor: map['coverColor'] as String?,
     );
   }
 
@@ -49,6 +56,9 @@ class WorkoutTemplate {
       'notes': notes,
       'lastUsed': lastUsed,
       'orderIndex': orderIndex,
+      // Left out when unknown, so that writing never erases a stored cover.
+      'coverStyle': ?coverStyle,
+      'coverColor': ?coverColor,
     };
   }
 
@@ -62,6 +72,8 @@ class WorkoutTemplate {
     Object? notes = _undefined,
     Object? lastUsed = _undefined,
     Object? orderIndex = _undefined,
+    String? coverStyle,
+    String? coverColor,
   }) {
     return WorkoutTemplate(
       id: id ?? this.id,
@@ -83,6 +95,8 @@ class WorkoutTemplate {
       orderIndex: orderIndex == _undefined
           ? this.orderIndex
           : orderIndex as int?,
+      coverStyle: coverStyle ?? this.coverStyle,
+      coverColor: coverColor ?? this.coverColor,
     );
   }
 }

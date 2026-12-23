@@ -25,6 +25,10 @@ erDiagram
         String units
         DateTime createdAt
         String theme
+        String figure
+        int weeklyGoal
+        int restSeconds
+        bool vibrate
     }
 
     WeightEntry {
@@ -52,6 +56,8 @@ erDiagram
         String notes
         String lastUsed
         int orderIndex
+        String coverStyle
+        String coverColor
     }
 
     Workout {
@@ -62,6 +68,8 @@ erDiagram
         DateTime startedAt
         DateTime completedAt
         int status
+        String coverStyle
+        String coverColor
     }
 
     WorkoutExercise {
@@ -126,6 +134,10 @@ Stores user-specific profile information and preferences.
 | `units` | String | Not Null, Default: 'metric' | The user's preferred unit system ('metric' or 'imperial'). |
 | `createdAt` | DateTime | Not Null | Timestamp when the user data was created. |
 | `theme` | String | Not Null, Default: 'dark' | The user's preferred app theme. |
+| `figure` | String | Not Null, Default: 'female' | Body shown in muscle figures ('female' or 'male'). |
+| `weeklyGoal` | int | Not Null, Default: 3 | Workouts per week. |
+| `restSeconds` | int | Not Null, Default: 120 | Default rest between sets. |
+| `vibrate` | bool | Not Null, Default: true | Vibrate when a rest ends. |
 
 ### `WeightEntry`
 Stores a history of the user's weight entries. Linked to `UserData`.
@@ -162,6 +174,8 @@ Represents a reusable workout template that users create to define their workout
 | `notes` | String | Nullable | Additional notes for the workout template. |
 | `lastUsed` | String | Nullable | ISO8601 timestamp of when the template was last used to start a workout. |
 | `orderIndex` | int | Nullable | The order index for sorting templates within a folder. |
+| `coverStyle` | String | Nullable | 'mosaic', 'rings', 'horizon' or 'bloom'. |
+| `coverColor` | String | Nullable | 'orange', 'peach', 'steel', 'night' or 'white'. |
 
 ### `Workout`
 Represents an actual workout session (either in-progress or completed) that was started from a template.
@@ -175,6 +189,8 @@ Represents an actual workout session (either in-progress or completed) that was 
 | `startedAt` | DateTime | Not Null | Timestamp when the workout session started. |
 | `completedAt` | DateTime | Nullable | Timestamp when the workout session was completed (null if in-progress). |
 | `status` | int | Not Null | The status of the workout (0: template, 1: inProgress, 2: completed). Maps to the `WorkoutStatus` enum. |
+| `coverStyle` | String | Nullable | The cover the workout was started with, as in `WorkoutTemplate`. |
+| `coverColor` | String | Nullable | The colour of that cover. |
 
 ### `WorkoutExercise`
 Represents an exercise within a workout. Can belong to either a template (for defining structure) or a workout session (for tracking performance).
@@ -347,3 +363,11 @@ Earlier versions stored the typed number. If the profile is set to `imperial`, t
 ## Version 18
 
 `Exercise.isArchived` marks a custom exercise the user deleted. The row stays, so past workouts and templates keep its name; it is no longer offered for picking (`ExerciseService.exercises` against `ExerciseService.allExercises`). Exercises deleted before this version are gone and cannot be restored.
+
+## Version 19
+
+The upgrade (`RedesignMigration`) adds the columns for the redesign. The old screens keep working with it; `birthdate` and `gender` stay for them.
+
+*   **Profile**: `figure` is 'male' if `gender` is 'male', else 'female'. `weeklyGoal`, `restSeconds` and `vibrate` get their defaults.
+*   **One level of folders**: everything in a nested folder moves to the outermost folder above it, listed as before (a folder's own workouts, then those of its subfolders), and the nested folders are removed. A folder whose parent is missing or that is part of a circle counts as outermost and goes to the end of the list. Workouts in a folder that does not exist move to no folder. No workout is deleted. Folders can no longer be created in or moved into another folder.
+*   **Covers** (`CoverAssignment`): templates rotate in list order through the styles mosaic, horizon, rings, bloom and the colours orange, peach, steel, night, white. A workout copies its template, or the workout it was started from. The others share one cover per name, continuing the rotation. New templates and workouts follow the same rules when the DAO inserts them. The models leave the two columns out of a write when they are unknown, so an update never erases a cover.

@@ -21,6 +21,8 @@ void main() {
         notes: 'Slow',
         lastUsed: '2026-06-01',
         orderIndex: 3,
+        coverStyle: 'rings',
+        coverColor: 'night',
       ),
     );
   });

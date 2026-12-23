@@ -126,6 +126,22 @@ void main() {
       expect(map['orderIndex'], 2);
     });
 
+    test('keeps the cover, also when a map has none', () {
+      final covered = workoutTemplate.copyWith(
+        coverStyle: 'bloom',
+        coverColor: 'steel',
+      );
+
+      final read = WorkoutTemplate.fromMap(
+        covered.copyWith(name: 'New').toMap(),
+      );
+
+      expect((read.coverStyle, read.coverColor), ('bloom', 'steel'));
+      final old = workoutTemplate.toMap();
+      expect(old, isNot(contains('coverStyle')));
+      expect(WorkoutTemplate.fromMap(old).coverStyle, isNull);
+    });
+
     test('should convert workout template to map with null values', () {
       final template = WorkoutTemplate(name: 'Minimal Template');
       final map = template.toMap();

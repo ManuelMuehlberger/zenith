@@ -1,6 +1,9 @@
+import 'package:sqflite/sqflite.dart';
+
 import '../../models/typedefs.dart';
 import '../../models/workout.dart';
 import 'base_dao.dart';
+import 'cover_assignment.dart';
 import 'workout_exercise_dao.dart';
 
 class WorkoutDao extends BaseDao<Workout> {
@@ -17,23 +20,23 @@ class WorkoutDao extends BaseDao<Workout> {
   }
 
   @override
-  Map<String, dynamic> toMap(Workout workout) {
-    return {
-      'id': workout.id,
-      'name': workout.name,
-      'description': workout.description,
-      'iconCodePoint': workout.iconCodePoint,
-      'colorValue': workout.colorValue,
-      'folderId': workout.folderId,
-      'notes': workout.notes,
-      'lastUsed': workout.lastUsed,
-      'orderIndex': workout.orderIndex,
-      'status': workout.status.index,
-      'templateId': workout.templateId,
-      'startedAt': workout.startedAt?.toIso8601String(),
-      'completedAt': workout.completedAt?.toIso8601String(),
-      'mood': workout.mood,
-    };
+  Map<String, dynamic> toMap(Workout workout) => workout.toMap();
+
+  /// Inserts a workout. Without a cover it gets the one of its template.
+  @override
+  Future<int> insert(Workout model) async {
+    final db = await database;
+    return db.transaction((txn) async {
+      final id = await txn.insert(tableName, toMap(model));
+      await CoverAssignment.fillWorkouts(txn);
+      return id;
+    });
+  }
+
+  @override
+  Future<void> upsert(DatabaseExecutor db, Map<String, dynamic> map) async {
+    await super.upsert(db, map);
+    await CoverAssignment.fillWorkouts(db);
   }
 
   /// Get workout by ID
