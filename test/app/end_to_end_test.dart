@@ -70,6 +70,7 @@ Future<void> _start(
       open: (failed) =>
           openZenith(failed, now: now, backupService: backupService),
       saveBackup: () => saveDatabaseFile(service: backupService),
+      restoreBackup: () => restoreDatabaseFile(service: backupService),
     ),
   );
   await _settle(tester);

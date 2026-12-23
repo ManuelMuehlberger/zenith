@@ -45,10 +45,22 @@ void main() {
     return saving.future;
   }
 
+  late int restores;
+  late Completer<BackupResult> restoring;
+
+  Future<BackupResult> restore() {
+    restores++;
+    restoring = Completer();
+    return restoring.future;
+  }
+
   Future<void> start(WidgetTester tester) async {
     opener = _Opener();
     saves = 0;
-    await tester.pumpWidget(AppStart(open: opener.open, saveBackup: save));
+    restores = 0;
+    await tester.pumpWidget(
+      AppStart(open: opener.open, saveBackup: save, restoreBackup: restore),
+    );
   }
 
   testWidgets('shows only the page colour until the data is read', (
@@ -108,11 +120,61 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       if (note != null) expect(find.text(note), findsOneWidget);
       await tester.pumpAndSettle(const Duration(seconds: 4));
-      expect(find.byType(Text), findsNWidgets(3));
+      expect(find.byType(Text), findsNWidgets(4));
     }
     expect(saves, 3);
     expect(opener.attempts, hasLength(1));
     await expectAccessibleTargets(tester);
+  });
+
+  testWidgets('a failed start restores a backup after asking', (tester) async {
+    await start(tester);
+    opener.fail();
+    await tester.pumpAndSettle();
+
+    Future<void> ask() async {
+      await tester.tap(find.text('Restore a backup'));
+      await tester.pumpAndSettle();
+      expect(find.text('Restore a backup?'), findsOneWidget);
+      expect(find.text('This replaces everything in the app.'), findsOneWidget);
+    }
+
+    await ask();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(restores, 0);
+
+    for (final (result, note) in [
+      (BackupResult.cancelled, null),
+      (BackupResult.notABackup, 'This is not a Zenith backup'),
+      (BackupResult.tooNew, 'This backup is from a newer version'),
+      (BackupResult.failed, "Couldn't restore the backup"),
+    ]) {
+      await ask();
+      await tester.tap(find.text('Choose file'));
+      await tester.pumpAndSettle();
+      // No start and no copy while the file is replaced.
+      await tester.tap(find.text('Try again'));
+      await tester.tap(find.text('Save a backup'));
+      restoring.complete(result);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      if (note != null) expect(find.text(note), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 4));
+      expect(find.byType(Text), findsNWidgets(4));
+    }
+    expect((restores, saves, opener.attempts.length), (4, 0, 1));
+    await expectAccessibleTargets(tester);
+
+    await ask();
+    await tester.tap(find.text('Choose file'));
+    await tester.pumpAndSettle();
+    restoring.complete(BackupResult.done);
+    await tester.pump();
+    expect(opener.attempts, hasLength(2));
+    opener.succeed();
+    await tester.pumpAndSettle();
+    expect(find.byType(AppShell), findsOneWidget);
   });
 
   testWidgets('a read that fails later closes the app until it works', (

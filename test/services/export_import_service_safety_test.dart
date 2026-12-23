@@ -187,6 +187,34 @@ void main() {
     expect(await workoutIds(), ['existing']);
   });
 
+  test('a failed restore keeps a damaged file and its journal', () async {
+    final path = await backupOfLiveDatabase((db) async {
+      await db.execute('DROP TABLE WorkoutAchievement');
+      await db.execute('CREATE TABLE WorkoutAchievement (id TEXT PRIMARY KEY)');
+      await db.setVersion(9);
+    });
+    final live = await DatabaseHelper().databasePath;
+    File(live).writeAsStringSync('damaged' * 500);
+    File('$live-wal').writeAsStringSync('the last changes');
+
+    // The reason of the restore, not of the old file that cannot be opened.
+    await expectLater(
+      serviceFor(path).importData(),
+      throwsA(
+        isA<DatabaseException>().having(
+          (error) => '$error',
+          'reason',
+          contains('workoutId'),
+        ),
+      ),
+    );
+
+    expect(File(live).readAsStringSync(), 'damaged' * 500);
+    expect(File('$live-wal').readAsStringSync(), 'the last changes');
+    File('$live-wal').deleteSync();
+    File(live).deleteSync();
+  });
+
   test('a file that is not a database leaves existing data intact', () async {
     final junk = File('${sandbox.path}/holiday.jpg')
       ..writeAsStringSync('not a database' * 500);

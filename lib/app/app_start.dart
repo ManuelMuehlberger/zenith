@@ -5,6 +5,8 @@ import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/stores.dart';
+import '../features/first_start/first_start_save.dart';
+import '../features/profile/backup_actions.dart';
 import '../theme/zenith_theme.dart';
 import '../ui/icons.dart';
 import '../ui/surfaces.dart';
@@ -20,11 +22,19 @@ typedef OpenApp = Future<OpenedApp> Function(VoidCallback onReadFailed);
 /// Opens the stored data and then shows the app. A failed read is never shown
 /// as an empty app or a first start.
 class AppStart extends StatefulWidget {
-  const AppStart({required this.open, required this.saveBackup, super.key});
+  const AppStart({
+    required this.open,
+    required this.saveBackup,
+    required this.restoreBackup,
+    super.key,
+  });
   final OpenApp open;
 
   /// Saves the stored file when it cannot be read.
   final Future<BackupResult> Function() saveBackup;
+
+  /// Replaces that file with a picked backup.
+  final Future<BackupResult> Function() restoreBackup;
 
   @override
   State<AppStart> createState() => _AppStartState();
@@ -35,7 +45,9 @@ class _AppStartState extends State<AppStart> {
   OpenedApp? _app;
   var _opening = false;
   var _failed = false;
-  var _saving = false;
+
+  /// The stored file is being saved or replaced.
+  var _busy = false;
 
   @override
   void initState() {
@@ -44,8 +56,8 @@ class _AppStartState extends State<AppStart> {
   }
 
   Future<void> _open() async {
-    // Opening would change the file that is being copied.
-    if (_opening || _saving) return;
+    // Opening would change the file that is being copied or replaced.
+    if (_opening || _busy) return;
     _opening = true;
     if (_failed) setState(() => _failed = false);
     try {
@@ -61,15 +73,15 @@ class _AppStartState extends State<AppStart> {
   }
 
   Future<void> _save(BuildContext context) async {
-    if (_opening || _saving) return;
-    _saving = true;
+    if (_opening || _busy) return;
+    _busy = true;
     var result = BackupResult.failed;
     try {
       result = await widget.saveBackup();
     } catch (error, stackTrace) {
       _logger.severe('Failed to save a backup', error, stackTrace);
     } finally {
-      _saving = false;
+      _busy = false;
     }
     if (!context.mounted) return;
     switch (result) {
@@ -82,6 +94,23 @@ class _AppStartState extends State<AppStart> {
           BackupResult.tooNew:
         showZNote(context, "Couldn't save the backup");
     }
+  }
+
+  Future<void> _restore(BuildContext context) async {
+    if (_opening || _busy) return;
+    _busy = true;
+    var result = BackupResult.failed;
+    try {
+      result = await widget.restoreBackup();
+    } catch (error, stackTrace) {
+      _logger.severe('Failed to restore a backup', error, stackTrace);
+    } finally {
+      _busy = false;
+    }
+    if (result == BackupResult.done) return _open();
+    // With a profile the note is only there when something went wrong.
+    final note = restoreNote(result, hasProfile: true);
+    if (note != null && context.mounted) showZNote(context, note);
   }
 
   void _readFailed() {
@@ -127,10 +156,19 @@ class _AppStartState extends State<AppStart> {
           builder: (context) => ZProblemCard(
             text: "Couldn't load your workouts",
             onRetry: () => unawaited(_open()),
-            other: (
-              label: 'Save a backup',
-              onPressed: () => unawaited(_save(context)),
-            ),
+            others: [
+              (
+                label: 'Save a backup',
+                onPressed: () => unawaited(_save(context)),
+              ),
+              (
+                label: 'Restore a backup',
+                onPressed: () => showRestoreSheet(
+                  context,
+                  onChoose: () => unawaited(_restore(context)),
+                ),
+              ),
+            ],
           ),
         ),
       ),

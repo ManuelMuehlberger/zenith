@@ -209,23 +209,32 @@ void main() {
     }
   });
 
-  testWidgets('a problem can have a second way out', (tester) async {
+  testWidgets('a problem can have further ways out', (tester) async {
     var other = 0;
+    var last = 0;
     await pumpZ(
       tester,
       ZProblemCard(
         text: 'problem',
         onRetry: () {},
-        other: (label: 'Save it', onPressed: () => other++),
+        others: [
+          (label: 'Save it', onPressed: () => other++),
+          (label: 'Replace it', onPressed: () => last++),
+        ],
       ),
     );
 
     await tester.tap(find.text('Save it'));
+    await tester.tap(find.text('Replace it'));
 
-    expect(other, 1);
+    expect((other, last), (1, 1));
     expect(
       tester.getTopLeft(find.text('Save it')).dy,
       greaterThan(tester.getTopLeft(find.text('Try again')).dy),
+    );
+    expect(
+      tester.getTopLeft(find.text('Replace it')).dy,
+      greaterThan(tester.getTopLeft(find.text('Save it')).dy),
     );
   });
 }

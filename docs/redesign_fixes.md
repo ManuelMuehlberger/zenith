@@ -94,8 +94,6 @@ A partial redesign, so that it feels better and is clearer. To do at the canvas,
 
 From a check with a real backup (54 workouts, none in the last five months). Nothing was lost.
 
-- [ ] **Backups contain the pictures of own exercises.** It stays one file: the saved copy gets an extra table with the pictures, which is unpacked and removed when restoring. Backups without pictures, also those of the old app, can still be restored. *(Decided 23 Dec.)*
-- [ ] The page for a database that cannot be read also needs "Restore a backup". A damaged file is kept now, so the only way out would be to clear the data of the app.
 - [ ] Damage deep inside the database passes the quick look at the start. If a later query meets it, Android still deletes the file. This needs an own error handler in the Android part.
 
 ## Found while building

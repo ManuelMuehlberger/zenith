@@ -490,18 +490,18 @@ class ZChangePill extends StatelessWidget {
   );
 }
 
-/// Shown where content could not be loaded. [other] is a second, quieter way
+/// Shown where content could not be loaded. [others] are further, quieter ways
 /// out below "Try again".
 class ZProblemCard extends StatelessWidget {
   const ZProblemCard({
     required this.text,
     required this.onRetry,
-    this.other,
+    this.others = const [],
     super.key,
   });
   final String text;
   final VoidCallback onRetry;
-  final ({String label, VoidCallback onPressed})? other;
+  final List<({String label, VoidCallback onPressed})> others;
 
   @override
   Widget build(BuildContext context) => ZCard(
@@ -515,7 +515,7 @@ class ZProblemCard extends StatelessWidget {
           spacing: 4,
           children: [
             ZButton('Try again', kind: ZButtonKind.second, onPressed: onRetry),
-            if (other case (:final label, :final onPressed))
+            for (final (:label, :onPressed) in others)
               ZButton(label, kind: ZButtonKind.quiet, onPressed: onPressed),
           ],
         ),

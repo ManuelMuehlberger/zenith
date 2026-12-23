@@ -17,7 +17,13 @@ void main() {
 
   final logger = Logger('ZenithApp');
   logger.info('Starting application shell');
-  runApp(const AppStart(open: openZenith, saveBackup: saveDatabaseFile));
+  runApp(
+    const AppStart(
+      open: openZenith,
+      saveBackup: saveDatabaseFile,
+      restoreBackup: restoreDatabaseFile,
+    ),
+  );
 }
 
 /// One start of the app on the stored data. Throws if it cannot be read.
