@@ -1378,6 +1378,7 @@ What screens rely on and the C packages keep:
 
 - `ZPage` puts the page margin around its content and the gap between cards between its `children`. Pages add neither.
 - `ExerciseRail` spans the page width, its `child` starts 52 from the left.
+- `ChartPalette.dialOff` (`#C9CCC7`) in `lib/theme/palettes.dart` is an open tick of the average workout time.
 
 ### `lib/ui/icons.dart`
 
@@ -1836,7 +1837,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../domain/profile.dart';
 
-/// One column of the set logger, 48 per value, on dark.
+/// One column of the set logger, 48 per value and 148 high, on dark. It takes
+/// the width it gets and needs a bounded one.
 class NumberWheel extends StatelessWidget {
   const NumberWheel({
     required this.value,
@@ -1859,7 +1861,9 @@ class NumberWheel extends StatelessWidget {
   final String label;
 }
 
-/// The bar with its plates and the row of plates to add.
+/// The bar with its plates and the row of plates to add. A tap on a plate adds
+/// one per side, a tap on the bar takes the outer pair off. It belongs in a
+/// sheet: the dark band of the bar reaches 20 beyond both sides.
 class BarbellPicker extends StatelessWidget {
   const BarbellPicker({
     required this.kg,
@@ -1873,7 +1877,8 @@ class BarbellPicker extends StatelessWidget {
 }
 
 /// A ruler, 12 per step, with a fixed orange mark. Without [onChanged] it is
-/// a picture only.
+/// a picture only. The number and the buttons beside it belong to the screen
+/// (`ZStepper`).
 class ZRuler extends StatelessWidget {
   const ZRuler({
     required this.value,
@@ -1885,6 +1890,7 @@ class ZRuler extends StatelessWidget {
     required this.label,
     this.onChanged,
     this.earlier = const [],
+    this.large = false,
     super.key,
   });
   final double value;
@@ -1898,18 +1904,31 @@ class ZRuler extends StatelessWidget {
   final String label;
   final ValueChanged<double>? onChanged;
 
-  /// Earlier values, drawn as dots above the lines, oldest lightest.
+  /// Earlier values, drawn as dots above the lines, oldest lightest. Only the
+  /// large ruler has room for them.
   final List<double> earlier;
+
+  /// The taller ruler of the body weight page, 144 instead of 96.
+  final bool large;
 }
 
 /// The loaded bar as a picture, on the first cards of Home.
 class BarbellView extends StatelessWidget {
-  const BarbellView({required this.kg, required this.unit, super.key});
+  const BarbellView({
+    required this.kg,
+    required this.unit,
+    this.onAccent = false,
+    super.key,
+  });
   final double kg;
   final WeightUnit unit;
+
+  /// True on an orange card, where the large plates are dark instead of orange.
+  final bool onAccent;
 }
 
-/// 60 ticks around a value: the cardio clock and the average workout time.
+/// 60 ticks around a value, 236 wide and high: the cardio clock on dark and
+/// the average workout time on white.
 class TickDial extends StatelessWidget {
   const TickDial({
     required this.share,
@@ -1920,7 +1939,8 @@ class TickDial extends StatelessWidget {
     super.key,
   });
 
-  /// 1 is a full round. Above 1 the ticks turn white from the start again.
+  /// 1 is a full round. Above 1 the ticks turn white from the start again. On
+  /// white, a second round is drawn inside.
   final double share;
   final String value;
   final String caption;
@@ -1937,14 +1957,28 @@ class ExerciseRail extends StatelessWidget {
     this.last = false,
     this.restShare,
     this.onDark = false,
+    this.number,
+    this.markAt,
     super.key,
   });
   final Widget child;
   final RailMark mark;
   final bool first;
   final bool last;
+
+  /// Not null while this row is the rest: the line is orange and dotted.
   final double? restShare;
+
+  /// True inside the open exercise. Its header has the mark `current` without
+  /// a [number], its sets have one.
   final bool onDark;
+
+  /// The set number in the mark of a current or open set.
+  final int? number;
+
+  /// How far from the top the mark sits. Without it, in the middle. The row of
+  /// the wheels uses 74, the middle of the wheel.
+  final double? markAt;
 }
 
 enum RailMark { done, current, open, add, none }
