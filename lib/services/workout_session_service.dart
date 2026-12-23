@@ -261,25 +261,10 @@ class WorkoutSessionService extends ChangeNotifier {
 
     final sessionExercises = <WorkoutExercise>[];
 
-    // Populate lastReps and lastWeight from history (if available) while cloning
     for (int i = 0; i < workout.exercises.length; i++) {
-      final templateExercise = workout.exercises[i];
-      final exerciseSlug = templateExercise.exerciseSlug;
-
-      // Fetch the last workout for this specific exercise
-      final Workout? lastWorkout = await WorkoutService.instance
-          .getLastWorkoutForExercise(exerciseSlug);
-
-      // For now, we preserve template target values; history can be used to prefill actuals in the future
-      final sourceExercise = lastWorkout != null
-          ? templateExercise.copyWith(
-              sets: List<WorkoutSet>.from(templateExercise.sets),
-            )
-          : templateExercise;
-
       // Clone to session-scoped exercise with fresh IDs and proper foreign keys
       final cloned = cloneTemplateExerciseForSession(
-        sourceExercise,
+        workout.exercises[i],
         sessionId,
         i,
       );

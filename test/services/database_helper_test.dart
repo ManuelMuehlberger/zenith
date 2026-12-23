@@ -358,6 +358,41 @@ void main() {
       expect(await db.getVersion(), DatabaseHelper.schemaVersion);
     });
 
+    Future<void> expectChildLookupsIndexed(Database db) async {
+      for (final (table, column) in [
+        ('WorkoutSet', 'workoutExerciseId'),
+        ('WorkoutExercise', 'workoutId'),
+        ('WorkoutExercise', 'workoutTemplateId'),
+      ]) {
+        final plan = await db.rawQuery(
+          "EXPLAIN QUERY PLAN SELECT * FROM $table WHERE $column = 'a'",
+        );
+        expect(plan.toString(), contains('idx_${table}_$column'));
+      }
+    }
+
+    test('a fresh install indexes the child lookups', () async {
+      await expectChildLookupsIndexed(await openHelperDatabase());
+    });
+
+    test('upgrading from version 14 adds the lookup indexes', () async {
+      final current = await openHelperDatabase();
+      final indexes = await current.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type = 'index' "
+        "AND name LIKE 'idx_Workout%'",
+      );
+      for (final index in indexes) {
+        await current.execute('DROP INDEX ${index['name']}');
+      }
+      await current.setVersion(14);
+      await databaseHelper.close();
+
+      final upgraded = await openHelperDatabase();
+
+      expect(await upgraded.getVersion(), DatabaseHelper.schemaVersion);
+      await expectChildLookupsIndexed(upgraded);
+    });
+
     test('databasePath uses the application documents directory', () async {
       expect(await databaseHelper.databasePath, databasePath);
     });

@@ -10,6 +10,7 @@ import 'package:zenith/models/workout_exercise.dart';
 import 'package:zenith/models/workout_set.dart';
 import 'package:zenith/services/database_helper.dart';
 import 'package:zenith/services/live_workout_notification_service.dart';
+import 'package:zenith/services/workout_service.dart';
 import 'package:zenith/services/workout_session_service.dart';
 
 /// Overlapping edits against a real database: the in-memory session and the
@@ -53,6 +54,17 @@ void main() {
   List<(int?, double?)> values(WorkoutExercise exercise) => [
     for (final set in exercise.sets) (set.actualReps, set.actualWeight),
   ];
+
+  test('starting a workout does not reload the history', () async {
+    var reloads = 0;
+    void count() => reloads++;
+    WorkoutService.instance.addListener(count);
+    addTearDown(() => WorkoutService.instance.removeListener(count));
+
+    await service.startWorkout(_template);
+
+    expect(reloads, 0);
+  });
 
   test('two overlapping updateSet calls keep both edits', () async {
     final setId = exercise().sets.first.id;
