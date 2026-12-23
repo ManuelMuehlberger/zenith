@@ -51,8 +51,6 @@
 	<true/>
 	<key>UIUserInterfaceStyle</key>
 	<string>Light</string>
-	<key>io.flutter.embedded_views_preview</key>
-	<true/>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>background-processing</string>
