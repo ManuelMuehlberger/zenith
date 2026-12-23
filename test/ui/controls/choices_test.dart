@@ -46,6 +46,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(chip('All').left, moreOrLessEquals(row.left, epsilon: 0.5));
+
+    update(() => selected = 3);
+    await tester.pumpAndSettle();
+
+    final middle = _muscles[3].label;
+    expect(
+      chip(middle).center.dx,
+      moreOrLessEquals(row.center.dx, epsilon: 0.5),
+    );
   });
 
   testWidgets('semantics report selected, on, off and disabled', (

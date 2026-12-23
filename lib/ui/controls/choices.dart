@@ -179,24 +179,18 @@ class _ZChipsState<T> extends State<ZChips<T>> {
         if (!mounted) return;
         final chip = _keys[widget.selected]?.currentContext?.findRenderObject();
         if (chip == null) return;
-        final duration = animate && !ZMotion.calm(context)
-            ? ZMotion.page
-            : Duration.zero;
-        // Each moves only if the chip is cut off on its side. Scrolls this row
-        // alone, never the page around it.
-        for (final edge in const [
-          ScrollPositionAlignmentPolicy.keepVisibleAtStart,
-          ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-        ]) {
-          unawaited(
-            _scroll.position.ensureVisible(
-              chip,
-              alignmentPolicy: edge,
-              duration: duration,
-              curve: Curves.easeOut,
-            ),
-          );
-        }
+        // In the middle, so that the chips on both sides can be seen. Scrolls
+        // this row alone, never the page around it.
+        unawaited(
+          _scroll.position.ensureVisible(
+            chip,
+            alignment: 0.5,
+            duration: animate && !ZMotion.calm(context)
+                ? ZMotion.page
+                : Duration.zero,
+            curve: Curves.easeOut,
+          ),
+        );
       });
 
   @override
