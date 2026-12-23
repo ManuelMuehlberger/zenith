@@ -64,7 +64,10 @@ Equipment equipmentOf(String name) =>
 
 /// Own exercises keep their notes where bundled ones keep their steps.
 // policy: allow-public-api shared by all stores that show exercises.
-ExerciseInfo exerciseInfoOf(Exercise exercise) {
+ExerciseInfo exerciseInfoOf(
+  Exercise exercise, {
+  String? Function(String image)? pictureOf,
+}) {
   final cardio = exercise.type == ExerciseType.cardio;
   final main = cardio ? null : muscleOf(exercise.primaryMuscleGroup);
   return ExerciseInfo(
@@ -76,7 +79,9 @@ ExerciseInfo exerciseInfoOf(Exercise exercise) {
     helpers: helpersOf(main, exercise.secondaryMuscleGroups),
     steps: exercise.isCustom ? const [] : exercise.instructions,
     note: exercise.isCustom ? exercise.instructions.join('\n') : '',
-    imagePath: exercise.image.isEmpty ? null : exercise.image,
+    imagePath: exercise.image.isEmpty
+        ? null
+        : (pictureOf == null ? exercise.image : pictureOf(exercise.image)),
     isOwn: exercise.isCustom,
     logsLevel: exercise.logsLevel,
   );

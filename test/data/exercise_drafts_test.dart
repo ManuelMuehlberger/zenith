@@ -39,6 +39,7 @@ void main() {
         equipment: Equipment.dumbbell,
         note: 'One\nTwo',
       ),
+      image: 'swing.png',
     );
 
     final updated = await stored(original.slug);
@@ -50,6 +51,7 @@ void main() {
     ]);
     expect(updated.equipment, 'Kettlebell');
     expect(updated.instructions, ['One', 'Two']);
+    expect(updated.image, 'swing.png');
   });
 
   test('whether a level is logged is stored', () async {
@@ -69,6 +71,7 @@ void main() {
       service,
       created,
       const OwnExerciseDraft(name: 'Walk', kind: ExerciseKind.cardio),
+      image: '',
     );
     expect(exerciseInfoOf(await stored(created.slug)).logsLevel, isTrue);
   });

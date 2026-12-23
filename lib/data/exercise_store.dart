@@ -9,6 +9,7 @@ import '../services/exercise_service.dart';
 import '../services/workout_service.dart';
 import 'exercise_drafts.dart';
 import 'exercise_mapping.dart';
+import 'exercise_pictures.dart';
 import 'exercise_search.dart';
 import 'serial_queue.dart';
 
@@ -29,6 +30,8 @@ class StoredExerciseStore extends ChangeNotifier implements ExerciseStore {
   final ExerciseService _service;
   final WorkoutService _workouts;
   final SerialQueue _queue = SerialQueue();
+  final ExercisePictures _pictures = ExercisePictures();
+  var _tidied = false;
   final _Edits _edits = _Edits();
 
   List<Exercise>? _mappedModels;
@@ -46,16 +49,33 @@ class StoredExerciseStore extends ChangeNotifier implements ExerciseStore {
   Object get version => _service.allExercises;
 
   Future<void> load() async {
+    await _pictures.open();
     await _service.reload();
+    await _removeDeletedPictures();
     _changed();
   }
+
+  /// Once at the start, when no deletion can be undone anymore.
+  Future<void> _removeDeletedPictures() async {
+    if (_tidied) return;
+    _tidied = true;
+    await _pictures.remove([
+      for (final exercise in _service.allExercises)
+        if (exercise.isCustom && exercise.isArchived) exercise.image,
+    ], used: _usedImages);
+  }
+
+  Iterable<String> get _usedImages => _service.exercises.map((e) => e.image);
 
   void _map() {
     final models = _service.allExercises;
     if (identical(models, _mappedModels)) return;
     _mappedModels = models;
     _models = {for (final model in models) model.slug: model};
-    _infos = {for (final model in models) model.slug: exerciseInfoOf(model)};
+    _infos = {
+      for (final model in models)
+        model.slug: exerciseInfoOf(model, pictureOf: _pictures.shown),
+    };
   }
 
   /// The stored exercise, also a deleted one.
@@ -143,7 +163,12 @@ class StoredExerciseStore extends ChangeNotifier implements ExerciseStore {
 
   @override
   Future<ExerciseInfo> create(OwnExerciseDraft draft) => _queue.run(() async {
-    final created = await createFromDraft(_service, draft);
+    final picked = draft.imagePath;
+    final image = picked == null ? '' : await _pictures.keep(picked);
+    final created = await _keptOrRemoved(
+      image,
+      () => createFromDraft(_service, draft, image: image),
+    );
     _changed();
     return infoOf(created.slug)!;
   });
@@ -151,9 +176,34 @@ class StoredExerciseStore extends ChangeNotifier implements ExerciseStore {
   @override
   Future<void> update(String id, OwnExerciseDraft draft) =>
       _queue.run(() async {
-        await updateFromDraft(_service, _ownModel(id), draft);
+        final original = _ownModel(id);
+        final picked = draft.imagePath;
+        // An unchanged picture keeps what is stored, which can be more.
+        final image = picked == _pictures.shown(original.image)
+            ? original.image
+            : picked == null
+            ? ''
+            : await _pictures.keep(picked);
+        final added = image == original.image ? '' : image;
+        await _keptOrRemoved(
+          added,
+          () => updateFromDraft(_service, original, draft, image: image),
+        );
+        if (image != original.image) {
+          await _pictures.remove([original.image], used: _usedImages);
+        }
         _changed();
       });
+
+  /// Runs [write]. The copy it was to store is removed if it fails.
+  Future<T> _keptOrRemoved<T>(String copy, Future<T> Function() write) async {
+    try {
+      return await write();
+    } catch (_) {
+      await _pictures.remove([copy]);
+      rethrow;
+    }
+  }
 
   @override
   Future<Undo> delete(String id) => _queue.run(() async {

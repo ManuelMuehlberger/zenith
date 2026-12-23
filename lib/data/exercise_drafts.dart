@@ -77,8 +77,9 @@ _Fields _fieldsOf(OwnExerciseDraft draft, Exercise? original) {
 // policy: allow-public-api used by the exercise store.
 Future<Exercise> createFromDraft(
   ExerciseService service,
-  OwnExerciseDraft draft,
-) {
+  OwnExerciseDraft draft, {
+  String image = '',
+}) {
   final fields = _fieldsOf(draft, null);
   return service.createCustomExercise(
     name: draft.name,
@@ -86,7 +87,7 @@ Future<Exercise> createFromDraft(
     secondaryMuscleGroups: fields.secondary,
     instructions: fields.instructions,
     equipment: fields.equipment,
-    image: draft.imagePath ?? '',
+    image: image,
     isBodyWeightExercise: fields.isBodyWeight,
     type: fields.type,
     logsLevel: draft.logsLevel,
@@ -97,8 +98,9 @@ Future<Exercise> createFromDraft(
 Future<void> updateFromDraft(
   ExerciseService service,
   Exercise original,
-  OwnExerciseDraft draft,
-) async {
+  OwnExerciseDraft draft, {
+  required String image,
+}) async {
   final fields = _fieldsOf(draft, original);
   await service.updateCustomExercise(
     original: original,
@@ -107,7 +109,7 @@ Future<void> updateFromDraft(
     secondaryMuscleGroups: fields.secondary,
     instructions: fields.instructions,
     equipment: fields.equipment,
-    image: draft.imagePath ?? '',
+    image: image,
     isBodyWeightExercise: fields.isBodyWeight,
     type: fields.type,
     logsLevel: draft.logsLevel,

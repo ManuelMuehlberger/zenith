@@ -246,7 +246,7 @@ A catalog of available exercises.
 | `secondaryMuscleGroups`| List (String) | Foreign Key (MuscleGroup.name) | A list of secondary muscle groups involved. (Stored as a serialized list, e.g., JSON string, in a typical DB). |
 | `instructions` | List (String) | Nullable | A list of instructions for performing the exercise. (Stored as a serialized list). |
 | `equipment` | String | Not Null | Required equipment to perform the exercise. Examples include: 'Barbell', 'Dumbbell', 'Machine', 'Cable', 'Kettlebell', 'None'. Stored as a plain string. |
-| `image` | String | Nullable | Path or URL to an image of the exercise. |
+| `image` | String | Nullable | Picture of an own exercise: the name of a file in `exercise_pictures/` in the documents folder. Older data can hold an absolute path or a JSON list of paths. |
 | `animation` | String | Nullable | Path or URL to an animation demonstrating the exercise. |
 | `isBodyWeightExercise`| bool | Not Null, Default: false | Flag indicating if the exercise is a bodyweight exercise (no weight needed). |
 

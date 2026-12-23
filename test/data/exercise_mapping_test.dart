@@ -78,6 +78,7 @@ void main() {
 
   test('an own exercise shows its instructions as notes', () {
     final info = exerciseInfoOf(
+      pictureOf: (image) => '/pictures/$image',
       Exercise(
         slug: 'custom-wall-sit',
         name: 'Wall sit',
@@ -92,6 +93,6 @@ void main() {
 
     expect(info.note, 'Back to the wall\nHold');
     expect(info.steps, isEmpty);
-    expect((info.isOwn, info.imagePath), (true, 'wall.png'));
+    expect((info.isOwn, info.imagePath), (true, '/pictures/wall.png'));
   });
 }
