@@ -22,6 +22,32 @@ Future<BackupResult> saveDatabaseFile({ExportImportService? service}) => _saved(
   Logger('StoredBackupStore'),
 );
 
+/// Restores a backup for a start that could not read the data. The start that
+/// follows reads it.
+// policy: allow-public-api the restore of the start page.
+Future<BackupResult> restoreDatabaseFile({ExportImportService? service}) =>
+    _restored(
+      service ?? ExportImportService.instance,
+      Logger('StoredBackupStore'),
+    );
+
+Future<BackupResult> _restored(
+  ExportImportService service,
+  Logger logger,
+) async {
+  try {
+    return await service.importData()
+        ? BackupResult.done
+        : BackupResult.cancelled;
+  } on BackupRejectedException catch (rejected) {
+    if (rejected.isTooNew) return BackupResult.tooNew;
+    return rejected.isDamaged ? BackupResult.failed : BackupResult.notABackup;
+  } catch (error, stackTrace) {
+    logger.severe('Failed to restore a backup', error, stackTrace);
+    return BackupResult.failed;
+  }
+}
+
 /// Saving and restoring the whole database.
 // policy: allow-public-api the BackupStore of the real app.
 class StoredBackupStore implements BackupStore {
@@ -38,21 +64,14 @@ class StoredBackupStore implements BackupStore {
 
   @override
   Future<BackupResult> restore() async {
-    try {
-      if (!await _service.importData()) return BackupResult.cancelled;
-    } on BackupRejectedException catch (rejected) {
-      if (rejected.isTooNew) return BackupResult.tooNew;
-      return rejected.isDamaged ? BackupResult.failed : BackupResult.notABackup;
-    } catch (error, stackTrace) {
-      _logger.severe('Failed to restore a backup', error, stackTrace);
-      return BackupResult.failed;
-    }
+    final result = await _restored(_service, _logger);
+    if (result != BackupResult.done) return result;
     // The data is in place, so a reading problem is not a failed restore.
     try {
       await reload();
     } catch (error, stackTrace) {
       _logger.severe('Failed to read the restored data', error, stackTrace);
     }
-    return BackupResult.done;
+    return result;
   }
 }

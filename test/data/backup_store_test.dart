@@ -115,6 +115,21 @@ void main() {
     expect(stores.profile.profile!.name, 'Alex');
   });
 
+  test('a failed start restores a file and says how it went', () async {
+    final stores = await openStores(backupService: service);
+    await saveProfile(stores);
+    expect(await restoreDatabaseFile(service: service), BackupResult.cancelled);
+    await stores.backup.save();
+
+    expect(await restoreDatabaseFile(service: service), BackupResult.done);
+
+    File(picked!).writeAsStringSync('text');
+    expect(
+      await restoreDatabaseFile(service: service),
+      BackupResult.notABackup,
+    );
+  });
+
   test('the file of a failed start is saved without reading it', () async {
     final path = await DatabaseHelper().databasePath;
     await DatabaseHelper().close();
