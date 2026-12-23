@@ -113,7 +113,6 @@ A partial redesign, so that it feels better and is clearer. To do at the canvas,
 
 From a check with a real backup (54 workouts, none in the last five months). Nothing was lost. To be built right away, together with the rules they change in `docs/DESIGN.md`.
 
-- [ ] **Home suggests nothing after a break** (SU1). If all workouts are in folders and none was done in the last 30 days, only "Empty workout" is left. If there is no candidate, all workouts are candidates.
 - [ ] **A database that cannot be read** only offers "Try again". The page also has to offer saving a backup of the file.
 - [ ] **Android may delete a damaged database** when it is opened. It has to be kept.
 - [ ] **The question about notifications** comes at the very first start. It should come when it is first needed, with the first rest.

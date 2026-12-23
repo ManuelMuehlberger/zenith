@@ -194,6 +194,16 @@ void main() {
       expect(names(suggestions), ['In time', 'Push day']);
     });
 
+    test('if all are in folders and none is recent, all are suggested', () {
+      final suggestions = suggest([
+        planOf('Recent-ish', folderId: 'f', lastDone: DateTime(2026, 8, 1)),
+        planOf('Unused', folderId: 'f'),
+        planOf('Long ago', folderId: 'f', lastDone: DateTime(2026, 7, 1)),
+      ], history: []);
+
+      expect(names(suggestions), ['Unused', 'Long ago', 'Recent-ish']);
+    });
+
     test('when all was trained yesterday the longest ago leads', () {
       final yesterday = DateTime(2026, 12, 21, 8);
       final history = [

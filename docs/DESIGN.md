@@ -285,7 +285,7 @@ Everything in 7.3 to 7.5 is tested against [sample_history.json](design/data/sam
 
 ### 7.6 Suggestions on Home
 
-- **SU1** Candidates: every workout outside folders, and workouts in folders that were done in the last 30 days. Never done ones first in list order, then the longest ago.
+- **SU1** Candidates: every workout outside folders, and workouts in folders that were done in the last 30 days. If that leaves none, all workouts are candidates, so that Home is not empty after a long break. Never done ones first in list order, then the longest ago.
 - **SU2** A workout whose first main muscle was trained today or yesterday moves behind all others.
 - **SU3** Only the first card says why: "Chest and shoulders are rested", with the main muscles of its first exercises, two at most, and only if none of them was trained in the last two days. All others say "Last trained on Saturday", "Last trained yesterday", from 7 days on "Last trained 2 weeks ago".
 
