@@ -68,6 +68,36 @@ void main() {
     expect(controller.workout!.mood, 1);
   });
 
+  test('shows the time once it is stored, after what came before', () async {
+    final stores = sampleStores();
+    final id = december(stores, 16).id;
+    final controller = controllerOf(stores, id);
+    addTearDown(controller.dispose);
+    controller.setFeeling(mood: 1, note: '');
+
+    final saved = controller.saveMinutes(61);
+    expect(controller.workout!.minutes, 52);
+
+    expect(await saved, isTrue);
+    expect(controller.workout!.minutes, 61);
+    expect(stored(stores, id).mood, 1);
+  });
+
+  test('a time that cannot be written is not shown', () async {
+    final stores = sampleStores(SampleVariant.failing);
+    final id = stores.history.workouts.first.id;
+    var failures = 0;
+    final controller = controllerOf(stores, id)
+      ..onWriteFailed = () => failures++;
+    addTearDown(controller.dispose);
+    final before = controller.workout!.minutes;
+
+    expect(await controller.saveMinutes(before + 1), isFalse);
+
+    expect(failures, 1);
+    expect(controller.workout!.minutes, before);
+  });
+
   test('keeps the workout on screen after deleting, undo restores', () async {
     final stores = sampleStores();
     final id = december(stores, 16).id;

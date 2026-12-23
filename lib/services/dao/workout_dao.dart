@@ -95,6 +95,33 @@ class WorkoutDao extends BaseDao<Workout> {
     }
   }
 
+  /// Sets the end to [minutes] after the start. A workout without a start
+  /// gets its end as start.
+  Future<void> saveMinutes(WorkoutId id, int minutes) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      final rows = await txn.query(
+        tableName,
+        columns: ['startedAt', 'completedAt'],
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+      final start = rows.isEmpty
+          ? null
+          : (rows.single['startedAt'] ?? rows.single['completedAt']) as String?;
+      if (start == null) {
+        throw StateError('Workout not found: $id');
+      }
+      final end = DateTime.parse(start).add(Duration(minutes: minutes));
+      await txn.update(
+        tableName,
+        {'startedAt': start, 'completedAt': end.toIso8601String()},
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+    });
+  }
+
   /// Deletes a workout like [deleteWorkout] and returns how to put it back.
   Future<Future<void> Function()> deleteWithUndo(WorkoutId id) async {
     final db = await database;

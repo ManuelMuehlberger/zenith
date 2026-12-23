@@ -418,7 +418,7 @@ Pictures: `insights-7d`, `insights-4w`, `insights-6m`, `insights-empty`, `insigh
 Pictures: `history`, `history--list`, `history--overview`, `past-workout`, and their states.
 
 - Calendar or list, newest month first. The card on top opens "Workout time".
-- **Past workout:** results with changes, mood and note. The pencil corrects sets. "Repeat workout" starts it again with the logged values.
+- **Past workout:** results with changes, mood and note. The pencil corrects sets. The pencil beside the minutes corrects the time with the same sheet as in Finish: the start stays, and a longer workout shows its real minutes until a new time of 1 to 300 is saved. "Repeat workout" starts it again with the logged values.
 - Deleting goes back to where the user came from and offers Undo there.
 - Correcting or deleting updates every number in the app at once.
 

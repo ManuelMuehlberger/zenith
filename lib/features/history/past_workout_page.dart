@@ -8,6 +8,7 @@ import '../../domain/profile.dart';
 import '../../domain/stores.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
+import '../../ui/amounts.dart';
 import '../../ui/controls.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
@@ -68,6 +69,15 @@ class _PastWorkoutPageState extends State<PastWorkoutPage> {
       _note("Couldn't start the workout");
     }
     _starting = false;
+  }
+
+  Future<void> _changeMinutes() async {
+    final controller = _controller!;
+    final minutes = await showWorkoutTimeSheet(
+      context,
+      controller.workout!.minutes,
+    );
+    if (minutes != null) unawaited(controller.saveMinutes(minutes));
   }
 
   /// Deletes, leaves the page and offers Undo where the user lands.
@@ -145,7 +155,12 @@ class _PastWorkoutPageState extends State<PastWorkoutPage> {
             onPressed: () => unawaited(_repeat()),
           ),
           children: [
-            PastHeaderCard(workout, today: today, unit: unit),
+            PastHeaderCard(
+              workout,
+              today: today,
+              unit: unit,
+              onEditMinutes: () => unawaited(_changeMinutes()),
+            ),
             PastExercisesCard(
               workout,
               summary: controller.summary,

@@ -88,6 +88,26 @@ void main() {
     await expectLater(dao.saveMood('b', note: ''), throwsStateError);
   });
 
+  test('the time ends the workout after its start', () async {
+    final start = DateTime(2026, 6, 1, 18);
+    await dao.insert(Workout(id: 'a', name: 'A', startedAt: start));
+    await dao.insert(Workout(id: 'end', name: 'End', completedAt: start));
+    await dao.insert(Workout(id: 'none', name: 'None'));
+
+    await dao.saveMinutes('a', 45);
+    await dao.saveMinutes('end', 20);
+
+    final a = (await dao.getWorkoutById('a'))!;
+    expect((a.startedAt, a.completedAt), (start, DateTime(2026, 6, 1, 18, 45)));
+    final end = (await dao.getWorkoutById('end'))!;
+    expect(
+      (end.startedAt, end.completedAt),
+      (start, DateTime(2026, 6, 1, 18, 20)),
+    );
+    await expectLater(dao.saveMinutes('none', 20), throwsStateError);
+    await expectLater(dao.saveMinutes('missing', 20), throwsStateError);
+  });
+
   test('a deletion with undo restores every row', () async {
     await dao.saveWithExercises(
       completedWorkout(

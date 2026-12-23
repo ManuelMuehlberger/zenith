@@ -151,6 +151,14 @@ class StoredHistoryStore extends ChangeNotifier implements HistoryStore {
       _queue.run(() => _service.saveMood(workoutId, mood: mood, note: note));
 
   @override
+  Future<void> saveMinutes(String workoutId, int minutes) =>
+      _queue.run(() async {
+        // The end can have seconds, which show as a full minute.
+        if (_workout(workoutId).minutes == minutes) return;
+        await _service.saveMinutes(workoutId, minutes);
+      });
+
+  @override
   Future<Undo> delete(String workoutId) => _queue.run(() async {
     _workout(workoutId);
     final restore = await _service.deleteWithUndo(workoutId);

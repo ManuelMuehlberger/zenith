@@ -6,6 +6,7 @@ import '../../domain/profile.dart';
 import '../../domain/wording.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
+import '../../ui/amounts.dart';
 import '../../ui/cover.dart';
 import '../../ui/surfaces.dart';
 import 'history_texts.dart';
@@ -19,11 +20,15 @@ class PastHeaderCard extends StatelessWidget {
     this.workout, {
     required this.today,
     required this.unit,
+    this.onEditMinutes,
     super.key,
   });
   final PastWorkout workout;
   final DateTime today;
   final WeightUnit unit;
+
+  /// Shows the pencil beside the minutes.
+  final VoidCallback? onEditMinutes;
 
   @override
   Widget build(BuildContext context) {
@@ -84,19 +89,34 @@ class PastHeaderCard extends StatelessWidget {
 
   Widget _stats(BuildContext context, CoverLook look, {required bool stacked}) {
     final sets = workout.setCount;
+    final minutes = workout.minutes;
+    final word = minutes == 1 ? 'minute' : 'minutes';
+    // The design sets the small word on a line of body height.
+    final strut = StrutStyle.fromTextStyle(ZText.body, forceStrutHeight: true);
+    Widget stat(String value, String word) => MergeSemantics(
+      child: ZAmount(value, word, color: look.ink, wordStrut: strut),
+    );
     final stats = [
-      _Stat(
-        '${workout.minutes}',
-        workout.minutes == 1 ? 'minute' : 'minutes',
-        look,
-      ),
-      _Stat('$sets', sets == 1 ? 'set' : 'sets', look),
+      if (onEditMinutes case final edit?)
+        ZAmount(
+          '$minutes',
+          word,
+          color: look.ink,
+          wordStrut: strut,
+          // The card keeps its height.
+          minHeight: ZSize.touch,
+          pencil: true,
+          changeLabel: 'Workout time, $minutes $word, change',
+          onChange: edit,
+        )
+      else
+        stat('$minutes', word),
+      stat('$sets', sets == 1 ? 'set' : 'sets'),
       // Cardio alone lifts nothing.
       if (workout.totalKg > 0)
-        _Stat(
+        stat(
           numberText(weightIn(workout.totalKg, unit).round()),
           '${unit.name} lifted',
-          look,
         ),
     ];
     return Container(
@@ -115,48 +135,4 @@ class PastHeaderCard extends StatelessWidget {
             ),
     );
   }
-}
-
-class _Stat extends StatelessWidget {
-  const _Stat(this.value, this.word, this.look);
-  final String value;
-  final String word;
-  final CoverLook look;
-
-  /// Numbers and units shrink before they wrap or are cut (TY4).
-  Widget _whole(Widget child) => FittedBox(
-    fit: BoxFit.scaleDown,
-    alignment: Alignment.centerLeft,
-    child: child,
-  );
-
-  @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _whole(
-          Text(
-            value,
-            style: ZText.title.copyWith(color: look.ink),
-            textScaler: MediaQuery.textScalerOf(
-              context,
-            ).clamp(maxScaleFactor: 1.3),
-          ),
-        ),
-        _whole(
-          Text(
-            word,
-            style: ZText.small.copyWith(color: look.ink),
-            // The design sets the small word on a line of body height.
-            strutStyle: StrutStyle.fromTextStyle(
-              ZText.body,
-              forceStrutHeight: true,
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
 }

@@ -154,6 +154,9 @@ void main() {
       SetEntry.strength(reps: 1, kg: 100),
     ]);
     await history.saveMood(workout.id, mood: 5, note: 'Good');
+    await history.saveMinutes(workout.id, 61);
+    expect(history.workouts.first.minutes, 61);
+    expect(history.workouts.first.startedAt, workout.startedAt);
     final changed = history.workouts.first;
     expect(changed.exercises.first.sets.single.kg, 100);
     expect((changed.mood, changed.note), (5, 'Good'));

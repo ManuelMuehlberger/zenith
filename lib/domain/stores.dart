@@ -103,6 +103,9 @@ abstract interface class HistoryStore implements Listenable {
     List<SetEntry> sets,
   );
   Future<void> saveMood(String workoutId, {int? mood, String note = ''});
+
+  /// Keeps the start and ends the workout [minutes] after it.
+  Future<void> saveMinutes(String workoutId, int minutes);
   Future<Undo> delete(String workoutId);
 }
 

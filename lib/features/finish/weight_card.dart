@@ -4,10 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
+import '../../ui/amounts.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
-import 'amount_sheets.dart';
 import 'finish_data.dart';
 import 'finish_draft.dart';
 

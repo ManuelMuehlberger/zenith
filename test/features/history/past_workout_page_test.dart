@@ -14,6 +14,12 @@ import 'history_harness.dart';
 
 const _start = Key('start');
 
+/// The plus of the time sheet. The page behind has a "More" too.
+Future<void> _oneMore(WidgetTester tester) async {
+  await tester.tap(find.bySemanticsLabel('More').last);
+  await tester.pumpAndSettle();
+}
+
 /// Opens the page of [id] from a page of its own, as Home does.
 Future<void> _pump(
   WidgetTester tester,
@@ -69,6 +75,61 @@ void main() {
     expect(stored(stores, id).exercises.first.sets.first.reps, 9);
     expect(stored(stores, id).mood, 5);
     expect(find.text('Great'), findsOneWidget);
+  });
+
+  testWidgets('corrects the time, only with Save', (tester) async {
+    final stores = sampleStores();
+    final id = december(stores, 16).id;
+    await _pump(tester, stores, id);
+    final change = RegExp(r'^Workout time, \d+ minutes, change$');
+
+    await tap(tester, change);
+    expect(find.text('Workout time'), findsOneWidget);
+    await _oneMore(tester);
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+    expect(stored(stores, id).minutes, 52);
+
+    await tap(tester, change);
+    await _oneMore(tester);
+    await tap(tester, 'Save');
+
+    expect(stored(stores, id).minutes, 53);
+    expect(find.text('53'), findsOneWidget);
+  });
+
+  testWidgets('opens at 300 for a longer workout', (tester) async {
+    final stores = sampleStores();
+    final id = december(stores, 16).id;
+    await stores.history.saveMinutes(id, 1394);
+    await _pump(tester, stores, id, textScale: 2, size: const Size(360, 780));
+    const change = 'Workout time, 1394 minutes, change';
+    expect(find.text('1394'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tap(tester, change);
+    expect(find.text('300'), findsOneWidget);
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+    expect(stored(stores, id).minutes, 1394);
+
+    await tap(tester, change);
+    await tap(tester, 'Save');
+    expect(stored(stores, id).minutes, 300);
+    expect(find.text('300'), findsOneWidget);
+  });
+
+  testWidgets('says when the time cannot be written', (tester) async {
+    final stores = sampleStores(SampleVariant.failing);
+    final workout = stores.history.workouts.first;
+    await _pump(tester, stores, workout.id);
+
+    await tap(tester, RegExp('^Workout time'));
+    await _oneMore(tester);
+    await tap(tester, 'Save');
+
+    expect(find.text("Couldn't save the workout"), findsOneWidget);
+    expect(find.text('${workout.minutes}'), findsOneWidget);
   });
 
   testWidgets('keeps a change when the page is left right after it', (

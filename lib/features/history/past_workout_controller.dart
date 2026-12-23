@@ -106,6 +106,18 @@ class PastWorkoutController extends ChangeNotifier {
     unawaited(flush());
   }
 
+  /// Writes the time after the corrections before it. It is shown only once it
+  /// is stored.
+  Future<bool> saveMinutes(int minutes) => _writes = _writes.then((_) async {
+    try {
+      await history.saveMinutes(id, minutes);
+    } catch (_) {
+      onWriteFailed?.call();
+      return false;
+    }
+    return true;
+  });
+
   /// Writes what is not stored yet. False when that failed.
   Future<bool> flush() => _writes = _writes.then((_) => _write());
 
