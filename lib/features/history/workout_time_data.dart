@@ -40,10 +40,13 @@ class WorkoutTimeData {
   final List<DateTime> mondays;
   final List<int> workoutsByWeek;
 
-  /// The average of one week, or without one of the whole history.
+  /// The average of one week, or without one of all the weeks shown, as the
+  /// heading under the dial says.
   int averageMinutes(int? week) {
-    if (week == null) return report.averageMinutes;
-    final count = workoutsByWeek[week];
-    return count == 0 ? 0 : (report.minutesByWeek[week] / count).round();
+    final count = week == null ? report.recentWorkouts : workoutsByWeek[week];
+    final minutes = week == null
+        ? report.recentMinutes
+        : report.minutesByWeek[week];
+    return count == 0 ? 0 : (minutes / count).round();
   }
 }
