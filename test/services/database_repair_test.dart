@@ -104,6 +104,20 @@ void main() {
     });
   }
 
+  test('keeps body weights while there is no profile yet', () async {
+    final db = await DatabaseHelper().database;
+    await db.insert('WeightEntry', {
+      'id': 'weight',
+      'userDataId': 'missing',
+      'timestamp': '2026-01-01',
+      'value': 80.0,
+    });
+
+    await upgradeFrom15();
+
+    expect(await countRows('WeightEntry'), 1);
+  });
+
   test('removes rows whose parent is gone and keeps the rest', () async {
     final db = await DatabaseHelper().database;
     await insertWorkout(db, 'kept', status: 2);
@@ -113,6 +127,12 @@ void main() {
       'id': 'of-deleted-template',
       'workoutTemplateId': 'missing',
       'exerciseSlug': 'bench-press',
+    });
+    await db.insert('UserData', {
+      'id': 'someone',
+      'name': 'Alex',
+      'birthdate': '2000-01-01',
+      'createdAt': '2026-01-01',
     });
     await db.insert('WeightEntry', {
       'id': 'weight',

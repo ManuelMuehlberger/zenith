@@ -118,11 +118,15 @@ class DatabaseRepair {
     for (final (table, column, parent) in [
       ('WorkoutSet', 'workoutExerciseId', 'WorkoutExercise'),
       ('WorkoutAchievement', 'workoutId', 'Workout'),
-      ('WeightEntry', 'userDataId', 'UserData'),
     ]) {
       await db.rawDelete(
         'DELETE FROM $table WHERE $column NOT IN (SELECT id FROM $parent)',
       );
     }
+    // Without any profile the body weights wait for the one set up next.
+    await db.rawDelete(
+      'DELETE FROM WeightEntry WHERE userDataId NOT IN (SELECT id FROM UserData) '
+      'AND EXISTS (SELECT 1 FROM UserData)',
+    );
   }
 }

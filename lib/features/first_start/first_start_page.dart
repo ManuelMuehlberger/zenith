@@ -9,6 +9,7 @@ import '../../domain/profile.dart';
 import '../../domain/stores.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
+import '../../ui/icons.dart';
 import '../../ui/surfaces.dart';
 import 'figure_step.dart';
 import 'first_start_save.dart';
@@ -68,17 +69,25 @@ class _FirstStartPageState extends State<FirstStartPage> {
   Future<void> _restore() async {
     if (_busy) return;
     _busy = true;
-    final backup = AppScope.of(context).backup;
+    final stores = AppScope.of(context);
     BackupResult result;
     try {
-      result = await backup.restore();
+      result = await stores.backup.restore();
     } catch (_) {
       result = BackupResult.failed;
     }
     _busy = false;
     if (!mounted) return;
-    final problem = restoreProblem(result);
-    if (problem != null) showZNote(context, problem);
+    final note = restoreNote(
+      result,
+      hasProfile: stores.profile.profile != null,
+    );
+    if (note == null) return;
+    showZNote(
+      context,
+      note,
+      icon: result == BackupResult.done ? ZIcon.check : null,
+    );
   }
 
   Future<void> _finish() async {

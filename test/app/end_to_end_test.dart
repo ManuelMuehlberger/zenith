@@ -9,6 +9,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:zenith/app/app_scope.dart';
 import 'package:zenith/app/app_shell.dart';
 import 'package:zenith/app/app_start.dart';
+import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/stores.dart';
 import 'package:zenith/features/first_start/first_start_page.dart';
 import 'package:zenith/data/backup_store.dart';
@@ -291,6 +292,52 @@ void main() {
         unorderedEquals(['Hotel', 'Loose', 'Push day', 'Pull day', 'Leg day']),
       );
       expect(stores.exercises.byId('custom-carry')!.name, 'Carry');
+      await _close(tester);
+    });
+
+    testWidgets('restored without a profile is kept through the first start', (
+      tester,
+    ) async {
+      final backup = '${folder.path}/old.db';
+      await tester.runAsync(
+        () => createVersion18(backup, (db) async {
+          await _fill(db, picture.path);
+          await db.delete('UserData');
+        }),
+      );
+      await _start(tester, now: now, backupService: _backupFrom(backup));
+
+      await tester.tap(find.text('Restore a backup'));
+      // The note goes again after a few seconds, so this waits in small steps.
+      final note = find.text('Backup restored. Now set up your profile.');
+      for (var round = 0; round < 400 && note.evaluate().isEmpty; round++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 15)),
+        );
+        await tester.pump(const Duration(milliseconds: 5));
+      }
+
+      expect(note, findsOneWidget);
+      expect(find.byType(FirstStartPage), findsOneWidget);
+      await _restored(tester);
+      await _firstStart(tester);
+
+      final stores = _stores(tester, AppShell);
+      expect(stores.history.workouts.single.name, 'Old push');
+      expect(stores.plans.folders.single.name, 'Travel');
+      expect(
+        stores.plans.plans.map((plan) => plan.name),
+        unorderedEquals(['Hotel', 'Loose', 'Push day', 'Pull day', 'Leg day']),
+      );
+      // The two of the backup and the one of the first start.
+      expect(
+        [
+          for (final entry
+              in stores.insights.bodyWeight(Timeframe.months6).entries)
+            entry.kg,
+        ],
+        [80, 79, 78.4],
+      );
       await _close(tester);
     });
 

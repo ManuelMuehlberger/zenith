@@ -434,6 +434,7 @@ Pictures: `profile`, `profile-edit`, `achievements`, `start-*`, and their states
 - **Exercise list** and **Version** show information only.
 - **Achievements:** records, weeks in a row, workouts. A tap opens the medal in a sheet, where it can be turned by dragging.
 - **First start:** welcome, name, figure, body weight (can be skipped), goal, plan. Back keeps what was entered. No question about gender, age or e-mail. "Restore a backup" on the first page skips everything else.
+- **A restored backup without a profile** keeps the welcome page, with the note "Backup restored. Now set up your profile." The first start then keeps the restored workouts and body weights.
 - **Ready-made workouts:** Push pull legs (3), Full body (2), Upper lower (2). They are normal workouts that can be changed and deleted.
 - Closing the app during first start begins again at the welcome page.
 

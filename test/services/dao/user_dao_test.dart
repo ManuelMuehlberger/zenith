@@ -59,6 +59,21 @@ void main() {
     expect(await countRows('UserData'), 1);
   });
 
+  test('the first user takes over weights that have none', () async {
+    final db = await dao.database;
+    await db.insert('WeightEntry', {
+      'id': 'restored',
+      'userDataId': 'gone',
+      'timestamp': '2026-05-01T00:00:00.000',
+      'value': 82.0,
+    });
+
+    await dao.saveWithWeightHistory(user);
+
+    final kept = await weights.getWeightEntriesByUserId(user.id);
+    expect(kept.map((entry) => entry.value), [82, 80]);
+  });
+
   test('deletes all users with their weights', () async {
     await dao.saveWithWeightHistory(user);
 
