@@ -1,0 +1,104 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/domain/insights.dart';
+import 'package:zenith/domain/muscle.dart';
+import 'package:zenith/domain/profile.dart';
+import 'package:zenith/features/volume/volume_texts.dart';
+
+const _sets = VolumeTexts(unit: VolumeUnit.sets, weightUnit: WeightUnit.kg);
+const _kg = VolumeTexts(unit: VolumeUnit.kg, weightUnit: WeightUnit.kg);
+const _lb = VolumeTexts(unit: VolumeUnit.kg, weightUnit: WeightUnit.lb);
+
+VolumeReport _report(
+  double value, {
+  UsualRange? usual,
+  List<double> blocks = const [4, 42, 0],
+}) => VolumeReport(
+  unit: VolumeUnit.sets,
+  total: VolumeAmount(
+    value: value,
+    usual: usual,
+    verdict: usual == null ? UsualVerdict.noComparison : UsualVerdict.more,
+  ),
+  byMuscle: const {},
+  blocks: [
+    for (final sets in blocks)
+      VolumeBlock(
+        from: DateTime(2026),
+        to: DateTime(2026),
+        value: sets,
+        inFrame: true,
+      ),
+  ],
+  exercises: const [],
+);
+
+VolumeBlock _week(DateTime from, DateTime to) =>
+    VolumeBlock(from: from, to: to, value: 0, inFrame: false);
+
+void main() {
+  test('writes half sets and whole weights', () {
+    expect(_sets.number(12.4), '12.5');
+    expect(_sets.amount(1), '1 set');
+    expect(_kg.amount(1797.5), '1,798 kg');
+    expect(_lb.amount(100), '220 lb');
+  });
+
+  test('names unit, muscle and span under the number', () {
+    expect(_sets.caption(39, frame: Timeframe.days7), 'sets, last 7 days');
+    expect(
+      _sets.caption(1, frame: Timeframe.days7, muscle: Muscle.back),
+      'Back, set, last 7 days',
+    );
+    expect(_kg.caption(5, frame: Timeframe.weeks4), 'kg a week, last 4 weeks');
+    expect(
+      _sets.caption(5, frame: Timeframe.months6, week: '16 to 22 Dec'),
+      'sets, 16 to 22 Dec',
+    );
+  });
+
+  test('gives the verdict of the report', () {
+    String say(VolumeReport report, {Timeframe frame = Timeframe.days7}) =>
+        _sets.verdict(report, frame: frame, oneWeek: false);
+
+    expect(say(_report(9, usual: const UsualRange(1, 2))), 'More than usual');
+    expect(say(_report(9)), 'No comparison yet');
+    expect(say(_report(0)), 'Not trained lately');
+  });
+
+  test('names the busiest week of six months', () {
+    expect(
+      _sets.verdict(_report(9), frame: Timeframe.months6, oneWeek: false),
+      'Busiest week 42 sets',
+    );
+    expect(
+      _sets.verdict(_report(9), frame: Timeframe.months6, oneWeek: true),
+      'No comparison yet',
+    );
+    expect(
+      _sets.verdict(_report(0), frame: Timeframe.months6, oneWeek: false),
+      'Not trained lately',
+    );
+  });
+
+  test('writes the usual range', () {
+    expect(_sets.usual(const UsualRange(24, 33)), 'usual 24 to 33');
+    expect(_sets.usual(const UsualRange(1, 1)), 'usual 1');
+    expect(
+      _kg.usual(const UsualRange(10400, 14000)),
+      'usual 10,400 to 14,000 kg',
+    );
+  });
+
+  test('writes the dates of a week', () {
+    final now = DateTime(2026, 12, 22);
+    expect(weekText(_week(DateTime(2026, 12, 16), now), now), '16 to 22 Dec');
+    expect(
+      weekText(_week(DateTime(2026, 11, 30), DateTime(2026, 12, 6)), now),
+      '30 Nov to 6 Dec',
+    );
+    expect(
+      weekText(_week(DateTime(2025, 12, 3), DateTime(2025, 12, 9)), now),
+      '3 to 9 Dec 2025',
+    );
+  });
+}

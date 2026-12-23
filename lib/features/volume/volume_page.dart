@@ -1,25 +1,109 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/app_scope.dart';
+import '../../app/app_state.dart';
+import '../../domain/insights.dart';
 import '../../domain/muscle.dart';
+import '../../domain/profile.dart';
+import '../../domain/stores.dart';
+import '../../ui/navigation.dart';
 import '../../ui/surfaces.dart';
+import 'muscle_card.dart';
+import 'volume_controller.dart';
+import 'volume_exercises.dart';
+import 'volume_hero.dart';
 
-// policy: no-test-needed placeholder, covered by test/app/routes_test.dart
-
-/// Placeholder until S10 builds the page.
-class VolumePage extends StatelessWidget {
+/// Sets or weight per week, per muscle and per exercise.
+class VolumePage extends StatefulWidget {
   const VolumePage({this.muscle, super.key});
+
+  /// The filter to open with.
   final Muscle? muscle;
+
   @override
-  Widget build(BuildContext context) => ZPage(
-    header: const ZHeader(title: 'Volume'),
-    children: [
-      const ZCard(child: Text('Placeholder for S10')),
-      ZCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [Text('muscle: $muscle')],
+  State<VolumePage> createState() => _VolumePageState();
+}
+
+class _VolumePageState extends State<VolumePage> {
+  late final _controller = VolumeController(muscle: widget.muscle);
+  ValueNotifier<Timeframe>? _timeframe;
+
+  /// A week picked in one timeframe says nothing in another.
+  void _forgetWeek() => _controller.chooseBlock(null);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final timeframe = AppState.of(context).timeframe;
+    if (timeframe == _timeframe) return;
+    _timeframe?.removeListener(_forgetWeek);
+    _timeframe = timeframe..addListener(_forgetWeek);
+  }
+
+  @override
+  void dispose() {
+    _timeframe?.removeListener(_forgetWeek);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final stores = AppScope.of(context);
+    final timeframe = _timeframe!;
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        _controller,
+        timeframe,
+        stores.insights,
+        stores.profile,
+      ]),
+      builder: (context, _) => _page(stores, timeframe),
+    );
+  }
+
+  Widget _page(AppStores stores, ValueNotifier<Timeframe> timeframe) {
+    final frame = timeframe.value;
+    final weightUnit = stores.profile.profile?.unit ?? WeightUnit.kg;
+    VolumeReport read(VolumeUnit unit) => stores.insights.volume(
+      frame,
+      unit: unit,
+      muscle: _controller.muscle,
+      block: _controller.block,
+    );
+    // The muscles and exercises are counted in sets, the chart in either.
+    final sets = read(VolumeUnit.sets);
+    return ZPage(
+      header: ZHeader(
+        title: 'Volume',
+        trailing: ZTimeframeButton(
+          value: frame,
+          onChanged: (chosen) => timeframe.value = chosen,
         ),
       ),
-    ],
-  );
+      children: [
+        VolumeHero(
+          report: _controller.unit == VolumeUnit.sets
+              ? sets
+              : read(VolumeUnit.kg),
+          frame: frame,
+          weightUnit: weightUnit,
+          today: stores.now(),
+          controller: _controller,
+        ),
+        MuscleCard(
+          sets: sets,
+          shape: stores.profile.profile?.figure ?? FigureShape.female,
+          controller: _controller,
+        ),
+        VolumeExercises(
+          report: sets,
+          frame: frame,
+          oneWeek: _controller.block != null,
+          weightUnit: weightUnit,
+          onShowAll: _controller.showAll,
+        ),
+      ],
+    );
+  }
 }
