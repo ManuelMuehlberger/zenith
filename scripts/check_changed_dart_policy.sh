@@ -139,9 +139,45 @@ printf '  %s\n' "${changed_files[@]}"
 error_count=0
 warning_count=0
 
+# A name that does not only end in the pattern: ZIcons is not Icons.
+word_start='(^|[^[:alnum:]_])'
+material_buttons='(BackButton|CloseButton|CupertinoButton|CupertinoDialogAction|CupertinoActionSheetAction|CupertinoNavigationBarBackButton|DrawerButton|DropdownButton|DropdownButtonFormField|ElevatedButton|EndDrawerButton|FilledButton|FloatingActionButton|IconButton|MaterialButton|OutlinedButton|PopupMenuButton|RawMaterialButton|SegmentedButton|TextButton|ToggleButtons)'
+
+block_in_file() {
+  local file_path="$1"
+  local heading="$2"
+  local pattern="$3"
+  local matches
+
+  matches=$(grep -nE "$pattern" "$file_path" || true)
+  if [ -n "$matches" ]; then
+    report_matches "ERROR" "$heading" "$file_path" "$matches"
+    error_count=$((error_count + 1))
+  fi
+}
+
 for file_path in "${changed_files[@]}"; do
   if [[ "$file_path" != lib/*.dart ]]; then
     continue
+  fi
+
+  if [[ "$file_path" == lib/features/* ]]; then
+    block_in_file "$file_path" \
+      "Features use the sheets and notes of lib/ui/" \
+      "${word_start}(showModalBottomSheet|showDialog|showSnackBar|SnackBar)([^[:alnum:]_]|$)"
+    block_in_file "$file_path" \
+      "Features use the icons of lib/ui/" \
+      "${word_start}(Icons|CupertinoIcons)\."
+    block_in_file "$file_path" \
+      "Features use the buttons of lib/ui/" \
+      "${word_start}${material_buttons}(<[^(]*>)?(\.[[:alnum:]_]+)?\("
+    block_in_file "$file_path" \
+      "Features take radius, motion and type from the theme" \
+      "${word_start}(BorderRadius\.circular|Duration\([[:space:]]*milliseconds:|fontSize:)"
+  elif [[ "$file_path" == lib/ui/* ]]; then
+    block_in_file "$file_path" \
+      "Components use their own icons" \
+      "${word_start}(Icons|CupertinoIcons)\."
   fi
 
   with_opacity_matches=$(grep -nE '\.withOpacity\(' "$file_path" || true)
