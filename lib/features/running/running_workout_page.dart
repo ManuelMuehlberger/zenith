@@ -27,6 +27,10 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage> {
   final _scroll = ScrollController();
   final _rows = <String, GlobalKey>{};
 
+  /// The page showed a workout. Once that is finished or discarded, the page
+  /// is empty while it is left.
+  var _hadWorkout = false;
+
   /// The open exercise the list was last scrolled for.
   String? _shown;
 
@@ -114,13 +118,14 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage> {
       ]),
       builder: (context, _) {
         final workout = controller.workout;
-        // Finished or discarded: the page is about to be left.
         if (workout == null) {
+          if (_hadWorkout) return ColoredBox(color: context.z.page);
           return const ZPage(
             header: ZHeader(),
             children: [Center(child: Text('No workout is running'))],
           );
         }
+        _hadWorkout = true;
         return Scaffold(
           backgroundColor: context.z.page,
           body: SafeArea(
