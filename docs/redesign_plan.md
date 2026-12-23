@@ -262,6 +262,7 @@ All follow DESIGN chapter 7 and are tested with the sample history. The calculat
 5. End of rest: one vibration when the app is open and `vibrate` is on. When it is in the background, a notification "Rest is over". Try on real phones how punctual it is and write the result into the pull request. Android must not need a special alarm permission.
 6. The running notification shows exercise, set and planned values in the new wording.
 7. The old screens keep working.
+8. The database gives a started workout its cover (D1), but the object in memory does not have it. Read the workout back after saving it.
 
 **Tests:** extend the existing session tests. Log quickly twice, log and correct at the same time, swap with and without logged sets, remove and undo, last set of the last exercise, close and reopen in the middle of a rest and of cardio, finish at the time of the last set, preview without logged sets, discard.
 
@@ -275,7 +276,8 @@ All follow DESIGN chapter 7 and are tested with the sample history. The calculat
 4. `InsightsReader` computes when asked and keeps results until its sources change.
 5. History keeps names and muscles of deleted exercises.
 6. Ready-made workouts as data: 7 workouts with exercises of the bundled list, checked by a test. Sets and reps as in the usual versions of these plans, weight 0.
-7. If a service lacks something, add it there with a test. Do not go around the service to the database.
+7. `createWorkoutTemplate` returns a template without the cover that the database gave it (D1). Read it back. Save the profile with `copyWith`, so that no setting is lost.
+8. If a service lacks something, add it there with a test. Do not go around the service to the database.
 
 **Tests:** each store against the real test database (`test/helpers/test_database.dart`). The sample history written into the database gives the same insights as the pure functions.
 
@@ -497,6 +499,7 @@ Several pull requests are fine: screens, services, packages, database.
 ### I3: Phones, accessibility, speed
 
 - Android cold start in light and dark system mode: start screen in page colour, dark icons in the system bars. N1 could only check this on iOS.
+- The upgrade to the new database with a copy of real data: restore a backup from the current app and compare the number of workouts, templates and history entries.
 - One small and one large iPhone, one Android with gestures and one with buttons. A whole workout on each, with VoiceOver and TalkBack for S1, S4 and S2.
 - 200% text, bold text, reduced motion, region with a comma as decimal sign, 12-hour clock, change of time zone during a workout.
 - Scrolling and wheels without dropped frames in profile mode, with 1,000 workouts. Cold start under 2 s on the slowest phone.
