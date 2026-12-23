@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/domain/exercise.dart';
+import 'package:zenith/domain/plan.dart';
 import 'package:zenith/features/finish/finish_data.dart';
 
 import 'finish_harness.dart';
@@ -34,5 +36,20 @@ void main() {
 
     expect((data.isFirst, data.startKg), (true, 70));
     expect(data.since, isNull);
+  });
+
+  test('says nothing about weight when none was lifted', () async {
+    final stores = SampleStores(variant: SampleVariant.full);
+    await stores.session.startEmpty();
+    await stores.session.addExercise(
+      stores.exercises.all.firstWhere((e) => e.kind == ExerciseKind.cardio),
+    );
+    final exercise = stores.session.current!.exercises.single;
+    await stores.session.logSet(
+      exercise.id,
+      const SetEntry.cardio(seconds: 600, level: 5),
+    );
+
+    expect(FinishData.read(stores)!.liftedAfter(1), isNull);
   });
 }

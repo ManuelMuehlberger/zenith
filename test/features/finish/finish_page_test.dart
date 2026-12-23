@@ -51,7 +51,7 @@ void main() {
 
     expect(find.text('10:00, level 5'), findsOneWidget);
     expect(find.text('set'), findsOneWidget);
-    expect(find.text('0'), findsOneWidget);
+    expect(find.text('kg lifted'), findsNothing);
     expect(find.text('New best'), findsNothing);
   });
 

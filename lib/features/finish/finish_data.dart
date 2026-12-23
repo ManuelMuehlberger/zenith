@@ -50,7 +50,7 @@ class FinishData {
   static FinishData? read(AppStores stores) {
     if (stores.session.current == null) return null;
     final workout = stores.session.preview();
-    final weights = stores.insights.bodyWeight(Timeframe.weeks4).entries;
+    final weights = stores.insights.bodyWeight(Timeframe.months6).entries;
     final latest = weights.lastOrNull;
     final now = stores.now();
     final isToday =
@@ -97,12 +97,14 @@ class FinishData {
     return 'Change since ${day.day} $month$year';
   }
 
-  /// The weight lifted by the first [sets] sets, as a number of [unit].
-  String liftedAfter(int sets) {
-    final kg = workout.exercises
-        .expand((exercise) => exercise.sets)
-        .take(sets)
-        .fold(0.0, (sum, set) => sum + set.reps * set.kg);
-    return numberText(weightIn(kg, unit).round());
-  }
+  /// The weight lifted by the first [sets] sets, as a number of [unit]. Null
+  /// when the whole workout lifted none.
+  String? liftedAfter(int sets) => _kgAfter(workout.setCount) == 0
+      ? null
+      : numberText(weightIn(_kgAfter(sets), unit).round());
+
+  double _kgAfter(int sets) => workout.exercises
+      .expand((exercise) => exercise.sets)
+      .take(sets)
+      .fold(0, (sum, set) => sum + set.reps * set.kg);
 }

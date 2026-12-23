@@ -127,4 +127,15 @@ void main() {
       stores: SampleStores(variant: SampleVariant.running),
     );
   });
+
+  testWidgets('is empty while it is left after the workout ended', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester);
+
+    await page.stores.session.discard();
+    await tester.pump();
+
+    expect(find.byType(Text), findsNothing);
+  });
 }

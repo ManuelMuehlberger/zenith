@@ -10,10 +10,11 @@ SummaryStats _stats({
   int sets = 13,
   VoidCallback? onEdit,
   bool inColumns = false,
+  String? lifted = '3,834',
 }) => SummaryStats(
   minutes: minutes,
   sets: sets,
-  lifted: '3,834',
+  lifted: lifted,
   unit: 'kg',
   look: CoverPalette.looks[3],
   onEditMinutes: onEdit,
@@ -27,6 +28,9 @@ void main() {
     expect(find.text('minute'), findsOneWidget);
     expect(find.text('set'), findsOneWidget);
     expect(find.text('kg lifted'), findsOneWidget);
+
+    await pumpZ(tester, _stats(lifted: null));
+    expect(find.text('kg lifted'), findsNothing);
   });
 
   testWidgets('the minutes can be changed', (tester) async {

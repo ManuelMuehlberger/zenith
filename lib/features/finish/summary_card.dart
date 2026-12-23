@@ -60,7 +60,9 @@ class SummaryStats extends StatelessWidget {
   });
   final int minutes;
   final int sets;
-  final String lifted;
+
+  /// Null when no weight was lifted, for example with cardio only.
+  final String? lifted;
 
   /// `kg` or `lb`.
   final String unit;
@@ -110,7 +112,7 @@ class SummaryStats extends StatelessWidget {
     final stats = [
       time,
       _Stat('$sets', sets == 1 ? 'set' : 'sets', look: look),
-      _Stat(lifted, '$unit lifted', look: look),
+      if (lifted case final lifted?) _Stat(lifted, '$unit lifted', look: look),
     ];
     // Large text does not fit three columns.
     final wraps =
