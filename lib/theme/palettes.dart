@@ -311,6 +311,9 @@ abstract final class ChartPalette {
   /// Days of the calendar that are not in a shown month.
   static const dayOutside = Color(0xFF6B6F6C);
 
+  /// An open tick of the average workout time.
+  static const dialOff = Color(0xFFC9CCC7);
+
   /// The rail beside a running workout.
   static const rail = Color(0xFF6C706C);
 
