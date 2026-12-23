@@ -1,0 +1,130 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/domain/cover.dart';
+import 'package:zenith/domain/plan.dart';
+import 'package:zenith/domain/profile.dart';
+import 'package:zenith/features/workouts/workout_card.dart';
+import 'package:zenith/features/workouts/workouts_selection.dart';
+
+import '../../helpers/redesign_checks.dart';
+import 'workouts_harness.dart';
+
+WorkoutPlan _pushDay() => sampleStores().plans.plans.first;
+
+Widget _card(
+  WorkoutPlan plan, {
+  WorkoutsSelection? selection,
+  List<String>? actions,
+}) => SingleChildScrollView(
+  child: WorkoutCard(
+    plan: plan,
+    cards: (
+      selection: selection ?? (WorkoutsSelection()..first = plan.id),
+      unit: WeightUnit.kg,
+      today: DateTime(2026, 12, 22),
+      onStart: (plan) => actions?.add('start ${plan.id}'),
+      onEdit: (plan) => actions?.add('edit ${plan.id}'),
+    ),
+  ),
+);
+
+void main() {
+  testWidgets('open it lists the exercises with both buttons', (tester) async {
+    final actions = <String>[];
+    await pumpZ(tester, _card(_pushDay(), actions: actions));
+
+    expect(find.text('Wed 16 Dec'), findsOneWidget);
+    expect(find.text('4 × 8'), findsOneWidget);
+    expect(find.text('62.5 kg'), findsOneWidget);
+    await tester.tap(control('Start workout'));
+    await tester.tap(control('Edit'));
+    expect(actions, ['start push-day', 'edit push-day']);
+  });
+
+  testWidgets('a tap closes and opens it, fading the exercises in', (
+    tester,
+  ) async {
+    await pumpZ(tester, _card(_pushDay()));
+
+    await tap(tester, 'Push day, Wed 16 Dec');
+    expect(find.text('Bench press'), findsNothing);
+
+    await tester.tap(control('Push day, Wed 16 Dec'));
+    await tester.pump();
+    expect(tester.hasRunningAnimations, isTrue);
+    await tester.pumpAndSettle();
+    expect(find.text('Bench press'), findsOneWidget);
+  });
+
+  testWidgets('every cover colour and a workout never done', (tester) async {
+    for (final color in CoverColor.values) {
+      final plan = WorkoutPlan(
+        id: color.name,
+        name: 'New',
+        style: CoverStyle.rings,
+        color: color,
+      );
+      await pumpZ(tester, _card(plan));
+      expect(control('New'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('with large text the values go below the names', (tester) async {
+    await pumpZ(
+      tester,
+      _card(_pushDay()),
+      size: const Size(360, 780),
+      textScale: 2,
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getTopLeft(find.text('62.5 kg')).dy,
+      greaterThan(tester.getTopLeft(find.text('Bench press')).dy),
+    );
+    expect(
+      tester.getTopLeft(control('Edit')).dy,
+      greaterThan(tester.getTopLeft(control('Start workout')).dy),
+    );
+  });
+
+  testWidgets('a long list of reps goes below the name', (tester) async {
+    final first = _pushDay().exercises.first;
+    final plan = WorkoutPlan(
+      id: 'ten',
+      name: 'Ten sets',
+      style: CoverStyle.rings,
+      color: CoverColor.peach,
+      exercises: [
+        PlannedExercise(
+          id: first.id,
+          exercise: first.exercise,
+          restSeconds: 60,
+          sets: [
+            for (var reps = 10; reps < 20; reps++)
+              SetEntry.strength(reps: reps, kg: 40),
+          ],
+        ),
+      ],
+    );
+    await pumpZ(tester, _card(plan), size: const Size(320, 700));
+
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getTopLeft(find.text('40 kg')).dy,
+      greaterThan(tester.getTopLeft(find.text('Bench press')).dy),
+    );
+  });
+
+  testWidgets('targets are large enough and labelled', (tester) async {
+    await pumpZ(tester, _card(_pushDay()));
+    await expectAccessibleTargets(tester);
+  });
+
+  testWidgets('the top light repaints for another colour only', (tester) async {
+    const light = TopLight(Color(0x47FFFFFF));
+    expect(light.shouldRepaint(const TopLight(Color(0x47FFFFFF))), isFalse);
+    expect(light.shouldRepaint(const TopLight(Color(0xB3FFFFFF))), isTrue);
+  });
+}

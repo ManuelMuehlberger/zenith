@@ -4,6 +4,7 @@ import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/features/home/home_page.dart';
 import 'package:zenith/features/insights/insights_page.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
+import 'package:zenith/features/workouts/workouts_page.dart';
 import 'package:zenith/ui/navigation.dart';
 import 'package:zenith/ui/surfaces.dart';
 
@@ -18,7 +19,7 @@ void main() {
 
     await tester.tap(find.text('Workouts').last);
     await tester.pumpAndSettle();
-    expect(find.text('Placeholder for S3'), findsOneWidget);
+    expect(find.byType(WorkoutsPage), findsOneWidget);
 
     await tester.tap(find.text('Insights').last);
     await tester.pumpAndSettle();
