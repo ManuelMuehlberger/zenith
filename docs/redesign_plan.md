@@ -385,6 +385,8 @@ Test: first workout, short workout, several new bests, goal reached and passed, 
 
 > **Phone check after S1 and S2.** Run the sample app on a real iPhone and an Android phone and log a workout with it, one-handed. Wheel, rest and finish animation have to feel right before the other screens copy them. Changes go back to C5, S1 and S2.
 
+**From C6:** `ZCalendar`, `DotMonths`, `ZBars` and `ZLine` draw their own names of days and months, the page adds none. `GoalDiscs` drops the new disc in with `landing`.
+
 ### S3: Workouts tab
 
 **Folder:** `workouts/`. **Design:** 9.3. **References:** `workouts*`, `workouts-folder*`.
@@ -400,6 +402,8 @@ Test: no workouts, one, twenty. Long names. Folder with 0 and 10 workouts. Remov
 Name, cover card, exercises with handles, exercise sheet with both modes, cover sheet, menu, folder choice, delete with undo.
 
 Test: leave a new workout empty, with a name only, with exercises only. Switch both modes back and forth. Order by dragging and by screen reader. Duplicate. 1 and 30 exercises.
+
+**From S1:** the steps of rule UN2 are in `lib/domain/weight_step.dart`. S12 needs them too.
 
 ### S5: Exercise picker, library, info
 
@@ -423,6 +427,8 @@ Test: all button texts in their order, main muscle tapped again, main chosen tha
 
 Test: variants `empty`, `firstDay`, `firstWeek`, `full`, `running`. Name of 1 and of 30 letters. Ten workouts. Calendar opens in place and scrolls into view. Two workouts on one day.
 
+**From C6:** the medal is `Medal(size: 100, valueSize: 36)`. Give `DotMonths` the start times of the workouts, so that two on one day count twice. Covers in the calendar are 42.
+
 ### S8: Insights overview
 
 **Folder:** `insights/`. **Design:** 9.7, GR6, VO7. **References:** `insights-*` (all).
@@ -434,6 +440,8 @@ Test: all timeframes with all variants, no workouts in the last 7 days, no body 
 **From D3:** the "+2.5 kg" of the last 7 days is not in `StrengthReport`. It comes from the sessions of `exerciseReport`.
 
 **From C7:** `ZTimeframeButton` is the `trailing` of the header and hides the title itself while it is open.
+
+**From C6:** the stacked weekly dots of the workouts card over 6 months (`insights-6m`) and the ruler of the body weight card are not components yet. S8 builds the dots, the ruler is `ZRuler` or a small drawing of its own. Give the small strength line only the points of the timeframe.
 
 ### S9: Strength and exercise progress
 
@@ -478,6 +486,8 @@ Test: all sheets, every result of `BackupResult`, unit change updates open pages
 Test: whole path with and without skipping, back keeps entries, name of spaces only is refused, restore from the first page. Achievements with nothing, one record, everything reached. Turning the medal by dragging and by screen reader.
 
 **From D3:** the report returns every new best. The page shows the first one of each of the latest three workouts.
+
+**From C6:** the medal to turn is `Medal(size: 208, turn: -28, turnable: true)`.
 
 ### S15: Tabs, running bar, open workout
 

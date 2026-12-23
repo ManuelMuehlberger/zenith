@@ -130,7 +130,10 @@ class _BarsPainter extends CustomPainter {
   final TextScaler scaler;
   final double bleed;
 
-  static const gap = 4.0;
+  static const gap = 6.0;
+
+  /// The most of its slot that a gap takes, where there are many bars.
+  static const _gapShare = 0.35;
   static const wideGap = 12.0;
   static const _maxWidth = 44.0;
   static const _minHeight = 3.0;
@@ -152,7 +155,10 @@ class _BarsPainter extends CustomPainter {
       left = index * (width + wideGap);
     } else {
       final slot = size.width / values.length;
-      width = math.min(_maxWidth, math.max(1, slot - gap));
+      width = math.min(
+        _maxWidth,
+        math.max(1, slot - math.min(gap, slot * _gapShare)),
+      );
       left = index * slot + (slot - width) / 2;
     }
     return Rect.fromLTWH(left, size.height - height, width, height);

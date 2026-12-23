@@ -1,0 +1,258 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../domain/wording.dart';
+import '../../theme/zenith_tokens.dart';
+import '../../ui/charts.dart';
+import '../../ui/surfaces.dart';
+import 'finish_data.dart';
+import 'first_medal.dart';
+import 'reveal.dart';
+
+const _medalSize = 104.0;
+const _tileHeight = 184.0;
+const _wideHeight = 96.0;
+
+/// Where the disc of this workout is: still to come, dropping or in place.
+enum DiscPhase { waiting, dropping, landed }
+
+/// A new best or the first workout beside the week. Without either the week
+/// takes the full width.
+class Highlights extends StatelessWidget {
+  const Highlights({
+    required this.data,
+    required this.reveal,
+    required this.disc,
+    super.key,
+  });
+  final FinishData data;
+  final Animation<double> reveal;
+  final DiscPhase disc;
+
+  Widget? _medal() {
+    if (data.isFirst) {
+      return _MedalTile(
+        reveal: reveal,
+        medal: const FirstMedal(size: _medalSize),
+        title: 'First workout',
+        lines: const ['Well done'],
+      );
+    }
+    final bests = data.summary.newBests;
+    if (bests.isEmpty) return null;
+    final best = bests.first;
+    final value = weightText(best.kg, data.unit, withUnit: false);
+    return _MedalTile(
+      reveal: reveal,
+      medal: Medal(
+        value: value,
+        unit: data.unit.name,
+        kind: MedalKind.record,
+        size: _medalSize,
+        // Short numbers are drawn larger.
+        valueSize: value.length > 3 ? null : 34,
+      ),
+      title: 'New best',
+      lines: [
+        best.exercise.name,
+        if (bests.length > 1) 'and ${bests.length - 1} more',
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final medal = _medal();
+    final week = Rise(
+      reveal: reveal,
+      order: medal == null ? 0 : 1,
+      child: WeekCard(
+        done: data.summary.doneThisWeek,
+        goal: data.weeklyGoal,
+        disc: disc,
+        wide: medal == null,
+      ),
+    );
+    if (medal == null) return week;
+    final first = Rise(reveal: reveal, child: medal);
+    // Large text stacks the tiles (TY7).
+    if (MediaQuery.textScalerOf(context).scale(100) >= 130) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: ZSize.gap,
+        children: [first, week],
+      );
+    }
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: ZSize.gap,
+        children: [
+          Expanded(child: first),
+          Expanded(child: week),
+        ],
+      ),
+    );
+  }
+}
+
+/// A half-width tile whose parts spread over its height.
+class _Tile extends StatelessWidget {
+  const _Tile({required this.children, this.surface = ZSurface.white});
+  final List<Widget> children;
+  final ZSurface surface;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: ZCard(
+      surface: surface,
+      padding: const EdgeInsets.all(ZSize.tilePadding),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minHeight: _tileHeight - 2 * ZSize.tilePadding,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
+      ),
+    ),
+  );
+}
+
+class _MedalTile extends StatelessWidget {
+  const _MedalTile({
+    required this.reveal,
+    required this.medal,
+    required this.title,
+    required this.lines,
+  });
+  final Animation<double> reveal;
+  final Widget medal;
+  final String title;
+  final List<String> lines;
+
+  @override
+  Widget build(BuildContext context) => _Tile(
+    surface: ZSurface.steel,
+    children: [
+      Center(
+        child: Stamp(reveal: reveal, child: medal),
+      ),
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: ZText.label),
+          for (final line in lines)
+            Text(
+              line,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: ZText.small,
+            ),
+        ],
+      ),
+    ],
+  );
+}
+
+/// One disc per workout of this week, the one of this workout drops in.
+class WeekCard extends StatelessWidget {
+  const WeekCard({
+    required this.done,
+    required this.goal,
+    required this.disc,
+    required this.wide,
+    super.key,
+  });
+  final int done;
+  final int goal;
+  final DiscPhase disc;
+  final bool wide;
+
+  static const _reached = 'Weekly goal reached';
+
+  Widget _discs() => ExcludeSemantics(
+    // More discs than fit shrink instead of wrapping.
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: GoalDiscs(
+        done: disc == DiscPhase.waiting ? done - 1 : done,
+        goal: goal,
+        landing: disc == DiscPhase.dropping ? done - 1 : null,
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => wide ? _wide(context) : _half();
+
+  Widget _half() {
+    final value = done > goal ? countText(done, 'workout') : '$done of $goal';
+    final word = goal == 1 ? 'workout' : 'workouts';
+    return _Tile(
+      children: [
+        const Text('This week', style: ZText.label),
+        Center(child: _discs()),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(value, style: ZText.heading),
+            ),
+            Text(done >= goal ? _reached : word, style: ZText.small),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _wide(BuildContext context) {
+    final line = done > goal
+        ? countText(done, 'workout')
+        : done == goal
+        ? _reached
+        : '$done of ${countText(goal, 'workout')}';
+    final text = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 2,
+      children: [
+        const Text('This week', style: ZText.label),
+        Text(line, style: ZText.small),
+      ],
+    );
+    final stacked = MediaQuery.textScalerOf(context).scale(100) >= 130;
+    return MergeSemantics(
+      child: ZCard(
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: _wideHeight),
+          child: stacked
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 12,
+                    children: [text, _discs()],
+                  ),
+                )
+              : Row(
+                  spacing: 12,
+                  children: [
+                    Expanded(child: text),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 190),
+                      child: _discs(),
+                    ),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}

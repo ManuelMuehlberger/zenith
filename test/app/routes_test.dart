@@ -6,15 +6,15 @@ import 'package:zenith/app/app_state.dart';
 import 'package:zenith/app/routes.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/muscle.dart';
+import 'package:zenith/features/finish/finish_page.dart';
 import 'package:zenith/features/first_start/first_start_page.dart';
 import 'package:zenith/ui/navigation.dart';
 
 import '../helpers/redesign_checks.dart';
 
-/// Every route with the title of its placeholder page and what it was given.
+/// Every route with a text of its page and what it was given.
 final _routes = <(String, Future<Object?> Function(BuildContext), String?)>[
-  ('Running workout', Routes.runningWorkout, null),
-  ('Finish', Routes.finishWorkout, null),
+  ('No workout is running', Routes.runningWorkout, null),
   ('Workout', (c) => Routes.plan(c, 'push'), 'planId: push'),
   (
     'Add exercises',
@@ -66,6 +66,15 @@ void main() {
       if (given != null) expect(find.text(given), findsOneWidget);
     });
   }
+
+  testWidgets('opens the finish page', (tester) async {
+    final context = await _pumpStart(tester);
+
+    unawaited(Routes.finishWorkout(context));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(FinishPage), findsOneWidget);
+  });
 
   testWidgets('closing the picker gives no exercises', (tester) async {
     final context = await _pumpStart(tester);

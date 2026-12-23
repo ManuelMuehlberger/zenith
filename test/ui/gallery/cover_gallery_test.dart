@@ -18,4 +18,17 @@ void main() {
       const SingleChildScrollView(child: CoverGallery()),
     );
   });
+
+  testWidgets('plays the finish animation again', (tester) async {
+    await pumpZ(tester, const SingleChildScrollView(child: CoverGallery()));
+    await tester.pumpAndSettle();
+    final again = find.text('Play mosaic again');
+    await tester.ensureVisible(again);
+
+    await tester.tap(again);
+    await tester.pump();
+
+    expect(tester.hasRunningAnimations, isTrue);
+    await tester.pumpAndSettle();
+  });
 }

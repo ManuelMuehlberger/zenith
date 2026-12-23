@@ -97,7 +97,8 @@ void main() {
     );
 
     const slot = 260 / 18;
-    expect(_paint, paints..rrect(rrect: _bar(2, slot - 4, 130)));
+    const width = slot - slot * 0.35;
+    expect(_paint, paints..rrect(rrect: _bar((slot - width) / 2, width, 130)));
     expect(tester.takeException(), isNull);
   });
 

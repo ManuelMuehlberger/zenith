@@ -41,4 +41,21 @@ void main() {
       _z.inkSoft,
     );
   });
+
+  testWidgets('a second button on dark is grey with white text', (
+    tester,
+  ) async {
+    await pumpZ(
+      tester,
+      ZButton(
+        'Pause',
+        kind: ZButtonKind.second,
+        onDark: true,
+        onPressed: () {},
+      ),
+    );
+
+    expect(_fill(tester, find.text('Pause')), _z.noteButton);
+    expect(tester.widget<Text>(find.text('Pause')).style!.color, _z.onNight);
+  });
 }
