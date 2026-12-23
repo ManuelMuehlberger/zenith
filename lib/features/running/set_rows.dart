@@ -225,7 +225,7 @@ class ActiveSetRow extends StatelessWidget {
   Widget _wheels(BuildContext context) {
     final unit = controller.unit;
     final entry = controller.entryOf(set);
-    final shown = weightIn(entry.kg, unit);
+    final shown = shownWeight(entry.kg, unit);
     return SetColumns(
       last: _Value(
         _lastText(set, unit),
@@ -234,7 +234,7 @@ class ActiveSetRow extends StatelessWidget {
       ),
       weight: NumberWheel(
         value: shown,
-        step: weightStep(exercise.exercise.equipment, shown, unit),
+        grid: weightGrid(exercise.exercise.equipment, unit),
         min: 0,
         max: heaviestShown,
         format: numberText,
@@ -248,7 +248,7 @@ class ActiveSetRow extends StatelessWidget {
       ),
       reps: NumberWheel(
         value: entry.reps.toDouble(),
-        step: 1,
+        grid: const StepGrid(1),
         min: 1,
         max: mostReps.toDouble(),
         format: numberText,

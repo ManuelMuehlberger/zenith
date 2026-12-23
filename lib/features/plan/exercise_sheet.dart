@@ -249,8 +249,8 @@ class _ContentState extends State<_Content> {
   ZStepper _weight(PlannedExercise planned, int index, {bool all = false}) {
     final set = planned.sets[index];
     final unit = widget.unit;
-    final shown = weightIn(set.kg, unit);
-    final step = weightStep(planned.exercise.equipment, shown, unit);
+    final shown = shownWeight(set.kg, unit);
+    final grid = weightGrid(planned.exercise.equipment, unit);
     void change(double next) => _change(
       planned,
       index,
@@ -266,8 +266,8 @@ class _ContentState extends State<_Content> {
       valueWidth: all ? null : 68,
       lessLabel: all ? 'Less weight' : 'Less weight, set ${index + 1}',
       moreLabel: all ? 'More weight' : 'More weight, set ${index + 1}',
-      onLess: shown <= 0 ? null : () => change(shown - step),
-      onMore: shown >= heaviestShown ? null : () => change(shown + step),
+      onLess: shown <= 0 ? null : () => change(grid.next(shown, -1)),
+      onMore: shown >= heaviestShown ? null : () => change(grid.next(shown, 1)),
     );
   }
 

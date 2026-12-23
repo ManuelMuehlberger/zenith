@@ -235,7 +235,7 @@ class _AmountContent extends StatelessWidget {
       const SizedBox(height: 14),
       ZRuler(
         value: value,
-        step: amount.step,
+        grid: StepGrid(amount.step),
         min: amount.min,
         max: amount.max,
         major: 10,

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/weight_step.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import 'step_motion.dart';
@@ -52,12 +53,12 @@ const _Size _page = (
 class ZRuler extends StatefulWidget {
   const ZRuler({
     required this.value,
-    required this.step,
+    required this.grid,
     required this.min,
     required this.max,
-    required this.major,
     required this.format,
     required this.label,
+    this.major,
     this.onChanged,
     this.rolling,
     this.earlier = const [],
@@ -65,12 +66,15 @@ class ZRuler extends StatefulWidget {
     super.key,
   });
   final double value;
-  final double step;
+
+  /// The values of the lines.
+  final StepGrid grid;
   final double min;
   final double max;
 
-  /// Every how many steps a long, labelled line is drawn.
-  final int major;
+  /// Every how many steps a long, labelled line is drawn. Without it, as many
+  /// as name a round weight, also where the step of the [grid] changes.
+  final int? major;
   final String Function(double) format;
   final String label;
   final ValueChanged<double>? onChanged;
@@ -97,7 +101,6 @@ class _ZRulerState extends State<ZRuler> with SingleTickerProviderStateMixin {
     scale: _scale,
     extent: _extent,
     flickLimit: 60,
-    fixedGrid: true,
     onChanged: (value) => widget.onChanged?.call(value),
     onRolling: (value) {
       if (mounted) widget.rolling?.value = value;
@@ -106,7 +109,7 @@ class _ZRulerState extends State<ZRuler> with SingleTickerProviderStateMixin {
 
   StepScale get _scale => (
     value: widget.value,
-    step: widget.step,
+    grid: widget.grid,
     min: widget.min,
     max: widget.max,
   );
@@ -235,7 +238,7 @@ class _RulerPainter extends CustomPainter {
   final StepMotion motion;
   final StepScale scale;
   final _Size size;
-  final int major;
+  final int? major;
   final String Function(double) format;
   final List<double> earlier;
   final Color ink;
@@ -286,16 +289,20 @@ class _RulerPainter extends CustomPainter {
     final strong = Paint()..color = ink;
     final soft = Paint()..color = ChartPalette.wheelNeighbour;
     for (var step = from; step <= to; step++) {
-      final long = step % major == 0;
-      final height = long
-          ? size.lines[2]
-          : size.lines[step * 2 % major == 0 ? 1 : 0];
+      final value = motion.valueAt(step.toDouble());
+      // Long lines name round numbers, also where the step changes.
+      final every = scale.grid.stepAt(value);
+      final span = every * (major ?? rulerMajor(every));
+      bool on(double part) =>
+          (value / part - (value / part).round()).abs() < 1e-6;
+      final long = on(span);
+      final height = long ? size.lines[2] : size.lines[on(span / 2) ? 1 : 0];
       final x = _x(width, step.toDouble());
       canvas.drawRRect(
         RRect.fromLTRBR(x - 1, size.top, x + 1, size.top + height, size.round),
         long ? strong : soft,
       );
-      if (long) _paintLabel(canvas, x, motion.valueAt(step.toDouble()));
+      if (long) _paintLabel(canvas, x, value);
     }
   }
 
@@ -320,7 +327,7 @@ class _RulerPainter extends CustomPainter {
     for (var i = 0; i < earlier.length; i++) {
       final age = i / max(1, earlier.length - 1);
       canvas.drawCircle(
-        Offset(_x(width, earlier[i] / scale.step), 13),
+        Offset(_x(width, scale.grid.positionOf(earlier[i])), 13),
         5,
         Paint()..color = dot.withValues(alpha: 0.2 + 0.7 * age),
       );

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/first_start/weight_step.dart';
+import 'package:zenith/ui/training.dart';
 
 import '../../helpers/redesign_checks.dart';
 import '../../ui/training/parent.dart';
@@ -35,6 +36,10 @@ void main() {
     await tap(tester, 'Less');
     await tap(tester, 'lb');
     expect(find.text('172.8'), findsOneWidget);
+    expect(
+      tester.widget<ZRuler>(find.byType(ZRuler)).grid,
+      const StepGrid(0.2),
+    );
     await tap(tester, 'kg');
     expect(find.text('78.4'), findsOneWidget);
   });

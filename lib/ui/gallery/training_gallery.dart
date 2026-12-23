@@ -34,7 +34,7 @@ class _TrainingGalleryState extends State<TrainingGallery> {
           flex: 116,
           child: NumberWheel(
             value: _kg,
-            step: 2.5,
+            grid: const StepGrid(2.5),
             min: 0,
             max: 500,
             format: _plain,
@@ -47,7 +47,7 @@ class _TrainingGalleryState extends State<TrainingGallery> {
           flex: 84,
           child: NumberWheel(
             value: _reps,
-            step: 1,
+            grid: const StepGrid(1),
             min: 1,
             max: 100,
             format: _whole,
@@ -122,7 +122,7 @@ class _TrainingGalleryState extends State<TrainingGallery> {
       BarbellView(kg: _bar, unit: WeightUnit.kg),
       ZRuler(
         value: _body,
-        step: 0.1,
+        grid: const StepGrid(0.1),
         min: 20,
         max: 300,
         major: 10,
@@ -137,7 +137,7 @@ class _TrainingGalleryState extends State<TrainingGallery> {
           width: 350,
           child: ZRuler(
             value: _minutes,
-            step: 1,
+            grid: const StepGrid(1),
             min: 1,
             max: 300,
             major: 10,

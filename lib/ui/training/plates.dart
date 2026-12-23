@@ -15,10 +15,10 @@ List<int> plateLoad(double kg, WeightUnit unit) {
   final smallest = plates.last.$1;
   // Counted in the smallest plate, so that no rounding adds up.
   final sizes = [for (final (weight, _) in plates) (weight / smallest).round()];
-  final bar = unit == WeightUnit.kg ? 20 : 45;
+  // Of the number that is shown, so that both say the same.
   final side = max(
     0,
-    ((weightIn(kg, unit) - bar) / 2 / smallest + 1e-6).floor(),
+    ((shownWeight(kg, unit) - _bar(unit)) / 2 / smallest + 1e-6).floor(),
   );
   final fewest = <List<int>>[[]];
   for (var filled = 1; filled <= side; filled++) {
@@ -34,6 +34,21 @@ List<int> plateLoad(double kg, WeightUnit unit) {
   }
   return fewest[side]..sort();
 }
+
+/// What the bar and its plates weigh for [kg], as a number of [unit]. A weight
+/// below the empty bar has no plates and stays as it is.
+// policy: allow-public-api tested plate maths of the barbell
+double loadedWeight(double kg, WeightUnit unit) {
+  final shown = shownWeight(kg, unit);
+  if (shown < _bar(unit)) return shown;
+  final plates = platesOf(unit);
+  return plateLoad(
+    kg,
+    unit,
+  ).fold(_bar(unit), (sum, plate) => sum + 2 * plates[plate].$1);
+}
+
+double _bar(WeightUnit unit) => unit == WeightUnit.kg ? 20 : 45;
 
 // policy: allow-public-api tested plate maths of the barbell
 List<(double, Color)> platesOf(WeightUnit unit) =>

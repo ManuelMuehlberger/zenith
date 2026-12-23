@@ -120,7 +120,7 @@ class _EntryCardState extends State<EntryCard> {
     valueListenable: turned,
     builder: (context, _, _) => ZRuler(
       value: _value,
-      step: data.step,
+      grid: StepGrid(data.step),
       min: data.min,
       max: data.max,
       major: 10,

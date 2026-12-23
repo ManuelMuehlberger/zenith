@@ -94,11 +94,30 @@ void main() {
     final stores = sampleStores();
     await usePounds(stores);
     await pumpPlan(tester, stores: stores);
-    await tap(tester, 'Bench press, 4 × 8, 137.79 lb');
+    await tap(tester, 'Bench press, 4 × 8, 138 lb');
 
     await tap(tester, 'More weight');
+    expect(find.text('140 lb'), findsOneWidget);
+    await tap(tester, 'Less weight');
 
-    expect(find.text('142.79 lb'), findsOneWidget);
+    expect(find.text('135 lb'), findsOneWidget);
+    expect(
+      pushDayOf(stores).exercises.first.sets.first.kg,
+      closeTo(135 * 0.45359237, 1e-9),
+    );
+  });
+
+  testWidgets('looking at weights in lb changes nothing', (tester) async {
+    final stores = sampleStores();
+    await usePounds(stores);
+    await pumpPlan(tester, stores: stores);
+    final before = pushDayOf(stores).exercises.first.sets;
+
+    await tap(tester, 'Bench press, 4 × 8, 138 lb');
+    await tap(tester, 'Each set');
+    await closeSheet(tester);
+
+    expect(pushDayOf(stores).exercises.first.sets, same(before));
   });
 
   testWidgets('ends of the range are disabled', (tester) async {

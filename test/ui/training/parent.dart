@@ -27,7 +27,7 @@ class Parent {
             width: 116,
             child: NumberWheel(
               value: value,
-              step: step,
+              grid: StepGrid(step),
               min: min,
               max: max,
               format: plain,
@@ -49,7 +49,7 @@ class Parent {
         width: 350,
         child: ZRuler(
           value: value,
-          step: 0.1,
+          grid: const StepGrid(0.1),
           min: 20,
           max: 300,
           major: 10,

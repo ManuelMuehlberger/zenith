@@ -293,4 +293,29 @@ void main() {
     expect(strength.exercises.single.exercise.name, 'Walk');
     expect(strength.musclesWithData, {Muscle.calves});
   });
+
+  test('in lb weights count as equal when they are written the same', () async {
+    final stores = await openStores();
+    // 60 and 60.15 kg are both written as 132.5 lb, but as 60 and 60.25 kg.
+    for (final (id, day, kg) in [('a', 15, 60.0), ('b', 22, 60.15)]) {
+      await writeWorkout(
+        stores,
+        id,
+        DateTime(2026, 12, day, 9),
+        exercises: [
+          exerciseWith([done(8, kg)], workoutId: id),
+        ],
+      );
+    }
+    expect(stores.insights.achievements().records, hasLength(1));
+
+    await saveProfile(
+      stores,
+      profile: const Profile(name: 'Alex', unit: WeightUnit.lb),
+    );
+
+    expect(stores.insights.achievements().records, isEmpty);
+    final latest = stores.history.workouts.first;
+    expect(stores.insights.summary(latest).newBests, isEmpty);
+  });
 }

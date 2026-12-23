@@ -76,8 +76,28 @@ void main() {
 
     await page.tap('Log set 2');
 
-    // 88.18 lb and two 25 lb plates.
-    expect(page.logged('Overhead press').last.kg, closeTo(62.68, 0.01));
+    // 88 lb is written, 85 is on the bar, and two 25 lb plates make 135.
+    expect(
+      page.logged('Overhead press').last.kg,
+      closeTo(135 * 0.45359237, 1e-9),
+    );
+  });
+
+  testWidgets('opening the weight sheets in lb changes nothing', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester, prepare: useLb);
+
+    await page.tap('Set weight');
+    await page.tap('Done');
+    await page.tap('Log set 2');
+    expect(page.logged('Overhead press').last.kg, 40);
+
+    await page.tap('Lateral raise');
+    await page.tap('Set weight');
+    await page.tap('Done');
+    await page.tap('Log set 1');
+    expect(page.logged('Lateral raise').single.kg, 10);
   });
 
   testWidgets('a number of reps is picked with one tap', (tester) async {

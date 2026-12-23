@@ -14,6 +14,8 @@ import 'sample_library_stores.dart';
 class SampleInsightsReader extends SampleStore implements InsightsReader {
   SampleInsightsReader(super.data);
 
+  WeightUnit get _unit => data.profile?.unit ?? WeightUnit.kg;
+
   @override
   VolumeReport volume(
     Timeframe frame, {
@@ -27,7 +29,7 @@ class SampleInsightsReader extends SampleStore implements InsightsReader {
     unit: unit,
     muscle: muscle,
     block: block,
-    weightUnit: data.profile?.unit ?? WeightUnit.kg,
+    weightUnit: _unit,
   );
 
   @override
@@ -57,7 +59,7 @@ class SampleInsightsReader extends SampleStore implements InsightsReader {
 
   @override
   WorkoutSummary summary(PastWorkout workout) =>
-      workoutSummary(data.history, workout);
+      workoutSummary(data.history, workout, unit: _unit);
 
   @override
   List<WorkoutSuggestion> suggestions() => workoutSuggestions(
@@ -71,6 +73,7 @@ class SampleInsightsReader extends SampleStore implements InsightsReader {
     data.history,
     today: data.today,
     weeklyGoal: data.profile?.weeklyGoal ?? 3,
+    unit: _unit,
   );
 
   @override

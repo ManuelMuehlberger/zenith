@@ -96,7 +96,7 @@ class _WeightStepState extends State<WeightStep> {
         padding: const EdgeInsets.symmetric(horizontal: ZSize.margin - 4),
         child: ZRuler(
           value: _shown,
-          step: _step,
+          grid: StepGrid(_step),
           min: _min,
           max: _max,
           major: 10,

@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/domain/wording.dart';
+import 'package:zenith/domain/profile.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/muscle.dart';
@@ -125,6 +127,17 @@ void main() {
     expect(summary.changes.every((change) => change.isFirstTime), isTrue);
     expect(summary.newBests, isEmpty);
     expect(summary.comparedWith, isNull);
+  });
+
+  test('sums up in the unit of the profile', () async {
+    final stores = SampleStores();
+    await stores.profile.save(const Profile(name: 'Alex', unit: WeightUnit.lb));
+    final workout = stores.history.workouts.first;
+
+    final change = stores.insights.summary(workout).changes.first;
+
+    expect(changeText(change, WeightUnit.lb), endsWith(' lb'));
+    expect(stores.insights.achievements().records, isNotEmpty);
   });
 
   test('achievements show the reached and the next open ones', () {

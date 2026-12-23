@@ -53,6 +53,20 @@ void main() {
     expect(bars.describe(0), 'Thu 12 Nov, 80 kg');
   });
 
+  testWidgets('the gain is the difference of the written numbers', (
+    tester,
+  ) async {
+    final sessions = [
+      session(_sets, ago: 40, inFrame: false, oneRepMaxKg: 76.4),
+      session(_sets, oneRepMaxKg: 77.6),
+    ];
+
+    // 76 and 78 kg are written, and 1.2 kg alone would round to 1.
+    await _pump(tester, sessions: sessions, gainKg: 1.2, bestKg: 60);
+
+    expect(find.text('+2 kg'), findsOneWidget);
+  });
+
   testWidgets('shows the chosen day', (tester) async {
     await _pump(tester, sessions: two, gainKg: 0.2, bestKg: 60, selected: 0);
 

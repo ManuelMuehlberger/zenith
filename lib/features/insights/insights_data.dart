@@ -152,11 +152,11 @@ Gain? _topGain(AppStores stores, StrengthReport report, DateTime today) {
       final rise = now.oneRepMaxKg / before.oneRepMaxKg - 1;
       if (rise <= best) continue;
       best = rise;
-      final kg = now.best.kg - before.best.kg;
+      final added = shownWeightChange(before.best.kg, now.best.kg, unit);
       top = (
         name: line.exercise.name,
-        change: kg > 0
-            ? '+${weightText(kg, unit)}'
+        change: added > 0
+            ? '+${numberText(added)} ${unit.name}'
             : '+${countText(now.best.reps - before.best.reps, 'rep')}',
       );
     }

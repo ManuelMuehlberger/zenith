@@ -17,7 +17,6 @@ When a point is done, `docs/DESIGN.md` is updated in the same change and the poi
 | 7 | Workout cards on Home | Design | After the first version |
 | 8 | Running bar and tab bar in one colour | Design | After the first version |
 | 9 | Pull the running workout up from its bar | Build | After the first version |
-| 10 | Round weights in lb and kg | Build | After the first version |
 | 11 | Move exercises with an animation | Build | After the first version |
 | 12 | Ask before leaving a changed workout | Build, small design | After the first version |
 
@@ -78,13 +77,6 @@ A partial redesign, so that it feels better and is clearer. To do at the canvas,
 
 - The page can be pulled down into the bar, but the bar cannot be pulled up. It should follow the finger the same way in both directions, and open or fall back by distance and speed.
 - A tap still opens it. Pulling must not scroll the page behind.
-
-### 10. Round weights in lb and kg
-
-- A weight saved in kg shows as "132.28 lb", and plus makes "147.28 lb" of it.
-- **Shown:** always a number that exists in a gym. Suggested: lb to 0.5, kg to 0.25.
-- **Changed:** minus, plus, wheel and ruler go to the next round step (132.28 → 135 → 140), not a step further from the crooked value.
-- A weight that is only looked at keeps its exact value (UN1). This counts everywhere: plan, running workout, history, records, medals, graphs.
 
 ### 11. Move exercises with an animation
 

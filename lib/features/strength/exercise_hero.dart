@@ -104,7 +104,11 @@ class ExerciseHero extends StatelessWidget {
     }
     final gain = report.gainKg;
     if (gain == null) return null;
-    final whole = weightIn(gain, unit).round();
+    // The difference of the whole numbers that are shown for both ends.
+    final last = report.sessions.lastWhere((s) => s.oneRepMaxKg > 0);
+    final whole =
+        weightIn(last.oneRepMaxKg, unit).round() -
+        weightIn(last.oneRepMaxKg - gain, unit).round();
     final text = whole == 0
         ? 'Same'
         : '${whole > 0 ? '+' : ''}${numberText(whole)} ${unit.name}';

@@ -51,9 +51,21 @@ String countText(num count, String noun) {
 double weightIn(double kg, WeightUnit unit) =>
     unit == WeightUnit.lb ? kg / _kilogramsPerPound : kg;
 
+/// A training weight as the number that is shown: in lb to the nearest 0.5, in
+/// kg to the nearest 0.25 (UN5). Everything that shows one uses this. It is for
+/// looking and for stepping from: the stored weight stays as it is (UN1).
+double shownWeight(double kg, WeightUnit unit) {
+  final parts = unit == WeightUnit.lb ? 2 : 4;
+  return (weightIn(kg, unit) * parts).round() / parts;
+}
+
+/// How much a weight changed, as the difference of what is shown for both.
+double shownWeightChange(double fromKg, double toKg, WeightUnit unit) =>
+    shownWeight(toKg, unit) - shownWeight(fromKg, unit);
+
 /// `62.5 kg`, or `137.5 lb`.
 String weightText(double kg, WeightUnit unit, {bool withUnit = true}) {
-  final number = numberText(weightIn(kg, unit));
+  final number = numberText(shownWeight(kg, unit));
   return withUnit ? '$number ${unit.name}' : number;
 }
 
@@ -136,8 +148,13 @@ String hoursText(int minutes) {
 /// `+2.5 kg`, `+1 rep`, `Same`, `First time`.
 String changeText(ExerciseChange change, WeightUnit unit) {
   if (change.isFirstTime) return 'First time';
-  if (numberText(weightIn(change.kg, unit)) != '0') {
-    return '${_sign(change.kg)}${weightText(change.kg.abs(), unit)}';
+  final weight = shownWeightChange(
+    change.previousKg,
+    change.previousKg + change.kg,
+    unit,
+  );
+  if (weight != 0) {
+    return '${_sign(weight)}${numberText(weight.abs())} ${unit.name}';
   }
   if (change.reps != 0) {
     return '${_sign(change.reps)}${countText(change.reps.abs(), 'rep')}';

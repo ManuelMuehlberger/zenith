@@ -84,7 +84,7 @@ void main() {
     await stores.profile.save(const Profile(name: 'Alex', unit: WeightUnit.lb));
     await tester.pumpAndSettle();
 
-    expect(find.bySemanticsLabel('Bench press, new best, 132.28 lb'), findsOne);
+    expect(find.bySemanticsLabel('Bench press, new best, 132.5 lb'), findsOne);
   });
 
   testWidgets('fits large text and stands still when asked', (tester) async {

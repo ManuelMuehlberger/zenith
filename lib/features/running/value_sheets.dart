@@ -84,8 +84,8 @@ class _WeightContentState extends State<_WeightContent> {
     if (set == null || exercise == null) return const SizedBox.shrink();
     final unit = controller.unit;
     final entry = controller.entryOf(set);
-    final shown = weightIn(entry.kg, unit);
-    final step = weightStep(exercise.equipment, shown, unit);
+    final shown = shownWeight(entry.kg, unit);
+    final grid = weightGrid(exercise.equipment, unit);
 
     void change(double next) => controller.change(
       set,
@@ -105,23 +105,24 @@ class _WeightContentState extends State<_WeightContent> {
           unit: unit.name,
           lessLabel: 'Lighter',
           moreLabel: 'Heavier',
-          onLess: shown <= 0 ? null : () => change(shown - step),
-          onMore: shown >= heaviestShown ? null : () => change(shown + step),
+          onLess: shown <= 0 ? null : () => change(grid.next(shown, -1)),
+          onMore: shown >= heaviestShown
+              ? null
+              : () => change(grid.next(shown, 1)),
         ),
         const SizedBox(height: 14),
         if (exercise.equipment == Equipment.barbell)
           BarbellPicker(
             kg: entry.kg,
             unit: unit,
-            onChanged: (kg) => change(weightIn(kg, unit)),
+            onChanged: (kg) => change(shownWeight(kg, unit)),
           )
         else
           ZRuler(
             value: shown,
-            step: step,
+            grid: grid,
             min: 0,
             max: heaviestShown,
-            major: rulerMajor(step),
             format: numberText,
             label: 'Weight',
             onChanged: change,
@@ -365,7 +366,7 @@ class _TimeContentState extends State<_TimeContent> {
       const SizedBox(height: 14),
       ZRuler(
         value: minutes.toDouble(),
-        step: 1,
+        grid: const StepGrid(1),
         min: 1,
         max: _mostMinutes.toDouble(),
         major: 10,

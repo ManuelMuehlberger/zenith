@@ -127,12 +127,34 @@ void main() {
       expect(parent.value, 78.5);
     });
 
+    testWidgets('steps from an uneven weight onto the lines', (tester) async {
+      final values = <double>[];
+      await pumpZ(
+        tester,
+        ZRuler(
+          value: 26.5,
+          grid: const StepGrid(2.5, from: 25, coarse: 5),
+          min: 0,
+          max: 999,
+          format: plain,
+          label: 'Weight',
+          onChanged: values.add,
+        ),
+      );
+
+      await slowDrag(tester, ruler, const Offset(-24, 0));
+      expect(values.last, 35);
+      await slowDrag(tester, ruler, const Offset(48, 0));
+
+      expect(values, everyElement(isIn([35, 30, 25, 22.5, 20])));
+    });
+
     testWidgets('without a callback is a picture', (tester) async {
       await pumpZ(
         tester,
         const ZRuler(
           value: 70,
-          step: 1,
+          grid: StepGrid(1),
           min: 20,
           max: 300,
           major: 10,

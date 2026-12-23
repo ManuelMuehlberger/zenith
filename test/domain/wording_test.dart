@@ -29,6 +29,7 @@ const treadmill = ExerciseInfo(
 
 ExerciseChange change({
   double weight = 0,
+  double previous = 0,
   int reps = 0,
   int seconds = 0,
   bool isFirstTime = false,
@@ -36,6 +37,7 @@ ExerciseChange change({
   exercise: const PastExercise(id: 'a', exercise: exercise, sets: []),
   sets: const [],
   kg: weight,
+  previousKg: previous,
   reps: reps,
   seconds: seconds,
   isFirstTime: isFirstTime,
@@ -112,13 +114,14 @@ void main() {
     test('at most two decimals, no trailing zeros', () {
       expect(weightText(62.5, kg), '62.5 kg');
       expect(weightText(60, kg), '60 kg');
-      expect(weightText(1.256, kg), '1.26 kg');
+      expect(weightText(1.256, kg), '1.25 kg');
       expect(weightText(0, kg), '0 kg');
     });
 
     test('in lb', () {
       expect(weightText(137.5 * 0.45359237, lb), '137.5 lb');
-      expect(weightText(62.5, lb), '137.79 lb');
+      expect(weightText(62.5, lb), '138 lb');
+      expect(weightText(60, lb), '132.5 lb');
     });
 
     test('without the unit in a column headed kg', () {
@@ -228,6 +231,24 @@ void main() {
         strengthMeasureText,
         'Estimated one-rep max, from weight and reps',
       );
+    });
+  });
+
+  group('a shown weight', () {
+    test('is rounded to 0.5 lb and 0.25 kg', () {
+      expect(shownWeight(60, lb), 132.5);
+      expect(shownWeight(61.23496995, lb), 135);
+      expect(shownWeight(1.25, kg), 1.25);
+      expect(shownWeight(62.6, kg), 62.5);
+      expect(shownWeight(62.65, kg), 62.75);
+    });
+
+    test('changes by the difference of what is shown', () {
+      // 60 kg is shown as 132.5 lb and 62.5 kg as 138 lb.
+      expect(shownWeightChange(60, 62.5, lb), 5.5);
+      expect(changeText(change(weight: 2.5, previous: 60), lb), '+5.5 lb');
+      expect(changeText(change(weight: -2.5, previous: 62.5), lb), '−5.5 lb');
+      expect(changeText(change(weight: 0.05, previous: 60), kg), 'Same');
     });
   });
 

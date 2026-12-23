@@ -58,8 +58,8 @@ void main() {
 
     final record = AchievementData.read(stores).records.single;
 
-    expect(record.value, '132.28');
+    expect(record.value, '132.5');
     expect(record.unit, 'lb');
-    expect(record.when, 'Friday, up from 110.23 lb');
+    expect(record.when, 'Friday, up from 110 lb');
   });
 }

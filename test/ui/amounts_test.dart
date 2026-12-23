@@ -6,6 +6,7 @@ import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/amounts.dart';
 import 'package:zenith/ui/icons.dart';
 import 'package:zenith/ui/press.dart';
+import 'package:zenith/ui/training.dart';
 
 import '../helpers/redesign_checks.dart';
 import 'training/parent.dart';
@@ -125,6 +126,10 @@ void main() {
       (context) => showBodyWeightSheet(context, kg: 78.4, unit: WeightUnit.lb),
     );
     expect(find.text('172.8'), findsOneWidget);
+    expect(
+      tester.widget<ZRuler>(find.byType(ZRuler)).grid,
+      const StepGrid(0.2),
+    );
     await _tap(tester, 'Save');
 
     expect(results, [78.4]);

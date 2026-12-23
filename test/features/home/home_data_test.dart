@@ -71,7 +71,7 @@ void main() {
     expect(data.greeting, 'Hey, anna');
     expect(data.initial, 'A');
     expect(data.weekText, '1 of 1 workout this week');
-    expect(data.deck.first.bar?.text, 'Bench press, 137.79 lb');
+    expect(data.deck.first.bar?.text, 'Bench press, 138 lb');
     expect(data.award?.unit, 'lb');
   });
 

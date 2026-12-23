@@ -149,8 +149,36 @@ void main() {
       final summary = workoutSummary([now, ...history], now);
 
       expect(summary.changes.map((c) => c.kg), [5, -5]);
+      expect(summary.changes.map((c) => c.previousKg), [50, 10]);
       expect(summary.comparedWith, day(14));
       expect(summary.newBests, isEmpty);
+    });
+
+    test('counts weights as equal that look the same', () {
+      // Both are written as 132.5 lb.
+      final history = [
+        _workout(day(16), {
+          bench: _sets(60, [8]),
+        }),
+      ];
+      final now = _workout(day(22), {
+        bench: _sets(60.1, [9]),
+      });
+
+      final summary = workoutSummary(history, now, unit: WeightUnit.lb);
+
+      expect(summary.changes.single.kg, 0);
+      expect(changeText(summary.changes.single, WeightUnit.lb), '+1 rep');
+      expect(summary.newBests, isEmpty);
+      expect(
+        achievementReport(
+          [...history, now],
+          today: day(22),
+          weeklyGoal: 3,
+          unit: WeightUnit.lb,
+        ).records,
+        isEmpty,
+      );
     });
 
     test('has no comparisons the first time', () {

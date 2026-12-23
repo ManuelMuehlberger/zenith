@@ -18,6 +18,10 @@ void main() {
       book: WeightBook(entries: days(1), unit: WeightUnit.lb),
     );
     expect(onRuler('172.8 lb'), findsOneWidget);
+    expect(
+      tester.widget<ZRuler>(find.byType(ZRuler)).grid,
+      const StepGrid(0.2),
+    );
 
     await tapLabel(tester, '0.2 lb more');
     expect(onRuler('173.0 lb'), findsOneWidget);

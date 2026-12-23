@@ -32,7 +32,7 @@ void main() {
       WeightCard(data: read(Timeframe.days7, stores), onTap: () {}),
     );
 
-    expect(tester.widget<ZRuler>(find.byType(ZRuler)).step, 0.2);
+    expect(tester.widget<ZRuler>(find.byType(ZRuler)).grid.step, 0.2);
     expect(find.text('172.8 lb'), findsOneWidget);
   });
 

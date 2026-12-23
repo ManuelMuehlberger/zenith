@@ -5,6 +5,8 @@ import 'exercise.dart';
 import 'history.dart';
 import 'insights.dart';
 import 'plan.dart';
+import 'profile.dart';
+import 'wording.dart';
 
 // Changes, new bests and achievements. Pure functions, no clock and no store.
 
@@ -37,15 +39,20 @@ List<SetEntry> setsOf(PastWorkout workout, String exerciseId) => [
 ];
 
 /// Rules HI1, HI2 and ST7. [history] may already contain [workout]. The new
-/// bests come with the largest gain first.
-WorkoutSummary workoutSummary(List<PastWorkout> history, PastWorkout workout) {
+/// bests come with the largest gain first. Weights count as equal when they
+/// look the same in [unit] (UN5).
+WorkoutSummary workoutSummary(
+  List<PastWorkout> history,
+  PastWorkout workout, {
+  WeightUnit unit = WeightUnit.kg,
+}) {
   final earlier = oldestFirst(
     history.where(
       (other) =>
           other.id != workout.id && other.startedAt.isBefore(workout.startedAt),
     ),
   );
-  final records = _Records();
+  final records = _Records(unit);
   earlier.forEach(records.add);
   final samePlan = workout.planId == null
       ? null
@@ -58,7 +65,7 @@ WorkoutSummary workoutSummary(List<PastWorkout> history, PastWorkout workout) {
     changes: List.unmodifiable([
       for (final done in workout.exercises)
         if (done.sets.isNotEmpty)
-          _change(done, _lastSets(done.exercise.id, samePlan, earlier)),
+          _change(done, _lastSets(done.exercise.id, samePlan, earlier), unit),
     ]),
     newBests: List.unmodifiable(
       stableSorted<NewBest>(
@@ -88,7 +95,11 @@ List<SetEntry> _lastSets(
 
 /// The heaviest weight first, then the reps of as many sets as were done now.
 /// Cardio compares the time.
-ExerciseChange _change(PastExercise done, List<SetEntry> before) {
+ExerciseChange _change(
+  PastExercise done,
+  List<SetEntry> before,
+  WeightUnit unit,
+) {
   if (before.isEmpty) {
     return ExerciseChange(exercise: done, sets: done.sets, isFirstTime: true);
   }
@@ -103,11 +114,15 @@ ExerciseChange _change(PastExercise done, List<SetEntry> before) {
       seconds: seconds(done.sets) - seconds(before),
     );
   }
-  final kg = heaviestKg(done.sets) - heaviestKg(before);
-  final sameKg = kg.abs() < _sameKg;
+  final previous = heaviestKg(before);
+  final kg = heaviestKg(done.sets) - previous;
+  final sameKg =
+      kg.abs() < _sameKg ||
+      shownWeightChange(previous, previous + kg, unit) == 0;
   return ExerciseChange(
     exercise: done,
     sets: done.sets,
+    previousKg: previous,
     kg: sameKg ? 0 : kg,
     reps: sameKg ? reps(done.sets) - reps(before.take(done.sets.length)) : 0,
   );
@@ -115,6 +130,8 @@ ExerciseChange _change(PastExercise done, List<SetEntry> before) {
 
 /// Remembers the heaviest weight of each exercise. Feed it oldest first.
 class _Records {
+  _Records(this.unit);
+  final WeightUnit unit;
   final Map<String, double> _heaviest = {};
 
   /// The new bests of [workout], in the order of its exercises.
@@ -127,7 +144,10 @@ class _Records {
     for (final MapEntry(key: id, value: exercise) in exercises.entries) {
       final kg = heaviestKg(setsOf(workout, id));
       final before = _heaviest[id];
-      if (before != null && kg > before + _sameKg) {
+      // Also heavier as it is written, or "up from" would name the same.
+      if (before != null &&
+          kg > before + _sameKg &&
+          shownWeightChange(before, kg, unit) > 0) {
         bests.add(
           NewBest(
             exercise: exercise,
@@ -148,6 +168,7 @@ AchievementReport achievementReport(
   List<PastWorkout> history, {
   required DateTime today,
   required int weeklyGoal,
+  WeightUnit unit = WeightUnit.kg,
 }) {
   final past = oldestFirst(
     history.where((workout) => daysBetween(workout.startedAt, today) >= 0),
@@ -155,7 +176,7 @@ AchievementReport achievementReport(
   final (row, rowReachedOn) = _weekRows(past, today, weeklyGoal);
   final count = past.length;
   return AchievementReport(
-    records: List.unmodifiable(_newestRecords(past)),
+    records: List.unmodifiable(_newestRecords(past, unit)),
     weeksInARow: _milestones(
       _weekTargets,
       row,
@@ -171,8 +192,8 @@ AchievementReport achievementReport(
 
 /// The newest record of each exercise. The newest workout comes first, inside
 /// it the order of its exercises.
-Iterable<NewBest> _newestRecords(List<PastWorkout> past) {
-  final records = _Records();
+Iterable<NewBest> _newestRecords(List<PastWorkout> past, WeightUnit unit) {
+  final records = _Records(unit);
   final bests = past.map(records.add).toList();
   final newest = <String, NewBest>{};
   for (final best in bests.reversed.expand((ofWorkout) => ofWorkout)) {

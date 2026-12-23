@@ -275,7 +275,7 @@ HomeAward? _award(InsightsReader insights, DateTime today, WeightUnit unit) {
   final report = insights.achievements();
   final best = report.records.firstOrNull;
   if (best != null && daysBetween(best.date, today) <= _newBestDays) {
-    final number = numberText(weightIn(best.kg, unit));
+    final number = weightText(best.kg, unit, withUnit: false);
     return HomeAward(
       value: number,
       unit: unit.name,
