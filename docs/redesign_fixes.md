@@ -10,7 +10,7 @@ When a point is done, `docs/DESIGN.md` is updated in the same change and the poi
 |---|---|---|---|
 | 1 | Female figure | Design | After the first version |
 | 2 | Running bar over the tabs | Build | Done, the motion is to be tried on a phone |
-| 3 | Weight sheet and plates | Build, colours are design | After the first version |
+| 3 | Weight sheet and plates | Design, then build | After the first version |
 | 4 | Running workout page | Design | Later, on its own |
 | 6 | Equipment icons | Design | After the first version |
 | 7 | Workout cards on Home | Design | After the first version |
@@ -40,6 +40,12 @@ When a point is done, `docs/DESIGN.md` is updated in the same change and the poi
 - **Colours:** a setting with a few presets. In the default one 25 and 20 are hard to tell apart (two reds), 2.5 and 1.25 too (two greys).
   Suggested presets to draw: the own colours, made easier to tell apart; competition colours (25 red, 20 blue, 10 green, 5 white); plain black iron with large numbers. The number stays on every plate, so that colour is never the only difference.
 - The settings need a place in the profile and two values in the database.
+- **A picker for each kind of equipment:** only barbell exercises show the bar with plates. All others show the plain ruler of the body weight, which looks as if the plates were missing. To draw and choose:
+  - Machine and cable: a weight stack with a pin that is moved up and down.
+  - Dumbbell: a dumbbell that grows with the weight, in the usual sizes.
+  - Machine loaded with plates (leg press): plates without a bar of 20 kg, switched on for each exercise.
+  - Bodyweight with added weight: plates on a belt, from 0.
+  - The ruler stays for the body weight.
 
 ### 4. Running workout page
 
@@ -76,6 +82,8 @@ A partial redesign, so that it feels better and is clearer. To do at the canvas,
 
 From a check with a real backup (54 workouts, none in the last five months). Nothing was lost.
 
+- [ ] Pictures of own exercises are kept in full camera size, which makes backups large. The file picker cannot scale them down, this needs another package. To decide.
+- [ ] If the app is killed in the middle of a restore, files that were set aside (`.import`, `.backup`) stay until the next restore. The next start should clean up or recover.
 - [ ] Damage deep inside the database passes the quick look at the start. If a later query meets it, Android still deletes the file. This needs an own error handler in the Android part.
 
 ## Found while building
