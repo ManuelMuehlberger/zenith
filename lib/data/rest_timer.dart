@@ -1,0 +1,189 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:logging/logging.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../domain/session.dart';
+import '../domain/stores.dart';
+
+/// How long an ended rest stays visible.
+const restOverShown = Duration(seconds: 10);
+
+/// Counts one rest at a time from absolute times. It looks at the clock at
+/// least once a second, so it catches up after the device slept.
+// policy: allow-public-api the rest timer of the session store.
+class RestCountdown {
+  RestCountdown({
+    required this.now,
+    required this.onChanged,
+    required this.onEnded,
+  });
+
+  final Clock now;
+
+  /// The rest ended or disappeared.
+  final void Function() onChanged;
+
+  /// Called once per rest, with how late it was noticed.
+  final void Function(Duration late) onEnded;
+
+  RestTimer? _rest;
+  Timer? _timer;
+  bool _ended = false;
+
+  RestTimer? get rest {
+    final rest = _rest;
+    if (rest == null || !now().isBefore(rest.endsAt.add(restOverShown))) {
+      return null;
+    }
+    return rest;
+  }
+
+  /// A rest of 0 seconds is no rest.
+  void start(int seconds) {
+    if (seconds <= 0) {
+      clear();
+      return;
+    }
+    final startedAt = now();
+    _set(
+      RestTimer(
+        startedAt: startedAt,
+        endsAt: startedAt.add(Duration(seconds: seconds)),
+      ),
+    );
+  }
+
+  /// Takes up a stored rest. One that already ended is not announced again.
+  void restore(RestTimer rest) => _set(rest);
+
+  /// Moves the end. After the end, the added time counts from now.
+  void extend(Duration added) {
+    final current = rest;
+    if (current == null) return;
+    final time = now();
+    final from = current.endsAt.isAfter(time) ? current.endsAt : time;
+    _set(RestTimer(startedAt: current.startedAt, endsAt: from.add(added)));
+  }
+
+  void clear() {
+    _timer?.cancel();
+    _timer = null;
+    _rest = null;
+  }
+
+  void _set(RestTimer rest) {
+    clear();
+    _rest = rest;
+    _ended = !now().isBefore(rest.endsAt);
+    _schedule();
+  }
+
+  void _schedule() {
+    final rest = _rest!;
+    final target = _ended ? rest.endsAt.add(restOverShown) : rest.endsAt;
+    var wait = target.difference(now());
+    if (wait > const Duration(seconds: 1)) wait = const Duration(seconds: 1);
+    if (wait.isNegative) wait = Duration.zero;
+    _timer = Timer(wait, _tick);
+  }
+
+  void _tick() {
+    final rest = _rest!;
+    final time = now();
+    var changed = false;
+    if (!_ended && !time.isBefore(rest.endsAt)) {
+      _ended = true;
+      changed = true;
+      onEnded(time.difference(rest.endsAt));
+    }
+    if (!time.isBefore(rest.endsAt.add(restOverShown))) {
+      changed = true;
+      clear();
+    }
+    if (changed) onChanged();
+    // A listener may have started another rest or removed this one.
+    if (identical(_rest, rest)) _schedule();
+  }
+}
+
+/// What the database does not keep about the running workout.
+// policy: allow-public-api what the session store keeps across restarts.
+class SessionMemory {
+  const SessionMemory({
+    required this.workoutId,
+    this.currentExerciseId,
+    this.lastLoggedAt,
+    this.rest,
+    this.cardio,
+  });
+
+  static const String key = 'running_workout';
+  static final Logger _logger = Logger('SessionMemory');
+
+  final String workoutId;
+  final String? currentExerciseId;
+  final DateTime? lastLoggedAt;
+  final RestTimer? rest;
+  final CardioClock? cardio;
+
+  Future<void> write() async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(
+      key,
+      jsonEncode({
+        'workoutId': workoutId,
+        'currentExerciseId': currentExerciseId,
+        'lastLoggedAt': lastLoggedAt?.millisecondsSinceEpoch,
+        if (rest case final rest?)
+          'rest': [
+            rest.startedAt.millisecondsSinceEpoch,
+            rest.endsAt.millisecondsSinceEpoch,
+          ],
+        if (cardio case final cardio?)
+          'cardio': {
+            'exerciseId': cardio.exerciseId,
+            'elapsed': cardio.elapsed.inMilliseconds,
+            'runningSince': cardio.runningSince?.millisecondsSinceEpoch,
+          },
+      }),
+    );
+  }
+
+  static Future<void> erase() async =>
+      (await SharedPreferences.getInstance()).remove(key);
+
+  /// Null if nothing is stored or it cannot be read.
+  static Future<SessionMemory?> read() async {
+    final stored = (await SharedPreferences.getInstance()).getString(key);
+    if (stored == null) return null;
+    try {
+      final map = jsonDecode(stored) as Map<String, dynamic>;
+      final rest = map['rest'] as List<dynamic>?;
+      final cardio = map['cardio'] as Map<String, dynamic>?;
+      return SessionMemory(
+        workoutId: map['workoutId'] as String,
+        currentExerciseId: map['currentExerciseId'] as String?,
+        lastLoggedAt: _time(map['lastLoggedAt']),
+        rest: rest == null
+            ? null
+            : RestTimer(startedAt: _time(rest[0])!, endsAt: _time(rest[1])!),
+        cardio: cardio == null
+            ? null
+            : CardioClock(
+                exerciseId: cardio['exerciseId'] as String,
+                elapsed: Duration(milliseconds: cardio['elapsed'] as int),
+                runningSince: _time(cardio['runningSince']),
+              ),
+      );
+    } on Object catch (error, stackTrace) {
+      _logger.warning('Ignoring unreadable state', error, stackTrace);
+      return null;
+    }
+  }
+
+  static DateTime? _time(Object? millis) => millis == null
+      ? null
+      : DateTime.fromMillisecondsSinceEpoch(millis as int);
+}

@@ -413,4 +413,76 @@ void main() {
       expect(await countRows('Workout'), 1);
     });
   });
+
+  group('logging', () {
+    const eight = (
+      reps: 8,
+      weight: 62.5,
+      durationSeconds: null,
+      difficulty: null,
+    );
+
+    test('stores the values and plans the weight for the next sets', () async {
+      final session = await service.startWorkout(twoExercises());
+      final bench = session.exercises.first.id;
+
+      final logged = await service.logSet(bench, eight);
+
+      expect(logged!.hasOpenSets, isTrue);
+      final stored = service.currentSession!.exercises.first.sets;
+      expect(stored.map((set) => set.targetWeight), [60, 62.5]);
+      expect(stored.map((set) => set.targetReps), [10, 8]);
+      expect((service.currentExerciseIndex, service.currentSetIndex), (0, 1));
+    });
+
+    test('is ignored without an open set', () async {
+      final session = await service.startWorkout(twoExercises());
+      final deadlift = session.exercises.last.id;
+      await service.logSet(deadlift, eight);
+
+      expect(await service.logSet(deadlift, eight), isNull);
+      expect(await service.logSet('gone', eight), isNull);
+    });
+
+    test('completing as before keeps the open sets', () async {
+      await service.startWorkout(twoExercises());
+      await tick(0, 0);
+
+      await service.completeWorkout();
+
+      expect(await countRows('WorkoutSet'), 3);
+    });
+
+    test('completing with completed sets only removes the others', () async {
+      await service.startWorkout(twoExercises());
+      await tick(0, 1);
+
+      final completed = await service.completeWorkout(onlyCompletedSets: true);
+
+      expect(completed.exercises.single.sets.single.setIndex, 0);
+      expect(await countRows('WorkoutExercise'), 1);
+      expect(await countRows('WorkoutSet'), 1);
+    });
+
+    test('the last time of an exercise is its newest logged one', () async {
+      for (final (id, day, weight) in [('a', 1, 40.0), ('b', 2, 50.0)]) {
+        await WorkoutDao().saveWithExercises(
+          completedWorkout(
+            DateTime(2026, 6, day),
+            id: id,
+            exercises: [
+              exerciseWith([done(5, weight)], workoutId: id),
+              exerciseWith([done(3, weight + 5)], workoutId: id),
+              exerciseWith([unticked(5, 90)], workoutId: id, slug: 'deadlift'),
+            ],
+          ),
+        );
+      }
+
+      final last = await service.lastLoggedSets({'bench-press', 'deadlift'});
+
+      expect(last.keys, ['bench-press']);
+      expect(last['bench-press']!.map((set) => set.actualWeight), [50, 55]);
+    });
+  });
 }
