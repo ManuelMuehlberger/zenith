@@ -42,7 +42,7 @@ Run this once after cloning:
 git config core.hooksPath .githooks
 ```
 
-Both hooks run the same checks as CI, through `scripts/ci_checks.sh`:
+`pre-push` runs the same checks as CI, through `scripts/ci_checks.sh`:
 
 1. Flutter matches the version in `.flutter-version`
 2. `flutter pub get`
@@ -51,10 +51,18 @@ Both hooks run the same checks as CI, through `scripts/ci_checks.sh`:
 5. UI policy, maintainability and coverage gates (coverage runs every test)
 6. `flutter build apk --debug`
 
+`pre-commit` runs the quick part: 1 to 4, the UI policy and maintainability
+checks, and only the tests that the change can affect. `scripts/affected_tests.py`
+picks them by following the imports. To run everything on each commit again,
+remove the step names at the end of `.githooks/pre-commit`.
+
+Code that passed all checks is not checked again by the next push. The results
+are kept in the shared git folder (`zenith-passed`).
+
 `pre-commit` checks what is staged and `pre-push` checks `HEAD`. Both compare
 against the branch the work goes into, like a pull request: `CI_MAIN_REF`, else
 the branch named in `.ci-base`, else `origin/main`. `.ci-base` says
-`origin/redesign` while the redesign is built. Commits take a few minutes, and need
+`origin/redesign` while the redesign is built. Pushes take several minutes and need
 the Android SDK. The checks read the working tree, so stash unfinished work if
 you want exactly what CI will see.
 

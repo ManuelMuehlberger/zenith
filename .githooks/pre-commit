@@ -13,4 +13,7 @@ if merge_head=$(git rev-parse -q --verify MERGE_HEAD); then
 fi
 snapshot=$(git commit-tree "$(git write-tree)" "${parents[@]}" -m pre-commit)
 
-exec "$repo_root/scripts/local_ci.sh" "$snapshot"
+# Only the quick checks. All tests, coverage and the Android build follow in
+# pre-push and in CI. Without the steps, a commit runs them as well.
+exec "$repo_root/scripts/local_ci.sh" "$snapshot" \
+  toolchain deps format analyze rules affected

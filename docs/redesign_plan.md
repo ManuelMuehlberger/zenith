@@ -97,7 +97,7 @@ Take the first free package from this list. It keeps the longest chain moving an
 
 **Done means, for every package**
 
-1. `scripts/ci_checks.sh` passes.
+1. The commit hook passes. It runs only the affected tests. All tests, coverage and the Android build run once, when the package is merged and pushed.
 2. The rules named in the package are met, and its listed tests exist.
 3. No leftover TODO, no commented-out code, no unused parameter.
 
@@ -110,7 +110,7 @@ Take the first free package from this list. It keeps the longest chain moving an
 **Working on one computer**
 
 - Each package needs its own folder with its own copy of the branch. A built copy takes about 3.3 GB.
-- Four at a time is a sensible limit for this Mac (16 GB of memory, 26 GB of free disk). The hooks build the Android app and run all tests, so F1 makes them wait for each other.
+- Four at a time is a sensible limit for this Mac (16 GB of memory, 26 GB of free disk). Pushing builds the Android app and runs all tests, so F1 makes the folders wait for each other.
 - Delete a folder once its package is merged.
 
 ### Prompt for an agent
