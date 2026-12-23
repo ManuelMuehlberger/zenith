@@ -7,76 +7,7 @@ import 'package:zenith/services/database_helper.dart';
 import 'package:zenith/services/export_import_service.dart';
 
 import '../helpers/test_database.dart';
-
-/// The schema as version 18 created it. Keep it as it is: it stands for the
-/// databases on the phones of users.
-const _version18Schema = [
-  'CREATE TABLE MuscleGroup (name TEXT PRIMARY KEY)',
-  '''CREATE TABLE Exercise (
-    slug TEXT PRIMARY KEY, name TEXT NOT NULL,
-    primaryMuscleGroup TEXT NOT NULL, secondaryMuscleGroups TEXT,
-    instructions TEXT, equipment TEXT, image TEXT, animation TEXT,
-    muscleActivation TEXT, exerciseIntensity REAL DEFAULT 1.0,
-    isBodyWeightExercise INTEGER DEFAULT 0, isCustom INTEGER DEFAULT 0,
-    type TEXT NOT NULL DEFAULT 'strength', isArchived INTEGER DEFAULT 0,
-    FOREIGN KEY (primaryMuscleGroup) REFERENCES MuscleGroup (name))''',
-  '''CREATE TABLE UserData (
-    id TEXT PRIMARY KEY, name TEXT NOT NULL, birthdate TEXT NOT NULL,
-    gender TEXT NOT NULL DEFAULT 'ratherNotSay',
-    units TEXT NOT NULL DEFAULT 'metric', createdAt TEXT NOT NULL,
-    theme TEXT NOT NULL DEFAULT 'system')''',
-  '''CREATE TABLE WeightEntry (
-    id TEXT PRIMARY KEY, userDataId TEXT NOT NULL, timestamp TEXT NOT NULL,
-    value REAL NOT NULL,
-    FOREIGN KEY (userDataId) REFERENCES UserData (id) ON DELETE CASCADE)''',
-  '''CREATE TABLE WorkoutFolder (
-    id TEXT PRIMARY KEY, name TEXT NOT NULL, parentFolderId TEXT,
-    depth INTEGER NOT NULL DEFAULT 0, orderIndex INTEGER,
-    FOREIGN KEY (parentFolderId) REFERENCES WorkoutFolder (id)
-    ON DELETE CASCADE)''',
-  '''CREATE TABLE WorkoutTemplate (
-    id TEXT PRIMARY KEY, name TEXT NOT NULL, description TEXT,
-    iconCodePoint INTEGER, colorValue INTEGER, folderId TEXT, notes TEXT,
-    lastUsed TEXT, orderIndex INTEGER,
-    FOREIGN KEY (folderId) REFERENCES WorkoutFolder (id) ON DELETE SET NULL)''',
-  '''CREATE TABLE Workout (
-    id TEXT PRIMARY KEY, name TEXT NOT NULL, description TEXT,
-    iconCodePoint INTEGER, colorValue INTEGER, folderId TEXT, notes TEXT,
-    lastUsed TEXT, orderIndex INTEGER, status INTEGER NOT NULL DEFAULT 0,
-    templateId TEXT, startedAt TEXT, completedAt TEXT, mood INTEGER,
-    FOREIGN KEY (folderId) REFERENCES WorkoutFolder (id) ON DELETE SET NULL,
-    FOREIGN KEY (templateId) REFERENCES Workout (id) ON DELETE SET NULL)''',
-  '''CREATE TABLE WorkoutExercise (
-    id TEXT PRIMARY KEY, workoutTemplateId TEXT, workoutId TEXT,
-    exerciseSlug TEXT NOT NULL, notes TEXT, orderIndex INTEGER,
-    FOREIGN KEY (workoutTemplateId) REFERENCES WorkoutTemplate (id)
-    ON DELETE CASCADE,
-    FOREIGN KEY (workoutId) REFERENCES Workout (id) ON DELETE CASCADE,
-    FOREIGN KEY (exerciseSlug) REFERENCES Exercise (slug) ON DELETE CASCADE,
-    CHECK ((workoutTemplateId IS NOT NULL AND workoutId IS NULL) OR
-      (workoutTemplateId IS NULL AND workoutId IS NOT NULL)))''',
-  '''CREATE TABLE WorkoutSet (
-    id TEXT PRIMARY KEY, workoutExerciseId TEXT NOT NULL,
-    setIndex INTEGER NOT NULL, targetReps INTEGER, targetWeight REAL,
-    targetRestSeconds INTEGER, targetDurationSeconds INTEGER,
-    targetDifficulty INTEGER, actualReps INTEGER, actualWeight REAL,
-    actualDurationSeconds INTEGER, actualDifficulty INTEGER,
-    isCompleted INTEGER DEFAULT 0,
-    FOREIGN KEY (workoutExerciseId) REFERENCES WorkoutExercise (id)
-    ON DELETE CASCADE)''',
-  '''CREATE TABLE WorkoutAchievement (
-    id TEXT PRIMARY KEY, workoutId TEXT NOT NULL, ruleId TEXT NOT NULL,
-    type TEXT NOT NULL, title TEXT NOT NULL, reason TEXT NOT NULL,
-    earnedAt TEXT NOT NULL, metricsJson TEXT NOT NULL,
-    FOREIGN KEY (workoutId) REFERENCES Workout (id) ON DELETE CASCADE)''',
-  'CREATE INDEX idx_WorkoutAchievement_workoutId '
-      'ON WorkoutAchievement (workoutId)',
-  'CREATE INDEX idx_WorkoutSet_workoutExerciseId '
-      'ON WorkoutSet (workoutExerciseId)',
-  'CREATE INDEX idx_WorkoutExercise_workoutId ON WorkoutExercise (workoutId)',
-  'CREATE INDEX idx_WorkoutExercise_workoutTemplateId '
-      'ON WorkoutExercise (workoutTemplateId)',
-];
+import '../helpers/version18.dart';
 
 const _tables = [
   'UserData',
@@ -88,20 +19,6 @@ const _tables = [
   'WorkoutSet',
   'WorkoutAchievement',
 ];
-
-/// Writes a version 18 database to [path] and fills it with [fill].
-Future<void> _createVersion18(
-  String path, [
-  Future<void> Function(Database db)? fill,
-]) async {
-  final db = await openDatabase(path, singleInstance: false);
-  for (final statement in _version18Schema) {
-    await db.execute(statement);
-  }
-  await fill?.call(db);
-  await db.setVersion(18);
-  await db.close();
-}
 
 Future<void> _folder(
   Database db,
@@ -266,7 +183,7 @@ void main() {
   Future<String> livePath() => DatabaseHelper().databasePath;
 
   group('folders', () {
-    setUp(() async => _createVersion18(await livePath(), _fillFolders));
+    setUp(() async => createVersion18(await livePath(), _fillFolders));
 
     test('lose no row', () async {
       final before = await openDatabase(
@@ -354,7 +271,7 @@ void main() {
 
   group('covers', () {
     test('rotate through the workouts in list order', () async {
-      await _createVersion18(await livePath(), (db) async {
+      await createVersion18(await livePath(), (db) async {
         await _folder(db, 'b', order: 1);
         await _folder(db, 'a', order: 0);
         await _template(db, 't5', folder: 'b', order: 0);
@@ -376,7 +293,7 @@ void main() {
     });
 
     test('are copied from the template or shared by name', () async {
-      await _createVersion18(await livePath(), (db) async {
+      await createVersion18(await livePath(), (db) async {
         await _template(db, 'push', order: 0);
         await _template(db, 'pull', order: 1);
         await _workout(db, 'w1', name: 'Run', day: 1);
@@ -408,7 +325,7 @@ void main() {
       ('ratherNotSay', 'female'),
     ]) {
       test('of gender $gender gets the $figure figure and defaults', () async {
-        await _createVersion18(await livePath(), (db) async {
+        await createVersion18(await livePath(), (db) async {
           await db.insert('UserData', {
             'id': 'user',
             'name': 'Test',
@@ -452,7 +369,7 @@ void main() {
     final fresh = await schema(await _upgraded());
     await DatabaseHelper().close();
     File(await livePath()).deleteSync();
-    await _createVersion18(await livePath());
+    await createVersion18(await livePath());
 
     expect(await schema(await _upgraded()), fresh);
   });
@@ -460,7 +377,7 @@ void main() {
   test('an imported version 18 backup is upgraded', () async {
     await _upgraded();
     final backup = '${await livePath()}.picked';
-    await _createVersion18(backup, _fillFolders);
+    await createVersion18(backup, _fillFolders);
     final service = ExportImportService.withDependencies(
       databaseHelper: DatabaseHelper(),
       pickFile: ({required type}) async => _PickedFile(backup),

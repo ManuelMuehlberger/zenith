@@ -6,6 +6,7 @@ import 'app/app_start.dart';
 import 'data/real_stores.dart';
 import 'domain/stores.dart';
 import 'services/app_startup_service.dart';
+import 'services/export_import_service.dart';
 import 'utils/app_logger.dart';
 
 void main() {
@@ -23,9 +24,14 @@ void main() {
 Future<OpenedApp> openZenith(
   VoidCallback onReadFailed, {
   Clock now = DateTime.now,
+  ExportImportService? backupService,
 }) async {
   await AppStartupService.instance.initializeNotifications();
-  final stores = realStores(now: now, onReloadFailed: onReadFailed);
+  final stores = realStores(
+    now: now,
+    backupService: backupService,
+    onReloadFailed: onReadFailed,
+  );
   try {
     await stores.load();
   } catch (_) {
