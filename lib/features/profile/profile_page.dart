@@ -1,16 +1,159 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/app_scope.dart';
+import '../../app/routes.dart';
+import '../../domain/profile.dart';
+import '../../domain/stores.dart';
+import '../../domain/wording.dart';
+import '../../theme/zenith_tokens.dart';
 import '../../ui/surfaces.dart';
+import 'backup_actions.dart';
+import 'edit_profile_sheet.dart';
+import 'profile_controller.dart';
+import 'profile_head.dart';
+import 'profile_note.dart';
+import 'setting_sheets.dart';
+import 'settings_section.dart';
 
-// policy: no-test-needed placeholder, covered by test/app/routes_test.dart
+/// The version in pubspec.yaml, which a test holds it to.
+const appVersion = '1.0';
 
-/// Placeholder until S13 builds the page.
-class ProfilePage extends StatelessWidget {
+/// The settings, the backup and what the app is.
+class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
 
   @override
-  Widget build(BuildContext context) => const ZPage(
-    header: ZHeader(title: 'Profile'),
-    children: [ZCard(child: Text('Placeholder for S13'))],
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  AppStores? _stores;
+  ProfileController? _controller;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final stores = AppScope.of(context);
+    if (stores == _stores) return;
+    _stores = stores;
+    _controller?.dispose();
+    final navigator = Navigator.of(context);
+    _controller = ProfileController(
+      stores.profile,
+      onWriteFailed: () => noteOn(navigator, "Couldn't save the change"),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  void _save() => unawaited(saveBackup(_stores!.backup, Navigator.of(context)));
+
+  void _restore() {
+    final store = _stores!.backup;
+    if (backupRunning(store)) return;
+    final navigator = Navigator.of(context);
+    showRestoreSheet(
+      context,
+      onChoose: () => unawaited(restoreBackup(store, navigator)),
+    );
+  }
+
+  Widget _row(
+    String title, {
+    String? value,
+    VoidCallback? onTap,
+    bool divider = true,
+  }) => ZRow(
+    title: title,
+    value: value,
+    kind: ZRowKind.setting,
+    arrow: onTap != null,
+    divider: divider,
+    onTap: onTap,
+  );
+
+  Widget _training(Profile profile) {
+    final controller = _controller!;
+    return SettingsSection(
+      'Training',
+      rows: [
+        _row(
+          'Weekly goal',
+          value: countText(profile.weeklyGoal, 'workout'),
+          onTap: () => showGoalSheet(context, controller),
+        ),
+        _row(
+          'Rest between sets',
+          value: clockText(Duration(seconds: profile.restSeconds)),
+          onTap: () => showRestSheet(context, controller),
+        ),
+        SwitchRow(
+          title: 'Vibrate when rest ends',
+          value: profile.vibrate,
+          onChanged: (on) => controller.apply((p) => p.copyWith(vibrate: on)),
+        ),
+        _row(
+          'Achievements',
+          onTap: () => unawaited(Routes.achievements(context)),
+          divider: false,
+        ),
+      ],
+    );
+  }
+
+  List<Widget> _sections(Profile profile) => [
+    ProfileHead(
+      name: profile.name,
+      onTap: () => showEditProfileSheet(context, _controller!),
+    ),
+    _training(profile),
+    // Appearance joins this group when dark mode exists.
+    SettingsSection(
+      'App',
+      rows: [
+        _row(
+          'Weight unit',
+          value: profile.unit.name,
+          onTap: () => showUnitSheet(context, _controller!),
+          divider: false,
+        ),
+      ],
+    ),
+    SettingsSection(
+      'Your data',
+      rows: [
+        _row('Save a backup', onTap: _save),
+        _row('Restore a backup', onTap: _restore, divider: false),
+      ],
+    ),
+    SettingsSection(
+      'About',
+      rows: [
+        _row('Exercise list', onTap: () => showExerciseListSheet(context)),
+        _row('Version', value: appVersion, divider: false),
+      ],
+    ),
+    Padding(
+      padding: const EdgeInsets.all(8),
+      child: Text(
+        'Your data stays on this phone. No ads, no tracking.',
+        style: ZText.small.copyWith(color: context.z.inkSoft),
+      ),
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _controller!,
+    builder: (context, _) => ZPage(
+      header: const ZHeader(title: 'Profile'),
+      children: _sections(_controller!.profile),
+    ),
   );
 }
