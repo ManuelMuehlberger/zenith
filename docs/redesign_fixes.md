@@ -34,7 +34,7 @@ When a point is done, `docs/DESIGN.md` is updated in the same change and the poi
 - **Background:** the bar lies on the colour of the sheet, not on black. The light plates then need an edge to stay visible on white.
 - **Keep what was put on:** three taps on 20 show three 20 kg plates. Today only the weight is kept and the plates are worked out again with the fewest plates, which turns 3 × 20 into 25 + 25 + 10.
   The plates that were tapped stay as they are for this exercise until the workout ends. Only a weight that was not made with plates (wheel, plan, last time) is worked out.
-- **Choose the plates of the gym:** a setting switches the 25 kg plate on or off. A plate that is off is neither offered nor used when plates are worked out. Suggested: a switch for every size, because the same goes for 35 lb and 1.25 kg.
+- **Choose the plates of the gym:** a setting switches every plate size on or off, in kg and in lb. A plate that is off is neither offered nor used when plates are worked out. *(Decided 23 Dec.)*
   Today 25 kg (and 35 lb) is missing in the row on purpose, because five plates fit. With the setting, the row has to hold six.
 - **Colours:** a setting with a few presets. In the default one 25 and 20 are hard to tell apart (two reds), 2.5 and 1.25 too (two greys).
   Suggested presets to draw: the own colours, made easier to tell apart; competition colours (25 red, 20 blue, 10 green, 5 white); plain black iron with large numbers. The number stays on every plate, so that colour is never the only difference.
@@ -51,7 +51,7 @@ A partial redesign, so that it feels better and is clearer. To do at the canvas,
 ### 5. Number beside the month in the calendar
 
 - The number is how many workouts were done in that month. Nothing says so, and in the closed card "Oct 12" even reads like a date.
-- Leave it out in the open calendar. Suggested: in the closed card as well. For screen readers it stays part of the description ("October, 12 workouts").
+- Leave it out in the open calendar and in the closed card. *(Decided 23 Dec.)* For screen readers it stays part of the description ("October, 12 workouts").
 
 ### 6. Equipment icons
 
@@ -76,7 +76,8 @@ Small things from the reports of the packages. **I1** and **I3** are packages of
 - [ ] The first medal without a unit is drawn in Home and in Finish. It belongs in `Medal`.
 - [ ] The calendar of a single month (first weeks on Home) is 26 higher than drawn: `ZCalendar` needs lower rows and a ring around today's cover.
 - [ ] Bars and lines for one exercise have no limit. After years the bars get very thin.
-- [ ] The formats of months and dates are written twice (`finish_data.dart`, `volume_texts.dart`). They belong in `wording.dart`.
+- [ ] The formats of months, dates, percentages and time spans are written more than once (`finish_data.dart`, `volume_texts.dart`, `insights_texts.dart`). They belong in `wording.dart`.
+- [ ] Pages in the tabs end with 16 or with 20 free space. One value for all.
 - [ ] If the very last change of a workout cannot be saved and the page is closed, it is lost.
 - [ ] Pictures of own exercises are stored as a temporary path (I1).
 - [ ] On real phones (I3): the feel of the wheels, vibration, 120 Hz, screen stays on, end of the rest while locked, VoiceOver and TalkBack, covers after the app was in the background.
