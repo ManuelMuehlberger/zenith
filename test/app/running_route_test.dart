@@ -1,0 +1,298 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/app/routes.dart';
+import 'package:zenith/app/running_route.dart';
+import 'package:zenith/features/running/running_workout_page.dart';
+import 'package:zenith/ui/navigation.dart';
+import 'package:zenith/ui/training.dart';
+
+import 'running_shell_harness.dart';
+
+final Finder _page = find.byType(RunningWorkoutPage);
+final Finder _list = find.descendant(
+  of: _page,
+  matching: find.byType(SingleChildScrollView),
+);
+
+/// On the header, beside its buttons.
+const _header = Offset(120, 30);
+
+ScrollPosition _position(WidgetTester tester) => tester
+    .state<ScrollableState>(
+      find.descendant(of: _list, matching: find.byType(Scrollable)).first,
+    )
+    .position;
+
+/// Pulls from [from] by [distance] without a fling.
+Future<void> _pull(WidgetTester tester, Offset from, double distance) async {
+  await tester.timedDragFrom(
+    from,
+    Offset(0, distance),
+    const Duration(seconds: 2),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _open(WidgetTester tester, {bool calm = false}) async {
+  await pumpShell(tester, calm: calm);
+  await openFromBar(tester);
+  // Short enough to scroll, with the list at its top.
+  _position(tester).jumpTo(0);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('comes up out of the bar', (tester) async {
+    await pumpShell(tester);
+    final bar = tester.getRect(find.byType(ZRunningBar));
+
+    await tester.tap(find.byType(ZRunningBar));
+    // The first frame of a route is not shown.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1));
+
+    expect(pageTop(tester), moreOrLessEquals(bar.top, epsilon: 8));
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(pageTop(tester), lessThan(bar.top));
+    expect(pageTop(tester), greaterThan(0));
+
+    await tester.pumpAndSettle();
+    expect(pageTop(tester), 0);
+  });
+
+  testWidgets('the arrow takes it back down into the bar', (tester) async {
+    await _open(tester);
+
+    await tester.tap(find.bySemanticsLabel('Minimise workout'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+
+    expect(pageTop(tester), greaterThan(0));
+    expect(tester.getTopLeft(_page).dx, 0);
+    await tester.pumpAndSettle();
+    expect(_page, findsNothing);
+    expect(find.byType(ZRunningBar), findsOneWidget);
+  });
+
+  testWidgets('the system back button takes it down', (tester) async {
+    await _open(tester);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(_page, findsNothing);
+  });
+
+  testWidgets('follows the finger and returns from a short pull', (
+    tester,
+  ) async {
+    await _open(tester);
+
+    final finger = await tester.startGesture(_header);
+    await finger.moveBy(const Offset(0, 40));
+    await tester.pump();
+    final start = pageTop(tester);
+    await finger.moveBy(const Offset(0, 100));
+    await tester.pump();
+
+    expect(pageTop(tester) - start, moreOrLessEquals(100, epsilon: 1));
+    await tester.pump(const Duration(seconds: 1));
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(pageTop(tester), 0);
+    expect(_page, findsOneWidget);
+  });
+
+  testWidgets('a long pull of the header minimises', (tester) async {
+    await _open(tester);
+
+    await _pull(tester, _header, 300);
+
+    expect(_page, findsNothing);
+  });
+
+  testWidgets('a short fling of the header minimises', (tester) async {
+    await _open(tester);
+
+    await tester.flingFrom(_header, const Offset(0, 80), 1500);
+    await tester.pumpAndSettle();
+
+    expect(_page, findsNothing);
+  });
+
+  testWidgets('a fling back up keeps the page', (tester) async {
+    await _open(tester);
+
+    final finger = await tester.startGesture(_header);
+    await finger.moveBy(const Offset(0, 40));
+    for (var i = 1; i <= 30; i++) {
+      await finger.moveBy(
+        const Offset(0, 10),
+        timeStamp: Duration(milliseconds: 16 * i),
+      );
+    }
+    for (var i = 31; i <= 36; i++) {
+      await finger.moveBy(
+        const Offset(0, -20),
+        timeStamp: Duration(milliseconds: 16 * i),
+      );
+    }
+    await finger.up(timeStamp: const Duration(milliseconds: 16 * 37));
+    await tester.pumpAndSettle();
+
+    expect(_page, findsOneWidget);
+    expect(pageTop(tester), 0);
+  });
+
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    testWidgets('the list at its top pulls the page on ${platform.name}', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = platform;
+      await _open(tester);
+
+      await _pull(tester, tester.getCenter(find.text('Bench press')), 300);
+      debugDefaultTargetPlatformOverride = null;
+
+      expect(_page, findsNothing);
+    });
+  }
+
+  testWidgets('a scrolled list scrolls and keeps the page', (tester) async {
+    await pumpShell(tester, size: const Size(390, 640));
+    await openFromBar(tester);
+    _position(tester).jumpTo(150);
+    await tester.pump();
+
+    await _pull(tester, const Offset(30, 200), 300);
+
+    expect(_position(tester).pixels, 0);
+    expect(pageTop(tester), 0);
+    expect(_page, findsOneWidget);
+  });
+
+  testWidgets('pushing back up hands the finger to the list', (tester) async {
+    await pumpShell(tester, size: const Size(390, 640));
+    await openFromBar(tester);
+    _position(tester).jumpTo(0);
+    await tester.pump();
+
+    final finger = await tester.startGesture(const Offset(195, 100));
+    await finger.moveBy(const Offset(0, 40));
+    await finger.moveBy(const Offset(0, 60));
+    await tester.pump();
+    expect(pageTop(tester), greaterThan(0));
+    await finger.moveBy(const Offset(0, -150));
+    await tester.pump();
+    await finger.moveBy(const Offset(0, -60));
+    await finger.up();
+    await tester.pumpAndSettle();
+
+    expect(pageTop(tester), 0);
+    expect(_position(tester).pixels, greaterThan(0));
+  });
+
+  testWidgets('a wheel turns and leaves the page where it is', (tester) async {
+    await _open(tester);
+
+    await _pull(tester, tester.getCenter(find.byType(NumberWheel).first), 200);
+
+    expect(_page, findsOneWidget);
+    expect(pageTop(tester), 0);
+  });
+
+  testWidgets('iOS cannot swipe it away from the side', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    await _open(tester);
+
+    await tester.dragFrom(const Offset(2, 400), const Offset(350, 0));
+    await tester.pumpAndSettle();
+    debugDefaultTargetPlatformOverride = null;
+
+    expect(_page, findsOneWidget);
+    expect(tester.getTopLeft(_page), Offset.zero);
+  });
+
+  testWidgets('the back gesture previews and then finishes the way down', (
+    tester,
+  ) async {
+    await _open(tester);
+
+    await backGesture(tester, 'startBackGesture', progress: 0);
+    await backGesture(tester, 'updateBackGestureProgress', progress: 0.6);
+    expect(pageTop(tester), greaterThan(0));
+    expect(pageTop(tester), lessThan(200));
+
+    await backGesture(tester, 'commitBackGesture');
+    await tester.pumpAndSettle();
+    expect(_page, findsNothing);
+    expect(find.byType(ZRunningBar), findsOneWidget);
+  });
+
+  testWidgets('a cancelled back gesture returns the page', (tester) async {
+    await _open(tester);
+
+    await backGesture(tester, 'startBackGesture', progress: 0);
+    await backGesture(tester, 'updateBackGestureProgress', progress: 0.6);
+    await backGesture(tester, 'cancelBackGesture');
+    await tester.pumpAndSettle();
+
+    expect(pageTop(tester), 0);
+    // And the page still answers.
+    await tester.tap(find.bySemanticsLabel('Minimise workout'));
+    await tester.pumpAndSettle();
+    expect(_page, findsNothing);
+  });
+
+  testWidgets('the back button of Android is left to the navigator', (
+    tester,
+  ) async {
+    await _open(tester);
+
+    await backGesture(tester, 'startBackGesture', progress: 0, button: true);
+    await backGesture(tester, 'commitBackGesture');
+    await tester.pumpAndSettle();
+
+    expect(_page, findsNothing);
+  });
+
+  testWidgets('with reduced motion it only fades', (tester) async {
+    await pumpShell(tester, calm: true);
+
+    await tester.tap(find.byType(ZRunningBar));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 40));
+
+    expect(pageTop(tester), 0);
+    expect(tester.hasRunningAnimations, isTrue);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump();
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('without a workout it leaves like other pages', (tester) async {
+    final stores = standing();
+    await pumpShell(tester, stores: stores);
+    await openFromBar(tester);
+
+    await stores.session.discard();
+    Routes.home(tester.element(_page));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+
+    expect(pageTop(tester), 0);
+    expect(tester.getTopLeft(_page).dx, greaterThan(0));
+    await tester.pumpAndSettle();
+    expect(_page, findsNothing);
+  });
+
+  testWidgets('without a bar it rises from where the bar would be', (
+    tester,
+  ) async {
+    await pumpShell(tester, stores: standing());
+    final top = tester.getTopLeft(find.byType(ZRunningBar)).dy;
+
+    expect(RunningBarAnchor.rect!.top, top);
+  });
+}

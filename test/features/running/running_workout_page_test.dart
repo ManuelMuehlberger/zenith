@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/app/minimise_drag.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/features/running/keep_awake.dart';
@@ -145,5 +146,16 @@ void main() {
     await tester.pump();
 
     expect(find.byType(Text), findsNothing);
+  });
+
+  testWidgets('its list can pull the page down', (tester) async {
+    await Running.pump(tester);
+
+    final list = tester.widget<SingleChildScrollView>(
+      find.byType(SingleChildScrollView).first,
+    );
+
+    expect(list.controller, isA<MinimiseScrollController>());
+    expect(list.physics, isA<AlwaysScrollableScrollPhysics>());
   });
 }

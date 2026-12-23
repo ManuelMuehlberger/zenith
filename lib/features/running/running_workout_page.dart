@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
+import '../../app/minimise_drag.dart';
 import '../../domain/session.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/surfaces.dart';
@@ -25,7 +26,7 @@ class RunningWorkoutPage extends StatefulWidget {
 
 class _RunningWorkoutPageState extends State<RunningWorkoutPage> {
   RunningController? _controller;
-  final _scroll = ScrollController();
+  late final _scroll = MinimiseScrollController(() => MinimiseDrag.of(context));
   final _rows = <String, GlobalKey>{};
 
   /// The page showed a workout. Once that is finished or discarded, the page
@@ -145,6 +146,8 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage> {
                   Expanded(
                     child: SingleChildScrollView(
                       controller: _scroll,
+                      // A short workout can be pulled down by its list too.
+                      physics: const AlwaysScrollableScrollPhysics(),
                       padding: EdgeInsets.only(
                         bottom: _end + MediaQuery.paddingOf(context).bottom,
                       ),

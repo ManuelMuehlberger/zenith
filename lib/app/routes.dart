@@ -17,13 +17,28 @@ import '../features/running/running_workout_page.dart';
 import '../features/strength/exercise_progress_page.dart';
 import '../features/strength/strength_page.dart';
 import '../features/volume/volume_page.dart';
+import '../theme/zenith_tokens.dart';
 import '../ui/navigation.dart';
+import 'app_scope.dart';
 import 'app_state.dart';
+import 'running_route.dart';
 
 /// The only way to open a page. A feature never imports another feature.
 abstract final class Routes {
-  static Future<void> runningWorkout(BuildContext context) =>
-      _push(context, const RunningWorkoutPage());
+  /// Comes up out of the running bar. With [toTabs] the pages between it and
+  /// the tabs are closed, so that minimising leads to the bar.
+  static Future<void> runningWorkout(
+    BuildContext context, {
+    bool toTabs = false,
+  }) => Navigator.of(context).pushAndRemoveUntil(
+    RunningWorkoutRoute(
+      session: AppScope.of(context).session,
+      calm: ZMotion.calm(context),
+      backdrop: context.z.backdrop,
+      page: const RunningWorkoutPage(),
+    ),
+    (route) => !toTabs || route.isFirst,
+  );
   static Future<void> finishWorkout(BuildContext context) =>
       _push(context, const FinishPage());
   static Future<void> plan(BuildContext context, String? planId) =>

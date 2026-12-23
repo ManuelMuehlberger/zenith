@@ -87,6 +87,23 @@ void main() {
     expect(tester.widget<PlanPage>(find.byType(PlanPage)).planId, 'push-day');
   });
 
+  for (final toTabs in [false, true]) {
+    testWidgets('the running workout ${toTabs ? 'closes' : 'keeps'} the pages '
+        'below it', (tester) async {
+      final context = await _pumpStart(tester);
+      unawaited(Routes.history(context));
+      await tester.pumpAndSettle();
+      final history = tester.element(find.text('History'));
+
+      unawaited(Routes.runningWorkout(history, toTabs: toTabs));
+      await tester.pumpAndSettle();
+      Navigator.of(context).pop();
+      await tester.pumpAndSettle();
+
+      expect(find.text('History'), toTabs ? findsNothing : findsOneWidget);
+    });
+  }
+
   testWidgets('opens the finish page', (tester) async {
     final context = await _pumpStart(tester);
 
