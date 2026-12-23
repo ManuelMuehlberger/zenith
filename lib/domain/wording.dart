@@ -47,18 +47,19 @@ String countText(num count, String noun) {
   return '${numberText(shown)} $noun${shown == 1 ? '' : 's'}';
 }
 
-double _inUnit(double kg, WeightUnit unit) =>
+/// [kg] as a number of [unit].
+double weightIn(double kg, WeightUnit unit) =>
     unit == WeightUnit.lb ? kg / _kilogramsPerPound : kg;
 
 /// `62.5 kg`, or `137.5 lb`.
 String weightText(double kg, WeightUnit unit, {bool withUnit = true}) {
-  final number = numberText(_inUnit(kg, unit));
+  final number = numberText(weightIn(kg, unit));
   return withUnit ? '$number ${unit.name}' : number;
 }
 
 /// `78.0 kg`. Body weight always has one decimal.
 String bodyWeightText(double kg, WeightUnit unit, {bool withUnit = true}) {
-  final fixed = _inUnit(kg, unit).toStringAsFixed(1);
+  final fixed = weightIn(kg, unit).toStringAsFixed(1);
   return withUnit ? '$fixed ${unit.name}' : fixed;
 }
 
@@ -135,7 +136,7 @@ String hoursText(int minutes) {
 /// `+2.5 kg`, `+1 rep`, `Same`, `First time`.
 String changeText(ExerciseChange change, WeightUnit unit) {
   if (change.isFirstTime) return 'First time';
-  if (numberText(_inUnit(change.kg, unit)) != '0') {
+  if (numberText(weightIn(change.kg, unit)) != '0') {
     return '${_sign(change.kg)}${weightText(change.kg.abs(), unit)}';
   }
   if (change.reps != 0) {

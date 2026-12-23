@@ -87,6 +87,31 @@ class CoverSpec {
 }
 ```
 
+### `lib/domain/cover_spec.dart`
+
+```dart
+import 'cover.dart';
+import 'exercise.dart';
+import 'history.dart';
+import 'plan.dart';
+import 'session.dart';
+
+/// Rule CV2. The only way from a workout to its cover.
+extension PlanCover on WorkoutPlan {
+  CoverSpec get cover => throw UnimplementedError();
+}
+
+extension PastCover on PastWorkout {
+  CoverSpec get cover => throw UnimplementedError();
+}
+
+extension RunningCover on RunningWorkout {
+  CoverSpec get cover => throw UnimplementedError();
+}
+
+CoverFamily coverFamilyOf(ExerciseInfo exercise) => throw UnimplementedError();
+```
+
 ### `lib/domain/exercise.dart`
 
 ```dart
@@ -870,12 +895,24 @@ class AppStores {
 }
 ```
 
+### `lib/domain/calendar.dart`
+
+```dart
+import 'insights.dart';
+
+int daysBetween(DateTime from, DateTime to) => throw UnimplementedError();
+DateTime daysBefore(DateTime date, int days) => throw UnimplementedError();
+DateTime mondayOf(DateTime date) => throw UnimplementedError();
+int daysBack(Timeframe frame) => throw UnimplementedError();
+```
+
 ### `lib/domain/calculations_volume.dart`
 
 ```dart
 import 'history.dart';
 import 'insights.dart';
 import 'muscle.dart';
+import 'profile.dart';
 
 // Stubs from F1, filled in by D2. Pure functions, no clock and no store.
 
@@ -886,6 +923,7 @@ VolumeReport volumeReport(
   required VolumeUnit unit,
   Muscle? muscle,
   int? block,
+  WeightUnit weightUnit = WeightUnit.kg,
 }) => throw UnimplementedError();
 ```
 
@@ -974,6 +1012,9 @@ String numberText(num value) => throw UnimplementedError();
 
 /// `1 set`, `12.5 sets`, `3 workouts`. Counts are whole or half.
 String countText(num count, String noun) => throw UnimplementedError();
+
+/// [kg] as a number of [unit].
+double weightIn(double kg, WeightUnit unit) => throw UnimplementedError();
 
 /// `62.5 kg`, or `137.5 lb`.
 String weightText(double kg, WeightUnit unit, {bool withUnit = true}) => throw UnimplementedError();

@@ -104,6 +104,11 @@ void main() {
   });
 
   group('weight', () {
+    test('a weight as a number of the chosen unit', () {
+      expect(weightIn(100, WeightUnit.kg), 100);
+      expect(weightIn(45.359237, WeightUnit.lb), closeTo(100, 1e-9));
+    });
+
     test('at most two decimals, no trailing zeros', () {
       expect(weightText(62.5, kg), '62.5 kg');
       expect(weightText(60, kg), '60 kg');

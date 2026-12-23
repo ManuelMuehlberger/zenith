@@ -6,6 +6,8 @@ import 'history.dart';
 import 'insights.dart';
 import 'muscle.dart';
 import 'plan.dart';
+import 'profile.dart';
+import 'wording.dart';
 
 // Pure functions, no clock and no store.
 
@@ -17,7 +19,8 @@ const _countedBlocks = _chartBlocks + _usualBlocks;
 
 /// Rules VO1 to VO7. Blocks of 7 days are numbered by age inside this file: 0
 /// ends [today]. The [block] of the caller counts the other way, 0 is the oldest
-/// of the chart.
+/// of the chart. All amounts are in kg, [weightUnit] only decides whether the
+/// usual range ends at a round number of kg or of lb.
 VolumeReport volumeReport(
   List<PastWorkout> history, {
   required DateTime today,
@@ -25,11 +28,18 @@ VolumeReport volumeReport(
   required VolumeUnit unit,
   Muscle? muscle,
   int? block,
+  WeightUnit weightUnit = WeightUnit.kg,
 }) {
   final shown = block == null
       ? List.generate(frame.blocks, (age) => age)
       : [_chartBlocks - 1 - block];
-  final tally = _Tally(today: today, unit: unit, muscle: muscle, shown: shown);
+  final tally = _Tally(
+    today: today,
+    unit: unit,
+    weightUnit: weightUnit,
+    muscle: muscle,
+    shown: shown,
+  );
   history.forEach(tally.count);
   // Six months as a whole have no usual amount, a single block of them does.
   final compares = block != null || frame != Timeframe.months6;
@@ -90,12 +100,14 @@ class _Tally {
   _Tally({
     required this.today,
     required this.unit,
+    required this.weightUnit,
     required this.muscle,
     required this.shown,
   });
 
   final DateTime today;
   final VolumeUnit unit;
+  final WeightUnit weightUnit;
   final Muscle? muscle;
 
   /// Ages of the blocks that are averaged.
@@ -179,8 +191,8 @@ class _Tally {
     if (mean == 0) return null;
     final inSets = unit == VolumeUnit.sets;
     final margin = inSets ? max(1.0, mean * 0.15) : mean * 0.15;
-    final step = inSets ? 1 : 100;
-    double rounded(double value) => ((value / step).round() * step).toDouble();
+    final step = inSets ? 1.0 : 100 / weightIn(1, weightUnit);
+    double rounded(double value) => (value / step).round() * step;
     return UsualRange(rounded(max(0, mean - margin)), rounded(mean + margin));
   }
 
