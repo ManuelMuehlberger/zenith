@@ -1,0 +1,52 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/features/home/calendar_days.dart';
+import 'package:zenith/ui/cover.dart';
+import 'package:zenith/ui/surfaces.dart';
+
+import 'home_harness.dart';
+
+void main() {
+  final history = [
+    workoutAt(DateTime(2026, 12, 22, 9), id: 'today', name: 'Push day'),
+    workoutAt(DateTime(2026, 12, 2, 19), id: 'late', name: 'Run'),
+    workoutAt(DateTime(2026, 12, 2, 8), id: 'early', name: 'Pull day'),
+    workoutAt(DateTime(2026, 11, 30, 8), id: 'before'),
+  ];
+
+  test('workouts are counted by month', () {
+    expect(workoutsInMonth(history, DateTime(2026, 12)), 3);
+    expect(workoutsInMonth(history, DateTime(2026, 10)), 0);
+  });
+
+  testWidgets('a day opens its workout, two on one day open the history', (
+    tester,
+  ) async {
+    final opened = <String>[];
+    var histories = 0;
+    await pumpPart(
+      tester,
+      ZCard(
+        surface: ZSurface.night,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: MonthDays(
+          month: DateTime(2026, 12),
+          today: today,
+          history: history,
+          onWorkout: opened.add,
+          onHistory: () => histories++,
+        ),
+      ),
+    );
+
+    expect(find.byType(WorkoutCover), findsNWidgets(2));
+    expect(tester.getSize(find.byType(WorkoutCover).first).width, 42);
+    await tester.tap(find.bySemanticsLabel('Today, Push day'));
+    await tester.tap(
+      find.bySemanticsLabel('Wednesday 2 December, Pull day, Run'),
+    );
+
+    expect(opened, ['today']);
+    expect(histories, 1);
+  });
+}

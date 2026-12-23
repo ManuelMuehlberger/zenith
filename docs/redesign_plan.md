@@ -502,6 +502,10 @@ Test: start while another one runs with all three answers. Reopen after 59 and 6
 
 **From C2 and C7:** the bars already sit in a `ZNoteFloor`. Pass the running bar its cover with `ring: true`, plus `rest`, `restShare`, `restOver` and `elapsed`. "Go" gives way to the workout time after 10 s. The bar slides 24 over the page, so that the page shows behind its round corners.
 
+**From the first try-out:** see point 2 of `docs/redesign_fixes.md`. The page scrolls through under the bar and is visible beside its corners. The workout comes up from the bar on a tap and goes back down into it when it is minimised, by the arrow, the back gesture and by dragging it down. The same when a workout starts. With reduced motion it only fades.
+
+**From S7:** a tap on the selected tab scrolls its page to the top.
+
 ---
 
 ## 8. Wave 2 and later

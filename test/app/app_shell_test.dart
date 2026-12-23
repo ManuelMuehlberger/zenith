@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/app_shell.dart';
 import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/features/home/home_page.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
 import 'package:zenith/ui/navigation.dart';
 import 'package:zenith/ui/surfaces.dart';
@@ -12,7 +12,7 @@ void main() {
   testWidgets('the tabs switch pages', (tester) async {
     await pumpZ(tester, const AppShell(), stores: SampleStores());
 
-    expect(find.text('Placeholder for S7'), findsOneWidget);
+    expect(find.byType(HomePage), findsOneWidget);
     expect(find.byType(ZRunningBar), findsNothing);
 
     await tester.tap(find.text('Workouts').last);
