@@ -1,0 +1,91 @@
+import '../domain/stores.dart';
+import '../services/export_import_service.dart';
+import 'backup_store.dart';
+import 'exercise_store.dart';
+import 'history_store.dart';
+import 'insights_reader.dart';
+import 'plan_store.dart';
+import 'profile_store.dart';
+import 'session_store.dart';
+
+/// The stores of the real app. Call [load] once before the first page.
+// policy: allow-public-api what the app is started with.
+class RealStores extends AppStores {
+  RealStores._(
+    this._profile,
+    this._exercises,
+    this._history,
+    this._plans,
+    this._session,
+    this._insights,
+    StoredBackupStore backup,
+    Clock now,
+  ) : super(
+        profile: _profile,
+        exercises: _exercises,
+        plans: _plans,
+        session: _session,
+        history: _history,
+        insights: _insights,
+        backup: backup,
+        now: now,
+      );
+
+  final StoredProfileStore _profile;
+  final StoredExerciseStore _exercises;
+  final StoredHistoryStore _history;
+  final StoredPlanStore _plans;
+  final RunningSessionStore _session;
+  final StoredInsightsReader _insights;
+
+  /// Reads everything. Throws if the data cannot be read, so that no screen
+  /// takes it for gone.
+  Future<void> load() async {
+    await _exercises.load();
+    await _profile.load();
+    await _history.load();
+    await _plans.load();
+    await _session.load();
+  }
+
+  void dispose() {
+    _insights.dispose();
+    _plans.dispose();
+    _history.dispose();
+    _exercises.dispose();
+    _session.dispose();
+    _profile.dispose();
+  }
+}
+
+// policy: allow-public-api the one place the real stores are put together.
+RealStores realStores({
+  Clock now = DateTime.now,
+  ExportImportService? backupService,
+}) {
+  final profile = StoredProfileStore(now: now);
+  final exercises = StoredExerciseStore();
+  final history = StoredHistoryStore(exercises: exercises);
+  final plans = StoredPlanStore(
+    exercises: exercises,
+    history: history,
+    profile: profile,
+  );
+  late final RealStores stores;
+  return stores = RealStores._(
+    profile,
+    exercises,
+    history,
+    plans,
+    RunningSessionStore(now: now, saveBodyWeight: profile.saveBodyWeight),
+    StoredInsightsReader(
+      history: history,
+      plans: plans,
+      profile: profile,
+      exercises: exercises,
+      now: now,
+    ),
+    StoredBackupStore(service: backupService, reload: () => stores.load()),
+    now,
+  );
+}
