@@ -84,6 +84,7 @@ Small things from the reports of the packages. **I1** and **I3** are packages of
 - [ ] A new workout cannot be created inside a folder, it has to be moved there afterwards.
 - [ ] The name field in the folder sheet is regular instead of bold.
 - [ ] The time of day ("14:20") is written in `open_workout.dart` and belongs in `wording.dart` as well.
+- [ ] Before a release: check the source and licence of the exercise list. The profile shows "strengthlog.com/exercise-directory" for now.
 - [ ] If the very last change of a workout cannot be saved and the page is closed, it is lost.
 - [ ] Pictures of own exercises are stored as a temporary path (I1).
 - [ ] On real phones (I3): the feel of the wheels, vibration, 120 Hz, screen stays on, end of the rest while locked, VoiceOver and TalkBack, covers after the app was in the background.

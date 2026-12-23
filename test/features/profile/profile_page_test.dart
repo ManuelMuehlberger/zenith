@@ -1,0 +1,141 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/domain/profile.dart';
+import 'package:zenith/features/achievements/achievements_page.dart';
+import 'package:zenith/features/profile/profile_page.dart';
+
+import '../../helpers/redesign_checks.dart';
+import 'profile_harness.dart';
+
+void main() {
+  testWidgets('shows every setting with its stored value', (tester) async {
+    await pumpProfile(tester);
+
+    for (final text in [
+      'Alex',
+      'Edit profile',
+      '3 workouts',
+      '2:00',
+      'kg',
+      'Save a backup',
+      'Restore a backup',
+      'Exercise list',
+      appVersion,
+      'Your data stays on this phone. No ads, no tracking.',
+    ]) {
+      expect(find.text(text), findsOneWidget, reason: text);
+    }
+    // There is no dark mode yet.
+    expect(find.text('Appearance'), findsNothing);
+  });
+
+  test('names the version of the app', () {
+    expect(
+      File('pubspec.yaml').readAsStringSync(),
+      contains('\nversion: $appVersion.'),
+    );
+  });
+
+  testWidgets('opens the achievements', (tester) async {
+    await pumpProfile(tester);
+
+    await tap(tester, RegExp('^Achievements'));
+
+    expect(find.byType(AchievementsPage), findsOneWidget);
+  });
+
+  testWidgets('switches the vibration with a tap on the row', (tester) async {
+    final stores = sampleStores();
+    await pumpProfile(tester, stores);
+
+    await tester.tap(find.text('Vibrate when rest ends'));
+    await tester.pumpAndSettle();
+
+    expect(stores.profile.profile!.vibrate, isFalse);
+  });
+
+  testWidgets('shows a new unit at once and tells the other pages', (
+    tester,
+  ) async {
+    final stores = sampleStores();
+    var told = 0;
+    stores.profile.addListener(() => told++);
+    await pumpProfile(tester, stores);
+
+    await tap(tester, RegExp('^Weight unit'));
+    await tap(tester, RegExp('^Pounds'));
+
+    expect(stores.profile.profile!.unit, WeightUnit.lb);
+    expect(told, 1);
+    expect(find.text('lb'), findsOneWidget);
+    await tap(tester, RegExp('Edit profile'));
+    expect(find.text('172.8 lb'), findsOneWidget);
+  });
+
+  testWidgets('keeps a change when the page is left at once', (tester) async {
+    final store = TestProfileStore()..gate = Completer<void>();
+    await pumpProfile(tester, storesWith(profile: store));
+    await tester.tap(find.text('Vibrate when rest ends'));
+    await tester.pumpAndSettle();
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    store.gate!.complete();
+    await tester.pumpAndSettle();
+
+    expect(store.profile!.vibrate, isFalse);
+  });
+
+  testWidgets('says when a change could not be written', (tester) async {
+    final store = TestProfileStore()..fails = true;
+    await pumpProfile(tester, storesWith(profile: store));
+
+    await tester.tap(find.text('Vibrate when rest ends'));
+    await tester.pumpAndSettle();
+
+    expect(find.text("Couldn't save the change"), findsOneWidget);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Vibrate when rest ends')),
+      isSemantics(isToggled: true),
+    );
+    await passNote(tester);
+  });
+
+  testWidgets('has accessible targets', (tester) async {
+    await pumpProfile(tester);
+
+    await expectAccessibleTargets(tester);
+  });
+
+  testWidgets('fits large text and a very long name', (tester) async {
+    final store = TestProfileStore()
+      ..profile = const Profile(
+        name: 'Maximiliane Theodora von Hohenberg-Lichtenstein the Third',
+        unit: WeightUnit.lb,
+      );
+    await pumpProfile(tester, storesWith(profile: store), smallSize, 2);
+    expect(tester.takeException(), isNull);
+
+    await tester.scrollUntilVisible(
+      find.textContaining('No ads'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('stands still with reduced motion', (tester) async {
+    await pumpZ(
+      tester,
+      const ProfilePage(),
+      stores: sampleStores(),
+      calm: true,
+    );
+    await tester.pump();
+
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+}
