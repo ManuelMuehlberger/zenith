@@ -374,7 +374,7 @@ Pictures: `plan`, `plan-new`, `plan-sets`, `plan-cover`, and their states.
 - **Duration:** for each set 60 s plus rest, for each exercise 3 min, for cardio its planned time, rounded to 5 min.
 - **Exercise sheet:** "Same sets" or "Each set". 1 to 10 sets, reps 1 to 50, rest 0 to 10 min in steps of 15 s. Swap opens the picker for one exercise. Remove offers Undo. Cardio has time and level instead.
 - Switching from "Each set" to "Same sets" takes over the first set.
-- **Order:** drag by the handle. With a screen reader: "Move up", "Move down".
+- **Order:** drag by the handle. With a screen reader: "Move up", "Move down". The dragged row follows the finger and settles into its place, rows that change places slide there (250 ms). With reduced motion only the dragged row moves with the finger.
 - **New exercise:** 3 sets of 10, the rest from Profile, the best weight of last time, or 0. Cardio: 10 min.
 - **Cover sheet:** four styles, five colours, visible at once behind the sheet.
 - **Menu:** cover, folder, duplicate ("Push day copy"), delete.
