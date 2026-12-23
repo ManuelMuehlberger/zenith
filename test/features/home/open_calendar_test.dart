@@ -29,6 +29,9 @@ void main() {
       ),
     );
 
+    // The month stands alone, its count is only read out.
+    expect(find.text('Oct'), findsOneWidget);
+    expect(find.text('12'), findsOneWidget, reason: 'the 12th of December');
     await tester.tap(find.bySemanticsLabel('October, 12 workouts'));
     await tester.tap(find.bySemanticsLabel('Close'));
     await tester.tap(find.bySemanticsLabel('All workouts, 51'));

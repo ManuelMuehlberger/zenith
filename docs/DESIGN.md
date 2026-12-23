@@ -401,6 +401,7 @@ Pictures: `home`, `home-calendar`, `home-after-workout`, `home-no-plan`, `home-f
 - Tap on a card opens its page, "Start workout" starts it.
 - **Volume** opens the volume page, **New best** opens achievements. No new best in the last 30 days: the latest milestone. None at all: Volume takes the full width.
 - **Workouts** expands in place to the calendar with covers. A day opens that workout, two on one day open History. "All workouts" opens History.
+- In the card, open and closed, a month stands without its number of workouts, which would read like a date. Screen readers get it: "October, 12 workouts".
 
 ### 9.7 Insights
 

@@ -12,7 +12,6 @@ When a point is done, `docs/DESIGN.md` is updated in the same change and the poi
 | 2 | Running bar over the tabs | Build | Done, the motion is to be tried on a phone |
 | 3 | Weight sheet and plates | Build, colours are design | After the first version |
 | 4 | Running workout page | Design | Later, on its own |
-| 5 | Number beside the month in the calendar | Build | After the first version |
 | 6 | Equipment icons | Design | After the first version |
 | 7 | Workout cards on Home | Design | After the first version |
 | 8 | Running bar and tab bar in one colour | Design | After the first version |
@@ -53,11 +52,6 @@ A partial redesign, so that it feels better and is clearer. To do at the canvas,
 - Rest timer as a part of the page instead of a row between two sets.
 - A progress bar in the header.
 - Clearer what is done, what is next and what can be tapped.
-
-### 5. Number beside the month in the calendar
-
-- The number is how many workouts were done in that month. Nothing says so, and in the closed card "Oct 12" even reads like a date.
-- Leave it out in the open calendar and in the closed card. *(Decided 23 Dec.)* For screen readers it stays part of the description ("October, 12 workouts").
 
 ### 6. Equipment icons
 
