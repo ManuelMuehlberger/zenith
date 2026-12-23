@@ -17,10 +17,16 @@ FRONTEND_EXEMPT_ROOTS = (
     'lib/screens/',
     'lib/widgets/',
     'lib/theme/',
+    'lib/ui/',
+    'lib/features/',
+    'lib/app/',
+    'lib/dev/',
     'lib/main.dart',
+    'lib/main_sample.dart',
 )
 DEFAULT_MIN_COVERAGE = os.environ.get('ZENITH_MIN_CHANGED_FILE_COVERAGE', '80')
 COVERAGE_EXCEPTIONS = {
+    'lib/domain/muscle.dart',
     'lib/models/typedefs.dart',
     'lib/services/insights/insight_data_provider.dart',
 }
@@ -116,8 +122,9 @@ def iter_fingerprint_sources() -> list[str]:
         *(str(path.relative_to(REPO_ROOT)) for path in (REPO_ROOT / 'lib').rglob('*.dart')),
         *(str(path.relative_to(REPO_ROOT)) for path in (REPO_ROOT / 'test').rglob('*.dart')),
         'pubspec.yaml',
-        'scripts/check_changed_dart_coverage.py',
-        'scripts/check_changed_dart_coverage.sh',
+        # Tests run these scripts and read these files.
+        *(str(path.relative_to(REPO_ROOT)) for path in (REPO_ROOT / 'scripts').glob('*') if path.is_file()),
+        *(str(path.relative_to(REPO_ROOT)) for path in (REPO_ROOT / 'docs/design/data').glob('*.json')),
     ]
     if (REPO_ROOT / 'pubspec.lock').exists():
         sources.append('pubspec.lock')

@@ -13,7 +13,8 @@ fi
 repo_root=$(git rev-parse --show-toplevel)
 cd "$repo_root"
 
-main_ref=${CI_MAIN_REF:-origin/main}
+# .ci-base names the branch that pull requests of this branch go into.
+main_ref=${CI_MAIN_REF:-$(cat .ci-base 2>/dev/null || echo origin/main)}
 if ! base_sha=$(git merge-base "$main_ref" "$1"); then
   echo "Cannot compare with $main_ref. Run 'git fetch origin' first." >&2
   exit 1

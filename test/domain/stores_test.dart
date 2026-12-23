@@ -1,0 +1,37 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/domain/stores.dart';
+
+void main() {
+  test('the stores travel together and read the clock', () {
+    final fake = _Fake();
+    final stores = AppStores(
+      profile: fake,
+      exercises: fake,
+      plans: fake,
+      session: fake,
+      history: fake,
+      insights: fake,
+      backup: _FakeBackup(),
+    );
+
+    expect(stores.now().year, greaterThan(2000));
+    expect(BackupResult.values, hasLength(5));
+  });
+}
+
+class _Fake
+    implements
+        ProfileStore,
+        ExerciseStore,
+        PlanStore,
+        SessionStore,
+        HistoryStore,
+        InsightsReader {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeBackup implements BackupStore {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}

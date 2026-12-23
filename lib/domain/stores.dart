@@ -1,0 +1,160 @@
+import 'package:flutter/foundation.dart';
+
+import 'exercise.dart';
+import 'history.dart';
+import 'insights.dart';
+import 'muscle.dart';
+import 'plan.dart';
+import 'profile.dart';
+import 'session.dart';
+
+/// Takes a deletion back. Every deleting command returns one.
+typedef Undo = Future<void> Function();
+
+abstract interface class ProfileStore implements Listenable {
+  /// Null until the first start is finished.
+  Profile? get profile;
+  Future<void> save(Profile profile);
+
+  /// One entry per day. Saving again on the same day replaces it.
+  Future<void> saveBodyWeight(double kg);
+}
+
+abstract interface class ExerciseStore implements Listenable {
+  /// Most used first, then by name. Without deleted exercises.
+  List<ExerciseInfo> get all;
+  ExerciseInfo? byId(String id);
+  List<ExerciseInfo> search(
+    String text, {
+    Equipment? equipment,
+    Muscle? muscle,
+    bool cardioOnly = false,
+  });
+
+  /// Two exercises with the same main muscle, most used first.
+  List<ExerciseInfo> alternativesFor(String id);
+  bool isNameTaken(String name);
+  Future<ExerciseInfo> create(OwnExerciseDraft draft);
+  Future<void> update(String id, OwnExerciseDraft draft);
+  Future<Undo> delete(String id);
+}
+
+abstract interface class PlanStore implements Listenable {
+  List<WorkoutPlan> get plans;
+  List<PlanFolder> get folders;
+
+  /// An empty plan with the next cover style and colour. Not stored until the
+  /// first [savePlan].
+  WorkoutPlan draftPlan({String? folderId});
+
+  /// Default sets, reps, rest and the last best weight for a new exercise.
+  PlannedExercise plannedFor(ExerciseInfo exercise);
+  Future<void> savePlan(WorkoutPlan plan);
+  Future<WorkoutPlan> duplicatePlan(String id);
+  Future<Undo> deletePlan(String id);
+  Future<void> addStarter(StarterPlan starter);
+  Future<PlanFolder> createFolder(String name);
+  Future<void> renameFolder(String id, String name);
+
+  /// The workouts inside move out of the folder. They are not deleted.
+  Future<Undo> removeFolder(String id);
+}
+
+abstract interface class SessionStore implements Listenable {
+  RunningWorkout? get current;
+
+  /// Null when no rest is running. Kept for 10 seconds after it ended.
+  RestTimer? get rest;
+  CardioClock? get cardio;
+
+  /// Throws StateError while another workout is running.
+  Future<void> start(WorkoutPlan plan);
+  Future<void> startEmpty();
+  Future<void> repeat(PastWorkout workout);
+
+  Future<void> selectExercise(String exerciseId);
+
+  /// Logs the first open set, starts the rest and moves on when it was the
+  /// last one.
+  Future<void> logSet(String exerciseId, SetEntry entry);
+  Future<void> correctSet(String exerciseId, String setId, SetEntry entry);
+  Future<void> addSet(String exerciseId);
+  Future<void> addExercise(ExerciseInfo exercise);
+  Future<void> swapExercise(String exerciseId, ExerciseInfo replacement);
+  Future<Undo> removeExercise(String exerciseId);
+
+  void extendRest([int seconds = 30]);
+  void skipRest();
+  Future<void> startCardio(String exerciseId);
+  Future<void> pauseCardio();
+
+  /// What would be saved now. Logged sets only.
+  PastWorkout preview({int? minutes});
+  Future<PastWorkout> finish(FinishDetails details);
+  Future<void> discard();
+}
+
+abstract interface class HistoryStore implements Listenable {
+  /// Newest first.
+  List<PastWorkout> get workouts;
+  Future<void> correctSets(
+    String workoutId,
+    String pastExerciseId,
+    List<SetEntry> sets,
+  );
+  Future<void> saveMood(String workoutId, {int? mood, String note = ''});
+  Future<Undo> delete(String workoutId);
+}
+
+/// Pure reads over the history. Notifies when any of its sources changed.
+abstract interface class InsightsReader implements Listenable {
+  VolumeReport volume(
+    Timeframe frame, {
+    VolumeUnit unit = VolumeUnit.sets,
+    Muscle? muscle,
+
+    /// 0 is the oldest of the 18 blocks. Null means the whole timeframe.
+    int? block,
+  });
+  StrengthReport strength(Timeframe frame, {Muscle? muscle});
+  ExerciseReport exercise(String exerciseId, Timeframe frame);
+  BodyWeightReport bodyWeight(Timeframe frame);
+  WorkoutTimeReport workoutTime();
+  WorkoutSummary summary(PastWorkout workout);
+  List<WorkoutSuggestion> suggestions();
+  AchievementReport achievements();
+
+  /// Workouts since Monday.
+  int get doneThisWeek;
+}
+
+enum BackupResult { done, cancelled, notABackup, tooNew, failed }
+
+abstract interface class BackupStore {
+  Future<BackupResult> save();
+  Future<BackupResult> restore();
+}
+
+/// Lets tests and samples decide what today is.
+typedef Clock = DateTime Function();
+
+class AppStores {
+  const AppStores({
+    required this.profile,
+    required this.exercises,
+    required this.plans,
+    required this.session,
+    required this.history,
+    required this.insights,
+    required this.backup,
+    this.now = DateTime.now,
+  });
+  final ProfileStore profile;
+  final ExerciseStore exercises;
+  final PlanStore plans;
+  final SessionStore session;
+  final HistoryStore history;
+  final InsightsReader insights;
+  final BackupStore backup;
+  final Clock now;
+}
