@@ -4,8 +4,8 @@ import '../../domain/profile.dart';
 import '../../domain/wording.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
+import '../press.dart';
 import 'plates.dart';
-import 'press.dart';
 
 /// Height and width of each plate, heaviest first: `base()` in `workout.html`.
 const _pickerPlates = [
@@ -114,10 +114,10 @@ class _BarbellPickerState extends State<BarbellPicker>
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Press(
+        ZTap(
           label: 'Take the outer plates off',
           value: weightText(widget.kg, widget.unit),
-          ring: z.accent,
+          onDark: true,
           corner: 0,
           onTap: load.isEmpty ? null : () => _add(-2 * plates[load.last].$1),
           child: RepaintBoundary(
@@ -168,9 +168,9 @@ class _RackPlate extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Press(
+  Widget build(BuildContext context) => ZTap(
     label: 'Add two $weight ${unit.name} plates',
-    ring: context.z.ink,
+    corner: 30,
     onTap: onTap,
     child: CustomPaint(
       painter: _Face(color),

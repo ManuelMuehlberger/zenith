@@ -1,0 +1,156 @@
+part of '../navigation.dart';
+
+/// Sits directly above the tab bar while a workout runs. On the right it shows
+/// "Go" when [restOver], else the [rest] left, else the workout time
+/// [elapsed].
+class ZRunningBar extends StatelessWidget {
+  const ZRunningBar({
+    required this.workoutName,
+    required this.title,
+    required this.subtitle,
+    required this.cover,
+    this.rest,
+    this.restShare = 0,
+    this.restOver = false,
+    this.elapsed,
+    required this.onTap,
+    super.key,
+  });
+  final String workoutName;
+  final String title;
+  final String subtitle;
+
+  /// 48 × 48. On this dark bar a cover needs its ring.
+  final Widget cover;
+  final Duration? rest;
+
+  /// The length of the line along the bottom, 0 to 1. Shown while resting.
+  final double restShare;
+  final bool restOver;
+  final Duration? elapsed;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = context.z;
+    final resting = !restOver && rest != null;
+    return Semantics(
+      container: true,
+      button: true,
+      // Read once when the rest ends. The countdown itself is not read.
+      liveRegion: restOver,
+      label: 'Back to $workoutName',
+      value: restOver ? 'Rest is over' : '$title, $subtitle',
+      onTap: onTap,
+      excludeSemantics: true,
+      child: ZPress.custom(
+        onTap: onTap,
+        builder: (focused) => CustomPaint(
+          foregroundPainter: focused
+              ? ZFocusRing(
+                  restOver ? z.ink : z.accent,
+                  ZSize.cardCorner,
+                  inside: true,
+                )
+              : null,
+          child: AnimatedContainer(
+            duration: ZMotion.calm(context) ? Duration.zero : _fade,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: restOver ? z.accent : z.training,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(ZSize.cardCorner),
+              ),
+            ),
+            child: Stack(
+              children: [_content(context), if (resting) _restLine(context)],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  static const _fade = Duration(milliseconds: 300);
+
+  /// The line moves on from one second to the next.
+  static const _tick = Duration(seconds: 1);
+
+  Widget _content(BuildContext context) {
+    final z = context.z;
+    final ink = restOver ? z.onAccent : z.onNight;
+    return Center(
+      heightFactor: 1,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minHeight: ZSize.runningBar,
+          maxWidth: ZSize.maxContentWidth,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 8, 18, 8),
+          child: Row(
+            children: [
+              cover,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: ZText.label.copyWith(color: ink),
+                    ),
+                    Text(
+                      subtitle,
+                      style: ZText.small.copyWith(
+                        color: restOver ? ink : z.onNightSoft,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              ?_clock(context),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget? _clock(BuildContext context) {
+    final z = context.z;
+    final time = rest ?? elapsed;
+    if (!restOver && time == null) return null;
+    final style = restOver
+        ? ZText.heading.copyWith(color: z.onAccent)
+        : rest != null
+        ? ZText.title.copyWith(color: z.accent)
+        : ZText.heading.copyWith(color: z.onNight);
+    return Padding(
+      padding: const EdgeInsets.only(left: 12),
+      child: Text(
+        restOver ? 'Go' : clockText(time!),
+        softWrap: false,
+        textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
+        style: style.copyWith(
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+      ),
+    );
+  }
+
+  Widget _restLine(BuildContext context) => Positioned(
+    left: 0,
+    right: 0,
+    bottom: 0,
+    child: AnimatedFractionallySizedBox(
+      duration: ZMotion.calm(context) ? Duration.zero : _tick,
+      alignment: Alignment.centerLeft,
+      widthFactor: restShare.clamp(0, 1),
+      child: SizedBox(height: 4, child: ColoredBox(color: context.z.accent)),
+    ),
+  );
+}

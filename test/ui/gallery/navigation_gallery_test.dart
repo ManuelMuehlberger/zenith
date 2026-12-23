@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/ui/gallery/navigation_gallery.dart';
+import 'package:zenith/ui/navigation.dart';
 
 import '../../helpers/redesign_checks.dart';
 
@@ -20,5 +21,26 @@ void main() {
       tester,
       const SingleChildScrollView(child: NavigationGallery()),
     );
+  });
+
+  testWidgets('its parts work', (tester) async {
+    await pumpZ(
+      tester,
+      const SingleChildScrollView(child: NavigationGallery()),
+    );
+
+    await tester.tap(find.text('7d'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('6 months'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Workouts'));
+    await tester.tap(find.text('Workouts'));
+    await tester.pumpAndSettle();
+    for (final bar in find.byType(ZRunningBar).evaluate().toList()) {
+      (bar.widget as ZRunningBar).onTap();
+    }
+
+    expect(find.text('6m'), findsOneWidget);
+    expect(find.text('Go'), findsOneWidget);
   });
 }

@@ -12,7 +12,8 @@ class IconsGallery extends StatelessWidget {
     spacing: 8,
     runSpacing: 8,
     children: [
-      for (final icon in ZIcon.values) ZGlyph(icon),
+      for (final size in <double>[18, 20, 24, 48])
+        for (final icon in ZIcon.values) ZGlyph(icon, size: size),
       for (final equipment in Equipment.values) EquipmentIcon(equipment),
       for (var mood = 1; mood <= 5; mood++) MoodFace(mood),
     ],

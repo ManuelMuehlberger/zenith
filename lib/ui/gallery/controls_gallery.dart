@@ -13,91 +13,208 @@ class ControlsGallery extends StatefulWidget {
 }
 
 class _ControlsGalleryState extends State<ControlsGallery> {
-  final _text = TextEditingController();
+  final _name = TextEditingController();
+  final _search = TextEditingController();
+  final _notes = TextEditingController();
+  final _title = TextEditingController();
   var _choice = 0;
+  var _muscle = 0;
   var _on = true;
   var _sets = 3;
 
   @override
   void dispose() {
-    _text.dispose();
+    _name.dispose();
+    _search.dispose();
+    _notes.dispose();
+    _title.dispose();
     super.dispose();
   }
 
   static const _choices = [ZChoice(0, 'Same sets'), ZChoice(1, 'Each set')];
+  static const _muscles = [
+    ZChoice(0, 'All'),
+    ZChoice(1, 'Chest'),
+    ZChoice(2, 'Back'),
+    ZChoice(3, 'Shoulders'),
+    ZChoice(4, 'Biceps'),
+    ZChoice(5, 'Quads'),
+    ZChoice(6, 'Hamstrings'),
+  ];
+
+  void _choose(int value) => setState(() => _choice = value);
+
+  Widget _card(Color color, List<Widget> children) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(ZSize.cardCorner),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 10,
+      children: children,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 10,
     children: [
-      for (final kind in ZButtonKind.values)
-        ZButton(kind.name, kind: kind, onPressed: () {}),
-      const ZButton('Give it a name', onPressed: null),
-      ZButton(
-        'Delete',
-        kind: ZButtonKind.quiet,
-        danger: true,
-        icon: ZIcon.delete,
-        onPressed: () {},
-      ),
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          ZSmallButton('Finish', onPressed: () {}),
-          ZSmallButton('Add', dashed: true, onPressed: () {}),
-          ZIconButton(ZIcon.add, label: 'Add', filled: true, onPressed: () {}),
-          ZIconButton(ZIcon.close, label: 'Close', onPressed: () {}),
-          ZRadio(selected: _on),
-          const ZRadio(selected: false),
-          ZSwitch(
-            label: 'Vibrate',
-            value: _on,
-            onChanged: (value) => setState(() => _on = value),
-          ),
-        ],
-      ),
+      _card(context.z.card, _buttons()),
+      _card(context.z.accent, [
+        ZButton('Start workout', onColor: true, onPressed: () {}),
+        ZButton(
+          'Edit',
+          kind: ZButtonKind.second,
+          onColor: true,
+          onPressed: () {},
+        ),
+        ZSegments<int>(
+          choices: _choices,
+          selected: _choice,
+          onColor: true,
+          hug: true,
+          onChanged: _choose,
+        ),
+      ]),
+      _card(context.z.card, _choiceControls()),
+      _chips(),
       ZSegments<int>(
         choices: _choices,
         selected: _choice,
-        onChanged: (value) => setState(() => _choice = value),
+        onPage: true,
+        hug: true,
+        onChanged: _choose,
       ),
-      ZChips<int>(
-        choices: _choices,
-        selected: _choice,
-        onChanged: (value) => setState(() => _choice = value),
-      ),
-      ZStepper(
-        value: '$_sets',
-        lessLabel: 'Less sets',
-        moreLabel: 'More sets',
-        onLess: _sets <= 1 ? null : () => setState(() => _sets--),
-        onMore: _sets >= 10 ? null : () => setState(() => _sets++),
-      ),
-      ZTextField(label: 'Workout name', controller: _text),
-      Container(
-        color: context.z.training,
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          spacing: 10,
-          children: [
-            ZSmallButton('Skip', onDark: true, onPressed: () {}),
-            ZIconButton(
-              ZIcon.moreHorizontal,
-              label: 'Exercise options',
-              onDark: true,
-              onPressed: () {},
-            ),
-            ZSegments<int>(
-              choices: _choices,
-              selected: _choice,
-              onDark: true,
-              onChanged: (value) => setState(() => _choice = value),
-            ),
-          ],
-        ),
-      ),
+      _card(context.z.card, _inputs()),
+      _card(context.z.training, _onDark()),
     ],
   );
+
+  List<Widget> _buttons() => [
+    for (final kind in ZButtonKind.values)
+      ZButton(kind.name, kind: kind, onPressed: () {}),
+    const ZButton('Give it a name', onPressed: null),
+    ZButton(
+      'Swap',
+      kind: ZButtonKind.second,
+      icon: ZIcon.swap,
+      onPressed: () {},
+    ),
+    ZButton(
+      'Remove folder',
+      kind: ZButtonKind.quiet,
+      danger: true,
+      icon: ZIcon.delete,
+      onPressed: () {},
+    ),
+    Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final kind in ZSmallKind.values)
+          ZSmallButton(kind.name, kind: kind, onPressed: () {}),
+        ZSmallButton('Add', dashed: true, onPressed: () {}),
+        const ZSmallButton('Not yet', onPressed: null),
+        ZIconButton(ZIcon.add, label: 'Add', filled: true, onPressed: () {}),
+        ZIconButton(ZIcon.close, label: 'Close', onPressed: () {}),
+      ],
+    ),
+  ];
+
+  List<Widget> _choiceControls() => [
+    Wrap(
+      spacing: 12,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        ZRadio(selected: _on),
+        ZRadio(selected: !_on),
+        ZSwitch(
+          label: 'Vibrate',
+          value: _on,
+          onChanged: (value) => setState(() => _on = value),
+        ),
+      ],
+    ),
+    ZSegments<int>(
+      choices: _choices,
+      selected: _choice,
+      hug: true,
+      onChanged: _choose,
+    ),
+    ZSegments<int>(choices: _choices, selected: _choice, onChanged: _choose),
+    for (final size in const <double>[44, 56])
+      Center(child: _stepper(size: size)),
+    Center(child: _stepper(compact: true)),
+  ];
+
+  Widget _stepper({double size = 44, bool compact = false}) => ZStepper(
+    value: '$_sets',
+    size: size,
+    compact: compact,
+    lessLabel: 'Less sets',
+    moreLabel: 'More sets',
+    onLess: _sets <= 1 ? null : () => setState(() => _sets--),
+    onMore: _sets >= 10 ? null : () => setState(() => _sets++),
+  );
+
+  Widget _chips() => ZChips<int>(
+    leading: ZChip('Equipment', icon: ZIcon.down, onPressed: () {}),
+    choices: _muscles,
+    selected: _muscle,
+    onChanged: (value) => setState(() => _muscle = value),
+  );
+
+  List<Widget> _inputs() => [
+    ZTextField(
+      label: 'Search exercises',
+      hint: 'Search',
+      kind: ZFieldKind.search,
+      leading: const ZGlyph(ZIcon.search, size: 22),
+      controller: _search,
+    ),
+    ZTextField(label: 'Your name', kind: ZFieldKind.title, controller: _title),
+    ZTextField(label: 'Name', kind: ZFieldKind.name, controller: _name),
+    ZTextField(
+      label: 'Notes',
+      hint: 'Setup, grip, seat height',
+      maxLines: 3,
+      controller: _notes,
+    ),
+  ];
+
+  List<Widget> _onDark() => [
+    Wrap(
+      spacing: 8,
+      children: [
+        ZSmallButton(
+          '+30 s',
+          kind: ZSmallKind.quiet,
+          onDark: true,
+          onPressed: () {},
+        ),
+        ZSmallButton('Skip', onDark: true, onPressed: () {}),
+        ZIconButton(
+          ZIcon.moreHorizontal,
+          label: 'Exercise options',
+          onDark: true,
+          onPressed: () {},
+        ),
+      ],
+    ),
+    ZSegments<int>(
+      choices: _choices,
+      selected: _choice,
+      onDark: true,
+      onChanged: _choose,
+    ),
+    ZChips<int>(
+      choices: _muscles,
+      selected: _muscle,
+      onDark: true,
+      onChanged: (value) => setState(() => _muscle = value),
+    ),
+  ];
 }

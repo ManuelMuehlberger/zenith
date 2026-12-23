@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
-import 'press.dart';
+import '../press.dart';
 
 const _size = 236.0;
 const _count = 60;
@@ -101,10 +101,11 @@ class TickDial extends StatelessWidget {
       ),
     );
     if (onTap == null) return MergeSemantics(child: text);
-    return Press(
+    return ZTap(
       label: 'Time $value, type it in',
       value: caption,
-      ring: onDark ? z.accent : z.ink,
+      onDark: onDark,
+      corner: 28,
       onTap: onTap,
       child: text,
     );

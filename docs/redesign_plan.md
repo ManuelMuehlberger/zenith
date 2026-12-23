@@ -284,6 +284,8 @@ All follow DESIGN chapter 7 and are tested with the sample history. The calculat
 
 **Tests:** each store against the real test database (`test/helpers/test_database.dart`). The sample history written into the database gives the same insights as the pure functions.
 
+**From D3:** pass `exercise` to `exerciseReport`, an exercise that was never done needs it. Remove the simpler calculations in `lib/dev/sample_strength.dart` and `sample_overview.dart` and let the sample stores use the real ones.
+
 ---
 
 ## 6. Component packages
@@ -429,6 +431,10 @@ Three layouts plus `empty` and `firstWeek`. All cards open their page. Cards mov
 
 Test: all timeframes with all variants, no workouts in the last 7 days, no body weight, less than usual with 0, 1, 2 and 5 muscles.
 
+**From D3:** the "+2.5 kg" of the last 7 days is not in `StrengthReport`. It comes from the sessions of `exerciseReport`.
+
+**From C7:** `ZTimeframeButton` is the `trailing` of the header and hides the title itself while it is open.
+
 ### S9: Strength and exercise progress
 
 **Folder:** `strength/`. **Design:** 9.7, 7.4. **References:** `strength*`, `exercise-progress*`.
@@ -441,11 +447,15 @@ Test: muscle passed by the route, split with 1 and 12 exercises, a loss instead 
 
 Test: filter, turn, clear. Drag to the oldest block. Unit kg with lb setting. No comparison yet. Changing the timeframe clears the chosen block and keeps the muscle.
 
+**From C1:** the round "Show the back" button needs its own fill. Build it with `ZTap` as part of the figure (C3), S5, S6 and S9 use it too.
+
 ### S11: Body weight
 
 **Folder:** `body_weight/`. **Design:** 9.7. **References:** `body-weight`.
 
 Test: no entry, one, 500. Saving twice on one day. lb. Range limits.
+
+**From C1 and C5:** the round, half see-through minus and plus beside the ruler need their own fill, `ZIconButton` has none for it. Build them with `ZTap`.
 
 ### S12: History
 
@@ -459,11 +469,15 @@ Test: two workouts on one day, across the new year, three years of history scrol
 
 Test: all sheets, every result of `BackupResult`, unit change updates open pages. The debug settings stay reachable in debug builds.
 
+**From C1:** the number circles of the weekly goal (46) are not a component. Build them with `ZTap`.
+
 ### S14: First start and achievements
 
 **Folders:** `first_start/`, `achievements/`. **Design:** 9.9, HI3. **References:** `start-*`, `achievements*`.
 
 Test: whole path with and without skipping, back keeps entries, name of spaces only is refused, restore from the first page. Achievements with nothing, one record, everything reached. Turning the medal by dragging and by screen reader.
+
+**From D3:** the report returns every new best. The page shows the first one of each of the latest three workouts.
 
 ### S15: Tabs, running bar, open workout
 
@@ -472,6 +486,8 @@ Test: whole path with and without skipping, back keeps entries, name of spaces o
 Tabs that keep their scroll position, the bar, the sheet for reopening, and `startWorkout`, the one entry for starting that all screens use (F2 creates it as a shell that starts at once). It handles the case that another workout is running.
 
 Test: start while another one runs with all three answers. Reopen after 59 and 61 minutes, with and without logged sets. System back from each tab.
+
+**From C2 and C7:** the bars already sit in a `ZNoteFloor`. Pass the running bar its cover with `ring: true`, plus `rest`, `restShare`, `restOver` and `elapsed`. "Go" gives way to the workout time after 10 s. The bar slides 24 over the page, so that the page shows behind its round corners.
 
 ---
 

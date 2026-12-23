@@ -1,0 +1,63 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/ui/controls.dart';
+import 'package:zenith/ui/icons.dart';
+
+import '../../helpers/redesign_checks.dart';
+
+Finder _semantics(String label) => find.bySemanticsLabel(label);
+
+void main() {
+  testWidgets('a field is read with its label and shows its hint', (
+    tester,
+  ) async {
+    final text = TextEditingController();
+    addTearDown(text.dispose);
+    await pumpZ(
+      tester,
+      ZTextField(
+        label: 'Search exercises',
+        hint: 'Search',
+        kind: ZFieldKind.search,
+        leading: const ZGlyph(ZIcon.search, size: 22),
+        controller: text,
+      ),
+    );
+
+    expect(find.text('Search'), findsOneWidget);
+    expect(
+      tester.getSize(find.byType(TextField)).height,
+      moreOrLessEquals(52, epsilon: 0.5),
+    );
+    expect(_semantics('Search exercises'), findsOneWidget);
+    await expectAccessibleTargets(tester);
+  });
+
+  testWidgets('each field has its height', (tester) async {
+    final text = TextEditingController(text: 'Zercher squat');
+    addTearDown(text.dispose);
+    for (final (kind, lines, height) in const [
+      (ZFieldKind.filled, 1, 56.0),
+      (ZFieldKind.filled, 3, 88.0),
+      (ZFieldKind.name, 1, 52.0),
+      (ZFieldKind.title, 1, 60.0),
+    ]) {
+      await pumpZ(
+        tester,
+        ZTextField(
+          label: 'Name',
+          kind: kind,
+          maxLines: lines,
+          controller: text,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getSize(find.byType(TextField)).height,
+        moreOrLessEquals(height, epsilon: 1),
+        reason: '$kind with $lines lines',
+      );
+    }
+  });
+}

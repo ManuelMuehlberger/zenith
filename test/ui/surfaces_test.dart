@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/cover.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
+import 'package:zenith/ui/press.dart';
 import 'package:zenith/ui/surfaces.dart';
 
 import '../helpers/redesign_checks.dart';
@@ -165,5 +166,32 @@ void main() {
       'night',
       'white',
     ]);
+  });
+
+  testWidgets('the focus outline stands out from light and dark cards', (
+    tester,
+  ) async {
+    for (final (surface, color) in [
+      (ZSurface.white, ZColors.light.ink),
+      (ZSurface.night, ZColors.light.accent),
+    ]) {
+      await pumpZ(
+        tester,
+        ZCard(
+          key: ValueKey(surface),
+          surface: surface,
+          onTap: () {},
+          child: const Text('Card'),
+        ),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      final ring = tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((paint) => paint.foregroundPainter)
+          .whereType<ZFocusRing>()
+          .single;
+      expect(ring.color, color);
+    }
   });
 }

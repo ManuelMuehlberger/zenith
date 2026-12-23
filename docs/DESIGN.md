@@ -118,7 +118,7 @@ Archivo, one variable font, bundled with the app. "Wide" is width 118 at weight 
 | Card, top corners of a sheet | corner 28 |
 | Open exercise in a running workout | corner 20, full width |
 | Text field, filled row inside a card | corner 16 |
-| Icon square in a row | 48, corner 12, icon 24 |
+| Icon square in a row | 48, corner 12, icon 26 with lines of 2.2 |
 | Cover | corner is a quarter of the width, 24 at most. Sizes 48 in rows, 56 on Home, 116 on the workout page |
 
 - **SZ1** Every touch target is at least 44 × 44. The visible shape may be smaller, the target may not.
@@ -272,11 +272,11 @@ A cover is the picture of a workout, drawn from its exercises and sets. It is us
 - **ST4** An exercise belongs to its main muscle only. A chip appears only for muscles that have data.
 - **ST5** The top of the axis is the maximum rounded up to 20%, at least 20%.
 - **ST6** Exercises done without weight are left out of strength. Their own page shows "Most reps" instead of the one-rep max.
-- **ST7** New best: the heaviest completed set is heavier than in every earlier workout. The first time an exercise is done is not a new best.
+- **ST7** New best: the heaviest completed set is heavier than in every earlier workout. The first time an exercise is done is not a new best. Adding weight to an exercise that was always done without is one, shown without the weight before.
 
 ### 7.5 Changes and history
 
-- **HI1** Change since last time compares with the last workout from the same plan, exercise by exercise. An exercise that was not in it compares with the last time it was done. First the weight of the heaviest set. If that is equal, the total reps. For cardio, the time.
+- **HI1** Change since last time compares with the last workout from the same plan, exercise by exercise. An exercise that was not in it compares with the last time it was done. First the weight of the heaviest set. If that is equal, the total reps, of as many sets as were done now. For cardio, the time.
 - **HI2** "This week" is Monday to Sunday. "Last 7 days" is rolling. Never mix them up.
 - **HI3** Weeks in a row counts calendar weeks that reached the weekly goal. The running week counts once reached and does not break the row before it is over. Milestones: 3 and 7 weeks. Workouts: 1, 10, 50, 100, 200. Of each kind, all reached ones are shown and the next open one.
 - **HI4** Workouts per week: number of workouts divided by the weeks since the first one, one decimal.

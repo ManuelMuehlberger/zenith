@@ -5,6 +5,15 @@ import 'package:zenith/ui/icons.dart';
 
 import '../helpers/redesign_checks.dart';
 
+const _muscles = [
+  ZChoice(0, 'All'),
+  ZChoice(1, 'Chest'),
+  ZChoice(2, 'Back'),
+  ZChoice(3, 'Shoulders'),
+  ZChoice(4, 'Hamstrings'),
+  ZChoice(5, 'Calves'),
+];
+
 void main() {
   testWidgets('every control fires its callback', (tester) async {
     final fired = <String>[];
@@ -16,6 +25,7 @@ void main() {
         children: [
           ZButton('Main', onPressed: () => fired.add('main')),
           ZSmallButton('Skip', onPressed: () => fired.add('skip')),
+          ZChip('Equipment', onPressed: () => fired.add('equipment')),
           ZIconButton(
             ZIcon.close,
             label: 'Close',
@@ -54,6 +64,7 @@ void main() {
 
     await tester.tap(find.text('Main'));
     await tester.tap(find.text('Skip'));
+    await tester.tap(find.text('Equipment'));
     await tester.tap(find.byType(ZIconButton));
     await tester.tap(find.text('Two'));
     await tester.tap(find.text('Chest'));
@@ -64,6 +75,7 @@ void main() {
     expect(fired, [
       'main',
       'skip',
+      'equipment',
       'close',
       'segment 2',
       'chip 3',
@@ -74,9 +86,62 @@ void main() {
     await expectAccessibleTargets(tester);
   });
 
-  testWidgets('the button has its final height', (tester) async {
-    await pumpZ(tester, const ZButton('Give it a name', onPressed: null));
+  testWidgets('with reduced motion the end state is there at once', (
+    tester,
+  ) async {
+    var on = false;
+    await expectStillWhenCalm(
+      tester,
+      StatefulBuilder(
+        builder: (context, setState) => Column(
+          children: [
+            ZSwitch(
+              label: 'Vibrate',
+              value: on,
+              onChanged: (value) => setState(() => on = value),
+            ),
+            ZChips<int>(choices: _muscles, selected: 5, onChanged: (_) {}),
+          ],
+        ),
+      ),
+    );
 
-    expect(tester.getSize(find.byType(ZButton)), const Size(390, 56));
+    await tester.tap(find.byType(ZSwitch));
+    await tester.pump();
+    await tester.pump();
+
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('large text on a narrow screen fits', (tester) async {
+    await expectFitsLargeText(
+      tester,
+      Column(
+        children: [
+          ZSegments<int>(
+            choices: const [ZChoice(1, 'Same sets'), ZChoice(2, 'Each set')],
+            selected: 1,
+            hug: true,
+            onChanged: (_) {},
+          ),
+          ZStepper(
+            value: '62.5 kg',
+            lessLabel: 'Less weight',
+            moreLabel: 'More weight',
+            onLess: () {},
+            onMore: () {},
+          ),
+          ZStepper(
+            value: '2:00',
+            size: 56,
+            lessLabel: 'Less rest',
+            moreLabel: 'More rest',
+            onLess: () {},
+            onMore: () {},
+          ),
+          ZButton('Add exercises', icon: ZIcon.add, onPressed: () {}),
+        ],
+      ),
+    );
   });
 }
