@@ -107,4 +107,22 @@ void main() {
     expect(await countRows('WorkoutExercise'), 1);
     expect(await countRows('WorkoutSet'), 1);
   });
+
+  test('deleting a workout removes its exercises and sets', () async {
+    await dao.saveWithExercises(
+      completedWorkout(
+        DateTime(2026, 6, 1),
+        id: 'a',
+        exercises: [
+          exerciseWith([done(5, 100)], workoutId: 'a'),
+        ],
+      ),
+    );
+
+    await dao.deleteWorkout('a');
+
+    for (final table in ['Workout', 'WorkoutExercise', 'WorkoutSet']) {
+      expect(await countRows(table), 0, reason: table);
+    }
+  });
 }

@@ -14,8 +14,6 @@ import 'dao/workout_dao.dart';
 import 'dao/workout_exercise_dao.dart';
 import 'dao/workout_set_dao.dart';
 import 'exercise_service.dart';
-import 'insights/insight_feed_service.dart';
-import 'insights_service.dart';
 import 'live_workout_notification_service.dart';
 import 'user_service.dart';
 import 'workout_achievement_service.dart';
@@ -740,42 +738,6 @@ class WorkoutSessionService extends ChangeNotifier {
         exercise.exerciseSlug: seconds,
   };
 
-  /// Removes a set. An exercise without sets is removed with it.
-  Future<void> removeSet(String exerciseId, String setId) =>
-      _changeExercises((exercises) {
-        final index = exercises.indexWhere((e) => e.id == exerciseId);
-        if (index == -1 || !exercises[index].sets.any((s) => s.id == setId)) {
-          return false;
-        }
-        final sets = [...exercises[index].sets]
-          ..removeWhere((s) => s.id == setId);
-        if (sets.isEmpty) {
-          exercises.removeAt(index);
-        } else {
-          exercises[index] = exercises[index].copyWith(sets: sets);
-        }
-        return true;
-      });
-
-  Future<void> moveExercise(String exerciseId, int newIndex) =>
-      _changeExercises((exercises) {
-        final index = exercises.indexWhere((e) => e.id == exerciseId);
-        if (index == -1) {
-          return false;
-        }
-        final exercise = exercises.removeAt(index);
-        exercises.insert(newIndex.clamp(0, exercises.length), exercise);
-        return true;
-      });
-
-  Future<void> addExercises(List<Exercise> selected) =>
-      _changeExercises((exercises) {
-        for (final detail in selected) {
-          exercises.add(_newSessionExercise(detail));
-        }
-        return selected.isNotEmpty;
-      });
-
   Future<void> _changeExercises(
     bool Function(List<WorkoutExercise> exercises) change,
   ) => _serialized(() async {
@@ -835,27 +797,6 @@ class WorkoutSessionService extends ChangeNotifier {
     );
   }
 
-  WorkoutExercise _newSessionExercise(Exercise detail) {
-    final id = const Uuid().v4();
-    final isCardio = detail.type == ExerciseType.cardio;
-    return WorkoutExercise(
-      id: id,
-      workoutId: _currentSession!.id,
-      exerciseSlug: detail.slug,
-      exerciseDetail: detail,
-      notes: '',
-      sets: [
-        WorkoutSet(
-          workoutExerciseId: id,
-          setIndex: 0,
-          targetReps: isCardio ? null : 10,
-          targetWeight: isCardio ? null : 0.0,
-          targetDurationSeconds: isCardio ? 600 : null,
-        ),
-      ],
-    );
-  }
-
   Future<void> _saveSession(Workout session) async {
     final numbered = _withPositions(session);
     await _workoutDao.saveWithExercises(numbered);
@@ -911,37 +852,6 @@ class WorkoutSessionService extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> updateSet(
-    String exerciseId,
-    String setId, {
-    int? targetReps,
-    double? targetWeight,
-    int? actualReps,
-    double? actualWeight,
-    int? actualDurationSeconds,
-    int? actualDifficulty,
-    bool? isCompleted,
-    Set<SetValue> cleared = const {},
-  }) => _serialized(
-    () => _changeSet(
-      exerciseId,
-      setId,
-      (set) => _withoutValues(
-        set.copyWith(
-          targetReps: targetReps ?? set.targetReps,
-          targetWeight: targetWeight ?? set.targetWeight,
-          actualReps: actualReps ?? set.actualReps,
-          actualWeight: actualWeight ?? set.actualWeight,
-          actualDurationSeconds:
-              actualDurationSeconds ?? set.actualDurationSeconds,
-          actualDifficulty: actualDifficulty ?? set.actualDifficulty,
-          isCompleted: isCompleted ?? set.isCompleted,
-        ),
-        cleared,
-      ),
-    ),
-  );
-
   /// Stores the changed set and makes it the current one.
   Future<void> _changeSet(
     String exerciseId,
@@ -977,20 +887,6 @@ class WorkoutSessionService extends ChangeNotifier {
     notifyListeners();
   }
 
-  WorkoutSet _withoutValues(WorkoutSet set, Set<SetValue> cleared) =>
-      set.copyWith(
-        actualReps: cleared.contains(SetValue.reps) ? null : set.actualReps,
-        actualWeight: cleared.contains(SetValue.weight)
-            ? null
-            : set.actualWeight,
-        actualDurationSeconds: cleared.contains(SetValue.duration)
-            ? null
-            : set.actualDurationSeconds,
-        actualDifficulty: cleared.contains(SetValue.difficulty)
-            ? null
-            : set.actualDifficulty,
-      );
-
   /// Records the goal for every value the user left empty.
   WorkoutSet _completedWithGoals(WorkoutSet set) => set.copyWith(
     isCompleted: true,
@@ -1000,17 +896,6 @@ class WorkoutSessionService extends ChangeNotifier {
         set.actualDurationSeconds ?? set.targetDurationSeconds,
     actualDifficulty: set.actualDifficulty ?? set.targetDifficulty,
   );
-
-  Future<void> toggleSetCompletion(String exerciseId, String setId) =>
-      _serialized(
-        () => _changeSet(
-          exerciseId,
-          setId,
-          (set) => set.isCompleted
-              ? set.copyWith(isCompleted: false)
-              : _completedWithGoals(set),
-        ),
-      );
 
   Future<Workout> completeWorkout({
     String? notes,
@@ -1087,9 +972,6 @@ class WorkoutSessionService extends ChangeNotifier {
       );
     }
 
-    // Screens read the insights again as soon as the history reloads.
-    await InsightsService.instance.clearCache();
-    await InsightFeedService.instance.invalidateCache();
     await WorkoutService.instance.loadData();
     await _clearActiveSession();
     return completed.copyWith(achievements: achievements);
@@ -1123,23 +1005,5 @@ class WorkoutSessionService extends ChangeNotifier {
     _currentSetIndex = 0;
     await _attempt('stop the notification', _notificationService.stopService);
     notifyListeners();
-  }
-
-  // Helper methods for UI
-  String formatDuration(Duration duration) {
-    final hours = duration.inHours;
-    final minutes = duration.inMinutes.remainder(60);
-    final seconds = duration.inSeconds.remainder(60);
-
-    if (hours > 0) {
-      return '$hours:${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
-    } else {
-      return '$minutes:${seconds.toString().padLeft(2, '0')}';
-    }
-  }
-
-  /// A stored weight as a number in the unit of the profile.
-  String formatWeight(double weight) {
-    return UserService.instance.displayWeight(weight).toStringAsFixed(1);
   }
 }

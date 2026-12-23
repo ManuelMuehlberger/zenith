@@ -116,8 +116,6 @@ flutter:
   assets:
     - assets/gym_exercises_complete.toml
     - assets/achievements/
-    - assets/insights/
-    - assets/workout/
     - assets/fonts/OFL.txt
 
   fonts:

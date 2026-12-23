@@ -53,16 +53,4 @@ class WorkoutFolderDao extends BaseDao<WorkoutFolder> {
   Future<int> updateWorkoutFolder(WorkoutFolder workoutFolder) async {
     return await update(workoutFolder);
   }
-
-  /// Deletes several folders, or none if that fails.
-  Future<void> deleteFolders(Iterable<WorkoutFolderId> ids) async {
-    final db = await database;
-    await db.transaction((txn) async {
-      final batch = txn.batch();
-      for (final id in ids) {
-        batch.delete(tableName, where: 'id = ?', whereArgs: [id]);
-      }
-      await batch.commit(noResult: true);
-    });
-  }
 }

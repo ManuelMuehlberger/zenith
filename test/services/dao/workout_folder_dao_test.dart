@@ -36,15 +36,4 @@ void main() {
 
     expect(folders.map((f) => f.name), ['first', 'second', 'child']);
   });
-
-  test('deletes only the given folders', () async {
-    final folders = [for (var i = 0; i < 3; i++) WorkoutFolder(name: '$i')];
-    for (final folder in folders) {
-      await dao.insert(folder);
-    }
-
-    await dao.deleteFolders([folders[0].id, folders[2].id]);
-
-    expect((await dao.getAll()).single.name, '1');
-  });
 }

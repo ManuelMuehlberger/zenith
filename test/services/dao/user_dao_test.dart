@@ -58,13 +58,4 @@ void main() {
     expect(stored.map((entry) => entry.value), [79, 81]);
     expect(await countRows('UserData'), 1);
   });
-
-  test('deletes all users with their weights', () async {
-    await dao.saveWithWeightHistory(user);
-
-    await dao.deleteAllUsers();
-
-    expect(await countRows('UserData'), 0);
-    expect(await countRows('WeightEntry'), 0);
-  });
 }

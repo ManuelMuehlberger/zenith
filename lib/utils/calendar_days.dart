@@ -10,9 +10,6 @@ extension CalendarDays on DateTime {
   /// Midnight [days] calendar days after this day.
   DateTime addDays(int days) => DateTime(year, month, day + days);
 
-  /// Midnight on the Monday of this week.
-  DateTime get weekStart => addDays(1 - weekday);
-
   /// Number of calendar days from this day to [other].
   int daysUntil(DateTime other) => DateTime.utc(
     other.year,

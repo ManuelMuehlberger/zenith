@@ -1,6 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zenith/models/exercise.dart';
-import 'package:zenith/models/muscle_group.dart';
 import 'package:zenith/models/workout.dart';
 import 'package:zenith/models/workout_exercise.dart';
 import 'package:zenith/models/workout_set.dart';
@@ -46,96 +44,69 @@ void main() {
     expect(reloads, 0);
   });
 
-  test('two overlapping updateSet calls keep both edits', () async {
-    final setId = exercise().sets.first.id;
+  Future<void> log(int reps, double weight) => service.logSet(exercise().id, (
+    reps: reps,
+    weight: weight,
+    durationSeconds: null,
+    difficulty: null,
+  ));
 
-    await Future.wait([
-      service.updateSet(exercise().id, setId, actualReps: 8),
-      service.updateSet(exercise().id, setId, actualWeight: 100),
+  test('two overlapping logged sets are both kept', () async {
+    await service.addSet(exercise().id);
+
+    await Future.wait([log(8, 70), log(6, 75)]);
+
+    expect(values(exercise()), [(8, 70.0), (6, 75.0)]);
+    expect(values((await storedSession()).exercises.first), [
+      (8, 70.0),
+      (6, 75.0),
     ]);
-
-    expect(values(exercise()), [(8, 100.0)]);
-    expect(values((await storedSession()).exercises.first), [(8, 100.0)]);
   });
 
-  test('an edit made during an add-set is kept', () async {
-    final setId = exercise().sets.first.id;
-
-    await Future.wait([
-      service.addSet(exercise().id),
-      service.updateSet(exercise().id, setId, actualReps: 8),
-    ]);
+  test('a set logged during an add-set is kept', () async {
+    await Future.wait([service.addSet(exercise().id), log(8, 70)]);
 
     expect(exercise().sets.map((set) => set.actualReps), [8, null]);
     final stored = (await storedSession()).exercises.first;
     expect(stored.sets.map((set) => set.actualReps), [8, null]);
   });
 
-  test('a new set repeats the values entered in the previous one', () async {
-    final setId = exercise().sets.first.id;
-
-    await Future.wait([
-      service.updateSet(exercise().id, setId, actualReps: 8, actualWeight: 70),
-      service.addSet(exercise().id),
-    ]);
+  test('a new set repeats the values logged in the previous one', () async {
+    await Future.wait([log(8, 70), service.addSet(exercise(1).id)]);
+    await service.addSet(exercise().id);
 
     expect(values(exercise()), [(8, 70.0), (8, 70.0)]);
   });
 
-  test('removing a set keeps an edit made at the same time', () async {
-    await service.addSet(exercise().id);
-    final [first, second] = exercise().sets;
-
-    await Future.wait([
-      service.updateSet(exercise().id, first.id, actualReps: 8),
-      service.removeSet(exercise().id, second.id),
-    ]);
+  test('removing an exercise keeps a set logged at the same time', () async {
+    await Future.wait([log(8, 70), service.removeExercise(exercise(1).id)]);
 
     expect(exercise().sets.map((set) => set.actualReps), [8]);
-    final stored = (await storedSession()).exercises.first;
-    expect(stored.sets.map((set) => set.actualReps), [8]);
-  });
-
-  test('removing the last set removes the exercise', () async {
-    await service.removeSet(exercise().id, exercise().sets.first.id);
-
-    expect(exercise().exerciseSlug, 'push-up');
-    expect((await storedSession()).exercises, hasLength(1));
+    final stored = await storedSession();
+    expect(stored.exercises.single.sets.single.actualReps, 8);
   });
 
   test('advancing after every exercise was removed does nothing', () async {
-    await service.removeSet(exercise(1).id, exercise(1).sets.first.id);
-    await service.removeSet(exercise().id, exercise().sets.first.id);
+    await service.removeExercise(exercise(1).id);
+    await service.removeExercise(exercise().id);
 
     await service.nextSet();
 
     expect(service.currentSession!.exercises, isEmpty);
   });
 
-  test('reordering keeps an edit made at the same time', () async {
-    final setId = exercise().sets.first.id;
-
+  test('adding an exercise keeps a set logged at the same time', () async {
     await Future.wait([
-      service.updateSet(exercise().id, setId, actualReps: 8),
-      service.moveExercise(exercise().id, 1),
-    ]);
-
-    expect(exercise().exerciseSlug, 'push-up');
-    expect(exercise(1).sets.first.actualReps, 8);
-    final stored = await storedSession();
-    expect(stored.exercises.map((e) => e.exerciseSlug), [
-      'push-up',
-      'bench-press',
-    ]);
-    expect(stored.exercises[1].sets.first.actualReps, 8);
-  });
-
-  test('adding an exercise keeps an edit made at the same time', () async {
-    final setId = exercise().sets.first.id;
-
-    await Future.wait([
-      service.updateSet(exercise().id, setId, actualReps: 8),
-      service.addExercises([_plank]),
+      log(8, 70),
+      service.addPlannedExercise('plank', [
+        (
+          reps: 10,
+          weight: 0,
+          restSeconds: 60,
+          durationSeconds: null,
+          difficulty: null,
+        ),
+      ]),
     ]);
 
     final stored = await storedSession();
@@ -144,16 +115,6 @@ void main() {
     expect(stored.exercises.last.sets.first.targetReps, 10);
   });
 }
-
-final _plank = Exercise(
-  slug: 'plank',
-  name: 'Plank',
-  primaryMuscleGroup: MuscleGroup.abs,
-  secondaryMuscleGroups: const [],
-  instructions: const [],
-  image: '',
-  animation: '',
-);
 
 final _template = Workout(
   id: 'template',

@@ -32,13 +32,4 @@ class UserDao extends BaseDao<UserData> {
       }
     });
   }
-
-  /// Deletes all users with their weight entries.
-  Future<void> deleteAllUsers() async {
-    final db = await database;
-    await db.transaction((txn) async {
-      await txn.delete(_weightEntryDao.tableName);
-      await txn.delete(tableName);
-    });
-  }
 }
