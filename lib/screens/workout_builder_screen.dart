@@ -77,7 +77,17 @@ class _WorkoutBuilderScreenState extends State<WorkoutBuilderScreen> {
   @override
   void initState() {
     super.initState();
+    WorkoutTemplateService.instance.addListener(_onTemplatesChanged);
     _initialLoad();
+  }
+
+  void _onTemplatesChanged() {
+    unawaited(_refresh());
+  }
+
+  Future<void> _refresh() async {
+    await _loadCounts();
+    await _loadTemplates();
   }
 
   Future<void> _initialLoad() async {
@@ -131,6 +141,7 @@ class _WorkoutBuilderScreenState extends State<WorkoutBuilderScreen> {
 
   @override
   void dispose() {
+    WorkoutTemplateService.instance.removeListener(_onTemplatesChanged);
     _scrollController.dispose();
     super.dispose();
   }
@@ -467,17 +478,12 @@ class _WorkoutBuilderScreenState extends State<WorkoutBuilderScreen> {
   }
 
   Future<void> _createWorkout() async {
-    final result = await Navigator.push<bool>(
+    await Navigator.push<bool>(
       context,
       MaterialPageRoute(
         builder: (context) => CreateWorkoutScreen(folderId: widget.folderId),
       ),
     );
-    if (result == true) {
-      await _loadCounts();
-      await _loadTemplates();
-      setState(() {});
-    }
   }
 
   Future<void> _startFreeWorkout() async {
@@ -536,9 +542,6 @@ class _WorkoutBuilderScreenState extends State<WorkoutBuilderScreen> {
       );
       unawaited(HapticFeedback.lightImpact());
 
-      await _loadCounts();
-      await _loadTemplates();
-
       if (mounted) {
         final targetFolderName = folderId != null
             ? _getFolderName(folderId)
@@ -578,10 +581,6 @@ class _WorkoutBuilderScreenState extends State<WorkoutBuilderScreen> {
         parentFolderId,
       );
       unawaited(HapticFeedback.lightImpact());
-
-      await WorkoutTemplateService.instance.loadFolders();
-      await _loadCounts();
-      await _loadTemplates();
 
       if (!mounted) return;
       final targetName = parentFolderId == null
@@ -666,8 +665,6 @@ class _WorkoutBuilderScreenState extends State<WorkoutBuilderScreen> {
         newIndex,
       );
       unawaited(HapticFeedback.lightImpact());
-      await WorkoutTemplateService.instance.loadFolders();
-      setState(() {});
     } catch (e) {
       developer.log(
         'Failed to reorder folders: oldIndex=$oldIndex, newIndex=$newIndex, error=$e',
@@ -704,7 +701,6 @@ class _WorkoutBuilderScreenState extends State<WorkoutBuilderScreen> {
         newIndex,
       );
       unawaited(HapticFeedback.lightImpact());
-      await _loadTemplates();
       developer.log(
         'Successfully reordered templates: oldIndex=$oldIndex, newIndex=$newIndex',
       );
@@ -855,9 +851,6 @@ class _WorkoutBuilderScreenState extends State<WorkoutBuilderScreen> {
                             );
                             if (!context.mounted || !mounted) return;
                             Navigator.pop(context);
-                            await _loadCounts();
-                            await _loadTemplates();
-                            setState(() {});
                           } else if (mounted) {
                             Navigator.pop(context);
                           }
@@ -894,9 +887,6 @@ class _WorkoutBuilderScreenState extends State<WorkoutBuilderScreen> {
                             );
                             if (!context.mounted || !mounted) return;
                             Navigator.pop(context);
-                            await _loadCounts();
-                            await _loadTemplates();
-                            setState(() {});
                           } else if (mounted) {
                             Navigator.pop(context);
                           }
@@ -974,8 +964,6 @@ class _WorkoutBuilderScreenState extends State<WorkoutBuilderScreen> {
                             );
                             if (!context.mounted || !mounted) return;
                             Navigator.pop(context);
-                            await _loadCounts();
-                            setState(() {});
                           } else if (mounted) {
                             Navigator.pop(context);
                           }
@@ -1014,8 +1002,6 @@ class _WorkoutBuilderScreenState extends State<WorkoutBuilderScreen> {
                             );
                             if (!context.mounted || !mounted) return;
                             Navigator.pop(context);
-                            await _loadCounts();
-                            setState(() {});
                           } else if (mounted) {
                             Navigator.pop(context);
                           }
@@ -1062,9 +1048,6 @@ class _WorkoutBuilderScreenState extends State<WorkoutBuilderScreen> {
                       if (widget.folderId == folder.id) {
                         Navigator.of(context).pop();
                       }
-                      await _loadCounts();
-                      await _loadTemplates();
-                      setState(() {});
                     },
                     child: const Text('Delete'),
                   ),
@@ -1090,9 +1073,6 @@ class _WorkoutBuilderScreenState extends State<WorkoutBuilderScreen> {
                       if (widget.folderId == folder.id) {
                         Navigator.of(context).pop();
                       }
-                      await _loadCounts();
-                      await _loadTemplates();
-                      setState(() {});
                     },
                   ),
                 ],
@@ -1126,9 +1106,6 @@ class _WorkoutBuilderScreenState extends State<WorkoutBuilderScreen> {
                           .deleteWorkoutTemplate(template.id);
                       if (!context.mounted || !mounted) return;
                       Navigator.pop(context);
-                      await _loadCounts();
-                      await _loadTemplates();
-                      setState(() {});
                     },
                     child: const Text('Delete'),
                   ),
@@ -1150,9 +1127,6 @@ class _WorkoutBuilderScreenState extends State<WorkoutBuilderScreen> {
                           .deleteWorkoutTemplate(template.id);
                       if (!context.mounted || !mounted) return;
                       Navigator.pop(context);
-                      await _loadCounts();
-                      await _loadTemplates();
-                      setState(() {});
                     },
                   ),
                 ],
@@ -1168,10 +1142,6 @@ class _WorkoutBuilderScreenState extends State<WorkoutBuilderScreen> {
         builder: (context) => CreateWorkoutScreen(workoutTemplate: template),
       ),
     );
-    if (result == true) {
-      await _loadCounts();
-      await _loadTemplates();
-      setState(() {});
-    }
+    if (result == true) {}
   }
 }
