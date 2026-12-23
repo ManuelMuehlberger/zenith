@@ -930,6 +930,7 @@ VolumeReport volumeReport(
 ### `lib/domain/calculations_strength.dart`
 
 ```dart
+import 'exercise.dart';
 import 'history.dart';
 import 'insights.dart';
 import 'muscle.dart';
@@ -947,11 +948,13 @@ StrengthReport strengthReport(
   Muscle? muscle,
 }) => throw UnimplementedError();
 
+/// [exercise] describes it as it is now, and is needed when it was never done.
 ExerciseReport exerciseReport(
   List<PastWorkout> history,
   String exerciseId, {
   required DateTime today,
   required Timeframe frame,
+  ExerciseInfo? exercise,
 }) => throw UnimplementedError();
 
 WorkoutSummary workoutSummary(List<PastWorkout> history, PastWorkout workout) =>
