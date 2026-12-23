@@ -1422,10 +1422,20 @@ enum ZIcon {
 
 /// Draws an icon in the current text colour.
 class ZGlyph extends StatelessWidget {
-  const ZGlyph(this.icon, {this.size = 24, this.color, super.key});
+  const ZGlyph(
+    this.icon, {
+    this.size = 24,
+    this.color,
+    this.stroke,
+    super.key,
+  });
   final ZIcon icon;
   final double size;
   final Color? color;
+
+  /// Line width on the 24 × 24 drawing, when a place draws an icon bolder than
+  /// its data, like a small check.
+  final double? stroke;
 }
 
 /// Icon in a filled square, corner 12.
@@ -1435,7 +1445,7 @@ class EquipmentIcon extends StatelessWidget {
   final double size;
 }
 
-/// 1 (Bad) to 5 (Great).
+/// 1 (Bad) to 5 (Great). Eyes and mouth only; the circle belongs to the button.
 class MoodFace extends StatelessWidget {
   const MoodFace(this.mood, {this.size = 38, super.key});
   final int mood;
@@ -1815,6 +1825,7 @@ class ZRunningBar extends StatelessWidget {
     this.rest,
     this.restShare = 0,
     this.restOver = false,
+    this.elapsed,
     required this.onTap,
     super.key,
   });
@@ -1825,11 +1836,15 @@ class ZRunningBar extends StatelessWidget {
   final Duration? rest;
   final double restShare;
   final bool restOver;
+
+  /// The workout time, shown when there is no rest and [restOver] is false.
+  final Duration? elapsed;
   final VoidCallback onTap;
 }
 
-/// The circle in the header that opens to the left.
-class ZTimeframeButton extends StatelessWidget {
+/// The circle in the header that opens to the left. Open, it hides the header
+/// title beside it.
+class ZTimeframeButton extends StatefulWidget {
   const ZTimeframeButton({
     required this.value,
     required this.onChanged,
