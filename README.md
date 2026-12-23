@@ -24,6 +24,14 @@ The app is being rebuilt on a new design, on the branch `redesign`:
 - [docs/redesign_contract.md](docs/redesign_contract.md): the shared code interface
 - [docs/redesign_plan.md](docs/redesign_plan.md): the work packages
 
+`flutter run -t lib/main_sample.dart` starts the new app with sample data.
+Holding two fingers on the screen opens the debug page, which switches the
+data and opens every page and the component gallery.
+
+`flutter test test/visual/redesign.dart` renders the scenes of
+`test/visual/scenes/` to `build/redesign/`; add `--dart-define=ONLY=home` for
+one feature. Open `build/redesign/compare.html` to compare them with the design.
+
 ## Git Hooks
 
 This repo includes versioned git hooks in `.githooks/`.
