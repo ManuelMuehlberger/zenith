@@ -14,8 +14,6 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 FRONTEND_EXEMPT_ROOTS = (
-    'lib/screens/',
-    'lib/widgets/',
     'lib/theme/',
     'lib/ui/',
     'lib/features/',
@@ -28,7 +26,6 @@ DEFAULT_MIN_COVERAGE = os.environ.get('ZENITH_MIN_CHANGED_FILE_COVERAGE', '80')
 COVERAGE_EXCEPTIONS = {
     'lib/domain/muscle.dart',
     'lib/models/typedefs.dart',
-    'lib/services/insights/insight_data_provider.dart',
 }
 
 COVERAGE_DIR = REPO_ROOT / 'coverage'

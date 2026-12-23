@@ -7,7 +7,6 @@ This document outlines the database schema for the Zenith fitness application, d
 ```mermaid
 erDiagram
     UserData ||--o{ WeightEntry : "has"
-    WorkoutFolder ||--o{ WorkoutFolder : "parents"
     WorkoutFolder ||--o{ WorkoutTemplate : "contains"
     WorkoutTemplate ||--o{ Workout : "instantiates"
     WorkoutTemplate ||--o{ WorkoutExercise : "defines"
@@ -21,10 +20,8 @@ erDiagram
     UserData {
         String id PK
         String name
-        DateTime birthdate
         String units
         DateTime createdAt
-        String theme
         String figure
         int weeklyGoal
         int restSeconds
@@ -41,7 +38,6 @@ erDiagram
     WorkoutFolder {
         String id PK
         String name
-        String parentFolderId FK
         int depth
         int orderIndex
     }
@@ -50,8 +46,6 @@ erDiagram
         String id PK
         String name
         String description
-        int iconCodePoint
-        int colorValue
         String folderId FK
         String notes
         String lastUsed
@@ -130,10 +124,8 @@ Stores user-specific profile information and preferences.
 | :--- | :--- | :--- | :--- |
 | `id` | String | Primary Key | Unique identifier for the user. (Implicit from `UserData` model, typically a UUID). |
 | `name` | String | Not Null | The user's name. |
-| `birthdate` | DateTime | Not Null | The user's birthdate. |
 | `units` | String | Not Null, Default: 'metric' | The user's preferred unit system ('metric' or 'imperial'). |
 | `createdAt` | DateTime | Not Null | Timestamp when the user data was created. |
-| `theme` | String | Not Null, Default: 'dark' | The user's preferred app theme. |
 | `figure` | String | Not Null, Default: 'female' | Body shown in muscle figures ('female' or 'male'). |
 | `weeklyGoal` | int | Not Null, Default: 3 | Workouts per week. |
 | `restSeconds` | int | Not Null, Default: 120 | Default rest between sets. |
@@ -156,8 +148,7 @@ Organizes workout templates into folders.
 | :--- | :--- | :--- | :--- |
 | `id` | String | Primary Key | Unique identifier for the folder. |
 | `name` | String | Not Null | The name of the folder. |
-| `parentFolderId` | String | Foreign Key (WorkoutFolder.id), Nullable | The parent folder. Null means the folder is at the root level. |
-| `depth` | int | Not Null, Default: 0 | The folder depth in the hierarchy. Root folders are depth 0. |
+| `depth` | int | Not Null, Default: 0 | Always 0, folders are one level deep. Not read. |
 | `orderIndex` | int | Nullable | The order index for sorting folders. |
 
 ### `WorkoutTemplate`
@@ -168,8 +159,6 @@ Represents a reusable workout template that users create to define their workout
 | `id` | String | Primary Key | Unique identifier for the workout template. |
 | `name` | String | Not Null | The name of the workout template. |
 | `description` | String | Nullable | A brief description of the workout template. |
-| `iconCodePoint` | int | Nullable | The code point for the workout's icon. |
-| `colorValue` | int | Nullable | The color value for the workout. |
 | `folderId` | String | Foreign Key (WorkoutFolder.id) | Links to the folder containing this template. |
 | `notes` | String | Nullable | Additional notes for the workout template. |
 | `lastUsed` | String | Nullable | ISO8601 timestamp of when the template was last used to start a workout. |
@@ -183,7 +172,7 @@ Represents an actual workout session (either in-progress or completed) that was 
 | Column Name | Data Type | Constraints | Description |
 | :--- | :--- | :--- | :--- |
 | `id` | String | Primary Key | Unique identifier for the workout session. |
-| `templateId` | String | Foreign Key (WorkoutTemplate.id) | Links to the template this workout was started from. |
+| `templateId` | String | Nullable | Id of the template this workout was started from. Not declared as a foreign key. |
 | `name` | String | Not Null | The name of the workout (copied from template, but can be modified). |
 | `notes` | String | Nullable | Session-specific notes for this workout instance. |
 | `startedAt` | DateTime | Not Null | Timestamp when the workout session started. |
@@ -330,7 +319,7 @@ A lookup table for muscle groups.
 ## Notes
 
 *   **Primary Keys**: Most tables use a String `id` as the primary key, typically a UUID. `Exercise` uses `slug` and `MuscleGroup` uses `name` as natural primary keys.
-*   **Foreign Keys**: Foreign key relationships are indicated by the "FK" constraint. They are declared but SQLite does not enforce them here, so nothing cascades. The DAOs delete child rows themselves, in the same transaction as the parent: `WorkoutDao.deleteWorkout`, `WorkoutTemplateDao.deleteWorkoutTemplate`, `UserDao.deleteAllUsers`. Use these instead of deleting a row directly.
+*   **Foreign Keys**: They are declared but switched off (`PRAGMA foreign_keys = OFF`), so nothing cascades. The DAOs delete child rows themselves, in the same transaction as the parent, for example `WorkoutDao.deleteWorkout`. Use these instead of deleting a row directly.
 *   **Data Types**: Data types are mapped from Dart types to common SQL-like types. Actual implementation might vary depending on the database system used.
     *   `DateTime` in Dart typically maps to `TEXT` (ISO8601 string), `INTEGER` (Unix timestamp), or a native `DATETIME` type.
     *   `bool` in Dart maps to `INTEGER` (0 for false, 1 for true) or a native `BOOLEAN` type.
@@ -366,7 +355,7 @@ Earlier versions stored the typed number. If the profile is set to `imperial`, t
 
 ## Version 19
 
-The upgrade (`RedesignMigration`) adds the columns for the redesign. The old screens keep working with it; `birthdate` and `gender` stay for them.
+The upgrade (`RedesignMigration.run`) adds the columns for the redesign.
 
 *   **Profile**: `figure` is 'male' if `gender` is 'male', else 'female'. `weeklyGoal`, `restSeconds` and `vibrate` get their defaults.
 *   **One level of folders**: everything in a nested folder moves to the outermost folder above it, listed as before (a folder's own workouts, then those of its subfolders), and the nested folders are removed. A folder whose parent is missing or that is part of a circle counts as outermost and goes to the end of the list. Workouts in a folder that does not exist move to no folder. No workout is deleted. Folders can no longer be created in or moved into another folder.
@@ -375,3 +364,13 @@ The upgrade (`RedesignMigration`) adds the columns for the redesign. The old scr
 ## Version 20
 
 `Exercise.logsLevel` says whether a cardio exercise is logged with a level from 1 to 10 next to the time. It is 1 for every existing exercise and is only changed in the form of an own exercise. Sets that already have a level keep it.
+
+## Version 21
+
+The columns only the old app used are removed: `UserData.birthdate`, `gender` and `theme`, `WorkoutFolder.parentFolderId`, and `iconCodePoint` and `colorValue` of `WorkoutTemplate` and `Workout`. No row is deleted. A workout or template in a folder that does not exist moves to no folder.
+
+SQLite on older Android cannot drop a column, so `RedesignMigration.removeOldColumns` copies each table, creates it again without the columns and copies the rows back with their row ids. Foreign keys are off while the database is opened, so dropping a table changes no other table. The upgrade runs in one transaction: it either finishes or leaves the database as it was.
+
+`Workout.templateId` no longer declares a foreign key. It was declared to refer to a workout but holds the id of a template.
+
+An app of an earlier version cannot open a version 21 database or restore a version 21 backup.

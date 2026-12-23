@@ -305,7 +305,7 @@ void main() {
         await _workout(db, 'w2', templateId: 'pull', day: 2);
         await _workout(db, 'w3', name: 'Legs', templateId: 'deleted', day: 3);
         await _workout(db, 'w4', name: 'Run', day: 4);
-        // Started again from a past workout, which the old home screen does.
+        // Started again from a past workout, which the old home screen did.
         await _workout(db, 'w5', name: 'Pull', templateId: 'w2', day: 5);
         await _workout(db, 'w6', name: 'Pull', templateId: 'w5', day: 6);
         await _workout(db, 'w7', name: 'Legs', day: 7);

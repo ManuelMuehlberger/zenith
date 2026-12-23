@@ -25,24 +25,10 @@ MAX_DECISION_POINTS = 10
 MAX_BRACE_NESTING = 5
 NON_TRIVIAL_CHANGE_LINES = 5
 
-UI_ROOTS = ('lib/screens/', 'lib/widgets/')
+# Folders without UI. The import table below covers the other folders.
 NON_UI_ROOTS = ('lib/services/', 'lib/utils/', 'lib/models/', 'lib/constants/')
 FRONTEND_EXEMPT_TEST_ADJACENCY = ('lib/theme/', 'lib/main.dart')
-UI_IMPORT_PATTERNS = (
-    'package:zenith/screens/',
-    'package:zenith/widgets/',
-    'package:zenith/main.dart',
-)
-PERSISTENCE_IMPORT_PATTERNS = (
-    'package:zenith/services/dao/',
-    'package:zenith/services/database_helper.dart',
-    'package:zenith/services/database_service.dart',
-)
-INSIGHTS_PERSISTENCE_IMPORT_PATTERNS = (
-    'package:zenith/services/dao/',
-    'package:zenith/services/database_helper.dart',
-    'package:zenith/services/database_service.dart',
-)
+UI_PATHS = ('lib/app/', 'lib/features/', 'lib/theme/', 'lib/ui/', 'lib/main.dart')
 
 # The import table of docs/redesign_contract.md: what each new folder may import
 # from lib/. None allows everything that is not named in the second entry.
@@ -224,16 +210,6 @@ def import_target(import_line: str) -> str | None:
     return match.group(1)
 
 
-def relative_import_resolves_to(file_path: str, import_value: str) -> str | None:
-    if not import_value.startswith('.'):
-        return None
-    resolved = (REPO_ROOT / Path(file_path).parent / import_value).resolve()
-    try:
-        return str(resolved.relative_to(REPO_ROOT))
-    except ValueError:
-        return None
-
-
 def matches_any_path(candidate: str | None, patterns: tuple[str, ...]) -> bool:
     if candidate is None:
         return False
@@ -258,61 +234,14 @@ def architecture_violations(
     if file_path.startswith(NON_UI_ROOTS):
         matched = []
         for line_number, line, target in imports:
-            resolved = relative_import_resolves_to(file_path, target or '')
-            if matches_any_path(target, UI_IMPORT_PATTERNS) or matches_any_path(
-                resolved,
-                ('lib/screens/', 'lib/widgets/', 'lib/main.dart'),
-            ):
+            imported = imported_lib_path(file_path, target or '')
+            if matches_any_path(imported, UI_PATHS):
                 matched.append(f'{line_number}: {line.strip()}')
         if matched:
             violations.append(
                 Violation(
                     file_path=file_path,
-                    heading='Non-UI layers must not import screens, widgets, or main.dart',
-                    details=matched,
-                ),
-            )
-
-    if file_path.startswith(UI_ROOTS):
-        matched = []
-        for line_number, line, target in imports:
-            resolved = relative_import_resolves_to(file_path, target or '')
-            if matches_any_path(target, PERSISTENCE_IMPORT_PATTERNS) or matches_any_path(
-                resolved,
-                (
-                    'lib/services/dao/',
-                    'lib/services/database_helper.dart',
-                    'lib/services/database_service.dart',
-                ),
-            ):
-                matched.append(f'{line_number}: {line.strip()}')
-        if matched:
-            violations.append(
-                Violation(
-                    file_path=file_path,
-                    heading='Screens and widgets must not import DAOs or low-level database services directly',
-                    details=matched,
-                ),
-            )
-
-    if file_path.startswith('lib/services/insights/'):
-        matched = []
-        for line_number, line, target in imports:
-            resolved = relative_import_resolves_to(file_path, target or '')
-            if matches_any_path(target, INSIGHTS_PERSISTENCE_IMPORT_PATTERNS) or matches_any_path(
-                resolved,
-                (
-                    'lib/services/dao/',
-                    'lib/services/database_helper.dart',
-                    'lib/services/database_service.dart',
-                ),
-            ):
-                matched.append(f'{line_number}: {line.strip()}')
-        if matched:
-            violations.append(
-                Violation(
-                    file_path=file_path,
-                    heading='Insights code must not reach directly into persistence internals',
+                    heading='Services, models and utils must not import the UI',
                     details=matched,
                 ),
             )
