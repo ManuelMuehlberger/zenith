@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/cover.dart';
 import '../../domain/insights.dart';
-import '../../theme/zenith_tokens.dart';
-import '../icons.dart';
+import '../cover.dart';
 import '../navigation.dart';
 
 /// Every state of the components in navigation.dart.
@@ -17,14 +17,24 @@ class _NavigationGalleryState extends State<NavigationGallery> {
   var _tab = ZTab.home;
   var _frame = Timeframe.days7;
 
-  Widget _bar({Duration? rest, bool restOver = false}) => ZRunningBar(
+  Widget _bar({
+    String title = 'Overhead press',
+    Duration? rest,
+    bool restOver = false,
+    Duration? elapsed,
+  }) => ZRunningBar(
     workoutName: 'Push day',
-    title: 'Overhead press',
+    title: title,
     subtitle: 'Set 2 of 3',
-    cover: ZGlyph(ZIcon.cover, size: ZSize.coverInRow, color: context.z.accent),
+    cover: const WorkoutCover(
+      CoverSpec(style: CoverStyle.mosaic, color: CoverColor.orange),
+      size: 48,
+      ring: true,
+    ),
     rest: rest,
-    restShare: rest == null ? 0 : 0.6,
+    restShare: rest == null ? 0 : 0.8,
     restOver: restOver,
+    elapsed: elapsed,
     onTap: () {},
   );
 
@@ -43,6 +53,11 @@ class _NavigationGalleryState extends State<NavigationGallery> {
       _bar(),
       _bar(rest: const Duration(seconds: 72)),
       _bar(restOver: true),
+      _bar(elapsed: const Duration(minutes: 48, seconds: 5)),
+      _bar(
+        title: 'Single-arm cable lateral raise behind the back',
+        rest: const Duration(seconds: 90),
+      ),
       ZTabBar(selected: _tab, onSelected: (tab) => setState(() => _tab = tab)),
     ],
   );
