@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:timezone/timezone.dart' as tz;
 import 'package:zenith/constants/app_constants.dart';
 import 'package:zenith/models/exercise.dart';
 import 'package:zenith/models/muscle_group.dart';
@@ -23,6 +24,34 @@ class TestNotificationsPlugin implements LiveWorkoutNotificationsPlugin {
       <AndroidNotificationChannel>[];
   bool? permissionGranted = true;
   int requestPermissionCallCount = 0;
+
+  /// Scheduled and not shown yet, by id.
+  final Map<int, TestShownNotification> pending = {};
+  final Map<int, DateTime> dueAt = {};
+
+  @override
+  Future<void> schedule(
+    int id,
+    String title,
+    tz.TZDateTime scheduledDate,
+    NotificationDetails notificationDetails, {
+    String? payload,
+  }) async {
+    dueAt[id] = scheduledDate;
+    pending[id] = TestShownNotification(
+      id: id,
+      title: title,
+      body: null,
+      notificationDetails: notificationDetails,
+      payload: payload,
+    );
+  }
+
+  @override
+  Future<List<int>> pendingIds() async => pending.keys.toList();
+
+  /// What the system does when a scheduled notification is due.
+  void deliver(int id) => shownNotifications.add(pending.remove(id)!);
 
   @override
   Future<bool?> initialize(
@@ -65,6 +94,7 @@ class TestNotificationsPlugin implements LiveWorkoutNotificationsPlugin {
   @override
   Future<void> cancel(int id, {String? tag}) async {
     cancelledNotificationIds.add(id);
+    pending.remove(id);
   }
 
   @override
@@ -350,22 +380,84 @@ void main() {
       expect(notificationsPlugin.requestPermissionCallCount, 2);
     });
 
-    test('says that the rest is over, with its own notification', () async {
-      await service.showRestOver(vibrate: true);
-      await service.showRestOver(vibrate: false);
-      await service.cancelRestOver();
+    group('the rest notification', () {
+      final end = DateTime(2026, 6, 1, 18);
+      const id = restOverNotificationId;
 
-      final [buzzing, silent] = notificationsPlugin.shownNotifications;
-      expect(buzzing.id, restOverNotificationId);
-      expect(buzzing.title, 'Rest is over');
-      final android = buzzing.notificationDetails!.android!;
-      final quiet = silent.notificationDetails!.android!;
-      expect(android.enableVibration, isTrue);
-      expect(quiet.enableVibration, isFalse);
-      expect(quiet.channelId, isNot(android.channelId));
-      expect(notificationsPlugin.cancelledNotificationIds, [
-        restOverNotificationId,
-      ]);
+      test('is scheduled in UTC, shortly after the end', () async {
+        await service.scheduleRestOver(end, vibrate: true);
+
+        final due = notificationsPlugin.dueAt[id]! as tz.TZDateTime;
+        expect(due.location.name, 'UTC');
+        expect(due.isAtSameMomentAs(end.add(restOverGrace)), isTrue);
+        final scheduled = notificationsPlugin.pending[id]!;
+        expect(scheduled.title, 'Rest is over');
+        expect(notificationsPlugin.requestPermissionCallCount, 0);
+      });
+
+      test('is replaced when the end moves', () async {
+        await service.scheduleRestOver(end, vibrate: true);
+
+        final later = end.add(const Duration(seconds: 30));
+        await service.scheduleRestOver(later, vibrate: true);
+
+        expect(notificationsPlugin.pending, hasLength(1));
+        expect(
+          notificationsPlugin.dueAt[id]!.isAtSameMomentAs(
+            later.add(restOverGrace),
+          ),
+          isTrue,
+        );
+      });
+
+      test('can be cancelled', () async {
+        await service.scheduleRestOver(end, vibrate: true);
+
+        await service.cancelRestOver();
+
+        expect(notificationsPlugin.pending, isEmpty);
+        expect(notificationsPlugin.cancelledNotificationIds.last, id);
+      });
+
+      test('is taken over by the app without a second one', () async {
+        await service.scheduleRestOver(end, vibrate: true);
+
+        await service.showRestOver(vibrate: true);
+
+        expect(notificationsPlugin.pending, isEmpty);
+        expect(notificationsPlugin.shownNotifications.single.id, id);
+      });
+
+      test('is not shown again after the system showed it', () async {
+        await service.scheduleRestOver(end, vibrate: true);
+        notificationsPlugin.deliver(id);
+        final cancels = notificationsPlugin.cancelledNotificationIds.length;
+
+        await service.showRestOver(vibrate: true);
+
+        expect(notificationsPlugin.shownNotifications, hasLength(1));
+        expect(
+          notificationsPlugin.cancelledNotificationIds,
+          hasLength(cancels),
+        );
+      });
+
+      test('buzzes only if switched on and stays hidden in the app', () async {
+        await service.showRestOver(vibrate: true);
+        await service.showRestOver(vibrate: false);
+
+        final [buzzing, silent] = notificationsPlugin.shownNotifications;
+        final android = buzzing.notificationDetails!.android!;
+        final quiet = silent.notificationDetails!.android!;
+        expect(android.enableVibration, isTrue);
+        expect(quiet.enableVibration, isFalse);
+        expect(quiet.channelId, isNot(android.channelId));
+        final apple = buzzing.notificationDetails!.iOS!;
+        expect(
+          (apple.presentAlert, apple.presentBanner, apple.presentList),
+          (false, false, false),
+        );
+      });
     });
 
     test('goals are shown in minutes or in the unit of the user', () async {

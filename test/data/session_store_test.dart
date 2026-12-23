@@ -16,12 +16,27 @@ import '../helpers/test_database.dart';
 class FakeRestNotifications implements RestNotifications {
   final List<String> calls = [];
 
+  /// When the scheduled notification is due, null if none is.
+  DateTime? scheduled;
+
+  @override
+  Future<void> scheduleRestOver(
+    DateTime endsAt, {
+    required bool vibrate,
+  }) async {
+    scheduled = endsAt;
+    calls.add('schedule $vibrate');
+  }
+
   @override
   Future<void> showRestOver({required bool vibrate}) async =>
       calls.add('show $vibrate');
 
   @override
-  Future<void> cancelRestOver() async => calls.add('cancel');
+  Future<void> cancelRestOver() async {
+    scheduled = null;
+    calls.add('cancel');
+  }
 }
 
 ExerciseInfo _exercise(
@@ -382,6 +397,7 @@ void main() {
 
         expect(vibrations, 1);
         expect(alerts.calls, isNot(contains('show true')));
+        expect(alerts.scheduled, isNull);
       });
     });
 
@@ -440,6 +456,95 @@ void main() {
 
         expect(vibrations, 0);
       });
+    });
+  });
+
+  group('the scheduled notification', () {
+    setUp(() => store.start(_push));
+
+    test('is due when the rest ends', () async {
+      await log(0);
+
+      expect(alerts.scheduled, store.rest!.endsAt);
+      expect(alerts.calls.last, 'schedule true');
+    });
+
+    test('moves when the rest is extended', () async {
+      await log(0);
+
+      store.extendRest();
+      await pumpEventQueue();
+
+      expect(alerts.scheduled, now.add(const Duration(seconds: 120)));
+    });
+
+    test('is replaced by the next logged set', () async {
+      await log(0);
+      pass(const Duration(seconds: 40));
+
+      await log(0);
+
+      expect(alerts.scheduled, now.add(const Duration(seconds: 90)));
+    });
+
+    test('goes when the rest is skipped', () async {
+      await log(0);
+
+      store.skipRest();
+      await pumpEventQueue();
+
+      expect(alerts.scheduled, isNull);
+    });
+
+    test('goes when the workout is finished', () async {
+      await log(0);
+
+      await store.finish(const FinishDetails(minutes: 1));
+      await pumpEventQueue();
+
+      expect(alerts.scheduled, isNull);
+    });
+
+    test('goes when the workout is discarded', () async {
+      await log(0);
+
+      await store.discard();
+      await pumpEventQueue();
+
+      expect(alerts.scheduled, isNull);
+    });
+
+    test('is scheduled again for a rest that runs at start-up', () async {
+      await log(0);
+      final end = store.rest!.endsAt;
+      pass(const Duration(seconds: 30));
+
+      alerts.scheduled = null;
+      await reopen();
+      await pumpEventQueue();
+
+      expect(alerts.scheduled, end);
+    });
+
+    test('left over from before is removed at start-up', () async {
+      await log(0);
+      pass(const Duration(minutes: 30));
+
+      await reopen();
+      await pumpEventQueue();
+
+      expect(alerts.scheduled, isNull);
+      expect(alerts.calls.last, 'cancel');
+    });
+
+    test('left over without a workout is removed at start-up', () async {
+      await store.discard();
+      alerts.scheduled = now;
+
+      await store.load();
+      await pumpEventQueue();
+
+      expect(alerts.scheduled, isNull);
     });
   });
 

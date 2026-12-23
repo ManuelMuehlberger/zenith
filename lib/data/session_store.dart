@@ -125,6 +125,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     if (!_service.hasActiveSession) await _service.loadActiveSession();
     final session = _service.currentSession;
     if (session == null) {
+      _syncAlert();
       await SessionMemory.erase();
       return;
     }
@@ -138,6 +139,8 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
         await _service.selectExercise(id);
       }
     }
+    // Replaces or removes what was scheduled before the app was closed.
+    _syncAlert();
     await _readLast({for (final e in session.exercises) e.exerciseSlug});
     notifyListeners();
   }
@@ -212,12 +215,12 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
 
     _lastLoggedAt = now();
     if (_cardio?.exerciseId == exerciseId) _cardio = null;
-    _cancelAlert();
     if (isCardio || !logged.hasOpenSets) {
       _countdown.clear();
     } else {
       _countdown.start(_restAfter(logged.set));
     }
+    _syncAlert();
     notifyListeners();
     await _remember();
   }
@@ -328,16 +331,16 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   @override
   void extendRest([int seconds = 30]) {
     if (_countdown.rest == null) return;
-    _cancelAlert();
     _countdown.extend(Duration(seconds: seconds));
+    _syncAlert();
     notifyListeners();
     unawaited(_remember());
   }
 
   @override
   void skipRest() {
-    _cancelAlert();
     _countdown.clear();
+    _syncAlert();
     notifyListeners();
     unawaited(_remember());
   }
@@ -434,7 +437,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   /// Drops everything that belongs to one workout.
   void _forget() {
     _countdown.clear();
-    _cancelAlert();
+    _syncAlert();
     _cardio = null;
     _lastLoggedAt = null;
     _workoutId = null;
@@ -452,22 +455,52 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   }
 
   void _onRestEnded(Duration late) {
-    if (!_isForeground()) {
-      if (late > _lateNotificationLimit) return;
-      unawaited(
-        _attempt(
-          'show that the rest is over',
-          () => _notifications.showRestOver(vibrate: _isVibrationOn()),
-        ),
+    if (_isForeground()) {
+      // The app is there, so the scheduled notification must not show up.
+      _alert('remove the rest notification', _notifications.cancelRestOver);
+      if (_isVibrationOn() && late <= _lateVibrationLimit) {
+        unawaited(_attempt('vibrate', _vibrate));
+      }
+    } else if (late <= _lateNotificationLimit) {
+      _alert(
+        'show that the rest is over',
+        () => _notifications.showRestOver(vibrate: _isVibrationOn()),
       );
-    } else if (_isVibrationOn() && late <= _lateVibrationLimit) {
-      unawaited(_attempt('vibrate', _vibrate));
     }
   }
 
-  void _cancelAlert() => unawaited(
-    _attempt('remove the rest notification', _notifications.cancelRestOver),
-  );
+  /// Schedules the notification for the end of the running rest, or removes it
+  /// if no rest is running.
+  void _syncAlert() {
+    final rest = _countdown.rest;
+    if (rest != null && rest.endsAt.isAfter(now())) {
+      _alert(
+        'schedule the rest notification',
+        () => _notifications.scheduleRestOver(
+          rest.endsAt,
+          vibrate: _isVibrationOn(),
+        ),
+      );
+    } else {
+      _alert('remove the rest notification', _notifications.cancelRestOver);
+    }
+  }
+
+  Future<void>? _lastAlert;
+
+  /// Changes to the notification run one after the other, so that a late
+  /// schedule cannot undo a cancel.
+  void _alert(String step, Future<void> Function() action) {
+    Future<void> run() => _attempt(step, action);
+    final previous = _lastAlert;
+    final result = previous == null ? run() : previous.then((_) => run());
+    _lastAlert = result;
+    unawaited(
+      result.whenComplete(() {
+        if (identical(_lastAlert, result)) _lastAlert = null;
+      }),
+    );
+  }
 
   Future<void> _attempt(String step, Future<void> Function() action) async {
     try {

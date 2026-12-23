@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:logging/logging.dart';
 import 'package:meta/meta.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 import '../constants/app_constants.dart';
 import '../domain/plan.dart';
@@ -47,10 +48,21 @@ const String appIcon = '@mipmap/ic_launcher';
 const int restOverNotificationId = 889;
 const String restOverText = 'Rest is over';
 
-/// Tells a user who left the app that the rest has ended.
+/// How long after the end of a rest the system shows the scheduled
+/// notification. The app, while it lives, is there first and takes it over.
+const Duration restOverGrace = Duration(seconds: 2);
+
+/// Tells a user who left the app that the rest has ended. There is at most one
+/// such notification.
 // policy: allow-public-api what the session store needs of this service.
 abstract class RestNotifications {
+  /// Lets the system announce the end, also if the app is gone by then.
+  Future<void> scheduleRestOver(DateTime endsAt, {required bool vibrate});
+
+  /// Announces the end now, unless the system already did.
   Future<void> showRestOver({required bool vibrate});
+
+  /// Removes the scheduled and the shown notification.
   Future<void> cancelRestOver();
 }
 
@@ -78,6 +90,18 @@ abstract class LiveWorkoutNotificationsPlugin {
   });
 
   Future<void> cancel(int id, {String? tag});
+
+  /// Shows a notification at [scheduledDate], without exact alarms.
+  Future<void> schedule(
+    int id,
+    String title,
+    tz.TZDateTime scheduledDate,
+    NotificationDetails notificationDetails, {
+    String? payload,
+  });
+
+  /// The ids of the scheduled notifications that were not shown yet.
+  Future<List<int>> pendingIds();
 }
 
 // policy: allow-public-api production adapter behind the plugin boundary.
@@ -149,6 +173,31 @@ class FlutterLocalNotificationsPluginAdapter
   Future<void> cancel(int id, {String? tag}) {
     return _flutterLocalNotificationsPlugin.cancel(id: id, tag: tag);
   }
+
+  @override
+  Future<void> schedule(
+    int id,
+    String title,
+    tz.TZDateTime scheduledDate,
+    NotificationDetails notificationDetails, {
+    String? payload,
+  }) {
+    return _flutterLocalNotificationsPlugin.zonedSchedule(
+      id: id,
+      title: title,
+      scheduledDate: scheduledDate,
+      notificationDetails: notificationDetails,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      payload: payload,
+    );
+  }
+
+  @override
+  Future<List<int>> pendingIds() async => [
+    for (final request
+        in await _flutterLocalNotificationsPlugin.pendingNotificationRequests())
+      request.id,
+  ];
 }
 
 // policy: allow-public-api production notification service.
@@ -326,36 +375,71 @@ class LiveWorkoutNotificationService
     _logger.info('Notification service stopped');
   }
 
-  /// A channel keeps its vibration setting on Android, so there are two.
-  @override
-  Future<void> showRestOver({required bool vibrate}) =>
-      _notificationsPlugin.show(
-        restOverNotificationId,
-        restOverText,
-        null,
-        NotificationDetails(
-          android: AndroidNotificationDetails(
-            vibrate ? 'rest_over_channel' : 'rest_over_silent_channel',
-            vibrate ? restOverText : '$restOverText, silent',
-            channelDescription: 'Says when the rest between sets has ended',
-            icon: appIcon,
-            importance: Importance.high,
-            priority: Priority.high,
-            playSound: false,
-            enableVibration: vibrate,
-            category: AndroidNotificationCategory.workout,
-          ),
-          iOS: DarwinNotificationDetails(
-            presentAlert: true,
-            presentSound: vibrate,
-          ),
-        ),
-        payload: 'active_workout_screen',
-      );
+  bool _isRestOverScheduled = false;
 
   @override
-  Future<void> cancelRestOver() =>
-      _notificationsPlugin.cancel(restOverNotificationId);
+  Future<void> scheduleRestOver(
+    DateTime endsAt, {
+    required bool vibrate,
+  }) async {
+    await cancelRestOver();
+    // An absolute time in UTC needs no time zone database.
+    await _notificationsPlugin.schedule(
+      restOverNotificationId,
+      restOverText,
+      tz.TZDateTime.from(endsAt.toUtc().add(restOverGrace), tz.UTC),
+      _restOverDetails(vibrate),
+      payload: 'active_workout_screen',
+    );
+    _isRestOverScheduled = true;
+  }
+
+  @override
+  Future<void> showRestOver({required bool vibrate}) async {
+    // A scheduled one that is not pending anymore was shown by the system.
+    if (_isRestOverScheduled &&
+        !(await _notificationsPlugin.pendingIds()).contains(
+          restOverNotificationId,
+        )) {
+      return;
+    }
+    await cancelRestOver();
+    await _notificationsPlugin.show(
+      restOverNotificationId,
+      restOverText,
+      null,
+      _restOverDetails(vibrate),
+      payload: 'active_workout_screen',
+    );
+  }
+
+  @override
+  Future<void> cancelRestOver() async {
+    _isRestOverScheduled = false;
+    await _notificationsPlugin.cancel(restOverNotificationId);
+  }
+
+  /// A channel keeps its vibration setting on Android, so there are two. iOS
+  /// shows nothing while the app is in front.
+  NotificationDetails _restOverDetails(bool vibrate) => NotificationDetails(
+    android: AndroidNotificationDetails(
+      vibrate ? 'rest_over_channel' : 'rest_over_silent_channel',
+      vibrate ? restOverText : '$restOverText, silent',
+      channelDescription: 'Says when the rest between sets has ended',
+      icon: appIcon,
+      importance: Importance.high,
+      priority: Priority.high,
+      playSound: false,
+      enableVibration: vibrate,
+      category: AndroidNotificationCategory.workout,
+    ),
+    iOS: DarwinNotificationDetails(
+      presentAlert: false,
+      presentBanner: false,
+      presentList: false,
+      presentSound: vibrate,
+    ),
+  );
 
   @override
   Future<void> restartServiceIfNeeded(
