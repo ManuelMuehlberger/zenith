@@ -228,10 +228,10 @@ class WorkoutsTile extends StatelessWidget {
     onTap: onTap,
     graph: Padding(
       padding: const EdgeInsets.symmetric(horizontal: ZSize.tilePadding),
-      child: _WeekDots(data.weeks),
+      child: _WeekDots(data.dots.weeks),
     ),
-    value: numberText(data.time.totalWorkouts),
-    note: '${numberText(data.time.perWeek)} a week',
+    value: numberText(data.dots.workouts),
+    note: '${numberText(data.dots.perWeek)} a week',
   );
 }
 

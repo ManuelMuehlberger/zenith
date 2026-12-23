@@ -62,4 +62,14 @@ void main() {
     expect(find.text('Same'), findsOneWidget);
     expect(find.text('Not trained lately'), findsOneWidget);
   });
+
+  testWidgets('draws the line of the last 6 months only', (tester) async {
+    final stores = sampleStores(SampleVariant.full, DateTime(2027, 3, 1, 18));
+    final data = read(Timeframe.months6, stores);
+
+    await pumpCard(tester, StrengthMonthsCard(data: data, onTap: () {}));
+
+    final line = tester.widget<ZLine>(find.byType(ZLine));
+    expect(line.points.first.date, DateTime(2026, 8, 31));
+  });
 }

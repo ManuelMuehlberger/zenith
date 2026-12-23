@@ -109,7 +109,7 @@ class StrengthMonthsCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(right: ZSize.cardPadding),
               child: _Curve(
-                points: data.strength.together,
+                points: data.recentStrength,
                 height: 92,
                 today: data.today,
               ),

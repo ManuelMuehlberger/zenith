@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../../domain/calendar.dart';
 import '../../domain/history.dart';
 import '../../domain/insights.dart';
@@ -8,6 +10,9 @@ import '../../domain/wording.dart';
 
 /// The most weeks of dots the six months show.
 const _dotWeeks = 26;
+
+/// Workouts of the calendar weeks with dots and their average per week.
+typedef WeekCounts = ({List<int> weeks, int workouts, double perWeek});
 
 /// The largest step forward of the last 7 days, `Lat pulldown` and `+2.5 kg`.
 typedef Gain = ({String name, String change});
@@ -26,8 +31,7 @@ class InsightsData {
     required this.strength,
     required this.weight,
     required this.topGain,
-    required this.time,
-    required this.weeks,
+    required this.dots,
   });
 
   factory InsightsData.read(AppStores stores, Timeframe chosen) {
@@ -59,8 +63,7 @@ class InsightsData {
       topGain: frame == Timeframe.days7
           ? _topGain(stores, strength, today)
           : null,
-      time: stores.insights.workoutTime(),
-      weeks: frame == Timeframe.months6 ? _weeks(history, today) : const [],
+      dots: _weeks(frame == Timeframe.months6 ? history : const [], today),
     );
   }
 
@@ -78,10 +81,9 @@ class InsightsData {
 
   /// Only read for 7 days.
   final Gain? topGain;
-  final WorkoutTimeReport time;
 
-  /// Workouts of each calendar week, oldest first. Only read for 6 months.
-  final List<int> weeks;
+  /// Only read for 6 months.
+  final WeekCounts dots;
 
   int get minutes => workouts.fold(0, (sum, w) => sum + w.minutes);
 
@@ -121,9 +123,11 @@ class InsightsData {
   }
 }
 
-/// Calendar weeks from the first workout to this one, Monday to Sunday.
-List<int> _weeks(List<PastWorkout> history, DateTime today) {
-  if (history.isEmpty) return const [];
+/// Calendar weeks from the first workout to this one, Monday to Sunday, at most
+/// 26. The average is over the days of these weeks that have a history, at least
+/// one week, as in the workout time.
+WeekCounts _weeks(List<PastWorkout> history, DateTime today) {
+  if (history.isEmpty) return (weeks: const [], workouts: 0, perWeek: 0);
   final monday = mondayOf(today);
   int back(DateTime date) => daysBetween(mondayOf(date), monday) ~/ 7;
   final count = (back(history.last.startedAt) + 1).clamp(1, _dotWeeks);
@@ -132,7 +136,17 @@ List<int> _weeks(List<PastWorkout> history, DateTime today) {
     final ago = back(workout.startedAt);
     if (ago >= 0 && ago < count) weeks[count - 1 - ago]++;
   }
-  return weeks;
+  final workouts = weeks.fold(0, (sum, week) => sum + week);
+  final days = min(
+    daysBetween(history.last.startedAt, today),
+    daysBetween(daysBefore(monday, (_dotWeeks - 1) * 7), today),
+  );
+  final perWeek = workouts / (max(days + 1, 7) / 7);
+  return (
+    weeks: weeks,
+    workouts: workouts,
+    perWeek: (perWeek * 10).round() / 10,
+  );
 }
 
 /// Each workout of the last 7 days against the time before, for the exercise

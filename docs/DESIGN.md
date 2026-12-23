@@ -408,6 +408,7 @@ Pictures: `insights-7d`, `insights-4w`, `insights-6m`, `insights-empty`, `insigh
 
 - The three timeframes have different cards on purpose. Follow each picture.
 - 7 days without a workout: "No workouts in the last 7 days" in the Workouts card, the other cards stay.
+- A number or graph on a card of a timeframe is from that timeframe. The Workouts card of 6 months counts the last 26 calendar weeks, the same as its dots, and divides by them for the average. A shorter history is divided by its own weeks, at least one.
 - **Strength:** figures, chips, curve, list. "Split" shows every exercise, the chosen one stands out. A tap on a row opens the exercise.
 - **Exercise:** the name opens "All lifts" to switch. Dragging the bars shows one day. A row opens that workout.
 - **Volume:** a tap on a muscle row filters everything and turns the figure if needed. A second tap clears it. Dragging the bars picks one block and names its dates.

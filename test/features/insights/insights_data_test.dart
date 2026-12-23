@@ -17,7 +17,7 @@ void main() {
     ]);
     expect(data.minutes, 166);
     expect(data.topGain, (name: 'Lat pulldown', change: '+2.5 kg'));
-    expect(data.weeks, isEmpty);
+    expect(data.dots.weeks, isEmpty);
     expect(data.firstWeek, isFalse);
     expect(data.trainedStrength, isTrue);
     expect(data.unit, WeightUnit.kg);
@@ -37,10 +37,10 @@ void main() {
   test('reads 6 months with a count for each calendar week', () {
     final data = read(Timeframe.months6);
 
-    expect(data.time.totalWorkouts, 51);
-    expect(data.weeks, hasLength(19));
-    expect(data.weeks.fold(0, (a, b) => a + b), 51);
-    expect(data.weeks.last, 1);
+    expect((data.dots.workouts, data.dots.perWeek), (51, 2.8));
+    expect(data.dots.weeks, hasLength(19));
+    expect(data.dots.weeks.fold(0, (a, b) => a + b), 51);
+    expect(data.dots.weeks.last, 1);
     expect(data.recentWeights.first.date, data.weight.changeSince);
   });
 
@@ -77,7 +77,7 @@ void main() {
       sampleStores(SampleVariant.full, DateTime(2027, 6, 1)),
     );
 
-    expect(data.weeks, hasLength(26));
+    expect(data.dots.weeks, hasLength(26));
   });
 
   test('writes the largest step in pounds', () async {

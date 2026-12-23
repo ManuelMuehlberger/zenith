@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/features/insights/workout_cards.dart';
 import 'package:zenith/ui/cover.dart';
@@ -89,5 +90,24 @@ void main() {
 
     expect(find.text('2.8 a week'), findsOneWidget);
     expect(taps, 1);
+  });
+
+  testWidgets('counts the workouts of the last 26 weeks only', (tester) async {
+    // More than half a year after the first workout.
+    final stores = sampleStores(SampleVariant.full, DateTime(2027, 3, 1, 18));
+    final data = read(Timeframe.months6, stores);
+    final from = DateTime(2026, 9, 7);
+    final counted = stores.history.workouts
+        .where((w) => !w.startedAt.isBefore(from))
+        .length;
+
+    await pumpCard(tester, WorkoutsTile(data: data, onTap: () {}));
+
+    expect(data.dots.weeks, hasLength(26));
+    expect(counted, lessThan(stores.history.workouts.length));
+    expect(find.text('$counted'), findsOneWidget);
+    // 25 whole weeks and the Monday of this one.
+    final average = (counted / (176 / 7) * 10).round() / 10;
+    expect(find.text('$average a week'), findsOneWidget);
   });
 }
