@@ -6,7 +6,11 @@ import 'package:zenith/app/app_state.dart';
 import 'package:zenith/app/routes.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/muscle.dart';
+import 'package:zenith/features/exercises/exercise_info_page.dart';
+import 'package:zenith/features/exercises/exercise_library_page.dart';
+import 'package:zenith/features/exercises/exercise_picker_page.dart';
 import 'package:zenith/features/first_start/first_start_page.dart';
+import 'package:zenith/ui/controls.dart';
 import 'package:zenith/ui/navigation.dart';
 
 import '../helpers/redesign_checks.dart';
@@ -16,13 +20,6 @@ final _routes = <(String, Future<Object?> Function(BuildContext), String?)>[
   ('Running workout', Routes.runningWorkout, null),
   ('Finish', Routes.finishWorkout, null),
   ('Workout', (c) => Routes.plan(c, 'push'), 'planId: push'),
-  (
-    'Add exercises',
-    (c) => Routes.pickExercises(c, single: true),
-    'single: true',
-  ),
-  ('Exercises', Routes.exerciseLibrary, null),
-  ('Exercise', (c) => Routes.exerciseInfo(c, 'bench'), 'id: bench'),
   (
     'Own exercise',
     (c) => Routes.ownExercise(c, name: 'Zercher'),
@@ -67,12 +64,32 @@ void main() {
     });
   }
 
+  testWidgets('opens the pages of the exercises', (tester) async {
+    final context = await _pumpStart(tester);
+
+    unawaited(Routes.pickExercises(context, single: true));
+    await tester.pumpAndSettle();
+    final picker = find.byType(ExercisePickerPage);
+    expect(tester.widget<ExercisePickerPage>(picker).single, isTrue);
+    Navigator.of(context).pop();
+
+    unawaited(Routes.exerciseLibrary(context));
+    await tester.pumpAndSettle();
+    expect(find.byType(ExerciseLibraryPage), findsOneWidget);
+    Navigator.of(context).pop();
+
+    unawaited(Routes.exerciseInfo(context, 'bench-press'));
+    await tester.pumpAndSettle();
+    final info = find.byType(ExerciseInfoPage);
+    expect(tester.widget<ExerciseInfoPage>(info).id, 'bench-press');
+  });
+
   testWidgets('closing the picker gives no exercises', (tester) async {
     final context = await _pumpStart(tester);
     final chosen = Routes.pickExercises(context);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.bySemanticsLabel('Back'));
+    await tester.tap(find.byType(ZIconButton));
     await tester.pumpAndSettle();
 
     expect(await chosen, isEmpty);
