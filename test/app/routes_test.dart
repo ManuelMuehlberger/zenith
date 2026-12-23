@@ -7,6 +7,7 @@ import 'package:zenith/app/routes.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/features/first_start/first_start_page.dart';
+import 'package:zenith/features/strength/strength_page.dart';
 import 'package:zenith/features/volume/volume_page.dart';
 import 'package:zenith/ui/navigation.dart';
 
@@ -29,12 +30,8 @@ final _routes = <(String, Future<Object?> Function(BuildContext), String?)>[
     (c) => Routes.ownExercise(c, name: 'Zercher'),
     'name: Zercher',
   ),
-  (
-    'Strength',
-    (c) => Routes.strength(c, muscle: Muscle.back),
-    'muscle: Muscle.back',
-  ),
-  ('Exercise progress', (c) => Routes.exerciseProgress(c, 'row'), 'id: row'),
+  ('Strength', Routes.strength, null),
+  ('Barbell row', (c) => Routes.exerciseProgress(c, 'barbell-row'), null),
   ('Volume', Routes.volume, null),
   ('Body weight', Routes.bodyWeight, null),
   ('History', Routes.history, null),
@@ -73,6 +70,18 @@ void main() {
     expect(
       tester.widget<VolumePage>(find.byType(VolumePage)).muscle,
       Muscle.core,
+    );
+  });
+
+  testWidgets('opens Strength filtered to a muscle', (tester) async {
+    final context = await _pumpStart(tester);
+
+    unawaited(Routes.strength(context, muscle: Muscle.back));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<StrengthPage>(find.byType(StrengthPage)).muscle,
+      Muscle.back,
     );
   });
 
