@@ -22,6 +22,28 @@ void main() {
     expect(calls, [true, true, false]);
   });
 
+  testWidgets('waits below AllowSleep and starts when it leaves it', (
+    tester,
+  ) async {
+    final calls = <bool>[];
+    final awake = KeepAwake(
+      key: GlobalKey(),
+      switchLock: (on) async => calls.add(on),
+      child: const SizedBox(),
+    );
+    await tester.pumpWidget(AllowSleep(child: awake));
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    expect(calls, isEmpty);
+
+    await tester.pumpWidget(Center(child: awake));
+    expect(calls, [true]);
+
+    await tester.pumpWidget(const SizedBox());
+    expect(calls, [true, false]);
+  });
+
   testWidgets('goes on when the system refuses', (tester) async {
     await tester.pumpWidget(
       KeepAwake(

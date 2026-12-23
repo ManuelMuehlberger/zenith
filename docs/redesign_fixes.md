@@ -16,7 +16,6 @@ When a point is done, `docs/DESIGN.md` is updated in the same change and the poi
 | 6 | Equipment icons | Design | After the first version |
 | 7 | Workout cards on Home | Design | After the first version |
 | 8 | Running bar and tab bar in one colour | Design | After the first version |
-| 9 | Pull the running workout up from its bar | Build | After the first version |
 | 10 | Round weights in lb and kg | Build | After the first version |
 | 11 | Move exercises with an animation | Build | After the first version |
 | 12 | Ask before leaving a changed workout | Build, small design | After the first version |
@@ -75,11 +74,6 @@ A partial redesign, so that it feels better and is clearer. To do at the canvas,
 
 - The running bar is black and the tab bar below it white. They should look like one piece.
 - To compare on the canvas, with rest running and with rest over: both white, both dark, and the running workout as a part of the tab bar.
-
-### 9. Pull the running workout up from its bar
-
-- The page can be pulled down into the bar, but the bar cannot be pulled up. It should follow the finger the same way in both directions, and open or fall back by distance and speed.
-- A tap still opens it. Pulling must not scroll the page behind.
 
 ### 10. Round weights in lb and kg
 

@@ -48,13 +48,15 @@ class _RunningBarAnchorState extends State<RunningBarAnchor> {
 /// The page of the running workout. It comes up out of the running bar and
 /// goes back down into it, and it follows a finger that pulls it down. The
 /// value of the route's animation is where the page is, so that the finger and
-/// the page stay together.
+/// the page stay together. A pull up on the bar comes before the route, see
+/// `RunningPull`.
 class RunningWorkoutRoute extends PageRoute<void> implements MinimiseDrag {
   RunningWorkoutRoute({
     required this.session,
     required this.calm,
     required this.backdrop,
     required this.page,
+    this.from = 0,
   });
   final SessionStore session;
 
@@ -62,6 +64,9 @@ class RunningWorkoutRoute extends PageRoute<void> implements MinimiseDrag {
   final bool calm;
   final Color backdrop;
   final Widget page;
+
+  /// How far up the page already is when it is opened.
+  final double from;
 
   /// A fling faster than this decides, in pixels per second.
   static const flingVelocity = 700.0;
@@ -81,6 +86,38 @@ class RunningWorkoutRoute extends PageRoute<void> implements MinimiseDrag {
   var _pulling = false;
   var _gesture = false;
 
+  /// The page that was popped last, while it is still there.
+  static RunningWorkoutRoute? _leaving;
+
+  /// The way of the finger from the bar to the top of the screen.
+  static double travel(BuildContext context) =>
+      _bar(context).top - _rise(context);
+
+  /// Ends a page that is on its way down into the bar, and says how far up it
+  /// still was: 0 when there is none.
+  static double catchLeaving() {
+    final moving = _leaving?.controller;
+    if (moving == null || !moving.isAnimating || _leaving!.calm) return 0;
+    final at = moving.value;
+    moving.value = 0;
+    return at;
+  }
+
+  /// From [from] to [to], in the part of [whole] that this way takes.
+  static Simulation settle(double from, double to, Duration whole) {
+    final shortest = ZMotion.press.inMicroseconds;
+    return _Settle(
+      from: from,
+      to: to,
+      seconds:
+          (whole.inMicroseconds * (to - from).abs()).clamp(
+            shortest,
+            whole.inMicroseconds,
+          ) /
+          Duration.microsecondsPerSecond,
+    );
+  }
+
   @override
   Duration get transitionDuration => calm ? ZMotion.press : ZMotion.card;
   @override
@@ -91,25 +128,18 @@ class RunningWorkoutRoute extends PageRoute<void> implements MinimiseDrag {
   bool get maintainState => true;
 
   @override
-  Simulation createSimulation({required bool forward}) =>
-      _settle(forward ? 1 : 0);
-
-  _Settle _settle(double to) {
-    final from = controller!.value;
-    final whole = transitionDuration.inMicroseconds;
-    final shortest = ZMotion.press.inMicroseconds;
-    return _Settle(
-      from: from,
-      to: to,
-      seconds:
-          (whole * (to - from).abs()).clamp(shortest, whole) /
-          Duration.microsecondsPerSecond,
-    );
-  }
+  Simulation createSimulation({required bool forward}) => forward
+      ? settle(from, 1, transitionDuration)
+      : settle(controller!.value, 0, transitionDuration);
 
   @override
   bool startDrag() {
-    if (_pulling || !isCurrent || !popGestureEnabled) return false;
+    // A page that is still coming up can be caught.
+    final opening = !calm && controller!.status == AnimationStatus.forward;
+    if (_pulling || !isCurrent || !(popGestureEnabled || opening)) {
+      return false;
+    }
+    controller!.stop();
     _pulling = _gesture = true;
     navigator!.didStartUserGesture();
     return true;
@@ -118,9 +148,8 @@ class RunningWorkoutRoute extends PageRoute<void> implements MinimiseDrag {
   @override
   bool updateDrag(double delta) {
     if (!_pulling || !isCurrent) return false;
-    final context = navigator!.context;
-    final travel = _bar(context).top - _rise(context);
-    controller!.value = (controller!.value - delta / travel).clamp(_least, 1);
+    final way = travel(navigator!.context);
+    controller!.value = (controller!.value - delta / way).clamp(_least, 1);
     return controller!.value < 1;
   }
 
@@ -142,8 +171,12 @@ class RunningWorkoutRoute extends PageRoute<void> implements MinimiseDrag {
     }
     if (minimise) {
       navigator!.pop();
-    } else if (controller!.value < 1) {
-      controller!.animateWith(_settle(1));
+      // The bar can be touched again while the page is still on its way.
+      _endGesture();
+      return;
+    }
+    if (controller!.value < 1) {
+      controller!.animateWith(settle(controller!.value, 1, transitionDuration));
     }
     if (!(controller?.isAnimating ?? false)) {
       _endGesture();
@@ -165,7 +198,14 @@ class RunningWorkoutRoute extends PageRoute<void> implements MinimiseDrag {
   }
 
   @override
+  bool didPop(void result) {
+    _leaving = this;
+    return super.didPop(result);
+  }
+
+  @override
   void dispose() {
+    if (_leaving == this) _leaving = null;
     _endGesture();
     super.dispose();
   }
@@ -173,7 +213,10 @@ class RunningWorkoutRoute extends PageRoute<void> implements MinimiseDrag {
   // Android's back gesture, see [_BackGesture].
 
   @override
-  void handleStartBackGesture({double progress = 0.0}) => startDrag();
+  void handleStartBackGesture({double progress = 0.0}) {
+    // Not while the page is still coming up: the preview would jump.
+    if (popGestureEnabled) startDrag();
+  }
 
   @override
   void handleUpdateBackGestureProgress({required double progress}) {
@@ -187,11 +230,11 @@ class RunningWorkoutRoute extends PageRoute<void> implements MinimiseDrag {
   void handleCancelBackGesture() => _release(minimise: false);
 
   /// How far the cut moves down into the page, over its empty top.
-  double _rise(BuildContext context) =>
+  static double _rise(BuildContext context) =>
       (MediaQuery.paddingOf(context).top - _headroom).clamp(0, double.infinity);
 
   /// The bar, or the place above the tab bar where it would be.
-  Rect _bar(BuildContext context) {
+  static Rect _bar(BuildContext context) {
     final measured = RunningBarAnchor.rect;
     if (measured != null) return measured;
     final size = MediaQuery.sizeOf(context);
@@ -234,14 +277,38 @@ class RunningWorkoutRoute extends PageRoute<void> implements MinimiseDrag {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
     Widget child,
-  ) => AnimatedBuilder(
-    animation: animation,
+  ) => RunningSheet(
+    shown: animation,
+    session: session,
+    calm: calm,
+    child: child,
+  );
+}
+
+/// The running workout on its way between the bar, at 0, and the whole screen,
+/// at 1.
+class RunningSheet extends StatelessWidget {
+  const RunningSheet({
+    required this.shown,
+    required this.session,
+    required this.calm,
+    required this.child,
+    super.key,
+  });
+  final Animation<double> shown;
+  final SessionStore session;
+  final bool calm;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: shown,
     child: child,
     builder: (context, child) {
-      final shown = animation.value;
+      final at = shown.value;
       final size = MediaQuery.sizeOf(context);
       var offset = Offset.zero;
-      var opacity = shown;
+      var opacity = at;
       var cut = Rect.fromLTRB(0, 0, size.width, size.height);
       var corner = 0.0;
       if (calm || ZMotion.calm(context)) {
@@ -249,22 +316,22 @@ class RunningWorkoutRoute extends PageRoute<void> implements MinimiseDrag {
       } else if (session.current == null) {
         // Finished or discarded: there is no bar to go into, it leaves as
         // other pages do.
-        offset = Offset(ZPageTransitionsBuilder.distance * (1 - shown), 0);
+        offset = Offset(ZPageTransitionsBuilder.distance * (1 - at), 0);
       } else {
-        final bar = _bar(context);
-        final rise = _rise(context);
-        offset = Offset(0, (bar.top - rise) * (1 - shown));
+        final bar = RunningWorkoutRoute._bar(context);
+        final rise = RunningWorkoutRoute._rise(context);
+        offset = Offset(0, (bar.top - rise) * (1 - at));
         // The tab bar is covered in the last quarter of the way only.
-        final below = (shown * 4 - 3).clamp(0, 1);
+        final below = (at * 4 - 3).clamp(0, 1);
         cut = Rect.fromLTRB(
           0,
-          rise * ((1 - shown) * 6).clamp(0, 1),
+          rise * ((1 - at) * 6).clamp(0, 1),
           size.width,
           bar.bottom + (size.height - bar.bottom) * below - offset.dy,
         );
         // Fades out over the bar, which shows through at the end.
-        opacity = shown * 4;
-        corner = ZSize.cardCorner * ((1 - shown) * 8).clamp(0, 1);
+        opacity = at * 4;
+        corner = ZSize.cardCorner * ((1 - at) * 8).clamp(0, 1);
       }
       return Transform.translate(
         offset: offset,
@@ -347,6 +414,7 @@ class _BackGestureState extends State<_BackGesture>
   bool handleStartBackGesture(PredictiveBackEvent backEvent) =>
       !backEvent.isButtonEvent &&
       !widget.route.calm &&
+      widget.route.popGestureEnabled &&
       widget.route.startDrag();
 
   @override

@@ -54,6 +54,20 @@ void main() {
     });
   }
 
+  testWidgets('opens the running workout from where a pull left it', (
+    tester,
+  ) async {
+    final context = await _pumpStart(tester);
+    final key = GlobalKey();
+
+    unawaited(Routes.runningWorkout(context, pageKey: key, from: 0.5));
+    await tester.pump();
+
+    final route = ModalRoute.of(key.currentContext!)!;
+    expect(route.animation!.value, greaterThanOrEqualTo(0.5));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('opens Volume filtered to a muscle', (tester) async {
     final context = await _pumpStart(tester);
 

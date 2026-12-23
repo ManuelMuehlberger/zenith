@@ -439,6 +439,7 @@ Pictures: `profile`, `profile-edit`, `achievements`, `start-*`, and their states
 Pictures: `running-home`, `running-home-rest-over`, `running-workouts`, `running-insights`, `running-resume`.
 
 - The bar above the tabs shows cover, current exercise, "Set 2 of 3" and the rest. When rest is over it turns orange and says "Go", after 10 s it shows the workout time.
+- **Bar and page are one:** a tap on the bar lets the page come up out of it. A pull up moves the page with the finger from the first pixel, a pull down on the page takes it back. Both open or close from a quarter of the way or with a flick, and fall back otherwise. A page on its way can be caught. A pull that falls back opens nothing: the screen is not kept on. With reduced motion the page only fades, and a swipe up opens it. Screen readers tap the bar.
 - The first card on Home belongs to the running workout: "5 of 13 sets done", "Continue workout".
 - Starting another one shows a sheet: "Push day is still open" with Continue Push day, Finish and start new, Discard and start new.
 - **App opened again** more than 60 min after the last set: the sheet in `running-resume` with Continue workout, "Finish at 14:20" (the time of the last set) and Discard workout. Below 60 min the bar is simply there. Without a logged set after 60 min, the workout is dropped silently.

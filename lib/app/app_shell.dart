@@ -17,6 +17,7 @@ import 'app_state.dart';
 import 'live_running_bar.dart';
 import 'open_workout.dart';
 import 'routes.dart';
+import 'running_pull.dart';
 import 'running_route.dart';
 
 /// The three tabs with the running bar and the tab bar below them.
@@ -155,22 +156,28 @@ class _AppShellState extends State<AppShell> {
             state.tab.value = ZTab.home;
           }
         },
-        child: Scaffold(
-          backgroundColor: context.z.page,
-          body: Column(
-            children: [
-              Expanded(
-                // The bars below already keep clear of the bottom edge.
-                child: MediaQuery.removePadding(
-                  context: context,
-                  removeBottom: true,
-                  child: _pagesUnderBar(state.tab.value, session.current),
+        child: RunningPull(
+          session: session,
+          child: Scaffold(
+            backgroundColor: context.z.page,
+            body: Column(
+              children: [
+                Expanded(
+                  // The bars below already keep clear of the bottom edge.
+                  child: MediaQuery.removePadding(
+                    context: context,
+                    removeBottom: true,
+                    child: _pagesUnderBar(state.tab.value, session.current),
+                  ),
                 ),
-              ),
-              ZNoteFloor(
-                child: ZTabBar(selected: state.tab.value, onSelected: _select),
-              ),
-            ],
+                ZNoteFloor(
+                  child: ZTabBar(
+                    selected: state.tab.value,
+                    onSelected: _select,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -187,11 +194,13 @@ class _AppShellState extends State<AppShell> {
         ? null
         : ZNoteFloor(
             child: RunningBarAnchor(
-              child: LiveRunningBar(
-                workout: workout,
-                session: _stores!.session,
-                now: _stores!.now,
-                onTap: () => unawaited(Routes.runningWorkout(context)),
+              child: RunningPullHandle(
+                builder: (open) => LiveRunningBar(
+                  workout: workout,
+                  session: _stores!.session,
+                  now: _stores!.now,
+                  onTap: open,
+                ),
               ),
             ),
           ),
