@@ -1,10 +1,16 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/muscle.dart';
 import '../theme/palettes.dart';
 import '../theme/zenith_tokens.dart';
-
-// Shell from F2 with the final size, labels and taps. C3 draws the figure.
+import 'figure/geometry.dart';
+import 'figure_paths.dart';
+import 'icons.dart';
+import 'press.dart';
 
 /// How a muscle is filled.
 enum MuscleTone { none, light, medium, strong, main, helper }
@@ -28,7 +34,8 @@ Map<Muscle, MuscleTone> tonesFor(Map<Muscle, double> amounts) {
 }
 
 /// Fits its box, view box 180 × 392. With [onTap] every muscle is a button.
-class BodyFigure extends StatelessWidget {
+/// A change of [side] turns the figure, a change of [tones] fades.
+class BodyFigure extends StatefulWidget {
   const BodyFigure({
     required this.shape,
     required this.side,
@@ -47,25 +54,31 @@ class BodyFigure extends StatelessWidget {
   final bool onDark;
   final String semanticLabel;
 
-  static const _muscles = {
-    FigureSide.front: [
-      Muscle.shoulders,
-      Muscle.chest,
-      Muscle.biceps,
-      Muscle.core,
-      Muscle.quads,
-      Muscle.calves,
-    ],
-    FigureSide.back: [
-      Muscle.back,
-      Muscle.triceps,
-      Muscle.glutes,
-      Muscle.hamstrings,
-      Muscle.calves,
-    ],
-  };
+  @override
+  State<BodyFigure> createState() => _BodyFigureState();
+}
 
-  Color _colorOf(MuscleTone tone) => switch (tone) {
+class _BodyFigureState extends State<BodyFigure> with TickerProviderStateMixin {
+  /// How far a tap may miss a muscle (FG3).
+  static const _reach = 11.0;
+  static const _target = 44.0;
+
+  late final _fade = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 200),
+    value: 1,
+  );
+  late final _turn = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 300),
+    value: 1,
+  );
+  late List<Color> _from = _colorsOf(widget);
+  late List<Color> _to = _from;
+
+  FigureGeometry get _geometry => FigureGeometry.of(widget.shape, widget.side);
+
+  static Color _colorOf(MuscleTone tone, bool onDark) => switch (tone) {
     MuscleTone.none => onDark ? FigurePalette.noneOnDark : FigurePalette.none,
     MuscleTone.light => FigurePalette.light,
     MuscleTone.medium => FigurePalette.medium,
@@ -74,41 +87,157 @@ class BodyFigure extends StatelessWidget {
     MuscleTone.helper => FigurePalette.helper,
   };
 
-  Widget _part(BuildContext context, Muscle muscle) {
-    final tone = tones[muscle] ?? MuscleTone.none;
-    final part = Container(
-      margin: const EdgeInsets.all(1),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: _colorOf(tone),
-        border: muscle == selected
-            ? Border.all(width: 2, color: context.z.ink)
-            : null,
+  /// The fills in the order of [Muscle], then the glows in the same order, so
+  /// that both fade together.
+  static List<Color> _colorsOf(BodyFigure figure) => [
+    for (final muscle in Muscle.values)
+      _colorOf(figure.tones[muscle] ?? MuscleTone.none, figure.onDark),
+    for (final muscle in Muscle.values)
+      figure.onDark && figure.tones[muscle] == MuscleTone.main
+          ? FigurePalette.glowOnDark
+          : FigurePalette.glowOnDark.withAlpha(0),
+  ];
+
+  List<Color> get _colors => _fade.isCompleted
+      ? _to
+      : [
+          for (var i = 0; i < _to.length; i++)
+            Color.lerp(_from[i], _to[i], _fade.value)!,
+        ];
+
+  void _play(AnimationController controller) {
+    if (ZMotion.calm(context)) {
+      controller.value = 1;
+    } else {
+      controller.forward(from: 0);
+    }
+  }
+
+  @override
+  void didUpdateWidget(BodyFigure old) {
+    super.didUpdateWidget(old);
+    final colors = _colorsOf(widget);
+    if (!listEquals(colors, _to)) {
+      _from = _colors;
+      _to = colors;
+      _play(_fade);
+    }
+    if (widget.side != old.side) _play(_turn);
+  }
+
+  @override
+  void dispose() {
+    _fade.dispose();
+    _turn.dispose();
+    super.dispose();
+  }
+
+  Widget _drawing(BuildContext context) => RepaintBoundary(
+    child: AnimatedBuilder(
+      animation: _turn,
+      builder: (context, child) => Transform.scale(
+        scaleX: 0.05 + 0.95 * Curves.easeOut.transform(_turn.value),
+        scaleY: 1,
+        child: child,
       ),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          muscle.label,
-          style: ZText.tiny.copyWith(
-            color: onDark && tone == MuscleTone.none
-                ? context.z.onNight
-                : context.z.ink,
+      child: AnimatedBuilder(
+        animation: _fade,
+        builder: (context, _) => CustomPaint(
+          size: Size.infinite,
+          painter: _FigurePainter(
+            geometry: _geometry,
+            colors: _colors,
+            selected: widget.selected,
+            outline: widget.onDark ? context.z.onNight : context.z.ink,
+            onDark: widget.onDark,
+          ),
+        ),
+      ),
+    ),
+  );
+
+  /// The box around [muscle], large enough to be hit and inside [size].
+  Rect _boxOf(Muscle muscle, Size size) {
+    final fit = _Fit(size);
+    final bounds = fit.rect(_geometry.muscles[muscle]!.getBounds());
+    final width = math.min(math.max(bounds.width, _target), size.width);
+    final height = math.min(math.max(bounds.height, _target), size.height);
+    return Rect.fromLTWH(
+      (bounds.center.dx - width / 2).clamp(0, size.width - width),
+      (bounds.center.dy - height / 2).clamp(0, size.height - height),
+      width,
+      height,
+    );
+  }
+
+  Widget _button(BuildContext context, Muscle muscle, Size size) {
+    final rect = _boxOf(muscle, size);
+    void tap() => widget.onTap!(muscle);
+    return Positioned.fromRect(
+      key: ValueKey(muscle),
+      rect: rect,
+      child: Semantics(
+        container: true,
+        button: true,
+        selected: muscle == widget.selected,
+        label: muscle.label,
+        value: switch (widget.tones[muscle]) {
+          MuscleTone.main => 'Main',
+          MuscleTone.helper => 'Helps, counts half',
+          _ => null,
+        },
+        sortKey: OrdinalSortKey(muscle.index.toDouble()),
+        onTap: tap,
+        excludeSemantics: true,
+        // Fingers go to the shapes below, this is for keyboard and switch.
+        child: IgnorePointer(
+          child: ZPress.custom(
+            onTap: tap,
+            builder: (focused) => focused
+                ? CustomPaint(
+                    painter: _FocusPainter(
+                      _geometry.muscles[muscle]!,
+                      _Fit(size),
+                      rect.topLeft,
+                      widget.onDark ? context.z.accent : context.z.ink,
+                    ),
+                  )
+                : const SizedBox.expand(),
           ),
         ),
       ),
     );
-    if (onTap == null) return ExcludeSemantics(child: part);
-    return Semantics(
-      button: true,
-      selected: muscle == selected,
-      label: muscle.label,
-      onTap: () => onTap!(muscle),
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => onTap!(muscle),
-        child: part,
-      ),
+  }
+
+  Widget _tappable(BuildContext context, BoxConstraints constraints) {
+    final size = constraints.biggest;
+    final fit = _Fit(size);
+    // The largest first, so that a small one on top can still be found.
+    double area(Muscle muscle) {
+      final box = _boxOf(muscle, size);
+      return box.width * box.height;
+    }
+
+    final muscles = _geometry.muscles.keys.toList()
+      ..sort((a, b) => area(b).compareTo(area(a)));
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTapUp: (details) {
+              final muscle = _geometry.muscleAt(
+                fit.toView(details.localPosition),
+                _reach / fit.scale,
+              );
+              if (muscle != null) widget.onTap!(muscle);
+            },
+            child: _drawing(context),
+          ),
+        ),
+        for (final muscle in muscles) _button(context, muscle, size),
+      ],
     );
   }
 
@@ -116,16 +245,176 @@ class BodyFigure extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     container: true,
     explicitChildNodes: true,
-    label: semanticLabel,
+    label: widget.semanticLabel,
     child: AspectRatio(
-      aspectRatio: 180 / 392,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final muscle in _muscles[side]!)
-            Expanded(child: _part(context, muscle)),
-        ],
-      ),
+      aspectRatio: figureWidth / figureHeight,
+      child: widget.onTap == null
+          ? _drawing(context)
+          : LayoutBuilder(builder: _tappable),
     ),
   );
+}
+
+/// The round button that turns a figure. It says which side it will show.
+class FigureTurnButton extends StatelessWidget {
+  const FigureTurnButton({required this.side, required this.onTap, super.key});
+
+  /// The side shown now.
+  final FigureSide side;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => ZTap(
+    label: side == FigureSide.front ? 'Show the back' : 'Show the front',
+    onTap: onTap,
+    corner: 24,
+    child: Container(
+      width: 48,
+      height: 48,
+      decoration: BoxDecoration(color: context.z.page, shape: BoxShape.circle),
+      alignment: Alignment.center,
+      child: ZGlyph(ZIcon.turn, size: 22, color: context.z.ink),
+    ),
+  );
+}
+
+/// Where the view box lies in a box of any size: as large as fits, centred.
+class _Fit {
+  factory _Fit(Size size) {
+    final scale = math.min(
+      size.width / figureWidth,
+      size.height / figureHeight,
+    );
+    return _Fit._(
+      scale,
+      size.width / 2,
+      (size.height - figureHeight * scale) / 2,
+    );
+  }
+
+  _Fit._(this.scale, this.middle, this.top);
+
+  final double scale;
+
+  /// The view box has x = 0 in its middle.
+  final double middle;
+  final double top;
+
+  void apply(Canvas canvas) => canvas
+    ..translate(middle, top)
+    ..scale(scale);
+
+  Offset toView(Offset point) =>
+      Offset((point.dx - middle) / scale, (point.dy - top) / scale);
+
+  Rect rect(Rect view) => Rect.fromLTRB(
+    middle + view.left * scale,
+    top + view.top * scale,
+    middle + view.right * scale,
+    top + view.bottom * scale,
+  );
+}
+
+class _FigurePainter extends CustomPainter {
+  const _FigurePainter({
+    required this.geometry,
+    required this.colors,
+    required this.selected,
+    required this.outline,
+    required this.onDark,
+  });
+  final FigureGeometry geometry;
+  final List<Color> colors;
+  final Muscle? selected;
+  final Color outline;
+  final bool onDark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    _Fit(size).apply(canvas);
+    final tail = Paint()
+      ..color = onDark ? FigurePalette.ponytailOnDark : FigurePalette.ponytail;
+    canvas
+      ..drawPath(geometry.behind, tail)
+      ..drawPath(
+        geometry.body,
+        Paint()..color = onDark ? FigurePalette.bodyOnDark : FigurePalette.body,
+      )
+      ..drawPath(
+        geometry.detail,
+        Paint()
+          ..color = onDark ? FigurePalette.detailOnDark : FigurePalette.detail,
+      );
+    _paintMuscles(canvas);
+    canvas
+      ..drawPath(
+        geometry.hair,
+        Paint()..color = onDark ? FigurePalette.hairOnDark : FigurePalette.hair,
+      )
+      ..drawPath(geometry.ponytail, tail);
+  }
+
+  void _paintMuscles(Canvas canvas) {
+    const glow = MaskFilter.blur(BlurStyle.normal, 4);
+    for (final MapEntry(key: muscle, value: path) in geometry.muscles.entries) {
+      final color = colors[Muscle.values.length + muscle.index];
+      if (color.a == 0) continue;
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = color
+          ..maskFilter = glow,
+      );
+    }
+    for (final MapEntry(key: muscle, value: path) in geometry.muscles.entries) {
+      canvas.drawPath(path, Paint()..color = colors[muscle.index]);
+    }
+    final chosen = geometry.muscles[selected];
+    if (chosen == null) return;
+    canvas.drawPath(
+      chosen,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeJoin = StrokeJoin.round
+        ..color = outline,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_FigurePainter old) =>
+      geometry != old.geometry ||
+      selected != old.selected ||
+      outline != old.outline ||
+      onDark != old.onDark ||
+      !listEquals(colors, old.colors);
+}
+
+/// The outline of keyboard focus, 3 wide around the shapes of a muscle (BT8).
+class _FocusPainter extends CustomPainter {
+  const _FocusPainter(this.path, this.fit, this.origin, this.color);
+  final Path path;
+  final _Fit fit;
+
+  /// Where this painter lies in the box of the figure.
+  final Offset origin;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.translate(-origin.dx, -origin.dy);
+    fit.apply(canvas);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3 / fit.scale
+        ..strokeJoin = StrokeJoin.round
+        ..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_FocusPainter old) =>
+      path != old.path || origin != old.origin || color != old.color;
 }
