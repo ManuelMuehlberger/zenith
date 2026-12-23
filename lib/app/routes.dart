@@ -1,0 +1,78 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../domain/muscle.dart';
+import '../features/achievements/achievements_page.dart';
+import '../features/body_weight/body_weight_page.dart';
+import '../features/exercises/exercise_info_page.dart';
+import '../features/exercises/exercise_library_page.dart';
+import '../features/exercises/exercise_picker_page.dart';
+import '../features/finish/finish_page.dart';
+import '../features/history/history_page.dart';
+import '../features/history/past_workout_page.dart';
+import '../features/history/workout_time_page.dart';
+import '../features/own_exercise/own_exercise_page.dart';
+import '../features/plan/plan_page.dart';
+import '../features/profile/profile_page.dart';
+import '../features/running/running_workout_page.dart';
+import '../features/strength/exercise_progress_page.dart';
+import '../features/strength/strength_page.dart';
+import '../features/volume/volume_page.dart';
+import '../ui/navigation.dart';
+import 'app_state.dart';
+
+/// The only way to open a page. A feature never imports another feature.
+abstract final class Routes {
+  static Future<void> runningWorkout(BuildContext context) =>
+      _push(context, const RunningWorkoutPage());
+  static Future<void> finishWorkout(BuildContext context) =>
+      _push(context, const FinishPage());
+  static Future<void> plan(BuildContext context, String? planId) =>
+      _push(context, PlanPage(planId: planId));
+
+  /// Returns the ids of the chosen exercises, empty when closed.
+  static Future<List<String>> pickExercises(
+    BuildContext context, {
+    bool single = false,
+  }) async =>
+      await _push<List<String>>(context, ExercisePickerPage(single: single)) ??
+      const [];
+  static Future<void> exerciseLibrary(BuildContext context) =>
+      _push(context, const ExerciseLibraryPage());
+  static Future<void> exerciseInfo(BuildContext context, String id) =>
+      _push(context, ExerciseInfoPage(id: id));
+
+  /// Returns the id of the new exercise, or null.
+  /// [editId] opens an own exercise for editing.
+  static Future<String?> ownExercise(
+    BuildContext context, {
+    String name = '',
+    String? editId,
+  }) => _push<String>(context, OwnExercisePage(name: name, editId: editId));
+  static Future<void> strength(BuildContext context, {Muscle? muscle}) =>
+      _push(context, StrengthPage(muscle: muscle));
+  static Future<void> exerciseProgress(BuildContext context, String id) =>
+      _push(context, ExerciseProgressPage(id: id));
+  static Future<void> volume(BuildContext context, {Muscle? muscle}) =>
+      _push(context, VolumePage(muscle: muscle));
+  static Future<void> bodyWeight(BuildContext context) =>
+      _push(context, const BodyWeightPage());
+  static Future<void> history(BuildContext context) =>
+      _push(context, const HistoryPage());
+  static Future<void> workoutTime(BuildContext context) =>
+      _push(context, const WorkoutTimePage());
+  static Future<void> pastWorkout(BuildContext context, String id) =>
+      _push(context, PastWorkoutPage(id: id));
+  static Future<void> achievements(BuildContext context) =>
+      _push(context, const AchievementsPage());
+  static Future<void> profile(BuildContext context) =>
+      _push(context, const ProfilePage());
+
+  /// Closes every page and selects the Home tab.
+  static void home(BuildContext context) {
+    AppState.of(context).tab.value = ZTab.home;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
+  static Future<T?> _push<T>(BuildContext context, Widget page) =>
+      Navigator.of(context).push(MaterialPageRoute<T>(builder: (_) => page));
+}

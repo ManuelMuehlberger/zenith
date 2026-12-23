@@ -1268,13 +1268,48 @@ abstract final class Routes {
   static Future<void> volume(BuildContext context, {Muscle? muscle}) => _todo();
   static Future<void> bodyWeight(BuildContext context) => _todo();
   static Future<void> history(BuildContext context) => _todo();
+  static Future<void> workoutTime(BuildContext context) => _todo();
   static Future<void> pastWorkout(BuildContext context, String id) => _todo();
   static Future<void> achievements(BuildContext context) => _todo();
   static Future<void> profile(BuildContext context) => _todo();
 
+  /// Closes every page and selects the Home tab.
+  static void home(BuildContext context) => throw UnimplementedError();
+
   static Future<void> _todo() => throw UnimplementedError();
 }
 ```
+
+### `lib/app/app_state.dart`
+
+```dart
+import 'package:material_ui/material_ui.dart';
+
+import '../domain/insights.dart';
+import '../ui/navigation.dart';
+
+/// What pages share and no store keeps. Lives as long as the app is open.
+class AppState {
+  /// The selected tab.
+  final tab = ValueNotifier(ZTab.home);
+
+  /// The timeframe of all Insights pages (HD3).
+  final timeframe = ValueNotifier(Timeframe.days7);
+
+  static AppState of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AppStateScope>()!.state;
+}
+
+class AppStateScope extends InheritedWidget {
+  const AppStateScope({required this.state, required super.child, super.key});
+  final AppState state;
+
+  @override
+  bool updateShouldNotify(AppStateScope oldWidget) => state != oldWidget.state;
+}
+```
+
+`ZenithApp(stores:, home:, navigatorKey:)` in `lib/app/zenith_app.dart` puts both scopes above the navigator.
 
 ### `lib/app/start_workout.dart`
 
@@ -1297,6 +1332,11 @@ Future<void> startWorkout(
 ## Components
 
 F2 creates them as shells that already have the right size, the C packages fill them in. `build` methods are left out here.
+
+What screens rely on and the C packages keep:
+
+- `ZPage` puts the page margin around its content and the gap between cards between its `children`. Pages add neither.
+- `ExerciseRail` spans the page width, its `child` starts 52 from the left.
 
 ### `lib/ui/icons.dart`
 

@@ -1,0 +1,40 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/app/app_shell.dart';
+import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/ui/navigation.dart';
+
+import '../helpers/redesign_checks.dart';
+
+void main() {
+  testWidgets('the tabs switch pages', (tester) async {
+    await pumpZ(tester, const AppShell(), stores: SampleStores());
+
+    expect(find.text('Placeholder for S7'), findsOneWidget);
+    expect(find.byType(ZRunningBar), findsNothing);
+
+    await tester.tap(find.text('Workouts').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Placeholder for S3'), findsOneWidget);
+
+    await tester.tap(find.text('Insights').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Placeholder for S8'), findsOneWidget);
+  });
+
+  testWidgets('a running workout shows its bar, which opens it', (
+    tester,
+  ) async {
+    await pumpZ(
+      tester,
+      const AppShell(),
+      stores: SampleStores(variant: SampleVariant.running),
+    );
+
+    expect(find.text('Set 2 of 3'), findsOneWidget);
+    await tester.tap(find.byType(ZRunningBar));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Running workout'), findsOneWidget);
+  });
+}
