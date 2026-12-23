@@ -1,5 +1,5 @@
-import '../../domain/exercise.dart';
-import '../../domain/profile.dart';
+import 'exercise.dart';
+import 'profile.dart';
 
 /// Rule UN2. [shown] is the weight as a number of [unit].
 double weightStep(Equipment equipment, double shown, WeightUnit unit) {

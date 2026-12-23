@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/plan.dart';
 import '../../domain/profile.dart';
 import '../../domain/session.dart';
+import '../../domain/weight_step.dart';
 import '../../domain/wording.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
@@ -12,7 +13,6 @@ import '../../ui/press.dart';
 import '../../ui/training.dart';
 import 'running_controller.dart';
 import 'value_sheets.dart';
-import 'weight_step.dart';
 
 const _weightWidth = 116.0;
 const _repsWidth = 84.0;

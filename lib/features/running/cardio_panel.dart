@@ -163,6 +163,7 @@ class CardioPanel extends StatelessWidget {
           child: ZButton(
             running ? 'Pause' : 'Resume',
             kind: ZButtonKind.second,
+            onDark: true,
             onPressed: running
                 ? controller.pauseCardio
                 : () => controller.startCardio(exercise.id),

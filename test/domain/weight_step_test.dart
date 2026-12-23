@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/profile.dart';
-import 'package:zenith/features/running/weight_step.dart';
+import 'package:zenith/domain/weight_step.dart';
 
 void main() {
   test('steps in kg follow the equipment (UN2)', () {

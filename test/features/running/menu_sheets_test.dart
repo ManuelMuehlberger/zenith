@@ -83,4 +83,15 @@ void main() {
 
     expect(page.named('Overhead press').sets, hasLength(4));
   });
+
+  testWidgets('does not offer to swap for what is in the workout already', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester);
+
+    await page.tap('Exercise options');
+
+    expect(find.text('Swap for Face pull'), findsOneWidget);
+    expect(find.text('Swap for Lateral raise'), findsNothing);
+  });
 }

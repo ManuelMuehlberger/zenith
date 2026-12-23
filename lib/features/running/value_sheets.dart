@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/exercise.dart';
 import '../../domain/plan.dart';
+import '../../domain/weight_step.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
@@ -14,7 +15,6 @@ import '../../ui/surfaces.dart';
 import '../../ui/training.dart';
 import 'running_controller.dart';
 import 'step_button.dart';
-import 'weight_step.dart';
 
 /// The minus and plus of a sheet about one number.
 const _stepSize = 52.0;

@@ -5,7 +5,8 @@ part of '../controls.dart';
 enum ZButtonKind { main, second, training, quiet, dashed }
 
 /// 56 high, dashed 60. With [onPressed] null, [label] says what is missing.
-/// [onColor] is for a button on a coloured card.
+/// [onColor] is for a button on a coloured card, [onDark] for a second or
+/// quiet one on dark.
 class ZButton extends StatelessWidget {
   const ZButton(
     this.label, {
@@ -13,6 +14,7 @@ class ZButton extends StatelessWidget {
     this.kind = ZButtonKind.main,
     this.icon,
     this.onColor = false,
+    this.onDark = false,
     this.danger = false,
     super.key,
   });
@@ -21,6 +23,7 @@ class ZButton extends StatelessWidget {
   final ZButtonKind kind;
   final ZIcon? icon;
   final bool onColor;
+  final bool onDark;
   final bool danger;
 
   static const double _corner = 28;
@@ -29,6 +32,8 @@ class ZButton extends StatelessWidget {
   (Color?, Color) _colors(ZColors z) => switch (kind) {
     _ when onPressed == null => (z.line, z.inkSoft),
     ZButtonKind.main => (z.ink, z.onSelected),
+    ZButtonKind.second when onDark => (z.noteButton, z.onNight),
+    ZButtonKind.quiet when onDark => (null, z.onNight),
     ZButtonKind.second => (
       onColor ? z.card.withValues(alpha: 0.92) : z.page,
       z.ink,
@@ -61,6 +66,7 @@ class ZButton extends StatelessWidget {
       label: label,
       onTap: onPressed,
       corner: _corner,
+      onDark: onDark,
       child: CustomPaint(
         foregroundPainter: dashed ? _Dashes(z.dashed, _corner) : null,
         child: Container(

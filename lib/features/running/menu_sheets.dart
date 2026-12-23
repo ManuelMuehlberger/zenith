@@ -14,6 +14,10 @@ const _offered = 5;
 
 typedef _Action = ({ZIcon icon, String text, VoidCallback onTap});
 
+Set<String> _inWorkout(RunningController controller) => {
+  for (final e in controller.workout?.exercises ?? const []) e.exercise.id,
+};
+
 /// Swap, add a set, remove from today. Changes here never change the plan.
 void showOptionsSheet(
   BuildContext page,
@@ -23,10 +27,12 @@ void showOptionsSheet(
   final exercise = controller.exercise(exerciseId)?.exercise;
   if (exercise == null) return;
   final cardio = exercise.kind == ExerciseKind.cardio;
+  final inWorkout = _inWorkout(controller);
   _showActions(page, exercise.name, [
-    for (final other in controller.stores.exercises.alternativesFor(
-      exercise.id,
-    ))
+    for (final other
+        in controller.stores.exercises
+            .alternativesFor(exercise.id)
+            .where((e) => !inWorkout.contains(e.id)))
       (
         icon: ZIcon.swap,
         text: 'Swap for ${other.name}',
@@ -63,9 +69,7 @@ Future<void> _remove(
 
 /// The most used exercises that are not in the workout, and the picker.
 void showAddExerciseSheet(BuildContext page, RunningController controller) {
-  final inWorkout = {
-    for (final e in controller.workout?.exercises ?? const []) e.exercise.id,
-  };
+  final inWorkout = _inWorkout(controller);
   _showActions(page, 'Add exercise', [
     for (final exercise
         in controller.stores.exercises.all
