@@ -270,25 +270,6 @@ class _TopLight extends CustomPainter {
   bool shouldRepaint(_TopLight old) => color != old.color;
 }
 
-/// Turns a top to bottom gradient into the 160° of the design, which does not
-/// depend on the proportions of the card the way alignments do.
-class _SteelAngle extends GradientTransform {
-  const _SteelAngle();
-
-  static const double _turn = 20 * math.pi / 180;
-
-  @override
-  Matrix4 transform(Rect bounds, {TextDirection? textDirection}) {
-    final length =
-        bounds.width * math.sin(_turn) + bounds.height * math.cos(_turn);
-    final scale = length / bounds.height;
-    return Matrix4.translationValues(bounds.center.dx, bounds.center.dy, 0)
-      ..rotateZ(-_turn)
-      ..scaleByDouble(scale, scale, 1, 1)
-      ..translateByDouble(-bounds.center.dx, -bounds.center.dy, 0, 1);
-  }
-}
-
 /// Corner 28, padding 18.
 class ZCard extends StatelessWidget {
   const ZCard({
@@ -312,16 +293,7 @@ class ZCard extends StatelessWidget {
       ZSurface.white => (z.card, null, z.ink),
       ZSurface.orange => (z.accent, null, z.onAccent),
       ZSurface.peach => (z.peach, null, z.ink),
-      ZSurface.steel => (
-        null,
-        LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: z.steel.colors,
-          transform: const _SteelAngle(),
-        ),
-        z.ink,
-      ),
+      ZSurface.steel => (null, z.steel, z.ink),
       ZSurface.night => (null, z.night, z.onNight),
     };
     final night = surface == ZSurface.night;

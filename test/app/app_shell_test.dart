@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/app_shell.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/ui/navigation.dart';
+import 'package:zenith/ui/surfaces.dart';
 
 import '../helpers/redesign_checks.dart';
 
@@ -36,5 +37,23 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Running workout'), findsOneWidget);
+  });
+
+  testWidgets('a note floats above the bars', (tester) async {
+    await pumpZ(
+      tester,
+      const AppShell(),
+      stores: SampleStores(variant: SampleVariant.running),
+    );
+
+    showZNote(tester.element(find.byType(ZTabBar)), 'Saved');
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getBottomLeft(find.text('Saved')).dy,
+      lessThan(tester.getTopLeft(find.byType(ZRunningBar)).dy),
+    );
+    await tester.pump(const Duration(seconds: 4));
+    expect(find.text('Saved'), findsNothing);
   });
 }

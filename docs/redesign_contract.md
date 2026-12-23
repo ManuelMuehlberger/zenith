@@ -1103,8 +1103,9 @@ class ZColors extends ThemeExtension<ZColors> {
     peach: Color(0xFFFFD3C6),
     onPeachSoft: Color(0xFF434646),
     steel: LinearGradient(
-      begin: Alignment(-0.34, -0.94),
-      end: Alignment(0.34, 0.94),
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      // Turned to 160 degrees by a private GradientTransform.
       colors: [Color(0xFFE9EBE8), Color(0xFFB9BEBA)],
     ),
     onSteelSoft: Color(0xFF343737),
@@ -1125,7 +1126,7 @@ class ZColors extends ThemeExtension<ZColors> {
     grabber: Color(0xFFC4C7C2),
     dashed: Color(0xFF8D918C),
     danger: Color(0xFFB3260A),
-    backdrop: Color(0x80141515),
+    backdrop: Color(0x80000000),
     selected: Color(0xFF141515),
     onSelected: Color(0xFFFFFFFF),
   );
@@ -1716,8 +1717,7 @@ void showZNote(
 }) => throw UnimplementedError();
 
 /// Marks a bar at the bottom of the screen. Notes float above it while it is
-/// shown. ZPage does this for its bottom. The app shell must wrap the running
-/// bar and the tab bar in one.
+/// shown. ZPage and the app shell do this for their bars.
 class ZNoteFloor extends StatefulWidget {
   const ZNoteFloor({required this.child, super.key});
   final Widget child;
