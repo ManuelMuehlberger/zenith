@@ -51,6 +51,16 @@ SampleStores _leftOpen(int minutes, {bool logged = true}) {
 }
 
 void main() {
+  testWidgets('a pull on the bar opens the running workout', (tester) async {
+    await pumpShell(tester);
+
+    await tester.fling(find.byType(ZRunningBar), const Offset(0, -80), 1500);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RunningWorkoutPage), findsOneWidget);
+    expect(pageTop(tester), 0);
+  });
+
   testWidgets('the tabs switch pages', (tester) async {
     await pumpShell(tester, stores: SampleStores());
 

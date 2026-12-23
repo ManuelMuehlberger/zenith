@@ -12,13 +12,10 @@ When a point is done, `docs/DESIGN.md` is updated in the same change and the poi
 | 2 | Running bar over the tabs | Build | Done, the motion is to be tried on a phone |
 | 3 | Weight sheet and plates | Build, colours are design | After the first version |
 | 4 | Running workout page | Design | Later, on its own |
-| 5 | Number beside the month in the calendar | Build | After the first version |
 | 6 | Equipment icons | Design | After the first version |
 | 7 | Workout cards on Home | Design | After the first version |
 | 8 | Running bar and tab bar in one colour | Design | After the first version |
-| 9 | Pull the running workout up from its bar | Build | After the first version |
 | 10 | Round weights in lb and kg | Build | After the first version |
-| 11 | Move exercises with an animation | Build | After the first version |
 | 12 | Ask before leaving a changed workout | Build, small design | After the first version |
 | 13 | Number and ruler move together | Build | After the first version |
 | 14 | Minus and plus of single sets | Build | After the first version |
@@ -55,11 +52,6 @@ A partial redesign, so that it feels better and is clearer. To do at the canvas,
 - A progress bar in the header.
 - Clearer what is done, what is next and what can be tapped.
 
-### 5. Number beside the month in the calendar
-
-- The number is how many workouts were done in that month. Nothing says so, and in the closed card "Oct 12" even reads like a date.
-- Leave it out in the open calendar and in the closed card. *(Decided 23 Dec.)* For screen readers it stays part of the description ("October, 12 workouts").
-
 ### 6. Equipment icons
 
 - Barbell, dumbbell, machine, cable and none are not recognisable in the own exercise form. They are also used in the picker, the library and the exercises of a workout, so the new ones replace them everywhere.
@@ -76,23 +68,12 @@ A partial redesign, so that it feels better and is clearer. To do at the canvas,
 - The running bar is black and the tab bar below it white. They should look like one piece.
 - To compare on the canvas, with rest running and with rest over: both white, both dark, and the running workout as a part of the tab bar.
 
-### 9. Pull the running workout up from its bar
-
-- The page can be pulled down into the bar, but the bar cannot be pulled up. It should follow the finger the same way in both directions, and open or fall back by distance and speed.
-- A tap still opens it. Pulling must not scroll the page behind.
-
 ### 10. Round weights in lb and kg
 
 - A weight saved in kg shows as "132.28 lb", and plus makes "147.28 lb" of it.
 - **Shown:** always a number that exists in a gym. Suggested: lb to 0.5, kg to 0.25.
 - **Changed:** minus, plus, wheel and ruler go to the next round step (132.28 → 135 → 140), not a step further from the crooked value.
 - A weight that is only looked at keeps its exact value (UN1). This counts everywhere: plan, running workout, history, records, medals, graphs.
-
-### 11. Move exercises with an animation
-
-- While an exercise is dragged in the workout page, the others jump to their new place. They should slide there, and the dropped one should settle into its place.
-- Also for "Move up" and "Move down". With reduced motion nothing slides.
-- Check the order of exercises in the running workout for the same.
 
 ### 12. Ask before leaving a changed workout
 

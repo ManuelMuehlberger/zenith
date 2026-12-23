@@ -6,9 +6,9 @@ import '../../domain/wording.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 
-/// Three months as dots, for the workouts card on Home, each with its name and
-/// count. The count is the number of entries of [workoutDays] in the month, so
-/// two workouts of one day count twice when their times differ.
+/// Three months as dots, for the workouts card on Home, each with its name.
+/// Screen readers also get the count: the number of entries of [workoutDays] in
+/// the month, so two workouts of one day count twice when their times differ.
 class DotMonths extends StatelessWidget {
   const DotMonths({required this.today, required this.workoutDays, super.key});
   final DateTime today;
@@ -32,7 +32,7 @@ class DotMonths extends StatelessWidget {
     container: true,
     label: [
       for (final month in _months)
-        '${_name(month)} ${countText(_count(month), 'workout')}',
+        '${_name(month)}, ${countText(_count(month), 'workout')}',
     ].join(', '),
     excludeSemantics: true,
     child: Row(
@@ -51,19 +51,15 @@ class DotMonths extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 3),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            spacing: 4,
-            children: [
-              _fitted(_name(month), ZText.small.copyWith(color: z.onNightSoft)),
-              _fitted(
-                '${_count(month)}',
-                ZText.smallStrong.copyWith(
-                  color: z.onNight,
-                  fontVariations: const [FontVariation('wght', 750)],
-                ),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                _name(month),
+                style: ZText.small.copyWith(color: z.onNightSoft),
               ),
-            ],
+            ),
           ),
         ),
         RepaintBoundary(
@@ -84,13 +80,6 @@ class DotMonths extends StatelessWidget {
       ],
     );
   }
-
-  Widget _fitted(String text, TextStyle style) => Flexible(
-    child: FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Text(text, style: style),
-    ),
-  );
 }
 
 class _DotsPainter extends CustomPainter {

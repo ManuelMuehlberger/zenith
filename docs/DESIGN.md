@@ -376,7 +376,7 @@ Pictures: `plan`, `plan-new`, `plan-sets`, `plan-cover`, and their states.
 - **Duration:** for each set 60 s plus rest, for each exercise 3 min, for cardio its planned time, rounded to 5 min.
 - **Exercise sheet:** "Same sets" or "Each set". 1 to 10 sets, reps 1 to 50, rest 0 to 10 min in steps of 15 s. Swap opens the picker for one exercise. Remove offers Undo. Cardio has time and level instead.
 - Switching from "Each set" to "Same sets" takes over the first set.
-- **Order:** drag by the handle. With a screen reader: "Move up", "Move down".
+- **Order:** drag by the handle. With a screen reader: "Move up", "Move down". The dragged row follows the finger and settles into its place, rows that change places slide there (250 ms). With reduced motion only the dragged row moves with the finger.
 - **New exercise:** 3 sets of 10, the rest from Profile, the best weight of last time, or 0. Cardio: 10 min.
 - **Cover sheet:** four styles, five colours, visible at once behind the sheet.
 - **Menu:** cover, folder, duplicate ("Push day copy"), delete.
@@ -403,6 +403,7 @@ Pictures: `home`, `home-calendar`, `home-after-workout`, `home-no-plan`, `home-f
 - Tap on a card opens its page, "Start workout" starts it.
 - **Volume** opens the volume page, **New best** opens achievements. No new best in the last 30 days: the latest milestone. None at all: Volume takes the full width.
 - **Workouts** expands in place to the calendar with covers. A day opens that workout, two on one day open History. "All workouts" opens History.
+- In the card, open and closed, a month stands without its number of workouts, which would read like a date. Screen readers get it: "October, 12 workouts".
 
 ### 9.7 Insights
 
@@ -443,6 +444,7 @@ Pictures: `profile`, `profile-edit`, `achievements`, `start-*`, and their states
 Pictures: `running-home`, `running-home-rest-over`, `running-workouts`, `running-insights`, `running-resume`.
 
 - The bar above the tabs shows cover, current exercise, "Set 2 of 3" and the rest. When rest is over it turns orange and says "Go", after 10 s it shows the workout time.
+- **Bar and page are one:** a tap on the bar lets the page come up out of it. A pull up moves the page with the finger from the first pixel, a pull down on the page takes it back. Both open or close from a quarter of the way or with a flick, and fall back otherwise. A page on its way can be caught. A pull that falls back opens nothing: the screen is not kept on. With reduced motion the page only fades, and a swipe up opens it. Screen readers tap the bar.
 - The first card on Home belongs to the running workout: "5 of 13 sets done", "Continue workout".
 - Starting another one shows a sheet: "Push day is still open" with Continue Push day, Finish and start new, Discard and start new.
 - **App opened again** more than 60 min after the last set: the sheet in `running-resume` with Continue workout, "Finish at 14:20" (the time of the last set) and Discard workout. Below 60 min the bar is simply there. Without a logged set after 60 min, the workout is dropped silently.

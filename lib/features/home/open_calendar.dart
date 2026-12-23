@@ -160,9 +160,7 @@ class _Month extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final z = context.z;
-    final (ink, soft) = selected
-        ? (z.ink, z.inkSoft)
-        : (z.onNight, z.onNightSoft);
+    final ink = selected ? z.ink : z.onNight;
     return ZTap(
       label: '${monthName(month)}, ${countText(count, 'workout')}',
       selected: selected,
@@ -178,18 +176,9 @@ class _Month extends StatelessWidget {
             : null,
         child: FittedBox(
           fit: BoxFit.scaleDown,
-          child: Row(
-            spacing: 8,
-            children: [
-              Text(
-                monthName(month).substring(0, 3),
-                style: ZText.smallStrong.copyWith(color: ink),
-              ),
-              Text(
-                numberText(count),
-                style: ZText.smallStrong.copyWith(color: soft),
-              ),
-            ],
+          child: Text(
+            monthName(month).substring(0, 3),
+            style: ZText.smallStrong.copyWith(color: ink),
           ),
         ),
       ),

@@ -129,7 +129,7 @@ class _WorkoutsCardState extends State<WorkoutsCard>
           final count = days
               .where((d) => d.year == month.year && d.month == month.month)
               .length;
-          return '${monthName(month)} ${countText(count, 'workout')}';
+          return '${monthName(month)}, ${countText(count, 'workout')}';
         });
     return ZTap(
       label:

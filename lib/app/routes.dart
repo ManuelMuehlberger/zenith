@@ -26,16 +26,20 @@ import 'running_route.dart';
 /// The only way to open a page. A feature never imports another feature.
 abstract final class Routes {
   /// Comes up out of the running bar. With [toTabs] the pages between it and
-  /// the tabs are closed, so that minimising leads to the bar.
+  /// the tabs are closed, so that minimising leads to the bar. A pull on the
+  /// bar hands over the page it built, by [pageKey], and how far up it is.
   static Future<void> runningWorkout(
     BuildContext context, {
     bool toTabs = false,
+    Key? pageKey,
+    double from = 0,
   }) => Navigator.of(context).pushAndRemoveUntil(
     RunningWorkoutRoute(
       session: AppScope.of(context).session,
       calm: ZMotion.calm(context),
       backdrop: context.z.backdrop,
-      page: const RunningWorkoutPage(),
+      page: RunningWorkoutPage(key: pageKey),
+      from: from,
     ),
     (route) => !toTabs || route.isFirst,
   );

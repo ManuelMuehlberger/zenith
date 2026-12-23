@@ -47,6 +47,12 @@ void main() {
     final opened = await pump(tester);
 
     expect(tester.getSize(find.byType(DotMonths)).width, 366 + 24 - 36);
+    expect(
+      tester
+          .getSemantics(find.bySemanticsLabel(RegExp('^Workouts from')))
+          .value,
+      matches(r'^October, \d+ workouts, November, \d+ workouts, December, '),
+    );
     await tester.tap(find.bySemanticsLabel('Leg day, Yesterday, 56 min'));
     expect(opened, [sample().history.workouts.first.id]);
     await expectAccessibleTargets(tester);

@@ -104,6 +104,46 @@ void main() {
     expect(_page, findsOneWidget);
   });
 
+  testWidgets('a finger catches the page that is still coming up', (
+    tester,
+  ) async {
+    await pumpShell(tester);
+    await tester.tap(find.byType(ZRunningBar));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 20));
+    final caught = pageTop(tester);
+    expect(caught, greaterThan(100));
+
+    final finger = await tester.startGesture(Offset(120, caught + 40));
+    await finger.moveBy(const Offset(0, 40));
+    await finger.moveBy(const Offset(0, 80));
+    await tester.pump(const Duration(seconds: 1));
+    // It stays under the finger instead of going on up.
+    expect(pageTop(tester), greaterThan(caught + 70));
+    await finger.up();
+    await tester.pumpAndSettle();
+
+    expect(_page, findsNothing);
+  });
+
+  testWidgets('the back gesture does not jump a page that is coming up', (
+    tester,
+  ) async {
+    await pumpShell(tester);
+    await tester.tap(find.byType(ZRunningBar));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 20));
+    final before = pageTop(tester);
+
+    await backGesture(tester, 'startBackGesture', progress: 0);
+    await backGesture(tester, 'updateBackGestureProgress', progress: 0.1);
+
+    expect(pageTop(tester), lessThanOrEqualTo(before));
+    await backGesture(tester, 'cancelBackGesture');
+    await tester.pumpAndSettle();
+    expect(pageTop(tester), 0);
+  });
+
   testWidgets('a long pull of the header minimises', (tester) async {
     await _open(tester);
 

@@ -20,16 +20,27 @@ Finder get _december => find
     .last;
 
 void main() {
-  testWidgets('reads out the three months', (tester) async {
+  testWidgets('names the months and only reads out their counts', (
+    tester,
+  ) async {
     await pumpZ(
       tester,
       _months({DateTime(2026, 10, 5), DateTime(2026, 12, 1)}),
     );
 
     expect(
-      find.bySemanticsLabel('Oct 1 workout, Nov 0 workouts, Dec 1 workout'),
+      find.bySemanticsLabel('Oct, 1 workout, Nov, 0 workouts, Dec, 1 workout'),
       findsOneWidget,
     );
+    final shown = find.descendant(
+      of: find.byType(DotMonths),
+      matching: find.byType(Text),
+    );
+    expect(tester.widgetList<Text>(shown).map((t) => t.data), [
+      'Oct',
+      'Nov',
+      'Dec',
+    ]);
   });
 
   testWidgets('glows for trained days and for today', (tester) async {

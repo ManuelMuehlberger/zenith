@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/semantics.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,6 +15,9 @@ import '../../ui/surfaces.dart';
 
 /// The exercises in their order. A row opens its exercise. The handle drags it
 /// to another place, and screen readers move it with their own actions.
+///
+/// The dragged row follows the finger and settles into its place. Rows that
+/// change places slide there.
 class ExerciseList extends StatefulWidget {
   const ExerciseList({
     required this.exercises,
@@ -35,31 +39,89 @@ class _ExerciseListState extends State<ExerciseList> {
   /// How fast the page follows a row dragged to its edge.
   static const _scrollSpeed = 20.0;
 
-  final _rows = <String, GlobalKey>{};
+  final _rows = <String, GlobalKey<_SlotState>>{};
   String? _held;
+
+  /// The row painted over the others: the one that was moved last.
+  String? _top;
   var _pointer = Offset.zero;
+  ScrollPosition? _page;
   EdgeDraggingAutoScroller? _scroller;
 
-  GlobalKey _keyOf(String id) => _rows.putIfAbsent(id, GlobalKey.new);
+  /// How far the held row is from its place.
+  var _lift = 0.0;
+
+  /// Where the held row was and the finger and the page were when it was
+  /// grabbed, and where its place in the list is now. All from the top of the
+  /// list.
+  var _grabbed = 0.0;
+  var _grabbedPointer = 0.0;
+  var _grabbedScroll = 0.0;
+  var _place = 0.0;
+
+  /// The rows have moved and are not laid out yet.
+  var _moving = false;
+
+  GlobalKey<_SlotState> _keyOf(String id) =>
+      _rows.putIfAbsent(id, GlobalKey<_SlotState>.new);
+
+  double _heightOf(String id) {
+    final box = _keyOf(id).currentContext?.findRenderObject();
+    return box is RenderBox && box.hasSize ? box.size.height : 0;
+  }
+
+  /// Where each row of [exercises] starts.
+  Map<String, double> _tops(List<PlannedExercise> exercises) {
+    final tops = <String, double>{};
+    var top = 0.0;
+    for (final planned in exercises) {
+      tops[planned.id] = top;
+      top += _heightOf(planned.id);
+    }
+    return tops;
+  }
+
+  /// Keeps the held row under the finger and inside the list.
+  void _hold() {
+    final held = _held;
+    if (held == null) return;
+    final moved =
+        _pointer.dy - _grabbedPointer + (_page?.pixels ?? 0) - _grabbedScroll;
+    final whole = widget.exercises.fold(0.0, (sum, e) => sum + _heightOf(e.id));
+    final end = whole - _heightOf(held);
+    setState(() {
+      _lift = (_grabbed + moved).clamp(0, end < 0 ? 0 : end) - _place;
+    });
+  }
 
   void _grab(String id, Offset at) {
     unawaited(HapticFeedback.lightImpact());
     final scrollable = Scrollable.maybeOf(context);
     if (scrollable != null) {
+      _page = scrollable.position..addListener(_hold);
       _scroller = EdgeDraggingAutoScroller(
         scrollable,
         velocityScalar: _scrollSpeed,
         onScrollViewScrolled: () => _drag(_pointer),
       );
     }
-    setState(() => _held = id);
-    _pointer = at;
+    _place = _tops(widget.exercises)[id] ?? 0;
+    // A row that is still settling is caught where it is.
+    _lift = _keyOf(id).currentState?.catchSlide() ?? 0;
+    _grabbed = _place + _lift;
+    _grabbedPointer = at.dy;
+    _grabbedScroll = _page?.pixels ?? 0;
+    setState(() {
+      _held = _top = id;
+      _pointer = at;
+    });
   }
 
   /// Also called after each step of the page scrolling, to keep it going.
   void _drag(Offset to) {
     if (!mounted || _held == null) return;
     _pointer = to;
+    _hold();
     _scroller?.startAutoScrollIfNecessary(
       Rect.fromCenter(center: to, width: 1, height: ZSize.rowWithPicture),
     );
@@ -68,7 +130,7 @@ class _ExerciseListState extends State<ExerciseList> {
 
   /// Moves the held row once the finger passes the middle of another one.
   void _follow() {
-    if (!mounted) return;
+    if (!mounted || _moving) return;
     final from = widget.exercises.indexWhere((e) => e.id == _held);
     if (from < 0) return;
     var to = from;
@@ -87,47 +149,188 @@ class _ExerciseListState extends State<ExerciseList> {
     widget.onMove(from, to);
   }
 
+  /// Lets the rows that changed places slide there from where they were.
+  @override
+  void didUpdateWidget(ExerciseList old) {
+    super.didUpdateWidget(old);
+    final before = [for (final e in old.exercises) e.id];
+    final after = [for (final e in widget.exercises) e.id];
+    // Only a new order slides, not a row that came or went.
+    if (listEquals(before, after) ||
+        !setEquals(before.toSet(), after.toSet())) {
+      return;
+    }
+    // Still laid out in the old order.
+    final from = _tops(old.exercises);
+    final to = _tops(widget.exercises);
+    for (final id in after) {
+      final shift = from[id]! - to[id]!;
+      if (id == _held) {
+        _lift += shift;
+        _place = to[id]!;
+      } else if (shift != 0) {
+        _keyOf(id).currentState?.slide(shift);
+      }
+    }
+    _moving = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _moving = false);
+  }
+
   void _drop() {
+    final held = _held;
+    _letGo();
+    if (!mounted || held == null) return;
+    _keyOf(held).currentState?.slide(_lift);
+    setState(() => _held = null);
+  }
+
+  void _letGo() {
+    _page?.removeListener(_hold);
+    _page = null;
     _scroller?.stopAutoScroll();
     _scroller = null;
-    if (mounted) setState(() => _held = null);
   }
 
   @override
   void dispose() {
-    _scroller?.stopAutoScroll();
+    _letGo();
     super.dispose();
+  }
+
+  /// A move that was asked for by name, not dragged.
+  void _move(int from, int to) {
+    setState(() => _top = widget.exercises[from].id);
+    widget.onMove(from, to);
   }
 
   Map<CustomSemanticsAction, VoidCallback> _moves(int index) => {
     if (index > 0)
       const CustomSemanticsAction(label: 'Move up'): () =>
-          widget.onMove(index, index - 1),
+          _move(index, index - 1),
     if (index < widget.exercises.length - 1)
       const CustomSemanticsAction(label: 'Move down'): () =>
-          widget.onMove(index, index + 1),
+          _move(index, index + 1),
   };
 
   @override
   Widget build(BuildContext context) => ZCard(
     padding: const EdgeInsets.symmetric(vertical: 4),
-    child: Column(
+    child: _Rows(
+      top: widget.exercises.indexWhere((e) => e.id == _top),
       children: [
         for (final (index, planned) in widget.exercises.indexed)
-          _Row(
+          _Slot(
             key: _keyOf(planned.id),
-            planned: planned,
-            unit: widget.unit,
-            held: planned.id == _held,
-            moves: _moves(index),
-            onOpen: () => widget.onOpen(planned.id),
-            onGrab: (at) => _grab(planned.id, at),
-            onDrag: _drag,
-            onDrop: _drop,
+            lift: planned.id == _held ? _lift : null,
+            child: _Row(
+              planned: planned,
+              unit: widget.unit,
+              held: planned.id == _held,
+              moves: _moves(index),
+              onOpen: () => widget.onOpen(planned.id),
+              onGrab: (at) => _grab(planned.id, at),
+              onDrag: _drag,
+              onDrop: _drop,
+            ),
           ),
       ],
     ),
   );
+}
+
+/// The place of a row in the list. The row is drawn away from it while it is
+/// held, by [lift], and while it slides there.
+class _Slot extends StatefulWidget {
+  const _Slot({required this.lift, required this.child, required super.key});
+  final double? lift;
+  final Widget child;
+
+  @override
+  State<_Slot> createState() => _SlotState();
+}
+
+class _SlotState extends State<_Slot> with SingleTickerProviderStateMixin {
+  /// At 1 the row is in its place.
+  late final _way = AnimationController(
+    vsync: this,
+    duration: ZMotion.sheet,
+    value: 1,
+  );
+  var _from = 0.0;
+
+  double get _offset => _from * (1 - ZMotion.settle.transform(_way.value));
+
+  /// Slides to its place from [by] further away. With less motion it is just
+  /// there.
+  void slide(double by) {
+    if (ZMotion.calm(context)) return;
+    _from = _offset + by;
+    unawaited(_way.forward(from: 0));
+  }
+
+  /// Ends the slide and says how far from its place the row was.
+  double catchSlide() {
+    final offset = _offset;
+    _way.value = 1;
+    return offset;
+  }
+
+  @override
+  void dispose() {
+    _way.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _way,
+    child: widget.child,
+    builder: (context, child) => Transform.translate(
+      offset: Offset(0, widget.lift ?? _offset),
+      child: child,
+    ),
+  );
+}
+
+/// A column that paints the child at [top] over the others.
+class _Rows extends Column {
+  const _Rows({required this.top, required super.children});
+  final int top;
+
+  @override
+  RenderFlex createRenderObject(BuildContext context) =>
+      _RenderRows(top: top, textDirection: Directionality.of(context));
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderRows renderObject) {
+    super.updateRenderObject(context, renderObject);
+    renderObject.top = top;
+  }
+}
+
+class _RenderRows extends RenderFlex {
+  _RenderRows({required int top, required super.textDirection})
+    : _top = top,
+      super(direction: Axis.vertical);
+
+  int _top;
+  set top(int value) {
+    if (value == _top) return;
+    _top = value;
+    markNeedsPaint();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final children = getChildrenAsList();
+    if (_top >= 0 && _top < children.length) {
+      children.add(children.removeAt(_top));
+    }
+    for (final child in children) {
+      final data = child.parentData! as FlexParentData;
+      context.paintChild(child, data.offset + offset);
+    }
+  }
 }
 
 class _Row extends StatelessWidget {
@@ -140,7 +343,6 @@ class _Row extends StatelessWidget {
     required this.onGrab,
     required this.onDrag,
     required this.onDrop,
-    super.key,
   });
   final PlannedExercise planned;
   final WeightUnit unit;

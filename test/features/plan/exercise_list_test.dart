@@ -22,7 +22,138 @@ Future<void> _drag(WidgetTester tester, String name, double dy) async {
   await tester.pumpAndSettle();
 }
 
+/// The top of the row of [name].
+double _top(WidgetTester tester, String name) => tester
+    .getTopLeft(
+      find.descendant(of: find.byType(ExerciseList), matching: find.text(name)),
+    )
+    .dy;
+
+Finder _handle(String name) => find.bySemanticsLabel('Drag to move $name');
+
+/// Grabs the row of [name] with a first move of 20, which it already follows.
+Future<TestGesture> _grab(WidgetTester tester, String name) async {
+  final finger = await tester.startGesture(tester.getCenter(_handle(name)));
+  await finger.moveBy(const Offset(0, 20));
+  await tester.pump();
+  return finger;
+}
+
+Future<void> _move(WidgetTester tester, String name, String action) async {
+  final node = tester.getSemantics(_handle(name));
+  tester.platformDispatcher.onSemanticsActionEvent!(
+    SemanticsActionEvent(
+      type: SemanticsAction.customAction,
+      nodeId: node.id,
+      viewId: tester.view.viewId,
+      arguments: CustomSemanticsAction.getIdentifier(
+        CustomSemanticsAction(label: action),
+      ),
+    ),
+  );
+  await tester.pump();
+}
+
 void main() {
+  testWidgets('the dragged row follows the finger and settles', (tester) async {
+    await pumpPlan(tester);
+    final start = _top(tester, 'Bench press');
+    final height = _top(tester, 'Overhead press') - start;
+
+    final finger = await _grab(tester, 'Bench press');
+    await finger.moveBy(const Offset(0, 10));
+    await tester.pump();
+    expect(_top(tester, 'Bench press'), moreOrLessEquals(start + 30));
+
+    // Past the next row, which makes room.
+    await finger.moveBy(const Offset(0, 50));
+    await tester.pump();
+    await tester.pump();
+    expect(_top(tester, 'Bench press'), moreOrLessEquals(start + 80));
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(_top(tester, 'Overhead press'), greaterThan(start));
+    expect(_top(tester, 'Overhead press'), lessThan(start + height));
+    await tester.pumpAndSettle();
+    expect(_top(tester, 'Overhead press'), moreOrLessEquals(start));
+
+    await finger.up();
+    await tester.pump();
+    expect(_top(tester, 'Bench press'), moreOrLessEquals(start + 80));
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(_top(tester, 'Bench press'), lessThan(start + 80));
+    expect(_top(tester, 'Bench press'), greaterThan(start + height));
+    await tester.pumpAndSettle();
+    expect(_top(tester, 'Bench press'), moreOrLessEquals(start + height));
+  });
+
+  testWidgets('a row that is still settling can be grabbed', (tester) async {
+    await pumpPlan(tester);
+    final finger = await _grab(tester, 'Bench press');
+    await finger.moveBy(const Offset(0, 80));
+    await tester.pumpAndSettle();
+    await finger.up();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 40));
+    final caught = _top(tester, 'Bench press');
+
+    final again = await _grab(tester, 'Bench press');
+
+    expect(_top(tester, 'Bench press'), moreOrLessEquals(caught + 20));
+    await again.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('the dragged row stays inside the list', (tester) async {
+    await pumpPlan(tester);
+    final start = _top(tester, 'Bench press');
+
+    final finger = await _grab(tester, 'Bench press');
+    await finger.moveBy(const Offset(0, -100));
+    await tester.pump();
+
+    expect(_top(tester, 'Bench press'), moreOrLessEquals(start));
+    await finger.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('Move down lets both rows slide', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpPlan(tester);
+    final first = _top(tester, 'Bench press');
+    final second = _top(tester, 'Overhead press');
+
+    await _move(tester, 'Bench press', 'Move down');
+    await tester.pump(const Duration(milliseconds: 60));
+
+    for (final name in ['Bench press', 'Overhead press']) {
+      expect(_top(tester, name), greaterThan(first), reason: name);
+      expect(_top(tester, name), lessThan(second), reason: name);
+    }
+    await tester.pumpAndSettle();
+    expect(_top(tester, 'Bench press'), moreOrLessEquals(second));
+    expect(_top(tester, 'Overhead press'), moreOrLessEquals(first));
+    semantics.dispose();
+  });
+
+  testWidgets('with reduced motion nothing slides', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpPlan(tester, calm: true);
+    final first = _top(tester, 'Bench press');
+    final second = _top(tester, 'Overhead press');
+
+    await _move(tester, 'Bench press', 'Move down');
+    expect(_top(tester, 'Bench press'), second);
+    expect(_top(tester, 'Overhead press'), first);
+
+    final finger = await _grab(tester, 'Bench press');
+    await finger.moveBy(const Offset(0, 20));
+    await tester.pump();
+    await finger.up();
+    await tester.pump();
+    expect(_top(tester, 'Bench press'), second);
+    semantics.dispose();
+  });
+
   testWidgets('the handle drags an exercise down and up', (tester) async {
     final stores = await pumpPlan(tester);
 
