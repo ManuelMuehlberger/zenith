@@ -2,7 +2,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/app_shell.dart';
+import 'package:zenith/dev/sample_data.dart';
+import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/domain/stores.dart';
+import 'package:zenith/features/finish/finish_page.dart';
 import 'package:zenith/features/home/home_page.dart';
 import 'package:zenith/features/home/workouts_card.dart';
 import 'package:zenith/features/insights/insights_page.dart';
@@ -313,6 +317,104 @@ void main() {
     // Just started: nothing to ask.
     expect(find.text(_still), findsNothing);
     expect(stores.session.current, isNotNull);
+  });
+
+  group('the live card', () {
+    Future<void> open(
+      WidgetTester tester,
+      SampleStores stores,
+      LiveTarget target,
+    ) async {
+      stores.liveTarget!.value = target;
+      await tester.pumpAndSettle();
+      expect(stores.liveTarget!.value, isNull);
+    }
+
+    testWidgets('opens the running workout, once', (tester) async {
+      final stores = await pumpShell(tester);
+
+      await open(tester, stores, LiveTarget.workout);
+      await open(tester, stores, LiveTarget.workout);
+      expect(find.byType(RunningWorkoutPage), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Minimise workout'));
+      await tester.pumpAndSettle();
+      expect(find.byType(RunningWorkoutPage), findsNothing);
+    });
+
+    testWidgets('that started the app leads there too', (tester) async {
+      final stores = standing()..liveTarget!.value = LiveTarget.workout;
+
+      await pumpShell(tester, stores: stores);
+
+      expect(find.byType(RunningWorkoutPage), findsOneWidget);
+      expect(stores.liveTarget!.value, isNull);
+    });
+
+    testWidgets('opens the finish page above the workout', (tester) async {
+      final stores = await pumpShell(tester);
+
+      await open(tester, stores, LiveTarget.finish);
+
+      expect(find.byType(FinishPage), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(RunningWorkoutPage), findsOneWidget);
+    });
+
+    testWidgets('opens the list of exercises', (tester) async {
+      final stores = await pumpShell(tester);
+
+      await open(tester, stores, LiveTarget.addExercise);
+
+      expect(find.text('Add exercise'), findsWidgets);
+      expect(find.byType(RunningWorkoutPage), findsOneWidget);
+    });
+
+    testWidgets('asks first when the last set is long ago', (tester) async {
+      final stores = _leftOpen(61)..liveTarget!.value = LiveTarget.workout;
+
+      await pumpShell(tester, stores: stores);
+
+      expect(find.text(_still), findsOneWidget);
+      expect(find.byType(RunningWorkoutPage), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(RunningWorkoutPage), findsNothing);
+      expect(stores.liveTarget!.value, isNull);
+    });
+
+    testWidgets('of a workout that is gone leads nowhere', (tester) async {
+      final stores = await pumpShell(tester, stores: SampleStores());
+
+      await open(tester, stores, LiveTarget.workout);
+
+      expect(find.byType(RunningWorkoutPage), findsNothing);
+    });
+  });
+
+  testWidgets('decides nothing while sets from the live card are missing', (
+    tester,
+  ) async {
+    for (final logged in [true, false]) {
+      final stores = _leftOpen(61, logged: logged);
+      final session = (stores.session as SampleSessionStore)
+        ..whenCatchingUp = () => throw const SampleFailure();
+      stores.liveTarget!.value = LiveTarget.workout;
+
+      await pumpShell(tester, stores: stores);
+      expect(find.text("Couldn't save the last sets"), findsOneWidget);
+      expect(find.text(_still), findsNothing);
+      expect(stores.session.current, isNotNull);
+      expect(find.byType(RunningWorkoutPage), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4));
+
+      session.whenCatchingUp = null;
+      await _reopen(tester);
+      expect(find.text(_still), logged ? findsOneWidget : findsNothing);
+      expect(stores.session.current, logged ? isNotNull : isNull);
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('says when the workout cannot be saved', (tester) async {

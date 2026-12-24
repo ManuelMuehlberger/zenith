@@ -82,5 +82,6 @@ void main() {
 
     final sets = running.exercises.single.sets;
     expect([for (final set in sets) set.planned.kg], [60, 65]);
+    expect(running.exercises.single.takesOverWeight, isTrue);
   });
 }

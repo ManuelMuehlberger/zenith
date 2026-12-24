@@ -1,0 +1,2 @@
+// The extension needs the version of the app, and nothing else of Flutter.
+#include "Generated.xcconfig"

@@ -10,9 +10,6 @@ import '../../domain/session.dart';
 import '../../domain/stores.dart';
 import '../../theme/zenith_tokens.dart';
 
-/// The effort a cardio set starts with when there is no last time.
-const _defaultLevel = 5;
-
 /// What the running workout page holds itself: the set that is being corrected
 /// and whether the buttons of the card are locked. Everything else is read from
 /// the store, also the values that are entered and not logged yet.
@@ -58,20 +55,9 @@ class RunningController extends ChangeNotifier {
   SetEntry entryOf(SessionSet set) =>
       session.draftOf(set) ?? set.logged ?? set.planned;
 
-  /// Like [entryOf], with an effort level also where none was planned, and
-  /// without one if [exercise] does not log it.
-  SetEntry cardioEntryOf(SessionExercise exercise, SessionSet set) {
-    final entry = entryOf(set);
-    if (!exercise.exercise.logsLevel) {
-      return SetEntry.cardio(seconds: entry.seconds, level: 0);
-    }
-    if (entry.level > 0) return entry;
-    final last = set.last?.level ?? 0;
-    return SetEntry.cardio(
-      seconds: entry.seconds,
-      level: last > 0 ? last : _defaultLevel,
-    );
-  }
+  /// Like [entryOf], with the effort level that is logged, see [cardioEntry].
+  SetEntry cardioEntryOf(SessionExercise exercise, SessionSet set) =>
+      cardioEntry(exercise.exercise, set, entryOf(set));
 
   void change(SessionSet set, SetEntry entry) {
     session.keepDraft(set, entry);

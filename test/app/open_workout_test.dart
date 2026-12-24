@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/open_workout.dart';
+import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/domain/session.dart';
 
 import '../helpers/redesign_checks.dart';
@@ -64,6 +65,24 @@ void main() {
       expect(stores.session.current, isNull);
     });
   }
+
+  testWidgets('finishing ends with the last set of the live card', (
+    tester,
+  ) async {
+    final stores = standing();
+    void lastSet(Duration before) => age(
+      stores,
+      startedBefore: const Duration(hours: 3),
+      loggedBefore: before,
+    );
+    lastSet(const Duration(minutes: 150));
+    (stores.session as SampleSessionStore).whenCatchingUp = () =>
+        lastSet(const Duration(minutes: 90));
+
+    await finishOpenWorkout(stores);
+
+    expect(stores.history.workouts.first.minutes, 90);
+  });
 
   testWidgets('names the day and time of the last set', (tester) async {
     final stores = standing();

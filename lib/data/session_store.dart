@@ -2,19 +2,23 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
 
+import '../domain/cover.dart';
+import '../domain/cover_spec.dart';
 import '../domain/exercise.dart';
 import '../domain/history.dart';
+import '../domain/live_card.dart';
 import '../domain/plan.dart';
+import '../domain/profile.dart';
 import '../domain/session.dart';
 import '../domain/set_drafts.dart';
 import '../domain/stores.dart';
 import '../models/workout_set.dart';
-import '../services/live_workout_notification_service.dart';
+import '../services/live_activity_service.dart';
 import '../services/user_service.dart';
 import '../services/workout_session_service.dart';
+import 'live_sync.dart';
 import 'rest_timer.dart';
 import 'session_mapping.dart';
 
@@ -23,13 +27,13 @@ const _newSets = 3;
 const _newReps = 10;
 const _newCardioSeconds = 600;
 
-/// How late the end of a rest may be noticed and still be announced. A buzz
-/// after the fact would confuse, a delayed notification still helps.
+/// How late the end of a rest may be noticed and still be felt. A buzz after
+/// the fact would confuse.
 const _lateVibrationLimit = Duration(seconds: 3);
-const _lateNotificationLimit = Duration(minutes: 2);
 
 /// The running workout on top of [WorkoutSessionService], which stays the only
-/// one that writes it. Rest and cardio clock are counted here.
+/// one that writes it. Rest and cardio clock are counted here, and the live card
+/// outside the app follows it.
 ///
 /// Call [load] once at the start of the app.
 // policy: allow-public-api the SessionStore of the real app.
@@ -37,18 +41,20 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   RunningSessionStore({
     WorkoutSessionService? service,
     this.now = DateTime.now,
-    RestNotifications? notifications,
-    Future<void> Function()? vibrate,
+    LiveActivity? live,
+    DrawCover? drawCover,
     bool Function()? isForeground,
     bool Function()? isVibrationOn,
     int Function()? defaultRestSeconds,
     bool Function()? isRestTimerOn,
+    WeightUnit Function()? unit,
+    ValueNotifier<LiveTarget?>? liveTarget,
     Listenable? settings,
     Listenable? exerciseEdits,
     Future<void> Function(double kg)? saveBodyWeight,
   }) : _service = service ?? WorkoutSessionService.instance,
-       _notifications = notifications ?? LiveWorkoutNotificationService(),
-       _vibrate = vibrate ?? HapticFeedback.vibrate,
+       _live = live ?? LiveActivityService.instance,
+       _drawCover = drawCover,
        _isForeground = isForeground ?? _isAppInFront,
        _isVibrationOn =
            isVibrationOn ??
@@ -59,6 +65,11 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
        _isRestTimerOn =
            isRestTimerOn ??
            (() => UserService.instance.currentProfile?.restTimer ?? true),
+       _unit =
+           unit ??
+           (() => UserService.instance.units.name == 'imperial'
+               ? WeightUnit.lb
+               : WeightUnit.kg),
        _settings = settings ?? UserService.instance,
        _exerciseEdits = exerciseEdits,
        _saveBodyWeight = saveBodyWeight {
@@ -66,24 +77,35 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     _service.addListener(_onServiceChanged);
     _settings.addListener(_onSettingsChanged);
     _exerciseEdits?.addListener(_onExercisesChanged);
+    _live.listen(
+      onTapped: _catchUpSoon,
+      onOpened: (name) =>
+          liveTarget?.value = LiveTarget.values.asNameMap()[name],
+    );
   }
 
   static bool _isAppInFront() {
     final state = SchedulerBinding.instance.lifecycleState;
+    // A tap on the live card starts the app on an iPhone without a window, and
+    // that is inactive, too.
     return state == null ||
         state == AppLifecycleState.resumed ||
-        state == AppLifecycleState.inactive;
+        state == AppLifecycleState.inactive &&
+            PlatformDispatcher.instance.views.any(
+              (view) => !view.physicalSize.isEmpty,
+            );
   }
 
   final Logger _logger = Logger('RunningSessionStore');
   final WorkoutSessionService _service;
   final Clock now;
-  final RestNotifications _notifications;
-  final Future<void> Function() _vibrate;
+  final LiveActivity _live;
+  final DrawCover? _drawCover;
   final bool Function() _isForeground;
   final bool Function() _isVibrationOn;
   final int Function() _defaultRestSeconds;
   final bool Function() _isRestTimerOn;
+  final WeightUnit Function() _unit;
 
   /// Tells of changes of the profile.
   final Listenable _settings;
@@ -99,9 +121,33 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     onEnded: _onRestEnded,
   );
 
+  late final LiveSync _sync = LiveSync(
+    live: _live,
+    read: _liveCard,
+    apply: _applyTap,
+    drawCover: _drawCover,
+  );
+
   /// The workout that rest, cardio clock and last set time belong to.
   String? _workoutId;
   DateTime? _lastLoggedAt;
+
+  /// Unlike [rest] this stays after the end, for the live card: until the next
+  /// set is logged, the rest is skipped or a cardio clock starts.
+  RestTimer? _lastRest;
+
+  /// The number of the last tap on the live card that is stored.
+  var _appliedTap = 0;
+
+  /// A tap started a rest, but only an app in front can ask whether its end may
+  /// be announced.
+  var _hasToAsk = false;
+
+  /// Before [load] nobody knows whether a workout runs.
+  var _loaded = false;
+
+  /// Changes under way that are only complete together.
+  var _open = 0;
 
   /// By exercise id. At most one of them runs.
   final Map<String, CardioClock> _clocks = {};
@@ -146,13 +192,148 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
         : null;
   }
 
-  /// Restores the running workout with its rest and cardio clock.
+  @override
+  void notifyListeners() {
+    super.notifyListeners();
+    _refreshLive();
+  }
+
+  void _refreshLive() {
+    if (_loaded && _open == 0) _sync.refresh();
+  }
+
+  /// The live card changes once, after all of [change].
+  Future<T> _together<T>(Future<T> Function() change) async {
+    _open++;
+    try {
+      return await change();
+    } finally {
+      _open--;
+      _refreshLive();
+    }
+  }
+
+  ({LiveCard card, CoverSpec cover, bool vibrate, int applied})? _liveCard() {
+    final workout = current;
+    if (workout == null) return null;
+    return (
+      card: liveCardOf(
+        workout,
+        unit: _unit(),
+        restTimer: _isRestTimerOn(),
+        clockOf: cardioOf,
+        draftOf: draftOf,
+        rest: _lastRest,
+      ),
+      cover: workout.cover,
+      vibrate: _isVibrationOn(),
+      applied: _appliedTap,
+    );
+  }
+
+  @override
+  Future<void> catchUp() async {
+    if (!_loaded) return;
+    try {
+      await _together(_sync.catchUp);
+    } finally {
+      // The system may have taken the card away while the app was gone.
+      _sync.refreshAlways();
+      if (_hasToAsk && _isForeground()) _askForNotifications();
+    }
+  }
+
+  /// When nothing depends on it. What could not be stored is tried again later.
+  void _catchUpSoon() => unawaited(_attempt('take over the taps', catchUp));
+
+  /// Applies a tap on the live card with the time of the tap. Throws if it
+  /// cannot be stored: the phone then keeps it.
+  Future<void> _applyTap(LiveTap tap) async {
+    final id = _service.currentSession?.id;
+    if (id == null || tap.workoutId != id || tap.number <= _appliedTap) return;
+    final exercise = _exercise(tap.exerciseId);
+    final last = _lastLoggedAt;
+    // Else the app went on since, and its rest counts.
+    final isNewest =
+        last == null ||
+        !tap.at.isBefore(last) ||
+        _liveCard()?.card.steps.first.setId == tap.setId;
+    if (tap.isLog) {
+      final set = exercise?.sets.where((s) => s.id == tap.setId).firstOrNull;
+      if (set == null) {
+        _logger.warning('The set ${tap.setId} of a tap is gone');
+      } else {
+        await _logTapped(exercise!, set, tap);
+        if (isNewest) {
+          _lastLoggedAt = tap.at;
+          _restore(tap.rest);
+        }
+      }
+    } else {
+      if (isNewest) _restore(tap.rest);
+      if (exercise != null) _turnClock(tap);
+    }
+    // One write, so that the number always fits what is stored with it.
+    await _memory(id, appliedTap: tap.number).write();
+    _appliedTap = tap.number;
+    if (tap.rest != null) _hasToAsk = true;
+    notifyListeners();
+  }
+
+  /// Only these two taps change a clock: others can come while the clock of
+  /// another exercise runs.
+  void _turnClock(LiveTap tap) {
+    final clock = tap.clock;
+    if (clock == null) return;
+    if (tap.action == LiveAction.start) {
+      if (_clocks[tap.exerciseId]?.runningSince != null) return;
+      _pauseClocks(tap.at);
+      _clocks[tap.exerciseId] = clock;
+    } else if (tap.action == LiveAction.pause) {
+      _clocks[tap.exerciseId] = clock;
+    }
+  }
+
+  /// Does nothing if [set] is logged already: the app may have ended before it
+  /// could remember the tap.
+  Future<void> _logTapped(
+    SessionExercise exercise,
+    SessionSet set,
+    LiveTap tap,
+  ) async {
+    if (set.logged == null) {
+      _drafts.drop(exercise.sets);
+      final isCardio = exercise.exercise.kind == ExerciseKind.cardio;
+      await _service.logSet(
+        exercise.id,
+        setValuesOf(tap.entry, isCardio: isCardio),
+        setId: set.id,
+      );
+    }
+    _clocks.remove(exercise.id);
+  }
+
+  /// Takes up a rest that was started outside. One that is over is not
+  /// announced again.
+  void _restore(RestTimer? rest) {
+    final kept = _isRestTimerOn() ? rest : null;
+    _lastRest = kept;
+    if (kept == null) {
+      _countdown.clear();
+    } else {
+      _countdown.restore(kept);
+    }
+  }
+
+  /// Restores the running workout with its rest and cardio clock, and takes
+  /// over what was tapped on the live card since.
   Future<void> load() async {
     if (!_service.hasActiveSession) await _service.reloadActiveSession();
     final session = _service.currentSession;
     if (session == null) {
-      _syncAlert();
       await SessionMemory.erase();
+      _loaded = true;
+      _sync.refreshAlways();
       return;
     }
     _workoutId = session.id;
@@ -162,17 +343,19 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
       _clocks.addAll({
         for (final clock in memory.clocks) clock.exerciseId: clock,
       });
-      if (memory.rest case final rest? when _isRestTimerOn()) {
-        _countdown.restore(rest);
-      }
+      _appliedTap = memory.appliedTap;
+      _restore(memory.rest);
       if (memory.currentExerciseId case final id?) {
         await _service.selectExercise(id);
       }
     }
-    // Replaces or removes what was scheduled before the app was closed.
-    _syncAlert();
+    // Without them the app must start all the same. They stay with the phone.
+    await _attempt('take over the taps', _sync.catchUp);
+    _loaded = true;
     await _readLast({for (final e in session.exercises) e.exerciseSlug});
     notifyListeners();
+    // For a tap that came in the meantime.
+    _catchUpSoon();
   }
 
   @override
@@ -202,7 +385,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   Future<void> _start(
     Set<String> slugs,
     Future<Object> Function() startSession,
-  ) async {
+  ) => _together(() async {
     if (_service.hasActiveSession) {
       throw StateError('Another workout is running.');
     }
@@ -212,7 +395,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     _workoutId = _service.currentSession?.id;
     await _remember();
     notifyListeners();
-  }
+  });
 
   Future<void> _readLast(Set<String> slugs) async {
     try {
@@ -233,13 +416,16 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   }
 
   @override
-  Future<void> logSet(String exerciseId, SetEntry entry) async {
+  Future<void> logSet(String exerciseId, SetEntry entry) => _together(() async {
     final exercise = _exercise(exerciseId);
-    if (exercise == null) return;
+    // The set that is open now. A tap on the live card may be faster.
+    final open = exercise?.sets.where((set) => set.logged == null).firstOrNull;
+    if (exercise == null || open == null) return;
     final isCardio = exercise.exercise.kind == ExerciseKind.cardio;
     final logged = await _service.logSet(
       exerciseId,
       setValuesOf(entry, isCardio: isCardio),
+      setId: open.id,
     );
     if (logged == null) return;
 
@@ -250,14 +436,22 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     } else {
       _countdown.start(_restAfter(logged.set));
     }
-    // The first rest is when a notification is first needed. Asked before it is
-    // scheduled, which iOS refuses without permission. Nothing waits for it.
-    if (_countdown.rest != null) {
-      _alert('ask for notifications', _notifications.askPermission);
-    }
-    _syncAlert();
+    _lastRest = _countdown.rest;
+    // The first set is when notifications are first needed.
+    _askForNotifications();
     notifyListeners();
     await _remember();
+  });
+
+  /// Nothing waits for the answer.
+  void _askForNotifications() {
+    _hasToAsk = false;
+    unawaited(
+      _attempt(
+        'ask for notifications',
+        () => _live.askPermission(resting: _lastRest != null),
+      ),
+    );
   }
 
   int _restAfter(WorkoutSet set) =>
@@ -390,13 +584,16 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   SetEntry? draftOf(SessionSet set) => _drafts.of(set);
 
   @override
-  void keepDraft(SessionSet set, SetEntry? entry) => _drafts.keep(set, entry);
+  void keepDraft(SessionSet set, SetEntry? entry) {
+    _drafts.keep(set, entry);
+    if (_loaded) _sync.refreshSoon();
+  }
 
   @override
   void extendRest([int seconds = 30]) {
     if (_countdown.rest == null) return;
     _countdown.extend(Duration(seconds: seconds));
-    _syncAlert();
+    _lastRest = _countdown.rest;
     notifyListeners();
     unawaited(_remember());
   }
@@ -404,7 +601,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   @override
   void skipRest() {
     _countdown.clear();
-    _syncAlert();
+    _lastRest = null;
     notifyListeners();
     unawaited(_remember());
   }
@@ -415,7 +612,9 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     if (_exercise(exerciseId) == null) return;
     final old = _clocks[exerciseId];
     if (old?.runningSince != null) return;
-    _pauseClocks();
+    _countdown.clear();
+    _lastRest = null;
+    _pauseClocks(now());
     _clocks[exerciseId] = CardioClock(
       exerciseId: exerciseId,
       elapsed: old?.elapsed ?? Duration.zero,
@@ -428,15 +627,13 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   @override
   Future<void> pauseCardio() async {
     if (cardio == null) return;
-    _pauseClocks();
+    _pauseClocks(now());
     notifyListeners();
     await _remember();
   }
 
-  void _pauseClocks() {
-    final time = now();
-    _clocks.updateAll((_, clock) => clock.pausedAt(time));
-  }
+  void _pauseClocks(DateTime time) =>
+      _clocks.updateAll((_, clock) => clock.pausedAt(time));
 
   @override
   PastWorkout preview({int? minutes}) {
@@ -460,6 +657,8 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
       _finishing ??= _finish(details).whenComplete(() => _finishing = null);
 
   Future<PastWorkout> _finish(FinishDetails details) async {
+    // Throws if a tap cannot be stored: without the workout it would be lost.
+    await catchUp();
     if (preview().exercises.isEmpty) {
       throw StateError('A workout without a logged set cannot be finished.');
     }
@@ -480,27 +679,31 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   }
 
   @override
-  Future<void> discard() => _service.clearActiveSession(deleteFromDb: true);
+  Future<void> discard() async {
+    await catchUp();
+    await _service.clearActiveSession(deleteFromDb: true);
+  }
 
   Future<void> _remember() async {
     final id = _service.currentSession?.id;
     if (id == null || id != _workoutId) return;
-    await _attempt(
-      'store the rest and clock',
-      () => SessionMemory(
-        workoutId: id,
-        currentExerciseId: _currentExerciseId,
-        lastLoggedAt: _lastLoggedAt,
-        rest: _countdown.rest,
-        clocks: _clocks.values.toList(),
-      ).write(),
-    );
+    await _attempt('store the rest and clock', _memory(id).write);
   }
+
+  SessionMemory _memory(String workoutId, {int? appliedTap}) => SessionMemory(
+    workoutId: workoutId,
+    currentExerciseId: _currentExerciseId,
+    lastLoggedAt: _lastLoggedAt,
+    rest: _lastRest,
+    clocks: _clocks.values.toList(),
+    appliedTap: appliedTap ?? _appliedTap,
+  );
 
   /// Drops everything that belongs to one workout.
   void _forget() {
     _countdown.clear();
-    _syncAlert();
+    _lastRest = null;
+    _appliedTap = 0;
     _clocks.clear();
     _drafts.clear();
     _lastLoggedAt = null;
@@ -508,9 +711,10 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     _plates.clear();
   }
 
-  /// Switching the rest timer off ends a rest that runs.
+  /// Switching the rest timer off ends a rest that runs. The unit and the
+  /// vibration are on the live card.
   void _onSettingsChanged() {
-    if (_isRestTimerOn() || _countdown.rest == null) return;
+    if (_isRestTimerOn() || _lastRest == null) return _refreshLive();
     skipRest();
   }
 
@@ -529,52 +733,12 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     notifyListeners();
   }
 
+  /// With the app in the back the phone announces it, see [LiveActivity].
   void _onRestEnded(Duration late) {
-    if (_isForeground()) {
-      // The app is there, so the scheduled notification must not show up.
-      _alert('remove the rest notification', _notifications.cancelRestOver);
-      if (_isVibrationOn() && late <= _lateVibrationLimit) {
-        unawaited(_attempt('vibrate', _vibrate));
-      }
-    } else if (late <= _lateNotificationLimit) {
-      _alert(
-        'show that the rest is over',
-        () => _notifications.showRestOver(vibrate: _isVibrationOn()),
-      );
+    _sync.refreshAlways();
+    if (_isForeground() && _isVibrationOn() && late <= _lateVibrationLimit) {
+      unawaited(_attempt('vibrate', _live.vibrate));
     }
-  }
-
-  /// Schedules the notification for the end of the running rest, or removes it
-  /// if no rest is running.
-  void _syncAlert() {
-    final rest = _countdown.rest;
-    if (rest != null && rest.endsAt.isAfter(now())) {
-      _alert(
-        'schedule the rest notification',
-        () => _notifications.scheduleRestOver(
-          rest.endsAt,
-          vibrate: _isVibrationOn(),
-        ),
-      );
-    } else {
-      _alert('remove the rest notification', _notifications.cancelRestOver);
-    }
-  }
-
-  Future<void>? _lastAlert;
-
-  /// Changes to the notification run one after the other, so that a late
-  /// schedule cannot undo a cancel.
-  void _alert(String step, Future<void> Function() action) {
-    Future<void> run() => _attempt(step, action);
-    final previous = _lastAlert;
-    final result = previous == null ? run() : previous.then((_) => run());
-    _lastAlert = result;
-    unawaited(
-      result.whenComplete(() {
-        if (identical(_lastAlert, result)) _lastAlert = null;
-      }),
-    );
   }
 
   Future<void> _attempt(String step, Future<void> Function() action) async {
@@ -591,6 +755,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     _settings.removeListener(_onSettingsChanged);
     _exerciseEdits?.removeListener(_onExercisesChanged);
     _countdown.clear();
+    _sync.dispose();
     super.dispose();
   }
 }

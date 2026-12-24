@@ -8,6 +8,8 @@ ARG FLUTTER_SHA256
 ARG FLUTTER_HASH
 ARG SOURCE_REPOSITORY=unknown
 ARG ANDROID_CMDLINE_TOOLS_VERSION=13114758
+# The app compiles against this one. From 37 on the package has a minor version.
+ARG ANDROID_COMPILE_PLATFORM_API=37.0
 ARG ANDROID_PLATFORM_API=36
 ARG ANDROID_BUILD_TOOLS_VERSION=36.0.0
 ARG ANDROID_LEGACY_PLATFORM_API=35
@@ -51,6 +53,7 @@ RUN mkdir -p "${ANDROID_SDK_ROOT}/cmdline-tools" /root/.android \
   && { yes | sdkmanager --licenses >/dev/null || test $? -eq 141; } \
     && sdkmanager \
       "platform-tools" \
+      "platforms;android-${ANDROID_COMPILE_PLATFORM_API}" \
       "platforms;android-${ANDROID_PLATFORM_API}" \
       "build-tools;${ANDROID_BUILD_TOOLS_VERSION}" \
       "platforms;android-${ANDROID_LEGACY_PLATFORM_API}" \

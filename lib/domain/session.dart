@@ -26,13 +26,35 @@ class SessionExercise {
     required this.exercise,
     required this.sets,
     required this.restSeconds,
+    this.takesOverWeight = false,
   });
   final String id;
   final ExerciseInfo exercise;
   final List<SessionSet> sets;
   final int restSeconds;
 
+  /// Whether every set was planned with the same weight, so that the open ones
+  /// take over a logged one.
+  final bool takesOverWeight;
+
   bool get isDone => sets.every((set) => set.logged != null);
+}
+
+/// The effort a cardio set starts with when there is no last time.
+const _defaultLevel = 5;
+
+/// [entry] with an effort level also where none was planned, and without one if
+/// [exercise] does not log it.
+SetEntry cardioEntry(ExerciseInfo exercise, SessionSet set, SetEntry entry) {
+  if (!exercise.logsLevel) {
+    return SetEntry.cardio(seconds: entry.seconds, level: 0);
+  }
+  if (entry.level > 0) return entry;
+  final last = set.last?.level ?? 0;
+  return SetEntry.cardio(
+    seconds: entry.seconds,
+    level: last > 0 ? last : _defaultLevel,
+  );
 }
 
 class RunningWorkout {

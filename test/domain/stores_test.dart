@@ -18,6 +18,13 @@ void main() {
 
     expect(stores.now().year, greaterThan(2000));
     expect(stores.debug, isNull);
+    expect(stores.liveTarget, isNull);
+    // These names come from the phones.
+    expect(
+      [for (final target in LiveTarget.values) target.name],
+      ['workout', 'finish', 'addExercise'],
+    );
+    expect(stores.session.catchUp, isA<Future<void> Function()>());
     expect(BackupResult.values, hasLength(5));
     expect(stores.session, isA<SessionStore>());
     expect(stores.session.cardioOf, isA<CardioClock? Function(String)>());

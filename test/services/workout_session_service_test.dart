@@ -17,11 +17,8 @@ void main() {
   useTestDatabase();
 
   final service = WorkoutSessionService.instance;
-  late FakeNotifications notifications;
 
   setUp(() async {
-    notifications = FakeNotifications();
-    service.notificationService = notifications;
     await WorkoutService.instance.loadData();
   });
 
@@ -96,16 +93,14 @@ void main() {
         first.id,
       });
       expect(await countRows('WorkoutSet'), 3);
-      expect(notifications.calls, [('start', 0, 0)]);
     });
 
-    test('a free workout starts empty and shows no notification', () async {
+    test('a free workout starts empty', () async {
       final session = await service.startFreeWorkout();
 
       expect(session.exercises, isEmpty);
       expect(session.templateId, isNull);
       expect(service.hasActiveSession, isTrue);
-      expect(notifications.calls, isEmpty);
     });
 
     test('keeps the own cover picture of its template', () async {
@@ -163,7 +158,6 @@ void main() {
 
     Future<void> restart() async {
       await service.clearActiveSession();
-      notifications.calls.clear();
       await service.loadActiveSession();
     }
 
@@ -179,16 +173,14 @@ void main() {
       expect(restored.completedSets, 2);
       expect(restored.exercises.last.exerciseDetail?.slug, 'deadlift');
       expect((service.currentExerciseIndex, service.currentSetIndex), (1, 0));
-      expect(notifications.calls, [('restart', 1, 0)]);
     });
 
-    test('an empty workout is restored without a notification', () async {
+    test('an empty workout is restored', () async {
       final session = await service.startFreeWorkout();
 
       await restart();
 
       expect(service.currentSession!.id, session.id);
-      expect(notifications.calls, isEmpty);
     });
 
     test('picks the newest of several unfinished workouts', () async {
@@ -249,17 +241,6 @@ void main() {
       expect(await countRows('WorkoutSet'), 2);
     });
 
-    test('edits still work when notifications fail', () async {
-      notifications.failing = true;
-
-      await service.startWorkout(twoExercises());
-      await tick(0, 0);
-      await service.nextSet();
-      final completed = await service.completeWorkout();
-
-      expect(completed.completedSets, 2);
-    });
-
     test('changes to something that is gone are ignored', () async {
       final session = await service.startWorkout(twoExercises());
 
@@ -277,32 +258,7 @@ void main() {
       expect(service.currentSession, same(session));
     });
 
-    test('next set walks through the workout and stops at the end', () async {
-      await service.startWorkout(twoExercises());
-
-      final positions = <(int, int)>[];
-      for (var i = 0; i < 4; i++) {
-        await service.nextSet();
-        positions.add((service.currentExerciseIndex, service.currentSetIndex));
-      }
-
-      expect(positions, [(0, 1), (1, 0), (1, 0), (1, 0)]);
-      expect(service.currentSession!.completedSets, 3);
-    });
-
-    test('the notification action completes the current set', () async {
-      await service.startWorkout(twoExercises());
-      service.initializeNotificationCallback();
-
-      notifications.nextSetCallback!();
-      // Changes run one after the other, so this waits for the action.
-      await service.selectExercise('gone');
-
-      expect(service.currentSession!.completedSets, 1);
-    });
-
     test('nothing happens without a running workout', () async {
-      await service.nextSet();
       await service.addSet('any');
 
       expect(service.currentSession, isNull);
@@ -341,7 +297,6 @@ void main() {
         hasLength(completed.achievements.length),
       );
       expect(service.currentSession, isNull);
-      expect(notifications.calls.last.$1, 'stop');
     });
 
     test('rounds the measured duration up to a full minute', () async {

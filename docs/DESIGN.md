@@ -368,7 +368,7 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
 - While it runs no set can be logged. Sets are hidden, whichever exercise is in the window. The other exercises can still be looked through.
 - At zero it vibrates once if switched on and the card opens by itself. Skip opens it at once. There is no break after the last set of the workout.
 - **Switched off:** the card never closes, nothing counts down, nobody is asked about notifications, and the bar above the tabs shows the workout time.
-- **Notifications** are asked for when the first break starts in a workout, once per run of the app at most. Without them everything else works.
+- **Notifications** are asked for when the first break starts in a workout, once per run of the app at most. Started on the lock screen, they are asked for when the app is opened next. Without them everything else works, but Android shows no live card (9.10).
 
 **Sheets**
 
@@ -515,6 +515,34 @@ Pictures: `running-bar`, `running-home`, `running-home-rest-over`, `running-work
 - The first card on Home belongs to the running workout: "5 of 13 sets done", "Continue workout". It lists the next three unfinished exercises with "1 of 3 sets".
 - Starting another one shows a sheet: "Push day is still open" with Continue Push day, Finish and start new, Discard and start new.
 - **App opened again** more than 60 min after the last set: the sheet in `running-resume` with Continue workout, "Finish at 14:20" (the time of the last set) and Discard workout. Below 60 min the bar is simply there. Without a logged set after 60 min, the workout is dropped silently.
+- **A set from the live card that cannot be stored** stays with the phone and is tried again. Until then the app asks and drops nothing, and says "Couldn't save the last sets". Finishing and discarding do not work either and say so.
+
+**Outside the app: the live card**
+
+On an iPhone a Live Activity on the lock screen and in the Dynamic Island, on Android a Live Update. `lib/domain/live_card.dart` decides every word and button, the phones only draw it.
+
+- It is there from the start of the workout until it is finished or discarded. It always shows the set that is up, never an exercise that is only looked at.
+- **Buttons work without opening the app,** also when it was closed. What is tapped counts with the time of the tap, each tap once. Within half a second after a tap others do nothing. A tap on the card elsewhere opens the running workout.
+
+| | iPhone | Android |
+|---|---|---|
+| Set up | Name, "Set 2 of 3", workout time, large "40 kg × 8", "Log set 2" (orange) | "Set 2 of 3, 40 kg × 8", "Log set 2" |
+| Break | Name with "40 kg × 8", "Set 3 of 3" or "Next exercise", large time in orange, "+30 s", "Skip", line that shrinks | The same words, the time in the picture, "+30 s", "Skip", progress |
+| Rest is over | The whole card is orange with black text: "Rest is over", "Log set 3" | The picture is orange, "Rest is over", "Log set 3" |
+| Cardio | "Goal 10 min", clock, "Start", then "Pause" and "Done", line up to the goal | The same |
+| All sets done | Name of the workout, "Finish workout", which opens Finish | The same |
+| No exercises yet | "Add exercise", which opens the sheet | The same |
+
+- **A cardio clock that runs** goes on while the sets of other exercises are logged, and the card shows it when the cardio is up. Starting another one stops it.
+- **Log** stores the values that the card shows. Other values are entered in the app.
+- **Rest is over:** in the app only the buzz. Outside of it an iPhone shows the notification "Rest is over" with the next set, which goes with the next tap. It is silent when "Vibrate when rest ends" is off. Android buzzes once, if it is on, also after the card was wiped away or the system ended the app. In that case it can come some seconds early or late.
+- **Dynamic Island:** always black. Left "Set 3", right the break in orange, "Go" when it is over, else the weight. Beside another app only the break or the number of the set in an orange circle.
+- **Dimmed screen of an iPhone:** dark, without buttons, and "Rest until 18:08" in place of the time, because it does not count there.
+- **Status bar of Android:** the time of the break, "Go", or the set.
+- **Long names** take two lines on an iPhone and end with "…".
+- **Wiped away,** the card comes back when the app is opened (iPhone), or with the next change (Android).
+- **An iPhone switches to "Rest is over" late:** the system decides when. If the app is closed and the break was shorter than two minutes, the card can stay at 0:00 with "+30 s" and "Skip" until about two minutes after the last tap. The notification is on time.
+- **Oldest systems:** Android 16 for the app. The live card of an iPhone needs iOS 16.2 and has buttons from iOS 17 on, before that the values stand in their place. With an older iOS there is only the notification.
 
 ## 10. Accessibility
 
@@ -526,4 +554,4 @@ Pictures: `running-bar`, `running-home`, `running-home-rest-over`, `running-work
 
 ## 11. Not decided yet
 
-Do not build these and do not leave visible gaps for them: dark mode, 3D medals, exercise pictures for the bundled list, a rest timer on the lock screen, moving workouts into folders by dragging, a timeframe for everything.
+Do not build these and do not leave visible gaps for them: dark mode, 3D medals, exercise pictures for the bundled list, moving workouts into folders by dragging, a timeframe for everything.

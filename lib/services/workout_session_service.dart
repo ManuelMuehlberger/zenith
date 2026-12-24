@@ -14,7 +14,6 @@ import 'dao/workout_dao.dart';
 import 'dao/workout_exercise_dao.dart';
 import 'dao/workout_set_dao.dart';
 import 'exercise_service.dart';
-import 'live_workout_notification_service.dart';
 import 'user_service.dart';
 import 'workout_achievement_service.dart';
 import 'workout_service.dart';
@@ -81,13 +80,6 @@ class WorkoutSessionService extends ChangeNotifier {
   set workoutExerciseDao(WorkoutExerciseDao dao) => _workoutExerciseDao = dao;
   @visibleForTesting
   set workoutSetDao(WorkoutSetDao dao) => _workoutSetDao = dao;
-
-  // Notification service (injectable for tests)
-  NotificationServiceAPI _notificationService =
-      LiveWorkoutNotificationService();
-  @visibleForTesting
-  set notificationService(NotificationServiceAPI service) =>
-      _notificationService = service;
 
   // Exercise service (injectable for tests)
   ExerciseService _exerciseService = ExerciseService.instance;
@@ -157,28 +149,6 @@ class WorkoutSessionService extends ChangeNotifier {
     } catch (e, stackTrace) {
       _logger.severe('Failed to $step', e, stackTrace);
     }
-  }
-
-  Future<void> _updateNotification() =>
-      _attempt('update the notification', () async {
-        final session = _currentSession;
-        if (session != null && hasActiveSession) {
-          await _notificationService.updateNotification(
-            session,
-            _currentExerciseIndex,
-            _currentSetIndex,
-          );
-        }
-      });
-
-  void initializeNotificationCallback() {
-    _logger.info('Initializing notification callback');
-    _notificationService.setNextSetCallback(() {
-      if (hasActiveSession) {
-        _logger.fine('Notification callback triggered for next set');
-        unawaited(_attempt('advance to the next set', nextSet));
-      }
-    });
   }
 
   @visibleForTesting
@@ -264,16 +234,6 @@ class WorkoutSessionService extends ChangeNotifier {
     _moveToFirstOpenSet();
     _logger.info('Active session: ${session?.id ?? 'none'}');
 
-    if (session != null && session.exercises.isNotEmpty) {
-      await _attempt(
-        'restart the notification',
-        () => _notificationService.restartServiceIfNeeded(
-          session,
-          _currentExerciseIndex,
-          _currentSetIndex,
-        ),
-      );
-    }
     notifyListeners();
   }
 
@@ -365,19 +325,12 @@ class WorkoutSessionService extends ChangeNotifier {
     final started = await _withStoredCover(session);
     if (replaced != null) {
       await _workoutDao.deleteWorkout(replaced.id);
-      await _attempt('stop the notification', _notificationService.stopService);
     }
     _currentSession = started;
     _currentExerciseIndex = 0;
     _currentSetIndex = 0;
     _logger.info('Started session ${started.id}');
 
-    if (started.exercises.isNotEmpty) {
-      await _attempt(
-        'start the notification',
-        () => _notificationService.startService(started, 0, 0),
-      );
-    }
     notifyListeners();
     return started;
   }
@@ -424,28 +377,30 @@ class WorkoutSessionService extends ChangeNotifier {
       return;
     }
     _focus(_currentSession!.exercises, index);
-    await _updateNotification();
     notifyListeners();
   });
 
-  /// Logs the first open set of an exercise. After its last set the next
-  /// unfinished exercise is opened.
+  /// Logs the set [setId], without it the first open set of the exercise. After
+  /// its last set the next unfinished exercise is opened.
   ///
-  /// Returns null if there was no open set, else the logged set and whether any
-  /// set of the workout is still open.
+  /// Returns null if that set is not open (anymore), else the logged set and
+  /// whether any set of the workout is still open.
   Future<({WorkoutSet set, bool hasOpenSets})?> logSet(
     String exerciseId,
-    SetValues values,
-  ) => _serialized(() async {
+    SetValues values, {
+    String? setId,
+  }) => _serialized(() async {
     final exerciseIndex = _indexOf(exerciseId);
     if (exerciseIndex == -1) {
       _logger.warning('Exercise $exerciseId is not in the active session');
       return null;
     }
     final sets = _currentSession!.exercises[exerciseIndex].sets;
-    final setIndex = sets.indexWhere((set) => !set.isCompleted);
+    final setIndex = sets.indexWhere(
+      (set) => !set.isCompleted && (setId == null || set.id == setId),
+    );
     if (setIndex == -1) {
-      _logger.warning('Exercise $exerciseId has no open set');
+      _logger.warning('Exercise $exerciseId has no such open set');
       return null;
     }
     final logged = _withLogged(sets[setIndex], values);
@@ -456,7 +411,6 @@ class WorkoutSessionService extends ChangeNotifier {
       next = _nextUnfinished(exercises, exerciseIndex) ?? exerciseIndex;
     }
     _focus(exercises, next);
-    await _updateNotification();
     notifyListeners();
     return (set: logged, hasOpenSets: exercises.any(_hasOpenSet));
   });
@@ -479,7 +433,6 @@ class WorkoutSessionService extends ChangeNotifier {
           setIndex,
           _withLogged(sets[setIndex], values),
         );
-        await _updateNotification();
         notifyListeners();
       });
 
@@ -836,7 +789,6 @@ class WorkoutSessionService extends ChangeNotifier {
     final numbered = _withPositions(session);
     await _workoutDao.saveWithExercises(numbered);
     _currentSession = numbered;
-    await _updateNotification();
     notifyListeners();
   }
 
@@ -853,90 +805,6 @@ class WorkoutSessionService extends ChangeNotifier {
         ),
     ],
   );
-
-  Future<void> nextSet() => _serialized(_nextSet);
-
-  Future<void> _nextSet() async {
-    final session = _currentSession;
-    if (session == null ||
-        !hasActiveSession ||
-        _currentExerciseIndex >= session.exercises.length) {
-      _logger.warning('There is no set to advance from');
-      return;
-    }
-
-    final exercise = session.exercises[_currentExerciseIndex];
-    if (_currentSetIndex < exercise.sets.length) {
-      final set = exercise.sets[_currentSetIndex];
-      if (!set.isCompleted) {
-        final weight = exercise.plannedWeightOf(_currentSetIndex);
-        await _changeSet(
-          exercise.id,
-          set.id,
-          (set) => _completedWithGoals(set, weight),
-        );
-      }
-    }
-    if (_currentSession == null) {
-      _logger.warning('Session was cleared while advancing to next set');
-      return;
-    }
-
-    if (_currentSetIndex < exercise.sets.length - 1) {
-      _currentSetIndex++;
-    } else if (_currentExerciseIndex < session.exercises.length - 1) {
-      _currentExerciseIndex++;
-      _currentSetIndex = 0;
-    }
-    await _updateNotification();
-    notifyListeners();
-  }
-
-  /// Stores the changed set and makes it the current one.
-  Future<void> _changeSet(
-    String exerciseId,
-    String setId,
-    WorkoutSet Function(WorkoutSet set) change,
-  ) async {
-    final session = _currentSession;
-    final exerciseIndex =
-        session?.exercises.indexWhere((e) => e.id == exerciseId) ?? -1;
-    if (session == null || exerciseIndex == -1) {
-      _logger.warning('Exercise $exerciseId is not in the active session');
-      return;
-    }
-    final exercise = session.exercises[exerciseIndex];
-    final setIndex = exercise.sets.indexWhere((s) => s.id == setId);
-    if (setIndex == -1) {
-      _logger.warning('Set $setId is not in exercise $exerciseId');
-      return;
-    }
-
-    final changed = change(exercise.sets[setIndex]);
-    await _workoutSetDao.updateWorkoutSet(changed);
-
-    _currentExerciseIndex = exerciseIndex;
-    _currentSetIndex = setIndex;
-    _currentSession = session.copyWith(
-      exercises: [...session.exercises]
-        ..[exerciseIndex] = exercise.copyWith(
-          sets: [...exercise.sets]..[setIndex] = changed,
-        ),
-    );
-    await _updateNotification();
-    notifyListeners();
-  }
-
-  /// Records the goal for every value the user left empty.
-  WorkoutSet _completedWithGoals(WorkoutSet set, double? plannedWeight) =>
-      set.copyWith(
-        isCompleted: true,
-        actualReps: set.actualReps ?? set.targetReps,
-        actualWeight: set.actualWeight ?? plannedWeight,
-        actualDurationSeconds:
-            set.actualDurationSeconds ?? set.targetDurationSeconds,
-        actualDifficulty: set.actualDifficulty ?? set.targetDifficulty,
-      );
 
   Future<Workout> completeWorkout({
     String? notes,
@@ -1044,7 +912,6 @@ class WorkoutSessionService extends ChangeNotifier {
     _currentSession = null;
     _currentExerciseIndex = 0;
     _currentSetIndex = 0;
-    await _attempt('stop the notification', _notificationService.stopService);
     notifyListeners();
   }
 }

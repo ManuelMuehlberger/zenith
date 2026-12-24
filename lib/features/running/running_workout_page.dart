@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
 import '../../domain/session.dart';
+import '../../domain/stores.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/surfaces.dart';
 import 'close_layer.dart';
@@ -67,9 +68,19 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage>
       final controller = RunningController(stores: stores, onError: _say);
       _controller = controller;
       stores.session.addListener(_follow);
+      stores.liveTarget?.addListener(_addFromCard);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _addFromCard());
       if (controller.workout case final workout?) _open(workout);
     }
     _motion?.calm = ZMotion.calm(context);
+  }
+
+  /// "Add exercise" on the live card opens this page with its sheet.
+  void _addFromCard() {
+    final target = _controller?.stores.liveTarget;
+    if (!mounted || target?.value != LiveTarget.addExercise) return;
+    target!.value = null;
+    showAddExerciseSheet(context, _controller!);
   }
 
   void _say(String failure) {
@@ -171,6 +182,7 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage>
 
   void _release() {
     _controller?.session.removeListener(_follow);
+    _controller?.stores.liveTarget?.removeListener(_addFromCard);
     _controller?.dispose();
     _motion?.dispose();
     _motion = null;
