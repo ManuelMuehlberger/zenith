@@ -1,0 +1,23 @@
+weight-dumbbell  390x552
+0,0 390x552  div  bg=#EFF0ED
+  0,0 390x60  div  bg=#5F605E
+  0,32 390x520  div  bg=#FFFFFF  r=28 28 0 0  pad=10 0 0 0
+    175,42 40x4  div  bg=#C9CCC8  r=2
+    20,60 86.3x27.5  span  "Weight"  22/800  #141515  lh27.5  ls-0.44px
+    261.4,67 108.6x18.8  span  "Incline dumbbell"  15/400  #5A5D5A  lh18.8
+    20,99.5 56x56  div  bg=#EFF0ED  r=28
+      36,115.5 24x24  svg
+    143.2,103.5 103.6x48  span  "22"  48/800  #141515  lh48  ls-0.96px
+      212.3,124 34.5x24  span  "kg"  22/800  #141515  lh22  ls-0.96px
+    314,99.5 56x56  div  bg=#EFF0ED  r=28
+      330,115.5 24x24  svg
+    0,169.5 390x190  svg
+    -32,373.5 58x52  div  "16"  17/750  #141515  lh21.3  bg=#EFF0ED  r=18
+    34,373.5 58x52  div  "18"  17/750  #141515  lh21.3  bg=#EFF0ED  r=18
+    100,373.5 58x52  div  "20"  17/750  #141515  lh21.3  bg=#EFF0ED  r=18
+    166,373.5 58x52  div  "22"  20/750  #FFFFFF  lh25  bg=#141515  r=18
+    232,373.5 58x52  div  "24"  17/750  #141515  lh21.3  bg=#EFF0ED  r=18
+    298,373.5 58x52  div  "26"  17/750  #141515  lh21.3  bg=#EFF0ED  r=18
+    364,373.5 58x52  div  "28"  17/750  #141515  lh21.3  bg=#EFF0ED  r=18
+    20,439.5 350x18.8  p  "For one dumbbell"  15/400  #5A5D5A  lh18.8
+    20,472.3 350x56  div  "Done"  17/750  #141515  lh21.3  bg=#FF5330  r=28

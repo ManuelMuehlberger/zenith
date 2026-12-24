@@ -1,0 +1,19 @@
+weight-machine  390x674
+0,0 390x674  div  bg=#EFF0ED
+  0,0 390x60  div  bg=#5F605E
+  0,32 390x642  div  bg=#FFFFFF  r=28 28 0 0  pad=10 0 0 0
+    175,42 40x4  div  bg=#C9CCC8  r=2
+    20,60 86.3x27.5  span  "Weight"  22/800  #141515  lh27.5  ls-0.44px
+    277.3,67 92.7x18.8  span  "Leg extension"  15/400  #5A5D5A  lh18.8
+    20,99.5 56x56  div  bg=#EFF0ED  r=28
+      36,115.5 24x24  svg
+    143.2,103.5 103.7x48  span  "45"  48/800  #141515  lh48  ls-0.96px
+      212.3,124 34.5x24  span  "kg"  22/800  #141515  lh22  ls-0.96px
+    314,99.5 56x56  div  bg=#EFF0ED  r=28
+      330,115.5 24x24  svg
+    0,169.5 390x300  svg
+    20,483.5 111.3x44  div  "Exact"  15/650  #FFFFFF  lh18.8  bg=#141515  r=22
+    139.3,483.5 111.3x44  div  "+ 1.25"  15/650  #141515  lh18.8  bg=#EFF0ED  r=22
+    258.7,483.5 111.3x44  div  "+ 2.5"  15/650  #141515  lh18.8  bg=#EFF0ED  r=22
+    20,541.5 350x18.8  p  "Move the pin, or tap a plate"  15/400  #5A5D5A  lh18.8
+    20,574.3 350x56  div  "Done"  17/750  #141515  lh21.3  bg=#FF5330  r=28

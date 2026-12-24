@@ -1,0 +1,40 @@
+profile-plates  390x670
+0,0 390x670  div  bg=#EFF0ED
+  20,20 350x35  h1  "Plates"  28/800  #141515  lh35  ls-0.56px
+  12,69 366x109.3  div  bg=#FFFFFF  r=28  pad=16 18 16 18
+    30,85 330x21.3  div  "Colours"  17/750  #141515  lh21.3
+    30,118.3 104.7x44  div  "Zenith"  15/650  #FFFFFF  lh18.8  bg=#141515  r=22
+    142.7,118.3 104.7x44  div  "Competition"  15/650  #141515  lh18.8  bg=#EFF0ED  r=22
+    255.3,118.3 104.7x44  div  "Iron"  15/650  #141515  lh18.8  bg=#EFF0ED  r=22
+  12,188.3 366x419.3  div  bg=#FFFFFF  r=28  pad=16 18 4 18
+    30,204.3 330x21.3  div  "In your gym"  17/750  #141515  lh21.3
+    30,237.5 330x61  div  border=T1 #DDE0DC  gap=14px
+      30,247.5 42x42  div  "25"  15/750  #8B8F8B  lh18.8  r=50  border=T2 #B9BEBA dashed,R2 #B9BEBA dashed,B2 #B9BEBA dashed,L2 #B9BEBA dashed
+      86,257.9 208x21.3  span  "25 kg"  17/650  #141515  lh21.3
+      308,252.5 52x32  span  bg=#C9CCC8  r=16
+        311,255.5 26x26  span  bg=#FFFFFF  r=13
+    30,298.5 330x61  div  border=T1 #DDE0DC  gap=14px
+      30,308.5 42x42  div  "20"  17/800  #FFFFFF  lh21.3  bg=#FF5330  r=50  shadow=#141515@0.22 0px 0px 0px 1px inset, #FFFFFF@0.12 0px 0px 0px 5px inset, #141515@0.22 0px 2px 5px 0px
+      86,318.9 208x21.3  span  "20 kg"  17/650  #141515  lh21.3
+      308,313.5 52x32  span  bg=#141515  r=16
+        331,316.5 26x26  span  bg=#FFFFFF  r=13
+    30,359.5 330x61  div  border=T1 #DDE0DC  gap=14px
+      30,369.5 42x42  div  "10"  17/800  #141515  lh21.3  bg=#FFB9A6  r=50  shadow=#141515@0.22 0px 0px 0px 1px inset, #141515@0.07 0px 0px 0px 5px inset, #141515@0.22 0px 2px 5px 0px
+      86,379.9 208x21.3  span  "10 kg"  17/650  #141515  lh21.3
+      308,374.5 52x32  span  bg=#141515  r=16
+        331,377.5 26x26  span  bg=#FFFFFF  r=13
+    30,420.5 330x61  div  border=T1 #DDE0DC  gap=14px
+      30,430.5 42x42  div  "5"  17/800  #FFFFFF  lh21.3  bg=#7F8683  r=50  shadow=#141515@0.22 0px 0px 0px 1px inset, #FFFFFF@0.12 0px 0px 0px 5px inset, #141515@0.22 0px 2px 5px 0px
+      86,440.9 208x21.3  span  "5 kg"  17/650  #141515  lh21.3
+      308,435.5 52x32  span  bg=#141515  r=16
+        331,438.5 26x26  span  bg=#FFFFFF  r=13
+    30,481.5 330x61  div  border=T1 #DDE0DC  gap=14px
+      30,491.5 42x42  div  "2.5"  17/800  #141515  lh21.3  bg=#F6F7F5  r=50  shadow=#141515@0.22 0px 0px 0px 1px inset, #141515@0.07 0px 0px 0px 5px inset, #141515@0.22 0px 2px 5px 0px
+      86,501.9 208x21.3  span  "2.5 kg"  17/650  #141515  lh21.3
+      308,496.5 52x32  span  bg=#141515  r=16
+        331,499.5 26x26  span  bg=#FFFFFF  r=13
+    30,542.5 330x61  div  border=T1 #DDE0DC  gap=14px
+      30,552.5 42x42  div  "1.25"  14/800  #FFFFFF  lh17.5  bg=#4B5A58  r=50  shadow=#141515@0.22 0px 0px 0px 1px inset, #FFFFFF@0.12 0px 0px 0px 5px inset, #141515@0.22 0px 2px 5px 0px
+      86,562.9 208x21.3  span  "1.25 kg"  17/650  #141515  lh21.3
+      308,557.5 52x32  span  bg=#141515  r=16
+        331,560.5 26x26  span  bg=#FFFFFF  r=13

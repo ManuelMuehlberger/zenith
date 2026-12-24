@@ -1,84 +1,80 @@
-workout  390x970
-0,0 390x970  div  bg=#EFF0ED
-  0,0 390x60  header  pad=0 12 0 8
-    8,6 48x48  a  label="Minimise workout"
-      20,18 24x24  svg
-    130.1,10 40x40  svg
-    180.1,8.8 75.8x21.3  h1  "Push day"  17/750  #141515  lh21.3
-    180.1,34.5 33.4x14  span  "18:44"  13/400  #5A5D5A  lh16.3
-    302,6 76x48  button
-      301.2,8 76.8x44  span  "Finish"  15/750  #141515  lh18.8  bg=#FFFFFF  r=22  shadow=#141515@0.08 0px 2px 10px 0px  pad=0 16 0 16
-  0,60 390x910  main
-    0,60 390x56  button
-      25,88 2x28  span  border=L2 #8D918C
-      16,78 20x20  span  bg=#141515  r=10
-        20,82 12x12  svg
-      52,77.4 285.4x21.3  span  "Bench press"  17/650  #141515  lh21.3
-      337.4,78.6 32.6x18.8  span  "4 × 8"  15/400  #5A5D5A  lh18.8
-    0,116 390x534  div  bg=#141515  r=20
-      25,116 2x60  span  border=L2 #8D918C
-      16,136 20x20  span  bg=#141515  r=10  border=T5 #FF5330,R5 #FF5330,B5 #FF5330,L5 #FF5330
-      52,133.4 282x25.3  h2  "Overhead press"  22/800  #FFFFFF  lh25.3  ls-0.44px
-      334,122 48x48  button  label="Exercise options"  pad=1 6 1 6
-        347,135 22x22  svg
-      25,176 2x24  span  border=L2 #6C706C
-      52,179.9 102x16.3  span  "Last time"  13/400  #ADB1AD  lh16.3
-      162,179.9 116x16.3  span  "kg"  13/400  #ADB1AD  lh16.3
-      286,179.9 84x16.3  span  "Reps"  13/400  #ADB1AD  lh16.3
-      0,200 390x52  button  label="Edit set 1"
-        25,200 2x52  span  border=L2 #6C706C
-        13,213 26x26  span  bg=#FFFFFF  r=13
-          19,219 14x14  svg
-        52,215.4 102x21.3  span  "40 kg × 8"  17/400  #ADB1AD  lh21.3
-        162,215.4 116x21.3  span  "40"  17/750  #FFFFFF  lh21.3
-        286,215.4 84x21.3  span  "8"  17/750  #FFFFFF  lh21.3
-      25,252 2x60  span  border=L2 #FF5330 dotted
-      52,268.3 188.3x27.5  span  "1:12"  22/800  #FF5330  lh27.5  ls-0.44px
-      240.3,260 66.3x44  button  "+30 s"  15/650  #FFFFFF  lh18.8  pad=0 14 0 14
-      306.7,260 63.3x44  button  "Skip"  15/650  #FFFFFF  lh18.8  bg=#2C2E2E  r=22  pad=0 16 0 16
-      25,312 2x230  span  border=L2 #6C706C
-      13,373 26x26  span  "2"  13/750  #141515  lh13  bg=#FF5330  r=13
-      52,375.4 102x21.3  span  "40 kg × 7"  17/400  #D5D8D4  lh21.3
-      162,358 116x56  span  bg=#2C2E2E  r=16
-      191,276 58x28  span  "35"  40/800  #FFFFFF  lh40  ls-0.8px  opacity=0
-      188.1,322.6 63.8x30.8  span  "37.5"  40/800  #FFFFFF  lh40  ls-0.8px  opacity=0.7
-      162,358 116x56  span  "40"  40/800  #FFFFFF  lh40  ls-0.8px
-      188.1,418.6 63.8x30.8  span  "42.5"  40/800  #FFFFFF  lh40  ls-0.8px  opacity=0.7
-      191,468 58x28  span  "45"  40/800  #FFFFFF  lh40  ls-0.8px  opacity=0
-      162,312 116x46  button  label="Less weight"
-      162,358 116x56  button  label="Set weight"
-      162,414 116x46  button  label="More weight"
-      286,358 84x56  span  bg=#2C2E2E  r=16
-      307,276 42x28  span  "6"  40/800  #FFFFFF  lh40  ls-0.8px  opacity=0
-      304.9,322.6 46.2x30.8  span  "7"  40/800  #FFFFFF  lh40  ls-0.8px  opacity=0.7
-      286,358 84x56  span  "8"  40/800  #FFFFFF  lh40  ls-0.8px
-      304.9,418.6 46.2x30.8  span  "9"  40/800  #FFFFFF  lh40  ls-0.8px  opacity=0.7
-      307,468 42x28  span  "10"  40/800  #FFFFFF  lh40  ls-0.8px  opacity=0
-      286,312 84x46  button  label="Less reps"
-      286,358 84x56  button  label="Set reps"
-      286,414 84x46  button  label="More reps"
-      52,472 318x56  button  "Log set 2"  17/750  #141515  lh21.3  bg=#FF5330  r=28  pad=1 6 1 6
-      25,542 2x52  span  border=L2 #6C706C
-      13,555 26x26  span  "3"  13/750  #ADB1AD  lh13  bg=#141515  r=13  border=T2 #ADB1AD,R2 #ADB1AD,B2 #ADB1AD,L2 #ADB1AD
-      52,557.4 102x21.3  span  "40 kg × 6"  17/400  #ADB1AD  lh21.3
-      162,557.4 116x21.3  span  "40"  17/400  #ADB1AD  lh21.3
-      286,557.4 84x21.3  span  "8"  17/400  #ADB1AD  lh21.3
-      0,594 390x48  button  "Add set"  15/650  #FFFFFF  lh18.8
-        25,594 2x56  span  border=L2 #6C706C
-        13,605 26x26  span  bg=#141515  r=13  border=T2 #ADB1AD,R2 #ADB1AD,B2 #ADB1AD,L2 #ADB1AD
-          19,611 14x14  svg
-    0,650 390x56  button
-      25,650 2x56  span  border=L2 #8D918C
-      19,671 14x14  span  bg=#EFF0ED  r=7  border=T2 #8D918C,R2 #8D918C,B2 #8D918C,L2 #8D918C
-      52,667.4 277.3x21.3  span  "Incline dumbbell"  17/650  #141515  lh21.3
-      329.3,668.6 40.7x18.8  span  "3 × 10"  15/400  #5A5D5A  lh18.8
-    0,706 390x56  button
-      25,706 2x56  span  border=L2 #8D918C
-      19,727 14x14  span  bg=#EFF0ED  r=7  border=T2 #8D918C,R2 #8D918C,B2 #8D918C,L2 #8D918C
-      52,723.4 277.4x21.3  span  "Lateral raise"  17/650  #141515  lh21.3
-      329.4,724.6 40.6x18.8  span  "3 × 12"  15/400  #5A5D5A  lh18.8
-    0,762 390x56  button
-      25,762 2x28  span  border=L2 #8D918C
-      15,779 22x22  span  bg=#EFF0ED  r=11  border=T2 #141515,R2 #141515,B2 #141515,L2 #141515
-        19,783 14x14  svg
-      52,779.4 103.5x21.3  span  "Add exercise"  17/650  #141515  lh21.3
+workout  390x844
+0,0 390x844  div  bg=#EFF0ED
+  0,0 390x80  header
+    6,6 48x48  button  label="Minimise workout"
+      18,18 24x24  svg
+    301.2,8 76.8x44  button  "Finish"  15/750  #141515  lh18.8  bg=#FFFFFF  r=22  pad=0 16 0 16
+    12,62 100x8  div  label="Bench press, 4 of 4 sets"  bg=#D5D8D3  r=4
+      12,62 100x8  div  bg=#141515  r=4
+    116,62 75x8  div  label="Overhead press, 1 of 3 sets"  bg=#FFB9A6  r=4
+      116,62 25x8  div  bg=#FF5330  r=4
+    195,62 75x8  div  label="Incline dumbbell, 0 of 3 sets"  bg=#D5D8D3  r=4
+    274,62 75x8  div  label="Lateral raise, 0 of 3 sets"  bg=#D5D8D3  r=4
+    353,62 25x8  div  label="Rowing machine, 0 of 1 sets"  bg=#D5D8D3  r=4
+  0,80 390x764  main  bg=#EFF0ED
+    12,92 366x60  div  bg=#FFFFFF  r=20
+      12,92 366x60  button  r=20  gap=14px  pad=0 52 0 8
+        20,100 44x44  span  bg=#141515  r=12
+          32,112 20x20  svg
+        78,102 248x21.3  span  "Bench press"  17/650  #141515  lh21.3
+        78,123.3 248x18.8  span  "4 × 8, 62.5 kg"  15/400  #5A5D5A  lh18.8
+    12,160 366x60  div  bg=#FFFFFF  r=20
+      12,160 366x60  button  r=20  gap=14px  pad=0 52 0 8
+        20,168 44x44  span  bg=#EFF0ED  r=12
+          29,177 26x26  svg
+        78,170 248x21.3  span  "Overhead press"  17/650  #141515  lh21.3
+        78,191.3 248x18.8  span  "3 × 8, 40 kg"  15/400  #5A5D5A  lh18.8
+      341,179 22x22  svg
+    12,562 366x60  div  bg=#FFFFFF  r=20
+      12,562 366x60  button  r=20  gap=14px  pad=0 52 0 8
+        20,570 44x44  span  bg=#EFF0ED  r=12
+          29,579 26x26  svg
+        78,572 248x21.3  span  "Incline dumbbell"  17/650  #141515  lh21.3
+        78,593.3 248x18.8  span  "3 sets, up to 24 kg"  15/400  #5A5D5A  lh18.8
+      341,581 22x22  svg
+    12,630 366x60  div  bg=#FFFFFF  r=20
+      12,630 366x60  button  r=20  gap=14px  pad=0 52 0 8
+        20,638 44x44  span  bg=#EFF0ED  r=12
+          29,647 26x26  svg
+        78,640 248x21.3  span  "Lateral raise"  17/650  #141515  lh21.3
+        78,661.3 248x18.8  span  "3 × 12, 10 kg"  15/400  #5A5D5A  lh18.8
+      341,649 22x22  svg
+    12,698 366x60  div  bg=#FFFFFF  r=20
+      12,698 366x60  button  r=20  gap=14px  pad=0 52 0 8
+        20,706 44x44  span  bg=#EFF0ED  r=12
+          29,715 26x26  svg
+        78,708 248x21.3  span  "Rowing machine"  17/650  #141515  lh21.3
+        78,729.3 248x18.8  span  "10 min"  15/400  #5A5D5A  lh18.8
+      341,717 22x22  svg
+    0,762 390x56  button  "Add exercise"  17/650  #141515  lh21.3  pad=0 24 0 24
+      34,778 24x24  svg
+    0,80 390x14  div  gradient=linear-gradient(#EFF0ED, )
+    12,156 366x402  section  label="Current exercise"  bg=#141515  r=28  shadow=#141515@0.25 0px 8px 22px 0px
+      20,335 44x44  span  bg=#2C2E2E  r=12
+        29,344 26x26  svg
+      78,337 284x21.3  span  "Overhead press"  17/650  #FFFFFF  lh21.3
+      78,358.3 284x18.8  span  "Set 2 of 3"  15/400  #ADB1AD  lh18.8
+      32,482 326x56  button  "Log set 2"  17/750  #141515  lh21.3  bg=#FF5330  r=28
+      32,183.9 292x24.2  h2  "Overhead press"  22/800  #FFFFFF  lh24.2  ls-0.44px
+      324,172 48x48  button  label="Exercise options"
+        337,185 22x22  svg
+      32,226 326x48  button  label="Set 1"  gap=14px
+        32,236 28x28  span  bg=#C3C7C4  r=50
+          39,243 14x14  svg
+        74,239.4 70.6x21.3  span  "40 kg × 8"  17/650  #FFFFFF  lh21.3
+      32,289 28x28  span  "2"  15/750  #141515  lh18.8  bg=#FF5330  r=50
+      74,292 95.6x22  span  "40 kg × 8"  15/400  #FFFFFF  lh18.8
+        74,293 35.2x16  span  "Goal"  15/400  #ADB1AD  lh18.8
+      189.6,292 136.6x22  span  "37.5 kg × 8"  15/400  #FFFFFF  lh18.8
+        189.6,293 63.5x16  span  "Last time"  15/400  #ADB1AD  lh18.8
+      32,327 170x72  div  label="Weight"  bg=#FFFFFF  r=20  shadow= 0px 0px 0px 3px  pad=0 12 0 14
+        46,343 105.9x40  span  "40"  40/800  #141515  lh40  ls-0.8px
+        151.9,353.6 16.1x18.8  span  "kg"  15/400  #5A5D5A  lh18.8
+        176,351 14x24  svg
+      210,327 148x72  div  label="Reps"  bg=#FFFFFF  r=20  shadow= 0px 0px 0px 3px  pad=0 12 0 14
+        224,343 70.8x40  span  "8"  40/800  #141515  lh40  ls-0.8px
+        294.8,353.6 29.2x18.8  span  "reps"  15/400  #5A5D5A  lh18.8
+        332,351 14x24  svg
+      32,414 326x48  button  label="Set 3"  gap=14px
+        32,424 28x28  span  "3"  15/750  #ADB1AD  lh18.8  r=50  border=T2 #6C706C,R2 #6C706C,B2 #6C706C,L2 #6C706C
+        74,427.4 68.5x21.3  span  "40 kg × 8"  17/400  #ADB1AD  lh21.3

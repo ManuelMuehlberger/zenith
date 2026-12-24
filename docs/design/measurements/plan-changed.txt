@@ -1,0 +1,4 @@
+plan-changed  390x844
+0,0 390x844  div  bg=#EFF0ED
+  0,747 390x97  div  bg=#EFF0ED  border=T1 #DDE0DC  pad=12 12 28 12
+    12,760 366x56  div  "Save changes"  17/750  #FFFFFF  lh21.3  bg=#141515  r=28

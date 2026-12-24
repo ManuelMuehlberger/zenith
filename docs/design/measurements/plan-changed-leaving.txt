@@ -1,0 +1,12 @@
+plan-changed-leaving  390x844
+0,0 390x844  div  bg=#EFF0ED
+  0,747 390x97  div  bg=#EFF0ED  border=T1 #DDE0DC  pad=12 12 28 12
+    12,760 366x56  div  "Save changes"  17/750  #FFFFFF  lh21.3  bg=#141515  r=28
+  0,0 390x844  div  bg=#141515@0.55
+  0,545.3 390x298.8  div  bg=#FFFFFF  r=28 28 0 0  pad=10 20 28 20
+    175,555.3 40x4  div  bg=#C9CCC8  r=2
+    20,573.3 350x27.5  div  "Save your changes?"  22/800  #141515  lh27.5  ls-0.44px
+    20,604.8 350x21.3  div  "Push day was changed."  17/400  #5A5D5A  lh21.3
+    20,644 350x56  div  "Save"  17/750  #FFFFFF  lh21.3  bg=#141515  r=28
+    20,708 350x56  div  "Discard changes"  17/750  #B3261E  lh21.3  bg=#EFF0ED  r=28
+    20,768 350x48  div  "Keep editing"  17/750  #141515  lh21.3  r=24

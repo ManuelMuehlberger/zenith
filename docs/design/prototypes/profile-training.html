@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rest timer in the profile</title>
+<script src="runtime.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;display=swap">
+<style>
+body{margin:0}
+@keyframes come{from{opacity:0;transform:translateY(10px)}}.come{animation:come .22s ease-out}
+button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,[tabindex]:focus-visible{outline:3px solid #FF5330;outline-offset:-3px}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #EFF0ED; color: #141515; font-family: Archivo, sans-serif; font-size: 17px; line-height: 1.25"><div style="padding: 24px 20px"><div style="font-size: 17px; font-weight: 750; color: #5A5D5A; margin-bottom: 8px">Training</div><div style="height: 56px; display: flex; align-items: center; justify-content: space-between; "><span>Weekly goal</span><span style="display: flex; align-items: center; gap: 8px; color: #5A5D5A">3 workouts<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display: block; flex: none"><path d="M9 5 L16 12 L9 19"></path></svg></span></div><div style="height: 56px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #D5D7D2"><span>Rest timer</span><button role="switch" aria-label="Rest timer" aria-checked="{{ on }}" onClick="{{ ton }}" style="border: 0; padding: 0; margin: 0; background: transparent; text-align: left; width: 52px; height: 44px; display: grid; place-items: center"><span style="width: 52px; height: 32px; border-radius: 16px; position: relative; background: {{ bon }}; transition: background .2s"><span style="position: absolute; left: 3px; top: 3px; width: 26px; height: 26px; border-radius: 13px; background: #fff; transform: translateX({{ xon }}px); transition: transform .2s"></span></span></button></div><sc-if value="{{ on }}" hint-placeholder-val="{{ true }}"><div style="height: 56px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #D5D7D2"><span>Rest between sets</span><span style="display: flex; align-items: center; gap: 8px; color: #5A5D5A">2:00<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display: block; flex: none"><path d="M9 5 L16 12 L9 19"></path></svg></span></div><div style="height: 56px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #D5D7D2"><span>Vibrate when rest ends</span><button role="switch" aria-label="Vibrate when rest ends" aria-checked="{{ vib }}" onClick="{{ tvib }}" style="border: 0; padding: 0; margin: 0; background: transparent; text-align: left; width: 52px; height: 44px; display: grid; place-items: center"><span style="width: 52px; height: 32px; border-radius: 16px; position: relative; background: {{ bvib }}; transition: background .2s"><span style="position: absolute; left: 3px; top: 3px; width: 26px; height: 26px; border-radius: 13px; background: #fff; transform: translateX({{ xvib }}px); transition: transform .2s"></span></span></button></div></sc-if><div style="height: 56px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #D5D7D2"><span>Achievements</span><span style="display: flex; align-items: center; gap: 8px; color: #5A5D5A"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display: block; flex: none"><path d="M9 5 L16 12 L9 19"></path></svg></span></div></div></div>
+</x-dc>
+<script>const T=document.querySelector('x-dc');T.style.display='none';document.head.append(...T.querySelectorAll('helmet>*'));
+const H=document.createElement('div');document.body.append(H);
+class Component extends DCLogic {
+state = { on: true, vib: true };
+renderVals() { const s = this.state, c = (v) => v ? '#141515' : '#C3C7C4', x = (v) => v ? 20 : 0; return { on: s.on, vib: s.vib, bon: c(s.on), bvib: c(s.vib), xon: x(s.on), xvib: x(s.vib), ton: () => this.setState({ on: !s.on }), tvib: () => this.setState({ vib: !s.vib }) }; }
+}
+const C=new Component({});window.__draw=()=>{const o=H.querySelector('main'),y=o?o.scrollTop:0;window.__refs=[];H.replaceChildren();T.childNodes.forEach(k=>walk(k,C.renderVals(),H));window.__refs.forEach(([g,e])=>g(e));const m=H.querySelector('main');if(m&&o)m.scrollTop=y;if(window.__up)C.componentDidUpdate&&C.componentDidUpdate()};window.__draw();window.__up=1;C.componentDidMount&&C.componentDidMount();</script>
+</body>
+</html>

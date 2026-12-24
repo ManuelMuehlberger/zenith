@@ -2386,3 +2386,55 @@ class Medal extends StatelessWidget {
 
 enum MedalKind { record, weeks, workouts }
 ```
+
+## Added on 24 December 2026
+
+For the running workout page, the weight pickers and saving a changed workout. The code blocks above are updated by the change that builds this.
+
+```dart
+// lib/domain/profile.dart
+enum PlateColours { zenith, competition, iron }
+// Profile: + restTimer (true), plateColours (zenith),
+//          platesOffKg and platesOffLb (List<double>, empty): sizes that are switched off
+
+// lib/domain/exercise.dart
+// ExerciseInfo: + loadsPlates (false). Only used for Equipment.machine.
+
+// ExerciseStore
+Future<void> setLoadsPlates(String id, bool value);
+
+// SessionStore
+/// To the place [to] among all exercises. Finished ones stay above. The first
+/// unfinished place is the lowest [to]. Moved above the current exercise, it
+/// becomes the current one.
+Future<void> moveExercise(String exerciseId, int to);
+/// The plates of one side as they were tapped, in the shown unit. Null when
+/// nothing was tapped. Kept in memory until the workout ends.
+List<double>? platesOf(String exerciseId);
+void keepPlates(String exerciseId, List<double>? plates);
+
+// PlanStore
+/// Changes of the workout page that were not saved. One at most.
+WorkoutPlan? get unsaved;
+Future<void> keepUnsaved(WorkoutPlan plan);
+Future<void> dropUnsaved();
+
+// lib/ui/training/weight_picker.dart
+class ZWeightPicker extends StatelessWidget {
+  const ZWeightPicker({
+    required this.equipment,
+    required this.kg,
+    required this.unit,
+    required this.onChanged,       // ValueChanged<double>, kg
+    this.loadsPlates = false,
+    this.onLoadsPlates,            // ValueChanged<bool>?, shows the switch
+    this.colours = PlateColours.zenith,
+    this.platesOff = const [],     // in the shown unit
+    this.plates,                   // List<double>?, as tapped
+    this.onPlates,                 // ValueChanged<List<double>>?
+    super.key,
+  });
+}
+```
+
+Database version 22: `UserData.restTimer` (1), `UserData.plateColours` ('zenith'), `UserData.platesOffKg` and `platesOffLb` (''), `Exercise.loadsPlates` (0, and 1 for bundled machines that are loaded with plates), table `PlanDraft` (`planId`, `content` as JSON, `changedAt`).

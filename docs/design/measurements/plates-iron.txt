@@ -1,0 +1,12 @@
+plates-iron  390x342
+0,0 390x342  div  bg=#EFF0ED
+  12,12 366x284  div  bg=#FFFFFF  r=28  pad=18 0 20 0
+    32,30 33x21.3  span  "Iron"  17/750  #141515  lh21.3
+    12,51.3 366x18.8  div  "Plain plates, only size and number tell them apart"  15/400  #5A5D5A  lh18.8  pad=0 20 0 20
+    12,70 390x150  svg
+    30,224 52x52  div  "25"  17/800  #FFFFFF  lh21.3  bg=#2B2D2D  r=50  shadow=#141515@0.22 0px 0px 0px 1px inset, #FFFFFF@0.12 0px 0px 0px 5px inset, #141515@0.22 0px 2px 5px 0px
+    85.6,224 52x52  div  "20"  17/800  #FFFFFF  lh21.3  bg=#2B2D2D  r=50  shadow=#141515@0.22 0px 0px 0px 1px inset, #FFFFFF@0.12 0px 0px 0px 5px inset, #141515@0.22 0px 2px 5px 0px
+    141.2,224 52x52  div  "10"  17/800  #FFFFFF  lh21.3  bg=#2B2D2D  r=50  shadow=#141515@0.22 0px 0px 0px 1px inset, #FFFFFF@0.12 0px 0px 0px 5px inset, #141515@0.22 0px 2px 5px 0px
+    196.8,224 52x52  div  "5"  17/800  #FFFFFF  lh21.3  bg=#2B2D2D  r=50  shadow=#141515@0.22 0px 0px 0px 1px inset, #FFFFFF@0.12 0px 0px 0px 5px inset, #141515@0.22 0px 2px 5px 0px
+    252.4,224 52x52  div  "2.5"  17/800  #FFFFFF  lh21.3  bg=#2B2D2D  r=50  shadow=#141515@0.22 0px 0px 0px 1px inset, #FFFFFF@0.12 0px 0px 0px 5px inset, #141515@0.22 0px 2px 5px 0px
+    308,224 52x52  div  "1.25"  14/800  #FFFFFF  lh17.5  bg=#2B2D2D  r=50  shadow=#141515@0.22 0px 0px 0px 1px inset, #FFFFFF@0.12 0px 0px 0px 5px inset, #141515@0.22 0px 2px 5px 0px
