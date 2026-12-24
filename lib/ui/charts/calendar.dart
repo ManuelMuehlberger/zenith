@@ -19,7 +19,7 @@ class ZCalendarDay {
 }
 
 /// Weeks from Monday to Sunday with covers on the days that had a workout.
-/// The week starts on Monday in every region.
+/// The week starts on Monday in every region. A [compact] one has lower rows.
 class ZCalendar extends StatelessWidget {
   const ZCalendar({
     required this.from,
@@ -28,6 +28,7 @@ class ZCalendar extends StatelessWidget {
     required this.days,
     required this.onTap,
     this.onDark = false,
+    this.compact = false,
     super.key,
   });
   final DateTime from;
@@ -36,6 +37,7 @@ class ZCalendar extends StatelessWidget {
   final List<ZCalendarDay> days;
   final ValueChanged<DateTime> onTap;
   final bool onDark;
+  final bool compact;
 
   static DateTime _dayOf(DateTime time) =>
       DateTime(time.year, time.month, time.day);
@@ -72,7 +74,7 @@ class ZCalendar extends StatelessWidget {
   }
 
   Widget _weekdays(Color color) => ConstrainedBox(
-    constraints: const BoxConstraints(minHeight: 22),
+    constraints: BoxConstraints(minHeight: compact ? 0 : 22),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -101,7 +103,10 @@ class ZCalendar extends StatelessWidget {
     Color soft,
   ) {
     final scaler = MediaQuery.textScalerOf(context);
-    final height = math.max(48.0, scaler.scale(15) * 2 + 4);
+    final height = math.max(
+      compact ? ZSize.touch : 48.0,
+      scaler.scale(15) * 2 + 4,
+    );
     return SizedBox(
       height: height,
       child: Row(
@@ -137,7 +142,17 @@ class ZCalendar extends StatelessWidget {
       onTap: () => onTap(day.date),
       corner: ZSize.iconCorner,
       onDark: onDark,
-      child: Center(child: day.cover),
+      child: Center(
+        child: date == _dayOf(today)
+            ? CustomPaint(
+                foregroundPainter: _TodayRing(
+                  onDark ? context.z.training : context.z.card,
+                  context.z.accent,
+                ),
+                child: day.cover,
+              )
+            : day.cover,
+      ),
     );
   }
 
@@ -174,4 +189,30 @@ class ZCalendar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Marks today's cover: a gap in the colour of the card, then the accent. Drawn
+/// around the cover, so that it takes no room.
+class _TodayRing extends CustomPainter {
+  const _TodayRing(this.gap, this.accent);
+  final Color gap;
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cover = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(size.width / 4),
+    );
+    Paint stroke(Color color) => Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..color = color;
+    canvas
+      ..drawRRect(cover.inflate(1), stroke(gap))
+      ..drawRRect(cover.inflate(3), stroke(accent));
+  }
+
+  @override
+  bool shouldRepaint(_TodayRing old) => gap != old.gap || accent != old.accent;
 }

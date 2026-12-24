@@ -10,7 +10,9 @@ ZCalendar _month(
   ValueChanged<DateTime>? onTap,
   List<int> days = const [],
   int today = 1,
+  bool compact = false,
 }) => ZCalendar(
+  compact: compact,
   from: DateTime(year, month),
   to: DateTime(year, month + 1, 0),
   today: DateTime(year, month, today),
@@ -60,6 +62,29 @@ void main() {
       expect(_column(tester, '1'), firstColumn);
     });
   }
+
+  testWidgets('a compact month has rows of 44', (tester) async {
+    await pumpZ(tester, _month(2026, 12, today: 2, compact: true));
+
+    final weekdays = tester.getSize(find.text('Mon')).height;
+    expect(
+      tester.getSize(find.byType(ZCalendar)).height,
+      closeTo(weekdays + 5 * 44, 0.01),
+    );
+  });
+
+  testWidgets('the cover of today has a ring', (tester) async {
+    await pumpZ(tester, _month(2026, 12, days: [16, 17], today: 16));
+
+    Finder ring(String label) => find.descendant(
+      of: find.bySemanticsLabel(label),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is CustomPaint && widget.foregroundPainter != null,
+      ),
+    );
+    expect(ring('Push day 16'), findsOneWidget);
+    expect(ring('Push day 17'), findsNothing);
+  });
 
   testWidgets('weeks start on Monday where Sunday is first', (tester) async {
     tester.platformDispatcher.localesTestValue = const [Locale('en', 'US')];

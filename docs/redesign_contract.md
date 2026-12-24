@@ -2329,6 +2329,7 @@ class ZCalendar extends StatelessWidget {
     required this.days,
     required this.onTap,
     this.onDark = false,
+    this.compact = false,
     super.key,
   });
   final DateTime from;
@@ -2337,6 +2338,7 @@ class ZCalendar extends StatelessWidget {
   final List<ZCalendarDay> days;
   final ValueChanged<DateTime> onTap;
   final bool onDark;
+  final bool compact;
 }
 
 /// Three months as dots, for the workouts card on Home, each with its name and

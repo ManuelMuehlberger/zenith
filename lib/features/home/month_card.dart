@@ -49,6 +49,7 @@ class MonthCard extends StatelessWidget {
             ),
           ),
           MonthDays(
+            compact: true,
             month: today,
             today: today,
             history: history,
