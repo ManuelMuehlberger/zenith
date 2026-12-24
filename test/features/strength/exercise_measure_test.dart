@@ -57,4 +57,24 @@ void main() {
       '',
     );
   });
+
+  test('after many workouts the older ones share bars', () {
+    final sessions = [
+      for (var i = 0; i < 200; i++)
+        session(
+          const [SetEntry.strength(reps: 8, kg: 60)],
+          ago: 200 - i,
+          oneRepMaxKg: 40.0 + i,
+        ),
+    ];
+
+    final bars = ExerciseMeasure.weight.bars(sessions);
+
+    expect(bars, hasLength(36));
+    // The newest 24 one by one, before them the best of each group.
+    expect(bars.sublist(12), sessions.sublist(176));
+    expect(bars[11], same(sessions[175]));
+    expect(ExerciseMeasure.weight.bars(sessions.sublist(164)), hasLength(36));
+    expect(ExerciseMeasure.weight.bars(sessions.sublist(170)), hasLength(30));
+  });
 }

@@ -36,6 +36,28 @@ enum ExerciseMeasure {
     time => clockText(Duration(seconds: value.round())),
   };
 
+  /// Bars stay wide enough to be seen and picked: the newest [_single]
+  /// workouts have one each.
+  static const _single = 24;
+
+  /// All older workouts share this many bars.
+  static const _groups = 12;
+
+  /// The workouts that get a bar, oldest first. After years the older ones are
+  /// in groups of about equal size, and a group shows its best workout. So
+  /// every bar is still one workout with its date and set.
+  List<ExerciseSession> bars(List<ExerciseSession> sessions) {
+    final older = sessions.length - _single;
+    if (older <= _groups) return sessions;
+    return [
+      for (var group = 0; group < _groups; group++)
+        sessions
+            .sublist(older * group ~/ _groups, older * (group + 1) ~/ _groups)
+            .reduce((best, s) => valueOf(s) >= valueOf(best) ? s : best),
+      ...sessions.sublist(older),
+    ];
+  }
+
   /// The workout the big number stands for: the latest estimate, or the best
   /// count or time.
   int current(List<ExerciseSession> sessions) {
