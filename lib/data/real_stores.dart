@@ -78,7 +78,11 @@ RealStores realStores({
     exercises,
     history,
     plans,
-    RunningSessionStore(now: now, saveBodyWeight: profile.saveBodyWeight),
+    RunningSessionStore(
+      now: now,
+      exerciseEdits: exercises.edits,
+      saveBodyWeight: profile.saveBodyWeight,
+    ),
     StoredInsightsReader(
       history: history,
       plans: plans,

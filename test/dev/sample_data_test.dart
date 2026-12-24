@@ -48,4 +48,9 @@ void main() {
     expect(heard, 1);
     expect(data.nextId('a'), isNot(data.nextId('a')));
   });
+
+  test('the leg press takes plates', () {
+    expect(data.exerciseNamed('Leg press').loadsPlates, isTrue);
+    expect(data.exerciseNamed('Bench press').loadsPlates, isFalse);
+  });
 }

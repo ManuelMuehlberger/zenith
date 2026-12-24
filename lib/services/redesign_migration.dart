@@ -1,5 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 
+import 'bundled_exercises.dart';
 import 'dao/cover_assignment.dart';
 
 /// The upgrades for the redesign. Version 19 adds profile settings and covers
@@ -43,6 +44,42 @@ class RedesignMigration {
       await _addColumn(db, table, definition);
     }
     return addedFigure;
+  }
+
+  /// The version 22 upgrade, also for a new database once it has its
+  /// exercises: rest timer and plate settings, and unsaved workout changes.
+  static Future<void> addRunningColumns(DatabaseExecutor db) async {
+    for (final definition in [
+      'restTimer INTEGER NOT NULL DEFAULT 1',
+      "plateColours TEXT NOT NULL DEFAULT 'zenith'",
+      "platesOffKg TEXT NOT NULL DEFAULT ''",
+      "platesOffLb TEXT NOT NULL DEFAULT ''",
+    ]) {
+      await _addColumn(db, 'UserData', definition);
+    }
+    final added = await _addColumn(
+      db,
+      'Exercise',
+      'loadsPlates INTEGER NOT NULL DEFAULT 0',
+    );
+    // Only once, so that a switch changed later is not overwritten.
+    if (added) {
+      const slugs = BundledExercises.plateMachines;
+      final places = List.filled(slugs.length, '?').join(', ');
+      await db.update(
+        'Exercise',
+        {'loadsPlates': 1},
+        where: 'isCustom = 0 AND slug IN ($places)',
+        whereArgs: [...slugs],
+      );
+    }
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS PlanDraft (
+        planId TEXT PRIMARY KEY,
+        content TEXT NOT NULL,
+        changedAt TEXT NOT NULL
+      )
+    ''');
   }
 
   static const Map<String, Set<String>> _oldColumns = {

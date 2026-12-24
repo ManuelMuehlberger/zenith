@@ -177,4 +177,74 @@ void main() {
     expect(stores.insights.bodyWeight(Timeframe.days7).latestKg, 80);
     expect(session.current, isNull);
   });
+
+  test('different planned weights are kept', () async {
+    final bench = stores.exercises.byId('bench-press')!;
+    await session.start(
+      WorkoutPlan(
+        id: 'ramp',
+        name: 'Ramp',
+        style: push().style,
+        color: push().color,
+        exercises: [
+          PlannedExercise(
+            id: 'e',
+            exercise: bench,
+            restSeconds: 60,
+            sets: const [
+              SetEntry.strength(reps: 8, kg: 60),
+              SetEntry.strength(reps: 8, kg: 70),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    await session.logSet(
+      exercise(0).id,
+      const SetEntry.strength(reps: 8, kg: 65),
+    );
+    expect(exercise(0).sets[1].planned.kg, 70);
+
+    await session.logSet(
+      exercise(0).id,
+      const SetEntry.strength(reps: 8, kg: 70),
+    );
+    expect(session.rest, isNull);
+  });
+
+  test('no rest while the timer is off', () async {
+    await stores.profile.save(
+      stores.profile.profile!.copyWith(restTimer: false),
+    );
+    await session.start(push());
+
+    await session.logSet(
+      exercise(0).id,
+      const SetEntry.strength(reps: 8, kg: 60),
+    );
+
+    expect(session.rest, isNull);
+  });
+
+  test('moving and kept plates', () async {
+    await session.start(push());
+    final first = exercise(0).id;
+    final second = exercise(1).id;
+    session.keepPlates(first, [20]);
+    expect(session.platesOf(first), [20]);
+
+    await session.moveExercise(second, 0);
+
+    expect([exercise(0).id, exercise(1).id], [second, first]);
+    expect(session.current!.currentExerciseId, second);
+    await session.swapExercise(
+      first,
+      stores.exercises.byId('squat') ?? stores.exercises.all.first,
+    );
+    expect(session.platesOf(first), isNull);
+    session.keepPlates(second, [10]);
+    session.keepPlates(second, null);
+    expect(session.platesOf(second), isNull);
+  });
 }

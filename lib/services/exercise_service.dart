@@ -130,6 +130,7 @@ class ExerciseService {
       isArchived: original.isArchived,
       type: type,
       logsLevel: logsLevel ?? original.logsLevel,
+      loadsPlates: original.loadsPlates,
     );
 
     await _exerciseDao.updateExercise(updated);
@@ -142,6 +143,12 @@ class ExerciseService {
           ..sort((a, b) => a.name.compareTo(b.name));
     _logger.info('Updated custom exercise ${updated.slug}');
     return updated;
+  }
+
+  // policy: allow-public-api used by the exercise store.
+  Future<void> setLoadsPlates(String slug, bool value) async {
+    await _exerciseDao.setLoadsPlates(slug, value);
+    _all = await _exerciseDao.getAllExercises();
   }
 
   Future<void> deleteCustomExercise(Exercise exercise) async {

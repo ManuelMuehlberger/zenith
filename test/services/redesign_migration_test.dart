@@ -1,3 +1,4 @@
+import 'package:zenith/services/redesign_migration.dart';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -378,9 +379,18 @@ void main() {
       'colorValue',
     };
 
+    // What version 22 adds is not compared.
+    const added = {
+      'restTimer',
+      'plateColours',
+      'platesOffKg',
+      'platesOffLb',
+      'loadsPlates',
+    };
+
     Map<String, Object?> kept(Map<String, Object?> row) => {
       for (final MapEntry(:key, :value) in row.entries)
-        if (!old.contains(key)) key: value,
+        if (!old.contains(key) && !added.contains(key)) key: value,
     };
 
     Future<Map<String, List<Map<String, Object?>>>> contents(
@@ -556,6 +566,50 @@ void main() {
       (await db.query('WorkoutFolder')).first,
       isNot(contains('parentFolderId')),
     );
+  });
+
+  Future<void> expectVersion22(Database db) async {
+    expect(await db.getVersion(), 22);
+    final marked = await db.query('Exercise', where: 'loadsPlates = 1');
+    expect({for (final row in marked) row['slug']}, contains('leg-press'));
+    expect(await countRows('PlanDraft'), 0);
+  }
+
+  test('version 21 gets the columns of version 22 and keeps data', () async {
+    final path = await DatabaseHelper().databasePath;
+    await createVersion18(path);
+    final old = await openDatabase(path, singleInstance: false);
+    await RedesignMigration.run(old);
+    await RedesignMigration.removeOldColumns(old);
+    await old.insert('UserData', {
+      'id': 'u',
+      'name': 'Alex',
+      'createdAt': '2026-01-01T00:00:00.000',
+    });
+    await old.insert('Exercise', {
+      'slug': 'leg-press',
+      'name': 'Leg Press',
+      'primaryMuscleGroup': 'quads',
+    });
+    await old.setVersion(21);
+    await old.close();
+
+    final db = await DatabaseHelper().database;
+
+    await expectVersion22(db);
+    final user = (await db.query('UserData')).single;
+    expect((user['name'], user['restTimer']), ('Alex', 1));
+    expect((user['plateColours'], user['platesOffKg']), ('zenith', ''));
+  });
+
+  test('a switch changed later is not overwritten', () async {
+    final db = await DatabaseHelper().database;
+    await expectVersion22(db);
+    await db.update('Exercise', {'loadsPlates': 0});
+
+    await RedesignMigration.addRunningColumns(db);
+
+    expect(await countRows('Exercise', 'loadsPlates = 1'), 0);
   });
 }
 

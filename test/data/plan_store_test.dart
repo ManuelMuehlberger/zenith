@@ -1,3 +1,4 @@
+import 'package:zenith/services/dao/plan_draft_dao.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/domain/cover.dart';
 import 'package:zenith/domain/plan.dart';
@@ -188,5 +189,34 @@ void main() {
     expect(await allRows(), before);
     expect(stores.plans.plans.single.folderId, folder.id);
     expect(stores.plans.folders, hasLength(1));
+  });
+
+  test('unsaved changes survive the end of the app, one at most', () async {
+    final stores = await openStores();
+    final first = await savedPlan(stores, 'Push');
+    final second = stores.plans.draftPlan();
+    var told = 0;
+    stores.plans.addListener(() => told++);
+    expect(stores.plans.unsaved, isNull);
+
+    await stores.plans.keepUnsaved(first);
+    await stores.plans.keepUnsaved(second);
+
+    expect(told, 2);
+    expect(await countRows('PlanDraft'), 1);
+    final later = await restart();
+    expect(later.plans.unsaved!.id, second.id);
+    expect(later.plans.plans.single.id, first.id);
+    await later.plans.dropUnsaved();
+    expect(later.plans.unsaved, isNull);
+    expect((await restart()).plans.unsaved, isNull);
+  });
+
+  test('unsaved changes that cannot be read are left alone', () async {
+    await openStores();
+    await PlanDraftDao().replace('p', 'not json', DateTime(2026));
+
+    expect((await restart()).plans.unsaved, isNull);
+    expect(await countRows('PlanDraft'), 1);
   });
 }

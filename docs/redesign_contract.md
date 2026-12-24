@@ -134,6 +134,7 @@ class ExerciseInfo {
     this.imagePath,
     this.isOwn = false,
     this.logsLevel = true,
+    this.loadsPlates = false,
   });
 
   /// The exercise slug of the database.
@@ -152,6 +153,10 @@ class ExerciseInfo {
 
   /// Whether cardio is logged with a level next to the time.
   final bool logsLevel;
+
+  /// Whether a machine is loaded with plates. Only used for
+  /// [Equipment.machine].
+  final bool loadsPlates;
 }
 
 class OwnExerciseDraft {
@@ -263,8 +268,8 @@ class SessionSet {
   });
   final String id;
 
-  /// Prefilled values. After a set is logged, the following open sets take
-  /// over its weight and keep their own reps.
+  /// Prefilled values. If all sets of the exercise were planned with the same
+  /// weight, the open sets take over a logged one. Reps are never taken over.
   final SetEntry planned;
   final SetEntry? logged;
 
@@ -698,6 +703,8 @@ import 'muscle.dart';
 
 enum WeightUnit { kg, lb }
 
+enum PlateColours { zenith, competition, iron }
+
 class Profile {
   const Profile({
     required this.name,
@@ -706,6 +713,10 @@ class Profile {
     this.weeklyGoal = 3,
     this.restSeconds = 120,
     this.vibrate = true,
+    this.restTimer = true,
+    this.plateColours = PlateColours.zenith,
+    this.platesOffKg = const [],
+    this.platesOffLb = const [],
   });
   final String name;
   final FigureShape figure;
@@ -718,6 +729,14 @@ class Profile {
   final int restSeconds;
   final bool vibrate;
 
+  /// Whether a rest starts after a logged set.
+  final bool restTimer;
+  final PlateColours plateColours;
+
+  /// The plate sizes that are switched off.
+  final List<double> platesOffKg;
+  final List<double> platesOffLb;
+
   Profile copyWith({
     String? name,
     FigureShape? figure,
@@ -725,6 +744,10 @@ class Profile {
     int? weeklyGoal,
     int? restSeconds,
     bool? vibrate,
+    bool? restTimer,
+    PlateColours? plateColours,
+    List<double>? platesOffKg,
+    List<double>? platesOffLb,
   }) => Profile(
     name: name ?? this.name,
     figure: figure ?? this.figure,
@@ -732,6 +755,10 @@ class Profile {
     weeklyGoal: weeklyGoal ?? this.weeklyGoal,
     restSeconds: restSeconds ?? this.restSeconds,
     vibrate: vibrate ?? this.vibrate,
+    restTimer: restTimer ?? this.restTimer,
+    plateColours: plateColours ?? this.plateColours,
+    platesOffKg: platesOffKg ?? this.platesOffKg,
+    platesOffLb: platesOffLb ?? this.platesOffLb,
   );
 }
 ```
@@ -778,6 +805,7 @@ abstract interface class ExerciseStore implements Listenable {
   Future<ExerciseInfo> create(OwnExerciseDraft draft);
   Future<void> update(String id, OwnExerciseDraft draft);
   Future<Undo> delete(String id);
+  Future<void> setLoadsPlates(String id, bool value);
 }
 
 abstract interface class PlanStore implements Listenable {
@@ -799,6 +827,11 @@ abstract interface class PlanStore implements Listenable {
 
   /// The workouts inside move out of the folder. They are not deleted.
   Future<Undo> removeFolder(String id);
+
+  /// Changes of the workout page that were not saved. One at most.
+  WorkoutPlan? get unsaved;
+  Future<void> keepUnsaved(WorkoutPlan plan);
+  Future<void> dropUnsaved();
 }
 
 abstract interface class SessionStore implements Listenable {
@@ -823,6 +856,16 @@ abstract interface class SessionStore implements Listenable {
   Future<void> addExercise(ExerciseInfo exercise);
   Future<void> swapExercise(String exerciseId, ExerciseInfo replacement);
   Future<Undo> removeExercise(String exerciseId);
+
+  /// To the place [to] among all exercises. Finished ones stay above. The first
+  /// unfinished place is the lowest [to]. Moved above the current exercise, it
+  /// becomes the current one.
+  Future<void> moveExercise(String exerciseId, int to);
+
+  /// The plates of one side as they were tapped, in the shown unit. Null when
+  /// nothing was tapped. Kept in memory until the workout ends.
+  List<double>? platesOf(String exerciseId);
+  void keepPlates(String exerciseId, List<double>? plates);
 
   void extendRest([int seconds = 30]);
   void skipRest();
@@ -1037,6 +1080,9 @@ String bodyWeightText(double kg, WeightUnit unit, {bool withUnit = true}) => thr
 /// `4 × 8, 62.5 kg`, or `8, 8, 8, 7 reps, 62.5 kg`. [planned] writes cardio as
 /// `10 min`.
 String setsText(List<SetEntry> sets, WeightUnit unit, {bool planned = false}) => throw UnimplementedError();
+
+/// `2 of 3 sets`
+String partSetsText(int part, int total) => throw UnimplementedError();
 
 /// `40 kg × 8`, or `10:24, level 5`. [planned] writes cardio as `10 min`.
 String setText(SetEntry set, WeightUnit unit, {bool planned = false}) => throw UnimplementedError();
@@ -2163,6 +2209,8 @@ class ExerciseRail extends StatelessWidget {
 
 enum RailMark { done, current, open, add, none }
 ```
+
+`ZWeightPicker` of `lib/ui/training/weight_picker.dart` is exported here too, see the last chapter.
 
 ### `lib/ui/amounts.dart`
 

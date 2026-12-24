@@ -15,6 +15,25 @@ class BundledExercises {
 
   static const String asset = 'assets/gym_exercises_complete.toml';
 
+  // policy: allow-public-api also marks the sample exercises.
+  /// The bundled machines that are loaded with plates.
+  static const Set<String> plateMachines = {
+    'leg-press',
+    'hack-squat-machine',
+    'belt-squat',
+    'seated-calf-raise',
+    'hip-thrust-machine',
+    'smith-machine-bench-press',
+    'smith-machine-incline-bench-press',
+    'smith-machine-reverse-grip-bench-press',
+    'seated-smith-machine-shoulder-press',
+    'smith-machine-bulgarian-split-squat',
+    'smith-machine-front-squat',
+    'smith-machine-squat',
+    'smith-machine-one-handed-row',
+    'smith-machine-hip-thrust',
+  };
+
   static final Logger _logger = Logger('BundledExercises');
 
   /// Adds missing bundled exercises and refreshes the existing ones.

@@ -71,4 +71,12 @@ void main() {
     expect(rowing!.type, ExerciseType.strength);
     expect(bike!.type, ExerciseType.cardio);
   });
+
+  test('the machines with plates are bundled ones, and marked', () async {
+    final stored = await dao.getAllExercises();
+    final marked = stored.where((e) => e.loadsPlates).toList();
+
+    expect({for (final e in marked) e.slug}, BundledExercises.plateMachines);
+    expect(marked.map((e) => e.equipment).toSet(), {'Machine'});
+  });
 }

@@ -84,5 +84,6 @@ ExerciseInfo exerciseInfoOf(
         : (pictureOf == null ? exercise.image : pictureOf(exercise.image)),
     isOwn: exercise.isCustom,
     logsLevel: exercise.logsLevel,
+    loadsPlates: exercise.loadsPlates,
   );
 }

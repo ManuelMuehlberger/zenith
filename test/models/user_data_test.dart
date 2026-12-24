@@ -130,4 +130,28 @@ void main() {
       );
     });
   });
+
+  test('the settings of rest and plates are stored', () {
+    final user =
+        UserData(
+          name: 'Alex',
+          units: Units.metric,
+          weightHistory: const [],
+          createdAt: DateTime(2026),
+        ).copyWith(
+          restTimer: false,
+          plateColours: 'iron',
+          platesOffKg: [25, 1.25],
+          platesOffLb: [35],
+        );
+
+    final read = UserData.fromMap(user.copyWith().toMap());
+
+    expect((read.restTimer, read.plateColours), (false, 'iron'));
+    expect(read.platesOffKg, [25.0, 1.25]);
+    expect(read.platesOffLb, [35.0]);
+    final old = UserData.fromMap({'name': 'Old'});
+    expect((old.restTimer, old.plateColours), (true, 'zenith'));
+    expect([...old.platesOffKg, ...old.platesOffLb], isEmpty);
+  });
 }

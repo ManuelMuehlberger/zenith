@@ -1,3 +1,4 @@
+import 'package:zenith/services/exercise_service.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -101,6 +102,7 @@ void main() {
   late int vibrations;
   late bool foreground;
   late bool vibrationOn;
+  late ValueNotifier<bool> restTimer;
   final stores = <RunningSessionStore>[];
 
   RunningSessionStore newStore({Future<void> Function(double)? saveWeight}) {
@@ -111,6 +113,8 @@ void main() {
       isForeground: () => foreground,
       isVibrationOn: () => vibrationOn,
       defaultRestSeconds: () => 75,
+      isRestTimerOn: () => restTimer.value,
+      settings: restTimer,
       saveBodyWeight: saveWeight,
     );
     stores.add(created);
@@ -125,6 +129,7 @@ void main() {
     vibrations = 0;
     foreground = true;
     vibrationOn = true;
+    restTimer = ValueNotifier(true);
     store = newStore();
   });
 
@@ -248,7 +253,8 @@ void main() {
       expect(plannedKg(0), [60, 62.5, 62.5]);
       expect([for (final s in exercise(0).sets) s.planned.reps], [10, 8, 8]);
       expect(store.current!.lastLoggedAt, now);
-      expect(await countRows('WorkoutSet', 'targetWeight = 62.5'), 2);
+      // What was planned stays stored.
+      expect(await countRows('WorkoutSet', 'targetWeight = 62.5'), 0);
     });
 
     test('twice quickly logs two sets', () async {
@@ -864,5 +870,130 @@ void main() {
       expect(await countRows('WorkoutSet'), 0);
       expect(store.preview, throwsStateError);
     });
+  });
+
+  group('different planned weights', () {
+    final ramp = _plan([
+      _planned(_bench, const [
+        SetEntry.strength(reps: 10, kg: 60),
+        SetEntry.strength(reps: 8, kg: 70),
+        SetEntry.strength(reps: 6, kg: 80),
+      ]),
+    ]);
+
+    test('every set keeps its own, also after a restart', () async {
+      await store.start(ramp);
+      await log(0, const SetEntry.strength(reps: 10, kg: 65));
+      expect(plannedKg(0), [60, 70, 80]);
+
+      await reopen();
+      await log(0, const SetEntry.strength(reps: 8, kg: 72.5));
+
+      expect(plannedKg(0), [60, 70, 80]);
+    });
+
+    test('the same ones still carry over after a restart', () async {
+      await store.start(_push);
+      await log(0, const SetEntry.strength(reps: 10, kg: 65));
+      await reopen();
+      expect(plannedKg(0), [60, 65, 65]);
+
+      await log(0, const SetEntry.strength(reps: 8, kg: 67.5));
+      await reopen();
+
+      expect(plannedKg(0), [60, 60, 67.5]);
+    });
+  });
+
+  group('without the rest timer', () {
+    test('a set starts no rest and asks for nothing', () async {
+      restTimer.value = false;
+      await store.start(_push);
+
+      await log(0);
+
+      expect(store.rest, isNull);
+      expect((alerts.scheduled, alerts.asked), (null, 0));
+    });
+
+    test('a running rest ends when it is switched off', () async {
+      await store.start(_push);
+      await log(0);
+
+      restTimer.value = false;
+      await pumpEventQueue();
+
+      expect(store.rest, isNull);
+      expect(alerts.scheduled, isNull);
+      restTimer.value = true;
+      await reopen();
+      expect(store.rest, isNull);
+    });
+
+    test('a stored rest is not taken up', () async {
+      await store.start(_push);
+      await log(0);
+      restTimer = ValueNotifier(false);
+
+      await reopen();
+
+      expect(store.rest, isNull);
+      expect(alerts.scheduled, isNull);
+    });
+  });
+
+  test('a moved exercise stays moved after a restart', () async {
+    await store.start(_push);
+    await log(0);
+    final [bench, squat] = [for (final e in store.current!.exercises) e.id];
+
+    await store.moveExercise(squat, 0);
+    await reopen();
+
+    expect([for (final e in store.current!.exercises) e.id], [squat, bench]);
+    expect(store.current!.currentExerciseId, squat);
+    expect(loggedKg(1), [60, null, null]);
+  });
+
+  test('kept plates are forgotten with a swap and the workout', () async {
+    await store.start(_push);
+    final [bench, squat] = [for (final e in store.current!.exercises) e.id];
+    var told = 0;
+    store.addListener(() => told++);
+    store.keepPlates(bench, [20, 20]);
+    store.keepPlates(squat, [10]);
+    expect(store.platesOf(bench), [20, 20]);
+    expect(told, 2);
+    store.keepPlates(squat, null);
+    expect(store.platesOf(squat), isNull);
+
+    await store.swapExercise(bench, _deadlift);
+    expect(store.platesOf(bench), isNull);
+
+    store.keepPlates(squat, [10]);
+    await store.discard();
+    expect(store.platesOf(squat), isNull);
+  });
+
+  test('a changed exercise is read into the running workout', () async {
+    final edits = ValueNotifier(0);
+    final watching = RunningSessionStore(
+      now: () => now,
+      notifications: alerts,
+      settings: restTimer,
+      isRestTimerOn: () => true,
+      defaultRestSeconds: () => 75,
+      exerciseEdits: edits,
+    );
+    stores.add(watching);
+    await watching.start(_push);
+    expect(watching.current!.exercises.first.exercise.loadsPlates, isFalse);
+
+    await ExerciseService.instance.setLoadsPlates('bench-press', true);
+    edits.value++;
+    await pumpEventQueue(times: 100);
+
+    expect(watching.current!.exercises.first.exercise.loadsPlates, isTrue);
+    await ExerciseService.instance.setLoadsPlates('bench-press', false);
   });
 }

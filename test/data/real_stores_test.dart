@@ -85,4 +85,17 @@ void main() {
 
     await expectLater(stores.load(), throwsException);
   });
+
+  test('a switched machine shows in the running workout', () async {
+    final stores = await openStores();
+    await stores.session.startEmpty();
+    await stores.session.addExercise(bundled(stores, 'leg-press'));
+
+    await stores.exercises.setLoadsPlates('leg-press', false);
+    await pumpEventQueue(times: 100);
+
+    final running = stores.session.current!.exercises.single;
+    expect(running.exercise.loadsPlates, isFalse);
+    await stores.session.discard();
+  });
 }

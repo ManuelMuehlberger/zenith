@@ -11,8 +11,8 @@ class SessionSet {
   });
   final String id;
 
-  /// Prefilled values. After a set is logged, the following open sets take
-  /// over its weight and keep their own reps.
+  /// Prefilled values. If all sets of the exercise were planned with the same
+  /// weight, the open sets take over a logged one. Reps are never taken over.
   final SetEntry planned;
   final SetEntry? logged;
 

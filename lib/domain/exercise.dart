@@ -17,6 +17,7 @@ class ExerciseInfo {
     this.imagePath,
     this.isOwn = false,
     this.logsLevel = true,
+    this.loadsPlates = false,
   });
 
   /// The exercise slug of the database.
@@ -35,6 +36,10 @@ class ExerciseInfo {
 
   /// Whether cardio is logged with a level next to the time.
   final bool logsLevel;
+
+  /// Whether a machine is loaded with plates. Only used for
+  /// [Equipment.machine].
+  final bool loadsPlates;
 }
 
 class OwnExerciseDraft {

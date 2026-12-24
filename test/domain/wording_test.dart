@@ -323,4 +323,9 @@ void main() {
       expect(plannedMinutes(plan([planned(0)])), 5);
     });
   });
+
+  test('part of an exercise', () {
+    expect(partSetsText(2, 3), '2 of 3 sets');
+    expect(partSetsText(1, 1), '1 of 1 set');
+  });
 }

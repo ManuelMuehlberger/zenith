@@ -11,6 +11,7 @@ import '../domain/plan.dart';
 import '../domain/profile.dart';
 import '../domain/session.dart';
 import '../domain/stores.dart';
+import '../services/bundled_exercises.dart';
 import 'sample_catalog_json.dart';
 import 'sample_history_json.dart';
 
@@ -46,6 +47,11 @@ class SampleData extends ChangeNotifier {
   RunningWorkout? running;
   RestTimer? rest;
   CardioClock? cardio;
+  WorkoutPlan? unsaved;
+
+  /// Exercises of the running workout that were planned with different weights.
+  final ownWeights = <String>{};
+  final plates = <String, List<double>>{};
   int _ids = 0;
 
   String nextId(String prefix) => '$prefix-${++_ids}';
@@ -109,6 +115,7 @@ class SampleData extends ChangeNotifier {
             for (final helper in raw['helpers'] as List) _muscle('$helper'),
           ]),
           steps: List.unmodifiable((raw['steps'] as List).cast<String>()),
+          loadsPlates: BundledExercises.plateMachines.contains(slug(name)),
         ),
       );
     }

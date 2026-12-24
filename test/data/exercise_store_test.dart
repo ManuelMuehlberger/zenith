@@ -227,4 +227,16 @@ void main() {
     );
     expect(await countRows('Exercise', 'isCustom = 1'), 0);
   });
+
+  test('the plates of a machine are switched and kept', () async {
+    final stores = await openStores();
+    expect(stores.exercises.byId('leg-press')!.loadsPlates, isTrue);
+
+    await stores.exercises.setLoadsPlates('leg-press', false);
+    await stores.exercises.setLoadsPlates('leg-extension', true);
+
+    final later = await restart();
+    expect(later.exercises.byId('leg-press')!.loadsPlates, isFalse);
+    expect(later.exercises.byId('leg-extension')!.loadsPlates, isTrue);
+  });
 }

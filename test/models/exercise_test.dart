@@ -153,6 +153,25 @@ void main() {
       expect(exercise.isCustom, false);
     });
 
+    test('the plates of a machine are kept by toMap', () {
+      final map = Exercise(
+        slug: 'leg-press',
+        name: 'Leg press',
+        primaryMuscleGroup: MuscleGroup.quads,
+        secondaryMuscleGroups: const [],
+        instructions: const [],
+        image: '',
+        animation: '',
+        loadsPlates: true,
+      ).toMap();
+
+      expect(Exercise.fromMap(map).loadsPlates, isTrue);
+      expect(
+        Exercise.fromMap({...map}..remove('loads_plates')).loadsPlates,
+        isFalse,
+      );
+    });
+
     test('fromMap handles is_bodyweight_exercise as true', () {
       final map = {
         'slug': 'push-up',

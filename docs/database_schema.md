@@ -26,6 +26,10 @@ erDiagram
         int weeklyGoal
         int restSeconds
         bool vibrate
+        bool restTimer
+        String plateColours
+        String platesOffKg
+        String platesOffLb
     }
 
     WeightEntry {
@@ -130,6 +134,10 @@ Stores user-specific profile information and preferences.
 | `weeklyGoal` | int | Not Null, Default: 3 | Workouts per week. |
 | `restSeconds` | int | Not Null, Default: 120 | Default rest between sets. |
 | `vibrate` | bool | Not Null, Default: true | Vibrate when a rest ends. |
+| `restTimer` | bool | Not Null, Default: true | Whether a rest starts after a logged set. |
+| `plateColours` | String | Not Null, Default: 'zenith' | 'zenith', 'competition' or 'iron'. |
+| `platesOffKg` | String | Not Null, Default: '' | Plate sizes in kg that are switched off, separated by commas. |
+| `platesOffLb` | String | Not Null, Default: '' | The same for lb. |
 
 ### `WeightEntry`
 Stores a history of the user's weight entries. Linked to `UserData`.
@@ -238,6 +246,7 @@ A catalog of available exercises.
 | `image` | String | Nullable | Picture of an own exercise: the name of a file in `exercise_pictures/` in the documents folder. Older data can hold an absolute path or a JSON list of paths. |
 | `animation` | String | Nullable | Path or URL to an animation demonstrating the exercise. |
 | `isBodyWeightExercise`| bool | Not Null, Default: false | Flag indicating if the exercise is a bodyweight exercise (no weight needed). |
+| `loadsPlates` | bool | Not Null, Default: false | Whether a machine is loaded with plates. Also changed for bundled exercises. |
 
 #### Exercise Import Mapping Notes
 
@@ -374,3 +383,11 @@ SQLite on older Android cannot drop a column, so `RedesignMigration.removeOldCol
 `Workout.templateId` no longer declares a foreign key. It was declared to refer to a workout but holds the id of a template.
 
 An app of an earlier version cannot open a version 21 database or restore a version 21 backup.
+
+## Version 22
+
+*   **Profile**: `restTimer`, `plateColours`, `platesOffKg` and `platesOffLb` get their defaults.
+*   **Exercise**: `loadsPlates` is 1 for the bundled machines in `BundledExercises.plateMachines`, once. A later change of the switch stays. `BundledExercises.sync` does not write the column.
+*   **PlanDraft**: the unsaved changes of the workout page, one row at most: `planId` (Primary Key), `content` (the plan as JSON, exercises by their slug) and `changedAt`. It refers to no table, because a new workout is not stored yet.
+
+`WorkoutSet.targetWeight` of a running workout stays as planned. The weight that open sets show is worked out from it and the logged sets (`WorkoutExercise.plannedWeightOf`).

@@ -75,6 +75,11 @@ String bodyWeightText(double kg, WeightUnit unit, {bool withUnit = true}) {
   return withUnit ? '$fixed ${unit.name}' : fixed;
 }
 
+/// `2 of 3 sets`
+// policy: allow-public-api redesign contract
+String partSetsText(int part, int total) =>
+    '${numberText(part)} of ${countText(total, 'set')}';
+
 /// `4 × 8, 62.5 kg`, or `8, 8, 8, 7 reps, 62.5 kg`. [planned] writes cardio as
 /// `10 min`.
 String setsText(List<SetEntry> sets, WeightUnit unit, {bool planned = false}) {
