@@ -101,6 +101,22 @@ void main() {
     expect((saved.name, saved.folderId), ('Heavy push', null));
   });
 
+  testWidgets('saves a new workout into the folder it was begun in', (
+    tester,
+  ) async {
+    final stores = sampleStores();
+    final folder = stores.plans.folders.first.id;
+    await stores.plans.keepUnsaved(
+      _renamed(pushDayOf(stores), id: 'new', folderId: folder),
+    );
+    await _offer(tester, stores);
+
+    await tap(tester, 'Save');
+
+    final saved = stores.plans.plans.firstWhere((p) => p.id == 'new');
+    expect(saved.folderId, folder);
+  });
+
   testWidgets('discards them', (tester) async {
     final stores = await _withChanges();
     await _offer(tester, stores);
