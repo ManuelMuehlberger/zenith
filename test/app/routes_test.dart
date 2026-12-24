@@ -1,3 +1,4 @@
+import 'package:zenith/features/progress/workout_progress_page.dart';
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -200,5 +201,19 @@ void main() {
     expect(state.tab.value, ZTab.home);
     expect(find.text('History'), findsNothing);
     expect(find.byType(FirstStartPage), findsNothing);
+  });
+
+  testWidgets('opens every time of a workout, on the one asked for', (
+    tester,
+  ) async {
+    final context = await _pumpStart(tester);
+
+    unawaited(Routes.workoutProgress(context, 'push-day', workoutId: 'w1'));
+    await tester.pumpAndSettle();
+
+    final page = tester.widget<WorkoutProgressPage>(
+      find.byType(WorkoutProgressPage),
+    );
+    expect((page.planId, page.workoutId), ('push-day', 'w1'));
   });
 }

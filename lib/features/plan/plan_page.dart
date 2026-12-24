@@ -10,6 +10,7 @@ import '../../domain/profile.dart';
 import '../../domain/stores.dart';
 import '../../ui/controls.dart';
 import '../../ui/icons.dart';
+import '../../ui/progress_card.dart';
 import '../../ui/surfaces.dart';
 import 'cover_sheet.dart';
 import 'exercise_list.dart';
@@ -240,13 +241,15 @@ class _PlanPageState extends State<PlanPage> {
   @override
   Widget build(BuildContext context) {
     final controller = _controller!;
-    final profile = AppScope.of(context).profile;
+    final stores = AppScope.of(context);
+    final profile = stores.profile;
     return ListenableBuilder(
-      listenable: Listenable.merge([controller, profile]),
+      listenable: Listenable.merge([controller, profile, stores.insights]),
       builder: (context, _) {
         final plan = controller.plan;
         final unit = profile.profile?.unit ?? WeightUnit.kg;
         final changed = controller.changed;
+        final progress = stores.insights.workoutProgress(plan.id);
         final page = ZPage(
           controller: _scroll,
           header: ZHeader(
@@ -281,6 +284,15 @@ class _PlanPageState extends State<PlanPage> {
               onStart: () => unawaited(_start()),
               onAdd: () => unawaited(_add()),
             ),
+            if (progress != null && progress.times.length >= 2)
+              ZProgressCard(
+                progress,
+                today: stores.now(),
+                onTap: () {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  unawaited(Routes.workoutProgress(context, progress.planId));
+                },
+              ),
             if (plan.exercises.isNotEmpty) ...[
               ExerciseList(
                 exercises: plan.exercises,

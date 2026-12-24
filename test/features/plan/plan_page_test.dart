@@ -1,3 +1,5 @@
+import 'package:zenith/ui/progress_card.dart';
+import 'package:zenith/features/progress/workout_progress_page.dart';
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -347,5 +349,22 @@ void main() {
 
     expect(find.text('Changed'), findsOneWidget);
     expect(stores.plans.unsaved!.name, 'Changed');
+  });
+
+  testWidgets('leads to every time of the workout, on the latest', (
+    tester,
+  ) async {
+    await pumpPlan(tester);
+
+    await tap(tester, 'Progress, 17 times since August');
+
+    expect(find.byType(WorkoutProgressPage), findsOneWidget);
+    expect(find.textContaining('Wed 16 Dec'), findsOneWidget);
+  });
+
+  testWidgets('a workout never done has no progress', (tester) async {
+    await pumpPlan(tester, stores: sampleStores(SampleVariant.firstDay));
+
+    expect(find.byType(ZProgressCard), findsNothing);
   });
 }
