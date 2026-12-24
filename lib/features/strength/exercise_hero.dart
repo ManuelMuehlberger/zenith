@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/insights.dart';
@@ -33,6 +35,12 @@ class ExerciseHero extends StatelessWidget {
 
   ExerciseMeasure get _measure => ExerciseMeasure.of(report);
 
+  /// The mark before the word below the number.
+  static const _mark = 14.0;
+  static const _markGap = 7.0;
+  double get _markWidth =>
+      _measure == ExerciseMeasure.weight ? _mark + _markGap : 0;
+
   @override
   Widget build(BuildContext context) {
     final charted = _measure.charted(report.sessions, frame, today);
@@ -62,43 +70,91 @@ class ExerciseHero extends StatelessWidget {
     );
   }
 
-  Widget _top(BuildContext context, ExerciseSession? shown) => Wrap(
-    alignment: WrapAlignment.spaceBetween,
-    crossAxisAlignment: WrapCrossAlignment.end,
-    spacing: 12,
-    runSpacing: 8,
-    children: [
-      Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 8,
-        children: [
-          Text(
-            shown == null
-                ? notYetText
-                : _measure.text(_measure.valueOf(shown), unit),
-            style: ZText.number.copyWith(
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-            textScaler: MediaQuery.textScalerOf(
-              context,
-            ).clamp(maxScaleFactor: 1.3),
-          ),
-          _legend(context),
-        ],
-      ),
-      if (report.sessions.isNotEmpty) ?_gain(),
-    ],
-  );
+  /// The number and, to its right, the gain. Without room for both the gain
+  /// moves below and starts at the left like the rest.
+  Widget _top(BuildContext context, ExerciseSession? shown) {
+    final value = shown == null
+        ? notYetText
+        : _measure.text(_measure.valueOf(shown), unit);
+    final number = ZText.number.copyWith(
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final scaler = MediaQuery.textScalerOf(context);
+    final numberScaler = scaler.clamp(maxScaleFactor: 1.3);
+    final gain = report.sessions.isEmpty ? null : _gain();
+
+    double width(String text, TextStyle style, TextScaler scaler) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: DefaultTextStyle.of(context).style.merge(style),
+        ),
+        textDirection: Directionality.of(context),
+        textScaler: scaler,
+      )..layout();
+      final width = painter.width;
+      painter.dispose();
+      return width;
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final left = max(
+          width(value, number, numberScaler),
+          width(_measure.label, ZText.small, scaler) + _markWidth,
+        );
+        final right = gain == null
+            ? 0.0
+            : max(
+                width(gain.$1, ZText.label, scaler),
+                width(gain.$2 ?? '', ZText.small, scaler),
+              );
+        final beside = left + 12 + right <= constraints.maxWidth;
+        final first = Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 8,
+          children: [
+            Text(value, style: number, textScaler: numberScaler),
+            _legend(context),
+          ],
+        );
+        final second = gain == null
+            ? null
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: beside
+                    ? CrossAxisAlignment.end
+                    : CrossAxisAlignment.start,
+                spacing: 3,
+                children: [
+                  Text(gain.$1, style: ZText.label),
+                  if (gain.$2 case final note?) Text(note, style: ZText.small),
+                ],
+              );
+        return beside
+            ? Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [first, ?second],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 8,
+                children: [first, ?second],
+              );
+      },
+    );
+  }
 
   /// The white mark stands for the line, which needs a weight.
   Widget _legend(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
-    spacing: 7,
+    spacing: _markGap,
     children: [
       if (_measure == ExerciseMeasure.weight)
         Container(
-          width: 14,
+          width: _mark,
           height: 4,
           decoration: BoxDecoration(
             color: context.z.onNight,
@@ -109,11 +165,12 @@ class ExerciseHero extends StatelessWidget {
     ],
   );
 
-  /// Null until there is something to compare.
-  Widget? _gain() {
+  /// The gain and what it is measured over. Null until there is something to
+  /// compare.
+  (String, String?)? _gain() {
     final dates = report.sessions.map((s) => s.workout.startedAt);
     if (!trainedIn(dates, frame, today)) {
-      return const Text(notTrainedText, style: ZText.label);
+      return (notTrainedText, null);
     }
     final gain = report.gainKg;
     if (gain == null) return null;
@@ -125,25 +182,17 @@ class ExerciseHero extends StatelessWidget {
     final text = whole == 0
         ? 'Same'
         : '${whole > 0 ? '+' : ''}${numberText(whole)} ${unit.name}';
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      spacing: 3,
-      children: [
-        Text(text, style: ZText.label),
-        Text(
-          // The gain starts with the first workout with weight.
-          frame == Timeframe.all
-              ? sinceMonthText(
-                  report.sessions
-                      .firstWhere((s) => s.oneRepMaxKg > 0)
-                      .workout
-                      .startedAt,
-                )
-              : 'in ${frame.label}',
-          style: ZText.small,
-        ),
-      ],
+    return (
+      text,
+      // The gain starts with the first workout with weight.
+      frame == Timeframe.all
+          ? sinceMonthText(
+              report.sessions
+                  .firstWhere((s) => s.oneRepMaxKg > 0)
+                  .workout
+                  .startedAt,
+            )
+          : 'in ${frame.label}',
     );
   }
 

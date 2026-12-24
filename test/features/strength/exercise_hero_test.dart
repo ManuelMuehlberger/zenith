@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
@@ -41,6 +42,38 @@ void main() {
     session(_sets, ago: 40, inFrame: false, oneRepMaxKg: 80),
     session(_sets, oneRepMaxKg: 76),
   ];
+
+  testWidgets('a gain without room beside the number starts at the left', (
+    tester,
+  ) async {
+    Future<void> pump(double width) => pumpZ(
+      tester,
+      ExerciseHero(
+        report: ExerciseReport(
+          exercise: exercise('a'),
+          sessions: two,
+          gainKg: 38,
+          bestKg: 60,
+        ),
+        frame: Timeframe.all,
+        unit: WeightUnit.kg,
+        today: today,
+        selected: null,
+        onSelected: (_) {},
+      ),
+      size: Size(width, 844),
+    );
+    Rect of(String text) => tester.getRect(find.text(text));
+
+    await pump(390);
+    expect(of('+38 kg').right, of('since Nov 2026').right);
+    expect(of('+38 kg').left, greaterThan(of('76 kg').right));
+
+    await pump(320);
+    expect(of('+38 kg').left, of('76 kg').left);
+    expect(of('since Nov 2026').left, of('76 kg').left);
+    expect(of('+38 kg').top, greaterThan(of('Estimated one-rep max').bottom));
+  });
 
   testWidgets('shows the latest estimate and a loss', (tester) async {
     await _pump(tester, sessions: two, gainKg: -4, bestKg: 60);
