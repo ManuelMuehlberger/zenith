@@ -1,3 +1,4 @@
+import 'package:zenith/domain/calculations_records.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/domain/calculations_strength.dart';
 import 'package:zenith/domain/cover.dart';
@@ -346,5 +347,13 @@ void main() {
       expect(report.weeksInARow.map((m) => (m.target, m.current)), [(3, 0)]);
       expect(report.workouts.map((m) => (m.target, m.reachedOn)), [(1, null)]);
     });
+  });
+
+  test('a change against nothing is the first time', () {
+    final done = _workout(DateTime(2026, 12, 1), {
+      _info('row'): _sets(20, [8]),
+    }).exercises.single;
+
+    expect(exerciseChange(done, const [], WeightUnit.kg).isFirstTime, isTrue);
   });
 }

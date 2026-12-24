@@ -160,4 +160,12 @@ void main() {
     expect(unused.sessions, isEmpty);
     expect(unused.bestKg, isNull);
   });
+
+  test('knows every time of a workout of the sample', () {
+    final progress = insights.workoutProgress('push-day')!;
+
+    expect(progress.name, 'Push day');
+    expect(progress.times, hasLength(17));
+    expect(insights.workoutProgress('nothing'), isNull);
+  });
 }

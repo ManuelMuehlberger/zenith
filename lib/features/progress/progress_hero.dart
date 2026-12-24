@@ -1,0 +1,246 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../domain/cover.dart';
+import '../../domain/history.dart';
+import '../../domain/insights.dart';
+import '../../domain/profile.dart';
+import '../../domain/wording.dart';
+import '../../theme/palettes.dart';
+import '../../theme/zenith_tokens.dart';
+import '../../ui/charts/scrub.dart';
+import '../../ui/controls.dart';
+import '../../ui/cover.dart';
+import '../../ui/icons.dart';
+import '../../ui/surfaces.dart';
+import 'progress_axis.dart';
+
+const _coverSize = 64.0;
+const _barsHeight = 92.0;
+const _lowestBar = 3.0;
+
+/// The chosen time in the colour of the cover: what was lifted, when, and one
+/// bar for each time.
+class ProgressHero extends StatelessWidget {
+  const ProgressHero({
+    required this.progress,
+    required this.axis,
+    required this.chosen,
+    required this.unit,
+    required this.today,
+    required this.onChosen,
+    required this.onPage,
+    super.key,
+  });
+  final WorkoutProgress progress;
+  final ProgressAxis axis;
+  final int chosen;
+  final WeightUnit unit;
+  final DateTime today;
+  final ValueChanged<int> onChosen;
+
+  /// Moves to the earlier times with -1, to the later ones with 1.
+  final ValueChanged<int> onPage;
+
+  /// `3,760 kg`, or `13 sets` where nothing was lifted.
+  String _amount(PastWorkout time) => progress.hasWeight && time.totalKg > 0
+      ? '${numberText(weightIn(time.totalKg, unit).round())} ${unit.name}'
+      : countText(time.setCount, 'set');
+
+  @override
+  Widget build(BuildContext context) {
+    final color = progress.cover.color;
+    final look = CoverPalette.looks[color.index];
+    final time = progress.times[chosen];
+    final day = dayText(time.startedAt, today);
+    final number = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 2,
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            _amount(time),
+            style: ZText.number.copyWith(
+              color: look.ink,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+            textScaler: MediaQuery.textScalerOf(
+              context,
+            ).clamp(maxScaleFactor: 1.3),
+          ),
+        ),
+        Text(
+          // The number and its unit stay on one line (TY4).
+          '$day, ${hoursText(time.minutes).replaceAll(' ', '\u00a0')}',
+          style: ZText.small.copyWith(color: look.ink),
+        ),
+      ],
+    );
+    return ZCard(
+      surface: surfaceOf(color),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            spacing: 14,
+            children: [
+              Expanded(child: number),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: const BorderRadius.all(
+                    Radius.circular(_coverSize / 4),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: context.z.ink.withValues(alpha: 0.2),
+                      offset: const Offset(0, 4),
+                      blurRadius: 10,
+                    ),
+                  ],
+                ),
+                child: WorkoutCover(progress.cover, size: _coverSize),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          _bars(context, color),
+          _dates(context, look),
+        ],
+      ),
+    );
+  }
+
+  Widget _bars(BuildContext context, CoverColor color) {
+    final z = context.z;
+    // The chosen bar is white on orange and night, else orange (GR1).
+    final (bar, lit) = switch (color) {
+      CoverColor.orange => (ChartPalette.bar, z.card),
+      CoverColor.night => (z.dashed, z.card),
+      _ => (ChartPalette.bar, z.accent),
+    };
+    final values = progress.bars;
+    return ChartScrub(
+      count: values.length,
+      selected: chosen,
+      onSelected: (index) {
+        if (index != null) onChosen(index);
+      },
+      describe: (index) {
+        final time = progress.times[index];
+        return '${dayText(time.startedAt, today)}, ${_amount(time)}';
+      },
+      label: 'Every time',
+      focusColor: CoverPalette.looks[color.index].ink,
+      indexAt: axis.indexAt,
+      child: RepaintBoundary(
+        child: CustomPaint(
+          size: const Size(double.infinity, _barsHeight),
+          painter: ProgressBarsPainter(
+            values: values,
+            axis: axis,
+            chosen: chosen,
+            color: bar,
+            chosenColor: lit,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The first and last shown day. With more times than fit, buttons beside
+  /// them move through all of them.
+  Widget _dates(BuildContext context, CoverLook look) {
+    final style = ZText.tiny.copyWith(color: look.ink);
+    final from = dateText(progress.times[axis.first].startedAt, today);
+    final to = dateText(progress.times[axis.end - 1].startedAt, today);
+    final dates = Expanded(
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        spacing: 8,
+        children: [
+          Text(from, style: style),
+          Text(to, style: style),
+        ],
+      ),
+    );
+    if (!axis.isPaged) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Row(children: [dates]),
+      );
+    }
+    final dark = progress.cover.color == CoverColor.night;
+    return Row(
+      spacing: 4,
+      children: [
+        ZIconButton(
+          ZIcon.back,
+          label: 'Earlier times',
+          onDark: dark,
+          onPressed: axis.first == 0 ? null : () => onPage(-1),
+        ),
+        dates,
+        ZIconButton(
+          ZIcon.next,
+          label: 'Later times',
+          onDark: dark,
+          onPressed: axis.end == axis.total ? null : () => onPage(1),
+        ),
+      ],
+    );
+  }
+}
+
+class ProgressBarsPainter extends CustomPainter {
+  const ProgressBarsPainter({
+    required this.values,
+    required this.axis,
+    required this.chosen,
+    required this.color,
+    required this.chosenColor,
+  });
+  final List<double> values;
+  final ProgressAxis axis;
+  final int chosen;
+  final Color color;
+  final Color chosenColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Of all times, so that paging keeps the scale.
+    final top = values.fold<double>(0, math.max);
+    final width = axis.barWidth(size.width);
+    for (var index = axis.first; index < axis.end; index++) {
+      final height = top <= 0
+          ? _lowestBar
+          : math.max(_lowestBar, values[index] / top * size.height);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(
+            axis.xOf(index, size.width) - width / 2,
+            size.height - height,
+            width,
+            height,
+          ),
+          Radius.circular(math.min(5, width / 3)),
+        ),
+        Paint()..color = index == chosen ? chosenColor : color,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(ProgressBarsPainter old) =>
+      chosen != old.chosen ||
+      axis.first != old.axis.first ||
+      axis.count != old.axis.count ||
+      color != old.color ||
+      chosenColor != old.chosenColor ||
+      !listEquals(values, old.values);
+}

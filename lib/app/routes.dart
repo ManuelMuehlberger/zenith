@@ -14,6 +14,7 @@ import '../features/own_exercise/own_exercise_page.dart';
 import '../features/plan/plan_page.dart';
 import '../features/profile/plates_page.dart';
 import '../features/profile/profile_page.dart';
+import '../features/progress/workout_progress_page.dart';
 import '../features/running/running_workout_page.dart';
 import '../features/strength/exercise_progress_page.dart';
 import '../features/strength/strength_page.dart';
@@ -87,6 +88,14 @@ abstract final class Routes {
       _push(context, const WorkoutTimePage());
   static Future<void> pastWorkout(BuildContext context, String id) =>
       _push(context, PastWorkoutPage(id: id));
+
+  /// Every time of one workout. Opens on [workoutId], else on the latest.
+  static Future<void> workoutProgress(
+    BuildContext context,
+    String planId, {
+    String? workoutId,
+  }) =>
+      _push(context, WorkoutProgressPage(planId: planId, workoutId: workoutId));
   static Future<void> achievements(BuildContext context) =>
       _push(context, const AchievementsPage());
   static Future<void> profile(BuildContext context) =>

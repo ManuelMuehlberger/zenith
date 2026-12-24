@@ -351,6 +351,9 @@ abstract final class MedalPalette {
 /// Marks in charts, calendars, rails and wheels.
 // policy: allow-public-api redesign contract
 abstract final class ChartPalette {
+  /// The upright line at the chosen time of a workout.
+  static const chosenTime = Color(0xFFFFB9A6);
+
   /// Dashed bars of an empty chart on orange.
   static const emptyOnOrange = Color(0xFFB06650);
 

@@ -1,3 +1,4 @@
+import '../helpers/progress_fixtures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/domain/cover.dart';
 import 'package:zenith/domain/exercise.dart';
@@ -152,5 +153,32 @@ void main() {
     expect(summary.changes.single.previousKg, 60);
     expect(suggestion.restedMuscles, isEmpty);
     expect(achievements.weeksInARow.single.reachedOn, isNull);
+  });
+
+  test('the bars of a workout are kg, without any weight sets', () {
+    WorkoutProgress of(double kg) => WorkoutProgress(
+      planId: 'mixed',
+      name: 'Mixed day',
+      cover: const CoverSpec(
+        style: CoverStyle.mosaic,
+        color: CoverColor.orange,
+      ),
+      times: [
+        timeOf(DateTime(2026, 12, 1), {
+          bench: lifted(kg, [8, 8]),
+        }),
+      ],
+      exercises: const {
+        'bench': ExerciseProgress(
+          exercise: bench,
+          measure: ProgressMeasure.weight,
+          entries: [null],
+        ),
+      },
+    );
+
+    expect(of(10).bars, [160]);
+    expect(of(0).bars, [2]);
+    expect(of(10).rowsAt(0).single.exercise, bench);
   });
 }

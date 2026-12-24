@@ -126,7 +126,7 @@ Archivo, one variable font, bundled with the app. "Wide" is width 118 at weight 
 | Cover | corner is a quarter of the width, 24 at most. Sizes 48 in rows, 56 on Home, 116 on the workout page |
 
 - **SZ1** Every touch target is at least 44 × 44. The visible shape may be smaller, the target may not.
-- **SZ2** Depth comes from colour. Only these cast a shadow: header circles (`0 2 10`, ink 8%), the note (`0 8 24`, ink 30%), covers at 116 (`0 8 18`, ink 24%), stacked workout cards and folder pockets (as measured), medals, the card of the open exercise, a row that is being moved, the running bar with its tab bar, plates and plate buttons.
+- **SZ2** Depth comes from colour. Only these cast a shadow: header circles (`0 2 10`, ink 8%), the note (`0 8 24`, ink 30%), covers at 116 (`0 8 18`, ink 24%), the cover on the page of every time (`0 4 10`, ink 20%), stacked workout cards and folder pockets (as measured), medals, the card of the open exercise, a row that is being moved, the running bar with its tab bar, plates and plate buttons.
 - **SZ3** Content is at most 480 wide and centred on wider screens. The layout must work from 320 on.
 - **SZ4** The last card can always be scrolled fully above the tab bar, the running bar and a fixed bottom button.
 
@@ -180,7 +180,7 @@ Screens are built from these components. A screen must not draw its own button, 
 
 - **RW1** Order: picture, name with second line, value or pill, arrow. An arrow means that it opens something. A pencil means that it can be corrected.
 - **RW2** 1 px `line` between rows, none above the first or below the last.
-- **RW3** The change pill is peach for an improvement, grey for "Same" and for less. Less is never red.
+- **RW3** The change pill is peach for an improvement, grey for "Same" and for less. Less is never red. On the page of every time of a workout (9.8) the pill is 28 high, and less is white with a `dashed` outline.
 
 ### Muscle figure
 
@@ -222,6 +222,7 @@ Simple English, no exclamation marks, no emoji. All formatting comes from `lib/d
 | Helping muscles | `Helps, counts half` |
 | Strength measure | `Estimated one-rep max, from weight and reps` |
 | Change | `+2.5 kg`, `−2.5 kg` (a real minus), `+2 reps`, `Same`, `First time` |
+| Times of a workout | `17 times since August`, from 11 months back `since August 2025` |
 | Singular | `1 set`, `1 rep`, `1 workout`, `1 exercise` |
 
 - **WD1** The app is called Zenith. "Workout Tracker" and "Workout Logger" must not appear anywhere.
@@ -495,6 +496,13 @@ Pictures: `insights-7d`, `insights-4w`, `insights-6m`, `insights-empty`, `insigh
 Pictures: `history`, `history--list`, `history--overview`, `past-workout`, and their states.
 
 - Calendar or list, newest month first. The card on top opens "Workout time".
+- **Progress card:** "Progress", `17 times since August`, the last 12 times as small bars and an arrow. On a past workout below its first card (its own bar is orange), on the workout page below the card with "Start workout" (the latest is orange). Only for a workout with a plan that was done twice or more. It opens every time.
+- **Every time of a workout:** the name of the plan as title, size `heading`. A plan is followed by its id: also after exercises were changed, skipped, added or renamed. A deleted plan keeps the stored name and cover.
+  - First card in the colour of the cover: kg lifted on the chosen day (sets if nothing), date and minutes, cover, one bar per time, first and last date. The chosen bar is white on orange and night, else orange. A workout that never had a weight shows sets in the bars.
+  - More than 40 times: 40 are shown, with "Earlier times" and "Later times" beside the dates.
+  - White card: a row per exercise of the chosen day with its best set, the change since the time before that had it, and a line over all times with gaps where it was not done. It follows the one-rep max, without weight the most reps, for cardio the time. A dot per time, hollow where weaker than the time before, an orange dot and upright line on the chosen one.
+  - Tap or drag on the bars or a line chooses a time everywhere. Arrow keys and screen reader swipes too. A tap on a name opens the exercise, "Open this workout" the past workout.
+  - Opens on the latest time, from a past workout on that one.
 - **Past workout:** results with changes, mood and note. The pencil corrects sets. The pencil beside the minutes corrects the time with the same sheet as in Finish: the start stays, and a longer workout shows its real minutes until a new time of 1 to 300 is saved. "Repeat workout" starts it again with the logged values.
 - Deleting goes back to where the user came from and offers Undo there.
 - Correcting or deleting updates every number in the app at once.

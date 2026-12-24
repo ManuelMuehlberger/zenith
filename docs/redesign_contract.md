@@ -930,6 +930,10 @@ abstract interface class InsightsReader implements Listenable {
   List<WorkoutSuggestion> suggestions();
   AchievementReport achievements();
 
+  /// Every time the workout of this plan was done, also of a deleted plan.
+  /// Null if it never was.
+  WorkoutProgress? workoutProgress(String planId);
+
   /// Workouts since Monday.
   int get doneThisWeek;
 }
@@ -1434,6 +1438,13 @@ abstract final class Routes {
   static Future<void> workoutTime(BuildContext context) => _todo();
   static Future<void> pastWorkout(BuildContext context, String id) => _todo();
   static Future<void> achievements(BuildContext context) => _todo();
+
+  /// Every time of one workout. Opens on [workoutId], else on the latest.
+  static Future<void> workoutProgress(
+    BuildContext context,
+    String planId, {
+    String? workoutId,
+  }) => _todo();
   static Future<void> profile(BuildContext context) => _todo();
   static Future<void> plates(BuildContext context) => _todo();
 
@@ -1883,7 +1894,7 @@ class ZPage extends StatelessWidget {
 
 /// 68 high. Tab pages have no back arrow.
 class ZHeader extends StatelessWidget {
-  const ZHeader({this.title, this.back = true, this.trailing, super.key});
+  const ZHeader({this.title, this.back = true, this.trailing, this.small = false, super.key});
   final String? title;
   final bool back;
   final Widget? trailing;
@@ -1954,7 +1965,7 @@ class ZSectionTitle extends StatelessWidget {
 
 /// Peach for an improvement, grey for everything else.
 class ZChangePill extends StatelessWidget {
-  const ZChangePill(this.text, {this.better = false, super.key});
+  const ZChangePill(this.text, {this.better = false, this.outlined = false, this.compact = false, super.key});
   final String text;
   final bool better;
 }
@@ -2538,3 +2549,38 @@ class PlateFace extends StatelessWidget {
 ```
 
 Database version 22: `UserData.restTimer` (1), `UserData.plateColours` ('zenith'), `UserData.platesOffKg` and `platesOffLb` (''), `Exercise.loadsPlates` (0, and 1 for bundled machines that are loaded with plates), table `PlanDraft` (`planId`, `content` as JSON, `changedAt`).
+
+## Every time of a workout
+
+```dart
+// lib/domain/calculations_progress.dart
+WorkoutProgress? progressOfWorkout(
+  List<PastWorkout> history,
+  String planId, {
+  required DateTime today,
+  WorkoutPlan? plan,               // null when it was deleted
+  WeightUnit unit = WeightUnit.kg,
+});
+
+// lib/domain/insights.dart
+enum ProgressMeasure { weight, reps, time }
+// ProgressEntry: sets, best, value (what the line follows), change, weaker
+// ExerciseProgress: exercise, measure, entries (one per time, null when not done)
+// WorkoutProgress: planId, name, cover, times (oldest first), exercises by id,
+//                  hasWeight, bars, rowsAt(index)
+
+// lib/domain/wording.dart
+String timesSinceText(int count, DateTime first, DateTime today);
+String progressText(ExerciseProgress row, ProgressEntry entry, WeightUnit unit);
+
+// lib/ui/progress_card.dart
+class ZProgressCard extends StatelessWidget {
+  const ZProgressCard(
+    this.progress, {
+    required this.today,
+    required this.onTap,
+    this.workoutId,                // whose bar is orange, else the latest
+    super.key,
+  });
+}
+```

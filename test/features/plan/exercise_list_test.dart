@@ -87,7 +87,9 @@ void main() {
   });
 
   testWidgets('a row that is still settling can be grabbed', (tester) async {
-    await pumpPlan(tester);
+    // Tall enough that the page does not scroll, which would take the first
+    // pixels of a drag.
+    await pumpPlan(tester, size: const Size(390, 1000));
     final finger = await _grab(tester, 'Bench press');
     await finger.moveBy(const Offset(0, 80));
     await tester.pumpAndSettle();

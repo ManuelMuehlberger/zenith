@@ -1,3 +1,5 @@
+import 'package:zenith/ui/progress_card.dart';
+import 'package:zenith/features/progress/workout_progress_page.dart';
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -70,6 +72,9 @@ void main() {
     await tap(tester, RegExp('^Correct Bench press'));
     await step(tester, 'More', 'Set 1, 8 reps');
     await tap(tester, 'Done');
+    // The mood lies below the progress and the exercises.
+    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.pumpAndSettle();
     await tap(tester, 'Good');
     await tap(tester, 'Great');
     await tap(tester, 'Done');
@@ -288,5 +293,29 @@ void main() {
     await _pump(tester, stores, december(stores, 16).id, calm: true);
 
     expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('leads to every time of its workout, on this one', (
+    tester,
+  ) async {
+    final stores = sampleStores();
+    final id = december(stores, 9).id;
+    await _pump(tester, stores, id);
+
+    expect(find.text('17 times since August'), findsOneWidget);
+    await tap(tester, 'Progress, 17 times since August');
+
+    expect(find.byType(WorkoutProgressPage), findsOneWidget);
+    expect(find.textContaining('Wed 9 Dec'), findsOneWidget);
+  });
+
+  testWidgets('has no progress for a workout done once or without a plan', (
+    tester,
+  ) async {
+    final stores = sampleStores();
+    add(stores, id: 'once', at: DateTime(2026, 12, 20));
+    await _pump(tester, stores, 'once');
+
+    expect(find.byType(ZProgressCard), findsNothing);
   });
 }

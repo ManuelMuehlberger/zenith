@@ -254,4 +254,38 @@ void main() {
       greaterThan(tester.getTopLeft(find.text('Save it')).dy),
     );
   });
+
+  testWidgets('a compact pill is low and wide, outlined when less', (
+    tester,
+  ) async {
+    await pumpZ(
+      tester,
+      const ZChangePill('−2 kg', outlined: true, compact: true),
+    );
+
+    final size = tester.getSize(find.byType(ZChangePill));
+    expect(size.height, 28);
+    expect(size.width, greaterThanOrEqualTo(68));
+    final box = tester.widget<Container>(
+      find.descendant(
+        of: find.byType(ZChangePill),
+        matching: find.byType(Container),
+      ),
+    );
+    final shape = (box.decoration! as ShapeDecoration).shape as StadiumBorder;
+    expect(shape.side.color, _z.dashed);
+  });
+
+  testWidgets('a small header sets its title one size down', (tester) async {
+    await pumpZ(
+      tester,
+      const ZPage(
+        header: ZHeader(title: 'Push day', small: true),
+        children: [],
+      ),
+    );
+
+    final title = tester.widget<Text>(find.text('Push day'));
+    expect(title.style!.fontSize, ZText.heading.fontSize);
+  });
 }
