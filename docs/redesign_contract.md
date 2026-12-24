@@ -2377,6 +2377,9 @@ class Medal extends StatelessWidget {
     this.valueSize,
     super.key,
   });
+
+  /// The medal of the first workout: ink, a 1 and no unit.
+  const Medal.first({required this.size, super.key});
   final String value;
   final String unit;
   final MedalKind kind;

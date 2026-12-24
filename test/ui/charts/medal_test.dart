@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/charts/medal.dart';
 
@@ -152,5 +153,22 @@ void main() {
     );
 
     expect(_paint, _turned);
+  });
+
+  testWidgets('the first medal is ink with a 1 and no unit', (tester) async {
+    await pumpZ(tester, const Medal.first(size: 104), textScale: 2);
+
+    expect(tester.getSize(find.byType(Medal)), const Size(104, 104));
+    expect(
+      find.descendant(
+        of: find.byType(Medal),
+        matching: find.byType(CustomPaint),
+      ),
+      // The shadow comes first, then the disc.
+      paints
+        ..circle()
+        ..circle(color: ZColors.light.ink),
+    );
+    expect(find.bySemanticsLabel(RegExp('^1')), findsNothing);
   });
 }

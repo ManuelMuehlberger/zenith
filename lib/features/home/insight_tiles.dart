@@ -9,7 +9,6 @@ import '../../ui/icons.dart';
 import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
 import 'equal_height.dart';
-import 'first_disc.dart';
 import 'home_data.dart';
 
 const _figure = Size(48, 104);
@@ -186,7 +185,7 @@ class _AwardTile extends StatelessWidget {
             // The smaller first medal hangs lower, in the middle of the space.
             padding: EdgeInsets.only(top: award.first ? 20 : 10),
             child: award.first
-                ? const FirstDisc(size: 96)
+                ? const Medal.first(size: 96)
                 : Medal(
                     value: award.value,
                     unit: award.unit,
