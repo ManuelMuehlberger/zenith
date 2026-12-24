@@ -23,6 +23,29 @@ void main() {
     expect(exercise(null).sets.single.planned.kg, 0);
   });
 
+  test('a cardio set is logged with a level where the exercise has one', () {
+    int level(int planned, {int? last, bool logsLevel = true}) => cardioEntry(
+      ExerciseInfo(
+        id: 'row',
+        name: 'Row',
+        kind: ExerciseKind.cardio,
+        equipment: Equipment.machine,
+        logsLevel: logsLevel,
+      ),
+      SessionSet(
+        id: 's',
+        planned: const SetEntry(),
+        last: last == null ? null : SetEntry.cardio(seconds: 60, level: last),
+      ),
+      SetEntry.cardio(seconds: 60, level: planned),
+    ).level;
+
+    expect(level(3, last: 7), 3);
+    expect(level(0, last: 7), 7);
+    expect(level(0), 5);
+    expect(level(3, logsLevel: false), 0);
+  });
+
   test('a running workout with its timers', () {
     final start = DateTime(2026, 12, 22, 18);
     final workout = RunningWorkout(

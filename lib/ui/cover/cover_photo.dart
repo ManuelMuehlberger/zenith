@@ -41,6 +41,9 @@ class CoverPhoto extends ImageProvider<CoverPhoto> {
   ImageStreamCompleter loadImage(CoverPhoto key, ImageDecoderCallback decode) =>
       MultiFrameImageStreamCompleter(codec: _decode(decode), scale: 1);
 
+  /// The picture for something that is not a widget.
+  Future<ui.Codec> decode() => _decode(ui.instantiateImageCodecWithSize);
+
   Future<ui.Codec> _decode(ImageDecoderCallback decode) async => decode(
     await ui.ImmutableBuffer.fromFilePath(path),
     getTargetSize: (width, height) => width < height

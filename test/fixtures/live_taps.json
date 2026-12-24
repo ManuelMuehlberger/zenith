@@ -1,0 +1,837 @@
+{
+  "card": {
+    "v": 1,
+    "workout": "workout",
+    "startedAt": 1779999940000,
+    "sets": [
+      2,
+      1,
+      1
+    ],
+    "rest": null,
+    "clock": null,
+    "restOver": "Rest is over",
+    "restUntil": "Rest until",
+    "steps": [
+      {
+        "kind": "set",
+        "title": "Bench press",
+        "exercise": "bench",
+        "set": "bench-1",
+        "reps": 8,
+        "kg": 40.0,
+        "seconds": 0,
+        "level": 0,
+        "rest": 90,
+        "elapsed": 0,
+        "done": 0,
+        "alert": "Bench press, set 1 of 2, 40 kg × 8",
+        "faces": {
+          "work": {
+            "line": "Set 1 of 2",
+            "goal": null,
+            "right": null,
+            "big": "40 kg × 8",
+            "buttons": [
+              {
+                "do": "log",
+                "label": "Log set 1",
+                "look": "main"
+              }
+            ],
+            "bar": false,
+            "lead": "Set 1",
+            "short": "40 kg",
+            "dot": "1",
+            "text": "Set 1 of 2",
+            "tile": [
+              "40 kg",
+              "× 8"
+            ],
+            "chip": "Set 1"
+          },
+          "over": {
+            "line": "Set 1 of 2",
+            "goal": null,
+            "right": "Rest is over",
+            "big": "40 kg × 8",
+            "buttons": [
+              {
+                "do": "log",
+                "label": "Log set 1",
+                "look": "main"
+              }
+            ],
+            "bar": false,
+            "lead": "Set 1",
+            "short": "Go",
+            "dot": "Go",
+            "text": "Rest is over, set 1 of 2",
+            "tile": [
+              "40 kg",
+              "× 8"
+            ],
+            "chip": "Go"
+          },
+          "rest": {
+            "line": "Set 1 of 2",
+            "goal": "40 kg × 8",
+            "right": "Next exercise",
+            "big": null,
+            "buttons": [
+              {
+                "do": "extend",
+                "label": "+30 s",
+                "look": "quiet"
+              },
+              {
+                "do": "skip",
+                "label": "Skip",
+                "look": "light"
+              }
+            ],
+            "bar": true,
+            "lead": "Set 1",
+            "short": null,
+            "dot": null,
+            "text": "Next exercise, 40 kg × 8",
+            "tile": [],
+            "chip": null
+          }
+        }
+      },
+      {
+        "kind": "set",
+        "title": "Bench press",
+        "exercise": "bench",
+        "set": "bench-2",
+        "reps": 6,
+        "kg": 40.0,
+        "seconds": 0,
+        "level": 0,
+        "rest": 90,
+        "elapsed": 0,
+        "done": 1,
+        "alert": "Bench press, set 2 of 2, 40 kg × 6",
+        "faces": {
+          "work": {
+            "line": "Set 2 of 2",
+            "goal": null,
+            "right": null,
+            "big": "40 kg × 6",
+            "buttons": [
+              {
+                "do": "log",
+                "label": "Log set 2",
+                "look": "main"
+              }
+            ],
+            "bar": false,
+            "lead": "Set 2",
+            "short": "40 kg",
+            "dot": "2",
+            "text": "Set 2 of 2",
+            "tile": [
+              "40 kg",
+              "× 6"
+            ],
+            "chip": "Set 2"
+          },
+          "over": {
+            "line": "Set 2 of 2",
+            "goal": null,
+            "right": "Rest is over",
+            "big": "40 kg × 6",
+            "buttons": [
+              {
+                "do": "log",
+                "label": "Log set 2",
+                "look": "main"
+              }
+            ],
+            "bar": false,
+            "lead": "Set 2",
+            "short": "Go",
+            "dot": "Go",
+            "text": "Rest is over, set 2 of 2",
+            "tile": [
+              "40 kg",
+              "× 6"
+            ],
+            "chip": "Go"
+          },
+          "rest": {
+            "line": "Set 2 of 2",
+            "goal": "40 kg × 6",
+            "right": "Set 2 of 2",
+            "big": null,
+            "buttons": [
+              {
+                "do": "extend",
+                "label": "+30 s",
+                "look": "quiet"
+              },
+              {
+                "do": "skip",
+                "label": "Skip",
+                "look": "light"
+              }
+            ],
+            "bar": true,
+            "lead": "Set 2",
+            "short": null,
+            "dot": null,
+            "text": "Set 2 of 2, 40 kg × 6",
+            "tile": [],
+            "chip": null
+          }
+        }
+      },
+      {
+        "kind": "cardio",
+        "title": "Rowing machine",
+        "exercise": "row",
+        "set": "row-1",
+        "reps": 0,
+        "kg": 0.0,
+        "seconds": 600,
+        "level": 4,
+        "rest": 0,
+        "elapsed": 0,
+        "done": 2,
+        "alert": "Rowing machine, 10 min",
+        "faces": {
+          "work": {
+            "line": "Goal 10 min",
+            "goal": null,
+            "right": null,
+            "big": null,
+            "buttons": [
+              {
+                "do": "start",
+                "label": "Start",
+                "look": "main"
+              }
+            ],
+            "bar": false,
+            "lead": "Cardio",
+            "short": null,
+            "dot": null,
+            "text": "Goal 10 min",
+            "tile": [],
+            "chip": "Cardio"
+          },
+          "over": {
+            "line": "Goal 10 min",
+            "goal": null,
+            "right": "Rest is over",
+            "big": null,
+            "buttons": [
+              {
+                "do": "start",
+                "label": "Start",
+                "look": "main"
+              }
+            ],
+            "bar": false,
+            "lead": "Cardio",
+            "short": "Go",
+            "dot": "Go",
+            "text": "Rest is over, goal 10 min",
+            "tile": [],
+            "chip": "Go"
+          },
+          "rest": {
+            "line": "Goal 10 min",
+            "goal": "10 min",
+            "right": "Next exercise",
+            "big": null,
+            "buttons": [
+              {
+                "do": "extend",
+                "label": "+30 s",
+                "look": "quiet"
+              },
+              {
+                "do": "skip",
+                "label": "Skip",
+                "look": "light"
+              }
+            ],
+            "bar": true,
+            "lead": "Cardio",
+            "short": null,
+            "dot": null,
+            "text": "Next exercise, 10 min",
+            "tile": [],
+            "chip": null
+          },
+          "run": {
+            "line": "Goal 10 min",
+            "goal": null,
+            "right": null,
+            "big": null,
+            "buttons": [
+              {
+                "do": "pause",
+                "label": "Pause",
+                "look": "quiet"
+              },
+              {
+                "do": "done",
+                "label": "Done",
+                "look": "light"
+              }
+            ],
+            "bar": true,
+            "lead": "Cardio",
+            "short": null,
+            "dot": null,
+            "text": "Goal 10 min",
+            "tile": [],
+            "chip": null
+          },
+          "pause": {
+            "line": "Paused, goal 10 min",
+            "goal": null,
+            "right": null,
+            "big": null,
+            "buttons": [
+              {
+                "do": "start",
+                "label": "Start",
+                "look": "main"
+              },
+              {
+                "do": "done",
+                "label": "Done",
+                "look": "light"
+              }
+            ],
+            "bar": true,
+            "lead": "Cardio",
+            "short": null,
+            "dot": null,
+            "text": "Paused, goal 10 min",
+            "tile": [],
+            "chip": null
+          }
+        }
+      },
+      {
+        "kind": "set",
+        "title": "Push-up",
+        "exercise": "push",
+        "set": "push-1",
+        "reps": 12,
+        "kg": 0.0,
+        "seconds": 0,
+        "level": 0,
+        "rest": 0,
+        "elapsed": 0,
+        "done": 3,
+        "alert": "Push-up, set 1 of 1, 12 reps",
+        "faces": {
+          "work": {
+            "line": "Set 1 of 1",
+            "goal": null,
+            "right": null,
+            "big": "12 reps",
+            "buttons": [
+              {
+                "do": "log",
+                "label": "Log set 1",
+                "look": "main"
+              }
+            ],
+            "bar": false,
+            "lead": "Set 1",
+            "short": "12 reps",
+            "dot": "1",
+            "text": "Set 1 of 1",
+            "tile": [
+              "12 reps"
+            ],
+            "chip": "Set 1"
+          },
+          "over": {
+            "line": "Set 1 of 1",
+            "goal": null,
+            "right": "Rest is over",
+            "big": "12 reps",
+            "buttons": [
+              {
+                "do": "log",
+                "label": "Log set 1",
+                "look": "main"
+              }
+            ],
+            "bar": false,
+            "lead": "Set 1",
+            "short": "Go",
+            "dot": "Go",
+            "text": "Rest is over, set 1 of 1",
+            "tile": [
+              "12 reps"
+            ],
+            "chip": "Go"
+          },
+          "rest": {
+            "line": "Set 1 of 1",
+            "goal": "12 reps",
+            "right": "Next exercise",
+            "big": null,
+            "buttons": [
+              {
+                "do": "extend",
+                "label": "+30 s",
+                "look": "quiet"
+              },
+              {
+                "do": "skip",
+                "label": "Skip",
+                "look": "light"
+              }
+            ],
+            "bar": true,
+            "lead": "Set 1",
+            "short": null,
+            "dot": null,
+            "text": "Next exercise, 12 reps",
+            "tile": [],
+            "chip": null
+          }
+        }
+      },
+      {
+        "kind": "done",
+        "title": "Push day",
+        "exercise": "",
+        "set": "",
+        "reps": 0,
+        "kg": 0.0,
+        "seconds": 0,
+        "level": 0,
+        "rest": 0,
+        "elapsed": 0,
+        "done": 4,
+        "alert": "",
+        "faces": {
+          "work": {
+            "line": "All sets done",
+            "goal": null,
+            "right": null,
+            "big": null,
+            "buttons": [
+              {
+                "do": "finish",
+                "label": "Finish workout",
+                "look": "main"
+              }
+            ],
+            "bar": false,
+            "lead": "Done",
+            "short": null,
+            "dot": "✓",
+            "text": "All sets done",
+            "tile": [
+              "Done"
+            ],
+            "chip": "Done"
+          }
+        }
+      }
+    ],
+    "applied": 4,
+    "vibrate": true,
+    "cover": null
+  },
+  "taps": [
+    {
+      "at": 1780000000000,
+      "do": "log",
+      "set": "bench-1",
+      "counts": true,
+      "then": {
+        "mode": "rest",
+        "step": "bench-2",
+        "rest": [
+          1780000000000,
+          1780000090000
+        ],
+        "clock": null
+      }
+    },
+    {
+      "at": 1780000000200,
+      "do": "skip",
+      "set": "bench-2",
+      "counts": false,
+      "then": {
+        "mode": "rest",
+        "step": "bench-2",
+        "rest": [
+          1780000000000,
+          1780000090000
+        ],
+        "clock": null
+      }
+    },
+    {
+      "at": 1780000001000,
+      "do": "log",
+      "set": "bench-1",
+      "counts": false,
+      "then": {
+        "mode": "rest",
+        "step": "bench-2",
+        "rest": [
+          1780000000000,
+          1780000090000
+        ],
+        "clock": null
+      }
+    },
+    {
+      "at": 1780000010000,
+      "do": "extend",
+      "set": "bench-2",
+      "counts": true,
+      "then": {
+        "mode": "rest",
+        "step": "bench-2",
+        "rest": [
+          1780000000000,
+          1780000120000
+        ],
+        "clock": null
+      }
+    },
+    {
+      "at": 1780000010100,
+      "do": "extend",
+      "set": "bench-2",
+      "counts": true,
+      "then": {
+        "mode": "rest",
+        "step": "bench-2",
+        "rest": [
+          1780000000000,
+          1780000150000
+        ],
+        "clock": null
+      }
+    },
+    {
+      "at": 1780000020000,
+      "do": "skip",
+      "set": "bench-2",
+      "counts": true,
+      "then": {
+        "mode": "work",
+        "step": "bench-2",
+        "rest": null,
+        "clock": null
+      }
+    },
+    {
+      "at": 1780000030000,
+      "do": "log",
+      "set": "bench-2",
+      "counts": true,
+      "then": {
+        "mode": "rest",
+        "step": "row-1",
+        "rest": [
+          1780000030000,
+          1780000120000
+        ],
+        "clock": null
+      }
+    },
+    {
+      "at": 1780000200000,
+      "do": "extend",
+      "set": "row-1",
+      "counts": true,
+      "then": {
+        "mode": "rest",
+        "step": "row-1",
+        "rest": [
+          1780000030000,
+          1780000230000
+        ],
+        "clock": null
+      }
+    },
+    {
+      "at": 1780000210000,
+      "do": "start",
+      "set": "row-1",
+      "counts": true,
+      "then": {
+        "mode": "run",
+        "step": "row-1",
+        "rest": null,
+        "clock": [
+          0,
+          1780000210000
+        ]
+      }
+    },
+    {
+      "at": 1780000275500,
+      "do": "pause",
+      "set": "row-1",
+      "counts": true,
+      "then": {
+        "mode": "pause",
+        "step": "row-1",
+        "rest": null,
+        "clock": [
+          65500,
+          null
+        ]
+      }
+    },
+    {
+      "at": 1780000300000,
+      "do": "start",
+      "set": "row-1",
+      "counts": true,
+      "then": {
+        "mode": "run",
+        "step": "row-1",
+        "rest": null,
+        "clock": [
+          65500,
+          1780000300000
+        ]
+      }
+    },
+    {
+      "at": 1780000310000,
+      "do": "done",
+      "set": "row-1",
+      "counts": true,
+      "then": {
+        "mode": "work",
+        "step": "push-1",
+        "rest": null,
+        "clock": null
+      }
+    },
+    {
+      "at": 1780000320000,
+      "do": "log",
+      "set": "push-1",
+      "counts": true,
+      "then": {
+        "mode": "work",
+        "step": "",
+        "rest": null,
+        "clock": null
+      }
+    },
+    {
+      "at": 1780000330000,
+      "do": "log",
+      "set": "",
+      "counts": false,
+      "then": {
+        "mode": "work",
+        "step": "",
+        "rest": null,
+        "clock": null
+      }
+    }
+  ],
+  "queue": [
+    {
+      "n": 5,
+      "workout": "workout",
+      "do": "log",
+      "exercise": "bench",
+      "set": "bench-1",
+      "reps": 8,
+      "kg": 40.0,
+      "seconds": 0,
+      "level": 0,
+      "at": 1780000000000,
+      "rest": [
+        1780000000000,
+        1780000090000
+      ],
+      "clock": null
+    },
+    {
+      "n": 6,
+      "workout": "workout",
+      "do": "extend",
+      "exercise": "bench",
+      "set": "bench-2",
+      "reps": 6,
+      "kg": 40.0,
+      "seconds": 0,
+      "level": 0,
+      "at": 1780000010000,
+      "rest": [
+        1780000000000,
+        1780000120000
+      ],
+      "clock": null
+    },
+    {
+      "n": 7,
+      "workout": "workout",
+      "do": "extend",
+      "exercise": "bench",
+      "set": "bench-2",
+      "reps": 6,
+      "kg": 40.0,
+      "seconds": 0,
+      "level": 0,
+      "at": 1780000010100,
+      "rest": [
+        1780000000000,
+        1780000150000
+      ],
+      "clock": null
+    },
+    {
+      "n": 8,
+      "workout": "workout",
+      "do": "skip",
+      "exercise": "bench",
+      "set": "bench-2",
+      "reps": 6,
+      "kg": 40.0,
+      "seconds": 0,
+      "level": 0,
+      "at": 1780000020000,
+      "rest": null,
+      "clock": null
+    },
+    {
+      "n": 9,
+      "workout": "workout",
+      "do": "log",
+      "exercise": "bench",
+      "set": "bench-2",
+      "reps": 6,
+      "kg": 40.0,
+      "seconds": 0,
+      "level": 0,
+      "at": 1780000030000,
+      "rest": [
+        1780000030000,
+        1780000120000
+      ],
+      "clock": null
+    },
+    {
+      "n": 10,
+      "workout": "workout",
+      "do": "extend",
+      "exercise": "row",
+      "set": "row-1",
+      "reps": 0,
+      "kg": 0.0,
+      "seconds": 600,
+      "level": 4,
+      "at": 1780000200000,
+      "rest": [
+        1780000030000,
+        1780000230000
+      ],
+      "clock": null
+    },
+    {
+      "n": 11,
+      "workout": "workout",
+      "do": "start",
+      "exercise": "row",
+      "set": "row-1",
+      "reps": 0,
+      "kg": 0.0,
+      "seconds": 600,
+      "level": 4,
+      "at": 1780000210000,
+      "rest": null,
+      "clock": [
+        0,
+        1780000210000
+      ]
+    },
+    {
+      "n": 12,
+      "workout": "workout",
+      "do": "pause",
+      "exercise": "row",
+      "set": "row-1",
+      "reps": 0,
+      "kg": 0.0,
+      "seconds": 600,
+      "level": 4,
+      "at": 1780000275500,
+      "rest": null,
+      "clock": [
+        65500,
+        null
+      ]
+    },
+    {
+      "n": 13,
+      "workout": "workout",
+      "do": "start",
+      "exercise": "row",
+      "set": "row-1",
+      "reps": 0,
+      "kg": 0.0,
+      "seconds": 600,
+      "level": 4,
+      "at": 1780000300000,
+      "rest": null,
+      "clock": [
+        65500,
+        1780000300000
+      ]
+    },
+    {
+      "n": 14,
+      "workout": "workout",
+      "do": "done",
+      "exercise": "row",
+      "set": "row-1",
+      "reps": 0,
+      "kg": 0.0,
+      "seconds": 75,
+      "level": 4,
+      "at": 1780000310000,
+      "rest": null,
+      "clock": null
+    },
+    {
+      "n": 15,
+      "workout": "workout",
+      "do": "log",
+      "exercise": "push",
+      "set": "push-1",
+      "reps": 12,
+      "kg": 0.0,
+      "seconds": 0,
+      "level": 0,
+      "at": 1780000320000,
+      "rest": null,
+      "clock": null
+    }
+  ],
+  "left": [
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+  ]
+}

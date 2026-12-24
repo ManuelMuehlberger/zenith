@@ -49,11 +49,6 @@ dependencies:
   # For SQLite database
   sqflite: ^2.3.3
 
-  # For local notifications
-  flutter_local_notifications: ^21.0.0
-  # The times of scheduled notifications
-  timezone: ^0.11.0
-
   # For generating UUIDs
   uuid: ^4.4.0
 

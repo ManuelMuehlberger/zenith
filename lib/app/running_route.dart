@@ -89,6 +89,11 @@ class RunningWorkoutRoute extends PageRoute<void> implements MinimiseDrag {
   /// The page that was popped last, while it is still there.
   static RunningWorkoutRoute? _leaving;
 
+  static RunningWorkoutRoute? _open;
+
+  /// Whether the page is there, maybe below other pages.
+  static bool get isOpen => _open != null;
+
   /// The way of the finger from the bar to the top of the screen.
   static double travel(BuildContext context) =>
       _bar(context).top - _rise(context);
@@ -198,14 +203,22 @@ class RunningWorkoutRoute extends PageRoute<void> implements MinimiseDrag {
   }
 
   @override
+  void install() {
+    super.install();
+    _open = this;
+  }
+
+  @override
   bool didPop(void result) {
     _leaving = this;
+    if (_open == this) _open = null;
     return super.didPop(result);
   }
 
   @override
   void dispose() {
     if (_leaving == this) _leaving = null;
+    if (_open == this) _open = null;
     _endGesture();
     super.dispose();
   }

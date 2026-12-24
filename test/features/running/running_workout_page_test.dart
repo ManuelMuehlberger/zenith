@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/profile.dart';
+import 'package:zenith/domain/stores.dart';
 import 'package:zenith/features/running/break_face.dart';
 import 'package:zenith/features/running/keep_awake.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
@@ -89,6 +90,21 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(ValuePanel), findsNothing);
+    expect(find.byType(RunningWorkoutPage), findsOneWidget);
+  });
+
+  testWidgets('the live card opens the list of exercises, once', (
+    tester,
+  ) async {
+    final running = await Running.pump(tester);
+
+    running.stores.liveTarget!.value = LiveTarget.addExercise;
+    await tester.pumpAndSettle();
+
+    expect(running.stores.liveTarget!.value, isNull);
+    expect(find.text('Add exercise'), findsWidgets);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     expect(find.byType(RunningWorkoutPage), findsOneWidget);
   });
 

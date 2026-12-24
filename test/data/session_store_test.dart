@@ -8,51 +8,11 @@ import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/session.dart';
 import 'package:zenith/services/dao/workout_dao.dart';
-import 'package:zenith/services/live_workout_notification_service.dart';
 import 'package:zenith/services/workout_service.dart';
 import 'package:zenith/services/workout_session_service.dart';
 
+import '../helpers/fake_phone.dart';
 import '../helpers/test_database.dart';
-
-class FakeRestNotifications implements RestNotifications {
-  final List<String> calls = [];
-
-  /// When the scheduled notification is due, null if none is.
-  DateTime? scheduled;
-
-  /// How often the permission was asked for, and what that does.
-  var asked = 0;
-  Object? refusal;
-
-  /// Whether the rest was already scheduled when it was asked.
-  bool? scheduledFirst;
-
-  @override
-  Future<void> askPermission() async {
-    asked++;
-    scheduledFirst ??= scheduled != null;
-    if (refusal case final refusal?) throw refusal;
-  }
-
-  @override
-  Future<void> scheduleRestOver(
-    DateTime endsAt, {
-    required bool vibrate,
-  }) async {
-    scheduled = endsAt;
-    calls.add('schedule $vibrate');
-  }
-
-  @override
-  Future<void> showRestOver({required bool vibrate}) async =>
-      calls.add('show $vibrate');
-
-  @override
-  Future<void> cancelRestOver() async {
-    scheduled = null;
-    calls.add('cancel');
-  }
-}
 
 ExerciseInfo _exercise(
   String id, [
@@ -97,9 +57,8 @@ void main() {
 
   final service = WorkoutSessionService.instance;
   late DateTime now;
-  late FakeRestNotifications alerts;
+  late FakePhone phone;
   late RunningSessionStore store;
-  late int vibrations;
   late bool foreground;
   late bool vibrationOn;
   late ValueNotifier<bool> restTimer;
@@ -108,8 +67,7 @@ void main() {
   RunningSessionStore newStore({Future<void> Function(double)? saveWeight}) {
     final created = RunningSessionStore(
       now: () => now,
-      notifications: alerts,
-      vibrate: () async => vibrations++,
+      live: phone,
       isForeground: () => foreground,
       isVibrationOn: () => vibrationOn,
       defaultRestSeconds: () => 75,
@@ -122,15 +80,14 @@ void main() {
   }
 
   setUp(() async {
-    service.notificationService = FakeNotifications();
     await WorkoutService.instance.loadData();
     now = DateTime(2026, 6, 1, 18);
-    alerts = FakeRestNotifications();
-    vibrations = 0;
+    phone = FakePhone();
     foreground = true;
     vibrationOn = true;
     restTimer = ValueNotifier(true);
     store = newStore();
+    await store.load();
   });
 
   tearDown(() async {
@@ -257,13 +214,13 @@ void main() {
       expect(await countRows('WorkoutSet', 'targetWeight = 62.5'), 0);
     });
 
-    test('twice quickly logs two sets', () async {
+    test('twice before the first is stored logs the set once', () async {
       final id = exercise(0).id;
 
       await Future.wait([store.logSet(id, _ten), store.logSet(id, _eight)]);
 
-      expect(loggedKg(0), [60, 60, null]);
-      expect(await countRows('WorkoutSet', 'isCompleted = 1'), 2);
+      expect(loggedKg(0), [60, null, null]);
+      expect(await countRows('WorkoutSet', 'isCompleted = 1'), 1);
     });
 
     test('and correcting at the same time keeps both', () async {
@@ -426,41 +383,28 @@ void main() {
     expect(store.draftOf(exercise(1).sets[0]), isNull);
   });
 
-  group('notifications', () {
-    test('are asked for with the first rest, before it is scheduled', () async {
+  group('the permission for notifications', () {
+    test('is asked for with every set, the phone asks once', () async {
       await store.start(_push);
       await reopen();
-      expect(alerts.asked, 0);
+      expect(phone.asked, isEmpty);
 
       await log(0);
+      await log(1);
       await pumpEventQueue();
 
-      expect((alerts.asked, alerts.scheduledFirst), (1, false));
-      expect(alerts.scheduled, store.rest!.endsAt);
+      expect(phone.asked, [true, true]);
     });
 
-    test('are not asked for without a rest', () async {
-      await store.start(
-        _plan([
-          _planned(_bench, [_ten], rest: 90),
-        ]),
-      );
-      await log(0);
-      await pumpEventQueue();
-
-      expect(alerts.asked, 0);
-    });
-
-    test('that fail disturb neither the set nor the rest', () async {
-      alerts.refusal = StateError('no permission');
+    test('that fails disturbs neither the set nor the rest', () async {
       await store.start(_push);
+      phone.failure = StateError('no permission');
 
       await log(0);
       await pumpEventQueue();
 
       expect(exercise(0).sets.first.logged, isNotNull);
       expect(store.rest, isNotNull);
-      expect(alerts.scheduled, store.rest!.endsAt);
     });
   });
 
@@ -482,7 +426,6 @@ void main() {
     setUp(() async {
       await store.start(_push);
       await log(0);
-      alerts.calls.clear();
     });
 
     test('vibrates once while the app is open', () {
@@ -490,20 +433,17 @@ void main() {
         rested(time);
         time.elapse(const Duration(seconds: 2));
 
-        expect(vibrations, 1);
-        expect(alerts.calls, isNot(contains('show true')));
-        expect(alerts.scheduled, isNull);
+        expect(phone.vibrations, 1);
       });
     });
 
-    test('shows a notification in the background', () {
+    test('is left to the phone in the background', () {
       foreground = false;
 
       run((time) {
         rested(time);
 
-        expect(vibrations, 0);
-        expect(alerts.calls, contains('show true'));
+        expect(phone.vibrations, 0);
       });
     });
 
@@ -518,28 +458,8 @@ void main() {
       run((time) {
         sleptThrough(time, const Duration(seconds: 30));
 
-        expect(vibrations, 0);
+        expect(phone.vibrations, 0);
         expect(store.rest, isNull);
-      });
-    });
-
-    test('noticed late is still shown in the background', () {
-      foreground = false;
-
-      run((time) {
-        sleptThrough(time, const Duration(seconds: 30));
-
-        expect(alerts.calls, contains('show true'));
-      });
-    });
-
-    test('noticed far too late is not shown at all', () {
-      foreground = false;
-
-      run((time) {
-        sleptThrough(time, const Duration(minutes: 5));
-
-        expect(alerts.calls, isNot(contains('show true')));
       });
     });
 
@@ -549,97 +469,8 @@ void main() {
       run((time) {
         rested(time);
 
-        expect(vibrations, 0);
+        expect(phone.vibrations, 0);
       });
-    });
-  });
-
-  group('the scheduled notification', () {
-    setUp(() => store.start(_push));
-
-    test('is due when the rest ends', () async {
-      await log(0);
-
-      expect(alerts.scheduled, store.rest!.endsAt);
-      expect(alerts.calls.last, 'schedule true');
-    });
-
-    test('moves when the rest is extended', () async {
-      await log(0);
-
-      store.extendRest();
-      await pumpEventQueue();
-
-      expect(alerts.scheduled, now.add(const Duration(seconds: 120)));
-    });
-
-    test('is replaced by the next logged set', () async {
-      await log(0);
-      pass(const Duration(seconds: 40));
-
-      await log(0);
-
-      expect(alerts.scheduled, now.add(const Duration(seconds: 90)));
-    });
-
-    test('goes when the rest is skipped', () async {
-      await log(0);
-
-      store.skipRest();
-      await pumpEventQueue();
-
-      expect(alerts.scheduled, isNull);
-    });
-
-    test('goes when the workout is finished', () async {
-      await log(0);
-
-      await store.finish(const FinishDetails(minutes: 1));
-      await pumpEventQueue();
-
-      expect(alerts.scheduled, isNull);
-    });
-
-    test('goes when the workout is discarded', () async {
-      await log(0);
-
-      await store.discard();
-      await pumpEventQueue();
-
-      expect(alerts.scheduled, isNull);
-    });
-
-    test('is scheduled again for a rest that runs at start-up', () async {
-      await log(0);
-      final end = store.rest!.endsAt;
-      pass(const Duration(seconds: 30));
-
-      alerts.scheduled = null;
-      await reopen();
-      await pumpEventQueue();
-
-      expect(alerts.scheduled, end);
-    });
-
-    test('left over from before is removed at start-up', () async {
-      await log(0);
-      pass(const Duration(minutes: 30));
-
-      await reopen();
-      await pumpEventQueue();
-
-      expect(alerts.scheduled, isNull);
-      expect(alerts.calls.last, 'cancel');
-    });
-
-    test('left over without a workout is removed at start-up', () async {
-      await store.discard();
-      alerts.scheduled = now;
-
-      await store.load();
-      await pumpEventQueue();
-
-      expect(alerts.scheduled, isNull);
     });
   });
 
@@ -943,14 +774,15 @@ void main() {
   });
 
   group('without the rest timer', () {
-    test('a set starts no rest and asks for nothing', () async {
+    test('a set starts no rest, and the phone knows that', () async {
       restTimer.value = false;
       await store.start(_push);
 
       await log(0);
 
       expect(store.rest, isNull);
-      expect((alerts.scheduled, alerts.asked), (null, 0));
+      await pumpEventQueue();
+      expect(phone.state.rest, isNull);
     });
 
     test('a running rest ends when it is switched off', () async {
@@ -961,7 +793,8 @@ void main() {
       await pumpEventQueue();
 
       expect(store.rest, isNull);
-      expect(alerts.scheduled, isNull);
+      await pumpEventQueue();
+      expect(phone.state.rest, isNull);
       restTimer.value = true;
       await reopen();
       expect(store.rest, isNull);
@@ -975,7 +808,8 @@ void main() {
       await reopen();
 
       expect(store.rest, isNull);
-      expect(alerts.scheduled, isNull);
+      await pumpEventQueue();
+      expect(phone.state.rest, isNull);
     });
   });
 
@@ -1016,7 +850,7 @@ void main() {
     final edits = ValueNotifier(0);
     final watching = RunningSessionStore(
       now: () => now,
-      notifications: alerts,
+      live: phone,
       settings: restTimer,
       isRestTimerOn: () => true,
       defaultRestSeconds: () => 75,

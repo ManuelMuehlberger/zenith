@@ -169,6 +169,7 @@ RunningWorkout runningWorkoutOf(
         exercise: _infoOf(exercise),
         restSeconds:
             exercise.sets.firstOrNull?.targetRestSeconds ?? defaultRestSeconds,
+        takesOverWeight: exercise.isPlannedUniform,
         sets: List.unmodifiable([
           for (final (index, set) in exercise.sets.indexed)
             SessionSet(

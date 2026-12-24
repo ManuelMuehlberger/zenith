@@ -15,7 +15,6 @@ void main() {
   final service = WorkoutSessionService.instance;
 
   setUp(() async {
-    service.notificationService = FakeNotifications();
     await service.startWorkout(_template);
   });
 
@@ -84,15 +83,6 @@ void main() {
     expect(exercise().sets.map((set) => set.actualReps), [8]);
     final stored = await storedSession();
     expect(stored.exercises.single.sets.single.actualReps, 8);
-  });
-
-  test('advancing after every exercise was removed does nothing', () async {
-    await service.removeExercise(exercise(1).id);
-    await service.removeExercise(exercise().id);
-
-    await service.nextSet();
-
-    expect(service.currentSession!.exercises, isEmpty);
   });
 
   test('adding an exercise keeps a set logged at the same time', () async {

@@ -131,6 +131,7 @@ void main() {
           ),
           const CardioClock(exerciseId: 'd', elapsed: Duration(seconds: 3)),
         ],
+        appliedTap: 7,
       ).write();
 
       final read = (await SessionMemory.read())!;
@@ -142,6 +143,7 @@ void main() {
         [('c', 7), ('d', 3)],
       );
       expect(read.clocks.first.runningSince, time);
+      expect(read.appliedTap, 7);
     });
 
     test('reads the one clock of an older version', () async {
@@ -151,9 +153,11 @@ void main() {
             '{"exerciseId":"c","elapsed":7000,"runningSince":null}}',
       });
 
-      final clock = (await SessionMemory.read())!.clocks.single;
+      final memory = (await SessionMemory.read())!;
+      final clock = memory.clocks.single;
 
       expect((clock.exerciseId, clock.elapsed.inSeconds), ('c', 7));
+      expect(memory.appliedTap, 0);
     });
 
     test('is nothing when it cannot be read', () async {

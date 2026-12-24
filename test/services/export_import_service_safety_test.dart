@@ -7,9 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:zenith/services/database_helper.dart';
 import 'package:zenith/services/export_import_service.dart';
-import 'package:zenith/services/live_workout_notification_service.dart';
 import 'package:zenith/services/workout_service.dart';
-import 'package:zenith/services/workout_session_service.dart';
 
 /// Import tests against real SQLite files, so that "existing data is intact"
 /// means what the app would actually read back.
@@ -164,7 +162,6 @@ void main() {
 
   test('after an import the services show the imported data', () async {
     SharedPreferences.setMockInitialValues({});
-    WorkoutSessionService.instance.notificationService = _NoNotifications();
     await WorkoutService.instance.loadData();
     final path = await backupOfLiveDatabase((db) async {
       await db.delete('Workout');
@@ -388,11 +385,6 @@ void main() {
       'workout_tracker.db',
     ]);
   });
-}
-
-class _NoNotifications extends Fake implements NotificationServiceAPI {
-  @override
-  Future<void> stopService() async {}
 }
 
 /// Fails to open the imported database and leaves a directory in its place, so

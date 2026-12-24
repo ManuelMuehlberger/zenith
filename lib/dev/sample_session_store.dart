@@ -17,6 +17,9 @@ class SampleSessionStore extends SampleStore implements SessionStore {
   RunningWorkout? get current => data.running;
 
   @override
+  Future<void> catchUp() async {}
+
+  @override
   RestTimer? get rest {
     final rest = data.rest;
     if (rest == null) return null;

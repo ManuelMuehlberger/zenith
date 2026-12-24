@@ -18,7 +18,6 @@ import 'package:zenith/main.dart';
 import 'package:zenith/services/bundled_exercises.dart';
 import 'package:zenith/services/database_helper.dart';
 import 'package:zenith/services/export_import_service.dart';
-import 'package:zenith/services/live_workout_notification_service.dart';
 import 'package:zenith/services/workout_session_service.dart';
 
 import '../helpers/redesign_checks.dart';
@@ -193,11 +192,6 @@ void main() {
     // A cached file of an earlier test belongs to its zone and never answers.
     rootBundle.clear();
     time = DateTime(2026, 12, 22, 18);
-    WorkoutSessionService.instance.notificationService = FakeNotifications();
-  });
-  tearDown(() {
-    WorkoutSessionService.instance.notificationService =
-        LiveWorkoutNotificationService();
   });
 
   testWidgets('first start, a workout with a restart, and its results', (

@@ -38,6 +38,9 @@ class _AppShellState extends State<AppShell> {
   /// The stored workout may arrive after the first frame. It is looked at once.
   var _waiting = true;
 
+  /// The open workout is being looked at, or asked about.
+  var _looking = false;
+
   @override
   void initState() {
     super.initState();
@@ -50,9 +53,14 @@ class _AppShellState extends State<AppShell> {
     final stores = AppScope.of(context);
     if (stores == _stores) return;
     _stores?.session.removeListener(_firstWorkout);
+    _stores?.liveTarget?.removeListener(_openedFromCard);
     _stores = stores;
     stores.session.addListener(_firstWorkout);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _firstWorkout());
+    stores.liveTarget?.addListener(_openedFromCard);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _firstWorkout();
+      if (mounted) _openedFromCard();
+    });
   }
 
   void _firstWorkout() {
@@ -61,32 +69,78 @@ class _AppShellState extends State<AppShell> {
     _lookAtOpenWorkout();
   }
 
-  void _lookAtOpenWorkout() => unawaited(_askIfAbandoned());
+  void _openedFromCard() {
+    final target = _stores!.liveTarget;
+    if (target?.value == null) return;
+    if (_stores!.session.current == null) {
+      target!.value = null;
+    } else if (!_waiting) {
+      // The first look comes by itself.
+      _lookAtOpenWorkout();
+    }
+  }
 
-  /// Long after the last set the workout is not simply shown as running.
-  Future<void> _askIfAbandoned() async {
+  void _lookAtOpenWorkout() => unawaited(_look());
+
+  Future<void> _look() async {
+    if (_looking) return;
+    _looking = true;
+    try {
+      // What was logged on the lock screen counts before anything is decided.
+      await _stores!.session.catchUp();
+      if (!mounted) return;
+      final asked = await _askIfAbandoned();
+      if (!mounted) return;
+      if (asked || _stores!.session.current == null) {
+        _stores!.liveTarget?.value = null;
+      } else {
+        _followCard();
+      }
+    } finally {
+      _looking = false;
+    }
+  }
+
+  /// Goes where a tap on the live card leads.
+  void _followCard() {
+    final target = _stores!.liveTarget;
+    final to = target?.value;
+    if (to == null) return;
+    // The page of the workout opens its sheet itself and takes the target back.
+    if (to != LiveTarget.addExercise) target!.value = null;
+    if (!RunningWorkoutRoute.isOpen) {
+      unawaited(Routes.runningWorkout(context, toTabs: true));
+    } else if (to != LiveTarget.workout) {
+      Navigator.of(context).popUntil((route) => route is RunningWorkoutRoute);
+    }
+    if (to == LiveTarget.finish) unawaited(Routes.finishWorkout(context));
+  }
+
+  /// Long after the last set the workout is not simply shown as running. False
+  /// when it is not that long ago.
+  Future<bool> _askIfAbandoned() async {
     final stores = _stores!;
     final withSets = abandonedWithSets(stores.session, stores.now());
-    if (withSets == null) return;
+    if (withSets == null) return false;
     var failure = "Couldn't discard the workout";
     try {
       if (!withSets) {
         // Its page would stay behind empty.
         if (!ModalRoute.of(context)!.isCurrent) Routes.home(context);
         await stores.session.discard();
-        return;
+        return true;
       }
       final choice = await askAboutAbandoned(
         context,
         stores.session.current!,
         stores.now(),
       );
-      if (!mounted || stores.session.current == null) return;
+      if (!mounted || stores.session.current == null) return true;
       switch (choice) {
         case null:
-          return;
+          break;
         case OpenWorkoutChoice.resume:
-          await Routes.runningWorkout(context, toTabs: true);
+          unawaited(Routes.runningWorkout(context, toTabs: true));
         case OpenWorkoutChoice.finish:
           failure = "Couldn't save the workout";
           await finishOpenWorkout(stores);
@@ -97,12 +151,14 @@ class _AppShellState extends State<AppShell> {
       _logger.severe(failure, error, stackTrace);
       if (mounted) showZNote(context, failure);
     }
+    return true;
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
     _stores?.session.removeListener(_firstWorkout);
+    _stores?.liveTarget?.removeListener(_openedFromCard);
     for (final scroll in _scrolls) {
       scroll.dispose();
     }
