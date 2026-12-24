@@ -5,7 +5,6 @@ import '../../theme/zenith_tokens.dart';
 import '../../ui/charts.dart';
 import '../../ui/surfaces.dart';
 import 'finish_data.dart';
-import 'first_medal.dart';
 import 'reveal.dart';
 
 const _medalSize = 104.0;
@@ -32,7 +31,7 @@ class Highlights extends StatelessWidget {
     if (data.isFirst) {
       return _MedalTile(
         reveal: reveal,
-        medal: const FirstMedal(size: _medalSize),
+        medal: const Medal.first(size: _medalSize),
         title: 'First workout',
         lines: const ['Well done'],
       );

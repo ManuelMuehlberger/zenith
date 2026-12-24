@@ -10,7 +10,6 @@ import '../../ui/surfaces.dart';
 import '../../ui/training.dart';
 import 'insight_card.dart';
 import 'insights_data.dart';
-import 'insights_texts.dart';
 import 'weight_graphs.dart';
 
 /// [kg] as the rulers show it.
@@ -28,7 +27,7 @@ List<double> _earlier(InsightsData data) => [
 String? _change(InsightsData data) {
   final change = data.weight.changeKg;
   if (change == null) return null;
-  final span = spanText(data.frame, data.weight.changeSince, data.today);
+  final span = changeSpanText(data.frame, data.weight.changeSince, data.today);
   return weightChangeText(change, data.unit, span);
 }
 

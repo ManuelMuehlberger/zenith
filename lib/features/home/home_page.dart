@@ -8,9 +8,9 @@ import '../../app/routes.dart';
 import '../../app/start_workout.dart';
 import '../../domain/plan.dart';
 import '../../domain/stores.dart';
+import '../../ui/first_workout.dart';
 import '../../ui/surfaces.dart';
 import 'deck_card.dart';
-import 'first_workout_card.dart';
 import 'greeting_header.dart';
 import 'home_data.dart';
 import 'insight_tiles.dart';
@@ -90,9 +90,8 @@ class _HomePageState extends State<HomePage> {
 
   void _openHistory() => unawaited(Routes.history(context));
 
-  Widget _card(HomeData data, DeckWorkout workout) => DeckCard(
+  Widget _card(DeckWorkout workout) => DeckCard(
     workout: workout,
-    unit: data.unit,
     onOpen: () => unawaited(
       workout.running
           ? Routes.runningWorkout(context)
@@ -106,6 +105,7 @@ class _HomePageState extends State<HomePage> {
     final data = _data ??= HomeData.read(_stores!);
     final volume = data.volume;
     return ZPage(
+      inTab: true,
       header: GreetingHeader(
         greeting: data.greeting,
         weekText: data.weekText,
@@ -120,7 +120,7 @@ class _HomePageState extends State<HomePage> {
           )
         else
           WorkoutDeck(
-            cards: [for (final workout in data.deck) _card(data, workout)],
+            cards: [for (final workout in data.deck) _card(workout)],
             last: EmptyWorkoutCard(onTap: () => unawaited(_start(null))),
           ),
         if (volume != null)

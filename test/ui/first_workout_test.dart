@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/dev/sample_stores.dart';
-import 'package:zenith/features/home/first_workout_card.dart';
+import 'package:zenith/ui/first_workout.dart';
 
-import '../../helpers/redesign_checks.dart';
-import 'home_harness.dart';
+import '../features/home/home_harness.dart';
+import '../helpers/redesign_checks.dart';
 
 void main() {
   testWidgets('it creates a workout', (tester) async {

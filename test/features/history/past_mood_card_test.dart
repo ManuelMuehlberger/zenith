@@ -22,6 +22,7 @@ void main() {
       await tap(tester, label);
 
       expect(taps, 1);
+      if (mood != null) expect(label, startsWith(moodWord(mood)));
       expect(
         find.byType(MoodFace),
         mood == null ? findsNothing : findsOneWidget,

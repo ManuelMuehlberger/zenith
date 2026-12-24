@@ -5,7 +5,6 @@ import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
 import '../../ui/icons.dart';
 import 'browser_controller.dart';
-import 'equipment_glyph.dart';
 import 'equipment_sheet.dart';
 
 /// The search field and the one row of chips, which stay above the list.

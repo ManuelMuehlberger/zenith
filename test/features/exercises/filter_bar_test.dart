@@ -27,6 +27,7 @@ void main() {
     await tap(tester, 'Back');
     await tap(tester, 'Equipment');
     await tap(tester, 'Barbell');
+    expect(find.text('Barbell'), findsOneWidget);
 
     expect([for (final e in controller.hits) e.name], ['Barbell row']);
     expect(changes, 3);

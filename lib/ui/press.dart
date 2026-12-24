@@ -34,6 +34,8 @@ class ZTap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
+    // Its own node, or it merges with the text around it.
+    container: true,
     button: toggled == null,
     enabled: onTap != null,
     selected: selected,

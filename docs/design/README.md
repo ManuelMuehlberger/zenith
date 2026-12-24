@@ -2,6 +2,8 @@
 
 The finished light-mode design of Zenith, frozen on 23 December 2026. The running workout, weight pickers, plates, icons, Home cards, running bar and the question before leaving a changed workout were replaced on 24 December 2026. The rules are in [../DESIGN.md](../DESIGN.md) and win over everything here.
 
+For the cards of Home and the running bar `home-cards` and `running-bar` count, not the older pictures. The exported pictures `weight-barbell`, `weight-dumbbell` and `weight-plates` lack the metal bar and grip because of the export; the app has to draw them, as in the prototypes.
+
 | Folder | What | Use it for |
 |---|---|---|
 | [screens](screens) | 104 pictures, 390 wide at double resolution, full scroll height | How it has to look |

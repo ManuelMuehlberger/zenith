@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/features/exercises/equipment_sheet.dart';
+import 'package:zenith/ui/icons.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'exercises_harness.dart';
@@ -31,6 +32,8 @@ void main() {
       isSemantics(isSelected: true),
     );
     semantics.dispose();
+
+    expect(find.byType(EquipmentGlyph), findsNWidgets(5));
 
     await tap(tester, 'Any equipment');
 

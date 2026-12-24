@@ -14,7 +14,11 @@ String _note(InsightsData data) {
   if (data.strength.gainPercent == null) return repeatFirstText;
   if (!data.trainedStrength) return notTrainedText;
   if (data.frame != Timeframe.days7) {
-    return spanText(data.frame, data.strength.together.first.date, data.today);
+    return changeSpanText(
+      data.frame,
+      data.strength.together.first.date,
+      data.today,
+    );
   }
   return switch (data.topGain) {
     final gain? => '${gain.name} ${gain.change}',

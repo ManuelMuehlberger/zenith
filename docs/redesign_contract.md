@@ -1537,6 +1537,17 @@ class ZGlyph extends StatelessWidget {
   final double? stroke;
 }
 
+/// What the equipment is called in words.
+String equipmentName(Equipment equipment);
+
+/// The solid drawing of an equipment, without the square.
+class EquipmentGlyph extends StatelessWidget {
+  const EquipmentGlyph(this.equipment, {this.size = 24, this.color, super.key});
+  final Equipment equipment;
+  final double size;
+  final Color? color;
+}
+
 /// Icon in a filled square, corner 12.
 class EquipmentIcon extends StatelessWidget {
   const EquipmentIcon(this.equipment, {this.size = 48, super.key});
@@ -1544,11 +1555,37 @@ class EquipmentIcon extends StatelessWidget {
   final double size;
 }
 
+/// The word of a mood, 1 to 5.
+String moodWord(int mood);
+
 /// 1 (Bad) to 5 (Great). Eyes and mouth only; the circle belongs to the button.
 class MoodFace extends StatelessWidget {
   const MoodFace(this.mood, {this.size = 38, super.key});
   final int mood;
   final double size;
+}
+```
+
+### `lib/ui/mood_faces.dart`, `lib/ui/first_workout.dart`
+
+```dart
+/// The five faces in a row. A tap on the chosen face gives null.
+class MoodFaces extends StatelessWidget {
+  const MoodFaces({required this.selected, required this.onChanged, super.key});
+  final int? selected;
+  final ValueChanged<int?> onChanged;
+}
+
+/// Takes the place of the workouts while there is none, on Home and Workouts.
+/// Offers the ready-made workouts in a sheet.
+class FirstWorkoutCard extends StatelessWidget {
+  const FirstWorkoutCard({
+    required this.plans,
+    required this.onCreate,
+    super.key,
+  });
+  final PlanStore plans;
+  final VoidCallback onCreate;
 }
 ```
 
@@ -1777,12 +1814,14 @@ class ZPage extends StatelessWidget {
     required this.children,
     this.bottom,
     this.controller,
+    this.inTab = false,
     super.key,
   });
   final Widget header;
   final List<Widget> children;
   final Widget? bottom;
   final ScrollController? controller;
+  final bool inTab;
 }
 
 /// 68 high. Tab pages have no back arrow.
@@ -1909,7 +1948,12 @@ import '../domain/insights.dart';
 enum ZTab { home, workouts, insights }
 
 class ZTabBar extends StatelessWidget {
-  const ZTabBar({required this.selected, required this.onSelected, super.key});
+  const ZTabBar({
+    required this.selected,
+    required this.onSelected,
+    this.joined = false,
+    super.key,
+  });
   final ZTab selected;
   final ValueChanged<ZTab> onSelected;
 }
@@ -2372,6 +2416,7 @@ class ZCalendar extends StatelessWidget {
     required this.days,
     required this.onTap,
     this.onDark = false,
+    this.compact = false,
     super.key,
   });
   final DateTime from;
@@ -2380,6 +2425,7 @@ class ZCalendar extends StatelessWidget {
   final List<ZCalendarDay> days;
   final ValueChanged<DateTime> onTap;
   final bool onDark;
+  final bool compact;
 }
 
 /// Three months as dots, for the workouts card on Home, each with its name and
@@ -2420,6 +2466,9 @@ class Medal extends StatelessWidget {
     this.valueSize,
     super.key,
   });
+
+  /// The medal of the first workout: ink, a 1 and no unit.
+  const Medal.first({required this.size, super.key});
   final String value;
   final String unit;
   final MedalKind kind;

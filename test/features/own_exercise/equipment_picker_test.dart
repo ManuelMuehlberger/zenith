@@ -2,12 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/features/own_exercise/equipment_picker.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
+import 'package:zenith/ui/icons.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'own_exercise_harness.dart';
 
 void main() {
-  testWidgets('chooses one, only its icon is turned light', (tester) async {
+  testWidgets('chooses one, only its icon is light', (tester) async {
     final chosen = <Equipment>[];
     final picker = EquipmentPicker(
       choices: Equipment.values,
@@ -16,7 +18,10 @@ void main() {
     );
     await pumpZ(tester, picker);
 
-    expect(find.byType(ColorFiltered), findsOneWidget);
+    final light = tester
+        .widgetList<EquipmentGlyph>(find.byType(EquipmentGlyph))
+        .where((glyph) => glyph.color == ZColors.light.onSelected);
+    expect(light.single.equipment, Equipment.cable);
     await tap(tester, 'None');
     expect(chosen, [Equipment.bodyweight]);
     await expectAccessibleTargets(tester);

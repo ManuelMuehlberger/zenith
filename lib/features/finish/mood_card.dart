@@ -3,12 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
 import '../../ui/icons.dart';
+import '../../ui/mood_faces.dart';
 import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
 import 'finish_draft.dart';
-
-const _words = ['Bad', 'Not great', 'Okay', 'Good', 'Great'];
-const _faceSize = 56.0;
 
 /// The mood and a note, both optional.
 class MoodCard extends StatelessWidget {
@@ -26,7 +24,13 @@ class MoodCard extends StatelessWidget {
           builder: (context, mood, _) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 14,
-            children: [_title(mood), _faces(mood)],
+            children: [
+              _title(mood),
+              MoodFaces(
+                selected: mood,
+                onChanged: (face) => draft.mood.value = face,
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 10),
@@ -48,65 +52,9 @@ class MoodCard extends StatelessWidget {
         if (mood != null)
           Semantics(
             liveRegion: true,
-            child: Text(_words[mood - 1], style: ZText.small),
+            child: Text(moodWord(mood), style: ZText.small),
           ),
       ],
-    ),
-  );
-
-  Widget _faces(int? mood) => LayoutBuilder(
-    builder: (context, constraints) {
-      // Five stay side by side on the narrowest screens.
-      final size = (constraints.maxWidth / 5 - 4).clamp(ZSize.touch, _faceSize);
-      return Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          for (var face = 1; face <= 5; face++)
-            _Face(
-              face: face,
-              size: size,
-              selected: face == mood,
-              // Tapping the chosen face again takes it back.
-              onTap: () => draft.mood.value = face == mood ? null : face,
-            ),
-        ],
-      );
-    },
-  );
-}
-
-class _Face extends StatelessWidget {
-  const _Face({
-    required this.face,
-    required this.size,
-    required this.selected,
-    required this.onTap,
-  });
-  final int face;
-  final double size;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => ZTap(
-    label: _words[face - 1],
-    selected: selected,
-    corner: size / 2,
-    onTap: onTap,
-    child: Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: selected ? context.z.selected : context.z.page,
-      ),
-      child: DefaultTextStyle.merge(
-        style: ZText.body.copyWith(
-          color: selected ? context.z.onSelected : context.z.ink,
-        ),
-        child: MoodFace(face),
-      ),
     ),
   );
 }

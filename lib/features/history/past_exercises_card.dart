@@ -10,7 +10,6 @@ import '../../theme/zenith_tokens.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
-import 'history_texts.dart';
 
 /// What was lifted, as it is written: a level that is not logged is hidden.
 String liftedText(PastExercise done, List<SetEntry> sets, WeightUnit unit) =>

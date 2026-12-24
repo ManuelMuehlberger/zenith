@@ -49,7 +49,7 @@ class LiveRunningBar extends StatelessWidget {
       subtitle: total == 0
           ? 'No exercises yet'
           : 'Set ${(logged + 1).clamp(1, total)} of $total',
-      cover: WorkoutCover(workout.cover, size: ZSize.coverInRow, ring: true),
+      cover: WorkoutCover(workout.cover, size: ZSize.coverInRow),
       // Rounded up like the rest on the page, so that both show the same.
       rest: resting ? _wholeSeconds(left) : null,
       restShare: resting

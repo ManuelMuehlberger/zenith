@@ -6,7 +6,6 @@ import '../../domain/exercise.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/icons.dart';
 import '../../ui/surfaces.dart';
-import 'equipment_glyph.dart';
 
 /// Picks the equipment filter. Null stands for any equipment.
 void showEquipmentSheet(
@@ -41,7 +40,7 @@ void showEquipmentSheet(
                       child: Align(
                         alignment: Alignment.centerLeft,
                         child: choice == null
-                            ? const SizedBox.square(dimension: 26)
+                            ? const SizedBox.square(dimension: 24)
                             : EquipmentGlyph(choice),
                       ),
                     ),

@@ -94,6 +94,7 @@ class _InsightsPageState extends State<InsightsPage> {
             Timeframe.months6 => _months(data),
           };
     return ZPage(
+      inTab: true,
       header: ZHeader(
         title: 'Insights',
         back: false,

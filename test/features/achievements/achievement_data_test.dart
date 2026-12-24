@@ -50,6 +50,8 @@ void main() {
 
     expect(data.workouts.first.caption, '6 Jan 2025');
     expect(data.workouts.first.when, 'Monday 6 January 2025');
+    // A record of the last days is named by its weekday alone.
+    expect(data.records.first.when, startsWith('Friday'));
   });
 
   test('shows weights in pounds', () async {

@@ -34,6 +34,8 @@ void main() {
 
     expect(find.text('+68%'), findsOneWidget);
     expect(find.text('since August'), findsOneWidget);
+    // The month stands alone, without a year.
+    expect(find.textContaining('August 2026'), findsNothing);
     expect(find.text('Face pull +105%'), findsOneWidget);
   });
 

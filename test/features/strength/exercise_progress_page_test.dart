@@ -29,6 +29,7 @@ void main() {
   ) async {
     await pumpPage(tester, _page);
     final chart = tester.getRect(find.byType(ZBars));
+    expect(_bars(tester).values.length, lessThanOrEqualTo(36));
 
     await tester.dragFrom(
       chart.centerRight - const Offset(2, 0),
