@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/exercise.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/press.dart';
@@ -30,6 +31,7 @@ class NumberField extends StatefulWidget {
     required this.height,
     required this.onChanged,
     required this.onOpen,
+    this.equipment,
     this.open = false,
     super.key,
   });
@@ -40,6 +42,9 @@ class NumberField extends StatefulWidget {
   final double min;
   final double max;
   final String unit;
+
+  /// Of a weight field, for how the weight is written.
+  final Equipment? equipment;
 
   /// What a screen reader calls it.
   final String label;
@@ -145,14 +150,15 @@ class _NumberFieldState extends State<NumberField>
     _motion.calm = ZMotion.calm(context);
     final less = _motion.neighbour(-1);
     final more = _motion.neighbour(1);
-    final text = numberText(widget.value);
+    String written(double value) => loadText(value, widget.equipment);
+    final text = written(widget.value);
     return Semantics(
       container: true,
       button: true,
       label: widget.label,
       value: '$text ${widget.unit}',
-      increasedValue: '${numberText(more ?? widget.value)} ${widget.unit}',
-      decreasedValue: '${numberText(less ?? widget.value)} ${widget.unit}',
+      increasedValue: '${written(more ?? widget.value)} ${widget.unit}',
+      decreasedValue: '${written(less ?? widget.value)} ${widget.unit}',
       onIncrease: more == null ? null : () => _motion.move(1),
       onDecrease: less == null ? null : () => _motion.move(-1),
       onTap: _open,
@@ -266,6 +272,7 @@ class _NumberFieldState extends State<NumberField>
               motion: _motion,
               colors: context.z,
               unit: widget.unit,
+              equipment: widget.equipment,
               base: DefaultTextStyle.of(context).style,
               scaler: MediaQuery.textScalerOf(
                 context,
@@ -313,6 +320,7 @@ class _WheelPainter extends CustomPainter {
     required this.motion,
     required this.colors,
     required this.unit,
+    required this.equipment,
     required this.base,
     required this.scaler,
   }) : super(repaint: Listenable.merge([motion.position, motion.stop]));
@@ -320,6 +328,7 @@ class _WheelPainter extends CustomPainter {
   final StepMotion motion;
   final ZColors colors;
   final String unit;
+  final Equipment? equipment;
   final TextStyle base;
   final TextScaler scaler;
 
@@ -350,7 +359,7 @@ class _WheelPainter extends CustomPainter {
       final far = (y.abs() / _wheelSlot).clamp(0.0, 1.0);
       _text(
         canvas,
-        numberText(motion.valueAt(slot)),
+        loadText(motion.valueAt(slot), equipment),
         _number.copyWith(color: colors.ink.withValues(alpha: 1 - 0.6 * far)),
         Offset(14, 84 + y),
         scale: 1 - 0.36 * far,
@@ -391,5 +400,8 @@ class _WheelPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_WheelPainter old) =>
-      old.motion != motion || old.unit != unit || old.scaler != scaler;
+      old.motion != motion ||
+      old.unit != unit ||
+      old.equipment != equipment ||
+      old.scaler != scaler;
 }

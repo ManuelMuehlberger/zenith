@@ -47,6 +47,7 @@ class SetFields extends StatelessWidget {
                   min: 0,
                   max: heaviestShown,
                   unit: unit.name,
+                  equipment: exercise.exercise.equipment,
                   label: 'Weight',
                   height: height,
                   open: face.picks(set, ValueKind.weight),

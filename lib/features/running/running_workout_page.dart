@@ -262,6 +262,13 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage>
                 onOptions: (id) => showOptionsSheet(context, controller, id),
                 onAdd: () => showAddExerciseSheet(context, controller),
                 onFinish: () => askToFinish(context, controller),
+                sheet: pick == null
+                    ? null
+                    : ValuePanel(
+                        controller: controller,
+                        pick: pick,
+                        onClose: _closePick,
+                      ),
               ),
             ),
           ],
@@ -275,17 +282,6 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage>
             shown: first == 1 ? 1 : motion.position.value.clamp(0, 1),
           ),
         ),
-        if (pick != null)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: ValuePanel(
-              controller: controller,
-              pick: pick,
-              onClose: _closePick,
-            ),
-          ),
       ],
     );
   }

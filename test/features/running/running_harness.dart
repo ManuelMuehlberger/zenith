@@ -105,6 +105,16 @@ Future<void> useLb(SampleStores stores) =>
 ExerciseInfo catalogue(SampleStores stores, String name) =>
     stores.exercises.all.firstWhere((e) => e.name == name);
 
+/// Adds pull-ups with 12.5 kg to the running workout.
+Future<void> addWeightedPullUps(SampleStores stores) async {
+  await stores.session.addExercise(catalogue(stores, 'Pull-up'));
+  final added = stores.session.current!.exercises.last;
+  await stores.session.logSet(
+    added.id,
+    const SetEntry.strength(reps: 8, kg: 12.5),
+  );
+}
+
 /// A workout with one set of [exercise].
 WorkoutPlan cardioPlan(
   ExerciseInfo exercise, {

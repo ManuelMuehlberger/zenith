@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -20,6 +22,10 @@ import 'workout_row.dart';
 /// Between the card and the bottom of the window.
 const _below = 8.0;
 
+/// The room a sheet wants below the card. A low window moves the card up over
+/// the row above it to give that room.
+const _sheetRoom = 300.0;
+
 /// The window: one card that stands still, with the exercises rolling through
 /// it, the one before it as a row above and the following ones below.
 class WorkoutWindow extends StatefulWidget {
@@ -36,6 +42,7 @@ class WorkoutWindow extends StatefulWidget {
     required this.onOptions,
     required this.onAdd,
     required this.onFinish,
+    this.sheet,
     super.key,
   });
   final RunningController controller;
@@ -54,6 +61,10 @@ class WorkoutWindow extends StatefulWidget {
   final ValueChanged<String> onOptions;
   final VoidCallback onAdd;
   final VoidCallback onFinish;
+
+  /// The sheet of a value. It gets the room below the card, so that it never
+  /// covers the button.
+  final Widget? sheet;
 
   @override
   State<WorkoutWindow> createState() => _WorkoutWindowState();
@@ -123,30 +134,56 @@ class _WorkoutWindowState extends State<WorkoutWindow>
       _height = _mover.height = box.maxHeight;
       final rowSlot = rowSlotHeight(context, _exercises);
       final faces = _faces(context, width, rowSlot);
-      _shape = WindowShape(
-        cards: [
-          for (final (i, face) in faces.indexed)
-            face.height.clamp(0, _room(i, rowSlot)),
-        ],
+      final cards = [
+        for (final (i, face) in faces.indexed)
+          face.height.clamp(0.0, _room(i, rowSlot)).toDouble(),
+      ];
+      final addSlot = _addSlot(context);
+      WindowShape shape({double lift = 0}) => WindowShape(
+        cards: cards,
         rowSlot: rowSlot,
-        addSlot: _addSlot(context),
+        addSlot: addSlot,
         coverSpace: widget.titles.coverSpace,
+        lift: lift,
       );
+      _shape = shape(lift: _liftFor(shape()));
       _followHeight();
       _revealAfterFrame(faces);
-      return WindowGestures(
-        motion: _motion,
-        first: widget.first,
-        last: _last,
-        contentAt: _contentAt,
-        onRoll: () {
-          if (widget.pick != null) widget.onClosePick();
-        },
-        enabled: _move == null,
-        child: _stack(context, faces, width),
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          WindowGestures(
+            motion: _motion,
+            first: widget.first,
+            last: _last,
+            contentAt: _contentAt,
+            onRoll: () {
+              if (widget.pick != null) widget.onClosePick();
+            },
+            enabled: _move == null,
+            child: _stack(context, faces, width),
+          ),
+          if (widget.sheet case final sheet?) _belowCard(sheet),
+        ],
       );
     },
   );
+
+  /// How far the card moves up while a sheet is open.
+  double _liftFor(WindowShape shape) {
+    if (widget.sheet == null) return 0;
+    final places = WindowPlaces.at(shape, _motion.aim.toDouble());
+    final missing = _sheetRoom - (_height - places.cardTop - places.cardHeight);
+    return missing.clamp(0, max(0, places.cardTop - firstTop)).toDouble();
+  }
+
+  Widget _belowCard(Widget sheet) {
+    final places = WindowPlaces.at(_shape, _motion.aim.toDouble());
+    return Positioned.fill(
+      top: (places.cardTop + places.cardHeight).clamp(0, _height),
+      child: Align(alignment: Alignment.bottomCenter, child: sheet),
+    );
+  }
 
   double _addSlot(BuildContext context) =>
       (MediaQuery.textScalerOf(context).scale(17) * 1.25 + 24).clamp(

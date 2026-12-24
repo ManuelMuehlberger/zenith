@@ -9,6 +9,7 @@ class Scene {
     this.page,
     this.variant = SampleVariant.full,
     this.act,
+    this.grows = true,
   });
 
   /// The name of the reference picture, for example `home--calendar`.
@@ -21,4 +22,8 @@ class Scene {
 
   /// Brings the page into the state of the picture, for example by tapping.
   final Future<void> Function(WidgetTester tester)? act;
+
+  /// False keeps the picture as high as the phone, for a page with a list that
+  /// scrolls inside and would never be shown to its end.
+  final bool grows;
 }

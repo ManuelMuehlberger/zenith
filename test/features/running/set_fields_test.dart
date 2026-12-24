@@ -49,4 +49,12 @@ void main() {
     expect(page.stores.session.platesOf(id), isNull);
     semantics.dispose();
   });
+
+  testWidgets('the field of added weight has a plus', (tester) async {
+    final page = await Running.pump(tester, prepare: addWeightedPullUps);
+    await page.stores.session.selectExercise(page.named('Pull-up').id);
+    await tester.pumpAndSettle();
+
+    expect(find.text('+12.5'), findsOneWidget);
+  });
 }

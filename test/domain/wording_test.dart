@@ -73,6 +73,22 @@ void main() {
       expect(setText(set(1), kg), '1 rep');
     });
 
+    test('weight added to the body has a plus, 0 stays', () {
+      const body = Equipment.bodyweight;
+      expect(setText(set(8, 12.5), kg, equipment: body), '+12.5 kg × 8');
+      expect(setText(set(8), kg, equipment: body), '8 reps');
+      expect(
+        setsText(List.filled(3, set(8, 12.5)), kg, equipment: body),
+        '3 × 8, +12.5 kg',
+      );
+      expect(
+        setsText([set(8, 12.5), set(8, 10)], kg, equipment: body),
+        '2 sets, up to +12.5 kg',
+      );
+      expect(weightText(0, kg, equipment: body), '0 kg');
+      expect(loadText(12.5, Equipment.barbell), '12.5');
+    });
+
     test('no sets', () {
       expect(setsText(const [], kg), '');
     });

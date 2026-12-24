@@ -54,6 +54,13 @@ void main() {
     final alternatives = stores.exercises.alternativesFor('bench-press');
     expect(alternatives, hasLength(2));
     expect(alternatives.map((e) => e.main), everyElement(Muscle.chest));
+    expect(
+      stores.exercises.alternativesFor(
+        'bench-press',
+        without: {alternatives.first.id},
+      ),
+      isNot(contains(alternatives.first)),
+    );
     expect(stores.exercises.alternativesFor('stationary-bike'), isEmpty);
     expect(stores.exercises.isNameTaken(' bench PRESS '), isTrue);
     expect(stores.exercises.byId('missing'), isNull);

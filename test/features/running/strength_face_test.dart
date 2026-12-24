@@ -113,4 +113,12 @@ void main() {
 
     expect(find.text('No exercises yet'), findsOneWidget);
   });
+
+  testWidgets('weight added to the body has a plus', (tester) async {
+    final page = await Running.pump(tester, prepare: addWeightedPullUps);
+    await page.stores.session.selectExercise(page.named('Pull-up').id);
+    await tester.pumpAndSettle();
+
+    expect(find.text('+12.5 kg × 8'), findsWidgets);
+  });
 }

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/weight_step.dart';
 import 'package:zenith/features/running/number_field.dart';
+import 'package:zenith/domain/exercise.dart';
 
 import '../../helpers/redesign_checks.dart';
 
@@ -95,5 +96,28 @@ void main() {
     expect(node.value, '10 reps');
     expect(node.decreasedValue, '9 reps');
     semantics.dispose();
+  });
+
+  testWidgets('weight added to the body has a plus', (tester) async {
+    await pumpZ(
+      tester,
+      SizedBox(
+        width: 180,
+        child: NumberField(
+          value: 12.5,
+          grid: const StepGrid(2.5),
+          min: 0,
+          max: 100,
+          unit: 'kg',
+          equipment: Equipment.bodyweight,
+          label: 'Weight',
+          height: 72,
+          onChanged: (_) {},
+          onOpen: () {},
+        ),
+      ),
+    );
+
+    expect(find.text('+12.5'), findsOneWidget);
   });
 }

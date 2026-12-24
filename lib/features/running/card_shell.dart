@@ -11,7 +11,6 @@ import 'window_places.dart';
 import 'workout_row.dart';
 
 /// The dark orange that runs out with the rest.
-final _restFill = CoverPalette.covers.first.last;
 
 const _corner = 28.0;
 
@@ -152,7 +151,7 @@ class RestFill extends StatelessWidget {
       return FractionallySizedBox(
         alignment: Alignment.centerLeft,
         widthFactor: whole <= 0 ? 0 : (left / whole).clamp(0, 1),
-        child: ColoredBox(color: _restFill),
+        child: const ColoredBox(color: RunningPalette.restFill),
       );
     },
   );

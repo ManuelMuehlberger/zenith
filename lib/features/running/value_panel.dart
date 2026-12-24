@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,11 +24,6 @@ import 'step_button.dart';
 const _gridReps = 15;
 const _gridLevels = 10;
 const _gridColumns = 5;
-
-/// What the header and the small card take above the sheet, and the height the
-/// sheet has on any phone.
-const _cardAbove = 390.0;
-const _lowest = 280.0;
 
 /// The sheet of the workout page. It leaves the card above in use, so it is
 /// not a modal one. "Done", a tap outside, a swipe down and back close it.
@@ -77,29 +71,22 @@ class ValuePanel extends StatelessWidget {
     );
   }
 
-  /// The card above stays in sight with its button, so a tall picker scrolls
-  /// while minus, "Done" and plus stay.
-  Widget _content(BuildContext context) => ConstrainedBox(
-    constraints: BoxConstraints(
-      maxHeight: max(_lowest, MediaQuery.sizeOf(context).height - _cardAbove),
-    ),
-    child: Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.paddingOf(context).bottom + 16,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _Grabber(onTap: onClose),
-          Flexible(
-            child: ListenableBuilder(
-              listenable: controller.drafts,
-              builder: (context, _) => _values(context),
-            ),
+  /// A tall picker scrolls in the room there is, while minus, "Done" and plus
+  /// stay.
+  Widget _content(BuildContext context) => Padding(
+    padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 16),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Grabber(onTap: onClose),
+        Flexible(
+          child: ListenableBuilder(
+            listenable: controller.drafts,
+            builder: (context, _) => _values(context),
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 

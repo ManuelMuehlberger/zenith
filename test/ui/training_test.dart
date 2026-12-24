@@ -16,7 +16,6 @@ void main() {
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Column(
           children: [
-            parent.wheel(max: 500),
             parent.ruler(),
             ZWeightPicker(
               equipment: Equipment.barbell,
@@ -44,18 +43,13 @@ void main() {
               onTap: () {},
             ),
             const TickDial(share: 1, value: '54', caption: 'min average'),
-            const ExerciseRail(
-              mark: RailMark.current,
-              number: 2,
-              child: Text('Overhead press'),
-            ),
           ],
         ),
       ),
     );
   }
 
-  test('brings the grid of the wheel and the ruler', () {
+  test('brings the grid of the number fields and the ruler', () {
     expect(const StepGrid(2.5).next(21, 1), 22.5);
   });
 

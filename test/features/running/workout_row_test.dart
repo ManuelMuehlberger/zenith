@@ -61,4 +61,10 @@ void main() {
     expect(usual, 68);
     expect(large, greaterThan(usual));
   });
+
+  testWidgets('a row with added weight has a plus', (tester) async {
+    await Running.pump(tester, prepare: addWeightedPullUps);
+
+    expect(find.text('8, 10, 10 reps, +12.5 kg'), findsOneWidget);
+  });
 }

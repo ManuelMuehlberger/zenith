@@ -83,9 +83,10 @@ class ZWeightPicker extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _picker,
-        const SizedBox(height: 14),
+        // Above the picker, so that it is seen without scrolling.
         _TakesPlates(value: loadsPlates, onChanged: change),
+        const SizedBox(height: 14),
+        _picker,
       ],
     );
   }
@@ -110,7 +111,7 @@ class _TakesPlates extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: ZSize.button),
         decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: context.z.line)),
+          border: Border(bottom: BorderSide(color: context.z.line)),
         ),
         child: Row(
           spacing: ZSize.gap,

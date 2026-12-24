@@ -15,6 +15,40 @@ Future<void> _open(WidgetTester tester, String field) async {
   await tester.pumpAndSettle();
 }
 
+/// One exercise for each kind of picker.
+const _kinds = [
+  'Overhead press',
+  'Calf raise',
+  'Incline dumbbell',
+  'Leg press',
+  'Pull-up',
+];
+
+/// The weight sheet of the exercise [name], which is added if it is not in the
+/// workout.
+Future<void> _openWeight(
+  WidgetTester tester,
+  String name, {
+  required Size size,
+  double textScale = 1,
+}) async {
+  final page = await Running.pump(
+    tester,
+    size: size,
+    textScale: textScale,
+    prepare: (stores) async {
+      final info = catalogue(stores, name);
+      final exercises = stores.session.current!.exercises;
+      if (!exercises.any((e) => e.exercise.id == info.id)) {
+        await stores.session.addExercise(info);
+      }
+    },
+  );
+  await page.stores.session.selectExercise(page.named(name).id);
+  await tester.pumpAndSettle();
+  await _open(tester, 'Weight');
+}
+
 void main() {
   testWidgets('the weight sheet changes the set at once', (tester) async {
     final page = await Running.pump(tester);
@@ -133,30 +167,11 @@ void main() {
     expect(page.stores.session.platesOf(id), [10, 5, 5]);
   });
 
-  for (final name in [
-    'Overhead press',
-    'Calf raise',
-    'Incline dumbbell',
-    'Leg press',
-    'Pull-up',
-  ]) {
+  for (final name in _kinds) {
     testWidgets('$name leaves "Log set" in sight and "Done" in reach', (
       tester,
     ) async {
-      final page = await Running.pump(
-        tester,
-        size: referenceSize,
-        prepare: (stores) async {
-          final info = catalogue(stores, name);
-          final exercises = stores.session.current!.exercises;
-          if (!exercises.any((e) => e.exercise.id == info.id)) {
-            await stores.session.addExercise(info);
-          }
-        },
-      );
-      await page.stores.session.selectExercise(page.named(name).id);
-      await tester.pumpAndSettle();
-      await _open(tester, 'Weight');
+      await _openWeight(tester, name, size: referenceSize);
 
       expect(tester.takeException(), isNull);
       expect(
@@ -169,4 +184,50 @@ void main() {
       );
     });
   }
+
+  for (final (size, textScale) in [
+    (const Size(320, 568), 1.0),
+    (const Size(320, 568), 1.3),
+    (const Size(360, 640), 1.0),
+    (const Size(360, 640), 1.3),
+  ]) {
+    for (final name in _kinds) {
+      testWidgets('$name at ${size.width.round()} × ${size.height.round()} and '
+          '$textScale keeps the button of the card free', (tester) async {
+        await _openWeight(tester, name, size: size, textScale: textScale);
+
+        expect(tester.takeException(), isNull);
+        final sheet = tester.getRect(find.byType(ValuePanel));
+        expect(
+          tester.getBottomLeft(find.textContaining('Log set')).dy,
+          lessThanOrEqualTo(sheet.top),
+        );
+        expect(
+          tester.getBottomLeft(find.text('Done')).dy,
+          lessThanOrEqualTo(size.height),
+        );
+        // The picker keeps enough room to be scrolled.
+        final picker = find.descendant(
+          of: find.byType(ValuePanel),
+          matching: find.byType(SingleChildScrollView),
+        );
+        expect(tester.getSize(picker.first).height, greaterThan(40));
+      });
+    }
+  }
+
+  testWidgets('the plates switch of a machine is seen on 844 high', (
+    tester,
+  ) async {
+    await _openWeight(tester, 'Calf raise', size: referenceSize);
+
+    final picker = find.descendant(
+      of: find.byType(ValuePanel),
+      matching: find.byType(SingleChildScrollView),
+    );
+    expect(
+      tester.getBottomLeft(find.text('This machine takes plates')).dy,
+      lessThanOrEqualTo(tester.getBottomLeft(picker.first).dy),
+    );
+  });
 }

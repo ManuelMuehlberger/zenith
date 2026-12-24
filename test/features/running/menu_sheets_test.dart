@@ -115,4 +115,18 @@ void main() {
     expect(find.text('Remove from today'), findsOneWidget);
     expect(find.text('Do later'), findsNothing);
   });
+
+  testWidgets('offers no exercise that is already in the workout', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester);
+
+    await page.tap('Exercise options');
+
+    final inWorkout = [for (final e in page.workout.exercises) e.exercise.name];
+    for (final name in inWorkout) {
+      expect(find.text('Swap for $name'), findsNothing);
+    }
+    expect(find.textContaining('Swap for'), findsWidgets);
+  });
 }

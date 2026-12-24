@@ -67,8 +67,9 @@ Values live in `ZColors` in `lib/theme/zenith_tokens.dart` and nowhere else.
 | Figure, share of the largest group | 0 → `#CDD0CB`; below 0.35 → `#F7B5A2`; below 0.8 → `#FF6A48`; else `#C4320F` |
 | Figure, roles | main `#FF5330`, helper `#F7B5A2`, none `#CDD0CB`; none on dark `#4A4D4D` |
 | Figure, uncoloured parts | Body `#E3E5E1`, detail `#D3D6D1`, hair `#A9ADA8`, ponytail `#979C96`. On dark `#353838`, `#414545`, `#5E6262`, `#6F7474` |
-| Plates, kg | 25 `#C9301A`, 20 `#FF5330`, 10 `#4B5A58`, 5 `#E8E9E6`, 2.5 `#8C918E`, 1.25 `#C3C7C4` |
-| Plate text | White on 10 and 25, ink on all others |
+| Plates, kg | 25 `#1E2020`, 20 `#FF5330`, 10 `#FFB9A6`, 5 `#7F8683`, 2.5 `#F6F7F5`, 1.25 `#4B5A58` |
+| Plate text | Ink on 10 and 2.5, white on all others |
+| Running workout | Filling of a break `#B3380F`. Open part of the current exercise in the progress line `#FFB9A6` |
 | Covers | Tables `COVER`, `TILE`, `SHAPE` and `LOOK` in [plan.html](design/prototypes/plan.html), see 7.2 |
 
 ## 3. Type
@@ -77,6 +78,7 @@ Archivo, one variable font, bundled with the app. "Wide" is width 118 at weight 
 
 | Role | Size | Weight | Used for |
 |---|---|---|---|
+| `ZText.clock` | 72 | wide | The time of a break, which scales to its place instead of with the system text size |
 | `ZText.number` | 40 | wide | The one number a screen is about |
 | `ZText.title` | 28 | wide | Page title, workout name (also on the cards of Home), figures on cards |
 | `ZText.heading` | 22 | wide | Sheet title, exercise name in a header, workout name in the list, stepper value |
@@ -204,6 +206,7 @@ Simple English, no exclamation marks, no emoji. All formatting comes from `lib/d
 | Reps differ | `8, 8, 8, 7 reps, 62.5 kg` |
 | Weights differ | `4 sets, up to 62.5 kg` |
 | One set | `40 kg × 8` |
+| Weight added to the body | `+12.5 kg`, in the fields and everywhere a set of a bodyweight exercise is written |
 | No weight | `4 × 8` and `8 reps` |
 | Cardio | `10:24, level 5`, planned `10 min` |
 | Part of an exercise | `2 of 3 sets` |
@@ -342,7 +345,7 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
 
 - A new workout starts with its cover (large), name and "5 exercises, about 50 min" above the first exercise. The header then shows only the time.
 - With the first logged set, or when scrolling down, cover and name shrink into the header. Scrolling back up brings them out again as long as no set is logged.
-- **Progress line:** one piece for each exercise, as wide as its number of sets. Done is ink, the current exercise orange on peach, the others `line`. Read out as "5 of 13 sets done".
+- **Progress line:** one piece for each exercise, as wide as its number of sets. Done is ink, the current exercise orange on the darker peach (`#FFB9A6`), the others `line`. Read out as "5 of 13 sets done".
 - Pulling down at the very top minimises the page.
 
 **Sets**
@@ -358,7 +361,7 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
 
 **Break**
 
-- Only if "Rest timer" is on in Profile. The card closes into a small break card: name, large time, which set is next, "+30 s" and "Skip". An orange filling shrinks from right to left with the time. White text on the darker orange as drawn.
+- Only if "Rest timer" is on in Profile. The card closes into a small break card: name, large time, which set is next, "+30 s" (white at 16%) and "Skip" (solid white). An orange filling shrinks from right to left with the time. White text on the darker orange as drawn.
 - While it runs no set can be logged. Sets are hidden, whichever exercise is in the window. The other exercises can still be looked through.
 - At zero it vibrates once if switched on and the card opens by itself. Skip opens it at once. There is no break after the last set of the workout.
 - **Switched off:** the card never closes, nothing counts down, nobody is asked about notifications, and the bar above the tabs shows the workout time.
@@ -370,11 +373,11 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
 - **Pickers:** pictures `weight-*`, there with their own title and number, which are left out in the workout.
   - *Barbell:* the bar with plates on the background of the sheet and one button for each plate size of the gym. A plate button adds one per side, a tap on the bar takes the outer pair off.
   - *Machine and cable:* a weight stack with a pin to drag, or a tap on a plate. "Exact", "+ 1.25" and "+ 2.5" add a small weight (in lb "+ 2.5" and "+ 5"). The stack scrolls when there are more plates than fit.
-  - *Machine with plates:* a sled with plates, no bar of 20 kg. The switch "This machine takes plates" is shown for every machine and remembered for the exercise.
+  - *Machine with plates:* a sled with plates, no bar of 20 kg. The switch "This machine takes plates" stands above the picker of every machine, so that it is seen without scrolling, and is remembered for the exercise.
   - *Dumbbell:* one dumbbell that grows with the weight and the usual sizes beside each other. "For one dumbbell".
   - *Bodyweight:* plates on a belt, from 0. "Your body weight is not included".
 - **Reps:** 1 to 15, a tap picks and closes. More than 15 by turning the field.
-- **Options** (three dots): swap for one of two alternatives, Add a set, Do later, Remove from today (with Undo).
+- **Options** (three dots): swap for one of two alternatives, Add a set, Do later, Remove from today (with Undo). The alternatives train the same main muscle and are not in the workout. The same kind of movement (the helping muscles match) counts first, then the same equipment, then how often they were done.
 - **Swap** keeps logged sets under the old exercise. If there are any, the new exercise is added after it instead.
 - **Add exercise:** a sheet with the five most used exercises that are not in the workout, and "All exercises" for the picker.
 

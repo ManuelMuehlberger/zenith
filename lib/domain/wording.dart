@@ -88,9 +88,21 @@ double shownWeight(double kg, WeightUnit unit) {
 double shownWeightChange(double fromKg, double toKg, WeightUnit unit) =>
     shownWeight(toKg, unit) - shownWeight(fromKg, unit);
 
-/// `62.5 kg`, or `137.5 lb`.
-String weightText(double kg, WeightUnit unit, {bool withUnit = true}) {
-  final number = numberText(shownWeight(kg, unit));
+/// A shown weight, `62.5`. On a bodyweight exercise it is `+12.5`, because it
+/// comes on top of the body.
+String loadText(double shown, Equipment? equipment) {
+  final added = equipment == Equipment.bodyweight && shown > 0;
+  return '${added ? '+' : ''}${numberText(shown)}';
+}
+
+/// `62.5 kg`, `137.5 lb`, or `+12.5 kg` on a bodyweight [equipment].
+String weightText(
+  double kg,
+  WeightUnit unit, {
+  bool withUnit = true,
+  Equipment? equipment,
+}) {
+  final number = loadText(shownWeight(kg, unit), equipment);
   return withUnit ? '$number ${unit.name}' : number;
 }
 
@@ -107,17 +119,25 @@ String partSetsText(int part, int total) =>
 
 /// `4 × 8, 62.5 kg`, or `8, 8, 8, 7 reps, 62.5 kg`. [planned] writes cardio as
 /// `10 min`.
-String setsText(List<SetEntry> sets, WeightUnit unit, {bool planned = false}) {
+String setsText(
+  List<SetEntry> sets,
+  WeightUnit unit, {
+  bool planned = false,
+  Equipment? equipment,
+}) {
   if (sets.isEmpty) return '';
   if (sets.any((set) => set.seconds > 0)) {
     return _cardioText(sets, planned: planned);
   }
-  if (sets.length == 1) return setText(sets.single, unit);
+  if (sets.length == 1) {
+    return setText(sets.single, unit, equipment: equipment);
+  }
 
-  final weights = sets.map((set) => weightText(set.kg, unit)).toSet();
+  String weight(double kg) => weightText(kg, unit, equipment: equipment);
+  final weights = sets.map((set) => weight(set.kg)).toSet();
   if (weights.length > 1) {
     final top = sets.map((set) => set.kg).reduce((a, b) => a > b ? a : b);
-    return '${countText(sets.length, 'set')}, up to ${weightText(top, unit)}';
+    return '${countText(sets.length, 'set')}, up to ${weight(top)}';
   }
   final sameReps = sets.every((set) => set.reps == sets.first.reps);
   final reps = sameReps
@@ -140,10 +160,15 @@ String planText(List<SetEntry> sets) {
 }
 
 /// `40 kg × 8`, or `10:24, level 5`. [planned] writes cardio as `10 min`.
-String setText(SetEntry set, WeightUnit unit, {bool planned = false}) {
+String setText(
+  SetEntry set,
+  WeightUnit unit, {
+  bool planned = false,
+  Equipment? equipment,
+}) {
   if (set.seconds > 0) return _cardioText([set], planned: planned);
   if (set.kg == 0) return countText(set.reps, 'rep');
-  return '${weightText(set.kg, unit)} × ${set.reps}';
+  return '${weightText(set.kg, unit, equipment: equipment)} × ${set.reps}';
 }
 
 String _cardioText(List<SetEntry> sets, {required bool planned}) {

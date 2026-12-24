@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zenith/features/running/break_face.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'running_harness.dart';
@@ -42,6 +44,29 @@ void main() {
     expect(find.text('Log set 2'), findsOneWidget);
   });
 
+  testWidgets('"Skip" is solid white, "+30 s" lets the filling through', (
+    tester,
+  ) async {
+    await Running.pump(tester, resting: true);
+
+    Color? under(String label) =>
+        (tester
+                    .widget<Container>(
+                      find
+                          .ancestor(
+                            of: find.text(label),
+                            matching: find.byType(Container),
+                          )
+                          .first,
+                    )
+                    .decoration!
+                as BoxDecoration)
+            .color;
+
+    expect(under('Skip'), ZColors.light.card);
+    expect(under('+30 s')!.a, lessThan(0.2));
+  });
+
   testWidgets('opens by itself at zero', (tester) async {
     final page = await Running.pump(tester, resting: true);
 
@@ -62,5 +87,17 @@ void main() {
     expect(find.bySemanticsLabel('Weight'), findsOneWidget);
     expect(find.text('Skip'), findsOneWidget);
     expect(find.textContaining('Log set'), findsNothing);
+  });
+
+  testWidgets('the next set with added weight has a plus', (tester) async {
+    final page = await Running.pump(
+      tester,
+      resting: true,
+      prepare: addWeightedPullUps,
+    );
+    await page.stores.session.selectExercise(page.named('Pull-up').id);
+    await tester.pumpAndSettle();
+
+    expect(find.text('+12.5 kg × 10'), findsOneWidget);
   });
 }

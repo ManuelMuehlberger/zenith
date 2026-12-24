@@ -1,4 +1,4 @@
-// What the wheel and ruler tests share.
+// What the ruler tests share.
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,37 +10,13 @@ String plain(double value) => value == value.roundToDouble()
 
 const _lbInKg = 0.45359237;
 
-/// What a wheel or ruler reported, and the value its parent holds.
+/// What a ruler reported, and the value its parent holds.
 class Parent {
   Parent(this.value);
   double value;
   final reported = <double>[];
-  var opened = 0;
   final rolling = ValueNotifier<double?>(null);
   late StateSetter rebuild;
-
-  Widget wheel({double step = 1, double min = 1, double max = 50}) =>
-      StatefulBuilder(
-        builder: (context, setState) {
-          rebuild = setState;
-          return SizedBox(
-            width: 116,
-            child: NumberWheel(
-              value: value,
-              grid: StepGrid(step),
-              min: min,
-              max: max,
-              format: plain,
-              onChanged: (next) {
-                reported.add(next);
-                setState(() => value = next);
-              },
-              onTapValue: () => opened++,
-              label: 'Reps',
-            ),
-          );
-        },
-      );
 
   Widget ruler({bool large = false}) => StatefulBuilder(
     builder: (context, setState) {

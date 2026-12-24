@@ -32,6 +32,16 @@ abstract final class FigurePalette {
   static const glowOnDark = Color(0x8CFF5330);
 }
 
+/// The running workout.
+// policy: allow-public-api redesign contract
+abstract final class RunningPalette {
+  /// The filling of a break, dark enough for white text.
+  static const restFill = Color(0xFFB3380F);
+
+  /// The open part of the current exercise in the progress line.
+  static const openSets = Color(0xFFFFB9A6);
+}
+
 /// Plates, bar and the light on them.
 // policy: allow-public-api redesign contract
 abstract final class PlatePalette {

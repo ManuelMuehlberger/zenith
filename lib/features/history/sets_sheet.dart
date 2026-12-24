@@ -95,9 +95,10 @@ class _Sets extends StatelessWidget {
         kg: next.clamp(0, heaviestShown) / weightIn(1, unit),
       ),
     );
+    final text = weightText(set.kg, unit, equipment: done.exercise.equipment);
     return SetStepper(
-      value: weightText(set.kg, unit),
-      said: 'Set ${index + 1}, ${weightText(set.kg, unit)}',
+      value: text,
+      said: 'Set ${index + 1}, $text',
       width: 74,
       onLess: shown <= 0 ? null : () => change(grid.next(shown, -1)),
       onMore: shown >= heaviestShown ? null : () => change(grid.next(shown, 1)),

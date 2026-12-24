@@ -115,6 +115,15 @@ abstract final class ZText {
   static const _wide = [FontVariation('wdth', 118), FontVariation('wght', 800)];
   static const _family = 'Archivo';
 
+  /// The large time of a break.
+  static const clock = TextStyle(
+    fontFamily: _family,
+    fontVariations: _wide,
+    fontSize: 72,
+    height: 1,
+    letterSpacing: -2.88,
+  );
+
   static const number = TextStyle(
     fontFamily: _family,
     fontVariations: _wide,
@@ -211,6 +220,7 @@ abstract final class ZMotion {
   static const note = Duration(milliseconds: 220);
   static const page = Duration(milliseconds: 240);
   static const sheet = Duration(milliseconds: 250);
+  static const fold = Duration(milliseconds: 280);
   static const card = Duration(milliseconds: 320);
   static const cardStagger = Duration(milliseconds: 50);
   static const drop = Duration(milliseconds: 350);

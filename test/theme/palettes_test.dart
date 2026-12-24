@@ -115,4 +115,12 @@ void main() {
       }
     }
   });
+
+  test('white text is readable on the filling of a break', () {
+    const white = Color(0xFFFFFFFF);
+    expect(
+      _contrast(white, RunningPalette.restFill),
+      greaterThanOrEqualTo(4.5),
+    );
+  });
 }

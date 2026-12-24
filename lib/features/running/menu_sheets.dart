@@ -31,10 +31,10 @@ void showOptionsSheet(
   final inWorkout = _inWorkout(controller);
   final next = _after(controller, exerciseId);
   _showActions(page, exercise.name, [
-    for (final other
-        in controller.stores.exercises
-            .alternativesFor(exercise.id)
-            .where((e) => !inWorkout.contains(e.id)))
+    for (final other in controller.stores.exercises.alternativesFor(
+      exercise.id,
+      without: inWorkout,
+    ))
       (
         icon: ZIcon.swap,
         text: 'Swap for ${other.name}',

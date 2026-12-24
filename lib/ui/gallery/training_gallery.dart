@@ -14,8 +14,6 @@ class TrainingGallery extends StatefulWidget {
 }
 
 class _TrainingGalleryState extends State<TrainingGallery> {
-  var _kg = 40.0;
-  var _reps = 8.0;
   var _bar = 62.5;
   var _body = 78.4;
   var _stack = 45.0;
@@ -27,9 +25,6 @@ class _TrainingGalleryState extends State<TrainingGallery> {
   var _minutes = 48.0;
 
   static String _whole(double value) => value.toStringAsFixed(0);
-  static String _plain(double value) => value == value.roundToDouble()
-      ? value.toStringAsFixed(0)
-      : value.toString();
 
   /// As in the weight sheet.
   Widget _sheet(BuildContext context, Widget picker) => Container(
@@ -108,86 +103,11 @@ class _TrainingGalleryState extends State<TrainingGallery> {
     ),
   ];
 
-  Widget _wheels(BuildContext context) => Container(
-    color: context.z.training,
-    padding: const EdgeInsets.fromLTRB(162, 10, 20, 10),
-    child: Row(
-      spacing: 8,
-      children: [
-        Expanded(
-          flex: 116,
-          child: NumberWheel(
-            value: _kg,
-            grid: const StepGrid(2.5),
-            min: 0,
-            max: 500,
-            format: _plain,
-            onChanged: (value) => setState(() => _kg = value),
-            onTapValue: () {},
-            label: 'Weight',
-          ),
-        ),
-        Expanded(
-          flex: 84,
-          child: NumberWheel(
-            value: _reps,
-            grid: const StepGrid(1),
-            min: 1,
-            max: 100,
-            format: _whole,
-            onChanged: (value) => setState(() => _reps = value),
-            onTapValue: () {},
-            label: 'Reps',
-          ),
-        ),
-      ],
-    ),
-  );
-
-  Widget _rail(BuildContext context, List<ExerciseRail> rows) => Column(
-    children: [
-      for (final row in rows)
-        if (row.onDark)
-          ColoredBox(color: context.z.training, child: row)
-        else
-          row,
-    ],
-  );
-
-  ExerciseRail _row(
-    RailMark mark, {
-    bool onDark = false,
-    bool first = false,
-    bool last = false,
-    int? number,
-    double? restShare,
-  }) => ExerciseRail(
-    mark: mark,
-    onDark: onDark,
-    first: first,
-    last: last,
-    number: number,
-    restShare: restShare,
-    child: SizedBox(
-      height: ZSize.row,
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Text(
-          mark.name,
-          style: ZText.name.copyWith(
-            color: onDark ? context.z.onNight : context.z.ink,
-          ),
-        ),
-      ),
-    ),
-  );
-
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 10,
     children: [
-      _wheels(context),
       ..._pickers(context),
       // As on the first cards of Home.
       ColoredBox(
@@ -249,17 +169,6 @@ class _TrainingGalleryState extends State<TrainingGallery> {
         color: context.z.card,
         child: const TickDial(share: 1.2, value: '72', caption: 'min average'),
       ),
-      _rail(context, [
-        _row(RailMark.done, first: true),
-        _row(RailMark.current, onDark: true),
-        _row(RailMark.done, onDark: true),
-        _row(RailMark.none, onDark: true, restShare: 0.8),
-        _row(RailMark.current, onDark: true, number: 2),
-        _row(RailMark.open, onDark: true, number: 3),
-        _row(RailMark.add, onDark: true),
-        _row(RailMark.open),
-        _row(RailMark.add, last: true),
-      ]),
     ],
   );
 }

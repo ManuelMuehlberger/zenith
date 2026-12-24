@@ -31,8 +31,9 @@ abstract interface class ExerciseStore implements Listenable {
     bool cardioOnly = false,
   });
 
-  /// Two exercises with the same main muscle, most used first.
-  List<ExerciseInfo> alternativesFor(String id);
+  /// Two exercises to swap [id] for, see [closestAlternatives]. None of
+  /// [without].
+  List<ExerciseInfo> alternativesFor(String id, {Set<String> without});
   bool isNameTaken(String name);
   Future<ExerciseInfo> create(OwnExerciseDraft draft);
   Future<void> update(String id, OwnExerciseDraft draft);

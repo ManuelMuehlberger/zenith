@@ -175,4 +175,18 @@ void main() {
 
     expect(find.byType(Text), findsNothing);
   });
+
+  testWidgets('the sheet of a value stays below the card', (tester) async {
+    await Running.pump(tester, size: const Size(320, 568));
+
+    await tester.tap(find.bySemanticsLabel('Reps'));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getTopLeft(find.byType(ValuePanel)).dy,
+      greaterThanOrEqualTo(
+        tester.getBottomLeft(find.textContaining('Log set')).dy,
+      ),
+    );
+  });
 }

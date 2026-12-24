@@ -82,7 +82,7 @@ Future<List<int>> _render(WidgetTester tester, Scene scene) async {
   await scene.act?.call(tester);
   await tester.pumpAndSettle();
   // Lists only estimate their length, so grow until nothing scrolls.
-  for (var round = 0; round < 5; round++) {
+  for (var round = 0; scene.grows && round < 5; round++) {
     final hidden = _hiddenHeight(tester);
     if (hidden < 1) break;
     height += hidden.ceilToDouble();

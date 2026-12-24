@@ -39,7 +39,12 @@ class Highlights extends StatelessWidget {
     final bests = data.summary.newBests;
     if (bests.isEmpty) return null;
     final best = bests.first;
-    final value = weightText(best.kg, data.unit, withUnit: false);
+    final value = weightText(
+      best.kg,
+      data.unit,
+      withUnit: false,
+      equipment: best.exercise.equipment,
+    );
     return _MedalTile(
       reveal: reveal,
       medal: Medal(

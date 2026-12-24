@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/features/running/card_shell.dart';
+import 'package:zenith/theme/palettes.dart';
 
 import 'running_harness.dart';
 
@@ -17,6 +18,13 @@ void main() {
   testWidgets('the filling shrinks with the rest', (tester) async {
     final page = await Running.pump(tester, resting: true);
     expect(_filled(tester), closeTo(72 / 120, 0.01));
+    final fill = tester.widget<ColoredBox>(
+      find.descendant(
+        of: find.byType(RestFill),
+        matching: find.byType(ColoredBox),
+      ),
+    );
+    expect(fill.color, RunningPalette.restFill);
 
     await page.pass(const Duration(seconds: 36));
 

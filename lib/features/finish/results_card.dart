@@ -40,7 +40,11 @@ class ResultsCard extends StatelessWidget {
     return MergeSemantics(
       child: ZRow(
         title: exercise.name,
-        subtitle: setsText(change.sets, data.unit),
+        subtitle: setsText(
+          change.sets,
+          data.unit,
+          equipment: exercise.equipment,
+        ),
         leading: ExcludeSemantics(child: EquipmentIcon(exercise.equipment)),
         value: below ? text : null,
         trailing: below || text == null

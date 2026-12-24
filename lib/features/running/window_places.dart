@@ -19,6 +19,7 @@ class WindowShape {
     required this.rowSlot,
     required this.addSlot,
     this.coverSpace = 0,
+    this.lift = 0,
   });
 
   /// The height of the card for each exercise, and for "All sets done" after
@@ -33,6 +34,9 @@ class WindowShape {
 
   /// The room of the large cover above the first card.
   final double coverSpace;
+
+  /// How far the card and the rows stand higher, to leave room below the card.
+  final double lift;
 
   int get exercises => cards.length - 1;
 
@@ -66,7 +70,8 @@ class WindowPlaces {
     final height = between(shape.cards[k], shape.cards[next]) + heightShift;
     final top =
         between(shape._top(k), shape._top(next)) +
-        topShift +
+        topShift -
+        shape.lift +
         (k == 0 ? shape.coverSpace * (1 - cover) : 0);
     return WindowPlaces._(
       index: index,

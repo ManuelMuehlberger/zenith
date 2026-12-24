@@ -110,4 +110,10 @@ void main() {
     semantics.dispose();
     await expectAccessibleTargets(tester);
   });
+
+  testWidgets('a best with added weight has a plus', (tester) async {
+    await Finishing.pump(tester, prepare: weightedPullUps);
+
+    expect(tester.widget<Medal>(find.byType(Medal)).value, '+12.5');
+  });
 }

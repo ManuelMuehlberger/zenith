@@ -149,6 +149,8 @@ const runningScenes = <Scene>[
     page: _page,
     variant: _running,
     act: _weightMachine,
+    // The stack has more plates than any phone is high.
+    grows: false,
   ),
   Scene(
     'workout-weight-dumbbell',

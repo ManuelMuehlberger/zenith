@@ -77,6 +77,15 @@ void main() {
     expect(find.text(_title), findsNothing);
   });
 
+  testWidgets('the switch stands above the picker', (tester) async {
+    await _show(tester, Equipment.machine, onLoadsPlates: (_) {});
+
+    expect(
+      tester.getBottomLeft(find.text(_title)).dy,
+      lessThan(tester.getTopLeft(find.byType(StackPicker)).dy),
+    );
+  });
+
   testWidgets('every picker fits 320 with text twice as large', (tester) async {
     for (final equipment in Equipment.values) {
       for (final sled in [false, true]) {

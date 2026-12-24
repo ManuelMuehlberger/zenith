@@ -21,6 +21,7 @@ String liftedText(PastExercise done, List<SetEntry> sets, WeightUnit unit) =>
             ]
           : sets,
       unit,
+      equipment: done.exercise.equipment,
     );
 
 /// Every exercise with what was lifted and how that changed. A tap corrects it.

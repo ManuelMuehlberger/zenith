@@ -48,4 +48,18 @@ void main() {
 
     expect((places.cardHeight, places.cardTop), (380, firstTop + 5));
   });
+
+  test('a lifted window moves the card and the rows up', () {
+    const lifted = WindowShape(
+      cards: [400, 300, 190],
+      rowSlot: 68,
+      addSlot: 56,
+      lift: 40,
+    );
+    final places = WindowPlaces.at(lifted, 2);
+    final standing = WindowPlaces.at(_shape, 2);
+
+    expect(places.cardTop, standing.cardTop - 40);
+    expect(places.rows, [for (final top in standing.rows) top - 40]);
+  });
 }

@@ -20,7 +20,7 @@ class WindowMotion {
     required this.onSettled,
   }) : position = AnimationController.unbounded(vsync: vsync, value: position),
        _grow = AnimationController(vsync: vsync, value: 1),
-       fold = AnimationController(vsync: vsync, duration: ZMotion.sheet),
+       fold = AnimationController(vsync: vsync, duration: ZMotion.fold),
        target = ValueNotifier(position.round()) {
     _ticker = vsync.createTicker(_follow);
   }

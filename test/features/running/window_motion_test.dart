@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/features/running/window_motion.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 
 ({WindowMotion motion, List<int> settled}) _motion(WidgetTester tester) {
   final settled = <int>[];
@@ -15,6 +16,13 @@ import 'package:zenith/features/running/window_motion.dart';
 }
 
 void main() {
+  testWidgets('folds into a list in its own time', (tester) async {
+    await tester.pumpWidget(const SizedBox());
+    final (:motion, settled: _) = _motion(tester);
+
+    expect(motion.fold.duration, ZMotion.fold);
+  });
+
   testWidgets('glides a bit beyond and settles once', (tester) async {
     await tester.pumpWidget(const SizedBox());
     final (:motion, :settled) = _motion(tester);

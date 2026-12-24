@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/session.dart';
+import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 
 const _height = 8.0;
@@ -56,7 +57,7 @@ class ProgressLine extends StatelessWidget {
     return ClipRRect(
       borderRadius: _corner,
       child: ColoredBox(
-        color: now ? z.peach : z.line,
+        color: now ? RunningPalette.openSets : z.line,
         child: FractionallySizedBox(
           alignment: Alignment.centerLeft,
           widthFactor: _done(exercise) / exercise.sets.length,

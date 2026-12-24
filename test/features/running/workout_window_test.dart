@@ -217,4 +217,20 @@ void main() {
 
     expect(tester.hasRunningAnimations, isFalse);
   });
+
+  testWidgets('a low window moves the card up while a sheet is open', (
+    tester,
+  ) async {
+    await Running.pump(tester, size: const Size(360, 640));
+    final card = find.bySemanticsLabel('Current exercise');
+    final before = tester.getTopLeft(card).dy;
+
+    await tester.tap(find.bySemanticsLabel('Weight'));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(card).dy, lessThan(before));
+
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(card).dy, before);
+  });
 }

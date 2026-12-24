@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/plan.dart';
 import '../../domain/session.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
@@ -44,8 +45,10 @@ CardFace setsFace(FaceContext face, SessionExercise exercise) {
   final head = cardTopPad + sizes.title(exercise.exercise.name) + 8;
   final foot = set == null ? cardPad : sizes.foot;
   final unit = face.controller.unit;
-  final goal = set == null ? '' : setText(set.planned, unit);
-  final last = set?.last == null ? null : setText(set!.last!, unit);
+  final equipment = exercise.exercise.equipment;
+  String text(SetEntry entry) => setText(entry, unit, equipment: equipment);
+  final goal = set == null ? '' : text(set.planned);
+  final last = set?.last == null ? null : text(set!.last!);
   final activeHeight = sizes.activeSet('Goal $goal', _lastLine(last));
   final lineHeight = sizes.setLine(exercise.sets.length);
   final active = set == null ? 0 : exercise.sets.indexOf(set);
@@ -118,7 +121,11 @@ Widget _setLine(FaceContext face, SessionExercise exercise, int index) {
   final number = index + 1;
   final unit = face.controller.unit;
   final logged = set.logged;
-  final text = setText(logged ?? set.planned, unit);
+  final text = setText(
+    logged ?? set.planned,
+    unit,
+    equipment: exercise.exercise.equipment,
+  );
   if (logged != null) {
     return SetLineRow(
       key: ValueKey(set.id),
