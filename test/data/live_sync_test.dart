@@ -181,14 +181,23 @@ void main() {
 
   test('one that is refused holds back the later ones', () async {
     phone.queue = [tap(3), tap(4)];
-    refusal = StateError('full');
+    refusal = Exception('full');
     final live = sync();
-    await live.catchUp();
+    await expectLater(live.catchUp(), throwsException);
     expect(applied, isEmpty);
 
     refusal = null;
     await live.catchUp();
     expect(applied, hasLength(2));
+  });
+
+  test('one that fails for good is passed over', () async {
+    phone.queue = [tap(3), tap(4)];
+    refusal = ArgumentError('mistake');
+
+    await sync().catchUp();
+
+    expect(applied, isEmpty);
   });
 
   test('one that cannot be read is passed over', () async {

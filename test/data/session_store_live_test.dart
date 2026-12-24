@@ -133,6 +133,17 @@ void main() {
       ],
   ];
 
+  /// Undoes [failWritesTo].
+  Future<void> allowWrites() async {
+    final db = await DatabaseHelper().database;
+    for (final trigger in await db.query(
+      'sqlite_master',
+      where: "type = 'trigger'",
+    )) {
+      await db.execute('DROP TRIGGER ${trigger['name']}');
+    }
+  }
+
   Future<int> rowsDone() => countRows('WorkoutSet', 'isCompleted = 1');
 
   group('the card', () {
@@ -406,18 +417,52 @@ void main() {
       // The card goes on where the taps led.
       expect(phone.faceAt(now)['line'], 'Set 3 of 3');
 
-      final db = await DatabaseHelper().database;
-      for (final trigger in await db.query(
-        'sqlite_master',
-        where: "type = 'trigger'",
-      )) {
-        await db.execute('DROP TRIGGER ${trigger['name']}');
-      }
+      await allowWrites();
       await store.catchUp();
       await pumpEventQueue();
 
       expect(await rowsDone(), 2);
       expect(phone.queue, isEmpty);
+    });
+
+    test('a workout does not end without a set it cannot store', () async {
+      await start(_push);
+      await store.logSet(store.current!.exercises.first.id, _ten);
+      await pumpEventQueue();
+      await failWritesTo('WorkoutSet', operation: 'UPDATE');
+      pass(100);
+      tap(LiveAction.log);
+      await pumpEventQueue();
+
+      const details = FinishDetails(minutes: 20);
+      await expectLater(store.finish(details), throwsException);
+      await expectLater(store.discard(), throwsException);
+      await expectLater(store.catchUp(), throwsException);
+      await pumpEventQueue();
+      expect(store.current, isNotNull);
+      expect(phone.card, isNotNull);
+      expect(phone.queue, hasLength(1));
+
+      await allowWrites();
+      expect((await store.finish(details)).setCount, 2);
+      await pumpEventQueue();
+      expect(phone.card, isNull);
+    });
+
+    test('a workout ends all the same after a tap nobody can store', () async {
+      await start(_push);
+      await store.logSet(store.current!.exercises.first.id, _ten);
+      await pumpEventQueue();
+      pass(100);
+      phone.tap(LiveAction.log, now, tell: false);
+      phone.queue = [
+        {...phone.queue.single, 'set': 'gone'},
+        {'n': 'broken'},
+      ];
+
+      final past = await store.finish(const FinishDetails(minutes: 20));
+
+      expect(past.setCount, 1);
     });
 
     test('a tap while the app starts', () async {

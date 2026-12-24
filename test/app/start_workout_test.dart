@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/start_workout.dart';
+import 'package:zenith/dev/sample_session_store.dart';
+import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/history.dart';
 import 'package:zenith/domain/plan.dart';
@@ -156,6 +158,20 @@ void main() {
     await _tap(tester, 'Discard and start new');
 
     expect(stores.session.current!.planId, stores.plans.plans.last.id);
+  });
+
+  testWidgets('a set from the live card counts before the question', (
+    tester,
+  ) async {
+    final stores = standing();
+    final session = stores.session as SampleSessionStore;
+    final withSets = session.current;
+    age(stores, startedBefore: const Duration(minutes: 5));
+    session.whenCatchingUp = () => session.data.running = withSets;
+
+    await _startWith(tester, stores, plan: stores.plans.plans.last);
+
+    expect(find.text('Finish and start new'), findsOneWidget);
   });
 
   testWidgets('a second tap does not start twice', (tester) async {

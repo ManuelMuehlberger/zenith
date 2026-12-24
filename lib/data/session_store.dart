@@ -78,7 +78,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     _settings.addListener(_onSettingsChanged);
     _exerciseEdits?.addListener(_onExercisesChanged);
     _live.listen(
-      onTapped: () => unawaited(catchUp()),
+      onTapped: _catchUpSoon,
       onOpened: (name) =>
           liveTarget?.value = LiveTarget.values.asNameMap()[name],
     );
@@ -234,11 +234,17 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   @override
   Future<void> catchUp() async {
     if (!_loaded) return;
-    await _together(_sync.catchUp);
-    // The system may have taken the card away while the app was gone.
-    _sync.refreshAlways();
-    if (_hasToAsk && _isForeground()) _askForNotifications();
+    try {
+      await _together(_sync.catchUp);
+    } finally {
+      // The system may have taken the card away while the app was gone.
+      _sync.refreshAlways();
+      if (_hasToAsk && _isForeground()) _askForNotifications();
+    }
   }
+
+  /// When nothing depends on it. What could not be stored is tried again later.
+  void _catchUpSoon() => unawaited(_attempt('take over the taps', catchUp));
 
   /// Applies a tap on the live card with the time of the tap. Throws if it
   /// cannot be stored: the phone then keeps it.
@@ -328,12 +334,13 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
         await _service.selectExercise(id);
       }
     }
-    await _sync.catchUp();
+    // Without them the app must start all the same. They stay with the phone.
+    await _attempt('take over the taps', _sync.catchUp);
     _loaded = true;
     await _readLast({for (final e in session.exercises) e.exerciseSlug});
     notifyListeners();
     // For a tap that came in the meantime.
-    unawaited(catchUp());
+    _catchUpSoon();
   }
 
   @override
@@ -637,6 +644,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
       _finishing ??= _finish(details).whenComplete(() => _finishing = null);
 
   Future<PastWorkout> _finish(FinishDetails details) async {
+    // Throws if a tap cannot be stored: without the workout it would be lost.
     await catchUp();
     if (preview().exercises.isEmpty) {
       throw StateError('A workout without a logged set cannot be finished.');
@@ -658,7 +666,10 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   }
 
   @override
-  Future<void> discard() => _service.clearActiveSession(deleteFromDb: true);
+  Future<void> discard() async {
+    await catchUp();
+    await _service.clearActiveSession(deleteFromDb: true);
+  }
 
   Future<void> _remember() async {
     final id = _service.currentSession?.id;

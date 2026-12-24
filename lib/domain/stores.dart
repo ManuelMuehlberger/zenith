@@ -82,6 +82,8 @@ abstract interface class SessionStore implements Listenable {
 
   /// Takes over what was tapped on the live card while the app was away. Await
   /// it before deciding anything about [current] when the app comes back.
+  /// Throws if something could not be stored. It is kept and tried again, and
+  /// [current] is behind until then.
   Future<void> catchUp();
 
   /// Null when no rest is running. Kept for 10 seconds after it ended.

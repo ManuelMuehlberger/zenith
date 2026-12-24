@@ -35,7 +35,7 @@ class LiveSync {
   Function()
   read;
 
-  /// Stores one tap. A tap that throws stays with the phone.
+  /// Stores one tap. One that throws an exception stays with the phone.
   final Future<void> Function(LiveTap tap) apply;
   final DrawCover? drawCover;
 
@@ -48,15 +48,20 @@ class LiveSync {
   Timer? _soon;
   var _disposed = false;
 
-  /// Applies everything that was tapped so far.
+  /// Applies everything that was tapped so far. Throws if a tap cannot be
+  /// stored now. It stays with the phone then, and so do those after it, which
+  /// build on it.
   Future<void> catchUp() => _changes.run(() async {
-    try {
-      for (final json in await live.taps()) {
-        if (_read(json) case final tap?) await apply(tap);
+    for (final json in await live.taps()) {
+      final tap = _read(json);
+      if (tap == null) continue;
+      try {
+        await apply(tap);
+      } on Error catch (error, stackTrace) {
+        // A mistake in the code, not in the storage: it would fail each time,
+        // and no workout could be finished anymore.
+        _logger.severe('Passing over a tap: $json', error, stackTrace);
       }
-    } catch (error, stackTrace) {
-      // The rest must wait: a later tap builds on this one.
-      _logger.severe('Failed to take over a tap', error, stackTrace);
     }
   });
 

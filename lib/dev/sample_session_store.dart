@@ -16,8 +16,11 @@ class SampleSessionStore extends SampleStore implements SessionStore {
   @override
   RunningWorkout? get current => data.running;
 
+  /// What the live card brings with [catchUp]. Throws like a failed write.
+  void Function()? whenCatchingUp;
+
   @override
-  Future<void> catchUp() async {}
+  Future<void> catchUp() async => whenCatchingUp?.call();
 
   @override
   RestTimer? get rest {

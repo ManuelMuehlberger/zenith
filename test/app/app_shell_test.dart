@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/app_shell.dart';
+import 'package:zenith/dev/sample_data.dart';
+import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/stores.dart';
 import 'package:zenith/features/finish/finish_page.dart';
@@ -389,6 +391,30 @@ void main() {
 
       expect(find.byType(RunningWorkoutPage), findsNothing);
     });
+  });
+
+  testWidgets('decides nothing while sets from the live card are missing', (
+    tester,
+  ) async {
+    for (final logged in [true, false]) {
+      final stores = _leftOpen(61, logged: logged);
+      final session = (stores.session as SampleSessionStore)
+        ..whenCatchingUp = () => throw const SampleFailure();
+      stores.liveTarget!.value = LiveTarget.workout;
+
+      await pumpShell(tester, stores: stores);
+      expect(find.text("Couldn't save the last sets"), findsOneWidget);
+      expect(find.text(_still), findsNothing);
+      expect(stores.session.current, isNotNull);
+      expect(find.byType(RunningWorkoutPage), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4));
+
+      session.whenCatchingUp = null;
+      await _reopen(tester);
+      expect(find.text(_still), logged ? findsOneWidget : findsNothing);
+      expect(stores.session.current, logged ? isNotNull : isNull);
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('says when the workout cannot be saved', (tester) async {

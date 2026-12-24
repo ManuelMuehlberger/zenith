@@ -87,9 +87,9 @@ class _AppShellState extends State<AppShell> {
     _looking = true;
     try {
       // What was logged on the lock screen counts before anything is decided.
-      await _stores!.session.catchUp();
+      final isComplete = await _catchUp();
       if (!mounted) return;
-      final asked = await _askIfAbandoned();
+      final asked = isComplete && await _askIfAbandoned();
       if (!mounted) return;
       if (asked || _stores!.session.current == null) {
         _stores!.liveTarget?.value = null;
@@ -98,6 +98,19 @@ class _AppShellState extends State<AppShell> {
       }
     } finally {
       _looking = false;
+    }
+  }
+
+  /// False if a set from the live card is still missing in the workout.
+  Future<bool> _catchUp() async {
+    try {
+      await _stores!.session.catchUp();
+      return true;
+    } catch (error, stackTrace) {
+      const failure = "Couldn't save the last sets";
+      _logger.severe(failure, error, stackTrace);
+      if (mounted) showZNote(context, failure);
+      return false;
     }
   }
 
