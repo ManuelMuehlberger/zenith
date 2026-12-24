@@ -189,7 +189,33 @@ void main() {
     expect(find.text("Couldn't save your body weight"), findsOneWidget);
     // The workouts do not depend on the weight.
     expect(saved.writes, ['profile', 'plan']);
+
+    await tap(tester, 'Try again');
+    expect(find.text('Not everything was saved'), findsOneWidget);
+    expect(saved.writes, ['profile', 'plan']);
     await tester.pump(const Duration(seconds: 4));
+    saved.failing.clear();
+    await tap(tester, 'Try again');
+
+    // Only what failed is written.
+    expect(saved.writes, ['profile', 'plan', 'weight']);
+    expect(find.text('Not everything was saved'), findsNothing);
+  });
+
+  testWidgets('what failed can also be left for later', (tester) async {
+    final (:stores, :saved, plans: _) = freshStores();
+    saved.failing.add('plan');
+    await tester.pumpWidget(ZenithApp(stores: stores));
+    await tester.pumpAndSettle();
+    await toPlan(tester);
+    await tap(tester, RegExp('^Full body'));
+    await tap(tester, 'Continue');
+    expect(find.text("Couldn't add the workouts"), findsOneWidget);
+
+    await tap(tester, 'Not now');
+
+    expect(find.text('Not everything was saved'), findsNothing);
+    expect(saved.writes, ['profile', 'weight']);
   });
 
   for (final (result, note) in [

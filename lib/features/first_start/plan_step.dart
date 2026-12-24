@@ -11,46 +11,54 @@ import '../../ui/surfaces.dart';
 
 const _rowHeight = 76.0;
 
-CoverSpec _cover(CoverStyle style, CoverColor color, List<int> sets) {
-  // Bloom and rings only read the sets, the mosaic also the muscles.
-  const families = [CoverFamily.chest, CoverFamily.shoulders];
-  return CoverSpec(
-    style: style,
-    color: color,
-    exercises: [
-      for (final (i, count) in sets.indexed)
-        CoverExercise(family: families[i % 2], sets: count, firstReps: 8),
-    ],
-  );
-}
+/// The exercises of the first workout of each set, as far as its cover reads
+/// them: the family, the sets and their reps.
+const _firstWorkouts = {
+  StarterPlan.pushPullLegs: [
+    (CoverFamily.chest, 4, 8),
+    (CoverFamily.shoulders, 3, 8),
+    (CoverFamily.chest, 3, 10),
+    (CoverFamily.shoulders, 3, 12),
+    (CoverFamily.arms, 3, 12),
+  ],
+  StarterPlan.fullBody: [
+    (CoverFamily.legs, 3, 8),
+    (CoverFamily.chest, 3, 8),
+    (CoverFamily.back, 3, 8),
+    (CoverFamily.shoulders, 3, 12),
+    (CoverFamily.arms, 2, 12),
+  ],
+  StarterPlan.upperLower: [
+    (CoverFamily.chest, 4, 8),
+    (CoverFamily.back, 4, 8),
+    (CoverFamily.shoulders, 3, 10),
+    (CoverFamily.back, 3, 10),
+    (CoverFamily.arms, 3, 12),
+    (CoverFamily.arms, 3, 12),
+  ],
+};
 
-/// The choices with their pictures. Null is an own workout.
-final List<(StarterPlan?, String, String, CoverSpec?)> _choices = [
-  (null, 'Build my own', 'Any exercises you like', null),
-  (
-    StarterPlan.pushPullLegs,
-    'Push, pull, legs',
-    '3 workouts ready to use',
-    _cover(CoverStyle.mosaic, CoverColor.orange, [4, 3, 3, 3]),
-  ),
-  (
-    StarterPlan.fullBody,
-    'Full body',
-    '2 workouts ready to use',
-    _cover(CoverStyle.bloom, CoverColor.night, [3, 3, 3, 2]),
-  ),
-  (
-    StarterPlan.upperLower,
-    'Upper, lower',
-    '2 workouts ready to use',
-    _cover(CoverStyle.rings, CoverColor.orange, [3, 3, 3, 2]),
-  ),
+/// The choices. Null is an own workout.
+const _choices = [
+  (null, 'Build my own', 'Any exercises you like'),
+  (StarterPlan.pushPullLegs, 'Push, pull, legs', '3 workouts ready to use'),
+  (StarterPlan.fullBody, 'Full body', '2 workouts ready to use'),
+  (StarterPlan.upperLower, 'Upper, lower', '2 workouts ready to use'),
 ];
 
 /// How to start: empty, or with ready-made workouts.
 // policy: allow-public-api a step of the first start.
 class PlanStep extends StatelessWidget {
-  const PlanStep({required this.selected, required this.onSelected, super.key});
+  const PlanStep({
+    required this.next,
+    required this.selected,
+    required this.onSelected,
+    super.key,
+  });
+
+  /// A new workout of the store: the first ready-made one gets its style and
+  /// colour.
+  final WorkoutPlan next;
 
   /// Null for an own workout.
   final StarterPlan? selected;
@@ -78,10 +86,11 @@ class PlanStep extends StatelessWidget {
 
   Widget _row(
     BuildContext context,
-    (StarterPlan?, String, String, CoverSpec?) choice, {
+    (StarterPlan?, String, String) choice, {
     required bool divided,
   }) {
-    final (plan, title, subtitle, cover) = choice;
+    final (plan, title, subtitle) = choice;
+    final exercises = _firstWorkouts[plan];
     final on = plan == selected;
     void pick() => onSelected(plan);
     return Semantics(
@@ -105,10 +114,10 @@ class PlanStep extends StatelessWidget {
           child: Row(
             spacing: 14,
             children: [
-              if (cover == null)
+              if (exercises == null)
                 _plus(context)
               else
-                WorkoutCover(cover, size: ZSize.coverInRow),
+                WorkoutCover(_cover(exercises), size: ZSize.coverInRow),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -129,6 +138,15 @@ class PlanStep extends StatelessWidget {
       ),
     );
   }
+
+  CoverSpec _cover(List<(CoverFamily, int, int)> exercises) => CoverSpec(
+    style: next.style,
+    color: next.color,
+    exercises: [
+      for (final (family, sets, reps) in exercises)
+        CoverExercise(family: family, sets: sets, firstReps: reps),
+    ],
+  );
 
   Widget _plus(BuildContext context) => Container(
     width: ZSize.coverInRow,

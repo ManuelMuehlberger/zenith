@@ -14,12 +14,13 @@ enum FirstStartPart {
 }
 
 /// Saves the profile first, then the body weight, then the picked workouts,
-/// and returns the first part that failed. Nothing is written without a
-/// profile. The other two do not depend on each other.
+/// and returns the parts that failed. Nothing is written without a profile,
+/// which is null when it is saved already. The other two do not depend on each
+/// other.
 // policy: allow-public-api the writing of the first start page.
-Future<FirstStartPart?> saveFirstStart(
+Future<List<FirstStartPart>> saveFirstStart(
   AppStores stores, {
-  required Profile profile,
+  required Profile? profile,
   required double? bodyWeight,
   required StarterPlan? plan,
 }) async {
@@ -32,18 +33,16 @@ Future<FirstStartPart?> saveFirstStart(
     }
   }
 
-  if (!await tried(() => stores.profile.save(profile))) {
-    return FirstStartPart.profile;
+  if (profile != null && !await tried(() => stores.profile.save(profile))) {
+    return const [FirstStartPart.profile];
   }
-  FirstStartPart? failed;
-  if (bodyWeight != null &&
-      !await tried(() => stores.profile.saveBodyWeight(bodyWeight))) {
-    failed = FirstStartPart.bodyWeight;
-  }
-  if (plan != null && !await tried(() => stores.plans.addStarter(plan))) {
-    failed ??= FirstStartPart.plan;
-  }
-  return failed;
+  return [
+    if (bodyWeight != null &&
+        !await tried(() => stores.profile.saveBodyWeight(bodyWeight)))
+      FirstStartPart.bodyWeight,
+    if (plan != null && !await tried(() => stores.plans.addStarter(plan)))
+      FirstStartPart.plan,
+  ];
 }
 
 /// The note after a restore on the first page, or null where none is needed.
