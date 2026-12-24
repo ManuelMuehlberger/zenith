@@ -5,6 +5,7 @@ import 'exercise.dart';
 import 'history.dart';
 import 'insights.dart';
 import 'muscle.dart';
+import 'periods.dart';
 import 'plan.dart';
 import 'profile.dart';
 import 'wording.dart';
@@ -16,10 +17,24 @@ const _usualBlocks = 4;
 /// Blocks of the graph. A longer timeframe shows all of its own.
 int _chartBlocks(Timeframe frame) => max(18, frame.blocks);
 
+/// The periods of "All", none without a history up to [today].
+List<Period> _periods(List<PastWorkout> history, DateTime today) {
+  DateTime? first;
+  for (final workout in history) {
+    final start = workout.startedAt;
+    if (daysBetween(start, today) < 0) continue;
+    if (first == null || start.isBefore(first)) first = start;
+  }
+  return first == null ? const [] : periodsOf(first, today);
+}
+
 /// Rules VO1 to VO7. Blocks of 7 days are numbered by age inside this file: 0
 /// ends [today]. The [block] of the caller counts the other way, 0 is the oldest
 /// of the chart. All amounts are in kg, [weightUnit] only decides whether the
 /// usual range ends at a round number of kg or of lb.
+///
+/// "All" has a block for each period instead, oldest first, each with its
+/// amount a week. A [block] past the last one means the last one.
 VolumeReport volumeReport(
   List<PastWorkout> history, {
   required DateTime today,
@@ -29,44 +44,65 @@ VolumeReport volumeReport(
   int? block,
   WeightUnit weightUnit = WeightUnit.kg,
 }) {
-  final charted = _chartBlocks(frame);
-  final shown = block == null
-      ? List.generate(frame.blocks, (age) => age)
-      : [charted - 1 - block];
+  final all = frame == Timeframe.all;
+  final periods = all ? _periods(history, today) : const <Period>[];
+  final charted = all ? periods.length : _chartBlocks(frame);
+  final chosen = block == null || charted == 0
+      ? null
+      : charted - 1 - block.clamp(0, charted - 1);
+  final shown = chosen == null
+      ? List.generate(all ? charted : frame.blocks, (age) => age)
+      : [chosen];
   final tally = _Tally(
     today: today,
     unit: unit,
     weightUnit: weightUnit,
     muscle: muscle,
     shown: shown,
+    // By age like the blocks of 7 days, 0 is the latest.
+    periods: all ? periods.reversed.toList() : null,
     // The graph, and the blocks its oldest one is compared with.
-    counted: charted + _usualBlocks,
+    counted: all ? charted : charted + _usualBlocks,
   );
   history.forEach(tally.count);
   // Six months as a whole have no usual amount, a single block of them does.
-  final compares = block != null || frame != Timeframe.months6;
+  final compares = !all && (block != null || frame != Timeframe.months6);
   VolumeAmount amount(Muscle? of) => tally.amount(of, compares: compares);
+  // A block of 7 days is a week already, a period of "All" is not.
+  double aWeek(double amount, int age) =>
+      all ? amount / weeksOf(periods[charted - 1 - age].days) : amount;
   return VolumeReport(
     unit: unit,
     muscle: muscle,
+    period: periods.firstOrNull?.unit,
     total: amount(muscle),
     byMuscle: {for (final group in Muscle.values) group: amount(group)},
     blocks: [
       for (var age = charted - 1; age >= 0; age--)
         VolumeBlock(
-          from: daysBefore(today, age * 7 + 6),
-          to: daysBefore(today, age * 7),
-          value: tally.blocks[muscle]![age],
+          from: all
+              ? periods[charted - 1 - age].from
+              : daysBefore(today, age * 7 + 6),
+          to: all ? periods[charted - 1 - age].to : daysBefore(today, age * 7),
+          value: aWeek(tally.blocks[muscle]![age], age),
           inFrame: shown.contains(age),
         ),
     ],
+    muscleBlocks: {
+      for (final group in Muscle.values)
+        group: List.unmodifiable([
+          for (var age = charted - 1; age >= 0; age--)
+            aWeek(tally.blocks[group]![age], age),
+        ]),
+    },
     exercises: tally.exercises(),
   );
 }
 
 /// The share of one set that counts for [muscle], or for all muscles when it is
 /// null. A helper in the group of the main muscle adds nothing (MU1).
-double _share(ExerciseInfo exercise, Muscle? muscle) {
+// policy: allow-public-api the mountain of "All" splits by the same rule.
+double muscleShare(ExerciseInfo exercise, Muscle? muscle) {
   if (muscle == null || exercise.main == muscle) return 1;
   return exercise.helpers.contains(muscle) ? 0.5 : 0;
 }
@@ -106,12 +142,16 @@ class _Tally {
     required this.muscle,
     required this.shown,
     required this.counted,
+    this.periods,
   });
 
   final DateTime today;
   final VolumeUnit unit;
   final WeightUnit weightUnit;
   final Muscle? muscle;
+
+  /// The periods of "All", latest first. Null counts blocks of 7 days.
+  final List<Period>? periods;
 
   /// Ages of the blocks that are averaged.
   final List<int> shown;
@@ -131,15 +171,28 @@ class _Tally {
 
   /// The blocks an amount is divided by. Those before the first workout do not
   /// count, or the average would be too low until the timeframe is full.
-  int get _averaged =>
-      max(1, shown.where((age) => age * 7 <= _historyDays).length);
+  /// "All" divides by the real weeks of the periods shown.
+  double get _averaged {
+    if (periods case final periods?) {
+      return weeksOf(shown.fold(0, (sum, age) => sum + periods[age].days));
+    }
+    return max(
+      1,
+      shown.where((age) => age * 7 <= _historyDays).length,
+    ).toDouble();
+  }
+
+  /// The block of a workout [days] ago, or its period.
+  int _blockOf(DateTime start, int days) =>
+      periods?.indexWhere((period) => daysBetween(period.from, start) >= 0) ??
+      days ~/ 7;
 
   void count(PastWorkout workout) {
     final days = daysBetween(workout.startedAt, today);
     if (days < 0) return;
     _historyDays = max(_historyDays, days);
-    final block = days ~/ 7;
-    if (block >= counted) return;
+    final block = _blockOf(workout.startedAt, days);
+    if (block < 0 || block >= counted) return;
     for (final done in workout.exercises) {
       if (done.exercise.kind == ExerciseKind.cardio || done.sets.isEmpty) {
         continue;
@@ -154,12 +207,12 @@ class _Tally {
         ? done.sets.length.toDouble()
         : _kilograms(done.sets);
     for (final MapEntry(key: group, value: amounts) in blocks.entries) {
-      amounts[block] += amount * _share(done.exercise, group);
+      amounts[block] += amount * muscleShare(done.exercise, group);
     }
   }
 
   void _addExercise(PastExercise done, int block, DateTime start) {
-    if (_share(done.exercise, muscle) == 0) return;
+    if (muscleShare(done.exercise, muscle) == 0) return;
     final tally = _exercises.putIfAbsent(
       done.exercise.id,
       () => _ExerciseTally(done.exercise, block, start),

@@ -27,6 +27,6 @@ void main() {
   });
 
   test('a change looks back the length of its timeframe', () {
-    expect(Timeframe.values.map(daysBack), [7, 28, 182]);
+    expect(Timeframe.values.map(daysBack), [7, 28, 182, 100000]);
   });
 }

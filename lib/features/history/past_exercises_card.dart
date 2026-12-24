@@ -74,9 +74,9 @@ class PastExercisesCard extends StatelessWidget {
                     header: true,
                     child: const Text('Exercises', style: ZText.label),
                   ),
-                  if (since != null)
+                  if (changes.isNotEmpty)
                     Text(
-                      'Change since ${dateText(since, today)}',
+                      changeSinceText(since, today),
                       style: ZText.small.copyWith(color: context.z.inkSoft),
                     ),
                 ],

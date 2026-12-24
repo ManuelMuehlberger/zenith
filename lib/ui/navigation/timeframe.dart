@@ -7,8 +7,12 @@ class ZTimeframeButton extends StatefulWidget {
   const ZTimeframeButton({
     required this.value,
     required this.onChanged,
+    this.choices = Timeframe.values,
     super.key,
   });
+
+  /// What can be chosen.
+  final List<Timeframe> choices;
   final Timeframe value;
   final ValueChanged<Timeframe> onChanged;
 
@@ -26,11 +30,12 @@ class _ZTimeframeButtonState extends State<ZTimeframeButton>
   static const _circleFade = 150 / 320;
   static const _choiceFade = 200 / 320;
 
-  static const double _openWidth = 248;
+  /// The width of each choice, open.
   static const _columns = {
     Timeframe.days7: 74,
     Timeframe.weeks4: 82,
     Timeframe.months6: 92,
+    Timeframe.all: 56,
   };
 
   final _portal = OverlayPortalController();
@@ -146,7 +151,8 @@ class _ZTimeframeButtonState extends State<ZTimeframeButton>
     // Wider for large text, as far as the screen allows.
     final scale = MediaQuery.textScalerOf(context).scale(100) / 100;
     final openWidth = math.min(
-      _openWidth * math.max(1.0, scale),
+      widget.choices.fold(0.0, (sum, frame) => sum + _columns[frame]!) *
+          math.max(1.0, scale),
       button.right - ZSize.margin,
     );
     return CallbackShortcuts(
@@ -268,7 +274,7 @@ class _ZTimeframeButtonState extends State<ZTimeframeButton>
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final frame in Timeframe.values)
+          for (final frame in widget.choices)
             Expanded(flex: _columns[frame]!, child: _choice(context, frame)),
         ],
       ),

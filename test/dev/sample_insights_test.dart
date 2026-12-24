@@ -17,7 +17,8 @@ final expected =
 void main() {
   final insights = SampleStores().insights;
 
-  for (final frame in Timeframe.values) {
+  // The sheet with the expected numbers has the three spans of blocks only.
+  for (final frame in Timeframe.values.where((f) => f != Timeframe.all)) {
     final numbers = expected['frames'][frame.short] as Map<String, dynamic>;
 
     test('volume of ${frame.label} is the expected one', () {
@@ -158,5 +159,13 @@ void main() {
     expect(report.gainKg, greaterThan(0));
     expect(unused.sessions, isEmpty);
     expect(unused.bestKg, isNull);
+  });
+
+  test('knows every time of a workout of the sample', () {
+    final progress = insights.workoutProgress('push-day')!;
+
+    expect(progress.name, 'Push day');
+    expect(progress.times, hasLength(17));
+    expect(insights.workoutProgress('nothing'), isNull);
   });
 }

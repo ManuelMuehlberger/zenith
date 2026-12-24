@@ -1,18 +1,25 @@
+import 'dart:math';
+
+import 'cover.dart';
 import 'exercise.dart';
 import 'history.dart';
 import 'muscle.dart';
+import 'periods.dart';
 import 'plan.dart';
 
 enum Timeframe {
   days7('7 days', '7d', 1),
   weeks4('4 weeks', '4w', 4),
-  months6('6 months', '6m', 26);
+  months6('6 months', '6m', 26),
+
+  /// Everything since the first workout, cut into [Period]s instead of blocks.
+  all('All', 'All', 0);
 
   const Timeframe(this.label, this.short, this.blocks);
   final String label;
   final String short;
 
-  /// Rolling 7-day blocks averaged for this timeframe.
+  /// Rolling 7-day blocks averaged for this timeframe, 0 for [all].
   final int blocks;
 }
 
@@ -71,8 +78,14 @@ class VolumeReport {
     required this.blocks,
     required this.exercises,
     this.muscle,
+    this.period,
+    this.muscleBlocks = const {},
   });
   final VolumeUnit unit;
+
+  /// What each of the [blocks] is for "All": they are then months, quarters or
+  /// years with their amount a week. Null means blocks of 7 days.
+  final PeriodUnit? period;
 
   /// The filter. Null means all muscles, where each set counts once.
   final Muscle? muscle;
@@ -82,7 +95,25 @@ class VolumeReport {
   final Map<Muscle, VolumeAmount> byMuscle;
 
   /// The blocks of the graph, oldest first: 18, or all of a longer timeframe.
+  /// For "All" one for each [period] since the first workout.
   final List<VolumeBlock> blocks;
+
+  /// The same blocks for each of the ten groups, also in amounts a week.
+  final Map<Muscle, List<double>> muscleBlocks;
+
+  /// Where a graph over a long time starts: at the first block with any muscle
+  /// trained, so that empty ones from before the history are left out, but never
+  /// with fewer than [fewestBars]. The periods of "All" start with the history.
+  int get firstBar {
+    if (period != null) return 0;
+    for (var i = 0; i < blocks.length - fewestBars; i++) {
+      if (muscleBlocks.values.any((values) => values[i] > 0)) return i;
+    }
+    return max(0, blocks.length - fewestBars);
+  }
+
+  static const fewestBars = 18;
+
   final List<ExerciseVolume> exercises;
 }
 
@@ -251,6 +282,9 @@ class WorkoutSummary {
 
   /// Includes this workout.
   final int doneThisWeek;
+
+  /// The day all [changes] are measured from. Null when they are measured from
+  /// different days, or all are a first time.
   final DateTime? comparedWith;
 }
 
@@ -284,4 +318,168 @@ class AchievementReport {
   final List<NewBest> records;
   final List<Milestone> weeksInARow;
   final List<Milestone> workouts;
+}
+
+/// The layers of the mountain of "All", from the bottom.
+enum MountainLayer {
+  legs('Legs', [Muscle.quads, Muscle.hamstrings, Muscle.glutes, Muscle.calves]),
+  back('Back', [Muscle.back]),
+  chest('Chest, shoulders', [Muscle.chest, Muscle.shoulders]),
+  arms('Arms, core', [Muscle.biceps, Muscle.triceps, Muscle.core]);
+
+  const MountainLayer(this.label, this.muscles);
+  final String label;
+  final List<Muscle> muscles;
+}
+
+/// One piece of a ring of the sun: a workout, from quarters on a week of them,
+/// with years a month.
+class SunPiece {
+  const SunPiece({required this.day, required this.sets});
+
+  /// Of its first workout.
+  final DateTime day;
+  final int sets;
+}
+
+/// A month, quarter or year of "All".
+class LifetimePeriod {
+  const LifetimePeriod({
+    required this.from,
+    required this.to,
+    required this.workouts,
+    required this.sets,
+    required this.kg,
+    required this.pieces,
+  });
+  final DateTime from;
+  final DateTime to;
+  final int workouts;
+  final int sets;
+  final double kg;
+
+  /// Oldest first.
+  final List<SunPiece> pieces;
+}
+
+/// How high the mountain is after one workout.
+class MountainPoint {
+  const MountainPoint({required this.day, required this.totals});
+  final DateTime day;
+
+  /// For each [MountainLayer] what it and the layers below it hold so far.
+  final List<double> totals;
+}
+
+/// Everything since the first workout, for the sun and the mountain.
+class LifetimeReport {
+  const LifetimeReport({
+    required this.periods,
+    required this.points,
+    required this.workouts,
+    required this.kg,
+    this.first,
+    this.unit,
+  });
+  final PeriodUnit? unit;
+
+  /// Oldest first.
+  final List<LifetimePeriod> periods;
+
+  /// One for each workout, oldest first.
+  final List<MountainPoint> points;
+  final int workouts;
+
+  /// All weight ever lifted.
+  final double kg;
+
+  /// The day of the first workout, null without one.
+  final DateTime? first;
+
+  /// Without any weight the mountain counts workouts instead.
+  bool get weighted => kg > 0;
+}
+
+/// What an exercise is followed by over the times of one workout: its
+/// estimated one-rep max, without weight its reps, for cardio its time.
+enum ProgressMeasure { weight, reps, time }
+
+/// One exercise on one day of a workout.
+class ProgressEntry {
+  const ProgressEntry({
+    required this.sets,
+    required this.best,
+    required this.value,
+    required this.change,
+    this.weaker = false,
+  });
+  final List<SetEntry> sets;
+
+  /// By one-rep max, without weight by reps, then by time.
+  final SetEntry best;
+
+  /// What the line follows: kg of the one-rep max, reps or seconds. Null where
+  /// the line follows the weight and this time had none.
+  final double? value;
+
+  /// Against the time before that had this exercise.
+  final ExerciseChange change;
+
+  /// [value] is lower than that time.
+  final bool weaker;
+}
+
+class ExerciseProgress {
+  const ExerciseProgress({
+    required this.exercise,
+    required this.measure,
+    required this.entries,
+  });
+  final ExerciseInfo exercise;
+  final ProgressMeasure measure;
+
+  /// One for each time of the workout, null where it was not done.
+  final List<ProgressEntry?> entries;
+}
+
+/// Every time one workout was done.
+class WorkoutProgress {
+  const WorkoutProgress({
+    required this.planId,
+    required this.name,
+    required this.cover,
+    required this.times,
+    required this.exercises,
+  });
+  final String planId;
+
+  /// Of the plan as it is now, of a deleted one as last done.
+  final String name;
+  final CoverSpec cover;
+
+  /// Oldest first, never empty.
+  final List<PastWorkout> times;
+
+  /// By exercise id.
+  final Map<String, ExerciseProgress> exercises;
+
+  /// False when nothing was ever lifted: the bars then show sets.
+  bool get hasWeight => times.any((time) => time.totalKg > 0);
+
+  /// The height of each bar: kg lifted, or sets.
+  List<double> get bars {
+    final kg = hasWeight;
+    return [
+      for (final time in times) kg ? time.totalKg : time.setCount.toDouble(),
+    ];
+  }
+
+  /// The exercises of the time [index], in its order.
+  List<ExerciseProgress> rowsAt(int index) => [
+    for (final id in {
+      for (final done in times[index].exercises)
+        if (done.sets.isNotEmpty) done.exercise.id,
+    })
+      exercises[id]!,
+  ];
 }

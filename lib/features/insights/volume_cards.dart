@@ -160,7 +160,8 @@ class VolumeMonthsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final blocks = data.volume.blocks;
+    // The same weeks as the Volume page shows.
+    final blocks = data.volume.blocks.sublist(data.volume.firstBar);
     final busiest = blocks.fold(0.0, (top, block) => max(top, block.value));
     return InsightCard(
       surface: ZSurface.peach,

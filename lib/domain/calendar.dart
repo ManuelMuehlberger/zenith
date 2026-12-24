@@ -19,9 +19,11 @@ DateTime daysBefore(DateTime date, int days) =>
 DateTime mondayOf(DateTime date) => daysBefore(date, date.weekday - 1);
 
 /// How far a change over [frame] looks back. Longer than the blocks of the
-/// volume for six months.
+/// volume for six months. "All" looks back to the first value.
 int daysBack(Timeframe frame) => switch (frame) {
   Timeframe.days7 => 7,
   Timeframe.weeks4 => 28,
   Timeframe.months6 => 182,
+  // Further back than any history.
+  Timeframe.all => 100000,
 };

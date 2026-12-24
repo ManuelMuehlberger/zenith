@@ -26,6 +26,24 @@ void main() {
     expect(data.liftedAfter(data.workout.setCount), '2,258');
   });
 
+  test('names no day where the changes are from different days', () async {
+    final stores = SampleStores(
+      variant: SampleVariant.running,
+      now: TestClock().call,
+    );
+    // Last done with the legs, not on 16 December.
+    await stores.session.addExercise(
+      stores.exercises.all.firstWhere((e) => e.id == 'front-squat'),
+    );
+    final squat = stores.session.current!.exercises.last;
+    await stores.session.logSet(
+      squat.id,
+      const SetEntry.strength(reps: 8, kg: 60),
+    );
+
+    expect(FinishData.read(stores)!.since, 'Change since last time');
+  });
+
   test('is nothing without a running workout', () {
     expect(FinishData.read(SampleStores()), isNull);
   });

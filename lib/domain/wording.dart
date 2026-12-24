@@ -1,6 +1,7 @@
 import 'calendar.dart';
 import 'exercise.dart';
 import 'insights.dart';
+import 'periods.dart';
 import 'plan.dart';
 import 'profile.dart';
 
@@ -237,13 +238,66 @@ String dateSpanText(DateTime from, DateTime to, DateTime today) {
   return '$start to ${dateText(to, today)}';
 }
 
+/// A period of "All": `May 2026`, `Jan to Mar 2026` or `2024`.
+String periodText(DateTime from, DateTime to, PeriodUnit unit) =>
+    switch (unit) {
+      PeriodUnit.month => '${monthName(from)} ${from.year}',
+      PeriodUnit.year => '${from.year}',
+      PeriodUnit.quarter when from.month == to.month =>
+        '${monthName(from)} ${from.year}',
+      PeriodUnit.quarter =>
+        '${_months[from.month - 1]} to ${_months[to.month - 1]} ${to.year}',
+    };
+
+/// `since Aug 2025`, always with the year.
+String sinceMonthText(DateTime from) =>
+    'since ${_months[from.month - 1]} ${from.year}';
+
 /// `14:20`
 String timeOfDayText(DateTime time) =>
     '${'${time.hour}'.padLeft(2, '0')}:${'${time.minute}'.padLeft(2, '0')}';
 
+/// `17 times since August`. The year is named when the first time was about a
+/// year ago or more, so that the month cannot be taken for this year's.
+String timesSinceText(int count, DateTime first, DateTime today) {
+  final months = (today.year - first.year) * 12 + today.month - first.month;
+  final year = months >= 11 ? ' ${first.year}' : '';
+  return '${countText(count, 'time')} since ${monthName(first)}$year';
+}
+
+/// The best of one exercise on one day, `60 kg × 8`, `12 reps` or
+/// `10:24, level 5`.
+String progressText(
+  ExerciseProgress row,
+  ProgressEntry entry,
+  WeightUnit unit,
+) => switch (row.measure) {
+  ProgressMeasure.weight => setText(
+    entry.best,
+    unit,
+    equipment: row.exercise.equipment,
+  ),
+  // Only a line of weights has gaps, so there is a number.
+  ProgressMeasure.reps => countText(entry.value!, 'rep'),
+  ProgressMeasure.time => setsText([
+    for (final set in entry.sets)
+      SetEntry.cardio(
+        seconds: set.seconds,
+        level: row.exercise.logsLevel ? set.level : 0,
+      ),
+  ], unit),
+};
+
 /// What a change over [frame] is measured in. Six months name the month the
-/// data starts in, unless it reaches back further than that.
+/// data starts in, unless it reaches back further than that. "All" names the
+/// month the data starts in, or for past years the year.
 String changeSpanText(Timeframe frame, DateTime? from, DateTime today) {
+  if (frame == Timeframe.all) {
+    if (from == null) return 'since the start';
+    return from.year < today.year
+        ? 'since ${from.year}'
+        : 'since ${monthName(from)}';
+  }
   if (frame != Timeframe.months6 ||
       from == null ||
       daysBetween(from, today) >= daysBack(frame)) {
@@ -251,6 +305,12 @@ String changeSpanText(Timeframe frame, DateTime? from, DateTime today) {
   }
   return 'since ${monthName(from)}';
 }
+
+/// `Change since 16 Dec`, or without one day for all changes
+/// `Change since last time`.
+// policy: allow-public-api header of the past workout and of Finish
+String changeSinceText(DateTime? day, DateTime today) =>
+    'Change since ${day == null ? 'last time' : dateText(day, today)}';
 
 /// `+0.3 kg in 7 days`, with a real minus.
 String weightChangeText(double changeKg, WeightUnit unit, String span) {

@@ -2,6 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/insights.dart';
+import 'package:zenith/features/insights/strength_all_card.dart';
+import 'package:zenith/features/insights/all_tiles.dart';
+import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/features/body_weight/body_weight_page.dart';
 import 'package:zenith/features/history/history_page.dart';
@@ -75,8 +78,18 @@ void main() {
     await expectAccessibleTargets(tester);
   });
 
-  testWidgets('offers a timeframe only with a week of history', (tester) async {
+  testWidgets('offers 7 days and All before there is a week', (tester) async {
     await pumpInsights(tester, stores: sampleStores(SampleVariant.firstWeek));
+
+    final button = tester.widget<ZTimeframeButton>(
+      find.byType(ZTimeframeButton),
+    );
+    expect(button.value, Timeframe.days7);
+    expect(button.choices, [Timeframe.days7, Timeframe.all]);
+  });
+
+  testWidgets('has no timeframe without a workout', (tester) async {
+    await pumpInsights(tester, stores: sampleStores(SampleVariant.empty));
 
     expect(find.byType(ZTimeframeButton), findsNothing);
   });
@@ -225,5 +238,28 @@ void main() {
 
     expect(tester.hasRunningAnimations, isFalse);
     expect(find.text('Biggest gain'), findsOneWidget);
+  });
+
+  testWidgets('All is there from the first workout on', (tester) async {
+    await pumpInsights(tester, stores: await oneWorkout());
+
+    await tap(tester, 'Timeframe, now 7 days. Change it');
+    await tap(tester, 'All');
+
+    expect(appState(tester).timeframe.value, Timeframe.all);
+    expect(find.byType(StrengthAllCard), findsOneWidget);
+    expect(find.text('Not yet'), findsOneWidget);
+  });
+
+  testWidgets('All without any weights has no Strength card', (tester) async {
+    await pumpInsights(
+      tester,
+      stores: await oneWorkout(ExerciseKind.cardio),
+      frame: Timeframe.all,
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(StrengthAllCard), findsNothing);
+    expect(find.byType(VolumeAllTile), findsOneWidget);
   });
 }

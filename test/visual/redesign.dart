@@ -29,6 +29,7 @@ import 'scenes/insights.dart';
 import 'scenes/own_exercise.dart';
 import 'scenes/plan.dart';
 import 'scenes/profile.dart';
+import 'scenes/progress.dart';
 import 'scenes/running.dart';
 import 'scenes/shell.dart';
 import 'scenes/strength.dart';
@@ -50,6 +51,7 @@ const _features = <String, List<Scene>>{
   'own_exercise': ownExerciseScenes,
   'plan': planScenes,
   'profile': profileScenes,
+  'progress': progressScenes,
   'running': runningScenes,
   'shell': shellScenes,
   'strength': strengthScenes,

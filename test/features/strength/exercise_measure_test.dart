@@ -10,20 +10,50 @@ import 'strength_harness.dart';
 ExerciseReport _report({
   double? bestKg,
   ExerciseKind kind = ExerciseKind.strength,
+  List<ExerciseSession> sessions = const [],
 }) => ExerciseReport(
   exercise: exercise('a', kind: kind),
-  sessions: const [],
+  sessions: sessions,
   bestKg: bestKg,
 );
 
+ExerciseMeasure _of(ExerciseReport report) =>
+    ExerciseMeasure.of(report, Timeframe.months6, today);
+
 void main() {
   test('goes by weight, without it by reps, for cardio by time', () {
-    expect(ExerciseMeasure.of(_report(bestKg: 40)), ExerciseMeasure.weight);
-    expect(ExerciseMeasure.of(_report()), ExerciseMeasure.reps);
-    expect(
-      ExerciseMeasure.of(_report(kind: ExerciseKind.cardio)),
-      ExerciseMeasure.time,
+    const sets = [SetEntry.strength(reps: 8, kg: 40)];
+    final heavy = session(sets, oneRepMaxKg: 50);
+    expect(_of(_report(sessions: [heavy])), ExerciseMeasure.weight);
+    expect(_of(_report()), ExerciseMeasure.reps);
+    expect(_of(_report(kind: ExerciseKind.cardio)), ExerciseMeasure.time);
+  });
+
+  test('follows weight added only sometimes by the latest and by half', () {
+    const bare = [SetEntry.strength(reps: 9, kg: 0)];
+    const added = [SetEntry.strength(reps: 6, kg: 10)];
+    ExerciseMeasure of(List<bool> weighted) => _of(
+      _report(
+        bestKg: 10,
+        sessions: [
+          for (final (index, had) in weighted.indexed)
+            had
+                ? session(added, ago: 30 - index, oneRepMaxKg: 12)
+                : session(bare, ago: 30 - index),
+        ],
+      ),
     );
+
+    expect(of([false, true]), ExerciseMeasure.weight);
+    expect(of([true, false]), ExerciseMeasure.reps);
+    expect(of([false, false, true]), ExerciseMeasure.reps);
+    // In reps the number is that of the latest workout, not of the best.
+    final mixed = [
+      session(added, ago: 9, oneRepMaxKg: 12),
+      session(bare, ago: 5),
+      session(const [SetEntry.strength(reps: 4, kg: 0)]),
+    ];
+    expect(ExerciseMeasure.reps.current(mixed), 2);
   });
 
   test('takes the latest estimate and the best count', () {
@@ -34,7 +64,12 @@ void main() {
     ];
 
     expect(ExerciseMeasure.weight.current(sessions), 1);
-    expect(ExerciseMeasure.reps.current(sessions), 0);
+    expect(
+      ExerciseMeasure.reps.current([
+        for (final done in sessions) session(done.sets),
+      ]),
+      0,
+    );
     expect(ExerciseMeasure.reps.valueOf(sessions.first), 12);
   });
 
@@ -58,23 +93,44 @@ void main() {
     );
   });
 
-  test('after many workouts the older ones share bars', () {
-    final sessions = [
-      for (var i = 0; i < 200; i++)
-        session(
-          const [SetEntry.strength(reps: 8, kg: 60)],
-          ago: 200 - i,
-          oneRepMaxKg: 40.0 + i,
-        ),
-    ];
+  test('charts six months, the weighted workouts only', () {
+    const sets = [SetEntry.strength(reps: 8, kg: 60)];
+    final old = session(sets, ago: 200, oneRepMaxKg: 70);
+    final bare = session(const [SetEntry.strength(reps: 9, kg: 0)], ago: 20);
+    final recent = session(sets, ago: 100, oneRepMaxKg: 76);
+    final sessions = [old, recent, bare];
+    List<ExerciseSession> charted(ExerciseMeasure measure) =>
+        measure.charted(sessions, Timeframe.days7, today);
 
-    final bars = ExerciseMeasure.weight.bars(sessions);
+    expect(charted(ExerciseMeasure.weight), [recent]);
+    expect(charted(ExerciseMeasure.reps), [recent, bare]);
+    // Nothing that recent: all of them, never an empty chart.
+    expect(ExerciseMeasure.weight.charted([old], Timeframe.weeks4, today), [
+      old,
+    ]);
+  });
 
-    expect(bars, hasLength(36));
-    // The newest 24 one by one, before them the best of each group.
-    expect(bars.sublist(12), sessions.sublist(176));
-    expect(bars[11], same(sessions[175]));
-    expect(ExerciseMeasure.weight.bars(sessions.sublist(164)), hasLength(36));
-    expect(ExerciseMeasure.weight.bars(sessions.sublist(170)), hasLength(30));
+  test('stands the stairs on the heaviest set', () {
+    final done = session(const [
+      SetEntry.strength(reps: 12, kg: 50),
+      SetEntry.strength(reps: 3, kg: 60),
+      SetEntry.strength(reps: 5, kg: 60),
+    ]);
+
+    expect(ExerciseMeasure.weight.stepOf(done), 60);
+    expect(ExerciseMeasure.weight.setOf(done).reps, 5);
+    expect(ExerciseMeasure.weight.setLabel, 'Heaviest set');
+    expect(ExerciseMeasure.reps.stepOf(done), 12);
+    expect(ExerciseMeasure.reps.setLabel, 'Best set');
+  });
+
+  test('writes the numbers on the steps', () {
+    String on(ExerciseMeasure measure, double value, WeightUnit unit) =>
+        measure.stepText(value, unit, withUnit: true);
+
+    expect(ExerciseMeasure.weight.stepText(47.5, WeightUnit.kg), '47.5');
+    expect(on(ExerciseMeasure.weight, 60, WeightUnit.lb), '132.5 lb');
+    expect(on(ExerciseMeasure.reps, 12, WeightUnit.kg), '12 reps');
+    expect(on(ExerciseMeasure.time, 90, WeightUnit.kg), '1:30');
   });
 }

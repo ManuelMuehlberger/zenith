@@ -4,6 +4,8 @@ import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/features/volume/muscle_card.dart';
 import 'package:zenith/features/volume/muscle_row.dart';
+import 'package:zenith/features/volume/muscle_strip.dart';
+import 'package:zenith/ui/charts.dart';
 import 'package:zenith/features/volume/volume_controller.dart';
 import 'package:zenith/ui/figure.dart';
 
@@ -14,11 +16,15 @@ Future<void> _pump(
   WidgetTester tester, {
   Size size = const Size(390, 900),
   double textScale = 1,
+  Timeframe frame = Timeframe.days7,
+  int first = 0,
 }) => pumpZ(
   tester,
   SingleChildScrollView(
     child: MuscleCard(
-      sets: sampleStores().insights.volume(Timeframe.days7),
+      sets: sampleStores().insights.volume(frame),
+      frame: frame,
+      first: first,
       shape: FigureShape.male,
       controller: VolumeController(),
     ),
@@ -62,5 +68,45 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(tester.getSize(find.byType(BodyFigure)).width, lessThan(171));
+  });
+
+  testWidgets('shows how each muscle went over six months', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _pump(tester, frame: Timeframe.months6, first: 8);
+
+    expect(find.byType(MuscleStrip), findsNWidgets(10));
+    expect(find.byType(UsualGauge), findsNothing);
+    expect(find.text('your usual'), findsNothing);
+    expect(find.text('0 to 18.5 sets'), findsOneWidget);
+    expect(
+      tester.widget<MuscleStrip>(find.byType(MuscleStrip).first).values,
+      hasLength(18),
+    );
+    expect(
+      find.bySemanticsLabel(RegExp(r'^Chest, 5\.5 sets, trained in .* weeks$')),
+      findsOneWidget,
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('keeps the gauges for four weeks', (tester) async {
+    await _pump(tester, frame: Timeframe.weeks4);
+
+    expect(find.byType(MuscleStrip), findsNothing);
+    expect(find.byType(UsualGauge), findsNWidgets(10));
+  });
+
+  testWidgets('shows a field for each month with All', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _pump(tester, frame: Timeframe.all);
+
+    final strip = tester.widget<MuscleStrip>(find.byType(MuscleStrip).first);
+    expect(strip.values, hasLength(5));
+    expect(strip.unit, 'month');
+    expect(
+      find.bySemanticsLabel(RegExp(r'^Chest, .* trained in 5 of 5 months$')),
+      findsOneWidget,
+    );
+    semantics.dispose();
   });
 }

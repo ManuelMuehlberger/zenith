@@ -263,6 +263,20 @@ void main() {
     expect(stores.insights.achievements().workouts.single.current, 0);
   });
 
+  test('everything lifted since the first workout is kept too', () async {
+    final stores = await openStores();
+    await writeWorkout(stores, 'a', DateTime(2026, 11, 3, 9));
+    await writeWorkout(stores, 'b', DateTime(2026, 12, 22, 9));
+
+    final first = stores.insights.lifetime();
+
+    expect((first.workouts, first.periods.length), (2, 2));
+    expect(first.first, DateTime(2026, 11, 3));
+    expect(stores.insights.lifetime(), same(first));
+    await stores.history.delete('a');
+    expect(stores.insights.lifetime().workouts, 1);
+  });
+
   test('a changed goal and a renamed exercise show at once', () async {
     final stores = await openStores();
     final own = await stores.exercises.create(
@@ -317,5 +331,31 @@ void main() {
     expect(stores.insights.achievements().records, isEmpty);
     final latest = stores.history.workouts.first;
     expect(stores.insights.summary(latest).newBests, isEmpty);
+  });
+
+  test('reads every time of a workout, also after its plan is gone', () async {
+    final stores = await openStores();
+    final plan = await savedPlan(stores, 'Push day');
+    await writeWorkout(stores, 'a', DateTime(2026, 12, 8), templateId: plan.id);
+    await writeWorkout(
+      stores,
+      'b',
+      DateTime(2026, 12, 15),
+      templateId: plan.id,
+    );
+
+    final progress = stores.insights.workoutProgress(plan.id)!;
+    expect(progress.name, 'Push day');
+    expect(progress.times.map((t) => t.id), ['a', 'b']);
+    expect(stores.insights.workoutProgress(plan.id), same(progress));
+    expect(stores.insights.workoutProgress('nothing'), isNull);
+    expect(stores.insights.workoutProgress('nothing'), isNull);
+
+    await stores.plans.deletePlan(plan.id);
+
+    final kept = stores.insights.workoutProgress(plan.id)!;
+    expect(kept.times, hasLength(2));
+    // As it was last done.
+    expect(kept.name, 'b');
   });
 }

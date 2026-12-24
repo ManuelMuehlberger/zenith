@@ -100,6 +100,17 @@ void main() {
     await _pump(tester, exercises: [_done(_name, kg: 12500)], textScale: 2);
 
     expect(tester.takeException(), isNull);
-    expect(find.text('1.5 sets, 12,500 kg'), findsOneWidget);
+    // Neither unit can be left alone on a line.
+    expect(find.text('1.5\u00a0sets, 12,500\u00a0kg'), findsOneWidget);
+  });
+
+  testWidgets('All is an average a week', (tester) async {
+    await _pump(tester, frame: Timeframe.all);
+    expect(find.text('a week'), findsOneWidget);
+    expect(find.text('Not trained yet'), findsOneWidget);
+
+    await _pump(tester, frame: Timeframe.all, oneWeek: true);
+    expect(find.text('a week'), findsOneWidget);
+    expect(find.text('Not trained in this time'), findsOneWidget);
   });
 }

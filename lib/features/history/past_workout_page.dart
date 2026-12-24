@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
+import '../../app/routes.dart';
 import '../../app/start_workout.dart';
 import '../../domain/profile.dart';
 import '../../domain/stores.dart';
 import '../../ui/amounts.dart';
 import '../../ui/controls.dart';
 import '../../ui/icons.dart';
+import '../../ui/progress_card.dart';
 import '../../ui/surfaces.dart';
 import 'mood_sheet.dart';
 import 'past_exercises_card.dart';
@@ -129,7 +131,11 @@ class _PastWorkoutPageState extends State<PastWorkoutPage> {
     final stores = AppScope.of(context);
     final controller = _controller!;
     return ListenableBuilder(
-      listenable: Listenable.merge([controller, stores.profile]),
+      listenable: Listenable.merge([
+        controller,
+        stores.profile,
+        stores.insights,
+      ]),
       builder: (context, _) {
         final workout = controller.workout;
         if (workout == null) {
@@ -137,6 +143,10 @@ class _PastWorkoutPageState extends State<PastWorkoutPage> {
         }
         final today = stores.now();
         final unit = stores.profile.profile?.unit ?? WeightUnit.kg;
+        final planId = workout.planId;
+        final progress = planId == null
+            ? null
+            : stores.insights.workoutProgress(planId);
         return ZPage(
           header: ZHeader(
             trailing: ZIconButton(
@@ -161,6 +171,19 @@ class _PastWorkoutPageState extends State<PastWorkoutPage> {
               unit: unit,
               onEditMinutes: () => unawaited(_changeMinutes()),
             ),
+            if (progress != null && progress.times.length >= 2)
+              ZProgressCard(
+                progress,
+                today: today,
+                workoutId: workout.id,
+                onTap: () => unawaited(
+                  Routes.workoutProgress(
+                    context,
+                    progress.planId,
+                    workoutId: workout.id,
+                  ),
+                ),
+              ),
             PastExercisesCard(
               workout,
               summary: controller.summary,

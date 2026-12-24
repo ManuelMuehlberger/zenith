@@ -38,7 +38,10 @@ void main() {
       VolumeMonthsCard(data: read(Timeframe.months6), onTap: () {}),
     );
 
-    expect(tester.widget<ZBars>(find.byType(ZBars)).values, hasLength(26));
+    // The weeks from before the first workout are left out, as on the page.
+    final values = tester.widget<ZBars>(find.byType(ZBars)).values;
+    expect(values, hasLength(VolumeReport.fewestBars));
+    expect(values.first, greaterThan(0));
     expect(find.text('31 sets'), findsOneWidget);
     expect(find.text('busiest 44'), findsOneWidget);
   });

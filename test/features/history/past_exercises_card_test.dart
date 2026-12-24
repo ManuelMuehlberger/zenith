@@ -3,6 +3,7 @@ import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/history/past_exercises_card.dart';
 import 'package:zenith/ui/surfaces.dart';
 import 'package:zenith/domain/history.dart';
+import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/plan.dart';
 
 import '../../helpers/redesign_checks.dart';
@@ -29,6 +30,31 @@ void main() {
     await tap(tester, 'Correct Bench press, 4 × 8, 60 kg');
     expect(corrected, workout.exercises.first.id);
     await expectAccessibleTargets(tester);
+  });
+
+  testWidgets('names no day where the changes are from different days', (
+    tester,
+  ) async {
+    final stores = sampleStores();
+    final workout = december(stores, 16);
+    final summary = stores.insights.summary(workout);
+    await pumpCard(
+      tester,
+      PastExercisesCard(
+        workout,
+        summary: WorkoutSummary(
+          workout: workout,
+          changes: summary.changes,
+          newBests: const [],
+          doneThisWeek: 1,
+        ),
+        today: sampleDay,
+        unit: WeightUnit.kg,
+        onCorrect: (_) {},
+      ),
+    );
+
+    expect(find.text('Change since last time'), findsOneWidget);
   });
 
   testWidgets('has no changes for a first time', (tester) async {

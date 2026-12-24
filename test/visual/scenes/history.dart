@@ -22,7 +22,11 @@ class _PushDay extends StatelessWidget {
 }
 
 Future<void> _tap(WidgetTester tester, Pattern label) async {
-  await tester.tap(find.bySemanticsLabel(label).first);
+  final target = find.bySemanticsLabel(label).first;
+  // A row below the fold is scrolled to first.
+  await tester.ensureVisible(target);
+  await tester.pumpAndSettle();
+  await tester.tap(target);
   await tester.pumpAndSettle();
 }
 

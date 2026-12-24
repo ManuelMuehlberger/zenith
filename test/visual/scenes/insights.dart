@@ -26,6 +26,8 @@ Future<void> _weeks(WidgetTester tester) => _show(tester, Timeframe.weeks4);
 
 Future<void> _months(WidgetTester tester) => _show(tester, Timeframe.months6);
 
+Future<void> _all(WidgetTester tester) => _show(tester, Timeframe.all);
+
 Future<void> _open(WidgetTester tester) async {
   await _show(tester);
   await tester.tap(
@@ -38,6 +40,7 @@ const insightsScenes = <Scene>[
   Scene('insights-7d--timeframe-open', act: _open),
   Scene('insights-4w', act: _weeks),
   Scene('insights-6m', act: _months),
+  Scene('insights-all', act: _all),
   Scene('insights-empty', variant: SampleVariant.empty, act: _empty),
   Scene('insights-first-week', variant: SampleVariant.firstWeek, act: _show),
 ];

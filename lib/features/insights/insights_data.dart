@@ -32,6 +32,7 @@ class InsightsData {
     required this.weight,
     required this.topGain,
     required this.dots,
+    this.lifetime,
   });
 
   factory InsightsData.read(AppStores stores, Timeframe chosen) {
@@ -43,8 +44,11 @@ class InsightsData {
         ? 0
         : daysBetween(history.last.startedAt, today);
     final firstWeek = history.isNotEmpty && age < 7;
-    // A longer timeframe says nothing before there is a week to compare.
-    final frame = history.isEmpty || firstWeek ? Timeframe.days7 : chosen;
+    // A longer timeframe says nothing before there is a week to compare, only
+    // "All" is there from the first workout on.
+    final frame = history.isEmpty || (firstWeek && chosen != Timeframe.all)
+        ? Timeframe.days7
+        : chosen;
     final strength = stores.insights.strength(frame);
     return InsightsData._(
       today: today,
@@ -64,6 +68,7 @@ class InsightsData {
           ? _topGain(stores, strength, today)
           : null,
       dots: _weeks(frame == Timeframe.months6 ? history : const [], today),
+      lifetime: frame == Timeframe.all ? stores.insights.lifetime() : null,
     );
   }
 
@@ -84,6 +89,9 @@ class InsightsData {
 
   /// Only read for 6 months.
   final WeekCounts dots;
+
+  /// Only read for "All".
+  final LifetimeReport? lifetime;
 
   int get minutes => workouts.fold(0, (sum, w) => sum + w.minutes);
 

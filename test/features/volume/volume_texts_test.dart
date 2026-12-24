@@ -1,3 +1,4 @@
+import 'package:zenith/domain/periods.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/muscle.dart';
@@ -104,6 +105,41 @@ void main() {
     expect(
       weekText(_week(DateTime(2025, 12, 29), DateTime(2026, 1, 4)), now),
       '29 Dec 2025 to 4 Jan',
+    );
+  });
+
+  test('writes the span and the busiest time of All', () {
+    expect(
+      _sets.caption(5, frame: Timeframe.all, since: DateTime(2025, 8, 4)),
+      'sets a week, since Aug 2025',
+    );
+    expect(
+      _sets.caption(5, frame: Timeframe.all, week: 'May 2026'),
+      'sets a week, May 2026',
+    );
+    expect(
+      _sets.caption(0, frame: Timeframe.all),
+      'sets a week, since the start',
+    );
+    final all = VolumeReport(
+      unit: VolumeUnit.sets,
+      period: PeriodUnit.quarter,
+      total: const VolumeAmount(value: 20, verdict: UsualVerdict.noComparison),
+      byMuscle: const {},
+      blocks: _report(0).blocks,
+      exercises: const [],
+    );
+    expect(
+      _sets.verdict(all, frame: Timeframe.all, oneWeek: false),
+      'Busiest quarter 42 sets a week',
+    );
+    expect(
+      weekText(
+        _week(DateTime(2026, 5), DateTime(2026, 5, 31)),
+        DateTime(2026, 12),
+        PeriodUnit.month,
+      ),
+      'May 2026',
     );
   });
 }

@@ -424,7 +424,10 @@ import 'plan.dart';
 enum Timeframe {
   days7('7 days', '7d', 1),
   weeks4('4 weeks', '4w', 4),
-  months6('6 months', '6m', 18);
+  months6('6 months', '6m', 26),
+
+  /// Everything since the first workout, cut into periods, see `periods.dart`.
+  all('All', 'All', 0);
 
   const Timeframe(this.label, this.short, this.blocks);
   final String label;
@@ -489,8 +492,13 @@ class VolumeReport {
     required this.blocks,
     required this.exercises,
     this.muscle,
+    this.period,
   });
   final VolumeUnit unit;
+
+  /// Month, quarter or year, only for "All". The blocks are then those, each
+  /// with its amount a week.
+  final PeriodUnit? period;
 
   /// The filter. Null means all muscles, where each set counts once.
   final Muscle? muscle;
@@ -499,7 +507,8 @@ class VolumeReport {
   /// Always all ten groups, whatever the filter is.
   final Map<Muscle, VolumeAmount> byMuscle;
 
-  /// 18 blocks, oldest first.
+  /// 18 blocks or all of a longer timeframe, oldest first. For "All" one for
+  /// each period.
   final List<VolumeBlock> blocks;
   final List<ExerciseVolume> exercises;
 }
@@ -665,6 +674,7 @@ class WorkoutSummary {
 
   /// Includes this workout.
   final int doneThisWeek;
+  /// The day all changes are measured from, null when they differ (HI1).
   final DateTime? comparedWith;
 }
 
@@ -926,10 +936,18 @@ abstract interface class InsightsReader implements Listenable {
   StrengthReport strength(Timeframe frame, {Muscle? muscle});
   ExerciseReport exercise(String exerciseId, Timeframe frame);
   BodyWeightReport bodyWeight(Timeframe frame);
+
+  /// Everything since the first workout: `LifetimeReport` with its periods and
+  /// the layers of weight, for the sun and the mountain of "All".
+  LifetimeReport lifetime();
   WorkoutTimeReport workoutTime();
   WorkoutSummary summary(PastWorkout workout);
   List<WorkoutSuggestion> suggestions();
   AchievementReport achievements();
+
+  /// Every time the workout of this plan was done, also of a deleted plan.
+  /// Null if it never was.
+  WorkoutProgress? workoutProgress(String planId);
 
   /// Workouts since Monday.
   int get doneThisWeek;
@@ -991,6 +1009,25 @@ int daysBetween(DateTime from, DateTime to) => throw UnimplementedError();
 DateTime daysBefore(DateTime date, int days) => throw UnimplementedError();
 DateTime mondayOf(DateTime date) => throw UnimplementedError();
 int daysBack(Timeframe frame) => throw UnimplementedError();
+```
+
+### `lib/domain/periods.dart` and `calculations_lifetime.dart`
+
+```dart
+/// Months up to 36 months, quarters up to 120, then years.
+enum PeriodUnit { month, quarter, year }
+
+/// From the first workout to today, cut to the history, oldest first.
+List<Period> periodsOf(DateTime first, DateTime today);
+
+/// An average over [days] is divided by these weeks: the real number, at
+/// least one.
+double weeksOf(int days);
+
+LifetimeReport lifetimeReport(
+  List<PastWorkout> history, {
+  required DateTime today,
+});
 ```
 
 ### `lib/domain/calculations_volume.dart`
@@ -1253,6 +1290,13 @@ abstract final class ZText {
     height: 1,
     letterSpacing: -0.8,
   );
+  static const total = TextStyle(
+    fontFamily: _family,
+    fontVariations: _wide,
+    fontSize: 34,
+    height: 1.05,
+    letterSpacing: -0.68,
+  );
   static const title = TextStyle(
     fontFamily: _family,
     fontVariations: _wide,
@@ -1414,6 +1458,13 @@ abstract final class Routes {
   static Future<void> workoutTime(BuildContext context) => _todo();
   static Future<void> pastWorkout(BuildContext context, String id) => _todo();
   static Future<void> achievements(BuildContext context) => _todo();
+
+  /// Every time of one workout. Opens on [workoutId], else on the latest.
+  static Future<void> workoutProgress(
+    BuildContext context,
+    String planId, {
+    String? workoutId,
+  }) => _todo();
   static Future<void> profile(BuildContext context) => _todo();
   static Future<void> plates(BuildContext context) => _todo();
 
@@ -1863,7 +1914,7 @@ class ZPage extends StatelessWidget {
 
 /// 68 high. Tab pages have no back arrow.
 class ZHeader extends StatelessWidget {
-  const ZHeader({this.title, this.back = true, this.trailing, super.key});
+  const ZHeader({this.title, this.back = true, this.trailing, this.small = false, super.key});
   final String? title;
   final bool back;
   final Widget? trailing;
@@ -1934,7 +1985,7 @@ class ZSectionTitle extends StatelessWidget {
 
 /// Peach for an improvement, grey for everything else.
 class ZChangePill extends StatelessWidget {
-  const ZChangePill(this.text, {this.better = false, super.key});
+  const ZChangePill(this.text, {this.better = false, this.outlined = false, this.compact = false, super.key});
   final String text;
   final bool better;
 }
@@ -2028,10 +2079,12 @@ class ZTimeframeButton extends StatefulWidget {
   const ZTimeframeButton({
     required this.value,
     required this.onChanged,
+    this.choices = Timeframe.values,
     super.key,
   });
   final Timeframe value;
   final ValueChanged<Timeframe> onChanged;
+  final List<Timeframe> choices;
 }
 ```
 
@@ -2516,6 +2569,53 @@ class PlateFace extends StatelessWidget {
 ```
 
 Database version 22: `UserData.restTimer` (1), `UserData.plateColours` ('zenith'), `UserData.platesOffKg` and `platesOffLb` (''), `Exercise.loadsPlates` (0, and 1 for bundled machines that are loaded with plates), table `PlanDraft` (`planId`, `content` as JSON, `changedAt`).
+
+## Every time of a workout
+
+```dart
+// lib/domain/calculations_progress.dart
+WorkoutProgress? progressOfWorkout(
+  List<PastWorkout> history,
+  String planId, {
+  required DateTime today,
+  WorkoutPlan? plan,               // null when it was deleted
+  WeightUnit unit = WeightUnit.kg,
+});
+
+// lib/domain/insights.dart
+enum ProgressMeasure { weight, reps, time }
+// ProgressEntry: sets, best, value (what the line follows, null for a time
+//                without weight on a line of weights), change, weaker
+// ExerciseProgress: exercise, measure, entries (one per time, null when not done)
+// WorkoutProgress: planId, name, cover, times (oldest first), exercises by id,
+//                  hasWeight, bars, rowsAt(index)
+
+// lib/domain/wording.dart
+String timesSinceText(int count, DateTime first, DateTime today);
+String progressText(ExerciseProgress row, ProgressEntry entry, WeightUnit unit);
+String changeSinceText(DateTime? day, DateTime today);  // null: 'last time'
+
+// Shared rules: HI1 and ST6.
+// lib/domain/calculations_records.dart
+({PastWorkout workout, List<SetEntry> sets})? lastTimeOf(
+  String exerciseId,
+  String? planId,
+  List<PastWorkout> earlier,       // oldest first
+);
+// lib/domain/calculations_strength.dart
+bool followsWeight(Iterable<bool> times);  // oldest first, had weight
+
+// lib/ui/progress_card.dart
+class ZProgressCard extends StatelessWidget {
+  const ZProgressCard(
+    this.progress, {
+    required this.today,
+    required this.onTap,
+    this.workoutId,                // whose bar is orange, else the latest
+    super.key,
+  });
+}
+```
 
 ## The live card
 

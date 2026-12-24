@@ -3,9 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/app_state.dart';
 import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/history.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/muscle.dart';
+import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/domain/session.dart';
 import 'package:zenith/domain/stores.dart';
@@ -82,6 +84,9 @@ class FakeInsights implements InsightsReader {
       real.exercise(exerciseId, frame);
 
   @override
+  LifetimeReport lifetime() => real.lifetime();
+
+  @override
   WorkoutTimeReport workoutTime() => real.workoutTime();
 
   @override
@@ -92,6 +97,10 @@ class FakeInsights implements InsightsReader {
 
   @override
   AchievementReport achievements() => real.achievements();
+
+  @override
+  WorkoutProgress? workoutProgress(String planId) =>
+      real.workoutProgress(planId);
 
   @override
   int get doneThisWeek => real.doneThisWeek;
@@ -168,4 +177,25 @@ Future<void> repeatToday(AppStores stores, PastWorkout workout) async {
   final exercise = stores.session.current!.exercises.first;
   await stores.session.logSet(exercise.id, exercise.sets.first.planned);
   await stores.session.finish(const FinishDetails(minutes: 30));
+}
+
+/// A profile with one workout of today: one set of [exercise], or the first
+/// one of this [kind].
+Future<SampleStores> oneWorkout([
+  ExerciseKind kind = ExerciseKind.strength,
+]) async {
+  final stores = sampleStores(SampleVariant.empty);
+  await stores.session.startEmpty();
+  await stores.session.addExercise(
+    stores.exercises.all.firstWhere((e) => e.kind == kind),
+  );
+  final exercise = stores.session.current!.exercises.single;
+  await stores.session.logSet(
+    exercise.id,
+    kind == ExerciseKind.cardio
+        ? exercise.sets.first.planned
+        : const SetEntry.strength(reps: 8, kg: 40),
+  );
+  await stores.session.finish(const FinishDetails(minutes: 30));
+  return stores;
 }

@@ -97,8 +97,18 @@ class ZPage extends StatelessWidget {
 
 /// 68 high. Tab pages have no back arrow.
 class ZHeader extends StatelessWidget {
-  const ZHeader({this.title, this.back = true, this.trailing, super.key});
+  const ZHeader({
+    this.title,
+    this.back = true,
+    this.trailing,
+    this.small = false,
+    super.key,
+  });
   final String? title;
+
+  /// Sets the title one size down, for a name below which the page speaks.
+  final bool small;
+
   final bool back;
   final Widget? trailing;
 
@@ -125,7 +135,7 @@ class ZHeader extends StatelessWidget {
                     title!,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: ZText.title,
+                    style: small ? ZText.heading : ZText.title,
                     textScaler: MediaQuery.textScalerOf(
                       context,
                     ).clamp(maxScaleFactor: 1.3),
@@ -465,19 +475,39 @@ class ZSectionTitle extends StatelessWidget {
   }
 }
 
-/// Peach for an improvement, grey for everything else.
+/// Peach for an improvement, grey for everything else. With [compact] it is
+/// lower, at least as wide as its neighbours, and [outlined] sets apart what
+/// is less.
 class ZChangePill extends StatelessWidget {
-  const ZChangePill(this.text, {this.better = false, super.key});
+  const ZChangePill(
+    this.text, {
+    this.better = false,
+    this.outlined = false,
+    this.compact = false,
+    super.key,
+  });
   final String text;
   final bool better;
+  final bool outlined;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) => Container(
-    constraints: const BoxConstraints(minHeight: 32),
-    padding: const EdgeInsets.symmetric(horizontal: 12),
+    constraints: compact
+        ? const BoxConstraints(minHeight: 28, minWidth: 68)
+        : const BoxConstraints(minHeight: 32),
+    padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 12),
     decoration: ShapeDecoration(
-      color: better ? context.z.peach : context.z.page,
-      shape: const StadiumBorder(),
+      color: better
+          ? context.z.peach
+          : outlined
+          ? context.z.card
+          : context.z.page,
+      shape: StadiumBorder(
+        side: outlined
+            ? BorderSide(color: context.z.dashed, width: 1.5)
+            : BorderSide.none,
+      ),
     ),
     child: Center(
       widthFactor: 1,

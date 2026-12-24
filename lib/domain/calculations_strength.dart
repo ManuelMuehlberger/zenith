@@ -101,6 +101,17 @@ ExerciseReport exerciseReport(
   );
 }
 
+/// Whether an exercise is followed by its weight, given for the times that are
+/// shown, oldest first, whether it had any: the latest and at least half of
+/// them must. Otherwise it is followed by its reps.
+// policy: allow-public-api one rule for the exercise and the progress page
+bool followsWeight(Iterable<bool> times) {
+  final all = times.toList();
+  return all.isNotEmpty &&
+      all.last &&
+      all.where((had) => had).length * 2 >= all.length;
+}
+
 /// One exercise in one workout.
 typedef _Session = ({
   PastWorkout workout,
@@ -131,7 +142,7 @@ Map<String, List<_Session>> _sessionsByExercise(
         workout: workout,
         exercise: exercise,
         sets: sets,
-        best: sets.reduce((a, b) => _isBetter(b, a) ? b : a),
+        best: sets.reduce((a, b) => isBetterSet(b, a) ? b : a),
       ));
     }
   }
@@ -139,7 +150,7 @@ Map<String, List<_Session>> _sessionsByExercise(
 }
 
 /// By one-rep max (ST1), without weight by reps, then by time.
-bool _isBetter(SetEntry a, SetEntry b) {
+bool isBetterSet(SetEntry a, SetEntry b) {
   final (first, second) = (oneRepMax(a), oneRepMax(b));
   if (first != second) return first > second;
   return a.reps != b.reps ? a.reps > b.reps : a.seconds > b.seconds;

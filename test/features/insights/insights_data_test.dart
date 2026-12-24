@@ -97,6 +97,17 @@ void main() {
     // 115.5 lb and then 121.5 lb, as both are written.
     expect(read(Timeframe.days7, stores).topGain?.change, '+6 lb');
   });
+
+  test('All is offered in the first week, the longer spans are not', () {
+    final stores = sampleStores(SampleVariant.firstWeek);
+
+    expect(read(Timeframe.all, stores).frame, Timeframe.all);
+    expect(read(Timeframe.months6, stores).frame, Timeframe.days7);
+    expect(
+      read(Timeframe.all, sampleStores(SampleVariant.empty)).frame,
+      Timeframe.days7,
+    );
+  });
 }
 
 /// Every exercise went from 60 to 60.05 kg with the same repetitions.

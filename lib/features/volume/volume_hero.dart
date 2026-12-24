@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/calendar.dart';
 import '../../domain/insights.dart';
 import '../../domain/profile.dart';
 import '../../theme/zenith_tokens.dart';
@@ -17,6 +18,7 @@ class VolumeHero extends StatelessWidget {
     required this.weightUnit,
     required this.today,
     required this.controller,
+    this.first = 0,
     super.key,
   });
 
@@ -27,14 +29,23 @@ class VolumeHero extends StatelessWidget {
   final DateTime today;
   final VolumeController controller;
 
+  /// The oldest block of the report that gets a bar.
+  final int first;
+
   /// The segments reach this far into the padding of the card.
   static const double _inset = 6;
 
   VolumeTexts get _texts =>
       VolumeTexts(unit: report.unit, weightUnit: weightUnit);
 
-  String? get _week => switch (controller.block) {
-    final block? => weekText(report.blocks[block], today),
+  /// The chosen block. After a change of the history there can be fewer.
+  int? get _block => switch (controller.block) {
+    final block? when block < report.blocks.length => block,
+    _ => null,
+  };
+
+  String? get _week => switch (_block) {
+    final block? => weekText(report.blocks[block], today, report.period),
     null => null,
   };
 
@@ -104,6 +115,7 @@ class VolumeHero extends StatelessWidget {
             frame: frame,
             muscle: report.muscle,
             week: _week,
+            since: report.blocks.firstOrNull?.from,
           ),
           style: ZText.small,
         ),
@@ -114,21 +126,31 @@ class VolumeHero extends StatelessWidget {
     );
   }
 
-  Widget _bars() => ZBars(
-    values: [for (final block in report.blocks) block.value],
-    selected: controller.block,
-    highlighted: {
-      for (final (index, block) in report.blocks.indexed)
-        if (block.inFrame) index,
-    },
-    usual: report.total.usual,
-    onSelected: controller.chooseBlock,
-    describe: (index) {
-      final block = report.blocks[index];
-      return '${weekText(block, today)}, ${_texts.amount(block.value)}';
-    },
-    bleed: ZSize.cardPadding,
-  );
+  Widget _bars() {
+    final blocks = report.blocks.sublist(first);
+    // Over six months and longer only the running block is orange, as on the
+    // overview.
+    final long = daysBack(frame) >= daysBack(Timeframe.months6);
+    final selected = _block;
+    return ZBars(
+      values: [for (final block in blocks) block.value],
+      selected: selected == null || selected < first ? null : selected - first,
+      highlighted: {
+        for (final (index, block) in blocks.indexed)
+          if (long ? index == blocks.length - 1 : block.inFrame) index,
+      },
+      usual: report.total.usual,
+      onSelected: (index) =>
+          controller.chooseBlock(index == null ? null : index + first),
+      describe: (index) {
+        final block = blocks[index];
+        final each = report.period == null ? '' : ' a week';
+        return '${weekText(block, today, report.period)}, '
+            '${_texts.amount(block.value)}$each';
+      },
+      bleed: ZSize.cardPadding,
+    );
+  }
 
   Widget _footer(BuildContext context) => Wrap(
     alignment: WrapAlignment.spaceBetween,

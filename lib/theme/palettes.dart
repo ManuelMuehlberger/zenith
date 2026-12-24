@@ -351,11 +351,27 @@ abstract final class MedalPalette {
 /// Marks in charts, calendars, rails and wheels.
 // policy: allow-public-api redesign contract
 abstract final class ChartPalette {
+  /// The upright line at the chosen time of a workout.
+  static const chosenTime = Color(0xFFFFB9A6);
+
   /// Dashed bars of an empty chart on orange.
   static const emptyOnOrange = Color(0xFFB06650);
 
   /// A bar before the chosen time span, and the older part of a line.
   static const bar = Color(0xFF2C2E2E);
+
+  /// The stairs of an exercise, with white numbers on them, and the step of the
+  /// chosen workout.
+  static const stair = Color(0xFF1E2020);
+  static const stairChosen = Color(0xFF4B2A20);
+
+  /// How much a muscle did in one week or month, from nothing to the most.
+  static const heat = [
+    Color(0xFFE3E5E1),
+    Color(0xFFB4B9B4),
+    Color(0xFF737977),
+    stair,
+  ];
 
   /// The usual amount behind bars.
   static const band = Color(0xB8FFFFFF);
@@ -425,5 +441,35 @@ abstract final class ZShadows {
   ];
   static const medal = [
     BoxShadow(color: Color(0x38141515), offset: Offset(0, 8), blurRadius: 16),
+  ];
+}
+
+/// The sun and the mountain of everything since the first workout.
+// policy: allow-public-api the card of "All".
+abstract final class SunPalette {
+  static const sky = Color(0xFFFFD3C6);
+
+  /// The middle of the sun, its thin lines and the chosen span of the mountain.
+  static const light = Color(0xFFFFFFFF);
+
+  /// The pieces of the rings lie between this and [light].
+  static const faint = Color(0xFFFFE4DB);
+  static const picked = Color(0xFFFF5330);
+
+  /// Layers of the mountain, from the bottom. The lowest one goes on below the
+  /// picture, behind the numbers.
+  static const layers = <Color>[
+    Color(0xFF1E2020),
+    Color(0xFFB92F0E),
+    Color(0xFFFF5330),
+    Color(0xFFFF9F87),
+  ];
+
+  /// The name on each layer.
+  static const names = <Color>[
+    Color(0xFFFFFFFF),
+    Color(0xFFFFFFFF),
+    Color(0xFF141515),
+    Color(0xFF141515),
   ];
 }

@@ -1,0 +1,300 @@
+import 'dart:math';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/features/strength/exercise_chart_layout.dart';
+
+import 'strength_harness.dart';
+
+LiftPoint _point(int ago, double step, {double? line, bool inFrame = false}) =>
+    LiftPoint(
+      date: today.subtract(Duration(days: ago)),
+      step: step,
+      line: line,
+      inFrame: inFrame,
+    );
+
+LiftLayout _layout(
+  List<LiftPoint> points, {
+  int? shown,
+  bool picked = false,
+  double width = 330,
+  double scale = 1,
+}) => LiftLayout(
+  points: points,
+  today: today,
+  size: Size(width, 184),
+  shown: shown ?? points.length - 1,
+  picked: picked,
+  text: (value, {required long}) =>
+      long ? '${value.round()} kg' : '${value.round()}',
+  // About what tiny text takes.
+  measure: (text, {required bold}) =>
+      Size(text.length * 7.4 * scale, 16 * scale),
+);
+
+/// Whether the straight line from [from] to [to] goes through [rect].
+bool _crosses(Offset from, Offset to, Rect rect) => [
+  for (var i = 0; i <= 400; i++) Offset.lerp(from, to, i / 400)!,
+].any(rect.contains);
+
+/// The rules of the numbers on the steps.
+void _expectClean(LiftLayout layout) {
+  for (final (index, label) in layout.labels.indexed) {
+    final rect = label.rect;
+    expect(rect.left, greaterThanOrEqualTo(0));
+    expect(rect.right, lessThanOrEqualTo(layout.size.width));
+    expect(rect.bottom, lessThanOrEqualTo(layout.size.height));
+    for (final other in layout.labels.skip(index + 1)) {
+      expect(rect.overlaps(other.rect), isFalse, reason: 'two numbers');
+    }
+    // It lies wholly on the stairs.
+    for (final step in layout.steps) {
+      if (step.right > rect.left && step.left < rect.right) {
+        expect(rect.top, greaterThan(step.top), reason: label.text);
+      }
+    }
+    if (layout.hasLine) {
+      for (var i = 1; i < layout.points.length; i++) {
+        expect(
+          _crosses(layout.at(i - 1), layout.at(i), rect),
+          isFalse,
+          reason: 'the line through ${label.text}',
+        );
+      }
+    }
+    if (layout.cursor case final x?) {
+      expect(x < rect.left || x > rect.right, isTrue, reason: label.text);
+    }
+  }
+}
+
+void main() {
+  test('puts equal weights on one step', () {
+    final layout = _layout([
+      _point(90, 45, line: 54),
+      _point(60, 45, line: 55),
+      _point(30, 50, line: 60),
+      _point(0, 50, line: 62),
+    ]);
+
+    expect(layout.steps, hasLength(2));
+    expect(layout.stepOfPoint, [0, 0, 1, 1]);
+    expect(layout.steps.first.left, 0);
+    expect(layout.steps.last.right, 330);
+    expect(layout.steps.first.top, greaterThan(layout.steps.last.top));
+    // The chosen step says its unit.
+    expect(layout.labels.map((l) => l.text), ['50 kg', '45']);
+    expect(layout.labels.first.bold, isTrue);
+    _expectClean(layout);
+  });
+
+  test('shows one wide step and a dot after one workout', () {
+    final layout = _layout([_point(0, 60, line: 76)]);
+
+    expect(layout.steps.single.width, 330);
+    expect(layout.hasLine, isFalse);
+    expect(layout.at(0).dx, 165);
+    expect(layout.labels.single.text, '60 kg');
+    _expectClean(layout);
+  });
+
+  test('names the month also when none begins in the chart', () {
+    final layout = _layout([_point(6, 60, line: 76)]);
+
+    expect(layout.months.single.text, 'Dec');
+    expect(layout.months.single.rect.center.dx, closeTo(165, 1));
+  });
+
+  test('puts the dot on the stairs where there is no line', () {
+    final layout = _layout([_point(100, 8), _point(50, 6), _point(2, 8)]);
+
+    for (var i = 0; i < 3; i++) {
+      final dot = layout.at(i);
+      final step = layout.steps[layout.stepOfPoint[i]];
+      expect(dot.dy, step.top);
+      expect(dot.dx, inInclusiveRange(step.left, step.right));
+    }
+  });
+
+  test('turns the line white with the timeframe', () {
+    final points = [
+      _point(40, 60, line: 70),
+      _point(30, 60, line: 71),
+      _point(3, 60, line: 72, inFrame: true),
+    ];
+
+    expect(_layout(points).split, 1);
+    expect(_layout(points.sublist(0, 2)).split, 1);
+    expect(
+      _layout([_point(2, 60, line: 70, inFrame: true), points.last]).split,
+      0,
+    );
+  });
+
+  test('picks the nearest workout', () {
+    final layout = _layout([_point(100, 40), _point(50, 45), _point(0, 50)]);
+
+    expect(layout.nearest(0), 0);
+    expect(layout.nearest(170), 1);
+    expect(layout.nearest(330), 2);
+  });
+
+  test('keeps the numbers off each other, the line and the edges', () {
+    final random = Random(1);
+    for (var round = 0; round < 150; round++) {
+      final count = 1 + random.nextInt(60);
+      var kg = 5.0 + random.nextInt(100);
+      final points = [
+        for (var i = 0; i < count; i++)
+          _point((count - i) * (1 + round % 9), () {
+            if (random.nextInt(3) == 0) {
+              kg = max(2.5, kg + (random.nextInt(7) - 2) * 2.5);
+            }
+            return kg;
+          }(), line: kg * (1.05 + random.nextDouble() * 0.4)),
+      ];
+      _expectClean(
+        _layout(
+          points,
+          shown: random.nextInt(count),
+          picked: round.isEven,
+          width: round % 3 == 0 ? 260 : 330,
+          scale: round % 5 == 0 ? 2 : 1,
+        ),
+      );
+    }
+  });
+
+  test('names the months that fit, over years every third or the years', () {
+    List<String> months(int days) => [
+      for (final month in _layout([_point(days, 40), _point(0, 50)]).months)
+        month.text,
+    ];
+
+    expect(months(120), ['Sep', 'Oct', 'Nov', 'Dec']);
+    expect(months(480), ['Oct', 'Jan', 'Apr', 'Jul', 'Oct']);
+    expect(months(1800), ['2023', '2024', '2025', '2026']);
+  });
+
+  test('names every second year or fewer where the years would touch', () {
+    final months = _layout([_point(3640, 40), _point(0, 50)]).months;
+
+    expect(
+      [for (final month in months) month.text],
+      ['2018', '2020', '2022', '2024', '2026'],
+    );
+    for (var i = 1; i < months.length; i++) {
+      expect(months[i].rect.left - months[i - 1].rect.right, greaterThan(7));
+    }
+  });
+
+  test('keeps the newest step wide enough for its number', () {
+    for (final newest in [0, 1]) {
+      for (final line in [true, false]) {
+        final layout = _layout([
+          _point(180, 40, line: line ? 50 : null),
+          _point(90, 40, line: line ? 51 : null),
+          _point(newest, 45, line: line ? 57 : null),
+        ]);
+        final step = layout.steps.last;
+        final reason = 'new $newest days ago, line $line';
+
+        expect(step.width, greaterThanOrEqualTo(28), reason: reason);
+        expect(step.right, 330, reason: reason);
+        final dot = layout.at(2).dx;
+        expect(dot, inInclusiveRange(step.left, step.right), reason: reason);
+        expect(layout.labels.first.rect.left, greaterThanOrEqualTo(step.left));
+        expect(layout.nearest(329), 2, reason: reason);
+        _expectClean(layout);
+      }
+    }
+  });
+
+  test('leaves a gap where the weight was left away', () {
+    final layout = _layout([
+      LiftPoint(
+        date: today.subtract(const Duration(days: 100)),
+        step: 10,
+        line: 12,
+        inFrame: true,
+        gapFrom: today.subtract(const Duration(days: 60)),
+      ),
+      _point(20, 10, line: 12),
+      _point(0, 10, line: 13),
+    ]);
+
+    expect(layout.steps, hasLength(2));
+    expect(layout.steps.first.right, lessThan(layout.steps.last.left - 50));
+    final gap = layout.steps.first.right + 40;
+    expect(layout.darkLine.getBounds().left, lessThan(gap));
+    for (final path in [layout.darkLine, layout.lightLine]) {
+      for (final part in path.computeMetrics()) {
+        final ends = part.extractPath(0, part.length).getBounds();
+        expect(ends.left < gap && ends.right > gap, isFalse);
+      }
+    }
+  });
+
+  test('draws the best of each period where the days have no room', () {
+    // Every third day over ten years, every second time much lighter.
+    final points = [
+      for (var i = 1200; i >= 0; i--)
+        _point(i * 3, i.isEven ? 60 : 30, line: i.isEven ? 70 : 35),
+    ];
+    LiftLayout of({required bool condense}) => LiftLayout(
+      points: points,
+      today: today,
+      size: const Size(330, 184),
+      shown: points.length - 1,
+      picked: false,
+      text: (value, {required long}) => '${value.round()}',
+      measure: (text, {required bold}) => Size(text.length * 7.4, 16),
+      condense: condense,
+    );
+
+    final layout = of(condense: true);
+
+    expect(of(condense: false).condensed, isFalse);
+    expect(layout.condensed, isTrue);
+    // The line still begins at the first workout.
+    expect(layout.darkLine.getBounds().left, closeTo(layout.at(0).dx, 1));
+    // One height, as each year reaches the same best.
+    expect(layout.steps, hasLength(1));
+    // Dragging still finds single days.
+    final middle = layout.at(600).dx;
+    expect(layout.nearest(middle), closeTo(600, 3));
+    expect(layout.at(601).dy, greaterThan(layout.at(600).dy));
+    _expectClean(of(condense: false).choose(3, picked: true));
+  });
+
+  test('moves only the numbers for another workout', () {
+    final layout = _layout([_point(90, 45, line: 54), _point(0, 50, line: 62)]);
+
+    final other = layout.choose(0, picked: true);
+
+    expect(other.sameGround(layout), isTrue);
+    expect(identical(other.stairs, layout.stairs), isTrue);
+    expect(other.labels.first.text, '45 kg');
+    expect(layout.choose(1, picked: false), same(layout));
+  });
+
+  test('is white all the way where all of it is in the timeframe', () {
+    final layout = LiftLayout(
+      points: [
+        for (var i = 400; i >= 0; i--)
+          _point(i * 3, 60, line: 60 + (i % 7), inFrame: true),
+      ],
+      today: today,
+      size: const Size(330, 184),
+      shown: 400,
+      picked: false,
+      text: (value, {required long}) => '${value.round()}',
+      measure: (text, {required bold}) => Size(text.length * 7.4, 16),
+      condense: true,
+    );
+
+    expect(layout.condensed, isTrue);
+    expect(layout.darkLine.computeMetrics(), isEmpty);
+  });
+}

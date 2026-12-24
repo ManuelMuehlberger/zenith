@@ -38,6 +38,30 @@ List<SetEntry> setsOf(PastWorkout workout, String exerciseId) => [
     if (done.exercise.id == exerciseId) ...done.sets,
 ];
 
+/// The time HI1 compares with: the latest of the plan [planId] that had the
+/// exercise, else the latest of any workout. [earlier] is oldest first. Null
+/// when it was never done.
+// policy: allow-public-api one rule for the past workout and the progress page
+({PastWorkout workout, List<SetEntry> sets})? lastTimeOf(
+  String exerciseId,
+  String? planId,
+  List<PastWorkout> earlier,
+) {
+  ({PastWorkout workout, List<SetEntry> sets})? find(
+    bool Function(PastWorkout) of,
+  ) {
+    for (var i = earlier.length - 1; i >= 0; i--) {
+      if (!of(earlier[i])) continue;
+      final sets = setsOf(earlier[i], exerciseId);
+      if (sets.isNotEmpty) return (workout: earlier[i], sets: sets);
+    }
+    return null;
+  }
+
+  return (planId == null ? null : find((other) => other.planId == planId)) ??
+      find((_) => true);
+}
+
 /// Rules HI1, HI2 and ST7. [history] may already contain [workout]. The new
 /// bests come with the largest gain first. Weights count as equal when they
 /// look the same in [unit] (UN5).
@@ -54,18 +78,22 @@ WorkoutSummary workoutSummary(
   );
   final records = _Records(unit);
   earlier.forEach(records.add);
-  final samePlan = workout.planId == null
-      ? null
-      : earlier.reversed
-            .where((other) => other.planId == workout.planId)
-            .firstOrNull;
   final week = mondayOf(workout.startedAt);
+  final compared = [
+    for (final done in workout.exercises)
+      if (done.sets.isNotEmpty)
+        (done, lastTimeOf(done.exercise.id, workout.planId, earlier)),
+  ];
+  // Named only when every change is measured from the same day.
+  final since = {
+    for (final (_, last) in compared)
+      if (last != null) last.workout.startedAt,
+  };
   return WorkoutSummary(
     workout: workout,
     changes: List.unmodifiable([
-      for (final done in workout.exercises)
-        if (done.sets.isNotEmpty)
-          _change(done, _lastSets(done.exercise.id, samePlan, earlier), unit),
+      for (final (done, last) in compared)
+        exerciseChange(done, last?.sets ?? const [], unit),
     ]),
     newBests: List.unmodifiable(
       stableSorted<NewBest>(
@@ -75,27 +103,19 @@ WorkoutSummary workoutSummary(
     ),
     doneThisWeek:
         earlier.where((other) => mondayOf(other.startedAt) == week).length + 1,
-    comparedWith: samePlan?.startedAt,
+    comparedWith:
+        {
+              for (final day in since) DateTime(day.year, day.month, day.day),
+            }.length ==
+            1
+        ? since.first
+        : null,
   );
 }
 
-/// From [samePlan] if the exercise was in it, else from the last time it was
-/// done. Empty when it never was.
-List<SetEntry> _lastSets(
-  String exerciseId,
-  PastWorkout? samePlan,
-  List<PastWorkout> earlier,
-) {
-  for (final workout in [?samePlan, ...earlier.reversed]) {
-    final sets = setsOf(workout, exerciseId);
-    if (sets.isNotEmpty) return sets;
-  }
-  return const [];
-}
-
 /// The heaviest weight first, then the reps of as many sets as were done now.
-/// Cardio compares the time.
-ExerciseChange _change(
+/// Cardio compares the time. An empty [before] is the first time.
+ExerciseChange exerciseChange(
   PastExercise done,
   List<SetEntry> before,
   WeightUnit unit,

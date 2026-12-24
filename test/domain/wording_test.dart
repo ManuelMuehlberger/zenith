@@ -1,3 +1,4 @@
+import '../helpers/progress_fixtures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/domain/cover.dart';
 import 'package:zenith/domain/exercise.dart';
@@ -5,6 +6,7 @@ import 'package:zenith/domain/history.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
+import 'package:zenith/domain/periods.dart';
 import 'package:zenith/domain/wording.dart';
 
 const kg = WeightUnit.kg;
@@ -408,6 +410,9 @@ void main() {
     expect(span(Timeframe.months6, august), 'since August');
     expect(span(Timeframe.months6, DateTime(2025)), 'in 6 months');
     expect(span(Timeframe.months6, null), 'in 6 months');
+    expect(span(Timeframe.all, DateTime(2025, 4, 2)), 'since 2025');
+    expect(span(Timeframe.all, august), 'since August');
+    expect(span(Timeframe.all, null), 'since the start');
   });
 
   test('writes the change of the body weight', () {
@@ -418,5 +423,87 @@ void main() {
     expect(change(-1), '−1.0 kg in 7 days');
     expect(change(0.01), 'Same in 7 days');
     expect(change(1, WeightUnit.lb), '+2.2 lb in 7 days');
+  });
+
+  test('names a period of All', () {
+    final may = DateTime(2026, 5, 4);
+
+    expect(
+      periodText(may, DateTime(2026, 5, 31), PeriodUnit.month),
+      'May 2026',
+    );
+    expect(
+      periodText(may, DateTime(2026, 6, 30), PeriodUnit.quarter),
+      'May to Jun 2026',
+    );
+    expect(periodText(may, may, PeriodUnit.quarter), 'May 2026');
+    expect(periodText(may, may, PeriodUnit.year), '2026');
+    expect(sinceMonthText(DateTime(2025, 8, 30)), 'since Aug 2025');
+  });
+
+  test('names the year of a first time about a year ago', () {
+    final today = DateTime(2026, 12, 22);
+    String since(DateTime first) => timesSinceText(17, first, today);
+
+    expect(since(DateTime(2026, 8, 19)), '17 times since August');
+    expect(since(DateTime(2026, 2, 1)), '17 times since February');
+    expect(since(DateTime(2026, 1, 31)), '17 times since January 2026');
+    expect(since(DateTime(2025, 8, 1)), '17 times since August 2025');
+    expect(
+      timesSinceText(1, DateTime(2025, 12, 30), DateTime(2026, 1, 3)),
+      '1 time since December',
+    );
+  });
+
+  test('writes the best of a day by what the exercise is measured in', () {
+    ProgressEntry entry(SetEntry set, double value) => ProgressEntry(
+      sets: [set],
+      best: set,
+      value: value,
+      change: ExerciseChange(
+        exercise: PastExercise(id: 'e', exercise: bench, sets: [set]),
+        sets: [set],
+      ),
+    );
+    String say(ExerciseInfo info, ProgressMeasure measure, ProgressEntry e) =>
+        progressText(
+          ExerciseProgress(exercise: info, measure: measure, entries: [e]),
+          e,
+          WeightUnit.kg,
+        );
+
+    expect(
+      say(
+        bench,
+        ProgressMeasure.weight,
+        entry(const SetEntry.strength(reps: 8, kg: 60), 76),
+      ),
+      '60 kg × 8',
+    );
+    expect(
+      say(
+        pullUp,
+        ProgressMeasure.weight,
+        entry(const SetEntry.strength(reps: 6, kg: 5), 6),
+      ),
+      '+5 kg × 6',
+    );
+    expect(
+      say(
+        pullUp,
+        ProgressMeasure.reps,
+        entry(const SetEntry.strength(reps: 9, kg: 0), 12),
+      ),
+      '12 reps',
+    );
+    // Its level is not logged.
+    expect(
+      say(
+        rower,
+        ProgressMeasure.time,
+        entry(const SetEntry.cardio(seconds: 624, level: 5), 624),
+      ),
+      '10:24',
+    );
   });
 }

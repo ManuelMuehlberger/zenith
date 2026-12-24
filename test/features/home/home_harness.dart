@@ -97,9 +97,15 @@ class CountingInsights implements InsightsReader {
   @override
   BodyWeightReport bodyWeight(Timeframe frame) => inner.bodyWeight(frame);
   @override
+  LifetimeReport lifetime() => inner.lifetime();
+
+  @override
   WorkoutTimeReport workoutTime() => inner.workoutTime();
   @override
   WorkoutSummary summary(PastWorkout workout) => inner.summary(workout);
+  @override
+  WorkoutProgress? workoutProgress(String planId) =>
+      inner.workoutProgress(planId);
   @override
   void addListener(VoidCallback listener) => inner.addListener(listener);
   @override

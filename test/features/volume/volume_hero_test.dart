@@ -15,13 +15,16 @@ Future<VolumeController> _pump(
   WidgetTester tester, {
   int? block,
   double textScale = 1,
+  Timeframe frame = Timeframe.weeks4,
+  int first = 0,
 }) async {
   final controller = VolumeController()..chooseBlock(block);
   await pumpZ(
     tester,
     VolumeHero(
-      report: sampleStores().insights.volume(Timeframe.weeks4, block: block),
-      frame: Timeframe.weeks4,
+      report: sampleStores().insights.volume(frame, block: block),
+      frame: frame,
+      first: first,
       weightUnit: WeightUnit.kg,
       today: today,
       controller: controller,
@@ -43,6 +46,24 @@ void main() {
     expect(bars.values, hasLength(18));
     expect(bars.highlighted, {14, 15, 16, 17});
     expect(bars.describe(17), startsWith('16 to 22 Dec, '));
+  });
+
+  testWidgets('starts six months with the first trained week', (tester) async {
+    final controller = await _pump(
+      tester,
+      frame: Timeframe.months6,
+      first: 8,
+      block: 10,
+    );
+
+    final bars = tester.widget<ZBars>(find.byType(ZBars));
+    expect(bars.values, hasLength(18));
+    // Only the running week is orange, and the picked one is counted from the
+    // first bar.
+    expect(bars.highlighted, {17});
+    expect(bars.selected, 2);
+    bars.onSelected!(3);
+    expect(controller.block, 11);
   });
 
   testWidgets('names the dates of a chosen week', (tester) async {
@@ -87,6 +108,41 @@ void main() {
   testWidgets('wraps with large text', (tester) async {
     await _pump(tester, textScale: 2);
 
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('All speaks of its months', (tester) async {
+    final report = sampleStores().insights.volume(Timeframe.all);
+    Future<void> show(VolumeController controller) => pumpZ(
+      tester,
+      VolumeHero(
+        report: sampleStores().insights.volume(
+          Timeframe.all,
+          block: controller.block,
+        ),
+        frame: Timeframe.all,
+        weightUnit: WeightUnit.kg,
+        today: today,
+        controller: controller,
+      ),
+    );
+
+    await show(VolumeController());
+
+    expect(find.text('sets a week, since Aug 2026'), findsOneWidget);
+    expect(find.textContaining('Busiest month '), findsOneWidget);
+    var bars = tester.widget<ZBars>(find.byType(ZBars));
+    expect(bars.values, hasLength(report.blocks.length));
+    expect(bars.describe(0), startsWith('August 2026, '));
+    expect(bars.describe(0), endsWith(' a week'));
+
+    await show(VolumeController()..chooseBlock(1));
+    expect(find.text('sets a week, September 2026'), findsOneWidget);
+
+    // A block that is gone is no block.
+    await show(VolumeController()..chooseBlock(99));
+    bars = tester.widget<ZBars>(find.byType(ZBars));
+    expect(bars.selected, isNull);
     expect(tester.takeException(), isNull);
   });
 }

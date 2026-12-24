@@ -1,9 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/domain/exercise.dart';
+import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/strength/exercise_hero.dart';
-import 'package:zenith/ui/charts.dart';
+import 'package:zenith/features/strength/exercise_chart.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'strength_harness.dart';
@@ -33,11 +36,46 @@ Future<void> _pump(
 
 const _sets = [SetEntry.strength(reps: 8, kg: 60)];
 
+ExerciseChart _chart(WidgetTester tester) =>
+    tester.widget<ExerciseChart>(find.byType(ExerciseChart));
+
 void main() {
   final two = [
     session(_sets, ago: 40, inFrame: false, oneRepMaxKg: 80),
     session(_sets, oneRepMaxKg: 76),
   ];
+
+  testWidgets('a gain without room beside the number starts at the left', (
+    tester,
+  ) async {
+    Future<void> pump(double width) => pumpZ(
+      tester,
+      ExerciseHero(
+        report: ExerciseReport(
+          exercise: exercise('a'),
+          sessions: two,
+          gainKg: 38,
+          bestKg: 60,
+        ),
+        frame: Timeframe.all,
+        unit: WeightUnit.kg,
+        today: today,
+        selected: null,
+        onSelected: (_) {},
+      ),
+      size: Size(width, 844),
+    );
+    Rect of(String text) => tester.getRect(find.text(text));
+
+    await pump(390);
+    expect(of('+38 kg').right, of('since Nov 2026').right);
+    expect(of('+38 kg').left, greaterThan(of('76 kg').right));
+
+    await pump(320);
+    expect(of('+38 kg').left, of('76 kg').left);
+    expect(of('since Nov 2026').left, of('76 kg').left);
+    expect(of('+38 kg').top, greaterThan(of('Estimated one-rep max').bottom));
+  });
 
   testWidgets('shows the latest estimate and a loss', (tester) async {
     await _pump(tester, sessions: two, gainKg: -4, bestKg: 60);
@@ -45,29 +83,15 @@ void main() {
     expect(find.text('76 kg'), findsOneWidget);
     expect(find.text('−4 kg'), findsOneWidget);
     expect(find.text('in 4 weeks'), findsOneWidget);
+    expect(find.text('Estimated one-rep max'), findsOneWidget);
+    expect(find.text('Heaviest set, Sun 20 Dec'), findsOneWidget);
     expect(find.text('60 kg × 8'), findsOneWidget);
-    expect(find.text('12 Nov'), findsOneWidget);
-    expect(find.text('20 Dec'), findsOneWidget);
-    final bars = tester.widget<ZBars>(find.byType(ZBars));
-    expect(bars.highlighted, {1});
-    expect(bars.describe(0), 'Thu 12 Nov, 80 kg');
-  });
-
-  testWidgets('years of workouts stay readable bars', (tester) async {
-    final many = [
-      for (var i = 0; i < 150; i++)
-        session(_sets, ago: 150 - i, inFrame: i > 140, oneRepMaxKg: 40.0 + i),
-    ];
-    await _pump(tester, sessions: many, bestKg: 60, selected: 35);
-
-    expect(tester.widget<ZBars>(find.byType(ZBars)).values, hasLength(36));
-    // The last bar is the newest workout.
-    expect(find.text('189 kg'), findsOneWidget);
-    // The left date is the first workout, not the best of the first group.
-    expect(find.text('25 Jul'), findsOneWidget);
-    // A bar is marked when the workout it shows is in the timeframe.
-    final bars = tester.widget<ZBars>(find.byType(ZBars));
-    expect(bars.highlighted, {for (var i = 27; i < 36; i++) i});
+    final chart = _chart(tester);
+    expect(chart.points.map((p) => p.line), [80, 76]);
+    expect(chart.points.map((p) => p.step), [60, 60]);
+    expect(chart.points.map((p) => p.inFrame), [false, true]);
+    expect(chart.shown, 1);
+    expect(chart.describe(0), 'Thu 12 Nov, 80 kg, heaviest set 60 kg × 8');
   });
 
   testWidgets('the gain is the difference of the written numbers', (
@@ -88,19 +112,24 @@ void main() {
     await _pump(tester, sessions: two, gainKg: 0.2, bestKg: 60, selected: 0);
 
     expect(find.text('80 kg'), findsOneWidget);
-    expect(find.text('Thu 12 Nov'), findsOneWidget);
+    expect(find.text('Heaviest set, Thu 12 Nov'), findsOneWidget);
     expect(find.text('Same'), findsOneWidget);
+    expect(_chart(tester).shown, 0);
   });
 
-  testWidgets('has one bar and no gain after one workout', (tester) async {
+  testWidgets('has one step, no line and no gain after one workout', (
+    tester,
+  ) async {
     await _pump(tester, sessions: [two.last], bestKg: 60);
 
-    expect(tester.widget<ZBars>(find.byType(ZBars)).values, [76]);
-    expect(find.text('20 Dec'), findsOneWidget);
+    expect(_chart(tester).points, hasLength(1));
     expect(find.text('in 4 weeks'), findsNothing);
+    expect(find.textContaining('+0'), findsNothing);
   });
 
-  testWidgets('shows most reps without weight', (tester) async {
+  testWidgets('shows most reps without weight and without a line', (
+    tester,
+  ) async {
     await _pump(
       tester,
       sessions: [
@@ -109,8 +138,12 @@ void main() {
     );
 
     expect(find.text('Most reps'), findsOneWidget);
+    // The big number and the set.
     expect(find.text('12 reps'), findsNWidgets(2));
+    expect(find.text('Best set, Sun 20 Dec'), findsOneWidget);
     expect(find.textContaining('one-rep'), findsNothing);
+    expect(_chart(tester).points.single.line, isNull);
+    expect(_chart(tester).points.single.step, 12);
   });
 
   testWidgets('says when the timeframe has no workout', (tester) async {
@@ -127,6 +160,71 @@ void main() {
     await _pump(tester, sessions: const []);
 
     expect(find.text('Not yet'), findsOneWidget);
-    expect(find.byType(ZBars), findsNothing);
+    expect(find.byType(ExerciseChart), findsNothing);
+  });
+
+  testWidgets('All names the month of the first time', (tester) async {
+    await pumpZ(
+      tester,
+      ExerciseHero(
+        report: ExerciseReport(
+          exercise: exercise('a'),
+          sessions: two,
+          gainKg: -4,
+          bestKg: 60,
+        ),
+        frame: Timeframe.all,
+        unit: WeightUnit.kg,
+        today: today,
+        selected: null,
+        onSelected: (_) {},
+      ),
+    );
+
+    expect(find.text('since Nov 2026'), findsOneWidget);
+    // All of it lies in the timeframe, so the line is white from the start.
+    expect(_chart(tester).points, hasLength(2));
+  });
+
+  testWidgets('writes added weight with its plus', (tester) async {
+    const added = [SetEntry.strength(reps: 8, kg: 10)];
+    await pumpZ(
+      tester,
+      ExerciseHero(
+        report: ExerciseReport(
+          exercise: const ExerciseInfo(
+            id: 'pull',
+            name: 'Pull up',
+            kind: ExerciseKind.strength,
+            equipment: Equipment.bodyweight,
+            main: Muscle.back,
+          ),
+          sessions: [
+            session(added, ago: 40, oneRepMaxKg: 13),
+            session(const [SetEntry.strength(reps: 12, kg: 0)], ago: 20),
+            session(added, oneRepMaxKg: 13),
+          ],
+          bestKg: 10,
+        ),
+        frame: Timeframe.weeks4,
+        unit: WeightUnit.kg,
+        today: today,
+        selected: null,
+        onSelected: (_) {},
+      ),
+    );
+
+    expect(find.text('+10 kg × 8'), findsOneWidget);
+    final chart = _chart(tester);
+    expect(chart.stepText(10, long: true), '+10 kg');
+    expect(chart.stepText(10, long: false), '+10');
+    expect(chart.describe(1), contains('heaviest set +10 kg × 8'));
+    // The day without weight is left out, not drawn as zero.
+    expect(chart.points.map((p) => p.step), [10, 10]);
+    expect(
+      chart.points.first.gapFrom,
+      today.subtract(const Duration(days: 20)),
+    );
+    expect(chart.points.last.gapFrom, isNull);
   });
 }

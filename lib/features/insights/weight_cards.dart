@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/calendar.dart';
 import '../../domain/insights.dart';
 import '../../domain/profile.dart';
 import '../../domain/wording.dart';
@@ -164,7 +165,9 @@ class WeightTile extends StatelessWidget {
     );
   }
 
-  Widget _graph(double latest) => data.frame == Timeframe.months6
+  Widget _graph(double latest) => data.frame == Timeframe.all
+      ? _history()
+      : data.frame == Timeframe.months6
       ? Padding(
           padding: const EdgeInsets.symmetric(horizontal: ZSize.tilePadding),
           child: WeightLine(
@@ -175,4 +178,19 @@ class WeightTile extends StatelessWidget {
           ),
         )
       : SmallRuler(value: _shown(latest, data.unit), earlier: _earlier(data));
+
+  Widget _history() {
+    final entries = data.weight.entries;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: ZSize.tilePadding),
+      child: WeightHistoryLine(
+        days: [
+          for (final entry in entries)
+            daysBetween(entries.first.date, entry.date),
+        ],
+        values: [for (final entry in entries) _shown(entry.kg, data.unit)],
+        first: bodyWeightText(entries.first.kg, data.unit),
+      ),
+    );
+  }
 }
