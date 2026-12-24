@@ -1,0 +1,37 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/features/running/card_face.dart';
+
+import '../../helpers/redesign_checks.dart';
+
+void main() {
+  test('is as high as its three parts', () {
+    const face = CardFace(
+      head: 60,
+      body: 200,
+      foot: 96,
+      title: SizedBox.shrink(),
+      content: SizedBox.shrink(),
+    );
+
+    expect(face.height, 356);
+  });
+
+  testWidgets('the name has its options, a large enough target', (
+    tester,
+  ) async {
+    var opened = 0;
+    await pumpZ(
+      tester,
+      ColoredBox(
+        color: Colors.black,
+        child: CardTitle(name: 'Bench press', onOptions: () => opened++),
+      ),
+    );
+
+    await tester.tap(find.bySemanticsLabel('Exercise options'));
+
+    expect(opened, 1);
+    await expectAccessibleTargets(tester);
+  });
+}

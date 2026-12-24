@@ -3,26 +3,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/routes.dart';
 import 'package:zenith/app/running_route.dart';
+import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
 import 'package:zenith/ui/navigation.dart';
-import 'package:zenith/ui/training.dart';
 
 import 'running_shell_harness.dart';
 
 final Finder _page = find.byType(RunningWorkoutPage);
-final Finder _list = find.descendant(
-  of: _page,
-  matching: find.byType(SingleChildScrollView),
-);
 
 /// On the header, beside its buttons.
 const _header = Offset(120, 30);
-
-ScrollPosition _position(WidgetTester tester) => tester
-    .state<ScrollableState>(
-      find.descendant(of: _list, matching: find.byType(Scrollable)).first,
-    )
-    .position;
 
 /// Pulls from [from] by [distance] without a fling.
 Future<void> _pull(WidgetTester tester, Offset from, double distance) async {
@@ -34,13 +24,23 @@ Future<void> _pull(WidgetTester tester, Offset from, double distance) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _open(WidgetTester tester, {bool calm = false}) async {
-  await pumpShell(tester, calm: calm);
+Future<SampleStores> _open(WidgetTester tester, {bool calm = false}) async {
+  final stores = await pumpShell(tester, calm: calm);
+  // Without a rest the card has its fields.
+  stores.session.skipRest();
   await openFromBar(tester);
-  // Short enough to scroll, with the list at its top.
-  _position(tester).jumpTo(0);
+  return stores;
+}
+
+/// Rolls the first exercise into the card, which is the top of the window.
+Future<void> _toTop(WidgetTester tester) async {
+  await tester.tap(find.bySemanticsLabel('Bench press'));
   await tester.pumpAndSettle();
 }
+
+/// The name in the card, above the hidden row of the same exercise.
+Offset _card(WidgetTester tester) =>
+    tester.getCenter(find.text('Bench press').last);
 
 void main() {
   testWidgets('comes up out of the bar', (tester) async {
@@ -191,52 +191,58 @@ void main() {
     ) async {
       debugDefaultTargetPlatformOverride = platform;
       await _open(tester);
+      await _toTop(tester);
 
-      await _pull(tester, tester.getCenter(find.text('Bench press')), 300);
+      await _pull(tester, _card(tester), 300);
       debugDefaultTargetPlatformOverride = null;
 
       expect(_page, findsNothing);
     });
   }
 
-  testWidgets('a scrolled list scrolls and keeps the page', (tester) async {
-    await pumpShell(tester, size: const Size(390, 640));
-    await openFromBar(tester);
-    _position(tester).jumpTo(150);
-    await tester.pump();
+  testWidgets('a pull below the top rolls the window and keeps the page', (
+    tester,
+  ) async {
+    await _open(tester);
 
-    await _pull(tester, const Offset(30, 200), 300);
+    await _pull(tester, tester.getCenter(find.text('Lateral raise')), 200);
 
-    expect(_position(tester).pixels, 0);
     expect(pageTop(tester), 0);
     expect(_page, findsOneWidget);
   });
 
-  testWidgets('pushing back up hands the finger to the list', (tester) async {
-    await pumpShell(tester, size: const Size(390, 640));
-    await openFromBar(tester);
-    _position(tester).jumpTo(0);
-    await tester.pump();
+  testWidgets('pushing back up hands the finger to the window', (tester) async {
+    final stores = await _open(tester);
+    await _toTop(tester);
 
-    final finger = await tester.startGesture(const Offset(195, 100));
+    final finger = await tester.startGesture(_card(tester));
     await finger.moveBy(const Offset(0, 40));
     await finger.moveBy(const Offset(0, 60));
     await tester.pump();
     expect(pageTop(tester), greaterThan(0));
     await finger.moveBy(const Offset(0, -150));
     await tester.pump();
-    await finger.moveBy(const Offset(0, -60));
+    expect(pageTop(tester), 0);
+    await finger.moveBy(
+      const Offset(0, -150),
+      timeStamp: const Duration(seconds: 1),
+    );
     await finger.up();
     await tester.pumpAndSettle();
 
     expect(pageTop(tester), 0);
-    expect(_position(tester).pixels, greaterThan(0));
+    // The window rolled on to the next exercise.
+    final workout = stores.session.current!;
+    expect(workout.currentExerciseId, workout.exercises[1].id);
   });
 
-  testWidgets('a wheel turns and leaves the page where it is', (tester) async {
+  testWidgets('a number field turns and leaves the page where it is', (
+    tester,
+  ) async {
     await _open(tester);
+    await _toTop(tester);
 
-    await _pull(tester, tester.getCenter(find.byType(NumberWheel).first), 200);
+    await _pull(tester, tester.getCenter(find.bySemanticsLabel('Weight')), 200);
 
     expect(_page, findsOneWidget);
     expect(pageTop(tester), 0);

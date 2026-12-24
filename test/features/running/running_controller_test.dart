@@ -87,4 +87,23 @@ void main() {
       "Couldn't discard the workout",
     ]);
   });
+
+  test('a move ends correcting and reorders', () async {
+    start(SampleVariant.running);
+    final exercise = controller.workout!.exercises[1];
+    controller.correct(exercise.sets.first);
+
+    await controller.move(exercise.id, 3);
+
+    expect(controller.workout!.exercises[3].id, exercise.id);
+    expect(controller.correctingIn(controller.exercise(exercise.id)!), isNull);
+  });
+
+  test('says when a move did not work', () async {
+    start(SampleVariant.failing);
+
+    await controller.move(controller.workout!.exercises[1].id, 3);
+
+    expect(failures, ["Couldn't move the exercise"]);
+  });
 }

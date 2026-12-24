@@ -1,0 +1,99 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/domain/weight_step.dart';
+import 'package:zenith/features/running/number_field.dart';
+
+import '../../helpers/redesign_checks.dart';
+
+class _Field {
+  var value = 8.0;
+  var opened = 0;
+
+  Future<void> pump(WidgetTester tester, {bool calm = false}) => pumpZ(
+    tester,
+    StatefulBuilder(
+      builder: (context, setState) => SizedBox(
+        width: 160,
+        child: NumberField(
+          value: value,
+          grid: const StepGrid(1),
+          min: 1,
+          max: 10,
+          unit: 'reps',
+          label: 'Reps',
+          height: 72,
+          onChanged: (next) => setState(() => value = next),
+          onOpen: () => opened++,
+        ),
+      ),
+    ),
+    calm: calm,
+  );
+}
+
+Future<TestGesture> _turn(WidgetTester tester, double way) async {
+  final finger = await tester.startGesture(
+    tester.getCenter(find.byType(NumberField)),
+  );
+  for (var i = 0; i < 4; i++) {
+    await finger.moveBy(
+      Offset(0, way / 4),
+      timeStamp: Duration(milliseconds: 200 * (i + 1)),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+  return finger;
+}
+
+void main() {
+  testWidgets('dragging up turns one step per 48 px', (tester) async {
+    final field = _Field();
+    await field.pump(tester);
+
+    final finger = await _turn(tester, -96);
+    // The values around it show while it turns.
+    expect(find.byType(CompositedTransformFollower), findsOneWidget);
+    await finger.up(timeStamp: const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(field.value, 10);
+    expect(find.byType(CompositedTransformFollower), findsNothing);
+    expect(field.opened, 0);
+  });
+
+  testWidgets('a tap opens the sheet and turns nothing', (tester) async {
+    final field = _Field();
+    await field.pump(tester);
+
+    await tester.tap(find.byType(NumberField));
+    await tester.pumpAndSettle();
+
+    expect((field.opened, field.value), (1, 8));
+  });
+
+  testWidgets('arrow keys turn it', (tester) async {
+    final field = _Field();
+    await field.pump(tester, calm: true);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+
+    expect(field.value, 7);
+  });
+
+  testWidgets('tells a screen reader its value and steps', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final field = _Field()..value = 10;
+    await field.pump(tester);
+
+    final node = tester.getSemantics(find.bySemanticsLabel('Reps'));
+
+    expect(node.value, '10 reps');
+    expect(node.decreasedValue, '9 reps');
+    semantics.dispose();
+  });
+}

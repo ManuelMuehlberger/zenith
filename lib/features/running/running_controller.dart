@@ -130,6 +130,24 @@ class RunningController extends ChangeNotifier {
     );
   }
 
+  /// Puts the exercise at [to] among all exercises.
+  Future<void> move(String exerciseId, int to) async {
+    _correct(null);
+    await _run(
+      () => session.moveExercise(exerciseId, to),
+      "Couldn't move the exercise",
+    );
+  }
+
+  /// The plates tapped for [exerciseId], in the shown unit.
+  void keepPlates(String exerciseId, List<double>? plates) =>
+      session.keepPlates(exerciseId, plates);
+
+  Future<void> setLoadsPlates(String id, bool value) => _run(
+    () => stores.exercises.setLoadsPlates(id, value),
+    "Couldn't change the machine",
+  );
+
   Future<void> addSet(String exerciseId) async {
     _correct(null);
     await _run(() => session.addSet(exerciseId), "Couldn't add a set");

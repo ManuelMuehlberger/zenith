@@ -14,6 +14,14 @@ void main() {
     expect(find.byType(RunningHeader), findsOneWidget);
   });
 
+  testWidgets('"Finish" asks what to do', (tester) async {
+    final page = await Running.pump(tester);
+
+    await page.tap('Finish');
+
+    expect(find.text('8 sets left'), findsOneWidget);
+  });
+
   testWidgets('minimise leaves the page and keeps the workout', (tester) async {
     final page = await Running.pump(tester);
 
