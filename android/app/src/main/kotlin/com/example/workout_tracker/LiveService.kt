@@ -12,16 +12,10 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
-import android.os.VibrationAttributes
-import android.os.VibrationEffect
-import android.os.Vibrator
 import android.util.Log
 
 private const val TAG = "LiveService"
 private const val NOTIFICATION = 1
-
-/** A rest that ended longer ago, while the phone was off, is not announced. */
-private const val LATE_MILLIS = 60_000L
 
 /** Longer than any rest that can be set, for when something goes wrong. */
 private const val WAKE_MILLIS = 60 * 60_000L
@@ -89,6 +83,7 @@ class LiveService : Service() {
         val state = LiveStore.get(this)
         // Restarted by the system, which must not bring the card back.
         if (intent == null && state?.isDismissed == true) {
+            RestEnd.follow(this, state, now())
             stopSelf()
             return START_NOT_STICKY
         }
@@ -115,10 +110,8 @@ class LiveService : Service() {
         )
         true
     } catch (error: IllegalStateException) {
-        Log.w(TAG, "Only the card is left, nobody draws its time", error)
-        if (state != null) {
-            notifications.notify(NOTIFICATION, card.of(state, now(), isLocked, isDrawn = false))
-        }
+        Log.w(TAG, "The service may not come back", error)
+        if (state != null) leave(this, state)
         stopSelf()
         false
     }
@@ -130,14 +123,14 @@ class LiveService : Service() {
         handler.removeCallbacksAndMessages(null)
         val state = LiveStore.get(this) ?: return stop()
         val now = now()
-        val rest = state.rest
         val isResting = state.mode(now) == "rest"
-        if (rest != null && !isResting) announce(state, rest, now)
+        RestEnd.announce(this, state, now)
+        RestEnd.follow(this, state, now)
         if (isResting) wake.acquire(WAKE_MILLIS) else wake.release()
 
         val isShown = !state.isDismissed && notifications.areNotificationsEnabled()
         if (isShown) notifications.notify(NOTIFICATION, draw(state))
-        val left = if (isResting) rest!!.end - now else null
+        val left = if (isResting) state.rest!!.end - now else null
         val isTicking = isShown && power.isInteractive
         val next = if (isTicking) untilNextSecond(state, now) ?: left else left
         if (next != null) handler.postDelayed(::refresh, next)
@@ -150,21 +143,9 @@ class LiveService : Service() {
         else -> null
     }
 
-    /** Vibrates once for each rest. The app itself does not on Android. */
-    private fun announce(state: LiveState, rest: Rest, now: Long) {
-        if (rest.end <= state.announced) return
-        LiveStore.change(this, state.announced(rest.end))
-        if (now - rest.end > LATE_MILLIS || !state.vibrates) return
-        getSystemService(Vibrator::class.java).vibrate(
-            VibrationEffect.createWaveform(longArrayOf(0, 250, 150, 250), -1),
-            VibrationAttributes.createForUsage(VibrationAttributes.USAGE_NOTIFICATION),
-        )
-    }
-
-    private fun now() = System.currentTimeMillis()
-
     private fun stop() {
         handler.removeCallbacksAndMessages(null)
+        RestEnd.follow(this, null, now())
         stopForeground(STOP_FOREGROUND_REMOVE)
         notifications.cancel(NOTIFICATION)
         stopSelf()
@@ -175,21 +156,36 @@ class LiveService : Service() {
 
         /** Shows what is stored now, or nothing if there is no workout. */
         fun update(context: Context) {
-            val service = running
+            running?.let { return it.refresh() }
             val state = LiveStore.get(context)
+            RestEnd.follow(context, state, now())
             when {
-                service != null -> service.refresh()
-                state == null || state.isDismissed -> Unit
-                else -> start(context)
+                state == null -> context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION)
+                !state.isDismissed -> start(context, state)
             }
         }
 
-        private fun start(context: Context) {
+        private fun start(context: Context, state: LiveState) {
             try {
                 context.startForegroundService(Intent(context, LiveService::class.java))
             } catch (error: IllegalStateException) {
-                Log.w(TAG, "The live card comes back when the app is opened", error)
+                Log.w(TAG, "The service comes back when the app is opened", error)
+                leave(context, state)
             }
         }
+
+        /**
+         * Only the card, when the system does not let the service run. Nobody
+         * draws its time. A tap on a button brings the service back.
+         */
+        private fun leave(context: Context, state: LiveState) {
+            val card = LiveCard(context)
+            card.createChannel()
+            val isLocked = context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
+            context.getSystemService(NotificationManager::class.java)
+                .notify(NOTIFICATION, card.of(state, now(), isLocked, isDrawn = false))
+        }
+
+        private fun now() = System.currentTimeMillis()
     }
 }

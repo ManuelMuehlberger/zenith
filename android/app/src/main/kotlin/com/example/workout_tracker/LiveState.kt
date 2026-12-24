@@ -100,6 +100,9 @@ class LiveState private constructor(
 
     fun face(now: Long) = step.face(mode(now))
 
+    /** The end of a rest that is over and was not announced. */
+    fun unannounced(now: Long) = rest?.end?.takeIf { mode(now) == "over" && it > announced }
+
     /**
      * The card of the app, with the taps on top that it does not know yet. One
      * that cannot be read changes nothing.

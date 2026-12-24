@@ -110,6 +110,35 @@ class LiveStateTest {
     }
 
     @Test
+    fun `the end of a rest is announced once`() {
+        val state = LiveState.of(card).tap("log", "bench-1", start)!!
+        val end = start + 90_000
+
+        assertNull(state.unannounced(end - 1))
+        assertEquals(end, state.unannounced(end))
+        assertNull(LiveState.read(state.announced(end).write()).unannounced(end + 5000))
+        assertNull(state.tap("skip", "bench-2", end)!!.unannounced(end + 5000))
+    }
+
+    @Test
+    fun `a rest that a running cardio clock replaced is not announced`() {
+        val running = cases.first { it.getJSONObject("card").step(1).getString("set") == "bench-1" }
+
+        val state = played(running) { state, tap, _ -> assertNull(state.unannounced(tap.getLong("at"))) }
+
+        assertNull(state.unannounced(start + 3_600_000))
+    }
+
+    @Test
+    fun `the alarm is never late, and exact at the end`() {
+        // How much later than asked Android may be.
+        fun latest(asked: Long) = if (asked < 10_000) asked else asked * 7 / 4
+        for (left in listOf(1L, 9_999, 10_000, 90_000, 600_000)) assertTrue(latest(untilAlarm(left)) <= left)
+        assertEquals(9_999, untilAlarm(9_999))
+        assertEquals(51_428, untilAlarm(90_000))
+    }
+
+    @Test
     fun `a clock that is set back does not block the buttons`() {
         val at = start
         val state = LiveState.of(card).tap("log", "bench-1", at)!!

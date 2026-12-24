@@ -10,7 +10,7 @@ import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
 
-/** The channel is silent: the end of a rest vibrates by itself, see [LiveService]. */
+/** The channel is silent: the end of a rest vibrates by itself, see [RestEnd]. */
 private const val CHANNEL = "live_workout"
 
 // Constants of Android 16 QPR1 and 17. Older versions ignore them.
