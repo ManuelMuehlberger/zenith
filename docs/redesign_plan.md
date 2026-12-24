@@ -7,7 +7,7 @@ How the design in [DESIGN.md](DESIGN.md) gets into the app, split into 34 packag
 - **The new app grows beside the old one.** New code lives in new folders. The old screens stay untouched and working until package I1 switches over and I2 deletes them.
 - **A fixed contract comes first.** [redesign_contract.md](redesign_contract.md) has every type, store and component signature. Two packages turn it into code with sample data and empty shells. After that nobody has to wait for anybody else's insides.
 - **Every file has one owner.** Two packages that run at the same time never edit the same file.
-- **Everything goes to the branch `redesign`.** `main` stays releasable. `redesign` is merged into `main` once, after I3.
+- **The redesign was merged into `main` on 24 December 2026.** Everything after that is a small branch from `main` with its own pull request into `main`. The rules about the branch `redesign` below are history.
 
 ```
 Wave 0        F1 types, sample data      F2 theme, shells, routes      D1 database      N1 name

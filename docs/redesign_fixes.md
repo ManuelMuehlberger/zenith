@@ -8,7 +8,6 @@ When a point is done, `docs/DESIGN.md` is updated in the same change and the poi
 
 | | Point | Kind | When |
 |---|---|---|---|
-| 1 | Female figure | Design | After the first version |
 | 2 | Running bar over the tabs | Build | Done, the motion is to be tried on a phone |
 | 3 | Weight sheet and plates | Design, then build | After the first version |
 | 4 | Running workout page | Design | Later, on its own |
@@ -16,12 +15,6 @@ When a point is done, `docs/DESIGN.md` is updated in the same change and the poi
 | 7 | Workout cards on Home | Design | After the first version |
 | 8 | Running bar and tab bar in one colour | Design | After the first version |
 | 12 | Ask before leaving a changed workout | Build, small design | After the first version |
-
-### 1. Female figure
-
-- The waist is slightly too narrow, seen from behind. Check it from the front as well, so that both sides have the same outline.
-- Chest and upper chest are drawn a little more feminine. The figure stays neutral and professional.
-- The muscles keep their names and their tap areas.
 
 ### 2. Running bar over the tabs
 

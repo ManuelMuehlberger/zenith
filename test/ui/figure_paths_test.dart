@@ -36,6 +36,20 @@ List<List<int>> _dart(List<int> values) {
   return shapes;
 }
 
+/// The points of the outline between the chest and the hips, without the arms.
+List<(int, int)> _waist(List<int> body) {
+  final outline = _dart(body).first;
+  return [
+        (outline[0], outline[1]),
+        for (var i = 4; i < outline.length; i += 4)
+          (outline[i], outline[i + 1]),
+      ]
+      .where(
+        (point) => point.$1.abs() < 400 && point.$2 > 1300 && point.$2 < 1650,
+      )
+      .toList();
+}
+
 void main() {
   final json =
       jsonDecode(File('docs/design/data/body.json').readAsStringSync())
@@ -82,5 +96,14 @@ void main() {
     }
     expect(sides, 4);
     expect(figureData, hasLength(4));
+  });
+
+  test('the female waist is the same from the front and from behind', () {
+    final [front, back] = [
+      for (final side in FigureSide.values)
+        _waist(figureData[(FigureShape.female, side)]!.body),
+    ];
+    expect(front, isNotEmpty);
+    expect(front, back);
   });
 }
