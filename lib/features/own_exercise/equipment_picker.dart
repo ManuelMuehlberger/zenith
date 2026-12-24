@@ -57,7 +57,7 @@ class EquipmentPicker extends StatelessWidget {
     // What is stored as bodyweight is called "None" in this form (MU2).
     final name = equipment == Equipment.bodyweight
         ? 'None'
-        : '${equipment.name[0].toUpperCase()}${equipment.name.substring(1)}';
+        : equipmentName(equipment);
     return ZTap(
       label: name,
       selected: on,
@@ -75,7 +75,7 @@ class EquipmentPicker extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           spacing: 6,
           children: [
-            _icon(z, equipment, on),
+            EquipmentGlyph(equipment, color: on ? z.onSelected : z.ink),
             Text(
               name,
               maxLines: 1,
@@ -89,44 +89,5 @@ class EquipmentPicker extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  /// [EquipmentIcon] is always dark on a page coloured square. The square has
-  /// the colour of an unchosen tile, and the filter turns both around for the
-  /// chosen one.
-  Widget _icon(ZColors z, Equipment equipment, bool on) {
-    final icon = SizedBox.square(
-      dimension: 26,
-      child: OverflowBox(
-        maxWidth: 48,
-        maxHeight: 48,
-        child: EquipmentIcon(equipment),
-      ),
-    );
-    return ExcludeSemantics(
-      child: on ? ColorFiltered(colorFilter: _inverted(z), child: icon) : icon,
-    );
-  }
-
-  /// Maps the page colour to the chosen fill and the ink to the text on it.
-  ColorFilter _inverted(ZColors z) {
-    List<double> row(double Function(Color) channel, int index) {
-      final slope =
-          (channel(z.onSelected) - channel(z.selected)) /
-          (channel(z.ink) - channel(z.page));
-      final offset = (channel(z.selected) - slope * channel(z.page)) * 255;
-      return [for (var i = 0; i < 3; i++) i == index ? slope : 0, 0, offset];
-    }
-
-    return ColorFilter.matrix([
-      ...row((color) => color.r, 0),
-      ...row((color) => color.g, 1),
-      ...row((color) => color.b, 2),
-      0,
-      0,
-      0,
-      1,
-      0,
-    ]);
   }
 }

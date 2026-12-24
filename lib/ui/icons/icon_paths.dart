@@ -63,10 +63,11 @@ final _moreHorizontal = _Art(
     ..lineTo(12.01, 12)
     ..moveTo(19, 12)
     ..lineTo(19.01, 12),
+  width: 3.4,
 );
 final _moreVertical = _Art(
   Path(),
-  dots: Path()
+  fill: Path()
     ..addOval(Rect.fromCircle(center: const Offset(12, 5), radius: 2.4))
     ..addOval(Rect.fromCircle(center: const Offset(12, 12), radius: 2.4))
     ..addOval(Rect.fromCircle(center: const Offset(12, 19), radius: 2.4)),
@@ -260,67 +261,187 @@ final _expand = _Art(
     ..lineTo(10.5, 13.5),
 );
 final _barbell = _Art(
-  Path()
-    ..moveTo(2, 12)
-    ..lineTo(22, 12)
-    ..moveTo(6, 6)
-    ..lineTo(6, 18)
-    ..moveTo(9, 8.5)
-    ..lineTo(9, 15.5)
-    ..moveTo(18, 6)
-    ..lineTo(18, 18)
-    ..moveTo(15, 8.5)
-    ..lineTo(15, 15.5),
+  Path(),
+  fill: Path()
+    ..addRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(0.5, 11, 23, 2),
+        const Radius.circular(1),
+      ),
+    )
+    ..addRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(3.2, 3.5, 3, 17),
+        const Radius.circular(1.2),
+      ),
+    )
+    ..addRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(6.9, 6.5, 2.2, 11),
+        const Radius.circular(1),
+      ),
+    )
+    ..addRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(17.8, 3.5, 3, 17),
+        const Radius.circular(1.2),
+      ),
+    )
+    ..addRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(14.9, 6.5, 2.2, 11),
+        const Radius.circular(1),
+      ),
+    ),
 );
 final _dumbbell = _Art(
-  Path()
-    ..moveTo(8.5, 12)
-    ..lineTo(15.5, 12)
-    ..moveTo(6.5, 7.5)
-    ..lineTo(6.5, 16.5)
-    ..moveTo(3.5, 9.5)
-    ..lineTo(3.5, 14.5)
-    ..moveTo(17.5, 7.5)
-    ..lineTo(17.5, 16.5)
-    ..moveTo(20.5, 9.5)
-    ..lineTo(20.5, 14.5),
+  Path(),
+  fill: Path()
+    ..addRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(7, 10.6, 10, 2.8),
+        const Radius.circular(0.6),
+      ),
+    )
+    ..addRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(2.6, 5.5, 5.6, 13),
+        const Radius.circular(1.8),
+      ),
+    )
+    ..addRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(15.8, 5.5, 5.6, 13),
+        const Radius.circular(1.8),
+      ),
+    ),
+  turn: -45,
 );
 final _machine = _Art(
-  Path()
-    ..moveTo(5, 5)
-    ..lineTo(19, 5)
-    ..moveTo(5, 9.5)
-    ..lineTo(19, 9.5)
-    ..moveTo(5, 14)
-    ..lineTo(19, 14)
-    ..moveTo(5, 18.5)
-    ..lineTo(19, 18.5)
-    ..moveTo(12, 2)
-    ..lineTo(12, 14),
+  Path(),
+  fill: Path()
+    ..addRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(2.5, 2, 2, 20),
+        const Radius.circular(1),
+      ),
+    )
+    ..addRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(19.5, 2, 2, 20),
+        const Radius.circular(1),
+      ),
+    )
+    ..addRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(2.5, 2, 19, 2),
+        const Radius.circular(1),
+      ),
+    )
+    ..addRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(11.2, 3, 1.6, 6),
+        const Radius.circular(0.5),
+      ),
+    )
+    ..addRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(6.5, 8, 11, 2.7),
+        const Radius.circular(0.8),
+      ),
+    )
+    ..addRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(6.5, 11.5, 11, 2.7),
+        const Radius.circular(0.8),
+      ),
+    )
+    ..addRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(6.5, 15, 11, 2.7),
+        const Radius.circular(0.8),
+      ),
+    )
+    ..addRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(6.5, 18.5, 11, 2.7),
+        const Radius.circular(0.8),
+      ),
+    ),
 );
 final _cable = _Art(
   Path()
-    ..moveTo(4, 3)
-    ..lineTo(20, 3)
-    ..moveTo(12, 3)
-    ..lineTo(12, 13)
-    ..moveTo(12, 13)
-    ..lineTo(7, 20)
-    ..lineTo(17, 20)
+    ..moveTo(15, 1.9)
+    ..addOval(Rect.fromCircle(center: const Offset(15, 4.5), radius: 2.6))
+    ..moveTo(17.6, 5)
+    ..lineTo(17.6, 12.5)
+    ..moveTo(17.6, 12.5)
+    ..lineTo(13.7, 18.5)
+    ..lineTo(21.5, 18.5)
     ..close(),
+  fill: Path()
+    ..addRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(2, 1.5, 2.4, 21),
+        const Radius.circular(1),
+      ),
+    )
+    ..addRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(2, 1.5, 12, 2.4),
+        const Radius.circular(1),
+      ),
+    )
+    ..addRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(12.6, 17.4, 10, 2.8),
+        const Radius.circular(1.4),
+      ),
+    ),
 );
 final _bodyweight = _Art(
-  Path()
-    ..moveTo(12, 3)
-    ..addOval(Rect.fromCircle(center: const Offset(12, 5), radius: 2))
-    ..moveTo(4.5, 10)
-    ..lineTo(12, 9)
-    ..lineTo(19.5, 10)
-    ..moveTo(12, 9)
-    ..lineTo(12, 14.5)
-    ..lineTo(8.5, 21)
-    ..moveTo(12, 14.5)
-    ..lineTo(15.5, 21),
+  Path(),
+  fill: Path()
+    ..moveTo(12, 1.2)
+    ..addOval(Rect.fromCircle(center: const Offset(12, 4), radius: 2.8))
+    ..moveTo(8.2, 7.8)
+    ..lineTo(15.8, 7.8)
+    ..arcToPoint(
+      const Offset(18, 10),
+      radius: const Radius.elliptical(2.2, 2.2),
+    )
+    ..lineTo(18, 15.2)
+    ..arcToPoint(
+      const Offset(15.8, 15.2),
+      radius: const Radius.elliptical(1.1, 1.1),
+    )
+    ..lineTo(15.8, 10.8)
+    ..lineTo(15.3, 10.8)
+    ..lineTo(15.3, 21)
+    ..arcToPoint(
+      const Offset(12.7, 21),
+      radius: const Radius.elliptical(1.3, 1.3),
+    )
+    ..lineTo(12.7, 15.5)
+    ..lineTo(11.3, 15.5)
+    ..lineTo(11.3, 21)
+    ..arcToPoint(
+      const Offset(8.7, 21),
+      radius: const Radius.elliptical(1.3, 1.3),
+    )
+    ..lineTo(8.7, 10.8)
+    ..lineTo(8.2, 10.8)
+    ..lineTo(8.2, 15.2)
+    ..arcToPoint(
+      const Offset(6, 15.2),
+      radius: const Radius.elliptical(1.1, 1.1),
+    )
+    ..lineTo(6, 10)
+    ..arcToPoint(
+      const Offset(8.2, 7.8),
+      radius: const Radius.elliptical(2.2, 2.2),
+    )
+    ..close(),
 );
 final _mood1 = _Art(
   Path()

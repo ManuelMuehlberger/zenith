@@ -8,6 +8,7 @@ import 'package:zenith/features/history/past_workout_page.dart';
 import 'package:zenith/features/home/home_page.dart';
 import 'package:zenith/features/insights/insights_page.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
+import 'package:zenith/ui/icons.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'history_harness.dart';
@@ -52,6 +53,7 @@ void main() {
     await _pump(tester, stores, december(stores, 16).id);
     expect(find.text('Push day'), findsOneWidget);
     expect(find.text('kg lifted'), findsOneWidget);
+    expect(find.byType(EquipmentIcon), findsWidgets);
     expect(find.text('Good'), findsOneWidget);
 
     await useLb(stores);

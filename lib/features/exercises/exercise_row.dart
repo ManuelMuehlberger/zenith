@@ -4,7 +4,6 @@ import '../../domain/exercise.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
-import 'equipment_glyph.dart';
 
 /// `Quads, barbell`, `Cardio, machine`, or `Barbell` without a known muscle.
 String exerciseLine(ExerciseInfo exercise) {
