@@ -427,3 +427,33 @@ abstract final class ZShadows {
     BoxShadow(color: Color(0x38141515), offset: Offset(0, 8), blurRadius: 16),
   ];
 }
+
+/// The sun and the mountain of everything since the first workout.
+// policy: allow-public-api the card of "All".
+abstract final class SunPalette {
+  static const sky = Color(0xFFFFD3C6);
+
+  /// The middle of the sun, its thin lines and the chosen span of the mountain.
+  static const light = Color(0xFFFFFFFF);
+
+  /// The pieces of the rings lie between this and [light].
+  static const faint = Color(0xFFFFE4DB);
+  static const picked = Color(0xFFFF5330);
+
+  /// Layers of the mountain, from the bottom. The lowest one goes on below the
+  /// picture, behind the numbers.
+  static const layers = <Color>[
+    Color(0xFF1E2020),
+    Color(0xFFB92F0E),
+    Color(0xFFFF5330),
+    Color(0xFFFF9F87),
+  ];
+
+  /// The name on each layer.
+  static const names = <Color>[
+    Color(0xFFFFFFFF),
+    Color(0xFFFFFFFF),
+    Color(0xFF141515),
+    Color(0xFF141515),
+  ];
+}

@@ -291,6 +291,8 @@ class WeightHistoryPainter extends CustomPainter {
     canvas
       ..drawCircle(at.first, 4, dot)
       ..drawCircle(at.last, 6, Paint()..color = colors.accent);
+    // One entry is its own number, which stands below already.
+    if (values.length < 2) return;
     final label = TextPainter(
       text: TextSpan(
         text: first,

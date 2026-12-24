@@ -94,7 +94,8 @@ VolumeReport volumeReport(
 
 /// The share of one set that counts for [muscle], or for all muscles when it is
 /// null. A helper in the group of the main muscle adds nothing (MU1).
-double _share(ExerciseInfo exercise, Muscle? muscle) {
+// policy: allow-public-api the mountain of "All" splits by the same rule.
+double muscleShare(ExerciseInfo exercise, Muscle? muscle) {
   if (muscle == null || exercise.main == muscle) return 1;
   return exercise.helpers.contains(muscle) ? 0.5 : 0;
 }
@@ -199,12 +200,12 @@ class _Tally {
         ? done.sets.length.toDouble()
         : _kilograms(done.sets);
     for (final MapEntry(key: group, value: amounts) in blocks.entries) {
-      amounts[block] += amount * _share(done.exercise, group);
+      amounts[block] += amount * muscleShare(done.exercise, group);
     }
   }
 
   void _addExercise(PastExercise done, int block, DateTime start) {
-    if (_share(done.exercise, muscle) == 0) return;
+    if (muscleShare(done.exercise, muscle) == 0) return;
     final tally = _exercises.putIfAbsent(
       done.exercise.id,
       () => _ExerciseTally(done.exercise, block, start),

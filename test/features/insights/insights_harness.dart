@@ -84,6 +84,9 @@ class FakeInsights implements InsightsReader {
       real.exercise(exerciseId, frame);
 
   @override
+  LifetimeReport lifetime() => real.lifetime();
+
+  @override
   WorkoutTimeReport workoutTime() => real.workoutTime();
 
   @override

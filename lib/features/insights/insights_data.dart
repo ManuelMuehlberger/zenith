@@ -32,6 +32,7 @@ class InsightsData {
     required this.weight,
     required this.topGain,
     required this.dots,
+    this.lifetime,
   });
 
   factory InsightsData.read(AppStores stores, Timeframe chosen) {
@@ -67,6 +68,7 @@ class InsightsData {
           ? _topGain(stores, strength, today)
           : null,
       dots: _weeks(frame == Timeframe.months6 ? history : const [], today),
+      lifetime: frame == Timeframe.all ? stores.insights.lifetime() : null,
     );
   }
 
@@ -87,6 +89,9 @@ class InsightsData {
 
   /// Only read for 6 months.
   final WeekCounts dots;
+
+  /// Only read for "All".
+  final LifetimeReport? lifetime;
 
   int get minutes => workouts.fold(0, (sum, w) => sum + w.minutes);
 

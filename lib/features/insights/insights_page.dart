@@ -16,6 +16,7 @@ import 'insight_card.dart';
 import 'insights_data.dart';
 import 'strength_all_card.dart';
 import 'strength_cards.dart';
+import 'sun_card.dart';
 import 'volume_cards.dart';
 import 'weight_cards.dart';
 import 'workout_cards.dart';
@@ -153,6 +154,7 @@ class _InsightsPageState extends State<InsightsPage> {
   ];
 
   List<Widget> _all(InsightsData data) => [
+    SunCard(report: data.lifetime!, unit: data.unit),
     // Without any weights there is no strength to show.
     if (data.strength.exercises.isNotEmpty)
       StrengthAllCard(data: data, onTap: _strength),

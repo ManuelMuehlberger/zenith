@@ -23,6 +23,7 @@ void main() {
     for (final role in const [
       ZText.clock,
       ZText.number,
+      ZText.total,
       ZText.title,
       ZText.heading,
       ZText.label,

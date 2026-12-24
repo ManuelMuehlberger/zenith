@@ -295,3 +295,83 @@ class AchievementReport {
   final List<Milestone> weeksInARow;
   final List<Milestone> workouts;
 }
+
+/// The layers of the mountain of "All", from the bottom.
+enum MountainLayer {
+  legs('Legs', [Muscle.quads, Muscle.hamstrings, Muscle.glutes, Muscle.calves]),
+  back('Back', [Muscle.back]),
+  chest('Chest, shoulders', [Muscle.chest, Muscle.shoulders]),
+  arms('Arms, core', [Muscle.biceps, Muscle.triceps, Muscle.core]);
+
+  const MountainLayer(this.label, this.muscles);
+  final String label;
+  final List<Muscle> muscles;
+}
+
+/// One piece of a ring of the sun: a workout, from quarters on a week of them,
+/// with years a month.
+class SunPiece {
+  const SunPiece({required this.day, required this.sets});
+
+  /// Of its first workout.
+  final DateTime day;
+  final int sets;
+}
+
+/// A month, quarter or year of "All".
+class LifetimePeriod {
+  const LifetimePeriod({
+    required this.from,
+    required this.to,
+    required this.workouts,
+    required this.sets,
+    required this.kg,
+    required this.pieces,
+  });
+  final DateTime from;
+  final DateTime to;
+  final int workouts;
+  final int sets;
+  final double kg;
+
+  /// Oldest first.
+  final List<SunPiece> pieces;
+}
+
+/// How high the mountain is after one workout.
+class MountainPoint {
+  const MountainPoint({required this.day, required this.totals});
+  final DateTime day;
+
+  /// For each [MountainLayer] what it and the layers below it hold so far.
+  final List<double> totals;
+}
+
+/// Everything since the first workout, for the sun and the mountain.
+class LifetimeReport {
+  const LifetimeReport({
+    required this.periods,
+    required this.points,
+    required this.workouts,
+    required this.kg,
+    this.first,
+    this.unit,
+  });
+  final PeriodUnit? unit;
+
+  /// Oldest first.
+  final List<LifetimePeriod> periods;
+
+  /// One for each workout, oldest first.
+  final List<MountainPoint> points;
+  final int workouts;
+
+  /// All weight ever lifted.
+  final double kg;
+
+  /// The day of the first workout, null without one.
+  final DateTime? first;
+
+  /// Without any weight the mountain counts workouts instead.
+  bool get weighted => kg > 0;
+}

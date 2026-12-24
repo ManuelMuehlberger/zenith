@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../domain/calculations_lifetime.dart';
 import '../domain/calculations_overview.dart';
 import '../domain/calculations_strength.dart';
 import '../domain/calculations_volume.dart';
@@ -103,6 +104,12 @@ class StoredInsightsReader extends ChangeNotifier implements InsightsReader {
     'bodyWeight',
     frame,
   ), () => bodyWeightReport(profile.bodyWeights, today: _today, frame: frame));
+
+  @override
+  LifetimeReport lifetime() => _cached(
+    'lifetime',
+    () => lifetimeReport(history.workouts, today: _today),
+  );
 
   @override
   WorkoutTimeReport workoutTime() => _cached(

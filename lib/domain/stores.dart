@@ -159,6 +159,7 @@ abstract interface class InsightsReader implements Listenable {
   StrengthReport strength(Timeframe frame, {Muscle? muscle});
   ExerciseReport exercise(String exerciseId, Timeframe frame);
   BodyWeightReport bodyWeight(Timeframe frame);
+  LifetimeReport lifetime();
   WorkoutTimeReport workoutTime();
   WorkoutSummary summary(PastWorkout workout);
   List<WorkoutSuggestion> suggestions();

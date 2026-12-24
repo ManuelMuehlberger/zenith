@@ -419,7 +419,10 @@ import 'plan.dart';
 enum Timeframe {
   days7('7 days', '7d', 1),
   weeks4('4 weeks', '4w', 4),
-  months6('6 months', '6m', 18);
+  months6('6 months', '6m', 26),
+
+  /// Everything since the first workout, cut into periods, see `periods.dart`.
+  all('All', 'All', 0);
 
   const Timeframe(this.label, this.short, this.blocks);
   final String label;
@@ -484,8 +487,13 @@ class VolumeReport {
     required this.blocks,
     required this.exercises,
     this.muscle,
+    this.period,
   });
   final VolumeUnit unit;
+
+  /// Month, quarter or year, only for "All". The blocks are then those, each
+  /// with its amount a week.
+  final PeriodUnit? period;
 
   /// The filter. Null means all muscles, where each set counts once.
   final Muscle? muscle;
@@ -494,7 +502,8 @@ class VolumeReport {
   /// Always all ten groups, whatever the filter is.
   final Map<Muscle, VolumeAmount> byMuscle;
 
-  /// 18 blocks, oldest first.
+  /// 18 blocks or all of a longer timeframe, oldest first. For "All" one for
+  /// each period.
   final List<VolumeBlock> blocks;
   final List<ExerciseVolume> exercises;
 }
@@ -912,6 +921,10 @@ abstract interface class InsightsReader implements Listenable {
   StrengthReport strength(Timeframe frame, {Muscle? muscle});
   ExerciseReport exercise(String exerciseId, Timeframe frame);
   BodyWeightReport bodyWeight(Timeframe frame);
+
+  /// Everything since the first workout: `LifetimeReport` with its periods and
+  /// the layers of weight, for the sun and the mountain of "All".
+  LifetimeReport lifetime();
   WorkoutTimeReport workoutTime();
   WorkoutSummary summary(PastWorkout workout);
   List<WorkoutSuggestion> suggestions();
@@ -972,6 +985,25 @@ int daysBetween(DateTime from, DateTime to) => throw UnimplementedError();
 DateTime daysBefore(DateTime date, int days) => throw UnimplementedError();
 DateTime mondayOf(DateTime date) => throw UnimplementedError();
 int daysBack(Timeframe frame) => throw UnimplementedError();
+```
+
+### `lib/domain/periods.dart` and `calculations_lifetime.dart`
+
+```dart
+/// Months up to 36 months, quarters up to 120, then years.
+enum PeriodUnit { month, quarter, year }
+
+/// From the first workout to today, cut to the history, oldest first.
+List<Period> periodsOf(DateTime first, DateTime today);
+
+/// An average over [days] is divided by these weeks: the real number, at
+/// least one.
+double weeksOf(int days);
+
+LifetimeReport lifetimeReport(
+  List<PastWorkout> history, {
+  required DateTime today,
+});
 ```
 
 ### `lib/domain/calculations_volume.dart`
@@ -1233,6 +1265,13 @@ abstract final class ZText {
     fontSize: 40,
     height: 1,
     letterSpacing: -0.8,
+  );
+  static const total = TextStyle(
+    fontFamily: _family,
+    fontVariations: _wide,
+    fontSize: 34,
+    height: 1.05,
+    letterSpacing: -0.68,
   );
   static const title = TextStyle(
     fontFamily: _family,
@@ -2009,10 +2048,12 @@ class ZTimeframeButton extends StatefulWidget {
   const ZTimeframeButton({
     required this.value,
     required this.onChanged,
+    this.choices = Timeframe.values,
     super.key,
   });
   final Timeframe value;
   final ValueChanged<Timeframe> onChanged;
+  final List<Timeframe> choices;
 }
 ```
 

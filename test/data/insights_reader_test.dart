@@ -263,6 +263,20 @@ void main() {
     expect(stores.insights.achievements().workouts.single.current, 0);
   });
 
+  test('everything lifted since the first workout is kept too', () async {
+    final stores = await openStores();
+    await writeWorkout(stores, 'a', DateTime(2026, 11, 3, 9));
+    await writeWorkout(stores, 'b', DateTime(2026, 12, 22, 9));
+
+    final first = stores.insights.lifetime();
+
+    expect((first.workouts, first.periods.length), (2, 2));
+    expect(first.first, DateTime(2026, 11, 3));
+    expect(stores.insights.lifetime(), same(first));
+    await stores.history.delete('a');
+    expect(stores.insights.lifetime().workouts, 1);
+  });
+
   test('a changed goal and a renamed exercise show at once', () async {
     final stores = await openStores();
     final own = await stores.exercises.create(

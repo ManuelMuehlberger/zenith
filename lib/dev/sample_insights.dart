@@ -1,3 +1,4 @@
+import '../domain/calculations_lifetime.dart';
 import '../domain/calculations_overview.dart';
 import '../domain/calculations_strength.dart';
 import '../domain/calculations_volume.dart';
@@ -52,6 +53,9 @@ class SampleInsightsReader extends SampleStore implements InsightsReader {
   @override
   BodyWeightReport bodyWeight(Timeframe frame) =>
       bodyWeightReport(data.bodyWeights, today: data.today, frame: frame);
+
+  @override
+  LifetimeReport lifetime() => lifetimeReport(data.history, today: data.today);
 
   @override
   WorkoutTimeReport workoutTime() =>

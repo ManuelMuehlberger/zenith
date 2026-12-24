@@ -131,6 +131,15 @@ abstract final class ZText {
     height: 1,
     letterSpacing: -0.8,
   );
+
+  /// The weight lifted since the first workout.
+  static const total = TextStyle(
+    fontFamily: _family,
+    fontVariations: _wide,
+    fontSize: 34,
+    height: 1.05,
+    letterSpacing: -0.68,
+  );
   static const title = TextStyle(
     fontFamily: _family,
     fontVariations: _wide,
