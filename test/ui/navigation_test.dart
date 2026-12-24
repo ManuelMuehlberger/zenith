@@ -29,6 +29,25 @@ void main() {
     await expectAccessibleTargets(tester);
   });
 
+  testWidgets('has no line under the running bar', (tester) async {
+    BoxBorder? line() {
+      final bar = find.descendant(
+        of: find.byType(ZTabBar),
+        matching: find.byType(Container),
+      );
+      final box = tester.widget<Container>(bar.first).decoration!;
+      return (box as BoxDecoration).border;
+    }
+
+    await pumpZ(tester, ZTabBar(selected: ZTab.home, onSelected: (_) {}));
+    expect(line(), isNotNull);
+    await pumpZ(
+      tester,
+      ZTabBar(selected: ZTab.home, onSelected: (_) {}, joined: true),
+    );
+    expect(line(), isNull);
+  });
+
   testWidgets('announces the selected tab', (tester) async {
     final semantics = tester.ensureSemantics();
     await pumpZ(tester, ZTabBar(selected: ZTab.workouts, onSelected: (_) {}));

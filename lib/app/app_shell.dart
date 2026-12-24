@@ -174,6 +174,7 @@ class _AppShellState extends State<AppShell> {
                   child: ZTabBar(
                     selected: state.tab.value,
                     onSelected: _select,
+                    joined: session.current != null,
                   ),
                 ),
               ],

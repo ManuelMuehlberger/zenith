@@ -1862,7 +1862,12 @@ import '../domain/insights.dart';
 enum ZTab { home, workouts, insights }
 
 class ZTabBar extends StatelessWidget {
-  const ZTabBar({required this.selected, required this.onSelected, super.key});
+  const ZTabBar({
+    required this.selected,
+    required this.onSelected,
+    this.joined = false,
+    super.key,
+  });
   final ZTab selected;
   final ValueChanged<ZTab> onSelected;
 }

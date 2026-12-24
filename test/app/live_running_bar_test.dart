@@ -60,12 +60,12 @@ void main() {
     expect(find.text('20:08'), findsOneWidget);
   });
 
-  testWidgets('shows the full cover with its ring', (tester) async {
+  testWidgets('shows the full cover without a ring on white', (tester) async {
     await _pump(tester, _Clock());
 
     final cover = tester.widget<WorkoutCover>(find.byType(WorkoutCover));
 
-    expect(cover.ring, isTrue);
+    expect(cover.ring, isFalse);
     expect(cover.spec.exercises, isNotEmpty);
   });
 

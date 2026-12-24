@@ -60,7 +60,7 @@ void main() {
   );
 
   for (final (restOver, ring) in [
-    (false, ZColors.light.accent),
+    (false, ZColors.light.ink),
     (true, ZColors.light.ink),
   ]) {
     testWidgets(
@@ -82,7 +82,9 @@ void main() {
             of: find.byType(ZRunningBar),
             matching: find.byType(CustomPaint),
           ),
+          // Below the ring lie the shadow and the bar itself.
           paints
+            ..rrect()
             ..rrect()
             ..rrect(color: ring, strokeWidth: 3),
         );
