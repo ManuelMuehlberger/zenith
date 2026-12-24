@@ -1,0 +1,66 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/features/running/break_face.dart';
+
+import '../../helpers/redesign_checks.dart';
+import 'running_harness.dart';
+
+void main() {
+  testWidgets('the break card shows the time and what comes next', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester, resting: true);
+
+    expect(find.text('1:12'), findsOneWidget);
+    expect(find.text('Set 2 of 3'), findsOneWidget);
+    expect(find.textContaining('Log set'), findsNothing);
+    await page.pass(const Duration(seconds: 1));
+    expect(find.text('1:11'), findsOneWidget);
+    await expectAccessibleTargets(tester);
+  });
+
+  testWidgets('no set can be logged in any exercise while it runs', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester, resting: true);
+
+    await page.tap('Lateral raise');
+
+    expect(find.byType(RestClock), findsOneWidget);
+    expect(find.textContaining('Log set'), findsNothing);
+  });
+
+  testWidgets('"+30 s" extends the rest, "Skip" opens the card', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester, resting: true);
+
+    await page.tap('+30 s');
+    expect(find.text('1:42'), findsOneWidget);
+    await page.tap('Skip');
+
+    expect(find.byType(RestClock), findsNothing);
+    expect(find.text('Log set 2'), findsOneWidget);
+  });
+
+  testWidgets('opens by itself at zero', (tester) async {
+    final page = await Running.pump(tester, resting: true);
+
+    await page.pass(const Duration(seconds: 73));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RestClock), findsNothing);
+    expect(find.text('Log set 2'), findsOneWidget);
+  });
+
+  testWidgets('the weight of the next set can be changed ahead', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester, resting: true);
+
+    await page.tap('Change the next set');
+
+    expect(find.bySemanticsLabel('Weight'), findsOneWidget);
+    expect(find.text('Skip'), findsOneWidget);
+    expect(find.textContaining('Log set'), findsNothing);
+  });
+}

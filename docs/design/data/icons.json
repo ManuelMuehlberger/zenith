@@ -1,5 +1,5 @@
 {
- "note": "24 x 24, stroke 2 (2.4 for back, next, down), round caps and joins, no fill, current text colour. Moods add the eyes M8.5 8.6 V10 M15.5 8.6 V10.",
+ "note": "24 x 24, stroke 2 (2.4 for back, next, down, 3.4 for more_horizontal), round caps and joins, no fill, current text colour. Equipment is solid: rects are [x, y, width, height, corner], fill is a filled path, lines are strokes, turn rotates by degrees around the middle. Moods add the eyes M8.5 8.6 V10 M15.5 8.6 V10.",
  "icons": {
   "back": "M15 5 L8 12 L15 19",
   "next": "M9 5 L16 12 L9 19",
@@ -28,13 +28,13 @@
   "expand": "M14 5 H19 V10 M10 19 H5 V14 M19 5 L13.5 10.5 M5 19 L10.5 13.5"
  },
  "equipment": {
-  "Barbell": "M2 12 H22 M6 6 V18 M9 8.5 V15.5 M18 6 V18 M15 8.5 V15.5",
-  "Dumbbell": "M8.5 12 H15.5 M6.5 7.5 V16.5 M3.5 9.5 V14.5 M17.5 7.5 V16.5 M20.5 9.5 V14.5",
-  "Machine": "M5 5 H19 M5 9.5 H19 M5 14 H19 M5 18.5 H19 M12 2 V14",
-  "Cable": "M4 3 H20 M12 3 V13 M12 13 L7 20 H17 Z",
-  "Bodyweight": "M12 3 a2 2 0 1 0 .01 0 M4.5 10 L12 9 L19.5 10 M12 9 V14.5 L8.5 21 M12 14.5 L15.5 21"
- },
- "mood": {
+    "Barbell": {"rects": [[0.5, 11, 23, 2, 1], [3.2, 3.5, 3, 17, 1.2], [6.9, 6.5, 2.2, 11, 1], [17.8, 3.5, 3, 17, 1.2], [14.9, 6.5, 2.2, 11, 1]]},
+    "Dumbbell": {"turn": -45, "rects": [[7, 10.6, 10, 2.8, 0.6], [2.6, 5.5, 5.6, 13, 1.8], [15.8, 5.5, 5.6, 13, 1.8]]},
+    "Machine": {"rects": [[2.5, 2, 2, 20, 1], [19.5, 2, 2, 20, 1], [2.5, 2, 19, 2, 1], [11.2, 3, 1.6, 6, 0.5], [6.5, 8, 11, 2.7, 0.8], [6.5, 11.5, 11, 2.7, 0.8], [6.5, 15, 11, 2.7, 0.8], [6.5, 18.5, 11, 2.7, 0.8]]},
+    "Cable": {"rects": [[2, 1.5, 2.4, 21, 1], [2, 1.5, 12, 2.4, 1], [12.6, 17.4, 10, 2.8, 1.4]], "lines": "M15 1.9 a2.6 2.6 0 1 0 .01 0 M17.6 5 v7.5 M17.6 12.5 L13.7 18.5 H21.5 Z"},
+    "Bodyweight": {"fill": "M12 1.2 a2.8 2.8 0 1 0 .01 0 M8.2 7.8 h7.6 a2.2 2.2 0 0 1 2.2 2.2 v5.2 a1.1 1.1 0 0 1 -2.2 0 V10.8 h-.5 V21 a1.3 1.3 0 0 1 -2.6 0 v-5.5 h-1.4 V21 a1.3 1.3 0 0 1 -2.6 0 V10.8 h-.5 v4.4 a1.1 1.1 0 0 1 -2.2 0 V10 a2.2 2.2 0 0 1 2.2 -2.2 z"}
+  },
+  "mood": {
   "1": [
    "Bad",
    "M8 17 Q12 12.5 16 17"

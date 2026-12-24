@@ -9,7 +9,6 @@ import '../../theme/zenith_tokens.dart';
 import '../../ui/amounts.dart';
 import '../../ui/cover.dart';
 import '../../ui/surfaces.dart';
-import 'history_texts.dart';
 
 /// The columns of the design: 1, 0.8 and 1.1 of the width.
 const _columns = [10, 8, 11];

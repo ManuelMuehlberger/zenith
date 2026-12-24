@@ -7,6 +7,7 @@ import 'package:zenith/features/workouts/folder_stack.dart';
 import 'package:zenith/features/workouts/workout_card.dart';
 import 'package:zenith/features/workouts/workouts_selection.dart';
 import 'package:zenith/ui/cover.dart';
+import 'package:zenith/ui/icons.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'workouts_harness.dart';
@@ -93,6 +94,15 @@ void main() {
 
     expect(find.byType(WorkoutCard), findsNWidgets(10));
     expect(_height(tester), 10 * 76 + 72);
+    // The dots are as bold as their drawing, without an override.
+    expect(
+      tester
+          .widgetList<ZGlyph>(find.byType(ZGlyph))
+          .where((glyph) => glyph.icon == ZIcon.moreHorizontal)
+          .single
+          .stroke,
+      isNull,
+    );
     await tap(tester, 'Workout 3');
     expect(control('Start workout'), findsOneWidget);
 

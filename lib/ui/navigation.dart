@@ -20,9 +20,17 @@ enum ZTab { home, workouts, insights }
 /// 80 high, more with large text or a safe area below. Tapping the current tab
 /// reports it too, so that the page can scroll to the top.
 class ZTabBar extends StatelessWidget {
-  const ZTabBar({required this.selected, required this.onSelected, super.key});
+  const ZTabBar({
+    required this.selected,
+    required this.onSelected,
+    this.joined = false,
+    super.key,
+  });
   final ZTab selected;
   final ValueChanged<ZTab> onSelected;
+
+  /// The running bar sits on it. The two are one piece without a line.
+  final bool joined;
 
   static const _tabs = {
     ZTab.home: ('Home', ZIcon.home),
@@ -43,7 +51,9 @@ class ZTabBar extends StatelessWidget {
         padding: EdgeInsets.only(top: 10, bottom: safeBottom),
         decoration: BoxDecoration(
           color: context.z.card,
-          border: Border(top: BorderSide(color: context.z.line)),
+          border: joined
+              ? null
+              : Border(top: BorderSide(color: context.z.line)),
         ),
         child: Align(
           alignment: Alignment.topCenter,

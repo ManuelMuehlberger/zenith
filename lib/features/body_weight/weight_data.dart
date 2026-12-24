@@ -4,21 +4,6 @@ import '../../domain/profile.dart';
 import '../../domain/stores.dart';
 import '../../domain/wording.dart';
 
-const _months = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-
 /// What the body weight page reads from the stores, once per change. The
 /// numbers are in the unit of the profile.
 class WeightData {
@@ -95,21 +80,8 @@ class WeightData {
   String? get changeText {
     final change = report.changeKg;
     if (change == null) return null;
-    final number = bodyWeightText(change.abs(), unit, withUnit: false);
-    if (double.parse(number) == 0) return 'Same ${_span()}';
-    return '${change < 0 ? '−' : '+'}$number ${unit.name} ${_span()}';
-  }
-
-  /// Six months name the month the data starts in, unless it reaches back
-  /// further than that.
-  String _span() {
-    final since = report.changeSince;
-    if (frame != Timeframe.months6 ||
-        since == null ||
-        daysBetween(since, today) >= daysBack(frame)) {
-      return 'in ${frame.label}';
-    }
-    return 'since ${_months[since.month - 1]}';
+    final span = changeSpanText(frame, report.changeSince, today);
+    return weightChangeText(change, unit, span);
   }
 
   /// `Today`, `Yesterday`, `20 December`, with the year for past years.
@@ -118,7 +90,6 @@ class WeightData {
     final age = daysBetween(day, today);
     if (age == 0) return 'Today';
     if (age == 1) return 'Yesterday';
-    final date = '${day.day} ${_months[day.month - 1]}';
-    return day.year < today.year ? '$date ${day.year}' : date;
+    return monthDayText(day, today);
   }
 }

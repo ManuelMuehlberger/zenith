@@ -72,6 +72,15 @@ void main() {
     expect(same.changeText, 'Same in 4 weeks');
   });
 
+  test('says the change in pounds too', () {
+    final data = _data([
+      _on(2026, 11, 1, 80),
+      _on(2026, 12, 20, 79),
+    ], unit: WeightUnit.lb);
+
+    expect(data.changeText, startsWith('−2.2 lb '));
+  });
+
   test('names the month over six months only while the data is young', () {
     final young = _data(days(40), frame: Timeframe.months6);
     final old = _data(days(400), frame: Timeframe.months6);

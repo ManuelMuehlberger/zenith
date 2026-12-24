@@ -199,7 +199,7 @@ class CalendarCard extends StatelessWidget {
 
   ZCalendarDay _day(BuildContext context, PastWorkout workout) => ZCalendarDay(
     date: workout.startedAt,
-    label: '${workout.name}, ${longDayText(workout.startedAt)}',
+    label: '${workout.name}, ${calendarDayText(workout.startedAt, data.today)}',
     cover: DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: const BorderRadius.all(Radius.circular(ZSize.iconCorner)),

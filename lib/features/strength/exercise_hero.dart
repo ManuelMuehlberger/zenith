@@ -25,7 +25,7 @@ class ExerciseHero extends StatelessWidget {
   final WeightUnit unit;
   final DateTime today;
 
-  /// The workout picked by dragging.
+  /// The bar picked by dragging, see [ExerciseMeasure.bars].
   final int? selected;
   final ValueChanged<int?> onSelected;
 
@@ -43,9 +43,12 @@ class ExerciseHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sessions = report.sessions;
+    final bars = _measure.bars(sessions);
     final shown = sessions.isEmpty
         ? null
-        : sessions[selected ?? _measure.current(sessions)];
+        : selected != null
+        ? bars[selected!]
+        : sessions[_measure.current(sessions)];
     return ZCard(
       surface: ZSurface.orange,
       padding: const EdgeInsets.fromLTRB(_chartSide, 20, _chartSide, 16),
@@ -56,9 +59,9 @@ class ExerciseHero extends StatelessWidget {
           // Never an empty chart (GR6).
           if (shown != null) ...[
             const SizedBox(height: 18),
-            _bars(),
+            _bars(bars),
             const SizedBox(height: 8),
-            _inset(_dates()),
+            _inset(_dates(bars)),
             const SizedBox(height: 12),
             _inset(_set(context, shown)),
           ],
@@ -123,8 +126,7 @@ class ExerciseHero extends StatelessWidget {
     );
   }
 
-  Widget _bars() {
-    final sessions = report.sessions;
+  Widget _bars(List<ExerciseSession> sessions) {
     return ZBars(
       values: [for (final session in sessions) _measure.valueOf(session)],
       selected: selected,
@@ -143,10 +145,10 @@ class ExerciseHero extends StatelessWidget {
     );
   }
 
-  Widget _dates() {
+  Widget _dates(List<ExerciseSession> bars) {
     final days = {
-      shortDayText(report.sessions.first.workout.startedAt, today),
-      shortDayText(report.sessions.last.workout.startedAt, today),
+      dateText(bars.first.workout.startedAt, today),
+      dateText(bars.last.workout.startedAt, today),
     };
     return ExcludeSemantics(
       child: Wrap(

@@ -204,7 +204,7 @@ class _MoreButton extends StatelessWidget {
         color: context.z.card,
         boxShadow: ZShadows.header,
       ),
-      child: ZGlyph(ZIcon.moreHorizontal, stroke: 3.4, color: context.z.ink),
+      child: ZGlyph(ZIcon.moreHorizontal, color: context.z.ink),
     ),
   );
 }

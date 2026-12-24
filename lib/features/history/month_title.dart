@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import 'history_data.dart';
-import 'history_texts.dart';
 
 /// `December` with `9 workouts` at the other end of the card.
 class MonthTitle extends StatelessWidget {

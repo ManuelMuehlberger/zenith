@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/features/home/calendar_days.dart';
+import 'package:zenith/ui/charts.dart';
 import 'package:zenith/ui/cover.dart';
 import 'package:zenith/ui/surfaces.dart';
 
@@ -41,6 +42,8 @@ void main() {
 
     expect(find.byType(WorkoutCover), findsNWidgets(2));
     expect(tester.getSize(find.byType(WorkoutCover).first).width, 42);
+    // The open calendar keeps its rows of 48.
+    expect(tester.widget<ZCalendar>(find.byType(ZCalendar)).compact, isFalse);
     await tester.tap(find.bySemanticsLabel('Today, Push day'));
     await tester.tap(
       find.bySemanticsLabel('Wednesday 2 December, Pull day, Run'),

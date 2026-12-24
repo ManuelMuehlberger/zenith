@@ -41,6 +41,31 @@ void main() {
     expect(find.bySemanticsLabel('Good'), findsOneWidget);
   });
 
+  testWidgets('equipment is shown at 24 and clear at 20', (tester) async {
+    await pumpZ(
+      tester,
+      const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          EquipmentIcon(Equipment.dumbbell),
+          EquipmentGlyph(Equipment.cable, size: 20),
+        ],
+      ),
+    );
+
+    final glyphs = find.byType(EquipmentGlyph);
+    expect(tester.getSize(glyphs.first), const Size(24, 24));
+    expect(tester.getSize(glyphs.last), const Size(20, 20));
+    expect(find.bySemanticsLabel('Dumbbell'), findsOneWidget);
+  });
+
+  test('has a word for each of the five moods', () {
+    expect(
+      [for (var mood = 1; mood <= 5; mood++) moodWord(mood)],
+      ['Bad', 'Not great', 'Okay', 'Good', 'Great'],
+    );
+  });
+
   testWidgets('strokes are round, in the given colour and width', (
     tester,
   ) async {

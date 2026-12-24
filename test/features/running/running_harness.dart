@@ -17,7 +17,8 @@ class TestClock {
 }
 
 /// The page on sample stores, by default in the middle of a Push day: bench
-/// press done, one set of overhead press, 72 seconds of rest left.
+/// press done, one set of overhead press. With [resting], 72 seconds of rest
+/// are left, else the rest is skipped.
 class Running {
   Running._(this.tester, this.clock, this.stores);
   final WidgetTester tester;
@@ -29,11 +30,18 @@ class Running {
     SampleVariant variant = SampleVariant.running,
     Size size = const Size(390, 1000),
     double textScale = 1,
+    bool resting = false,
     Future<void> Function(SampleStores stores)? prepare,
   }) async {
     final clock = TestClock();
     final stores = SampleStores(variant: variant, now: clock.call);
     await prepare?.call(stores);
+    // The failing stores take no command, so their rest runs out instead.
+    if (variant == SampleVariant.failing) {
+      clock.time = clock.time.add(const Duration(seconds: 73));
+    } else if (!resting) {
+      stores.session.skipRest();
+    }
     await pumpZ(
       tester,
       const RunningWorkoutPage(),
@@ -71,6 +79,17 @@ class Running {
     clock.time = clock.time.add(time);
     await tester.pump(time);
     await tester.pump();
+  }
+
+  /// A finger up (negative) or down on the card, slow enough to be no flick.
+  Future<void> roll(double way) async {
+    await tester.timedDragFrom(
+      tester.getTopLeft(find.bySemanticsLabel('Current exercise')) +
+          const Offset(60, 40),
+      Offset(0, way),
+      const Duration(milliseconds: 600),
+    );
+    await tester.pumpAndSettle();
   }
 
   /// Lets a note go away, whose timer would else outlive the test.

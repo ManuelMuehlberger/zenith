@@ -217,6 +217,8 @@ void main() {
     // Still running: the bar shows where the workout is.
     expect(find.byType(FirstStartPage), findsNothing);
     await _tap(tester, find.text('Set 2 of 4'));
+    // The rest still runs.
+    await _tap(tester, find.text('Skip'));
     await _tap(tester, find.text('Log set 2'));
     time = time.add(const Duration(minutes: 30));
     await _tap(tester, find.text('Finish'));

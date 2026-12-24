@@ -93,11 +93,7 @@ class VolumeExercises extends StatelessWidget {
           ),
         ),
         if (report.muscle != null)
-          // Else a screen reader takes the title of the card for the button.
-          Semantics(
-            container: true,
-            child: ZSmallButton('Show all', onPressed: onShowAll),
-          ),
+          ZSmallButton('Show all', onPressed: onShowAll),
       ],
     ),
   );

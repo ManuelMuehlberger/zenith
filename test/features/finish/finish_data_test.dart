@@ -15,7 +15,9 @@ void main() {
 
     final data = FinishData.read(stores)!;
 
+    // The day of the workout itself never carries a year.
     expect(data.date, 'Tuesday 22 December');
+    expect(data.date, isNot(contains('2026')));
     expect(data.since, 'Change since 16 Dec');
     expect((data.isFirst, data.weeklyGoal), (false, 3));
     expect((data.todayKg, data.startKg), (null, 78.4));

@@ -4,7 +4,6 @@ import '../../theme/zenith_tokens.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
-import 'history_texts.dart';
 
 /// Mood and note of a past workout, or the question when there are none.
 class PastMoodCard extends StatelessWidget {
@@ -20,7 +19,7 @@ class PastMoodCard extends StatelessWidget {
 
   bool get _empty => mood == null && note.isEmpty;
 
-  String get _title => mood != null ? moodWords[mood! - 1] : 'Note';
+  String get _title => mood != null ? moodWord(mood!) : 'Note';
 
   @override
   Widget build(BuildContext context) => ZTap(

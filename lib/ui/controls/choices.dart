@@ -54,6 +54,23 @@ class ZSegments<T> extends StatelessWidget {
     );
   }
 
+  /// How much of the width a segment gets. Hugging ones share by their natural
+  /// width, so that the track is measured as wide as it is drawn.
+  int _share(BuildContext context, ZChoice<T> choice) {
+    if (!hug) return 1;
+    final text = TextPainter(
+      text: TextSpan(
+        text: choice.label,
+        style: DefaultTextStyle.of(context).style.merge(ZText.smallStrong),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final width = math.max(ZSize.touch, text.width + 2 * labelPadding);
+    text.dispose();
+    return width.ceil();
+  }
+
   @override
   Widget build(BuildContext context) {
     final track = Container(
@@ -70,7 +87,7 @@ class ZSegments<T> extends StatelessWidget {
           children: [
             for (final choice in choices)
               Flexible(
-                flex: 1,
+                flex: _share(context, choice),
                 fit: hug ? FlexFit.loose : FlexFit.tight,
                 child: _segment(context, choice),
               ),

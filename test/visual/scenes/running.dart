@@ -1,12 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/app_scope.dart';
-import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/dev/sample_stores.dart';
-import 'package:zenith/domain/exercise.dart';
-import 'package:zenith/domain/plan.dart';
-import 'package:zenith/domain/session.dart';
 import 'package:zenith/domain/stores.dart';
+import 'package:zenith/features/running/number_field.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
 
 import '../scene.dart';
@@ -23,138 +20,163 @@ Future<void> _tap(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
-/// The set after the current one logged, so that the rest has just started.
-Future<void> _logNext(WidgetTester tester) => _tap(tester, 'Log set 2');
-
-/// Bench and overhead press done, the incline press open and resting.
-Future<void> _exerciseDone(WidgetTester tester) async {
-  await _logNext(tester);
-  await _tap(tester, 'Log set 3');
+/// Without the rest, and with the rowing machine at the end.
+Future<void> _noRest(WidgetTester tester) async {
+  final stores = _stores(tester);
+  stores.session.skipRest();
+  await _addRowing(stores);
 }
 
-/// Push day as it is started for the very first time.
-Future<void> _first(WidgetTester tester) async {
-  final stores = _stores(tester);
-  final plan = stores.plans.plans.firstWhere((plan) => plan.id == 'push-day');
-  await stores.session.start(
-    WorkoutPlan(
-      id: plan.id,
-      name: plan.name,
-      style: plan.style,
-      color: plan.color,
-      exercises: [
-        for (final (index, planned) in plan.exercises.indexed)
-          PlannedExercise(
-            id: planned.id,
-            exercise: planned.exercise,
-            restSeconds: planned.restSeconds,
-            sets: [
-              for (final set in planned.sets)
-                SetEntry.strength(reps: set.reps, kg: index == 0 ? 20 : set.kg),
-            ],
-          ),
-      ],
-    ),
+Future<void> _addRowing(AppStores stores) async {
+  final rowing = stores.exercises.all.firstWhere(
+    (e) => e.name == 'Rowing machine',
   );
-}
-
-/// Every lift done and the rowing machine 4:12 into 10 minutes.
-Future<void> _cardio(WidgetTester tester) async {
-  final stores = _stores(tester);
-  final session = stores.session;
-  session.skipRest();
-  for (final exercise in [...session.current!.exercises]) {
-    for (final set in exercise.sets) {
-      if (set.logged != null) continue;
-      await session.logSet(exercise.id, set.planned);
-    }
+  if (stores.session.current!.exercises.any(
+    (e) => e.exercise.id == rowing.id,
+  )) {
+    return;
   }
-  final data = (session as SampleSessionStore).data;
-  final workout = data.running!;
-  final rowing = SessionExercise(
-    id: 'rowing',
-    exercise: stores.exercises.all.firstWhere(
-      (e) => e.name == 'Rowing machine',
-    ),
-    restSeconds: 0,
-    sets: const [
-      SessionSet(
-        id: 'row-1',
-        planned: SetEntry.cardio(seconds: 600, level: 0),
-        last: SetEntry.cardio(seconds: 624, level: 5),
-      ),
-    ],
+  await stores.session.addExercise(rowing);
+}
+
+/// Push day as it is started, before the first set.
+Future<void> _start(WidgetTester tester) async {
+  final stores = _stores(tester);
+  await stores.session.discard();
+  final plan = stores.plans.plans.firstWhere((plan) => plan.id == 'push-day');
+  await stores.session.start(plan);
+  await _addRowing(stores);
+  await tester.pumpAndSettle();
+  // Up to the start, where the large cover is.
+  await tester.drag(
+    find.bySemanticsLabel('Current exercise'),
+    const Offset(0, 200),
   );
-  data
-    ..rest = null
-    ..running = RunningWorkout(
-      id: workout.id,
-      planId: workout.planId,
-      name: workout.name,
-      style: workout.style,
-      color: workout.color,
-      startedAt: data.now().subtract(const Duration(minutes: 42, seconds: 10)),
-      exercises: [...workout.exercises, rowing],
-      currentExerciseId: rowing.id,
-    )
-    ..cardio = CardioClock(
-      exerciseId: rowing.id,
-      elapsed: const Duration(minutes: 4, seconds: 12),
-      runningSince: data.now(),
-    )
-    ..changed();
+  await tester.pumpAndSettle();
+}
+
+Future<void> _weight(WidgetTester tester) async {
+  await _noRest(tester);
+  await tester.pumpAndSettle();
+  await _tap(tester, 'Weight');
+}
+
+Future<void> _weightBarbell(WidgetTester tester) =>
+    _picker(tester, 'Overhead press', 100);
+Future<void> _weightMachine(WidgetTester tester) =>
+    _picker(tester, 'Calf raise', 45);
+Future<void> _weightDumbbell(WidgetTester tester) =>
+    _picker(tester, 'Incline dumbbell', 22);
+Future<void> _weightPlates(WidgetTester tester) =>
+    _picker(tester, 'Leg press', 140);
+Future<void> _weightBodyweight(WidgetTester tester) =>
+    _picker(tester, 'Pull-up', 12.5);
+
+/// The weight sheet of the exercise [name], added when the workout has none,
+/// with [kg] on its field.
+Future<void> _picker(WidgetTester tester, String name, double kg) async {
+  await _noRest(tester);
+  final stores = _stores(tester);
+  final info = stores.exercises.all.firstWhere((e) => e.name == name);
+  if (!stores.session.current!.exercises.any((e) => e.exercise.id == info.id)) {
+    await stores.session.addExercise(info);
+  }
+  final exercise = stores.session.current!.exercises.firstWhere(
+    (e) => e.exercise.id == info.id,
+  );
+  await stores.session.selectExercise(exercise.id);
+  await tester.pumpAndSettle();
+  tester
+      .widget<NumberField>(
+        find.byWidgetPredicate((w) => w is NumberField && w.label == 'Weight'),
+      )
+      .onChanged(kg);
+  await tester.pumpAndSettle();
+  await _tap(tester, 'Weight');
+}
+
+Future<void> _options(WidgetTester tester) async {
+  await _noRest(tester);
+  await tester.pumpAndSettle();
+  await _tap(tester, 'Exercise options');
+}
+
+/// Bench and overhead press done, one set of the incline press at 18 kg.
+Future<void> _differentWeights(WidgetTester tester) async {
+  await _noRest(tester);
+  final session = _stores(tester).session;
+  for (var i = 0; i < 2; i++) {
+    final press = session.current!.exercises[1];
+    await session.logSet(press.id, press.sets[i + 1].planned);
+  }
+  final incline = session.current!.exercises[2];
+  await session.logSet(incline.id, incline.sets.first.planned);
+  session.skipRest();
+}
+
+/// The lateral raise picked up and one place higher.
+Future<void> _moving(WidgetTester tester) async {
+  await _noRest(tester);
+  await tester.pumpAndSettle();
+  final finger = await tester.startGesture(
+    tester.getCenter(find.bySemanticsLabel('Move Lateral raise')),
+  );
+  await tester.pumpAndSettle();
+  await finger.moveBy(const Offset(0, -76));
+  await tester.pumpAndSettle();
+}
+
+/// Every lift as far as in the picture, and the rowing machine in the window.
+Future<void> _cardio(WidgetTester tester) async {
+  await _noRest(tester);
+  final session = _stores(tester).session;
+  await session.selectExercise(session.current!.exercises.last.id);
 }
 
 const runningScenes = <Scene>[
-  Scene('workout', page: _page, variant: _running),
-  Scene('workout--rest-running', page: _page, variant: _running, act: _rest),
-  Scene('workout--edit-set', page: _page, variant: _running, act: _edit),
+  Scene('workout', page: _page, variant: _running, act: _noRest),
+  Scene('workout-start', page: _page, variant: _running, act: _start),
+  Scene('workout-rest', page: _page, variant: _running, act: _rest),
+  Scene('workout-weight', page: _page, variant: _running, act: _weight),
   Scene(
-    'workout--exercise-done',
+    'workout-weight-barbell',
     page: _page,
     variant: _running,
-    act: _exerciseDone,
+    act: _weightBarbell,
   ),
-  Scene('workout--keypad-weight', page: _page, variant: _running, act: _weight),
-  Scene('workout--keypad-reps', page: _page, variant: _running, act: _reps),
+  Scene(
+    'workout-weight-machine',
+    page: _page,
+    variant: _running,
+    act: _weightMachine,
+  ),
+  Scene(
+    'workout-weight-dumbbell',
+    page: _page,
+    variant: _running,
+    act: _weightDumbbell,
+  ),
+  Scene(
+    'workout-weight-plates',
+    page: _page,
+    variant: _running,
+    act: _weightPlates,
+  ),
+  Scene(
+    'workout-weight-bodyweight',
+    page: _page,
+    variant: _running,
+    act: _weightBodyweight,
+  ),
+  Scene(
+    'workout-different-weights',
+    page: _page,
+    variant: _running,
+    act: _differentWeights,
+  ),
+  Scene('workout-moving', page: _page, variant: _running, act: _moving),
   Scene('workout--options', page: _page, variant: _running, act: _options),
-  Scene('workout--add-exercise', page: _page, variant: _running, act: _add),
-  Scene('workout--finish-early', page: _page, variant: _running, act: _finish),
-  Scene(
-    'workout-first',
-    page: _page,
-    variant: SampleVariant.firstDay,
-    act: _first,
-  ),
-  Scene('workout-cardio', page: _page, variant: _running, act: _cardioFromTop),
-  Scene(
-    'workout-cardio--keypad-time',
-    page: _page,
-    variant: _running,
-    act: _time,
-  ),
+  Scene('workout--cardio', page: _page, variant: _running, act: _cardio),
 ];
 
-Future<void> _rest(WidgetTester tester) => _logNext(tester);
-Future<void> _edit(WidgetTester tester) => _tap(tester, 'Edit set 1');
-Future<void> _weight(WidgetTester tester) => _tap(tester, 'Set weight');
-Future<void> _reps(WidgetTester tester) => _tap(tester, 'Set reps');
-Future<void> _options(WidgetTester tester) => _tap(tester, 'Exercise options');
-Future<void> _add(WidgetTester tester) => _tap(tester, 'Add exercise');
-Future<void> _finish(WidgetTester tester) => _tap(tester, 'Finish');
-
-/// The reference shows the whole page, not scrolled to the open exercise.
-Future<void> _cardioFromTop(WidgetTester tester) async {
-  await _cardio(tester);
-  await tester.pumpAndSettle();
-  await tester.drag(
-    find.byType(SingleChildScrollView).first,
-    const Offset(0, 1000),
-  );
-}
-
-Future<void> _time(WidgetTester tester) async {
-  await _cardio(tester);
-  await tester.pumpAndSettle();
-  await _tap(tester, 'Time 4:12, type it in');
-}
+Future<void> _rest(WidgetTester tester) => _addRowing(_stores(tester));

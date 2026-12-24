@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/muscle.dart';
-import 'package:zenith/features/home/first_disc.dart';
 import 'package:zenith/features/home/home_data.dart';
 import 'package:zenith/features/home/insight_tiles.dart';
 import 'package:zenith/ui/charts.dart';
@@ -105,6 +104,6 @@ void main() {
     );
     await pumpPart(tester, tiles(award: first));
     final tile = tester.getRect(find.bySemanticsLabel('first'));
-    expect(tester.getTopLeft(find.byType(FirstDisc)).dy - tile.top, 34);
+    expect(tester.getTopLeft(find.byType(Medal)).dy - tile.top, 34);
   });
 }

@@ -94,4 +94,25 @@ void main() {
     expect(find.text('Swap for Face pull'), findsOneWidget);
     expect(find.text('Swap for Lateral raise'), findsNothing);
   });
+
+  testWidgets('"Do later" changes places with the next one', (tester) async {
+    final page = await Running.pump(tester);
+
+    await page.tap('Exercise options');
+    await page.tap('Do later');
+
+    final names = [for (final e in page.workout.exercises) e.exercise.name];
+    expect(names.sublist(1, 3), ['Incline dumbbell', 'Overhead press']);
+    expect(page.openName, 'Incline dumbbell');
+  });
+
+  testWidgets('the last exercise cannot be done later', (tester) async {
+    final page = await Running.pump(tester);
+    await page.tap('Lateral raise');
+
+    await page.tap('Exercise options');
+
+    expect(find.text('Remove from today'), findsOneWidget);
+    expect(find.text('Do later'), findsNothing);
+  });
 }

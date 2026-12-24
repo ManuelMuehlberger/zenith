@@ -7,7 +7,6 @@ import '../../theme/zenith_tokens.dart';
 import '../../ui/cover.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
-import 'history_texts.dart';
 
 /// The face has its own width in the row, narrower than its drawing.
 const _faceSize = 28.0;
@@ -41,7 +40,7 @@ class WorkoutRow extends StatelessWidget {
           workout.name,
           subtitle,
           time,
-          if (mood != null) moodWords[mood - 1],
+          if (mood != null) moodWord(mood),
         ].join(', '),
         corner: ZSize.iconCorner,
         onTap: onTap,

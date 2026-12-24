@@ -246,9 +246,7 @@ class _Pocket extends StatelessWidget {
                       corner: ZSize.headerButton / 2,
                       child: const SizedBox.square(
                         dimension: ZSize.headerButton,
-                        child: Center(
-                          child: ZGlyph(ZIcon.moreHorizontal, stroke: 3.4),
-                        ),
+                        child: Center(child: ZGlyph(ZIcon.moreHorizontal)),
                       ),
                     ),
                     ZTap(

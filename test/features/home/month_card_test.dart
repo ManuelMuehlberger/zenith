@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/features/home/month_card.dart';
+import 'package:zenith/ui/charts.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'home_harness.dart';
@@ -23,6 +24,7 @@ void main() {
     await pumpPart(tester, card(days: [today]));
 
     expect(find.text('1 workout'), findsOneWidget);
+    expect(tester.widget<ZCalendar>(find.byType(ZCalendar)).compact, isTrue);
     await expectAccessibleTargets(tester);
   });
 }

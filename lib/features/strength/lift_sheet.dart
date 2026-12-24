@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/history.dart';
 import '../../domain/insights.dart';
 import '../../domain/profile.dart';
+import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/surfaces.dart';
 import 'strength_texts.dart';
