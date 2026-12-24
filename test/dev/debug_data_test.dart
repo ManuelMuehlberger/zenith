@@ -20,9 +20,7 @@ import '../helpers/test_database.dart';
 final _now = DateTime(2026, 12, 24, 18);
 
 Future<RealStores> _open() async {
-  final sessions = WorkoutSessionService.instance
-    ..notificationService = FakeNotifications();
-  await sessions.clearActiveSession();
+  await WorkoutSessionService.instance.clearActiveSession();
   final stores = realStores(
     now: () => _now,
     debug: (reload) => DebugData(reload: reload, now: () => _now),

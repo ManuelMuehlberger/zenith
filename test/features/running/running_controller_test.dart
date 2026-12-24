@@ -48,6 +48,10 @@ void main() {
     controller.change(set, const SetEntry.cardio(seconds: 60, level: 0));
 
     expect(controller.cardioEntryOf(exercise, set).level, 5);
+    // What was turned counts, and is not looked up again.
+    controller.change(set, const SetEntry.cardio(seconds: 90, level: 8));
+    final entry = controller.cardioEntryOf(exercise, set);
+    expect((entry.seconds, entry.level), (90, 8));
   });
 
   test('keeps what was entered when it could not be stored', () async {

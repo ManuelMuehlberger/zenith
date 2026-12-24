@@ -150,5 +150,15 @@ void main() {
 
     expect(await decoded(30), (40, 30));
     expect(await decoded(1000), (400, 300));
+
+    // Also without a widget.
+    await tester.runAsync(() async {
+      final codec = await CoverPhoto(
+        '${folder.path}/big.bmp',
+        pixels: 30,
+      ).decode();
+      final image = (await codec.getNextFrame()).image;
+      expect((image.width, image.height), (40, 30));
+    });
   });
 }

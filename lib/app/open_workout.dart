@@ -36,6 +36,8 @@ bool? abandonedWithSets(SessionStore session, DateTime now) {
 /// Saves what was logged. A workout that was left open ends with its last set,
 /// else now.
 Future<void> finishOpenWorkout(AppStores stores) async {
+  // The end depends on the last set, which may come from the live card.
+  await stores.session.catchUp();
   final workout = stores.session.current!;
   final now = stores.now();
   final last = workout.lastLoggedAt;

@@ -206,11 +206,15 @@ The next job will then pull the rolled-back promoted tag.
 
 The Docker image currently preinstalls:
 
-1. Android platform API 36
-2. Build tools 36.0.0
-3. Android platform API 35
-4. Build tools 35.0.0
-5. NDK 28.2.13676358
+1. Android platform API 37.0, which the app compiles against
+2. Android platform API 36
+3. Build tools 36.0.0
+4. Android platform API 35
+5. Build tools 35.0.0
+6. NDK 28.2.13676358
+
+From API 37 on the package names have a minor version, `platforms;android-37.0`,
+while `compileSdk` in `android/app/build.gradle.kts` stays a plain number.
 
 If a future Flutter stable release or Android Gradle Plugin bump needs a newer
 Android SDK platform or build tools version, update the args in

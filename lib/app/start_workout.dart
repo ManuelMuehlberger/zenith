@@ -47,7 +47,13 @@ Future<bool> _makeRunning(
     // Starting what is already running continues it.
     if (repeat == null && open.planId == plan?.id) return true;
 
-    final choice = await askBeforeStarting(context, open);
+    // Whether it has something to save depends on the live card, too.
+    await stores.session.catchUp();
+    if (!context.mounted) return false;
+    final choice = await askBeforeStarting(
+      context,
+      stores.session.current ?? open,
+    );
     switch (choice) {
       case null:
         return false;

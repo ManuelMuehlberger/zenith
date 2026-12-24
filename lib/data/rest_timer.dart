@@ -117,6 +117,7 @@ class SessionMemory {
     this.lastLoggedAt,
     this.rest,
     this.clocks = const [],
+    this.appliedTap = 0,
   });
 
   static const String key = 'running_workout';
@@ -125,7 +126,13 @@ class SessionMemory {
   final String workoutId;
   final String? currentExerciseId;
   final DateTime? lastLoggedAt;
+
+  /// The last rest, also after its end, until something else happens.
   final RestTimer? rest;
+
+  /// The number of the last tap on the live card that was applied. Stored
+  /// together with what the tap changed, so that none is applied twice.
+  final int appliedTap;
 
   /// The cardio clock of each exercise that has one.
   final List<CardioClock> clocks;
@@ -138,6 +145,7 @@ class SessionMemory {
         'workoutId': workoutId,
         'currentExerciseId': currentExerciseId,
         'lastLoggedAt': lastLoggedAt?.millisecondsSinceEpoch,
+        'appliedTap': appliedTap,
         if (rest case final rest?)
           'rest': [
             rest.startedAt.millisecondsSinceEpoch,
@@ -172,6 +180,7 @@ class SessionMemory {
         workoutId: map['workoutId'] as String,
         currentExerciseId: map['currentExerciseId'] as String?,
         lastLoggedAt: _time(map['lastLoggedAt']),
+        appliedTap: map['appliedTap'] as int? ?? 0,
         rest: rest == null
             ? null
             : RestTimer(startedAt: _time(rest[0])!, endsAt: _time(rest[1])!),

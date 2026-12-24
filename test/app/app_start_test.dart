@@ -65,6 +65,22 @@ void main() {
     );
   }
 
+  /// A plan whose changes were not saved when the app ended.
+  Future<SampleStores> withUnsaved() async {
+    final stores = SampleStores();
+    final plan = stores.plans.plans.first;
+    await stores.plans.keepUnsaved(
+      WorkoutPlan(
+        id: plan.id,
+        name: 'Heavy day',
+        style: plan.style,
+        color: plan.color,
+        exercises: plan.exercises,
+      ),
+    );
+    return stores;
+  }
+
   testWidgets('shows only the page colour until the data is read', (
     tester,
   ) async {
@@ -84,21 +100,27 @@ void main() {
     );
   });
 
+  testWidgets('opens the data without a window, and the pages with one', (
+    tester,
+  ) async {
+    tester.view.physicalSize = Size.zero;
+    addTearDown(tester.view.reset);
+    await start(tester);
+    opener.succeed(await withUnsaved());
+    await tester.pumpAndSettle();
+    expect(find.byType(AppShell), findsNothing);
+
+    tester.view.reset();
+    await tester.pumpAndSettle();
+    expect(find.byType(AppShell), findsOneWidget);
+    expect(find.text('Heavy day has unsaved changes'), findsOneWidget);
+  });
+
   testWidgets('offers changes that were never saved and goes on with them', (
     tester,
   ) async {
     await start(tester);
-    final stores = SampleStores();
-    final plan = stores.plans.plans.first;
-    await stores.plans.keepUnsaved(
-      WorkoutPlan(
-        id: plan.id,
-        name: 'Heavy day',
-        style: plan.style,
-        color: plan.color,
-        exercises: plan.exercises,
-      ),
-    );
+    final stores = await withUnsaved();
     opener.succeed(stores);
     await tester.pumpAndSettle();
 

@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import '../domain/cover.dart';
 import '../domain/plan.dart';
 import '../domain/stores.dart';
@@ -58,6 +60,7 @@ class SampleStores extends AppStores {
         insights: SampleInsightsReader(data),
         backup: SampleBackupStore(data),
         now: data.now,
+        liveTarget: ValueNotifier(null),
       );
 
   final SampleVariant variant;

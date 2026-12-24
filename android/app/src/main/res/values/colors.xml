@@ -2,4 +2,6 @@
 <resources>
     <!-- ZColors.page, see docs/DESIGN.md chapter 2 -->
     <color name="zenith_page">#EFF0ED</color>
+    <!-- ZColors.training -->
+    <color name="zenith_training">#FF5330</color>
 </resources>

@@ -3,6 +3,7 @@ import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/app_start.dart';
+import 'app/live_cover.dart';
 import 'data/backup_store.dart';
 import 'data/real_stores.dart';
 import 'dev/debug_data.dart'; // policy: allow-boundary used by debug builds only
@@ -34,12 +35,12 @@ Future<OpenedApp> openZenith(
   Clock now = DateTime.now,
   ExportImportService? backupService,
 }) async {
-  await AppStartupService.instance.initializeNotifications();
   await AppStartupService.instance.prepareData();
   final stores = realStores(
     now: now,
     backupService: backupService,
     onReloadFailed: onReadFailed,
+    drawCover: drawLiveCover,
     // Release builds drop the whole generator with this condition.
     debug: kDebugMode ? (reload) => DebugData(reload: reload, now: now) : null,
   );

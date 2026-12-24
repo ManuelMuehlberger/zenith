@@ -268,6 +268,15 @@ void main() {
     expect(session.platesOf(second), isNull);
   });
 
+  test('has no live card to take anything over from', () async {
+    await session.start(push());
+    final before = session.current;
+
+    await session.catchUp();
+
+    expect(session.current, same(before));
+  });
+
   test('entered values of a removed exercise are dropped', () async {
     await session.start(push());
     final set = exercise(0).sets.first;

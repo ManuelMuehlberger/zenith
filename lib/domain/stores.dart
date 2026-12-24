@@ -74,8 +74,17 @@ abstract interface class PlanStore implements Listenable {
   Future<void> dropUnsaved();
 }
 
+/// Where a tap on the live card leads.
+enum LiveTarget { workout, finish, addExercise }
+
 abstract interface class SessionStore implements Listenable {
   RunningWorkout? get current;
+
+  /// Takes over what was tapped on the live card while the app was away. Await
+  /// it before deciding anything about [current] when the app comes back.
+  /// Throws if something could not be stored. It is kept and tried again, and
+  /// [current] is behind until then.
+  Future<void> catchUp();
 
   /// Null when no rest is running. Kept for 10 seconds after it ended.
   RestTimer? get rest;
@@ -205,6 +214,7 @@ class AppStores {
     required this.backup,
     this.now = DateTime.now,
     this.debug,
+    this.liveTarget,
   });
   final ProfileStore profile;
   final ExerciseStore exercises;
@@ -217,4 +227,8 @@ class AppStores {
 
   /// Null outside debug builds.
   final DebugStore? debug;
+
+  /// Where the app was opened from the live card. Whoever goes there sets it
+  /// back to null.
+  final ValueNotifier<LiveTarget?>? liveTarget;
 }

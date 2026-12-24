@@ -56,6 +56,27 @@ void main() {
     await next.session.discard();
   });
 
+  test('the cover of the live card is drawn from the picture folder', () async {
+    await openStores();
+    final folders = <String?>[];
+    final stores = realStores(
+      now: () => testTime,
+      drawCover: (cover, folder) async {
+        folders.add(folder);
+        return null;
+      },
+    );
+    addTearDown(stores.dispose);
+    await stores.load();
+    await stores.session.startEmpty();
+    await pumpEventQueue();
+
+    expect(folders.toSet(), {stores.plans.coverFolder});
+    expect(folders.single, isNotNull);
+    expect(stores.liveTarget!.value, isNull);
+    await stores.session.discard();
+  });
+
   test('a running workout that cannot be read fails the start', () async {
     final stores = await openStores();
     await stores.session.start(await savedPlan(stores, 'Push'));

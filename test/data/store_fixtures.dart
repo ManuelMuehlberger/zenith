@@ -19,10 +19,8 @@ DateTime testTime = DateTime(2026, 12, 22, 18);
 /// The real stores on an empty test database. Call after [useTestDatabase].
 Future<RealStores> openStores({ExportImportService? backupService}) async {
   testTime = DateTime(2026, 12, 22, 18);
-  final sessions = WorkoutSessionService.instance
-    ..notificationService = FakeNotifications();
   // The service outlives the database of a single test.
-  await sessions.clearActiveSession();
+  await WorkoutSessionService.instance.clearActiveSession();
   final stores = realStores(now: () => testTime, backupService: backupService);
   addTearDown(stores.dispose);
   await stores.load();

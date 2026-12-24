@@ -9,7 +9,6 @@ import 'package:zenith/models/workout_exercise.dart';
 import 'package:zenith/models/workout_set.dart';
 import 'package:zenith/services/dao/base_dao.dart';
 import 'package:zenith/services/database_helper.dart';
-import 'package:zenith/services/live_workout_notification_service.dart';
 import 'package:zenith/constants/app_constants.dart';
 import 'package:zenith/models/user_data.dart';
 import 'package:zenith/services/user_service.dart';
@@ -120,53 +119,6 @@ Workout completedWorkout(
   completedAt: startedAt.add(const Duration(hours: 1)),
   exercises: exercises,
 );
-
-/// Records every call and shows nothing. With [failing], every call throws.
-class FakeNotifications implements NotificationServiceAPI {
-  FakeNotifications({this.failing = false});
-
-  bool failing;
-
-  /// The name of each call with the exercise and set index it was given.
-  final List<(String, int?, int?)> calls = [];
-
-  void Function()? nextSetCallback;
-
-  @override
-  bool get isServiceRunning => false;
-
-  @override
-  void setNextSetCallback(void Function() callback) =>
-      nextSetCallback = callback;
-
-  @override
-  Future<void> initialize() => _record('initialize');
-
-  @override
-  Future<void> startService(Workout session, int exercise, int set) =>
-      _record('start', exercise, set);
-
-  @override
-  Future<void> updateNotification(Workout session, int exercise, int set) =>
-      _record('update', exercise, set);
-
-  @override
-  Future<void> restartServiceIfNeeded(
-    Workout? session,
-    int exercise,
-    int set,
-  ) => _record('restart', exercise, set);
-
-  @override
-  Future<void> stopService() => _record('stop');
-
-  Future<void> _record(String name, [int? exercise, int? set]) async {
-    if (failing) {
-      throw StateError('no notifications');
-    }
-    calls.add((name, exercise, set));
-  }
-}
 
 /// Makes every read of [table] fail until the test ends.
 Future<void> dropTable(String table) async =>

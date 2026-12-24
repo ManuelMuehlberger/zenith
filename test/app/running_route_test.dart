@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -331,6 +333,24 @@ void main() {
     expect(tester.getTopLeft(_page).dx, greaterThan(0));
     await tester.pumpAndSettle();
     expect(_page, findsNothing);
+  });
+
+  testWidgets('knows whether it is open, also below other pages', (
+    tester,
+  ) async {
+    await pumpShell(tester);
+    expect(RunningWorkoutRoute.isOpen, isFalse);
+
+    await openFromBar(tester);
+    unawaited(Routes.finishWorkout(tester.element(_page)));
+    await tester.pumpAndSettle();
+    expect(RunningWorkoutRoute.isOpen, isTrue);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Minimise workout'));
+    await tester.pumpAndSettle();
+    expect(RunningWorkoutRoute.isOpen, isFalse);
   });
 
   testWidgets('without a bar it rises from where the bar would be', (

@@ -1,3 +1,6 @@
+import 'package:flutter/foundation.dart';
+
+import '../domain/cover.dart';
 import '../domain/stores.dart';
 import '../services/export_import_service.dart';
 import 'backup_store.dart';
@@ -21,6 +24,7 @@ class RealStores extends AppStores {
     StoredBackupStore backup,
     Clock now,
     DebugStore? debug,
+    ValueNotifier<LiveTarget?> liveTarget,
   ) : super(
         profile: _profile,
         exercises: _exercises,
@@ -31,6 +35,7 @@ class RealStores extends AppStores {
         backup: backup,
         now: now,
         debug: debug,
+        liveTarget: liveTarget,
       );
 
   final StoredProfileStore _profile;
@@ -65,6 +70,7 @@ RealStores realStores({
   Clock now = DateTime.now,
   ExportImportService? backupService,
   void Function()? onReloadFailed,
+  Future<Uint8List?> Function(CoverSpec cover, String? folder)? drawCover,
   DebugStore Function(Future<void> Function() reload)? debug,
 }) {
   final profile = StoredProfileStore(now: now);
@@ -75,6 +81,7 @@ RealStores realStores({
     history: history,
     profile: profile,
   );
+  final liveTarget = ValueNotifier<LiveTarget?>(null);
   late final RealStores stores;
   Future<void> reload() async {
     try {
@@ -94,6 +101,10 @@ RealStores realStores({
       now: now,
       exerciseEdits: exercises.edits,
       saveBodyWeight: profile.saveBodyWeight,
+      liveTarget: liveTarget,
+      drawCover: drawCover == null
+          ? null
+          : (cover) => drawCover(cover, plans.coverFolder),
     ),
     StoredInsightsReader(
       history: history,
@@ -109,5 +120,6 @@ RealStores realStores({
     ),
     now,
     debug?.call(reload),
+    liveTarget,
   );
 }
