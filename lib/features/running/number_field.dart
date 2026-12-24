@@ -13,12 +13,9 @@ import '../../ui/training/step_motion.dart';
 import 'close_layer.dart';
 import 'number_wheel.dart';
 
-/// The right end of a field, where a tap on the arrows opens the wheel.
+/// The right end of a field, where a tap on the arrows opens the wheel. It
+/// reaches over the unit, so that the number keeps its room.
 const _arrowsRoom = 48.0;
-
-/// Left of the number, and between it and the unit.
-const _left = 12.0;
-const _gap = 4.0;
 
 /// A number to enter: a large white field. Dragging up or down turns it, a tap
 /// opens its sheet with [onOpen], and a tap on its arrows opens the wheel.
@@ -263,9 +260,12 @@ class _NumberFieldState extends State<NumberField>
     builder: (focused) {
       _focused = focused;
       final z = context.z;
+      final scaler = MediaQuery.textScalerOf(
+        context,
+      ).clamp(maxScaleFactor: 1.3);
       return Container(
         height: widget.height,
-        padding: const EdgeInsets.only(left: _left),
+        padding: const EdgeInsets.only(left: 14, right: 12),
         decoration: BoxDecoration(
           color: z.card,
           borderRadius: const BorderRadius.all(
@@ -281,77 +281,30 @@ class _NumberFieldState extends State<NumberField>
         ),
         child: Row(
           children: [
-            Expanded(child: _reading(context, text)),
-            SizedBox(
-              width: _arrowsRoom,
-              child: Center(
-                child: CustomPaint(
-                  size: const Size(14, 24),
-                  painter: _Arrows(z.dashed),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  text,
+                  textScaler: scaler,
+                  style: numberStyle.copyWith(color: z.ink),
                 ),
               ),
             ),
+            const SizedBox(width: 6),
+            Text(
+              widget.unit,
+              textScaler: scaler,
+              style: ZText.small.copyWith(color: z.inkSoft),
+            ),
+            const SizedBox(width: 8),
+            CustomPaint(size: const Size(14, 24), painter: _Arrows(z.dashed)),
           ],
         ),
       );
     },
   );
-
-  /// The number with its unit beside it, or below it in a narrow field.
-  Widget _reading(BuildContext context, String text) {
-    final z = context.z;
-    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
-    final base = DefaultTextStyle.of(context).style;
-    double width(String text, TextStyle style) {
-      final painter = TextPainter(
-        text: TextSpan(text: text, style: base.merge(style)),
-        textDirection: TextDirection.ltr,
-        textScaler: scaler,
-      )..layout();
-      final width = painter.width;
-      painter.dispose();
-      return width;
-    }
-
-    final number = Text(
-      text,
-      textScaler: scaler,
-      style: numberStyle.copyWith(color: z.ink),
-    );
-    final unit = Text(
-      widget.unit,
-      textScaler: scaler,
-      style: ZText.small.copyWith(color: z.inkSoft),
-    );
-    return LayoutBuilder(
-      builder: (context, box) {
-        final beside =
-            width(text, numberStyle) + _gap + width(widget.unit, ZText.small) <=
-            box.maxWidth;
-        final shrunk = FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: number,
-        );
-        return beside
-            ? Row(
-                spacing: _gap,
-                children: [
-                  Expanded(child: shrunk),
-                  unit,
-                ],
-              )
-            : Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Flexible(child: shrunk),
-                  FittedBox(fit: BoxFit.scaleDown, child: unit),
-                ],
-              );
-      },
-    );
-  }
 
   /// The value with its neighbours, above everything while it turns.
   Widget _turning(BuildContext context) => _wheelOf(null);

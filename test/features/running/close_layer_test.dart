@@ -60,6 +60,36 @@ void main() {
     expect(done, ['close', 'close']);
   });
 
+  testWidgets('it takes a drag before a pull of the whole page', (
+    tester,
+  ) async {
+    final done = <String>[];
+    await pumpZ(
+      tester,
+      GestureDetector(
+        onVerticalDragStart: (_) => done.add('page'),
+        child: SizedBox(
+          width: 300,
+          height: 400,
+          child: CloseLayer(
+            onClose: () => done.add('close'),
+            child: const Positioned(left: 0, bottom: 0, child: Text('Above')),
+          ),
+        ),
+      ),
+    );
+
+    for (final way in const [Offset(0, 90), Offset(0, -50), Offset(60, 5)]) {
+      await tester.timedDrag(
+        find.byType(CloseLayer),
+        way,
+        const Duration(milliseconds: 400),
+      );
+    }
+
+    expect(done, ['close', 'close', 'close']);
+  });
+
   testWidgets('screen readers get a button, and nothing below', (tester) async {
     final semantics = tester.ensureSemantics();
     await _pump(tester);

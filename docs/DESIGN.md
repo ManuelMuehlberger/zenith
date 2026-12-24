@@ -354,7 +354,6 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
 - What is entered is always white on dark and large. Goal and last time never look like something to enter.
 - **Fields:** dragging up or down turns the number, 48 px per step, with flick. The values above and below appear while it turns, as a white wheel over the field. A tap on the number or unit opens the weight, reps or level sheet. A long press does nothing.
 - **Arrows:** the right end of a field (48 wide, over its full height) opens the wheel, and it stays. A drag turns it, a tap on the value above or below goes to it, a tap on the middle closes it. The prototype opens the sheet here.
-- In a narrow field the unit stands below the number, so that the number stays large.
 - **Prefilled:** from the plan. If all sets of an exercise were planned with the same weight, the following sets take over a logged weight. If they were planned with different weights, every set keeps its own. Reps are never taken over.
 - **Rows outside the card** have the amount below the name, in the words of chapter 6: "4 × 8, 62.5 kg", "3 sets, up to 24 kg".
 - **Log set:** stores at once, starts the break, moves to the next set. After the last set of an exercise the next unfinished one rolls into the card.

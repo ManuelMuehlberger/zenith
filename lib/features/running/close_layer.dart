@@ -175,7 +175,10 @@ class _Barrier extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         excludeFromSemantics: true,
         onTap: onClose,
-        onPanStart: (_) => onClose(),
+        // Not a pan: that needs a longer way than the pull that puts the whole
+        // page away, which would take the drag.
+        onVerticalDragStart: (_) => onClose(),
+        onHorizontalDragStart: (_) => onClose(),
       ),
     ),
   );

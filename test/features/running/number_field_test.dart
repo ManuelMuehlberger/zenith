@@ -155,12 +155,14 @@ void main() {
     expect(find.byType(NumberWheel), findsNothing);
   });
 
-  testWidgets('stacks the unit below the number when narrow', (tester) async {
-    await _Field().pump(tester, width: 100);
+  testWidgets('the unit stays beside the number in a narrow field', (
+    tester,
+  ) async {
+    await _Field().pump(tester, width: 117);
 
-    expect(
-      tester.getTopLeft(find.text('reps')).dy,
-      greaterThan(tester.getCenter(find.text('8')).dy),
-    );
+    final number = tester.getRect(find.text('8'));
+    final unit = tester.getRect(find.text('reps'));
+    expect(unit.center.dy, moreOrLessEquals(number.center.dy, epsilon: 4));
+    expect(unit.left, greaterThan(number.right));
   });
 }
