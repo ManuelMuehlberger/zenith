@@ -558,7 +558,7 @@ On an iPhone a Live Activity on the lock screen and in the Dynamic Island, on An
 - **Dimmed screen of an iPhone:** dark, without buttons, and "Rest until 18:08" in place of the time, because it does not count there.
 - **Status bar of Android:** the time of the break, "Go", or the set.
 - **Long names** take two lines on an iPhone and end with "…".
-- **Wiped away,** the card comes back when the app is opened (iPhone), or with the next change (Android).
+- **Wiped away,** the card comes back at once by itself on Android, without a sound, also when the app is closed: it stays as long as the workout runs. An iPhone does not let an app prevent the swipe, and it comes back when the app is opened.
 - **An iPhone switches to "Rest is over" late:** the system decides when. If the app is closed and the break was shorter than two minutes, the card can stay at 0:00 with "+30 s" and "Skip" until about two minutes after the last tap. The notification is on time.
 - **Oldest systems:** Android 16 for the app. The live card of an iPhone needs iOS 16.2 and has buttons from iOS 17 on, before that the values stand in their place. With an older iOS there is only the notification.
 

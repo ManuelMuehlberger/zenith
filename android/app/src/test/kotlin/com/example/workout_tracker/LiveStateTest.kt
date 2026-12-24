@@ -148,6 +148,16 @@ class LiveStateTest {
     }
 
     @Test
+    fun `reads a file of a version that stored more`() {
+        val old = JSONObject(played().write()).put("dismissed", true)
+
+        val state = LiveState.read(old.toString())
+
+        assertTrue(state.isReadable)
+        assertEquals(played().taps.size, state.taps.size)
+    }
+
+    @Test
     fun `keeps the taps of a card that another version wrote`() {
         val old = JSONObject(played().write())
         old.getJSONObject("card").put("v", 0).remove("steps")

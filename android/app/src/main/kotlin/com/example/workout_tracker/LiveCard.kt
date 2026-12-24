@@ -57,7 +57,7 @@ class LiveCard(private val context: Context) {
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(open("workout"))
-            .setDeleteIntent(dismissed())
+            .setDeleteIntent(swiped())
         // Android decides with the first notification whether the icon may be
         // the cover, so this is always there.
         builder.extras.putBoolean(EXTRA_PREFER_SMALL_ICON, true)
@@ -128,7 +128,8 @@ class LiveCard(private val context: Context) {
     /** For a service that has to show something before it can stop. */
     fun none(): Notification = Notification.Builder(context, CHANNEL).setSmallIcon(pictures.dumbbell).build()
 
-    private fun dismissed(): PendingIntent = PendingIntent.getBroadcast(
+    /** Posts the card again, see [LiveReceiver]. */
+    private fun swiped(): PendingIntent = PendingIntent.getBroadcast(
         context,
         0,
         Intent(context, LiveReceiver::class.java).setAction(LiveReceiver.DISMISSED),

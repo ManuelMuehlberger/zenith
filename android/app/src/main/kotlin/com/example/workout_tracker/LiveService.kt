@@ -81,12 +81,6 @@ class LiveService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         intent?.action?.let { tap(it, intent.data?.schemeSpecificPart.orEmpty()) }
         val state = LiveStore.get(this)
-        // Restarted by the system, which must not bring the card back.
-        if (intent == null && state?.isDismissed == true) {
-            RestEnd.follow(this, state, now())
-            stopSelf()
-            return START_NOT_STICKY
-        }
         if (!enterForeground(state)) return START_NOT_STICKY
         refresh()
         return if (state == null) START_NOT_STICKY else START_STICKY
@@ -128,7 +122,7 @@ class LiveService : Service() {
         RestEnd.follow(this, state, now)
         if (isResting) wake.acquire(WAKE_MILLIS) else wake.release()
 
-        val isShown = !state.isDismissed && notifications.areNotificationsEnabled()
+        val isShown = notifications.areNotificationsEnabled()
         if (isShown) notifications.notify(NOTIFICATION, draw(state))
         val left = if (isResting) state.rest!!.end - now else null
         val isTicking = isShown && power.isInteractive
@@ -159,9 +153,10 @@ class LiveService : Service() {
             running?.let { return it.refresh() }
             val state = LiveStore.get(context)
             RestEnd.follow(context, state, now())
-            when {
-                state == null -> context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION)
-                !state.isDismissed -> start(context, state)
+            if (state == null) {
+                context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION)
+            } else {
+                start(context, state)
             }
         }
 
