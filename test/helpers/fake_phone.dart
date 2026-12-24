@@ -51,6 +51,7 @@ class FakePhone implements LiveActivity {
     final next = json == null ? null : jsonDecode(json) as _Json;
     shown.add(next);
     card = next;
+    if (next == null) covers.clear();
     queue = [
       if (next != null)
         for (final tap in queue)

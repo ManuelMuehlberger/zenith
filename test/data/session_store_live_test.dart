@@ -66,13 +66,14 @@ void main() {
   late ValueNotifier<bool> restTimer;
   late ValueNotifier<LiveTarget?> target;
   var isOpen = false;
+  var isInFront = true;
 
   /// Starts the app without waiting for anything.
   void open() {
     store = RunningSessionStore(
       now: () => now,
       live: phone,
-      isForeground: () => true,
+      isForeground: () => isInFront,
       isVibrationOn: () => true,
       defaultRestSeconds: () => 75,
       isRestTimerOn: () => restTimer.value,
@@ -100,6 +101,7 @@ void main() {
   }
 
   setUp(() async {
+    isInFront = true;
     await WorkoutService.instance.loadData();
     now = DateTime(2026, 6, 1, 18);
     phone = FakePhone();
@@ -487,6 +489,22 @@ void main() {
     expect(told, greaterThan(0));
     expect(phone.queue, isEmpty);
   });
+
+  test(
+    'a rest that a tap started asks for notifications once in front',
+    () async {
+      await start(_push);
+      isInFront = false;
+      tap(LiveAction.log);
+      await pumpEventQueue();
+      expect(phone.asked, isEmpty);
+
+      isInFront = true;
+      await store.catchUp();
+      await store.catchUp();
+      expect(phone.asked, [true]);
+    },
+  );
 
   test('a tap that opens the app sets the target', () {
     phone.onOpened!('finish');

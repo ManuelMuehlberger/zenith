@@ -86,9 +86,14 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
 
   static bool _isAppInFront() {
     final state = SchedulerBinding.instance.lifecycleState;
+    // A tap on the live card starts the app on an iPhone without a window, and
+    // that is inactive, too.
     return state == null ||
         state == AppLifecycleState.resumed ||
-        state == AppLifecycleState.inactive;
+        state == AppLifecycleState.inactive &&
+            PlatformDispatcher.instance.views.any(
+              (view) => !view.physicalSize.isEmpty,
+            );
   }
 
   final Logger _logger = Logger('RunningSessionStore');
@@ -133,6 +138,10 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
 
   /// The number of the last tap on the live card that is stored.
   var _appliedTap = 0;
+
+  /// A tap started a rest, but only an app in front can ask whether its end may
+  /// be announced.
+  var _hasToAsk = false;
 
   /// Before [load] nobody knows whether a workout runs.
   var _loaded = false;
@@ -228,6 +237,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     await _together(_sync.catchUp);
     // The system may have taken the card away while the app was gone.
     _sync.refreshAlways();
+    if (_hasToAsk && _isForeground()) _askForNotifications();
   }
 
   /// Applies a tap on the live card with the time of the tap. Throws if it
@@ -259,6 +269,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     // One write, so that the number always fits what is stored with it.
     await _memory(id, appliedTap: tap.number).write();
     _appliedTap = tap.number;
+    if (tap.rest != null) _hasToAsk = true;
     notifyListeners();
   }
 
@@ -404,17 +415,22 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
       _countdown.start(_restAfter(logged.set));
     }
     _lastRest = _countdown.rest;
-    // The first set is when notifications are first needed. Nothing waits for
-    // the answer.
+    // The first set is when notifications are first needed.
+    _askForNotifications();
+    notifyListeners();
+    await _remember();
+  });
+
+  /// Nothing waits for the answer.
+  void _askForNotifications() {
+    _hasToAsk = false;
     unawaited(
       _attempt(
         'ask for notifications',
         () => _live.askPermission(resting: _lastRest != null),
       ),
     );
-    notifyListeners();
-    await _remember();
-  });
+  }
 
   int _restAfter(WorkoutSet set) =>
       set.targetRestSeconds ?? _defaultRestSeconds();

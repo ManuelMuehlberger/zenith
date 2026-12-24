@@ -496,6 +496,7 @@ class _Steps {
       String? before,
       bool isOver = false,
       bool hasBar = false,
+      String lead = _cardioWord,
       String? chip,
     }) {
       final text = before == null
@@ -509,7 +510,7 @@ class _Steps {
         right: isOver ? restOverText : null,
         buttons: buttons,
         hasBar: hasBar && minutes != null,
-        lead: _cardioWord,
+        lead: lead,
         short: isOver ? 'Go' : null,
         dot: isOver ? 'Go' : null,
         chip: chip,
@@ -543,12 +544,18 @@ class _Steps {
           (action: LiveAction.pause, label: 'Pause', look: LiveLook.quiet),
           finish,
         ], hasBar: true),
-        LiveMode.pause: face([start, finish], before: 'Paused', hasBar: true),
+        LiveMode.pause: face(
+          [start, finish],
+          before: _pausedWord,
+          hasBar: true,
+          lead: _pausedWord,
+        ),
       },
     );
   }
 
   static const _cardioWord = 'Cardio';
+  static const _pausedWord = 'Paused';
 
   LiveStep _done(RunningWorkout workout, int total) => LiveStep(
     kind: LiveKind.done,

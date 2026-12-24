@@ -52,10 +52,22 @@ class _AppStartState extends State<AppStart> {
   /// The stored file is being saved or replaced.
   var _busy = false;
 
+  /// A tap on the live card of an iPhone starts the app without a window. The
+  /// stores take the tap over, but pages cannot be laid out without a size.
+  var _hasWindow = false;
+
   @override
   void initState() {
     super.initState();
     unawaited(_open());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_hasWindow || MediaQuery.sizeOf(context).isEmpty) return;
+    _hasWindow = true;
+    if (_app != null) _offerUnsavedSoon();
   }
 
   Future<void> _open() async {
@@ -67,7 +79,7 @@ class _AppStartState extends State<AppStart> {
       final app = await widget.open(_readFailed);
       if (!mounted) return app.dispose();
       setState(() => _app = app);
-      WidgetsBinding.instance.addPostFrameCallback((_) => _offerUnsaved());
+      if (_hasWindow) _offerUnsavedSoon();
     } catch (error, stackTrace) {
       _logger.severe('Failed to start', error, stackTrace);
       if (mounted) setState(() => _failed = true);
@@ -75,6 +87,10 @@ class _AppStartState extends State<AppStart> {
       _opening = false;
     }
   }
+
+  void _offerUnsavedSoon() => WidgetsBinding.instance.addPostFrameCallback(
+    (_) => unawaited(_offerUnsaved()),
+  );
 
   /// Changes of a workout that were not saved when the app ended.
   Future<void> _offerUnsaved() async {
@@ -144,7 +160,7 @@ class _AppStartState extends State<AppStart> {
 
   @override
   Widget build(BuildContext context) {
-    if (_app case final app?) {
+    if (_app case final app? when _hasWindow) {
       return ZenithApp(
         key: ObjectKey(app.stores),
         stores: app.stores,
@@ -158,7 +174,7 @@ class _AppStartState extends State<AppStart> {
       debugShowCheckedModeBanner: false,
       home: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.dark,
-        child: Scaffold(body: _failed ? _problem() : null),
+        child: Scaffold(body: _failed && _hasWindow ? _problem() : null),
       ),
     );
   }

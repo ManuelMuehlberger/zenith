@@ -140,6 +140,20 @@ void main() {
     expect(phone.card!['cover'], isNot(first));
   });
 
+  test('the next workout sends its cover, also when it is the same', () async {
+    final live = sync(drawCover: (_) async => Uint8List(1))..refresh();
+    await pumpEventQueue();
+    final workout = now;
+    now = null;
+    live.refresh();
+    await pumpEventQueue();
+    now = workout;
+    live.refresh();
+    await pumpEventQueue();
+
+    expect(phone.covers.keys, [phone.card!['cover']]);
+  });
+
   test('without a cover the card is shown all the same', () async {
     sync(drawCover: (_) async => throw StateError('no picture')).refresh();
     await pumpEventQueue();

@@ -109,6 +109,8 @@ class LiveSync {
     if (now == null) {
       if (_shown == '') return;
       _shown = '';
+      // The phone throws the picture away with the card.
+      _cover = null;
       return live.show(null);
     }
     final card = jsonEncode({

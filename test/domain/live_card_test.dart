@@ -260,8 +260,8 @@ void main() {
       expect(faces[LiveMode.over]!.text, 'Rest is over, goal 10 min');
       expect(faces[LiveMode.over]!.line, 'Goal 10 min');
       expect(faces[LiveMode.rest]!.goal, '10 min');
-      for (final face in faces.values) {
-        expect(face.lead, 'Cardio');
+      for (final MapEntry(key: mode, value: face) in faces.entries) {
+        expect(face.lead, mode == LiveMode.pause ? 'Paused' : 'Cardio');
         expect(face.big, isNull);
       }
     });
