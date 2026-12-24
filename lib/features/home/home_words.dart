@@ -79,7 +79,3 @@ String midSentence(String name) {
   if (name.isEmpty || abbreviation || _properNames.contains(first)) return name;
   return '${name[0].toLowerCase()}${name.substring(1)}';
 }
-
-/// `Bench press, overhead press, lateral raise`
-String exerciseListText(List<String> names) =>
-    [...names.take(1), ...names.skip(1).map(midSentence)].join(', ');

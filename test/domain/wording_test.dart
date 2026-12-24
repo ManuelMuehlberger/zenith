@@ -323,4 +323,17 @@ void main() {
       expect(plannedMinutes(plan([planned(0)])), 5);
     });
   });
+
+  test('a plan says its sets without weights', () {
+    expect(planText(const []), '');
+    const set = SetEntry.strength(reps: 8, kg: 60);
+    expect(planText(const [set, set, set, set]), '4 × 8');
+    expect(planText(const [set, SetEntry.strength(reps: 6, kg: 60)]), '2 sets');
+    expect(
+      planText(const [SetEntry.cardio(seconds: 1200, level: 3)]),
+      '20 min',
+    );
+    expect(partText(1, 3), '1 of 3 sets');
+    expect(partText(0, 1), '0 of 1 set');
+  });
 }

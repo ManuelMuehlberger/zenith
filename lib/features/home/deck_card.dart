@@ -3,79 +3,83 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/cover.dart';
-import '../../domain/profile.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
 import '../../ui/cover.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
-import '../../ui/training.dart';
 import 'home_data.dart';
 
 /// A workout to start or continue. A tap on the card opens it.
 class DeckCard extends StatelessWidget {
   const DeckCard({
     required this.workout,
-    required this.unit,
     required this.onOpen,
     required this.onStart,
     super.key,
   });
   final DeckWorkout workout;
-  final WeightUnit unit;
   final VoidCallback onOpen;
   final VoidCallback onStart;
 
   static const double _side = 20;
 
   @override
-  Widget build(BuildContext context) {
-    final bar = workout.bar;
-    return ZCard(
-      surface: surfaceOf(workout.cover.color),
-      padding: EdgeInsets.only(top: bar == null ? 18 : 16, bottom: 14),
-      onTap: onOpen,
-      semanticLabel: workout.name,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: _side),
-            child: _head(context),
-          ),
-          const SizedBox(height: 10),
-          if (bar != null) ...[
-            BarbellView(
-              kg: bar.kg,
-              unit: unit,
-              onAccent: workout.cover.color == CoverColor.orange,
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(_side, 6, _side, 10),
-              child: Text(
-                bar.text,
-                textAlign: TextAlign.center,
-                style: ZText.smallStrong,
-              ),
-            ),
-          ] else
-            ..._list(),
-          // Cards are as high as the highest, so the button stays at the end.
-          const Spacer(),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: ZButton(
-              workout.running ? 'Continue workout' : 'Start workout',
-              // Ink on a night card needs the light edge.
-              onColor: workout.cover.color == CoverColor.night,
-              onPressed: onStart,
+  Widget build(BuildContext context) => ZCard(
+    surface: surfaceOf(workout.cover.color),
+    padding: const EdgeInsets.only(top: 18, bottom: 14),
+    onTap: onOpen,
+    semanticLabel: workout.name,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(_side, 0, 18, 0),
+          child: _head(context),
+        ),
+        const SizedBox(height: 12),
+        for (final row in workout.rows) _Line(child: _exercise(context, row)),
+        if (workout.footer case final footer?)
+          _Line(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(footer, style: ZText.small),
             ),
           ),
-        ],
-      ),
-    );
-  }
+        const SizedBox(height: 15),
+        // Cards are as high as the highest, so the button stays at the end.
+        const Spacer(),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: ZButton(
+            workout.running ? 'Continue workout' : 'Start workout',
+            // Ink on a night card needs the light edge.
+            onColor: workout.cover.color == CoverColor.night,
+            onPressed: onStart,
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _exercise(BuildContext context, CardRow row) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: 36),
+    child: Row(
+      spacing: 10,
+      children: [
+        Expanded(
+          child: Text(
+            row.name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: ZText.name,
+          ),
+        ),
+        Text(row.amount, softWrap: false, style: ZText.small),
+      ],
+    ),
+  );
 
   Widget _head(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -107,20 +111,24 @@ class DeckCard extends StatelessWidget {
       WorkoutCover(workout.cover, size: ZSize.coverOnHome, ring: true),
     ],
   );
+}
 
-  List<Widget> _list() => [
-    if (workout.exercises case final exercises?)
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: _side),
-        child: Text(exercises, style: ZText.body),
+/// A row below a thin line in the text colour of the card.
+class _Line extends StatelessWidget {
+  const _Line({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = DefaultTextStyle.of(context).style.color!;
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: DeckCard._side),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: color.withValues(alpha: 0.2))),
       ),
-    if (workout.counts case final counts?)
-      Padding(
-        padding: const EdgeInsets.fromLTRB(_side, 6, _side, 0),
-        child: Text(counts, style: ZText.small),
-      ),
-    const SizedBox(height: 15),
-  ];
+      child: child,
+    );
+  }
 }
 
 /// The last card of the deck: a workout without a plan.

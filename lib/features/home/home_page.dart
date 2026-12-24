@@ -90,9 +90,8 @@ class _HomePageState extends State<HomePage> {
 
   void _openHistory() => unawaited(Routes.history(context));
 
-  Widget _card(HomeData data, DeckWorkout workout) => DeckCard(
+  Widget _card(DeckWorkout workout) => DeckCard(
     workout: workout,
-    unit: data.unit,
     onOpen: () => unawaited(
       workout.running
           ? Routes.runningWorkout(context)
@@ -120,7 +119,7 @@ class _HomePageState extends State<HomePage> {
           )
         else
           WorkoutDeck(
-            cards: [for (final workout in data.deck) _card(data, workout)],
+            cards: [for (final workout in data.deck) _card(workout)],
             last: EmptyWorkoutCard(onTap: () => unawaited(_start(null))),
           ),
         if (volume != null)

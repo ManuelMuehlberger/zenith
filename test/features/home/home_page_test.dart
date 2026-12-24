@@ -55,6 +55,8 @@ void main() {
 
     await pumpHome(tester, sample(SampleVariant.firstDay));
     expect(find.byType(DeckCard), findsNWidgets(3));
+    // Never done workouts list their exercises like all others.
+    expect(find.text('and 1 more, about 50 min'), findsWidgets);
     expect(find.byType(InsightTiles), findsNothing);
     expect(find.byType(MonthCard), findsOneWidget);
 

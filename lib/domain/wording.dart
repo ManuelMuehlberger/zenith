@@ -96,6 +96,22 @@ String setsText(List<SetEntry> sets, WeightUnit unit, {bool planned = false}) {
   return sets.first.kg == 0 ? reps : '$reps, ${weights.single}';
 }
 
+/// The sets of a plan without their weights: `4 × 8`, `3 sets` when the reps
+/// differ, or the time of cardio.
+String planText(List<SetEntry> sets) {
+  if (sets.isEmpty) return '';
+  if (sets.any((set) => set.seconds > 0)) {
+    return _cardioText(sets, planned: true);
+  }
+  final reps = sets.first.reps;
+  return sets.every((set) => set.reps == reps)
+      ? '${sets.length} × $reps'
+      : countText(sets.length, 'set');
+}
+
+/// `1 of 3 sets`
+String partText(int done, int total) => '$done of ${countText(total, 'set')}';
+
 /// `40 kg × 8`, or `10:24, level 5`. [planned] writes cardio as `10 min`.
 String setText(SetEntry set, WeightUnit unit, {bool planned = false}) {
   if (set.seconds > 0) return _cardioText([set], planned: planned);
@@ -176,7 +192,7 @@ String verdictText(UsualVerdict verdict, {bool trained = true}) =>
         trained ? 'No comparison yet' : 'Not trained lately',
     };
 
-/// `About 50 min`: 60 s work plus rest per set, 3 min per exercise, rounded to
+/// The minutes of a plan: 60 s work plus rest per set, 3 min per exercise, rounded to
 /// 5 minutes. A cardio set counts its planned time instead. 0 without
 /// exercises, else at least 5.
 int plannedMinutes(WorkoutPlan plan) {

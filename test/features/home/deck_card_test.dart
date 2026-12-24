@@ -1,10 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
-import 'package:zenith/domain/profile.dart';
+import 'package:zenith/domain/cover.dart';
 import 'package:zenith/features/home/deck_card.dart';
 import 'package:zenith/features/home/home_data.dart';
-import 'package:zenith/ui/training.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'home_harness.dart';
@@ -19,7 +18,6 @@ void main() {
     height: 320,
     child: DeckCard(
       workout: workout,
-      unit: WeightUnit.kg,
       onOpen: onOpen ?? () {},
       onStart: onStart ?? () {},
     ),
@@ -34,20 +32,33 @@ void main() {
       card(workout, onOpen: () => opened++, onStart: () => started++),
     );
 
-    expect(find.byType(BarbellView), findsOneWidget);
+    expect(find.text('4 × 8'), findsOneWidget);
+    expect(find.text('and 1 more, about 50 min'), findsOneWidget);
     await tester.tap(find.text('Start workout'));
     expect((opened, started), (0, 1));
-    await tester.tap(find.text('Bench press, 62.5 kg'));
+    await tester.tap(find.text('Bench press'));
     expect((opened, started), (1, 1));
     await expectAccessibleTargets(tester);
   });
 
-  testWidgets('a workout never done lists its exercises', (tester) async {
-    final workout = HomeData.read(sample(SampleVariant.firstDay)).deck.first;
+  testWidgets('cardio and bodyweight show time and reps', (tester) async {
+    const workout = DeckWorkout(
+      name: 'Conditioning',
+      cover: CoverSpec(
+        style: CoverStyle.rings,
+        color: CoverColor.night,
+        exercises: [],
+      ),
+      rows: [
+        (name: 'Running', amount: '20 min'),
+        (name: 'Pull-up', amount: '3 × 10'),
+      ],
+      footer: 'About 35 min',
+    );
     await pumpZ(tester, card(workout));
 
-    expect(find.byType(BarbellView), findsNothing);
-    expect(find.text('4 exercises, 13 sets'), findsOneWidget);
+    expect(find.text('20 min'), findsOneWidget);
+    expect(find.text('About 35 min'), findsOneWidget);
   });
 
   testWidgets('a running workout offers to continue', (tester) async {
@@ -55,6 +66,23 @@ void main() {
     await pumpZ(tester, card(workout));
 
     expect(find.text('Continue workout'), findsOneWidget);
+    expect(find.textContaining(' of 3 sets'), findsWidgets);
+  });
+
+  testWidgets('fits large text on a narrow screen', (tester) async {
+    final workout = HomeData.read(sample()).deck.first;
+    await expectFitsLargeText(
+      tester,
+      // As high as the deck makes it.
+      SingleChildScrollView(
+        child: SizedBox(
+          width: 292,
+          child: IntrinsicHeight(
+            child: DeckCard(workout: workout, onOpen: () {}, onStart: () {}),
+          ),
+        ),
+      ),
+    );
   });
 
   testWidgets('the empty workout is one button', (tester) async {
