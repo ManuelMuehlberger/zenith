@@ -75,6 +75,7 @@ class SunLayout {
       final ring = SunRing(
         radius: edge + ringWidth / 2,
         width: period.pieces.isEmpty ? scale : ringWidth,
+        empty: period.pieces.isEmpty,
         edge: edge += ringWidth + gap,
       );
       _pieces(ring, period.pieces, gap);
@@ -206,7 +207,15 @@ class SunLayout {
 
 /// One period: a ring around the top right corner.
 class SunRing {
-  SunRing({required this.radius, required this.width, required this.edge});
+  SunRing({
+    required this.radius,
+    required this.width,
+    required this.edge,
+    this.empty = false,
+  });
+
+  /// Without a workout: one thin line, which does not light up.
+  final bool empty;
 
   /// To the middle of the line.
   final double radius;

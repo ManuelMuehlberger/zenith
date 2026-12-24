@@ -59,8 +59,7 @@ class SunPainter extends CustomPainter {
       final bounds = Rect.fromCircle(center: centre, radius: ring.radius);
       line.strokeWidth = ring.width;
       for (final arc in ring.arcs) {
-        final thin = arc.sweep > 1.5 && arc.color == SunPalette.light;
-        line.color = picked == index && !thin
+        line.color = picked == index && !ring.empty
             ? SunPalette.picked
             : arc.color.withValues(
                 alpha: picked == null || picked == index ? 1 : _dimmed,

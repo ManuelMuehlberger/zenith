@@ -85,4 +85,22 @@ void main() {
     expect(same.shouldRepaint(painter), isFalse);
     expect(_painter(picked: 0).shouldRepaint(painter), isTrue);
   });
+
+  testWidgets('lights a ring of a single workout, whatever its tone', (
+    tester,
+  ) async {
+    // The lightest tone is the white of an empty ring too.
+    final day = [
+      for (var i = 1; i < 30; i++) DateTime(2026, 11, i),
+    ].firstWhere((day) => SunLayout.toneOf(day) == SunPalette.light);
+    final layout = SunLayout(lifetime(day, every: 400), 366);
+    const index = 0;
+
+    expect(layout.rings[index].arcs.single.color, SunPalette.light);
+    expect(layout.rings[index].empty, isFalse);
+    expect(layout.rings.last.empty, isTrue);
+    await _show(tester, _painter(layout: layout, picked: index));
+
+    expect(find.byKey(const Key('sun')), paints..arc(color: SunPalette.picked));
+  });
 }
