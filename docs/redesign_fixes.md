@@ -82,6 +82,7 @@ A partial redesign, so that it feels better and is clearer. To do at the canvas,
 
 From a check with a real backup (54 workouts, none in the last five months). Nothing was lost.
 
+- [ ] A picture of an own exercise keeps the place where it was taken (GPS), also in backups. It should be removed when the picture is stored, without losing the rotation.
 - [ ] If the app is killed in the middle of a restore, files that were set aside (`.import`, `.backup`) stay until the next restore. The next start should clean up or recover.
 - [ ] Damage deep inside the database passes the quick look at the start. If a later query meets it, Android still deletes the file. This needs an own error handler in the Android part.
 
