@@ -10,16 +10,18 @@ import '../../theme/zenith_tokens.dart';
 import '../../ui/press.dart';
 import '../../ui/training.dart';
 import '../../ui/training/step_motion.dart';
+import 'close_layer.dart';
+import 'number_wheel.dart';
 
-/// Finger movement for one step.
-const _extent = 48.0;
+/// The right end of a field, where a tap on the arrows opens the wheel.
+const _arrowsRoom = 48.0;
 
-/// The values that show while it turns, and the distance between them.
-const _wheelHeight = 168.0;
-const _wheelSlot = 52.0;
+/// Left of the number, and between it and the unit.
+const _left = 12.0;
+const _gap = 4.0;
 
 /// A number to enter: a large white field. Dragging up or down turns it, a tap
-/// opens its sheet with [onOpen].
+/// opens its sheet with [onOpen], and a tap on its arrows opens the wheel.
 class NumberField extends StatefulWidget {
   const NumberField({
     required this.value,
@@ -64,7 +66,7 @@ class _NumberFieldState extends State<NumberField>
   late final StepMotion _motion = StepMotion(
     vsync: this,
     scale: _scale,
-    extent: _extent,
+    extent: turnExtent,
     flickLimit: 14,
     ownStop: true,
     onChanged: (value) => widget.onChanged(value),
@@ -72,8 +74,15 @@ class _NumberFieldState extends State<NumberField>
   final _wheel = OverlayPortalController();
   final _link = LayerLink();
   Timer? _away;
+  Timer? _press;
   var _held = false;
   var _focused = false;
+
+  /// The wheel was opened by the arrows and stays.
+  var _pinned = false;
+
+  /// The finger lay there too long for a tap.
+  var _long = false;
 
   StepScale get _scale => (
     value: widget.value,
@@ -99,6 +108,7 @@ class _NumberFieldState extends State<NumberField>
   @override
   void dispose() {
     _away?.cancel();
+    _press?.cancel();
     _motion.dispose();
     super.dispose();
   }
@@ -106,7 +116,7 @@ class _NumberFieldState extends State<NumberField>
   void _turn() {
     _away?.cancel();
     _held = true;
-    _wheel.show();
+    if (!_pinned) _wheel.show();
     _motion.dragStart();
   }
 
@@ -128,9 +138,40 @@ class _NumberFieldState extends State<NumberField>
     });
   }
 
+  void _cancel() {
+    if (_held) _let(0);
+  }
+
   void _open() {
     unawaited(HapticFeedback.lightImpact());
     widget.onOpen();
+  }
+
+  /// Opens the wheel and leaves it open.
+  void _pin() {
+    unawaited(HapticFeedback.lightImpact());
+    _away?.cancel();
+    _wheel.hide();
+    _motion.touch();
+    setState(() => _pinned = true);
+  }
+
+  void _unpin() {
+    _held = false;
+    setState(() => _pinned = false);
+  }
+
+  /// A long hold is no tap, and neither is a touch that stops a flick.
+  void _tapped(VoidCallback then) {
+    final long = _long;
+    _long = false;
+    if (!long && !_motion.caught) then();
+  }
+
+  void _down(PointerDownEvent event) {
+    _press?.cancel();
+    _long = false;
+    _press = Timer(kLongPressTimeout, () => _long = true);
   }
 
   KeyEventResult _key(FocusNode node, KeyEvent event) {
@@ -152,17 +193,11 @@ class _NumberFieldState extends State<NumberField>
     final more = _motion.neighbour(1);
     String written(double value) => loadText(value, widget.equipment);
     final text = written(widget.value);
-    return Semantics(
-      container: true,
-      button: true,
-      label: widget.label,
-      value: '$text ${widget.unit}',
-      increasedValue: '${written(more ?? widget.value)} ${widget.unit}',
-      decreasedValue: '${written(less ?? widget.value)} ${widget.unit}',
-      onIncrease: more == null ? null : () => _motion.move(1),
-      onDecrease: less == null ? null : () => _motion.move(-1),
-      onTap: _open,
-      excludeSemantics: true,
+    return PopScope(
+      canPop: !_pinned,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _pinned) _unpin();
+      },
       child: Focus(
         onKeyEvent: _key,
         canRequestFocus: false,
@@ -170,46 +205,67 @@ class _NumberFieldState extends State<NumberField>
         child: OverlayPortal(
           controller: _wheel,
           overlayChildBuilder: _turning,
-          child: CompositedTransformTarget(
-            link: _link,
-            child: _gestures(context, _field(context, text)),
+          child: Semantics(
+            container: true,
+            button: true,
+            label: widget.label,
+            value: '$text ${widget.unit}',
+            increasedValue: '${written(more ?? widget.value)} ${widget.unit}',
+            decreasedValue: '${written(less ?? widget.value)} ${widget.unit}',
+            onIncrease: more == null ? null : () => _motion.move(1),
+            onDecrease: less == null ? null : () => _motion.move(-1),
+            onTap: _open,
+            excludeSemantics: true,
+            child: CloseLayerPortal(
+              open: _pinned,
+              onClose: _unpin,
+              builder: _staying,
+              child: CompositedTransformTarget(
+                link: _link,
+                child: _touch(context, text),
+              ),
+            ),
           ),
         ),
       ),
     );
   }
 
-  /// It takes a drag after 6 px, before the window does.
-  Widget _gestures(BuildContext context, Widget child) => MediaQuery(
-    data: MediaQuery.of(
-      context,
-    ).copyWith(gestureSettings: const DeviceGestureSettings(touchSlop: 6)),
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      excludeFromSemantics: true,
-      dragStartBehavior: DragStartBehavior.down,
-      onVerticalDragDown: (_) => _motion.touch(),
-      onVerticalDragStart: (_) => _turn(),
-      onVerticalDragUpdate: (details) =>
-          _motion.drag(-details.primaryDelta! / _extent),
-      onVerticalDragEnd: (details) => _let(-details.primaryVelocity!),
-      onVerticalDragCancel: () {
-        if (_held) _let(0);
-      },
-      child: child,
+  Widget _touch(BuildContext context, String text) => Listener(
+    onPointerDown: _down,
+    onPointerUp: (_) => _press?.cancel(),
+    child: TurnGestures(
+      motion: _motion,
+      onTurn: _turn,
+      onLet: _let,
+      onCancel: _cancel,
+      child: Stack(
+        children: [
+          _field(context, text),
+          Positioned(
+            top: 0,
+            right: 0,
+            bottom: 0,
+            width: _arrowsRoom,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              excludeFromSemantics: true,
+              onTap: () => _tapped(_pin),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 
   Widget _field(BuildContext context, String text) => ZPress.custom(
-    onTap: () {
-      if (!_motion.caught) _open();
-    },
+    onTap: () => _tapped(_open),
     builder: (focused) {
       _focused = focused;
       final z = context.z;
       return Container(
         height: widget.height,
-        padding: const EdgeInsets.only(left: 14, right: 12),
+        padding: const EdgeInsets.only(left: _left),
         decoration: BoxDecoration(
           color: z.card,
           borderRadius: const BorderRadius.all(
@@ -225,69 +281,109 @@ class _NumberFieldState extends State<NumberField>
         ),
         child: Row(
           children: [
-            Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  text,
-                  textScaler: MediaQuery.textScalerOf(
-                    context,
-                  ).clamp(maxScaleFactor: 1.3),
-                  style: _number.copyWith(color: z.ink),
+            Expanded(child: _reading(context, text)),
+            SizedBox(
+              width: _arrowsRoom,
+              child: Center(
+                child: CustomPaint(
+                  size: const Size(14, 24),
+                  painter: _Arrows(z.dashed),
                 ),
               ),
             ),
-            const SizedBox(width: 6),
-            Text(
-              widget.unit,
-              textScaler: MediaQuery.textScalerOf(
-                context,
-              ).clamp(maxScaleFactor: 1.3),
-              style: ZText.small.copyWith(color: z.inkSoft),
-            ),
-            const SizedBox(width: 8),
-            CustomPaint(size: const Size(14, 24), painter: _Arrows(z.dashed)),
           ],
         ),
       );
     },
   );
 
+  /// The number with its unit beside it, or below it in a narrow field.
+  Widget _reading(BuildContext context, String text) {
+    final z = context.z;
+    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
+    final base = DefaultTextStyle.of(context).style;
+    double width(String text, TextStyle style) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: base.merge(style)),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+      )..layout();
+      final width = painter.width;
+      painter.dispose();
+      return width;
+    }
+
+    final number = Text(
+      text,
+      textScaler: scaler,
+      style: numberStyle.copyWith(color: z.ink),
+    );
+    final unit = Text(
+      widget.unit,
+      textScaler: scaler,
+      style: ZText.small.copyWith(color: z.inkSoft),
+    );
+    return LayoutBuilder(
+      builder: (context, box) {
+        final beside =
+            width(text, numberStyle) + _gap + width(widget.unit, ZText.small) <=
+            box.maxWidth;
+        final shrunk = FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: number,
+        );
+        return beside
+            ? Row(
+                spacing: _gap,
+                children: [
+                  Expanded(child: shrunk),
+                  unit,
+                ],
+              )
+            : Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Flexible(child: shrunk),
+                  FittedBox(fit: BoxFit.scaleDown, child: unit),
+                ],
+              );
+      },
+    );
+  }
+
   /// The value with its neighbours, above everything while it turns.
-  Widget _turning(BuildContext context) {
-    final box = this.context.findRenderObject()! as RenderBox;
-    return Positioned(
-      left: 0,
-      top: 0,
-      width: box.size.width,
-      height: _wheelHeight,
-      child: CompositedTransformFollower(
-        link: _link,
-        showWhenUnlinked: false,
-        offset: Offset(0, (widget.height - _wheelHeight) / 2),
-        child: IgnorePointer(
-          child: CustomPaint(
-            painter: _WheelPainter(
-              motion: _motion,
-              colors: context.z,
-              unit: widget.unit,
-              equipment: widget.equipment,
-              base: DefaultTextStyle.of(context).style,
-              scaler: MediaQuery.textScalerOf(
-                context,
-              ).clamp(maxScaleFactor: 1.3),
-            ),
-          ),
-        ),
-      ),
+  Widget _turning(BuildContext context) => _wheelOf(null);
+
+  /// The same, which stays and can be used.
+  Widget _staying(BuildContext context) => _wheelOf((
+    onTurn: _turn,
+    onLet: _let,
+    onCancel: _cancel,
+    onClose: _unpin,
+  ));
+
+  Widget _wheelOf(
+    ({
+      VoidCallback onTurn,
+      ValueChanged<double> onLet,
+      VoidCallback onCancel,
+      VoidCallback onClose,
+    })?
+    open,
+  ) {
+    final box = context.findRenderObject()! as RenderBox;
+    return NumberWheel(
+      motion: _motion,
+      link: _link,
+      field: Size(box.size.width, widget.height),
+      unit: widget.unit,
+      equipment: widget.equipment,
+      open: open,
     );
   }
 }
-
-final _number = ZText.number.copyWith(
-  fontFeatures: const [FontFeature.tabularFigures()],
-);
 
 /// The two small arrows that say the field turns.
 class _Arrows extends CustomPainter {
@@ -313,95 +409,4 @@ class _Arrows extends CustomPainter {
 
   @override
   bool shouldRepaint(_Arrows old) => color != old.color;
-}
-
-class _WheelPainter extends CustomPainter {
-  _WheelPainter({
-    required this.motion,
-    required this.colors,
-    required this.unit,
-    required this.equipment,
-    required this.base,
-    required this.scaler,
-  }) : super(repaint: Listenable.merge([motion.position, motion.stop]));
-
-  final StepMotion motion;
-  final ZColors colors;
-  final String unit;
-  final Equipment? equipment;
-  final TextStyle base;
-  final TextScaler scaler;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const round = Radius.circular(ZSize.trainingCorner);
-    final box = RRect.fromRectAndRadius(Offset.zero & size, round);
-    canvas
-      ..drawShadow(Path()..addRRect(box), colors.ink, 12, false)
-      ..drawRRect(box, Paint()..color = colors.card)
-      ..clipRRect(box)
-      ..drawRRect(
-        RRect.fromLTRBR(
-          6,
-          58,
-          size.width - 6,
-          58 + _wheelSlot,
-          const Radius.circular(ZSize.fieldCorner),
-        ),
-        Paint()..color = colors.page,
-      );
-    final position = motion.position.value;
-    final middle = motion.snap(position);
-    for (var offset = -2; offset <= 2; offset++) {
-      final slot = middle + offset;
-      if (slot < motion.first - 0.001 || slot > motion.last + 0.001) continue;
-      final y = (slot - position) * _wheelSlot;
-      final far = (y.abs() / _wheelSlot).clamp(0.0, 1.0);
-      _text(
-        canvas,
-        loadText(motion.valueAt(slot), equipment),
-        _number.copyWith(color: colors.ink.withValues(alpha: 1 - 0.6 * far)),
-        Offset(14, 84 + y),
-        scale: 1 - 0.36 * far,
-      );
-    }
-    _text(
-      canvas,
-      unit,
-      ZText.small.copyWith(color: colors.ink),
-      Offset(size.width - 26, 84),
-      endsThere: true,
-    );
-  }
-
-  /// [text] with its middle line at [at], starting or ending there.
-  void _text(
-    Canvas canvas,
-    String text,
-    TextStyle style,
-    Offset at, {
-    double scale = 1,
-    bool endsThere = false,
-  }) {
-    final painter = TextPainter(
-      text: TextSpan(text: text, style: base.merge(style)),
-      textDirection: TextDirection.ltr,
-      textScaler: scaler,
-    )..layout();
-    canvas
-      ..save()
-      ..translate(at.dx - (endsThere ? painter.width : 0), at.dy)
-      ..scale(scale);
-    painter
-      ..paint(canvas, Offset(0, -painter.height / 2))
-      ..dispose();
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_WheelPainter old) =>
-      old.motion != motion ||
-      old.unit != unit ||
-      old.equipment != equipment ||
-      old.scaler != scaler;
 }

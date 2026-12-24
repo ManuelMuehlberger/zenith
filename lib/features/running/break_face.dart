@@ -24,7 +24,7 @@ CardFace breakFace(FaceContext face, SessionExercise exercise, RestTimer rest) {
       name: exercise.exercise.name,
       onOptions: () => face.onOptions(exercise.id),
     ),
-    button: BreakButtons(controller: face.controller),
+    button: _BreakButtons(controller: face.controller),
     content: Padding(
       padding: const EdgeInsets.symmetric(horizontal: cardPad),
       child: Row(
@@ -132,8 +132,8 @@ class _Next extends StatelessWidget {
 }
 
 /// "+30 s" and "Skip".
-class BreakButtons extends StatelessWidget {
-  const BreakButtons({required this.controller, super.key});
+class _BreakButtons extends StatelessWidget {
+  const _BreakButtons({required this.controller});
   final RunningController controller;
 
   @override

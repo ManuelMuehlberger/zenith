@@ -1,6 +1,7 @@
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/features/running/card_shell.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/minimise_drag.dart';
 import 'package:zenith/dev/sample_stores.dart';
@@ -223,8 +224,8 @@ void main() {
   testWidgets('a low window moves the card up while a sheet is open', (
     tester,
   ) async {
-    await Running.pump(tester, size: const Size(360, 640));
-    final card = find.bySemanticsLabel('Current exercise');
+    await Running.pump(tester, size: const Size(320, 568));
+    final card = find.byType(CardShell);
     final before = tester.getTopLeft(card).dy;
 
     await tester.tap(find.bySemanticsLabel('Weight'));

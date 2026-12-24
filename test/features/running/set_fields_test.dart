@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/features/running/number_wheel.dart';
 
 import 'running_harness.dart';
 
@@ -56,5 +57,22 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('+12.5'), findsOneWidget);
+  });
+
+  testWidgets('another set closes the open wheel of the one before', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester);
+    final field = tester.getRect(find.bySemanticsLabel('Reps'));
+    await tester.tapAt(field.centerRight - const Offset(24, 0));
+    await tester.pumpAndSettle();
+    expect(find.byType(NumberWheel), findsOneWidget);
+
+    final exercise = page.named('Overhead press');
+    await page.stores.session.logSet(exercise.id, exercise.sets[1].planned);
+    page.stores.session.skipRest();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(NumberWheel), findsNothing);
   });
 }

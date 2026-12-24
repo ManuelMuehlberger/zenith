@@ -62,9 +62,11 @@ CardFace cardioFace(FaceContext face, SessionExercise exercise) {
     body: picking
         ? smallFieldHeight
         : _ticksHeight + _gap + goalHeight + _gap + smallFieldHeight,
-    foot: picking ? sizes.button + 38 : sizes.foot,
+    foot: picking ? cardPad : sizes.foot,
     title: title,
-    button: _CardioButtons(face: face, exercise: exercise, set: set),
+    button: picking
+        ? null
+        : _CardioButtons(face: face, exercise: exercise, set: set),
     content: picking
         ? fields
         : Column(

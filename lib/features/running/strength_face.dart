@@ -27,7 +27,6 @@ ZButton _button(FaceContext face, SessionExercise exercise, SessionSet set) {
     set.logged == null ? 'Log set $number' : 'Save set $number',
     kind: ZButtonKind.training,
     onPressed: () => face.controller.press(() {
-      face.onClosePick();
       if (set.logged != null) {
         unawaited(face.controller.save(exercise.id, set));
         return;
@@ -134,10 +133,7 @@ Widget _setLine(FaceContext face, SessionExercise exercise, int index) {
       value: text,
       strong: true,
       mark: SetMark(SetMarkKind.done, number: number),
-      onTap: () {
-        face.onClosePick();
-        face.controller.correct(set);
-      },
+      onTap: () => face.controller.correct(set),
     );
   }
   // While a set is corrected, the open one leads back to logging.
@@ -190,22 +186,15 @@ class _ActiveSet extends StatelessWidget {
   );
 }
 
-/// While a sheet is open: the name, the fields and the button, so that the
-/// card and the sheet both fit.
-CardFace pickFace(
-  FaceContext face,
-  SessionExercise exercise,
-  SessionSet set, {
-  Widget? resting,
-}) {
+/// While a sheet is open: the name and the fields, so that the card and the
+/// sheet both fit. Nothing else can be used then.
+CardFace pickFace(FaceContext face, SessionExercise exercise, SessionSet set) {
   final sizes = face.sizes;
   return CardFace(
     head: cardTopPad + sizes.title(exercise.exercise.name) + 14,
     body: smallFieldHeight,
-    foot: sizes.button + 38,
+    foot: cardPad,
     title: _title(face, exercise),
-    // While resting no set can be logged.
-    button: resting ?? _button(face, exercise, set),
     content: SetFields(
       face: face,
       exercise: exercise,

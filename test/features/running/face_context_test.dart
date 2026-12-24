@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/features/running/number_field.dart';
 
 import 'running_harness.dart';
 
@@ -11,5 +12,16 @@ void main() {
     await page.tap('Bench press');
 
     expect(find.text('Save set 4'), findsOneWidget);
+  });
+
+  testWidgets('knows which field has its sheet open', (tester) async {
+    final page = await Running.pump(tester);
+
+    await page.tap('Reps');
+
+    final open = tester
+        .widgetList<NumberField>(find.byType(NumberField))
+        .map((field) => (field.label, field.open));
+    expect(open, [('Weight', false), ('Reps', true)]);
   });
 }

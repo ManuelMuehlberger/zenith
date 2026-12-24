@@ -6,6 +6,7 @@ import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/running/break_face.dart';
 import 'package:zenith/features/running/keep_awake.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
+import 'package:zenith/features/running/set_fields.dart';
 import 'package:zenith/features/running/value_panel.dart';
 
 import '../../helpers/redesign_checks.dart';
@@ -184,9 +185,7 @@ void main() {
 
     expect(
       tester.getTopLeft(find.byType(ValuePanel)).dy,
-      greaterThanOrEqualTo(
-        tester.getBottomLeft(find.textContaining('Log set')).dy,
-      ),
+      greaterThanOrEqualTo(tester.getBottomLeft(find.byType(SetFields)).dy),
     );
   });
 

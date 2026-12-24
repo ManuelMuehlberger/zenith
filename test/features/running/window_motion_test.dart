@@ -62,4 +62,15 @@ void main() {
 
     expect((motion.heightShift, motion.topShift), (0, 0));
   });
+
+  testWidgets('a finger that barely moved drags nothing', (tester) async {
+    await tester.pumpWidget(const SizedBox());
+    final (:motion, settled: _) = _motion(tester);
+
+    motion
+      ..touch(100, Duration.zero, first: 1, last: 3)
+      ..move(98, const Duration(milliseconds: 16));
+
+    expect((motion.dragging, motion.position.value), (false, 1));
+  });
 }

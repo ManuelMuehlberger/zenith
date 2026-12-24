@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/features/running/value_panel.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/features/running/cardio_face.dart';
@@ -105,5 +106,16 @@ void main() {
     expect(page.stores.session.cardio!.exerciseId, bike);
     await tester.pumpAndSettle();
     expect(find.text('0:40'), findsWidgets);
+  });
+
+  testWidgets('has no button while the level sheet is open', (tester) async {
+    await _rowing(tester);
+    final field = tester.getRect(find.bySemanticsLabel('Level'));
+
+    await tester.tapAt(field.centerLeft + const Offset(30, 0));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ValuePanel), findsOneWidget);
+    expect(find.text('Start'), findsNothing);
   });
 }

@@ -121,4 +121,14 @@ void main() {
 
     expect(find.text('+12.5 kg × 8'), findsWidgets);
   });
+
+  testWidgets('has no button while a sheet is open', (tester) async {
+    final page = await Running.pump(tester);
+
+    await page.tap('Reps');
+    expect(find.textContaining('Log set'), findsNothing);
+    await page.tap('10 reps');
+
+    expect(find.text('Log set 2'), findsOneWidget);
+  });
 }

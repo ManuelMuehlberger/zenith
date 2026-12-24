@@ -83,19 +83,18 @@ class WindowMotion {
     );
   }
 
-  /// True from the moment the finger moved far enough to move the window.
-  bool move(double y, Duration time) {
+  /// The finger is at [y]. The window follows once it moved far enough.
+  void move(double y, Duration time) {
     final drag = _drag;
-    if (drag == null) return false;
+    if (drag == null) return;
     if (drag.move(y, time)) HapticFeedback.mediumImpact();
-    if (!drag.slid) return false;
+    if (!drag.slid) return;
     if (calm) {
       position.value = drag.target;
     } else if (!_ticker.isActive) {
       _tick = null;
       _ticker.start();
     }
-    return true;
   }
 
   void _follow(Duration elapsed) {

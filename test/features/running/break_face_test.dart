@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/features/running/number_field.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/features/running/break_face.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
@@ -84,8 +85,9 @@ void main() {
 
     await page.tap('Change the next set');
 
-    expect(find.bySemanticsLabel('Weight'), findsOneWidget);
-    expect(find.text('Skip'), findsOneWidget);
+    expect(find.byType(NumberField), findsNWidgets(2));
+    // Nothing else can be used while the sheet is open.
+    expect(find.text('Skip'), findsNothing);
     expect(find.textContaining('Log set'), findsNothing);
   });
 

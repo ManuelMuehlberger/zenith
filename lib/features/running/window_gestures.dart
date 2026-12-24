@@ -16,7 +16,6 @@ class WindowGestures extends StatefulWidget {
     required this.first,
     required this.last,
     required this.contentAt,
-    required this.onRoll,
     required this.child,
     this.enabled = true,
     super.key,
@@ -30,9 +29,6 @@ class WindowGestures extends StatefulWidget {
   /// The content of the card when the height [contentAt] is on it and it can
   /// scroll.
   final ScrollController? Function(double y) contentAt;
-
-  /// The finger moves the window.
-  final VoidCallback onRoll;
 
   /// False while a row is moved.
   final bool enabled;
@@ -107,11 +103,7 @@ class _WindowGesturesState extends State<WindowGestures> {
     }
     switch (_drag!) {
       case _Drag.notches:
-        final moved = _motion.move(
-          _lastY,
-          details.sourceTimeStamp ?? Duration.zero,
-        );
-        if (moved) widget.onRoll();
+        _motion.move(_lastY, details.sourceTimeStamp ?? Duration.zero);
       case _Drag.content:
         final position = _content!.position;
         position.jumpTo(

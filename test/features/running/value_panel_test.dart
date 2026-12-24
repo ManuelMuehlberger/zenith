@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/exercise.dart';
+import 'package:zenith/features/running/number_field.dart';
+import 'package:zenith/features/running/set_fields.dart';
 import 'package:zenith/features/running/value_panel.dart';
 import 'package:zenith/ui/training.dart';
 
@@ -78,16 +80,12 @@ void main() {
     expect(page.stores.session.platesOf(id), isNull);
   });
 
-  testWidgets('"Log set" works with the sheet open and closes it', (
-    tester,
-  ) async {
-    final page = await Running.pump(tester);
+  testWidgets('there is no "Log set" while the sheet is open', (tester) async {
+    await Running.pump(tester);
     await _open(tester, 'Reps');
 
-    await page.tap('Log set 2');
-
-    expect(find.byType(ValuePanel), findsNothing);
-    expect(page.logged('Overhead press'), hasLength(2));
+    expect(find.textContaining('Log set'), findsNothing);
+    expect(find.byType(NumberField), findsNWidgets(2));
   });
 
   testWidgets('a number of reps is picked with one tap', (tester) async {
@@ -107,6 +105,20 @@ void main() {
     await _open(tester, 'Weight');
 
     await tester.tapAt(const Offset(4, 110));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ValuePanel), findsNothing);
+  });
+
+  testWidgets('the sheet can be pulled down', (tester) async {
+    await Running.pump(tester);
+    await _open(tester, 'Reps');
+
+    await tester.flingFrom(
+      tester.getTopLeft(find.byType(ValuePanel)) + const Offset(60, 8),
+      const Offset(0, 200),
+      1000,
+    );
     await tester.pumpAndSettle();
 
     expect(find.byType(ValuePanel), findsNothing);
@@ -168,14 +180,14 @@ void main() {
   });
 
   for (final name in _kinds) {
-    testWidgets('$name leaves "Log set" in sight and "Done" in reach', (
+    testWidgets('$name leaves the fields in sight and "Done" in reach', (
       tester,
     ) async {
       await _openWeight(tester, name, size: referenceSize);
 
       expect(tester.takeException(), isNull);
       expect(
-        tester.getBottomLeft(find.textContaining('Log set')).dy,
+        tester.getBottomLeft(find.byType(SetFields)).dy,
         lessThanOrEqualTo(tester.getTopLeft(find.byType(ValuePanel)).dy),
       );
       expect(
@@ -193,13 +205,13 @@ void main() {
   ]) {
     for (final name in _kinds) {
       testWidgets('$name at ${size.width.round()} × ${size.height.round()} and '
-          '$textScale keeps the button of the card free', (tester) async {
+          '$textScale keeps the fields of the card free', (tester) async {
         await _openWeight(tester, name, size: size, textScale: textScale);
 
         expect(tester.takeException(), isNull);
         final sheet = tester.getRect(find.byType(ValuePanel));
         expect(
-          tester.getBottomLeft(find.textContaining('Log set')).dy,
+          tester.getBottomLeft(find.byType(SetFields)).dy,
           lessThanOrEqualTo(sheet.top),
         );
         expect(
