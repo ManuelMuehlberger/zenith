@@ -9,9 +9,9 @@ import 'package:uuid/uuid.dart';
 import 'picture_metadata.dart';
 
 /// The pictures of own exercises and of covers. The database keeps only the
-/// file name,
-/// because an update on iPhone moves the documents folder. Older data can hold
-/// an absolute path or a JSON list, those files are read but never deleted.
+/// file name, because an update on iPhone moves the documents folder. Older data
+/// can hold an absolute path or a JSON list, those files are read but never
+/// deleted.
 // policy: allow-public-api used by the exercise store.
 class ExercisePictures {
   static const folder = 'exercise_pictures';

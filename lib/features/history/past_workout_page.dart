@@ -6,12 +6,9 @@ import '../../app/app_scope.dart';
 import '../../app/start_workout.dart';
 import '../../domain/profile.dart';
 import '../../domain/stores.dart';
-import '../../theme/palettes.dart';
-import '../../theme/zenith_tokens.dart';
 import '../../ui/amounts.dart';
 import '../../ui/controls.dart';
 import '../../ui/icons.dart';
-import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
 import 'mood_sheet.dart';
 import 'past_exercises_card.dart';
@@ -142,8 +139,11 @@ class _PastWorkoutPageState extends State<PastWorkoutPage> {
         final unit = stores.profile.profile?.unit ?? WeightUnit.kg;
         return ZPage(
           header: ZHeader(
-            trailing: _MoreButton(
-              onTap: () => showWorkoutMenu(
+            trailing: ZIconButton(
+              ZIcon.moreHorizontal,
+              label: 'More',
+              filled: true,
+              onPressed: () => showWorkoutMenu(
                 context,
                 name: workout.name,
                 onDelete: () => unawaited(_delete()),
@@ -183,28 +183,4 @@ class _PastWorkoutPageState extends State<PastWorkoutPage> {
       },
     );
   }
-}
-
-/// The header circle of the design draws its dots heavier than `ZIconButton`.
-class _MoreButton extends StatelessWidget {
-  const _MoreButton({required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => ZTap(
-    label: 'More',
-    corner: ZSize.headerButton / 2,
-    onTap: onTap,
-    child: Container(
-      width: ZSize.headerButton,
-      height: ZSize.headerButton,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: context.z.card,
-        boxShadow: ZShadows.header,
-      ),
-      child: ZGlyph(ZIcon.moreHorizontal, color: context.z.ink),
-    ),
-  );
 }

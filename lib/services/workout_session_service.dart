@@ -428,7 +428,8 @@ class WorkoutSessionService extends ChangeNotifier {
     notifyListeners();
   });
 
-  /// Logs the first open set of an exercise. After its last set the next unfinished exercise is opened.
+  /// Logs the first open set of an exercise. After its last set the next
+  /// unfinished exercise is opened.
   ///
   /// Returns null if there was no open set, else the logged set and whether any
   /// set of the workout is still open.

@@ -278,6 +278,22 @@ void main() {
     expect(stores.plans.plans, hasLength(count));
   });
 
+  test('a new workout with only a picture can be saved', () async {
+    final folder = Directory.systemTemp.createTempSync('zenith_cover');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final stores = sampleStores();
+    final controller = PlanController(
+      store: stores.plans,
+      exercises: stores.exercises,
+      pickImage: () async => '${folder.path}/cover_a.jpg',
+    );
+    addTearDown(controller.dispose);
+
+    expect(controller.changed, isFalse);
+    expect(await controller.choosePicture(), isTrue);
+    expect(controller.changed, isTrue);
+  });
+
   test('a copy keeps the own picture, saved or not', () async {
     final folder = Directory.systemTemp.createTempSync('zenith_cover');
     addTearDown(() => folder.deleteSync(recursive: true));

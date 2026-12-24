@@ -29,7 +29,8 @@ class AppStartupService {
 
   /// Looks after the stored files before the database is opened: finishes a
   /// restore that was cut off, keeps a copy of good data, cleans pictures of
-  /// earlier versions and removes cover pictures nothing shows. Throws only if a cut off restore cannot be taken back.
+  /// earlier versions and removes cover pictures nothing shows. Throws only if a
+  /// cut off restore cannot be taken back.
   Future<void> prepareData() async {
     final database = DatabaseHelper();
     // A start after a failed read finds it open.

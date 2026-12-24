@@ -8,11 +8,8 @@ import '../../app/routes.dart';
 import '../../app/start_workout.dart';
 import '../../domain/profile.dart';
 import '../../domain/stores.dart';
-import '../../theme/palettes.dart';
-import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
 import '../../ui/icons.dart';
-import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
 import 'cover_sheet.dart';
 import 'exercise_list.dart';
@@ -253,8 +250,11 @@ class _PlanPageState extends State<PlanPage> {
         final page = ZPage(
           controller: _scroll,
           header: ZHeader(
-            trailing: _MoreButton(
-              onTap: () {
+            trailing: ZIconButton(
+              ZIcon.moreHorizontal,
+              label: 'Cover, folder and more',
+              filled: true,
+              onPressed: () {
                 FocusManager.instance.primaryFocus?.unfocus();
                 showPlanMenu(
                   context,
@@ -330,30 +330,5 @@ class _PlanPageState extends State<PlanPage> {
         ),
       ),
     ],
-  );
-}
-
-/// The header circle with three bold dots. `ZIconButton` draws them thinner
-/// than this page has them.
-class _MoreButton extends StatelessWidget {
-  const _MoreButton({required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => ZTap(
-    label: 'Cover, folder and more',
-    corner: ZSize.headerButton / 2,
-    onTap: onTap,
-    child: Container(
-      width: ZSize.headerButton,
-      height: ZSize.headerButton,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: context.z.card,
-        boxShadow: ZShadows.header,
-      ),
-      child: ZGlyph(ZIcon.moreHorizontal, stroke: 3.4, color: context.z.ink),
-    ),
   );
 }

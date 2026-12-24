@@ -10,9 +10,9 @@ import 'package:uuid/uuid.dart';
 import '../data/exercise_pictures.dart';
 import '../data/picture_metadata.dart';
 
-/// The pictures of own exercises and covers inside a backup file. They are in a table that
-/// only a backup has, cut into rows that Android can still read. One object
-/// serves one backup or one restore.
+/// The pictures of own exercises and covers inside a backup file. They are in a
+/// table that only a backup has, cut into rows that Android can still read. One
+/// object serves one backup or one restore.
 // policy: allow-public-api the picture part of saving and restoring.
 class BackupPictures {
   BackupPictures._(this._pictures, String documents, this._onStep)

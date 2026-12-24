@@ -123,7 +123,10 @@ class PlanController extends ChangeNotifier {
   /// Whether there is something to save.
   bool get changed => switch (_saved) {
     final saved? => !samePlan(_plan, saved),
-    null => _plan.name.trim().isNotEmpty || _plan.exercises.isNotEmpty,
+    null =>
+      _plan.name.trim().isNotEmpty ||
+          _plan.exercises.isNotEmpty ||
+          _plan.coverImage != null,
   };
 
   /// The name as it is stored and shown in notes.
