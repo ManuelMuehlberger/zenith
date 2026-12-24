@@ -283,11 +283,16 @@ class SessionExercise {
     required this.exercise,
     required this.sets,
     required this.restSeconds,
+    this.takesOverWeight = false,
   });
   final String id;
   final ExerciseInfo exercise;
   final List<SessionSet> sets;
   final int restSeconds;
+
+  /// Whether every set was planned with the same weight, so that the open ones
+  /// take over a logged one.
+  final bool takesOverWeight;
 
   bool get isDone => sets.every((set) => set.logged != null);
 }
@@ -836,8 +841,15 @@ abstract interface class PlanStore implements Listenable {
   Future<void> dropUnsaved();
 }
 
+/// Where a tap on the live card leads.
+enum LiveTarget { workout, finish, addExercise }
+
 abstract interface class SessionStore implements Listenable {
   RunningWorkout? get current;
+
+  /// Takes over what was tapped on the live card while the app was away. Await
+  /// it before deciding anything about [current] when the app comes back.
+  Future<void> catchUp();
 
   /// Null when no rest is running. Kept for 10 seconds after it ended.
   RestTimer? get rest;
@@ -948,6 +960,7 @@ class AppStores {
     required this.backup,
     this.now = DateTime.now,
     this.debug,
+    this.liveTarget,
   });
   final ProfileStore profile;
   final ExerciseStore exercises;
@@ -960,6 +973,10 @@ class AppStores {
 
   /// Null outside debug builds.
   final DebugStore? debug;
+
+  /// Where the app was opened from the live card. Whoever goes there sets it
+  /// back to null.
+  final ValueNotifier<LiveTarget?>? liveTarget;
 }
 ```
 
@@ -2497,3 +2514,38 @@ class PlateFace extends StatelessWidget {
 ```
 
 Database version 22: `UserData.restTimer` (1), `UserData.plateColours` ('zenith'), `UserData.platesOffKg` and `platesOffLb` (''), `Exercise.loadsPlates` (0, and 1 for bundled machines that are loaded with plates), table `PlanDraft` (`planId`, `content` as JSON, `changedAt`).
+
+## The live card
+
+For the Live Activity of an iPhone and the Live Update of Android, see [DESIGN 9.10](DESIGN.md#910-while-a-workout-is-running).
+
+```dart
+// lib/domain/session.dart
+/// [entry] as it is logged: with an effort level, or without one if [exercise]
+/// does not log it.
+SetEntry cardioEntry(ExerciseInfo exercise, SessionSet set, SetEntry entry);
+
+// lib/domain/live_card.dart
+/// What the phone shows of the running workout, with one step for each open set.
+LiveCard liveCardOf(RunningWorkout workout, {...});
+/// One tap with everything it changed. Applying it twice gives the same.
+class LiveTap {...}
+
+// lib/app/live_cover.dart
+/// The cover as a square PNG.
+Future<Uint8List?> drawLiveCover(CoverSpec spec, String? folder);
+```
+
+**How it works.** The app writes the whole card as JSON, with every step up to the end of the workout. The phone keeps it together with the taps that the app has not stored yet, in one file that is replaced as a whole. A tap is written there first, then the card moves on to its next step, all without the app. The app takes the taps over when it starts, when it comes to the front, or at once if it runs. The number of the last tap is stored in the same write as the set, and goes back to the phone with the next card (`applied`), which forgets the tap then. So a tap is neither lost nor counted twice, wherever the app is stopped.
+
+| Place | Task |
+|---|---|
+| `lib/domain/live_card.dart` | Decides all words, buttons and steps |
+| `lib/data/live_sync.dart` | Sends the card, fetches the taps |
+| `lib/services/live_activity_service.dart` | The channel `zenith/live` |
+| `android/…/Live*.kt` | Keeps, draws and answers on Android |
+| `ios/Runner/Live*.swift` | Keeps and answers on an iPhone |
+| `ios/LiveCard/`, `ios/Shared/` | The extension that draws the Live Activity |
+| `test/fixtures/live_taps.json` | Holds Dart, Kotlin and Swift to the same rules. `flutter test --update-goldens test/domain/live_taps_test.dart` writes it anew |
+
+Whoever changes the JSON so that an older phone part cannot read it raises `liveCardVersion` in Dart, Kotlin and Swift.

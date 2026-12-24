@@ -12,7 +12,7 @@ Internal list of what comes after the redesign. Nothing here is in the app yet. 
 ## 1. Before the first release
 
 - **Exercise list:** clarify the source and licence. The profile names "strengthlog.com/exercise-directory", the texts may not be free to use. Otherwise write new ones.
-- **App id:** it is still `com.example…`. Stores refuse that, and phones treat a changed id as a different app. Choose it before the first release and move your own data with a backup.
+- **App id:** it is still `com.example…`. Stores refuse that, and phones treat a changed id as a different app. Choose it before the first release and move your own data with a backup. On the iPhone it is one setting, `APP_ID` in the Xcode project. The extension of the Live Activity (`….LiveCard`) and the App Group (`group.…`) follow it and have to be registered with the developer account.
 
 ## 2. Tries on real phones
 
@@ -59,8 +59,8 @@ Evaluated on 24 December 2026.
 ### To know
 
 - **iPhone:** Apple does not tell when reading was refused. The app can only say "No weights found".
-- **Android:** only the 30 days before the permission can be read. Older ones need the extra history permission. Health Connect needs Android 9, before Android 14 it is an app of its own.
-- **Build:** the package needs `compileSdk` 37 (now 36) and `FlutterFragmentActivity` in `MainActivity`. iPhone needs the HealthKit capability and two texts in `Info.plist`. Not tried yet.
+- **Android:** only the 30 days before the permission can be read. Older ones need the extra history permission. Health Connect is part of the system, because Zenith needs Android 16.
+- **Build:** the package needs `compileSdk` 37, which is set, and `FlutterFragmentActivity` in `MainActivity`. iPhone needs the HealthKit capability and two texts in `Info.plist`. Not tried yet.
 - **Stores:** Google Play needs the health declaration and a privacy policy, which the app also has to show. Apple needs a privacy policy as well.
 - **App id first:** permissions and entries in the health apps belong to it.
 - **Database:** new columns in `WeightEntry` for the source and the id there, and a list of hidden entries.
@@ -71,6 +71,5 @@ Evaluated on 24 December 2026.
 - Dark mode, with "Appearance" in Profile. Needs a design.
 - Real 3D medals in the achievement sheet. Needs new models.
 - Pictures for the exercises of the list. Needs a source with a clear licence.
-- Rest timer on the lock screen.
 - Another look at the design directions of the running workout.
 - Choosing the part of an own cover picture that is shown. Today it is the middle.
