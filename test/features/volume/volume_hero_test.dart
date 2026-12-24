@@ -15,13 +15,16 @@ Future<VolumeController> _pump(
   WidgetTester tester, {
   int? block,
   double textScale = 1,
+  Timeframe frame = Timeframe.weeks4,
+  int first = 0,
 }) async {
   final controller = VolumeController()..chooseBlock(block);
   await pumpZ(
     tester,
     VolumeHero(
-      report: sampleStores().insights.volume(Timeframe.weeks4, block: block),
-      frame: Timeframe.weeks4,
+      report: sampleStores().insights.volume(frame, block: block),
+      frame: frame,
+      first: first,
       weightUnit: WeightUnit.kg,
       today: today,
       controller: controller,
@@ -43,6 +46,24 @@ void main() {
     expect(bars.values, hasLength(18));
     expect(bars.highlighted, {14, 15, 16, 17});
     expect(bars.describe(17), startsWith('16 to 22 Dec, '));
+  });
+
+  testWidgets('starts six months with the first trained week', (tester) async {
+    final controller = await _pump(
+      tester,
+      frame: Timeframe.months6,
+      first: 8,
+      block: 10,
+    );
+
+    final bars = tester.widget<ZBars>(find.byType(ZBars));
+    expect(bars.values, hasLength(18));
+    // Only the running week is orange, and the picked one is counted from the
+    // first bar.
+    expect(bars.highlighted, {17});
+    expect(bars.selected, 2);
+    bars.onSelected!(3);
+    expect(controller.block, 11);
   });
 
   testWidgets('names the dates of a chosen week', (tester) async {

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'exercise.dart';
 import 'history.dart';
 import 'muscle.dart';
@@ -76,6 +78,7 @@ class VolumeReport {
     required this.exercises,
     this.muscle,
     this.period,
+    this.muscleBlocks = const {},
   });
   final VolumeUnit unit;
 
@@ -93,6 +96,23 @@ class VolumeReport {
   /// The blocks of the graph, oldest first: 18, or all of a longer timeframe.
   /// For "All" one for each [period] since the first workout.
   final List<VolumeBlock> blocks;
+
+  /// The same blocks for each of the ten groups, also in amounts a week.
+  final Map<Muscle, List<double>> muscleBlocks;
+
+  /// Where a graph over a long time starts: at the first block with any muscle
+  /// trained, so that empty ones from before the history are left out, but never
+  /// with fewer than [fewestBars]. The periods of "All" start with the history.
+  int get firstBar {
+    if (period != null) return 0;
+    for (var i = 0; i < blocks.length - fewestBars; i++) {
+      if (muscleBlocks.values.any((values) => values[i] > 0)) return i;
+    }
+    return max(0, blocks.length - fewestBars);
+  }
+
+  static const fewestBars = 18;
+
   final List<ExerciseVolume> exercises;
 }
 

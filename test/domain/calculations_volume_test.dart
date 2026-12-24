@@ -137,6 +137,40 @@ void main() {
     expect(sets.last.to, today);
   });
 
+  test('has the blocks of every muscle, from the first trained one', () {
+    final volume = report(Timeframe.months6);
+
+    expect(volume.muscleBlocks.keys, Muscle.values);
+    expect(volume.muscleBlocks[Muscle.back], hasLength(26));
+    expect(
+      volume.muscleBlocks[Muscle.back],
+      report(Timeframe.months6, muscle: Muscle.back).blocks.map((b) => b.value),
+    );
+    expect(volume.firstBar, 8);
+  });
+
+  test('has the periods of All for every muscle, in amounts a week', () {
+    final volume = report(Timeframe.all);
+
+    expect(volume.muscleBlocks[Muscle.back], hasLength(5));
+    expect(
+      volume.muscleBlocks[Muscle.back],
+      report(Timeframe.all, muscle: Muscle.back).blocks.map((b) => b.value),
+    );
+    expect(volume.firstBar, 0);
+  });
+
+  test('keeps at least 18 bars after a short history', () {
+    final volume = volumeReport(
+      const [],
+      today: today,
+      frame: Timeframe.months6,
+      unit: VolumeUnit.sets,
+    );
+
+    expect(volume.firstBar, 8);
+  });
+
   test('a muscle filters the total, the chart and the exercises', () {
     final volume = report(Timeframe.days7, muscle: Muscle.back);
 

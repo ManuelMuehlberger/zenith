@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
@@ -28,6 +29,9 @@ class ExerciseProgressPage extends StatefulWidget {
 class _ExerciseProgressPageState extends State<ExerciseProgressPage> {
   late var _id = widget.id;
   int? _day;
+
+  /// Where the last touch outside the card began.
+  Offset? _down;
   ValueNotifier<Timeframe>? _timeframe;
 
   /// A day picked in one timeframe is let go in another.
@@ -77,14 +81,27 @@ class _ExerciseProgressPageState extends State<ExerciseProgressPage> {
     );
   }
 
+  /// A tap outside the card lets the picked day go. A scroll does not.
+  Widget _releasing(Widget card) => TapRegion(
+    onTapOutside: (event) => _down = event.position,
+    onTapUpOutside: (event) {
+      final down = _down;
+      if (_day == null || down == null) return;
+      if ((event.position - down).distance < kTouchSlop) _forgetDay();
+    },
+    child: card,
+  );
+
   Widget _page(AppStores stores) {
     final frame = _timeframe!.value;
     final unit = stores.profile.profile?.unit ?? WeightUnit.kg;
     final report = stores.insights.exercise(_id, frame);
     final today = stores.now();
-    // A workout deleted elsewhere takes its bar with it.
-    final bars = ExerciseMeasure.of(report).bars(report.sessions);
-    final day = (_day ?? 0) < bars.length ? _day : null;
+    // A workout deleted elsewhere takes its step with it.
+    final charted = ExerciseMeasure.of(
+      report,
+    ).charted(report.sessions, frame, today);
+    final day = (_day ?? 0) < charted.length ? _day : null;
     return ZPage(
       header: ExerciseHeader(
         name: report.exercise.name,
@@ -93,13 +110,15 @@ class _ExerciseProgressPageState extends State<ExerciseProgressPage> {
         onFrame: (chosen) => _timeframe!.value = chosen,
       ),
       children: [
-        ExerciseHero(
-          report: report,
-          frame: frame,
-          unit: unit,
-          today: today,
-          selected: day,
-          onSelected: (index) => setState(() => _day = index),
+        _releasing(
+          ExerciseHero(
+            report: report,
+            frame: frame,
+            unit: unit,
+            today: today,
+            selected: day,
+            onSelected: (index) => setState(() => _day = index),
+          ),
         ),
         if (report.sessions.isNotEmpty)
           ExerciseSessions(sessions: report.sessions, unit: unit, today: today),

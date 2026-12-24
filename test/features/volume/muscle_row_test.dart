@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/features/volume/muscle_row.dart';
+import 'package:zenith/features/volume/muscle_strip.dart';
+import 'package:zenith/ui/charts.dart';
 
 import '../../helpers/redesign_checks.dart';
 
@@ -11,6 +13,7 @@ Future<void> _pump(
   UsualRange? usual,
   VoidCallback? onTap,
   bool selected = false,
+  MuscleStrip? strip,
 }) => pumpZ(
   tester,
   MuscleRow(
@@ -23,6 +26,7 @@ Future<void> _pump(
     max: 10,
     selected: selected,
     onTap: onTap ?? () {},
+    strip: strip,
   ),
 );
 
@@ -57,5 +61,16 @@ void main() {
 
     expect(taps, 1);
     await expectAccessibleTargets(tester);
+  });
+
+  testWidgets('shows its weeks as a strip and says them', (tester) async {
+    await _pump(tester, strip: const MuscleStrip(values: [0, 1, 2], max: 2));
+
+    expect(find.byType(MuscleStrip), findsOneWidget);
+    expect(find.byType(UsualGauge), findsNothing);
+    expect(
+      find.bySemanticsLabel('Core, 1.5 sets, trained in 2 of 3 weeks'),
+      findsOneWidget,
+    );
   });
 }

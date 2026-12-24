@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
 import '../../app/app_state.dart';
+import '../../domain/calendar.dart';
 import '../../domain/insights.dart';
 import '../../domain/muscle.dart';
 import '../../domain/profile.dart';
@@ -73,6 +74,9 @@ class _VolumePageState extends State<VolumePage> {
     );
     // The muscles and exercises are counted in sets, the chart in either.
     final sets = read(VolumeUnit.sets);
+    // Six months and longer begin with the first week that was trained.
+    final long = daysBack(frame) >= daysBack(Timeframe.months6);
+    final first = long ? sets.firstBar : 0;
     return ZPage(
       header: ZHeader(
         title: 'Volume',
@@ -90,11 +94,14 @@ class _VolumePageState extends State<VolumePage> {
           weightUnit: weightUnit,
           today: stores.now(),
           controller: _controller,
+          first: first,
         ),
         MuscleCard(
           sets: sets,
           shape: stores.profile.profile?.figure ?? FigureShape.female,
           controller: _controller,
+          frame: frame,
+          first: first,
         ),
         VolumeExercises(
           report: sets,

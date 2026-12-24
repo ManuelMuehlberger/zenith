@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../../domain/calendar.dart';
 import '../../domain/exercise.dart';
 import '../../domain/insights.dart';
 import '../../domain/plan.dart';
@@ -36,26 +37,60 @@ enum ExerciseMeasure {
     time => clockText(Duration(seconds: value.round())),
   };
 
-  /// Bars stay wide enough to be seen and picked: the newest [_single]
-  /// workouts have one each.
-  static const _single = 24;
+  /// The chart shows six months, and more only when the timeframe is longer.
+  static int _window(Timeframe frame) =>
+      max(daysBack(frame), daysBack(Timeframe.months6));
 
-  /// All older workouts share this many bars.
-  static const _groups = 12;
-
-  /// The workouts that get a bar, oldest first. After years the older ones are
-  /// in groups of about equal size, and a group shows its best workout. So
-  /// every bar is still one workout with its date and set.
-  List<ExerciseSession> bars(List<ExerciseSession> sessions) {
-    final older = sessions.length - _single;
-    if (older <= _groups) return sessions;
-    return [
-      for (var group = 0; group < _groups; group++)
-        sessions
-            .sublist(older * group ~/ _groups, older * (group + 1) ~/ _groups)
-            .reduce((best, s) => valueOf(s) >= valueOf(best) ? s : best),
-      ...sessions.sublist(older),
+  /// The workouts in the chart, oldest first. An exercise that was not done in
+  /// that time shows all of them, so that the chart is never empty (GR6).
+  List<ExerciseSession> charted(
+    List<ExerciseSession> sessions,
+    Timeframe frame,
+    DateTime today,
+  ) {
+    final counted = this == weight
+        ? sessions.where((session) => session.oneRepMaxKg > 0).toList()
+        : sessions;
+    final recent = [
+      for (final session in counted)
+        if (daysBetween(session.workout.startedAt, today) < _window(frame))
+          session,
     ];
+    return recent.isEmpty ? counted : recent;
+  }
+
+  /// The height of the stairs: the heaviest weight in kg, the most reps in one
+  /// set or the whole time.
+  double stepOf(ExerciseSession session) => switch (this) {
+    weight => setOf(session).kg,
+    reps || time => valueOf(session),
+  };
+
+  /// The set under the chart. With weight it is the heaviest one, with the most
+  /// reps among equals.
+  SetEntry setOf(ExerciseSession session) {
+    if (this != weight) return session.best;
+    return session.sets.reduce(
+      (a, b) => b.kg > a.kg || (b.kg == a.kg && b.reps > a.reps) ? b : a,
+    );
+  }
+
+  /// What the set under the chart is called.
+  String get setLabel => this == weight ? 'Heaviest set' : 'Best set';
+
+  /// A number on a step, with [unit] spelled out on the chosen one.
+  String stepText(double value, WeightUnit unit, {bool withUnit = false}) {
+    final text = switch (this) {
+      weight => numberText(shownWeight(value, unit)),
+      reps => numberText(value),
+      time => clockText(Duration(seconds: value.round())),
+    };
+    if (!withUnit) return text;
+    return switch (this) {
+      weight => '$text ${unit.name}',
+      reps => countText(value, 'rep'),
+      time => text,
+    };
   }
 
   /// The workout the big number stands for: the latest estimate, or the best

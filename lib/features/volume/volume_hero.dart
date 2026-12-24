@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/calendar.dart';
 import '../../domain/insights.dart';
 import '../../domain/profile.dart';
 import '../../theme/zenith_tokens.dart';
@@ -17,6 +18,7 @@ class VolumeHero extends StatelessWidget {
     required this.weightUnit,
     required this.today,
     required this.controller,
+    this.first = 0,
     super.key,
   });
 
@@ -26,6 +28,9 @@ class VolumeHero extends StatelessWidget {
   final WeightUnit weightUnit;
   final DateTime today;
   final VolumeController controller;
+
+  /// The oldest block of the report that gets a bar.
+  final int first;
 
   /// The segments reach this far into the padding of the card.
   static const double _inset = 6;
@@ -121,23 +126,31 @@ class VolumeHero extends StatelessWidget {
     );
   }
 
-  Widget _bars() => ZBars(
-    values: [for (final block in report.blocks) block.value],
-    selected: _block,
-    highlighted: {
-      for (final (index, block) in report.blocks.indexed)
-        if (block.inFrame) index,
-    },
-    usual: report.total.usual,
-    onSelected: controller.chooseBlock,
-    describe: (index) {
-      final block = report.blocks[index];
-      final each = report.period == null ? '' : ' a week';
-      return '${weekText(block, today, report.period)}, '
-          '${_texts.amount(block.value)}$each';
-    },
-    bleed: ZSize.cardPadding,
-  );
+  Widget _bars() {
+    final blocks = report.blocks.sublist(first);
+    // Over six months and longer only the running block is orange, as on the
+    // overview.
+    final long = daysBack(frame) >= daysBack(Timeframe.months6);
+    final selected = _block;
+    return ZBars(
+      values: [for (final block in blocks) block.value],
+      selected: selected == null || selected < first ? null : selected - first,
+      highlighted: {
+        for (final (index, block) in blocks.indexed)
+          if (long ? index == blocks.length - 1 : block.inFrame) index,
+      },
+      usual: report.total.usual,
+      onSelected: (index) =>
+          controller.chooseBlock(index == null ? null : index + first),
+      describe: (index) {
+        final block = blocks[index];
+        final each = report.period == null ? '' : ' a week';
+        return '${weekText(block, today, report.period)}, '
+            '${_texts.amount(block.value)}$each';
+      },
+      bleed: ZSize.cardPadding,
+    );
+  }
 
   Widget _footer(BuildContext context) => Wrap(
     alignment: WrapAlignment.spaceBetween,

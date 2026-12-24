@@ -3,6 +3,7 @@ import 'package:zenith/domain/cover.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/history.dart';
 import 'package:zenith/domain/insights.dart';
+import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/domain/plan.dart';
 
 void main() {
@@ -27,6 +28,32 @@ void main() {
     expect(Timeframe.values.map((frame) => frame.blocks), [1, 4, 26, 0]);
     expect(Timeframe.weeks4.label, '4 weeks');
     expect(Timeframe.weeks4.short, '4w');
+  });
+
+  test('a long volume graph starts with the first trained block', () {
+    VolumeReport report(int trained, {int blocks = 26}) => VolumeReport(
+      unit: VolumeUnit.sets,
+      total: const VolumeAmount(value: 0, verdict: UsualVerdict.noComparison),
+      byMuscle: const {},
+      blocks: [
+        for (var i = 0; i < blocks; i++)
+          VolumeBlock(
+            from: DateTime(2026),
+            to: DateTime(2026),
+            value: 0,
+            inFrame: true,
+          ),
+      ],
+      muscleBlocks: {
+        Muscle.core: [for (var i = 0; i < blocks; i++) i < trained ? 0 : 1],
+      },
+      exercises: const [],
+    );
+
+    expect(report(5).firstBar, 5);
+    // Never fewer than 18 bars, and never more than there are.
+    expect(report(20).firstBar, 8);
+    expect(report(20, blocks: 10).firstBar, 0);
   });
 
   test('reports of volume and strength hold their values', () {

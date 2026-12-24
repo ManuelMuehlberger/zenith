@@ -68,6 +68,9 @@ VolumeReport volumeReport(
   // Six months as a whole have no usual amount, a single block of them does.
   final compares = !all && (block != null || frame != Timeframe.months6);
   VolumeAmount amount(Muscle? of) => tally.amount(of, compares: compares);
+  // A block of 7 days is a week already, a period of "All" is not.
+  double aWeek(double amount, int age) =>
+      all ? amount / weeksOf(periods[charted - 1 - age].days) : amount;
   return VolumeReport(
     unit: unit,
     muscle: muscle,
@@ -81,13 +84,17 @@ VolumeReport volumeReport(
               ? periods[charted - 1 - age].from
               : daysBefore(today, age * 7 + 6),
           to: all ? periods[charted - 1 - age].to : daysBefore(today, age * 7),
-          value: all
-              ? tally.blocks[muscle]![age] /
-                    weeksOf(periods[charted - 1 - age].days)
-              : tally.blocks[muscle]![age],
+          value: aWeek(tally.blocks[muscle]![age], age),
           inFrame: shown.contains(age),
         ),
     ],
+    muscleBlocks: {
+      for (final group in Muscle.values)
+        group: List.unmodifiable([
+          for (var age = charted - 1; age >= 0; age--)
+            aWeek(tally.blocks[group]![age], age),
+        ]),
+    },
     exercises: tally.exercises(),
   );
 }

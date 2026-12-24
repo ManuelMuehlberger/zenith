@@ -6,9 +6,10 @@ import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/charts.dart';
 import '../../ui/press.dart';
+import 'muscle_strip.dart';
 
-/// One muscle: its sets and where they lie against the usual amount. The whole
-/// row filters the page.
+/// One muscle: its sets and where they lie against the usual amount, or how
+/// they went over time. The whole row filters the page.
 class MuscleRow extends StatelessWidget {
   const MuscleRow({
     required this.muscle,
@@ -16,6 +17,7 @@ class MuscleRow extends StatelessWidget {
     required this.max,
     required this.selected,
     required this.onTap,
+    this.strip,
     super.key,
   });
   final Muscle muscle;
@@ -26,8 +28,12 @@ class MuscleRow extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
+  /// Shown instead of the gauge, over six months and longer.
+  final MuscleStrip? strip;
+
   String get _label {
-    final said = '${muscle.label}, ${countText(sets.value, 'set')}';
+    final weeks = strip == null ? '' : ', ${strip!.spoken}';
+    final said = '${muscle.label}, ${countText(sets.value, 'set')}$weeks';
     // Without a usual amount there is nothing to compare with.
     return sets.usual == null ? said : '$said. ${verdictText(sets.verdict)}';
   }
@@ -66,7 +72,7 @@ class MuscleRow extends StatelessWidget {
                 ),
               ],
             ),
-            UsualGauge(value: sets.value, max: max, usual: sets.usual),
+            strip ?? UsualGauge(value: sets.value, max: max, usual: sets.usual),
           ],
         ),
       ),

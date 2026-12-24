@@ -357,6 +357,19 @@ abstract final class ChartPalette {
   /// A bar before the chosen time span, and the older part of a line.
   static const bar = Color(0xFF2C2E2E);
 
+  /// The stairs of an exercise, with white numbers on them, and the step of the
+  /// chosen workout.
+  static const stair = Color(0xFF1E2020);
+  static const stairChosen = Color(0xFF4B2A20);
+
+  /// How much a muscle did in one week or month, from nothing to the most.
+  static const heat = [
+    Color(0xFFE3E5E1),
+    Color(0xFFB4B9B4),
+    Color(0xFF737977),
+    stair,
+  ];
+
   /// The usual amount behind bars.
   static const band = Color(0xB8FFFFFF);
 
