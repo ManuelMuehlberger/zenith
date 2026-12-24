@@ -56,6 +56,7 @@ const Map<int, List<String>> _tablesByVersion = {
   ],
   4: ['WorkoutTemplate'],
   10: ['WorkoutAchievement'],
+  22: ['PlanDraft'],
 };
 
 class ExportImportService {

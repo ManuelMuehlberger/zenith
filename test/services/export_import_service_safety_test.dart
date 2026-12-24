@@ -328,6 +328,53 @@ void main() {
     await db.close();
   });
 
+  test('a backup of version 21 is restored and upgraded', () async {
+    final path = await backupOfLiveDatabase((db) async {
+      await db.execute('DROP TABLE PlanDraft');
+      for (final column in [
+        'restTimer',
+        'plateColours',
+        'platesOffKg',
+        'platesOffLb',
+      ]) {
+        await db.execute('ALTER TABLE UserData DROP COLUMN $column');
+      }
+      await db.execute('ALTER TABLE Exercise DROP COLUMN loadsPlates');
+      await db.insert('Workout', {'id': 'older', 'name': 'Older'});
+      await db.setVersion(21);
+    });
+
+    await serviceFor(path).importData();
+
+    expect(await workoutIds(), ['existing', 'older']);
+    final db = await DatabaseHelper().database;
+    expect(await db.getVersion(), DatabaseHelper.schemaVersion);
+    expect(await db.query('PlanDraft'), isEmpty);
+  });
+
+  test('a backup of version 22 brings its unsaved changes', () async {
+    final path = await backupOfLiveDatabase(
+      (db) => db.insert('PlanDraft', {
+        'planId': 'p',
+        'content': '{}',
+        'changedAt': '2026-01-01',
+      }),
+    );
+
+    await serviceFor(path).importData();
+
+    final db = await DatabaseHelper().database;
+    expect((await db.query('PlanDraft')).single['planId'], 'p');
+  });
+
+  test('a backup of version 22 without its table is refused', () async {
+    final path = await backupOfLiveDatabase(
+      (db) => db.execute('DROP TABLE PlanDraft'),
+    );
+
+    await expectRejected(path);
+  });
+
   test('a valid backup replaces the data and leaves no extra files', () async {
     final path = await backupOfLiveDatabase((db) async {
       await db.delete('Workout');
