@@ -1,9 +1,11 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/cover.dart';
 import 'package:zenith/features/home/deck_card.dart';
 import 'package:zenith/features/home/home_data.dart';
+import 'package:zenith/ui/cover.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'home_harness.dart';
@@ -84,6 +86,82 @@ void main() {
       ),
     );
   });
+
+  /// The number of lines of a name, after checking that no word is broken.
+  int lines(WidgetTester tester, String name) {
+    final text = tester.renderObject<RenderParagraph>(find.text(name));
+    double top(TextSelection part) =>
+        text.getBoxesForSelection(part).single.top;
+    final tops = <double>{};
+    for (final word in RegExp(r'\S+').allMatches(name)) {
+      final boxes = text.getBoxesForSelection(
+        TextSelection(baseOffset: word.start, extentOffset: word.end),
+      );
+      expect({for (final box in boxes) box.top}, hasLength(1));
+      tops.add(
+        top(
+          TextSelection(baseOffset: word.start, extentOffset: word.start + 1),
+        ),
+      );
+    }
+    return tops.length;
+  }
+
+  for (final (width, scale) in [(390.0, 1.0), (320.0, 1.0), (320.0, 2.0)]) {
+    testWidgets('names keep their words at $width, text $scale', (
+      tester,
+    ) async {
+      const long = 'Posterior conditioning';
+      const single = 'Conditioning';
+      DeckWorkout named(String name) => DeckWorkout(
+        name: name,
+        cover: const CoverSpec(
+          style: CoverStyle.rings,
+          color: CoverColor.night,
+          exercises: [],
+        ),
+        rows: const [(name: 'Running', amount: '20 min')],
+        footer: 'About 35 min',
+      );
+      await pumpZ(
+        tester,
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final name in [single, long])
+                  SizedBox(
+                    // What the deck gives a card.
+                    width: width - 68,
+                    child: DeckCard(
+                      workout: named(name),
+                      onOpen: () {},
+                      onStart: () {},
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        size: Size(width, 780),
+        textScale: scale,
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(lines(tester, single), 1);
+      expect(lines(tester, long), 2);
+      expect(
+        tester.getRect(find.text(single)).right,
+        lessThanOrEqualTo(tester.getRect(find.byType(WorkoutCover).first).left),
+      );
+      expect(
+        tester.getSize(find.byType(DeckCard).first).height,
+        tester.getSize(find.byType(DeckCard).last).height,
+      );
+    });
+  }
 
   testWidgets('the empty workout is one button', (tester) async {
     var taps = 0;

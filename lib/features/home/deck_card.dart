@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/cover.dart';
@@ -47,7 +48,7 @@ class DeckCard extends StatelessWidget {
               child: Text(footer, style: ZText.small),
             ),
           ),
-        const SizedBox(height: 15),
+        const SizedBox(height: 21),
         // Cards are as high as the highest, so the button stays at the end.
         const Spacer(),
         Padding(
@@ -83,6 +84,7 @@ class DeckCard extends StatelessWidget {
 
   Widget _head(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 10,
     children: [
       Expanded(
         child: Column(
@@ -90,27 +92,89 @@ class DeckCard extends StatelessWidget {
           children: [
             // The card already has the name as its label.
             ExcludeSemantics(
-              child: Text(
-                workout.name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: ZText.number.copyWith(height: ZText.title.height),
-                textScaler: MediaQuery.textScalerOf(
-                  context,
-                ).clamp(maxScaleFactor: 1.3),
+              child: _WholeWords(
+                child: Text(
+                  workout.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: ZText.title,
+                  textScaler: MediaQuery.textScalerOf(
+                    context,
+                  ).clamp(maxScaleFactor: 1.3),
+                ),
               ),
             ),
-            if (workout.note case final note?)
-              Padding(
-                padding: const EdgeInsets.only(right: 14),
-                child: Text(note, style: ZText.small),
-              ),
+            if (workout.note case final note?) Text(note, style: ZText.small),
           ],
         ),
       ),
       WorkoutCover(workout.cover, size: ZSize.coverOnHome, ring: true),
     ],
   );
+}
+
+/// Draws a text smaller when its longest word is wider than the room, so that
+/// no word breaks. A LayoutBuilder cannot do it below the deck's
+/// IntrinsicHeight.
+class _WholeWords extends SingleChildRenderObjectWidget {
+  const _WholeWords({required Widget super.child});
+
+  @override
+  RenderBox createRenderObject(BuildContext context) => _RenderWholeWords();
+}
+
+class _RenderWholeWords extends RenderProxyBox {
+  /// How much wider than the room the text is laid out, 1 or more.
+  double _excess(double width) =>
+      math.max(1, child!.getMinIntrinsicWidth(double.infinity) / width);
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      computeMaxIntrinsicHeight(width);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) {
+    final excess = _excess(width);
+    return child!.getMaxIntrinsicHeight(width * excess) / excess;
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final excess = _excess(constraints.maxWidth);
+    final size = child!.getDryLayout(
+      BoxConstraints(maxWidth: constraints.maxWidth * excess),
+    );
+    return constraints.constrain(size / excess);
+  }
+
+  @override
+  void performLayout() {
+    final excess = _excess(constraints.maxWidth);
+    child!.layout(
+      BoxConstraints(maxWidth: constraints.maxWidth * excess),
+      parentUsesSize: true,
+    );
+    size = constraints.constrain(child!.size / excess);
+  }
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    final scale = 1 / _excess(constraints.maxWidth);
+    transform.scaleByDouble(scale, scale, 1, 1);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final transform = Matrix4.identity();
+    applyPaintTransform(child!, transform);
+    layer = context.pushTransform(
+      needsCompositing,
+      offset,
+      transform,
+      super.paint,
+      oldLayer: layer as TransformLayer?,
+    );
+  }
 }
 
 /// A row below a thin line in the text colour of the card.

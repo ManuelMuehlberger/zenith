@@ -77,8 +77,8 @@ Archivo, one variable font, bundled with the app. "Wide" is width 118 at weight 
 
 | Role | Size | Weight | Used for |
 |---|---|---|---|
-| `ZText.number` | 40 | wide | The one number a screen is about. Workout name on Home |
-| `ZText.title` | 28 | wide | Page title, workout name, figures on cards |
+| `ZText.number` | 40 | wide | The one number a screen is about |
+| `ZText.title` | 28 | wide | Page title, workout name (also on the cards of Home), figures on cards |
 | `ZText.heading` | 22 | wide | Sheet title, exercise name in a header, workout name in the list, stepper value |
 | `ZText.label` | 17 | 750 | Card title, button, value in a row |
 | `ZText.name` | 17 | 650 | Name in a row |
