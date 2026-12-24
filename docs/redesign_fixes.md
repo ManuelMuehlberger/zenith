@@ -82,7 +82,6 @@ A partial redesign, so that it feels better and is clearer. To do at the canvas,
 
 From a check with a real backup (54 workouts, none in the last five months). Nothing was lost.
 
-- [ ] Pictures of own exercises are kept in full camera size, which makes backups large. The file picker cannot scale them down, this needs another package. To decide.
 - [ ] If the app is killed in the middle of a restore, files that were set aside (`.import`, `.backup`) stay until the next restore. The next start should clean up or recover.
 - [ ] Damage deep inside the database passes the quick look at the start. If a later query meets it, Android still deletes the file. This needs an own error handler in the Android part.
 

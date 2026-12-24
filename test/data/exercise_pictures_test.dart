@@ -38,6 +38,18 @@ void main() {
     expect(pictures.shown(name), kept(name).path);
   });
 
+  test('the ending follows the content, which shrinking can change', () async {
+    Future<String> keep(String name, List<int> content) => pictures.keep(
+      (File('${temp.path}/$name')..writeAsBytesSync(content)).path,
+    );
+
+    expect(await keep('a.heic', [0xFF, 0xD8, 0xFF, 0xE0]), endsWith('.jpg'));
+    expect(await keep('b.jpg', [0x89, 0x50, 0x4E, 0x47]), endsWith('.png'));
+    expect(await keep('c.gif', [0xFF, 0xD8, 0xFF, 0xDB]), endsWith('.jpg'));
+    expect(await keep('d', [0x47, 0x49, 0x46, 0x38]), endsWith('.gif'));
+    expect(await keep('e.WEBP', [0x52, 0x49]), endsWith('.webp'));
+  });
+
   test('a copy that fails throws and leaves nothing', () async {
     await expectLater(
       pictures.keep('${temp.path}/gone.png'),

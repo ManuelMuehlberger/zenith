@@ -65,6 +65,8 @@ dependencies:
 
   material_ui: ^1.14.0
   wakelock_plus: ^1.8.0
+  # For picking a picture of an own exercise, shrunk
+  image_picker: ^1.2.4
 
 dev_dependencies:
   flutter_test:

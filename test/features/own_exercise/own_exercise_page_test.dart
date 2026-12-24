@@ -79,6 +79,15 @@ void main() {
     expect(find.text('Add a picture'), findsOneWidget);
   });
 
+  testWidgets('cancelling adds nothing and says nothing', (tester) async {
+    await pumpForm(tester, page: OwnExercisePage(pickImage: () async => null));
+
+    await tap(tester, 'Add a picture');
+
+    expect(find.text('Add a picture'), findsOneWidget);
+    expect(find.text("Couldn't add the picture"), findsNothing);
+  });
+
   testWidgets('a failing library and store show notes', (tester) async {
     await pumpForm(
       tester,

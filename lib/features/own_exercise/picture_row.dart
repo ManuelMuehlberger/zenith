@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/zenith_tokens.dart';
@@ -12,9 +12,16 @@ import '../../ui/surfaces.dart';
 /// Returns the path of a picture, or null when none was picked.
 typedef PickImage = Future<String?> Function();
 
-/// The library of the phone. There is no camera without another package.
-Future<String?> pickFromLibrary() async =>
-    (await FilePicker.pickFile(type: FileType.image))?.path;
+/// The library of the phone. A large picture is shrunk, as backups hold it.
+/// Without the full metadata no access to the library is asked for.
+Future<String?> pickFromLibrary({ImagePicker? picker}) async =>
+    (await (picker ?? ImagePicker()).pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1200,
+      maxHeight: 1200,
+      imageQuality: 85,
+      requestFullMetadata: false,
+    ))?.path;
 
 /// "Add a picture", or the chosen one with "Remove".
 class PictureRow extends StatelessWidget {

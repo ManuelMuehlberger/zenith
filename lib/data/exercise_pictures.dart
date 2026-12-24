@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:logging/logging.dart';
 import 'package:path_provider/path_provider.dart';
@@ -57,10 +58,7 @@ class ExercisePictures {
   Future<String> keep(String picked) async {
     final directory = Directory('${_documents!}/$folder');
     await directory.create(recursive: true);
-    final file = picked.split('/').last;
-    final dot = file.lastIndexOf('.');
-    final ending = dot < 0 ? '' : file.substring(dot).toLowerCase();
-    final name = '${const Uuid().v4()}$ending';
+    final name = '${const Uuid().v4()}${await _endingOf(picked)}';
     try {
       await File(picked).copy('${directory.path}/$name');
     } catch (_) {
@@ -69,6 +67,26 @@ class ExercisePictures {
       rethrow;
     }
     return name;
+  }
+
+  /// Shrinking a picture can change its format but not its name, so the content
+  /// decides. Other content keeps the ending of [path].
+  Future<String> _endingOf(String path) async {
+    final file = await File(path).open();
+    final Uint8List head;
+    try {
+      head = await file.read(4);
+    } finally {
+      await file.close();
+    }
+    final named = path.split('/').last;
+    final dot = named.lastIndexOf('.');
+    return switch (head) {
+      [0xFF, 0xD8, 0xFF, _] => '.jpg',
+      [0x89, 0x50, 0x4E, 0x47] => '.png',
+      [0x47, 0x49, 0x46, 0x38] => '.gif',
+      _ => dot < 0 ? '' : named.substring(dot).toLowerCase(),
+    };
   }
 
   /// Deletes the files of [dropped] that were kept here and that none of [used]
