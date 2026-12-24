@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -268,19 +269,33 @@ class RunningWorkoutRoute extends PageRoute<void> implements MinimiseDrag {
       child: Semantics(
         scopesRoute: true,
         explicitChildNodes: true,
-        child: GestureDetector(
+        child: RawGestureDetector(
           behavior: HitTestBehavior.translucent,
           excludeFromSemantics: true,
-          onVerticalDragStart: (_) => startDrag(),
-          onVerticalDragUpdate: (details) => updateDrag(details.delta.dy),
-          onVerticalDragEnd: (details) =>
-              endDrag(details.velocity.pixelsPerSecond.dy),
-          onVerticalDragCancel: () => endDrag(0),
+          gestures: {
+            VerticalDragGestureRecognizer:
+                GestureRecognizerFactoryWithHandlers<
+                  VerticalDragGestureRecognizer
+                >(
+                  () => VerticalDragGestureRecognizer(debugOwner: this),
+                  _listen,
+                ),
+          },
           child: page,
         ),
       ),
     ),
   );
+
+  /// The pull on the page itself must never win over what is on it, above all
+  /// the window of the exercises. So it keeps the slop of an iPhone: with the
+  /// short one of Android it would take the finger before the window does.
+  void _listen(VerticalDragGestureRecognizer drag) => drag
+    ..gestureSettings = const DeviceGestureSettings(touchSlop: kTouchSlop)
+    ..onStart = ((_) => startDrag())
+    ..onUpdate = ((details) => updateDrag(details.delta.dy))
+    ..onEnd = ((details) => endDrag(details.velocity.pixelsPerSecond.dy))
+    ..onCancel = (() => endDrag(0));
 
   /// The same widgets for every way in and out, so that the page keeps its
   /// state.

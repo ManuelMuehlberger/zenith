@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,6 +33,28 @@ Future<SampleStores> _open(WidgetTester tester, {bool calm = false}) async {
   stores.session.skipRest();
   await openFromBar(tester);
   return stores;
+}
+
+/// Drags like a real finger, in small steps. Big jumps would pass the slop of
+/// every recognizer at once and hide which one of them wins.
+Future<void> _slide(WidgetTester tester, Offset from, double distance) async {
+  const step = 2.5;
+  final finger = await tester.startGesture(from);
+  var time = Duration.zero;
+  for (var way = step; way <= distance.abs(); way += step) {
+    time += const Duration(milliseconds: 16);
+    await finger.moveBy(Offset(0, step * distance.sign), timeStamp: time);
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+  await tester.pump(const Duration(seconds: 1));
+  await finger.up(timeStamp: time + const Duration(seconds: 1));
+  await tester.pumpAndSettle();
+}
+
+/// The number of the exercise in the card.
+int _current(SampleStores stores) {
+  final workout = stores.session.current!;
+  return workout.exercises.indexWhere((e) => e.id == workout.currentExerciseId);
 }
 
 /// Rolls the first exercise into the card, which is the top of the window.
@@ -236,6 +259,41 @@ void main() {
     // The window rolled on to the next exercise.
     final workout = stores.session.current!;
     expect(workout.currentExerciseId, workout.exercises[1].id);
+  });
+
+  testWidgets("a slow finger rolls the window with Android's short slop", (
+    tester,
+  ) async {
+    final stores = await _open(tester);
+    // Android starts a drag sooner than an iPhone.
+    tester.view.gestureSettings = GestureSettings(
+      physicalTouchSlop: 8 * tester.view.devicePixelRatio,
+    );
+    addTearDown(tester.view.resetGestureSettings);
+    await tester.pump();
+    await _toTop(tester);
+    await tester.tap(find.bySemanticsLabel('Lateral raise'));
+    await tester.pumpAndSettle();
+    final second = _current(stores);
+    expect(second, greaterThan(0));
+    const window = Offset(200, 420);
+    expect(MediaQuery.gestureSettingsOf(tester.element(_page)).touchSlop, 8);
+
+    await _slide(tester, window, 200);
+    expect(_current(stores), second - 1);
+    expect(pageTop(tester), 0);
+
+    await _slide(tester, window, -200);
+    expect(_current(stores), second);
+    expect(pageTop(tester), 0);
+
+    // Up to the very top, one exercise for each pull.
+    for (var at = second - 1; at >= 0; at--) {
+      await _slide(tester, window, 200);
+      expect(_current(stores), at);
+    }
+    await _slide(tester, _card(tester), 300);
+    expect(_page, findsNothing);
   });
 
   testWidgets('a number field turns and leaves the page where it is', (

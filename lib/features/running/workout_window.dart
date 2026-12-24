@@ -64,7 +64,8 @@ class WorkoutWindow extends StatefulWidget {
   final VoidCallback onFinish;
 
   /// The sheet of a value. It gets the room below the card. Everything else,
-  /// the header too, lies behind a barrier that calls [onClosePick].
+  /// the header too, lies behind a barrier that calls [onClosePick], and all
+  /// but the card is darkened.
   final Widget? sheet;
 
   @override
@@ -75,6 +76,9 @@ class _WorkoutWindowState extends State<WorkoutWindow>
     with SingleTickerProviderStateMixin {
   final _unfolded = <String>{};
   final _window = LayerLink();
+
+  /// Stays bright while a sheet darkens the page.
+  final _lit = GlobalKey();
   final _scrolls = <ScrollController>[];
 
   /// What the scroll position of each card was last set for.
@@ -155,6 +159,11 @@ class _WorkoutWindowState extends State<WorkoutWindow>
         open: widget.sheet != null,
         onClose: widget.onClosePick,
         builder: (context) => _sheetBelow(width),
+        dim: CloseLayerDim(
+          lit: _lit,
+          corners: const BorderRadius.all(Radius.circular(cardCorner)),
+          moves: _motion.moves,
+        ),
         child: CompositedTransformTarget(
           link: _window,
           child: WindowGestures(
@@ -418,6 +427,7 @@ class _WorkoutWindowState extends State<WorkoutWindow>
           child: Semantics(
             sortKey: OrdinalSortKey(_shown * 2),
             child: CardShell(
+              key: _lit,
               places: places,
               height: height,
               folded: folded,

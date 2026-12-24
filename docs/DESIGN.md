@@ -376,7 +376,8 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
 
 **Sheets**
 
-- **Only closing:** while a sheet or the open wheel is there, a tap or drag anywhere outside only closes it. Nothing below reacts, the header included, and the page is not darkened. Back, Escape and the arrow down close it first. A sheet can also be pulled down. A screen reader finds only the sheet and a button "Close". The prototype leaves the page in use, this differs on purpose.
+- **Only closing:** while a sheet or the open wheel is there, a tap or drag anywhere outside only closes it. Nothing below reacts, the header included. Back, Escape and the arrow down close it first. A sheet can also be pulled down. A screen reader finds only the sheet and a button "Close". The prototype leaves the page in use, this differs on purpose.
+- **Darkening:** a sheet darkens everything behind it, header and status bar included, as strongly as the other sheets of the app. Only the exercise card stays bright, because its number changes while the sheet is used. The darkening fades and the sheet slides in and out together, at once with reduced motion. No blur. The open wheel darkens nothing.
 - **Weight:** the card shrinks to name and fields, without a button, so that nothing looks usable that is not. The sheet has the picker for the equipment, and below it minus, "Done" and plus. The number stands in the card only.
 - **Pickers:** pictures `weight-*`, there with their own title and number, which are left out in the workout.
   - *Barbell:* the bar with plates on the background of the sheet and one button for each plate size of the gym. A plate button adds one per side, a tap on the bar takes the outer, lightest pair off. Only the new plate drops in. The buttons are in one row while each is at least 48 wide with 8 between them, else in two balanced, centred rows, heaviest first. They never scroll.
@@ -558,7 +559,7 @@ On an iPhone a Live Activity on the lock screen and in the Dynamic Island, on An
 - **Dimmed screen of an iPhone:** dark, without buttons, and "Rest until 18:08" in place of the time, because it does not count there.
 - **Status bar of Android:** the time of the break, "Go", or the set.
 - **Long names** take two lines on an iPhone and end with "…".
-- **Wiped away,** the card comes back when the app is opened (iPhone), or with the next change (Android).
+- **Wiped away,** the card comes back at once by itself on Android, without a sound, also when the app is closed: it stays as long as the workout runs. An iPhone does not let an app prevent the swipe, and it comes back when the app is opened.
 - **An iPhone switches to "Rest is over" late:** the system decides when. If the app is closed and the break was shorter than two minutes, the card can stay at 0:00 with "+30 s" and "Skip" until about two minutes after the last tap. The notification is on time.
 - **Oldest systems:** Android 16 for the app. The live card of an iPhone needs iOS 16.2 and has buttons from iOS 17 on, before that the values stand in their place. With an older iOS there is only the notification.
 

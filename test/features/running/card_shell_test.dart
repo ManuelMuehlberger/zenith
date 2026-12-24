@@ -1,3 +1,4 @@
+import 'package:zenith/features/running/close_layer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/features/running/card_shell.dart';
@@ -13,6 +14,13 @@ double _filled(WidgetTester tester) => tester
       ),
     )
     .widthFactor!;
+
+final _backdrop = find.byWidgetPredicate(
+  (w) => w is CustomPaint && w.painter is BackdropPainter,
+);
+
+BackdropPainter _painter(WidgetTester tester) =>
+    tester.widget<CustomPaint>(_backdrop).painter! as BackdropPainter;
 
 void main() {
   testWidgets('the filling shrinks with the rest', (tester) async {
@@ -40,5 +48,23 @@ void main() {
     expect(find.bySemanticsLabel('Exercise options'), findsOneWidget);
     // Its row is below the card.
     expect(find.bySemanticsLabel('Overhead press'), findsOneWidget);
+  });
+
+  testWidgets('the darkening is cut with the corners of the card', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester);
+
+    await page.tap('Weight');
+
+    final drawn = tester.widget<ClipRRect>(
+      find
+          .descendant(
+            of: find.byType(CardShell),
+            matching: find.byType(ClipRRect),
+          )
+          .first,
+    );
+    expect(_painter(tester).dim.corners, drawn.borderRadius);
   });
 }

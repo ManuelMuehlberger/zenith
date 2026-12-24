@@ -5,15 +5,13 @@ import android.content.Context
 import android.content.Intent
 
 /**
- * Hears that the live card was swiped away and that a rest ends, and brings the
- * card back after the phone was restarted or the app updated.
+ * Brings the live card back at once when it was swiped away, which Android
+ * allows even for an ongoing one, and after the phone was restarted or the app
+ * updated. Hears as well that a rest ends.
  */
 class LiveReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        when (intent.action) {
-            DISMISSED -> LiveStore.get(context)?.let { LiveStore.change(context, it.dismissed(true)) }
-            REST_ENDS -> RestEnd.onAlarm(context, System.currentTimeMillis())
-        }
+        if (intent.action == REST_ENDS) RestEnd.onAlarm(context, System.currentTimeMillis())
         LiveService.update(context)
     }
 

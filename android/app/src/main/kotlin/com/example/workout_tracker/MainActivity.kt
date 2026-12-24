@@ -36,13 +36,6 @@ class MainActivity : FlutterActivity() {
         follow(intent)
     }
 
-    /** A card that was swiped away comes back with the app. */
-    override fun onResume() {
-        super.onResume()
-        val state = LiveStore.get(this) ?: return
-        if (state.isDismissed) LiveStore.change(this, state.dismissed(false))
-    }
-
     private fun follow(intent: Intent) {
         if (intent.action != OPEN_LIVE_TARGET) return
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return

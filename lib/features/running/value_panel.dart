@@ -15,6 +15,7 @@ import '../../ui/icons.dart';
 import '../../ui/press.dart';
 import '../../ui/training.dart';
 import 'card_sizes.dart';
+import 'close_layer.dart';
 import 'face_context.dart';
 import 'running_controller.dart';
 import 'step_button.dart';
@@ -41,13 +42,13 @@ class ValuePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final z = context.z;
-    final calm = ZMotion.calm(context);
-    return TweenAnimationBuilder(
-      tween: Tween<double>(begin: calm ? 0 : 1, end: 0),
-      duration: calm ? Duration.zero : ZMotion.sheet,
-      curve: Curves.easeOut,
-      builder: (context, away, child) =>
-          FractionalTranslation(translation: Offset(0, away), child: child),
+    final shown = CloseLayerShown.of(context);
+    return AnimatedBuilder(
+      animation: shown,
+      builder: (context, child) => FractionalTranslation(
+        translation: Offset(0, 1 - shown.value),
+        child: child,
+      ),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         excludeFromSemantics: true,

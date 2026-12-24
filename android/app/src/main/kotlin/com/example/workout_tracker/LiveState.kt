@@ -43,8 +43,6 @@ class LiveState private constructor(
     private val quietUntil: Long,
     /** The end of the last rest that was announced. */
     val announced: Long,
-    /** Swiped away. It stays away until the app is opened again. */
-    val isDismissed: Boolean,
 ) {
     /**
      * Null if another version of the app wrote the card. Right after an update
@@ -168,15 +166,12 @@ class LiveState private constructor(
 
     fun announced(end: Long) = copy(announced = end)
 
-    fun dismissed(isDismissed: Boolean) = copy(isDismissed = isDismissed)
-
     private fun copy(
         card: JSONObject = this.card,
         taps: List<JSONObject> = this.taps,
         quietUntil: Long = this.quietUntil,
         announced: Long = this.announced,
-        isDismissed: Boolean = this.isDismissed,
-    ) = LiveState(card, taps, quietUntil, announced, isDismissed)
+    ) = LiveState(card, taps, quietUntil, announced)
 
     /** What [read] takes. */
     fun write(): String = JSONObject()
@@ -184,11 +179,10 @@ class LiveState private constructor(
         .put("taps", JSONArray(taps))
         .put("quietUntil", quietUntil)
         .put("announced", announced)
-        .put("dismissed", isDismissed)
         .toString()
 
     companion object {
-        fun of(card: JSONObject) = LiveState(card, emptyList(), 0, 0, false)
+        fun of(card: JSONObject) = LiveState(card, emptyList(), 0, 0)
 
         fun read(json: String): LiveState = JSONObject(json).let {
             LiveState(
@@ -196,7 +190,6 @@ class LiveState private constructor(
                 it.getJSONArray("taps").objects(),
                 it.getLong("quietUntil"),
                 it.getLong("announced"),
-                it.getBoolean("dismissed"),
             )
         }
     }

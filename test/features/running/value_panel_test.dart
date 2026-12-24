@@ -1,3 +1,4 @@
+import 'package:zenith/features/running/close_layer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/exercise.dart';
@@ -50,6 +51,13 @@ Future<void> _openWeight(
   await tester.pumpAndSettle();
   await _open(tester, 'Weight');
 }
+
+final _backdrop = find.byWidgetPredicate(
+  (w) => w is CustomPaint && w.painter is BackdropPainter,
+);
+
+BackdropPainter _painter(WidgetTester tester) =>
+    tester.widget<CustomPaint>(_backdrop).painter! as BackdropPainter;
 
 void main() {
   testWidgets('the weight sheet changes the set at once', (tester) async {
@@ -241,5 +249,35 @@ void main() {
       tester.getBottomLeft(find.text('This machine takes plates')).dy,
       lessThanOrEqualTo(tester.getBottomLeft(picker.first).dy),
     );
+  });
+
+  testWidgets('the sheet slides in and out with the darkening', (tester) async {
+    await Running.pump(tester);
+    final height = tester.getSize(find.byType(CloseLayerHost)).height;
+    double top() => tester
+        .getRect(
+          find
+              .descendant(
+                of: find.byType(ValuePanel),
+                matching: find.byType(Material),
+              )
+              .first,
+        )
+        .top;
+    double darkness() => _painter(tester).shown.value;
+    await _open(tester, 'Weight');
+    final open = top();
+    expect(darkness(), 1);
+
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(darkness(), inExclusiveRange(0, 1));
+    expect(top(), inExclusiveRange(open, height));
+
+    await tester.pumpAndSettle();
+    expect(_backdrop, findsNothing);
+    expect(find.byType(ValuePanel), findsNothing);
   });
 }
