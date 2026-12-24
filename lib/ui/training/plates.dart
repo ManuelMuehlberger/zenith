@@ -6,50 +6,98 @@ import '../../domain/profile.dart';
 import '../../domain/wording.dart';
 import '../../theme/palettes.dart';
 
-/// The plates of one side of the bar for [kg], heaviest first, as places in the
-/// plate list of [unit]. The bar is 20 kg or 45 lb. It takes the fewest plates,
-/// and for a weight that cannot be loaded the nearest lower one (UN3).
-// policy: allow-public-api tested plate maths of the barbell
-List<int> plateLoad(double kg, WeightUnit unit) {
-  final plates = platesOf(unit);
-  final smallest = plates.last.$1;
-  // Counted in the smallest plate, so that no rounding adds up.
-  final sizes = [for (final (weight, _) in plates) (weight / smallest).round()];
-  // Of the number that is shown, so that both say the same.
-  final side = max(
-    0,
-    ((shownWeight(kg, unit) - _bar(unit)) / 2 / smallest + 1e-6).floor(),
-  );
-  final fewest = <List<int>>[[]];
-  for (var filled = 1; filled <= side; filled++) {
-    List<int>? best;
-    for (var plate = 0; plate < sizes.length; plate++) {
-      if (sizes[plate] > filled) continue;
-      final rest = fewest[filled - sizes[plate]];
-      if (best == null || rest.length + 1 < best.length) {
-        best = [plate, ...rest];
-      }
+/// What plates hang on: the bar, a sled without a bar, or a belt with one side.
+// policy: allow-public-api tested plate maths of the pickers
+enum PlateRig {
+  bar,
+  sled,
+  belt;
+
+  int get sides => this == belt ? 1 : 2;
+
+  /// The weight without plates: 20 kg or 45 lb for the bar (UN3).
+  double base(WeightUnit unit) => this != bar
+      ? 0
+      : unit == WeightUnit.kg
+      ? 20
+      : 45;
+
+  /// The weight with [load] on each side.
+  double total(List<double> load, WeightUnit unit) =>
+      base(unit) + sides * load.fold(0.0, (sum, plate) => sum + plate);
+}
+
+/// The plate sizes of [unit], heaviest first.
+List<double> plateSizes(WeightUnit unit) => unit == WeightUnit.kg
+    ? const [25, 20, 10, 5, 2.5, 1.25]
+    : const [45, 35, 25, 10, 5, 2.5];
+
+/// The fewest plates of [sizes] that make [amount], heaviest first. Where
+/// nothing makes it, those of the nearest lower weight.
+// policy: allow-public-api tested plate maths of the pickers
+List<double> fewestPlates(double amount, Iterable<double> sizes) {
+  if (sizes.isEmpty) return [];
+  final offered = sizes.toList()..sort((a, b) => b.compareTo(a));
+  // Counted in hundredths, so that no rounding adds up, and in the largest part
+  // that all sizes share.
+  final hundredths = [for (final size in offered) (size * 100).round()];
+  final part = hundredths.reduce((a, b) => a.gcd(b));
+  final steps = [for (final size in hundredths) size ~/ part];
+  final room = max(0, (amount * 100 + 1e-6) ~/ part);
+  final count = List<int?>.filled(room + 1, null)..[0] = 0;
+  final last = List<int>.filled(room + 1, 0);
+  var reached = 0;
+  for (var filled = 1; filled <= room; filled++) {
+    for (var plate = 0; plate < steps.length; plate++) {
+      if (steps[plate] > filled) continue;
+      final rest = count[filled - steps[plate]];
+      if (rest == null || rest + 1 >= (count[filled] ?? room + 1)) continue;
+      count[filled] = rest + 1;
+      last[filled] = plate;
+      reached = filled;
     }
-    fewest.add(best!);
   }
-  return fewest[side]..sort();
+  final load = [
+    for (var at = reached; at > 0; at -= steps[last[at]]) offered[last[at]],
+  ];
+  return load..sort((a, b) => b.compareTo(a));
 }
 
-/// What the bar and its plates weigh for [kg], as a number of [unit]. A weight
-/// below the empty bar has no plates and stays as it is.
-// policy: allow-public-api tested plate maths of the barbell
-double loadedWeight(double kg, WeightUnit unit) {
+/// The plates of one side for [kg], from the inside out, as numbers of [unit].
+///
+/// Sizes in [off] are not used. [kept] are plates as they were tapped: they stay
+/// in their order as long as they weigh what is shown for [kg] (UN7). Else it
+/// takes the fewest plates, and for a weight that cannot be loaded the nearest
+/// lower one (UN3).
+// policy: allow-public-api tested plate maths of the pickers
+List<double> plateLoad(
+  double kg,
+  WeightUnit unit, {
+  PlateRig rig = PlateRig.bar,
+  List<double> off = const [],
+  List<double>? kept,
+}) {
+  // Of the number that is shown, so that both say the same.
   final shown = shownWeight(kg, unit);
-  if (shown < _bar(unit)) return shown;
-  final plates = platesOf(unit);
-  return plateLoad(
-    kg,
-    unit,
-  ).fold(_bar(unit), (sum, plate) => sum + 2 * plates[plate].$1);
+  final sizes = [
+    for (final size in plateSizes(unit))
+      if (!off.contains(size)) size,
+  ];
+  if (kept != null &&
+      kept.every(sizes.contains) &&
+      (rig.total(kept, unit) - shown).abs() < 1e-6) {
+    return kept;
+  }
+  return fewestPlates((shown - rig.base(unit)) / rig.sides, sizes);
 }
 
-double _bar(WeightUnit unit) => unit == WeightUnit.kg ? 20 : 45;
-
-// policy: allow-public-api tested plate maths of the barbell
-List<(double, Color)> platesOf(WeightUnit unit) =>
-    unit == WeightUnit.kg ? PlatePalette.kg : PlatePalette.lb;
+/// The colour of the plate of [weight] and of the number on it.
+// policy: allow-public-api shared by the drawings of plates
+(Color, Color) plateLook(PlateColours colours, double weight, WeightUnit unit) {
+  final looks = switch (colours) {
+    PlateColours.zenith => PlatePalette.zenith,
+    PlateColours.competition => PlatePalette.competition,
+    PlateColours.iron => PlatePalette.iron,
+  };
+  return looks[max(0, plateSizes(unit).indexOf(weight))];
+}

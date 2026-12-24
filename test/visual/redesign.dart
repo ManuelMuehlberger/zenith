@@ -33,6 +33,7 @@ import 'scenes/running.dart';
 import 'scenes/shell.dart';
 import 'scenes/strength.dart';
 import 'scenes/volume.dart';
+import 'scenes/weight.dart';
 import 'scenes/workouts.dart';
 
 const _only = String.fromEnvironment('ONLY');
@@ -53,6 +54,7 @@ const _features = <String, List<Scene>>{
   'shell': shellScenes,
   'strength': strengthScenes,
   'volume': volumeScenes,
+  'weight': weightScenes,
   'workouts': workoutsScenes,
 };
 

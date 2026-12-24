@@ -35,31 +35,36 @@ abstract final class FigurePalette {
 /// Plates, bar and the light on them.
 // policy: allow-public-api redesign contract
 abstract final class PlatePalette {
-  /// Weight and colour of each plate, heaviest first.
-  static const kg = <(double, Color)>[
-    (25, Color(0xFFC9301A)),
-    (20, Color(0xFFFF5330)),
-    (10, Color(0xFF4B5A58)),
-    (5, Color(0xFFE8E9E6)),
-    (2.5, Color(0xFF8C918E)),
-    (1.25, Color(0xFFC3C7C4)),
+  static const _white = Color(0xFFFFFFFF);
+  static const _ink = Color(0xFF141515);
+
+  /// The plate and the number on it, heaviest first, in the same order of size
+  /// in kg and lb.
+  static const zenith = <(Color, Color)>[
+    (Color(0xFF1E2020), _white),
+    (Color(0xFFFF5330), _white),
+    (Color(0xFFFFB9A6), _ink),
+    (Color(0xFF7F8683), _white),
+    (Color(0xFFF6F7F5), _ink),
+    (Color(0xFF4B5A58), _white),
   ];
-
-  /// The same colours in the same order of size.
-  static const lb = <(double, Color)>[
-    (45, Color(0xFFC9301A)),
-    (35, Color(0xFFFF5330)),
-    (25, Color(0xFF4B5A58)),
-    (10, Color(0xFFE8E9E6)),
-    (5, Color(0xFF8C918E)),
-    (2.5, Color(0xFFC3C7C4)),
+  static const competition = <(Color, Color)>[
+    (Color(0xFFC8202B), _white),
+    (Color(0xFF1D58B4), _white),
+    (Color(0xFF2B8A4B), _white),
+    (Color(0xFFF6F7F5), _ink),
+    (Color(0xFF1E2020), _white),
+    (Color(0xFFA9AEAB), _ink),
   ];
-
-  /// Text on the two dark plates.
-  static const textOnDark = Color(0xFFFFFFFF);
-
-  /// Text on all others.
-  static const textOnLight = Color(0xFF141515);
+  static const iron = <(Color, Color)>[
+    (_iron, _white),
+    (_iron, _white),
+    (_iron, _white),
+    (_iron, _white),
+    (_iron, _white),
+    (_iron, _white),
+  ];
+  static const _iron = Color(0xFF2B2D2D);
 
   /// The plates of the bar on Home.
   static const viewDark = Color(0xFF2C2E2E);
@@ -84,10 +89,34 @@ abstract final class PlatePalette {
   ];
   static const shineStops = [0.0, 0.14, 0.72, 1.0];
 
-  /// The ring on a plate seen from the front.
-  static const ringDark = Color(0x47000000);
-  static const ringSoft = Color(0x0F000000);
-  static const ringLight = Color(0x38FFFFFF);
+  /// The ring and the edge of a plate seen from the front, and its shadow.
+  static const ringOnDark = Color(0x1FFFFFFF);
+  static const ringOnLight = Color(0x12141515);
+  static const faceEdge = Color(0x38141515);
+
+  /// The edge and the light of a plate seen from the side.
+  static const sideEdge = Color(0x47141515);
+  static const sideLight = Color(0x29FFFFFF);
+  static const sideLightOnLight = Color(0x80FFFFFF);
+
+  /// The weight stack below the pin.
+  static const stackIdle = Color(0xFFDDE0DC);
+  static const stackHole = Color(0x59141515);
+
+  /// The sled of a machine that takes plates.
+  static const sled = Color(0xFFE3E5E1);
+  static const sledSeat = Color(0xFFD3D6D1);
+
+  /// The heads of a dumbbell and the grip between them.
+  static const dumbbell = Color(0xFF1E2020);
+  static const dumbbellLight = Color(0x1FFFFFFF);
+  static const dumbbellCollar = Color(0xFFFF5330);
+  static const knurl = Color(0x2E141515);
+
+  /// The belt of added weight, its stitches and its chain.
+  static const belt = Color(0xFF2B2D2D);
+  static const stitches = Color(0xE6FF5330);
+  static const chain = Color(0xFF7F8683);
 }
 
 /// A background, its text and its details, for one cover colour.

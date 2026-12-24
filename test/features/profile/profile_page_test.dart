@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/achievements/achievements_page.dart';
+import 'package:zenith/features/profile/plates_page.dart';
 import 'package:zenith/features/profile/profile_page.dart';
 
 import '../../helpers/redesign_checks.dart';
@@ -55,6 +56,31 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(stores.profile.profile!.vibrate, isFalse);
+  });
+
+  testWidgets('hides the rest settings while the rest timer is off', (
+    tester,
+  ) async {
+    final stores = sampleStores();
+    await pumpProfile(tester, stores);
+
+    await tester.tap(find.text('Rest timer'));
+    await tester.pumpAndSettle();
+
+    expect(stores.profile.profile!.restTimer, isFalse);
+    expect(find.text('Rest between sets'), findsNothing);
+    expect(find.text('Vibrate when rest ends'), findsNothing);
+    await tester.tap(find.text('Rest timer'));
+    await tester.pumpAndSettle();
+    expect(find.text('2:00'), findsOneWidget);
+  });
+
+  testWidgets('opens the plates', (tester) async {
+    await pumpProfile(tester);
+
+    await tap(tester, RegExp('^Plates'));
+
+    expect(find.byType(PlatesPage), findsOneWidget);
   });
 
   testWidgets('shows a new unit at once and tells the other pages', (

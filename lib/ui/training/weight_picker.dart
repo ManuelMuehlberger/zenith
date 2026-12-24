@@ -2,15 +2,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/exercise.dart';
 import '../../domain/profile.dart';
-import '../../domain/weight_step.dart';
-import '../../domain/wording.dart';
-import 'barbell.dart';
-import 'ruler.dart';
+import '../../theme/zenith_tokens.dart';
+import '../controls.dart';
+import '../press.dart';
+import 'dumbbell_picker.dart';
+import 'plate_picker.dart';
+import 'plates.dart';
+import 'stack_picker.dart';
 
 /// Picks the weight the way the equipment is loaded. The title, the number and
 /// minus and plus belong to the screen.
 ///
-/// The barbell belongs in a sheet: its dark band reaches 20 beyond both sides.
+/// The drawings reach 20 beyond both sides, over the padding of a sheet.
 class ZWeightPicker extends StatelessWidget {
   const ZWeightPicker({
     required this.equipment,
@@ -44,19 +47,81 @@ class ZWeightPicker extends StatelessWidget {
   final List<double>? plates;
   final ValueChanged<List<double>>? onPlates;
 
+  Widget _plates(PlateRig rig) => PlatePicker(
+    rig: rig,
+    kg: kg,
+    unit: unit,
+    onChanged: onChanged,
+    colours: colours,
+    off: platesOff,
+    kept: plates,
+    onPlates: onPlates,
+  );
+
+  Widget get _picker => switch (equipment) {
+    Equipment.barbell => _plates(PlateRig.bar),
+    Equipment.bodyweight => _plates(PlateRig.belt),
+    Equipment.machine when loadsPlates => _plates(PlateRig.sled),
+    Equipment.machine || Equipment.cable => StackPicker(
+      equipment: equipment,
+      kg: kg,
+      unit: unit,
+      onChanged: onChanged,
+    ),
+    Equipment.dumbbell => DumbbellPicker(
+      kg: kg,
+      unit: unit,
+      onChanged: onChanged,
+    ),
+  };
+
   @override
   Widget build(BuildContext context) {
-    if (equipment == Equipment.barbell) {
-      return BarbellPicker(kg: kg, unit: unit, onChanged: onChanged);
-    }
-    return ZRuler(
-      value: shownWeight(kg, unit),
-      grid: weightGrid(equipment, unit),
-      min: 0,
-      max: heaviestShown,
-      format: numberText,
-      label: 'Weight',
-      onChanged: (value) => onChanged(value / weightIn(1, unit)),
+    final change = onLoadsPlates;
+    if (equipment != Equipment.machine || change == null) return _picker;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _picker,
+        const SizedBox(height: 14),
+        _TakesPlates(value: loadsPlates, onChanged: change),
+      ],
     );
   }
+}
+
+/// The switch of a machine that takes plates. The whole row toggles it.
+class _TakesPlates extends StatelessWidget {
+  const _TakesPlates({required this.value, required this.onChanged});
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  static const _title = 'This machine takes plates';
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    child: ZTap(
+      label: _title,
+      toggled: value,
+      corner: ZSize.iconCorner,
+      onTap: () => onChanged(!value),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: ZSize.button),
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: context.z.line)),
+        ),
+        child: Row(
+          spacing: ZSize.gap,
+          children: [
+            const Expanded(child: Text(_title, style: ZText.body)),
+            ExcludeFocus(
+              child: ZSwitch(label: _title, value: value, onChanged: onChanged),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
