@@ -53,7 +53,8 @@ class RedesignMigration {
     for (final definition in [
       'restTimer INTEGER NOT NULL DEFAULT 1',
       "plateColours TEXT NOT NULL DEFAULT 'zenith'",
-      "platesOffKg TEXT NOT NULL DEFAULT ''",
+      // 15 kg is off until switched on, as many gyms have none.
+      "platesOffKg TEXT NOT NULL DEFAULT '15'",
       "platesOffLb TEXT NOT NULL DEFAULT ''",
     ]) {
       await _addColumn(db, 'UserData', definition);

@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/theme/palettes.dart';
@@ -14,7 +16,10 @@ void main() {
     expect(side(21), isEmpty);
     expect(side(22.5), [1.25]);
     expect(side(62.5), [20, 1.25]);
-    expect(side(100), [20, 20]);
+    // As few as 20 and 20, and the heavier plate goes first.
+    expect(side(100), [25, 15]);
+    expect(side(90), [25, 10]);
+    expect(side(50), [15]);
     expect(side(137.5), [25, 25, 5, 2.5, 1.25]);
     expect(side(260), [25, 25, 25, 25, 20]);
   });
@@ -30,7 +35,7 @@ void main() {
   });
 
   test('only one size, and none', () {
-    const onlyTwenty = [25.0, 10.0, 5.0, 2.5, 1.25];
+    const onlyTwenty = [25.0, 15.0, 10.0, 5.0, 2.5, 1.25];
     expect(side(100, off: onlyTwenty), [20, 20]);
     expect(side(119, off: onlyTwenty), [20, 20]);
     expect(side(59, off: onlyTwenty), isEmpty);
@@ -70,7 +75,7 @@ void main() {
 
     expect(kept(70, [5, 20]), [5, 20]);
     expect(kept(80, [10, 10, 10]), [10, 10, 10]);
-    expect(kept(100, [5, 20]), [20, 20]);
+    expect(kept(100, [5, 20]), [25, 15]);
     expect(kept(70, [5, 20], off: [5]), [25]);
   });
 
@@ -86,6 +91,39 @@ void main() {
     expect(
       plateLook(PlateColours.iron, 35, WeightUnit.lb),
       PlatePalette.iron[1],
+    );
+  });
+
+  test('15 kg has its own colour, and pounds keep theirs', () {
+    expect(plateLook(PlateColours.zenith, 15, WeightUnit.kg), (
+      const Color(0xFFB92F0E),
+      const Color(0xFFFFFFFF),
+    ));
+    expect(plateLook(PlateColours.competition, 15, WeightUnit.kg), (
+      const Color(0xFFF2C230),
+      const Color(0xFF141515),
+    ));
+    // Pounds have the looks of the kg sizes without the one of 15.
+    expect(
+      [
+        for (final size in plateSizes(WeightUnit.lb))
+          plateLook(PlateColours.competition, size, WeightUnit.lb).$1,
+      ],
+      const [
+        Color(0xFFC8202B),
+        Color(0xFF1D58B4),
+        Color(0xFF2B8A4B),
+        Color(0xFFF6F7F5),
+        Color(0xFF1E2020),
+        Color(0xFFA9AEAB),
+      ],
+    );
+    expect(
+      [
+        for (final size in plateSizes(WeightUnit.lb))
+          plateKind(size, WeightUnit.lb),
+      ],
+      [0, 1, 3, 4, 5, 6],
     );
   });
 }

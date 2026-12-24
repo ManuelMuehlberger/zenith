@@ -12,10 +12,11 @@ import 'plates.dart';
 /// both sides of the picker, over the padding of a sheet.
 const _width = 390.0;
 
-/// Width and height of a plate from the side, heaviest first.
+/// Width and height of a plate from the side, by [plateKind].
 const _sides = [
   Size(20, 118),
   Size(17, 118),
+  Size(15.5, 105),
   Size(14, 92),
   Size(11, 70),
   Size(9, 54),
@@ -107,10 +108,7 @@ class PlatesShown {
     required double room,
     bool mirrored = false,
   }) {
-    final shapes = [
-      for (final weight in load)
-        _sides[max(0, plateSizes(unit).indexOf(weight))],
-    ];
+    final shapes = [for (final weight in load) _sides[plateKind(weight, unit)]];
     final wide = shapes.fold(-1.5, (sum, shape) => sum + shape.width + 1.5);
     // Many plates move closer together and get thinner.
     final squeeze = wide > room ? room / wide : 1.0;

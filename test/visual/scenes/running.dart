@@ -72,6 +72,17 @@ Future<void> _wheel(WidgetTester tester) async {
 
 Future<void> _weightBarbell(WidgetTester tester) =>
     _picker(tester, 'Overhead press', 100);
+
+/// Every size switched on, and plates tapped out of order.
+Future<void> _weightAllPlates(WidgetTester tester) async {
+  final profile = _stores(tester).profile;
+  await profile.save(profile.profile!.copyWith(platesOffKg: []));
+  await _picker(tester, 'Overhead press', 20);
+  for (final size in [20, 10, 15, 20]) {
+    await _tap(tester, 'Add two $size kg plates');
+  }
+}
+
 Future<void> _weightMachine(WidgetTester tester) =>
     _picker(tester, 'Calf raise', 45);
 Future<void> _weightDumbbell(WidgetTester tester) =>
@@ -153,6 +164,19 @@ const runningScenes = <Scene>[
     page: _page,
     variant: _running,
     act: _weightBarbell,
+  ),
+  Scene(
+    'workout-weight-barbell-all',
+    page: _page,
+    variant: _running,
+    act: _weightAllPlates,
+  ),
+  Scene(
+    'workout-weight-barbell-all-320',
+    page: _page,
+    variant: _running,
+    act: _weightAllPlates,
+    width: 320,
   ),
   Scene(
     'workout-weight-machine',

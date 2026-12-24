@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/profile.dart';
+import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/training.dart';
 
 import '../../helpers/redesign_checks.dart';
@@ -105,6 +106,37 @@ void main() {
       expect(find.bySemanticsLabel(RegExp('kg')), findsNothing);
       semantics.dispose();
     });
+  });
+
+  testWidgets('the picture draws 15 kg between 20 and 10', (tester) async {
+    Future<List<(double, int)>> plates(double kg) async {
+      await pumpZ(tester, BarbellView(kg: kg, unit: WeightUnit.kg));
+      final painter = tester
+          .widget<CustomPaint>(
+            find.descendant(
+              of: find.byType(BarbellView),
+              matching: find.byType(CustomPaint),
+            ),
+          )
+          .painter!;
+      final canvas = TestRecordingCanvas();
+      painter.paint(canvas, const Size(360, 96));
+      return [
+        for (final call in canvas.invocations)
+          if (call.invocation.memberName == #drawRRect)
+            if (call.invocation.positionalArguments case [
+              final RRect shape,
+              final Paint paint,
+            ] when paint.shader == null)
+              (shape.height, paint.color.toARGB32()),
+      ];
+    }
+
+    // One plate on each end.
+    final large = PlatePalette.viewAccent.toARGB32();
+    final small = PlatePalette.viewSmall.toARGB32();
+    expect(await plates(50), List.filled(2, (86.0, large)));
+    expect(await plates(30), List.filled(2, (58.0, small)));
   });
 
   testWidgets('a plate works from the keyboard', (tester) async {

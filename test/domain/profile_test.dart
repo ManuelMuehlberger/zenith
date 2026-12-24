@@ -32,7 +32,9 @@ void main() {
       (profile.restTimer, profile.plateColours),
       (true, PlateColours.zenith),
     );
-    expect([...profile.platesOffKg, ...profile.platesOffLb], isEmpty);
+    // 15 kg is off until it is switched on.
+    expect(profile.platesOffKg, [15.0]);
+    expect(profile.platesOffLb, isEmpty);
     final copy = changed.copyWith();
     expect((copy.restTimer, copy.plateColours), (false, PlateColours.iron));
     expect(copy.platesOffKg, [25.0]);

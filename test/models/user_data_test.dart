@@ -152,6 +152,17 @@ void main() {
     expect(read.platesOffLb, [35.0]);
     final old = UserData.fromMap({'name': 'Old'});
     expect((old.restTimer, old.plateColours), (true, 'zenith'));
-    expect([...old.platesOffKg, ...old.platesOffLb], isEmpty);
+    expect(old.platesOffKg, [15.0]);
+    expect(old.platesOffLb, isEmpty);
+    final created = UserData(
+      name: 'New',
+      units: user.units,
+      weightHistory: const [],
+      createdAt: DateTime(2026),
+    );
+    expect(created.platesOffKg, [15.0]);
+    // Every size switched on stays so.
+    final all = UserData.fromMap(created.copyWith(platesOffKg: []).toMap());
+    expect(all.platesOffKg, isEmpty);
   });
 }

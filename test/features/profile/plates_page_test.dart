@@ -45,10 +45,25 @@ void main() {
 
     await tester.tap(find.text('25 kg'));
     await tester.pumpAndSettle();
-    expect(stores.profile.profile!.platesOffKg, [25]);
+    expect(stores.profile.profile!.platesOffKg, [15, 25]);
     expect(tester.widget<PlateFace>(find.byType(PlateFace).first).off, isTrue);
     await tester.tap(find.text('25 kg'));
     await tester.pumpAndSettle();
+    expect(stores.profile.profile!.platesOffKg, [15]);
+  });
+
+  testWidgets('15 kg is off until it is switched on', (tester) async {
+    final stores = sampleStores();
+    await _pump(tester, stores);
+    PlateFace face() => tester.widget<PlateFace>(
+      find.byWidgetPredicate((w) => w is PlateFace && w.weight == 15),
+    );
+    expect(face().off, isTrue);
+
+    await tester.tap(find.text('15 kg'));
+    await tester.pumpAndSettle();
+
+    expect(face().off, isFalse);
     expect(stores.profile.profile!.platesOffKg, isEmpty);
   });
 
@@ -56,7 +71,7 @@ void main() {
     final store = TestProfileStore()
       ..profile = const Profile(
         name: 'Alex',
-        platesOffKg: [25, 20, 10, 5, 2.5],
+        platesOffKg: [25, 20, 15, 10, 5, 2.5],
       );
     await _pump(tester, storesWith(profile: store));
 
@@ -76,7 +91,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(store.profile!.platesOffLb, [45]);
-    expect(store.profile!.platesOffKg, isEmpty);
+    expect(store.profile!.platesOffKg, [15]);
     expect(find.text('25 kg'), findsNothing);
   });
 

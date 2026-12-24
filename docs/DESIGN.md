@@ -67,8 +67,8 @@ Values live in `ZColors` in `lib/theme/zenith_tokens.dart` and nowhere else.
 | Figure, share of the largest group | 0 → `#CDD0CB`; below 0.35 → `#F7B5A2`; below 0.8 → `#FF6A48`; else `#C4320F` |
 | Figure, roles | main `#FF5330`, helper `#F7B5A2`, none `#CDD0CB`; none on dark `#4A4D4D` |
 | Figure, uncoloured parts | Body `#E3E5E1`, detail `#D3D6D1`, hair `#A9ADA8`, ponytail `#979C96`. On dark `#353838`, `#414545`, `#5E6262`, `#6F7474` |
-| Plates, kg | 25 `#1E2020`, 20 `#FF5330`, 10 `#FFB9A6`, 5 `#7F8683`, 2.5 `#F6F7F5`, 1.25 `#4B5A58` |
-| Plate text | Ink on 10 and 2.5, white on all others |
+| Plates, kg | 25 `#1E2020`, 20 `#FF5330`, 15 `#B92F0E`, 10 `#FFB9A6`, 5 `#7F8683`, 2.5 `#F6F7F5`, 1.25 `#4B5A58`. Competition has its own, with 15 `#F2C230` |
+| Plate text | Ink on 10 and 2.5, and on 15 in Competition, white on all others |
 | Running workout | Filling of a break `#B3380F`. Open part of the current exercise in the progress line `#FFB9A6` |
 | Covers | Tables `COVER`, `TILE`, `SHAPE` and `LOOK` in [plan.html](design/prototypes/plan.html), see 7.2 |
 
@@ -299,8 +299,8 @@ Everything in 7.3 to 7.5 is tested against [sample_history.json](design/data/sam
 
 - **UN1** Stored in kg, always. Converted only for display and input. An untouched value is never converted back and saved again.
 - **UN2** Steps in kg: barbell 2.5; dumbbell 2, up to 10 kg 1; machine 5; cable 2.5; bodyweight 2.5. In lb: 5 for all, dumbbell up to 25 lb 2.5. Minus, plus, wheel and ruler stop at the multiples of the step.
-- **UN3** Bars and plates: 20 kg bar with 25, 20, 10, 5, 2.5, 1.25. In lb 45 bar with 45, 35, 25, 10, 5, 2.5. Only the plates switched on in Profile are offered and used. The plates show the written weight (UN5). A weight that cannot be loaded shows the nearest lower load and keeps its number.
-- **UN7** Plates that were tapped stay as they are: three taps on 20 are three 20 kg plates. They are kept for the exercise until the workout ends or the app is closed, and shown as long as they weigh what the set shows. Any other weight (plan, last time, wheel, minus and plus) is worked out with the fewest plates. A tap on a plate button, or on the bar, goes on from what is on the bar.
+- **UN3** Bars and plates: 20 kg bar with 25, 20, 15, 10, 5, 2.5, 1.25, of which 15 is off until switched on in Profile. In lb 45 bar with 45, 35, 25, 10, 5, 2.5. Only the plates switched on in Profile are offered and used. On the bar, sled and belt the heaviest are inside, then the lighter ones. The plates show the written weight (UN5). A weight that cannot be loaded shows the nearest lower load and keeps its number.
+- **UN7** Plates that were tapped stay as they are: three taps on 20 are three 20 kg plates, and two on 10 do not become a 20. Only their order is by size: 20, 10, 20 shows 20, 20, 10. They are kept for the exercise until the workout ends or the app is closed, and shown as long as they weigh what the set shows. Any other weight (plan, last time, wheel, minus and plus) is worked out with the fewest plates. A tap on a plate button, or on the bar, goes on from what is on the bar.
 - **UN4** Bodyweight exercises start at 0 kg, so weight can be added. At 0 the text leaves the weight out.
 - **UN5** A training weight is written rounded, in lb to the nearest 0.5 and in kg to the nearest 0.25: 60 kg is 132.5 lb. This counts everywhere: plan, running workout, notification, history, records, medals and screen readers. Changes such as "+5 lb" are the difference of the written numbers, so that no two numbers contradict each other. The stored weight is not rounded (UN1). Volume and body weight keep their own rules.
 - **UN6** A value beside the steps, such as 132.5 lb, moves to the next one in that direction: plus gives 135, minus 130. A wheel shows it in its middle until it is left, a ruler shows it between two lines.
@@ -375,7 +375,7 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
 - **Only closing:** while a sheet or the open wheel is there, a tap or drag anywhere outside only closes it. Nothing below reacts, the header included, and the page is not darkened. Back, Escape and the arrow down close it first. A sheet can also be pulled down. A screen reader finds only the sheet and a button "Close". The prototype leaves the page in use, this differs on purpose.
 - **Weight:** the card shrinks to name and fields, without a button, so that nothing looks usable that is not. The sheet has the picker for the equipment, and below it minus, "Done" and plus. The number stands in the card only.
 - **Pickers:** pictures `weight-*`, there with their own title and number, which are left out in the workout.
-  - *Barbell:* the bar with plates on the background of the sheet and one button for each plate size of the gym. A plate button adds one per side, a tap on the bar takes the outer pair off.
+  - *Barbell:* the bar with plates on the background of the sheet and one button for each plate size of the gym. A plate button adds one per side, a tap on the bar takes the outer, lightest pair off. Only the new plate drops in. The buttons are in one row while each is at least 48 wide with 8 between them, else in two balanced, centred rows, heaviest first. They never scroll.
   - *Machine and cable:* a weight stack with a pin to drag, or a tap on a plate. "Exact", "+ 1.25" and "+ 2.5" add a small weight (in lb "+ 2.5" and "+ 5"). The stack scrolls when there are more plates than fit.
   - *Machine with plates:* a sled with plates, no bar of 20 kg. The switch "This machine takes plates" stands above the picker of every machine, so that it is seen without scrolling, and is remembered for the exercise.
   - *Dumbbell:* one dumbbell that grows with the weight and the usual sizes beside each other. "For one dumbbell".
@@ -494,7 +494,7 @@ Pictures: `history`, `history--list`, `history--overview`, `past-workout`, and t
 Pictures: `profile`, `profile-edit`, `achievements`, `start-*`, and their states.
 
 - **Rest timer** (picture `profile-training`): one switch for the whole app. When it is off, "Rest between sets" and "Vibrate when rest ends" are not shown.
-- **Plates** (picture `profile-plates`): a page with the colours Zenith, Competition and Iron, and a switch for each plate size of the chosen unit, all on at first. The last one cannot be switched off. In all colours the number stands on the button of every plate.
+- **Plates** (picture `profile-plates`): a page with the colours Zenith, Competition and Iron, and a switch for each plate size of the chosen unit, all on at first except 15 kg. The last one cannot be switched off. In all colours the number stands on the button of every plate.
 - **Profile:** a list of settings. Each opens a sheet. "Appearance" is hidden until dark mode exists.
 - **Backup:** saving opens the share sheet. Restoring says what happens before the file picker: "This replaces everything in the app." with Choose file and Cancel. Wrong files: "This is not a Zenith backup", "This backup is from a newer version". Nothing is changed then. A backup is one file and also holds the pictures of own exercises, in a table that only the backup has.
 - **Exercise list** and **Version** show information only.

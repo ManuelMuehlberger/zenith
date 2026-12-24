@@ -609,7 +609,8 @@ void main() {
     await expectVersion22(db);
     final user = (await db.query('UserData')).single;
     expect((user['name'], user['restTimer']), ('Alex', 1));
-    expect((user['plateColours'], user['platesOffKg']), ('zenith', ''));
+    // 15 kg is off until it is switched on.
+    expect((user['plateColours'], user['platesOffKg']), ('zenith', '15'));
   });
 
   test('a switch changed later is not overwritten', () async {

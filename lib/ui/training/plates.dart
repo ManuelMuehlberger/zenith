@@ -29,8 +29,16 @@ enum PlateRig {
 
 /// The plate sizes of [unit], heaviest first.
 List<double> plateSizes(WeightUnit unit) => unit == WeightUnit.kg
-    ? const [25, 20, 10, 5, 2.5, 1.25]
+    ? const [25, 20, 15, 10, 5, 2.5, 1.25]
     : const [45, 35, 25, 10, 5, 2.5];
+
+/// The place of [weight] in the colours and drawn sizes of plates, which are
+/// listed by the sizes in kg. Pounds have no third size and keep their looks.
+// policy: allow-public-api shared by the drawings of plates
+int plateKind(double weight, WeightUnit unit) {
+  final place = max(0, plateSizes(unit).indexOf(weight));
+  return unit == WeightUnit.lb && place > 1 ? place + 1 : place;
+}
 
 /// The fewest plates of [sizes] that make [amount], heaviest first. Where
 /// nothing makes it, those of the nearest lower weight.
@@ -65,10 +73,10 @@ List<double> fewestPlates(double amount, Iterable<double> sizes) {
 
 /// The plates of one side for [kg], from the inside out, as numbers of [unit].
 ///
-/// Sizes in [off] are not used. [kept] are plates as they were tapped: they stay
-/// in their order as long as they weigh what is shown for [kg] (UN7). Else it
-/// takes the fewest plates, and for a weight that cannot be loaded the nearest
-/// lower one (UN3).
+/// Sizes in [off] are not used. [kept] are the plates that were tapped: they
+/// stay as long as they weigh what is shown for [kg] (UN7). Else it takes the
+/// fewest plates, and for a weight that cannot be loaded the nearest lower one
+/// (UN3).
 // policy: allow-public-api tested plate maths of the pickers
 List<double> plateLoad(
   double kg,
@@ -99,5 +107,5 @@ List<double> plateLoad(
     PlateColours.competition => PlatePalette.competition,
     PlateColours.iron => PlatePalette.iron,
   };
-  return looks[max(0, plateSizes(unit).indexOf(weight))];
+  return looks[plateKind(weight, unit)];
 }
