@@ -29,6 +29,7 @@ switches the data and opens every page and the component gallery.
 - [docs/DESIGN.md](docs/DESIGN.md): the binding design spec
 - [docs/design](docs/design/README.md): pictures, measurements, prototypes, data
 - [docs/redesign_contract.md](docs/redesign_contract.md): the shared code interface and what each folder may import
+- [docs/roadmap.md](docs/roadmap.md): what comes later, for example health sync
 - [docs/database_schema.md](docs/database_schema.md): the database and its upgrades
 
 ## Pictures

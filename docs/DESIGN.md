@@ -497,6 +497,7 @@ Pictures: `profile`, `profile-edit`, `achievements`, `start-*`, and their states
 - **A restored backup without a profile** keeps the welcome page, with the note "Backup restored. Now set up your profile." The first start then keeps the restored workouts and body weights.
 - **Ready-made workouts:** Push pull legs (3), Full body (2), Upper lower (2). They are normal workouts that can be changed and deleted.
 - Closing the app during first start begins again at the welcome page.
+- **Debug** (debug builds only): the last section of Profile. "Generate history" adds two years of made up training without changing what is there. "Clear all data" deletes everything, also the copies kept for safety, and opens the first start.
 
 ### 9.10 While a workout is running
 
