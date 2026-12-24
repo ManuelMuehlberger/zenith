@@ -318,4 +318,30 @@ void main() {
     final latest = stores.history.workouts.first;
     expect(stores.insights.summary(latest).newBests, isEmpty);
   });
+
+  test('reads every time of a workout, also after its plan is gone', () async {
+    final stores = await openStores();
+    final plan = await savedPlan(stores, 'Push day');
+    await writeWorkout(stores, 'a', DateTime(2026, 12, 8), templateId: plan.id);
+    await writeWorkout(
+      stores,
+      'b',
+      DateTime(2026, 12, 15),
+      templateId: plan.id,
+    );
+
+    final progress = stores.insights.workoutProgress(plan.id)!;
+    expect(progress.name, 'Push day');
+    expect(progress.times.map((t) => t.id), ['a', 'b']);
+    expect(stores.insights.workoutProgress(plan.id), same(progress));
+    expect(stores.insights.workoutProgress('nothing'), isNull);
+    expect(stores.insights.workoutProgress('nothing'), isNull);
+
+    await stores.plans.deletePlan(plan.id);
+
+    final kept = stores.insights.workoutProgress(plan.id)!;
+    expect(kept.times, hasLength(2));
+    // As it was last done.
+    expect(kept.name, 'b');
+  });
 }

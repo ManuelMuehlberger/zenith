@@ -131,7 +131,7 @@ Map<String, List<_Session>> _sessionsByExercise(
         workout: workout,
         exercise: exercise,
         sets: sets,
-        best: sets.reduce((a, b) => _isBetter(b, a) ? b : a),
+        best: sets.reduce((a, b) => isBetterSet(b, a) ? b : a),
       ));
     }
   }
@@ -139,7 +139,7 @@ Map<String, List<_Session>> _sessionsByExercise(
 }
 
 /// By one-rep max (ST1), without weight by reps, then by time.
-bool _isBetter(SetEntry a, SetEntry b) {
+bool isBetterSet(SetEntry a, SetEntry b) {
   final (first, second) = (oneRepMax(a), oneRepMax(b));
   if (first != second) return first > second;
   return a.reps != b.reps ? a.reps > b.reps : a.seconds > b.seconds;

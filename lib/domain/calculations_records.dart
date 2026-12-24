@@ -65,7 +65,11 @@ WorkoutSummary workoutSummary(
     changes: List.unmodifiable([
       for (final done in workout.exercises)
         if (done.sets.isNotEmpty)
-          _change(done, _lastSets(done.exercise.id, samePlan, earlier), unit),
+          exerciseChange(
+            done,
+            _lastSets(done.exercise.id, samePlan, earlier),
+            unit,
+          ),
     ]),
     newBests: List.unmodifiable(
       stableSorted<NewBest>(
@@ -94,8 +98,8 @@ List<SetEntry> _lastSets(
 }
 
 /// The heaviest weight first, then the reps of as many sets as were done now.
-/// Cardio compares the time.
-ExerciseChange _change(
+/// Cardio compares the time. An empty [before] is the first time.
+ExerciseChange exerciseChange(
   PastExercise done,
   List<SetEntry> before,
   WeightUnit unit,

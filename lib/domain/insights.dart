@@ -1,3 +1,4 @@
+import 'cover.dart';
 import 'exercise.dart';
 import 'history.dart';
 import 'muscle.dart';
@@ -284,4 +285,87 @@ class AchievementReport {
   final List<NewBest> records;
   final List<Milestone> weeksInARow;
   final List<Milestone> workouts;
+}
+
+/// What an exercise is followed by over the times of one workout: its
+/// estimated one-rep max, without weight its reps, for cardio its time.
+enum ProgressMeasure { weight, reps, time }
+
+/// One exercise on one day of a workout.
+class ProgressEntry {
+  const ProgressEntry({
+    required this.sets,
+    required this.best,
+    required this.value,
+    required this.change,
+    this.weaker = false,
+  });
+  final List<SetEntry> sets;
+
+  /// By one-rep max, without weight by reps, then by time.
+  final SetEntry best;
+
+  /// What the line follows: kg of the one-rep max, reps or seconds.
+  final double value;
+
+  /// Against the time before that had this exercise.
+  final ExerciseChange change;
+
+  /// [value] is lower than that time.
+  final bool weaker;
+}
+
+class ExerciseProgress {
+  const ExerciseProgress({
+    required this.exercise,
+    required this.measure,
+    required this.entries,
+  });
+  final ExerciseInfo exercise;
+  final ProgressMeasure measure;
+
+  /// One for each time of the workout, null where it was not done.
+  final List<ProgressEntry?> entries;
+}
+
+/// Every time one workout was done.
+class WorkoutProgress {
+  const WorkoutProgress({
+    required this.planId,
+    required this.name,
+    required this.cover,
+    required this.times,
+    required this.exercises,
+  });
+  final String planId;
+
+  /// Of the plan as it is now, of a deleted one as last done.
+  final String name;
+  final CoverSpec cover;
+
+  /// Oldest first, never empty.
+  final List<PastWorkout> times;
+
+  /// By exercise id.
+  final Map<String, ExerciseProgress> exercises;
+
+  /// False when nothing was ever lifted: the bars then show sets.
+  bool get hasWeight => times.any((time) => time.totalKg > 0);
+
+  /// The height of each bar: kg lifted, or sets.
+  List<double> get bars {
+    final kg = hasWeight;
+    return [
+      for (final time in times) kg ? time.totalKg : time.setCount.toDouble(),
+    ];
+  }
+
+  /// The exercises of the time [index], in its order.
+  List<ExerciseProgress> rowsAt(int index) => [
+    for (final id in {
+      for (final done in times[index].exercises)
+        if (done.sets.isNotEmpty) done.exercise.id,
+    })
+      exercises[id]!,
+  ];
 }

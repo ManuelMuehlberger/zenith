@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../domain/calculations_overview.dart';
+import '../domain/calculations_progress.dart';
 import '../domain/calculations_strength.dart';
 import '../domain/calculations_volume.dart';
 import '../domain/calendar.dart';
@@ -134,6 +135,23 @@ class StoredInsightsReader extends ChangeNotifier implements InsightsReader {
       unit: _unit,
     ),
   );
+
+  @override
+  WorkoutProgress? workoutProgress(String planId) {
+    // Null cannot be cached, so it is wrapped.
+    return _cached(
+      ('progress', planId),
+      () => (
+        report: progressOfWorkout(
+          history.workouts,
+          planId,
+          today: _today,
+          plan: plans.plans.where((plan) => plan.id == planId).firstOrNull,
+          unit: _unit,
+        ),
+      ),
+    ).report;
+  }
 
   @override
   int get doneThisWeek {

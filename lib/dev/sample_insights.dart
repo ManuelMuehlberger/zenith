@@ -1,4 +1,5 @@
 import '../domain/calculations_overview.dart';
+import '../domain/calculations_progress.dart';
 import '../domain/calculations_strength.dart';
 import '../domain/calculations_volume.dart';
 import '../domain/calendar.dart';
@@ -73,6 +74,15 @@ class SampleInsightsReader extends SampleStore implements InsightsReader {
     data.history,
     today: data.today,
     weeklyGoal: data.profile?.weeklyGoal ?? 3,
+    unit: _unit,
+  );
+
+  @override
+  WorkoutProgress? workoutProgress(String planId) => progressOfWorkout(
+    data.history,
+    planId,
+    today: data.today,
+    plan: data.plans.where((plan) => plan.id == planId).firstOrNull,
     unit: _unit,
   );
 

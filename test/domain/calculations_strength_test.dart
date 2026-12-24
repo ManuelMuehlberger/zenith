@@ -274,4 +274,19 @@ void main() {
     expect(exercise('bench', history: [], info: bench).sessions, isEmpty);
     expect(() => exercise('bench', history: []), throwsArgumentError);
   });
+
+  test('a set is better by one-rep max, then reps, then time', () {
+    const heavy = SetEntry.strength(reps: 1, kg: 100);
+    const many = SetEntry.strength(reps: 20, kg: 80);
+
+    expect(isBetterSet(many, heavy), isTrue);
+    expect(isBetterSet(heavy, many), isFalse);
+    expect(
+      isBetterSet(
+        const SetEntry.cardio(seconds: 20, level: 0),
+        const SetEntry.cardio(seconds: 10, level: 0),
+      ),
+      isTrue,
+    );
+  });
 }
