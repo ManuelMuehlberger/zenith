@@ -133,4 +133,38 @@ void main() {
     expect(report.periods.map((p) => p.workouts), [1, 0, 1]);
     expect(report.periods[1].pieces, isEmpty);
   });
+
+  test('gives the weight of an exercise without a muscle to core', () {
+    final own = _info('own');
+    final report = _report([
+      PastWorkout(
+        id: 'w',
+        name: 'Workout',
+        style: CoverStyle.mosaic,
+        color: CoverColor.orange,
+        startedAt: DateTime(2026, 12, 1),
+        minutes: 40,
+        exercises: [
+          PastExercise(
+            id: 'a',
+            exercise: _squat,
+            sets: const [SetEntry.strength(reps: 10, kg: 100)],
+          ),
+          PastExercise(
+            id: 'b',
+            exercise: own,
+            sets: const [
+              SetEntry.strength(reps: 10, kg: 7),
+              SetEntry.strength(reps: 10, kg: 7),
+              SetEntry.strength(reps: 10, kg: 7),
+            ],
+          ),
+        ],
+      ),
+    ]);
+
+    expect(report.kg, 1210);
+    // Legs keep their 1000 kg, the 210 kg are not shared like the sets.
+    expect(report.points.single.totals, [1000, 1000, 1000, 1210]);
+  });
 }

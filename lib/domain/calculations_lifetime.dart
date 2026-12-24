@@ -12,8 +12,9 @@ import 'plan.dart';
 /// the height of the mountain.
 ///
 /// The weight of a workout is divided between the layers like its sets, the
-/// main muscle full and helping muscles half. Without any weight in the whole
-/// history each workout counts as one.
+/// main muscle full and helping muscles half. An exercise without a muscle
+/// counts as core, with its own weight. Without any weight in the whole history
+/// each workout counts as one, divided like its sets.
 LifetimeReport lifetimeReport(
   List<PastWorkout> history, {
   required DateTime today,
@@ -31,9 +32,8 @@ LifetimeReport lifetimeReport(
   final running = List.filled(MountainLayer.values.length, 0.0);
   final points = <MountainPoint>[];
   for (final workout in done) {
-    final amount = kg > 0 ? workout.kg : 1.0;
-    for (final (layer, share) in workout.shares.indexed) {
-      running[layer] += amount * share;
+    for (final (layer, amount) in workout.layers(weighted: kg > 0).indexed) {
+      running[layer] += amount;
     }
     var below = 0.0;
     points.add(
@@ -92,32 +92,58 @@ LifetimePeriod _period(Period period, List<_Workout> done, DateTime first) {
 /// What one workout adds. Cardio has no sets here and no weight.
 class _Workout {
   _Workout(PastWorkout workout) : start = workout.startedAt {
-    final own = List.filled(MountainLayer.values.length, 0.0);
     for (final done in workout.exercises) {
       if (done.exercise.kind == ExerciseKind.cardio) continue;
       sets += done.sets.length;
+      var own = 0.0;
       for (final SetEntry set in done.sets) {
-        kg += set.reps * set.kg;
+        own += set.reps * set.kg;
       }
-      for (final layer in MountainLayer.values) {
-        for (final muscle in layer.muscles) {
-          own[layer.index] +=
-              done.sets.length * muscleShare(done.exercise, muscle);
-        }
+      kg += own;
+      final shares = [
+        for (final layer in MountainLayer.values)
+          layer.muscles.fold(
+            0.0,
+            (sum, muscle) => sum + muscleShare(done.exercise, muscle),
+          ),
+      ];
+      if (shares.every((share) => share == 0)) {
+        // An exercise without a muscle counts as core, as on a cover.
+        _looseSets += done.sets.length;
+        _looseKg += own;
+        continue;
+      }
+      for (final (layer, share) in shares.indexed) {
+        _muscled[layer] += done.sets.length * share;
       }
     }
-    final total = own.fold(0.0, (sum, share) => sum + share);
-    // An exercise without a muscle counts as core, as on a cover.
-    shares = total > 0
-        ? [for (final share in own) share / total]
-        : [for (final layer in MountainLayer.values) _isCore(layer)];
   }
-
-  static double _isCore(MountainLayer layer) =>
-      layer == MountainLayer.arms ? 1 : 0;
 
   final DateTime start;
   int sets = 0;
   double kg = 0;
-  late final List<double> shares;
+
+  /// The sets of the exercises with a muscle, by layer, and of those without.
+  final _muscled = List.filled(MountainLayer.values.length, 0.0);
+  int _looseSets = 0;
+  double _looseKg = 0;
+
+  /// What each layer gets: of the weight, or of the one workout it is.
+  List<double> layers({required bool weighted}) {
+    final total = _muscled.fold(0.0, (sum, share) => sum + share);
+    // Shares of a muscle add up to the sets of its exercises.
+    final all = total + _looseSets;
+    final (amount, loose) = weighted
+        ? (kg - _looseKg, _looseKg)
+        : all == 0
+        ? (0.0, 1.0)
+        : (total / all, _looseSets / all);
+    return [
+      for (final layer in MountainLayer.values)
+        (total > 0 ? amount * _muscled[layer.index] / total : 0) +
+            (layer == MountainLayer.arms
+                ? loose + (total > 0 ? 0 : amount)
+                : 0),
+    ];
+  }
 }
