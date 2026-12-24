@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:zenith/data/exercise_pictures.dart';
 
+import '../helpers/pictures.dart';
 import '../helpers/test_database.dart';
 
 void main() {
@@ -96,5 +97,65 @@ void main() {
     await pictures.remove([name], used: [kept(name).path]);
 
     expect(kept(name).existsSync(), isTrue);
+  });
+
+  test('a picture is stored without the place', () async {
+    final taken = File('${temp.path}/photo.jpg')
+      ..writeAsBytesSync(jpegWithPlace());
+
+    final name = await pictures.keep(taken.path);
+
+    expect(tellsThePlace(kept(name).readAsBytesSync()), isFalse);
+    // The file of the user stays as it is.
+    expect(tellsThePlace(taken.readAsBytesSync()), isTrue);
+  });
+
+  group('the stored pictures are cleaned once', () {
+    File mark() => File('${documents.path}/${ExercisePictures.cleanedMark}');
+
+    File store(String path) => File('${documents.path}/$path')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(jpegWithPlace());
+
+    test('those of the folder and those shown elsewhere', () async {
+      final inFolder = store('${ExercisePictures.folder}/a.jpg');
+      final old = store('old.jpg');
+      final plain = kept('b.gif')..writeAsStringSync('GIF');
+      final halfWritten = kept('a.jpg.clean')..writeAsStringSync('half');
+
+      await pictures.cleanStored(['a.jpg', old.path, '/nowhere.jpg', '']);
+
+      expect(tellsThePlace(inFolder.readAsBytesSync()), isFalse);
+      expect(tellsThePlace(old.readAsBytesSync()), isFalse);
+      expect(plain.readAsStringSync(), 'GIF');
+      expect(halfWritten.existsSync(), isFalse);
+      expect(mark().existsSync(), isTrue);
+
+      // Not a second time.
+      final later = store('${ExercisePictures.folder}/later.jpg');
+      await pictures.cleanStored([]);
+      expect(tellsThePlace(later.readAsBytesSync()), isTrue);
+    });
+
+    test('again at the next start if one could not be written', () async {
+      final picture = store('${ExercisePictures.folder}/a.jpg');
+      // A folder in the way of the new file.
+      final inTheWay = Directory('${picture.path}.clean')..createSync();
+
+      await pictures.cleanStored([]);
+
+      expect(mark().existsSync(), isFalse);
+      expect(tellsThePlace(picture.readAsBytesSync()), isTrue);
+      inTheWay.deleteSync();
+      await pictures.cleanStored([]);
+      expect(tellsThePlace(picture.readAsBytesSync()), isFalse);
+      expect(mark().existsSync(), isTrue);
+    });
+
+    test('also without any picture', () async {
+      await pictures.cleanStored([]);
+
+      expect(mark().existsSync(), isTrue);
+    });
   });
 }

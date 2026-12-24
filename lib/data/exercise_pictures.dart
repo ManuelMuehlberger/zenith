@@ -6,12 +6,20 @@ import 'package:logging/logging.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
+import 'picture_metadata.dart';
+
 /// The pictures of own exercises. The database keeps only the file name,
 /// because an update on iPhone moves the documents folder. Older data can hold
 /// an absolute path or a JSON list, those files are read but never deleted.
 // policy: allow-public-api used by the exercise store.
 class ExercisePictures {
   static const folder = 'exercise_pictures';
+
+  /// Is there once the pictures stored by earlier versions are cleaned.
+  static const cleanedMark = 'exercise_pictures.cleaned';
+
+  /// Holds a picture while it is written over.
+  static const _scratch = '.clean';
 
   final Logger _logger = Logger('ExercisePictures');
   String? _documents;
@@ -54,13 +62,15 @@ class ExercisePictures {
   }
 
   /// Copies the picked file, which is only there for a while, and returns the
-  /// name to store. Throws if it cannot be copied.
+  /// name to store. What is written about the picture, such as the place,
+  /// stays behind. Throws if it cannot be copied.
   Future<String> keep(String picked) async {
     final directory = Directory('${_documents!}/$folder');
     await directory.create(recursive: true);
-    final name = '${const Uuid().v4()}${await _endingOf(picked)}';
+    final content = withoutMetadata(await File(picked).readAsBytes());
+    final name = '${const Uuid().v4()}${_endingOf(picked, content)}';
     try {
-      await File(picked).copy('${directory.path}/$name');
+      await File('${directory.path}/$name').writeAsBytes(content, flush: true);
     } catch (_) {
       // A full disk can leave half a file.
       await _delete(name);
@@ -71,22 +81,68 @@ class ExercisePictures {
 
   /// Shrinking a picture can change its format but not its name, so the content
   /// decides. Other content keeps the ending of [path].
-  Future<String> _endingOf(String path) async {
-    final file = await File(path).open();
-    final Uint8List head;
-    try {
-      head = await file.read(4);
-    } finally {
-      await file.close();
-    }
+  String _endingOf(String path, Uint8List content) {
     final named = path.split('/').last;
     final dot = named.lastIndexOf('.');
-    return switch (head) {
-      [0xFF, 0xD8, 0xFF, _] => '.jpg',
-      [0x89, 0x50, 0x4E, 0x47] => '.png',
-      [0x47, 0x49, 0x46, 0x38] => '.gif',
+    return switch (content) {
+      [0xFF, 0xD8, 0xFF, ...] => '.jpg',
+      [0x89, 0x50, 0x4E, 0x47, ...] => '.png',
+      [0x47, 0x49, 0x46, 0x38, ...] => '.gif',
       _ => dot < 0 ? '' : named.substring(dot).toLowerCase(),
     };
+  }
+
+  /// Once: cleans the pictures that earlier versions stored with everything
+  /// that was written about them, those of the folder and those that [images]
+  /// shows elsewhere. A picture that cannot be cleaned is tried at the next
+  /// start. Never fails.
+  Future<void> cleanStored(Iterable<String> images) async {
+    final documents = _documents!;
+    try {
+      final mark = File('$documents/$cleanedMark');
+      if (await mark.exists()) return;
+      final directory = Directory('$documents/$folder');
+      final paths = <String>{
+        if (await directory.exists())
+          await for (final file in directory.list())
+            if (file is File) file.path,
+        for (final image in images)
+          for (final entry in _entries(image))
+            for (final path in _placesOf(entry))
+              if (await File(path).exists()) path,
+      };
+      var all = true;
+      for (final path in paths) {
+        all = await _clean(path) && all;
+      }
+      if (all) await mark.create();
+    } catch (error, stackTrace) {
+      _logger.warning('Failed to clean the pictures', error, stackTrace);
+    }
+  }
+
+  /// Writes a new file and moves it over the old one, so that there is always
+  /// a whole picture.
+  Future<bool> _clean(String path) async {
+    try {
+      // What a killed app left of an earlier try.
+      if (path.endsWith(_scratch)) {
+        await File(path).delete();
+        return true;
+      }
+      final content = await File(path).readAsBytes();
+      final clean = withoutMetadata(content);
+      if (identical(clean, content)) return true;
+      final written = File('$path$_scratch');
+      await written.writeAsBytes(clean, flush: true);
+      await written.rename(path);
+      return true;
+    } on FileSystemException catch (error, stackTrace) {
+      // Listed before it was removed, such as a scratch file.
+      if (!await File(path).exists()) return true;
+      _logger.warning('Failed to clean a picture', error, stackTrace);
+      return false;
+    }
   }
 
   /// Deletes the files of [dropped] that were kept here and that none of [used]
