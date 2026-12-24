@@ -13,6 +13,7 @@ import 'package:zenith/features/workouts/page_cards.dart';
 import 'package:zenith/features/workouts/workout_card.dart';
 import 'package:zenith/features/workouts/workouts_page.dart';
 import 'package:zenith/ui/cover.dart';
+import 'package:zenith/ui/first_workout.dart';
 import 'package:zenith/ui/surfaces.dart';
 
 import '../../helpers/redesign_checks.dart';

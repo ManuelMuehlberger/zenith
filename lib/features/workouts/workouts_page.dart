@@ -10,6 +10,7 @@ import '../../domain/profile.dart';
 import '../../domain/stores.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
+import '../../ui/first_workout.dart';
 import '../../ui/icons.dart';
 import '../../ui/surfaces.dart';
 import 'folder_stack.dart';
@@ -143,8 +144,8 @@ class _WorkoutsPageState extends State<WorkoutsPage> {
       add(
         FirstWorkoutCard(
           key: const ValueKey('first'),
+          plans: stores.plans,
           onCreate: _create,
-          onReadyMade: () => showReadyMadeSheet(context, stores.plans),
         ),
         gap,
       );

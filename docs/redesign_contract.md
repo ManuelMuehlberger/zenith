@@ -1490,6 +1490,17 @@ class ZGlyph extends StatelessWidget {
   final double? stroke;
 }
 
+/// What the equipment is called in words.
+String equipmentName(Equipment equipment);
+
+/// The solid drawing of an equipment, without the square.
+class EquipmentGlyph extends StatelessWidget {
+  const EquipmentGlyph(this.equipment, {this.size = 24, this.color, super.key});
+  final Equipment equipment;
+  final double size;
+  final Color? color;
+}
+
 /// Icon in a filled square, corner 12.
 class EquipmentIcon extends StatelessWidget {
   const EquipmentIcon(this.equipment, {this.size = 48, super.key});
@@ -1497,11 +1508,37 @@ class EquipmentIcon extends StatelessWidget {
   final double size;
 }
 
+/// The word of a mood, 1 to 5.
+String moodWord(int mood);
+
 /// 1 (Bad) to 5 (Great). Eyes and mouth only; the circle belongs to the button.
 class MoodFace extends StatelessWidget {
   const MoodFace(this.mood, {this.size = 38, super.key});
   final int mood;
   final double size;
+}
+```
+
+### `lib/ui/mood_faces.dart`, `lib/ui/first_workout.dart`
+
+```dart
+/// The five faces in a row. A tap on the chosen face gives null.
+class MoodFaces extends StatelessWidget {
+  const MoodFaces({required this.selected, required this.onChanged, super.key});
+  final int? selected;
+  final ValueChanged<int?> onChanged;
+}
+
+/// Takes the place of the workouts while there is none, on Home and Workouts.
+/// Offers the ready-made workouts in a sheet.
+class FirstWorkoutCard extends StatelessWidget {
+  const FirstWorkoutCard({
+    required this.plans,
+    required this.onCreate,
+    super.key,
+  });
+  final PlanStore plans;
+  final VoidCallback onCreate;
 }
 ```
 

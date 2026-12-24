@@ -59,6 +59,13 @@ void main() {
     expect(find.bySemanticsLabel('Dumbbell'), findsOneWidget);
   });
 
+  test('has a word for each of the five moods', () {
+    expect(
+      [for (var mood = 1; mood <= 5; mood++) moodWord(mood)],
+      ['Bad', 'Not great', 'Okay', 'Good', 'Great'],
+    );
+  });
+
   testWidgets('strokes are round, in the given colour and width', (
     tester,
   ) async {

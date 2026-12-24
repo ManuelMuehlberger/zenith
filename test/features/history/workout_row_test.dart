@@ -17,7 +17,7 @@ void main() {
       ),
     );
 
-    await tap(tester, 'Push day, Wed 16 Dec, 52 min, Good');
+    await tap(tester, 'Push day, Wed 16 Dec, 52 min, ${moodWord(4)}');
 
     expect(taps, 1);
     expect(find.byType(MoodFace), findsOneWidget);

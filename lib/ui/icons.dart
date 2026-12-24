@@ -160,6 +160,9 @@ class EquipmentIcon extends StatelessWidget {
   );
 }
 
+/// The word of a mood, 1 to 5.
+String moodWord(int mood) => _moods[(mood - 1).clamp(0, 4)].$1;
+
 /// 1 (Bad) to 5 (Great), in the current text colour. A face is its eyes and
 /// mouth; the circle around it belongs to the button it stands on.
 class MoodFace extends StatelessWidget {

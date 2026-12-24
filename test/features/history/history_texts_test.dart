@@ -10,8 +10,4 @@ void main() {
     expect(weekSpanText(DateTime(2026, 11, 30), later), '30 Nov to 6 Dec');
     expect(weekSpanText(DateTime(2026, 12, 28), today), '28 Dec 2026 to 3 Jan');
   });
-
-  test('has a word for each of the five moods', () {
-    expect(moodWords, hasLength(5));
-  });
 }
