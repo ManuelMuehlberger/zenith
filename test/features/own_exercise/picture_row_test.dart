@@ -62,6 +62,11 @@ void main() {
     await pumpZ(tester, row(null));
     await tap(tester, 'Add a picture');
     await pumpZ(tester, row('/nowhere.jpg'));
+    // A button of its own, not the whole card.
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Remove')).label,
+      'Remove',
+    );
     await tap(tester, 'Remove');
 
     expect(calls, ['add', 'remove']);

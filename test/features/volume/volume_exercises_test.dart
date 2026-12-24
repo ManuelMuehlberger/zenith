@@ -78,6 +78,11 @@ void main() {
     expect(find.text('Back'), findsOneWidget);
     expect(find.text('a week'), findsOneWidget);
     expect(find.text('Not trained in these 4 weeks'), findsOneWidget);
+    // A button of its own, apart from the title of the card.
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Show all')).label,
+      'Show all',
+    );
     await tester.tap(find.text('Show all'));
     expect(shown, 1);
   });

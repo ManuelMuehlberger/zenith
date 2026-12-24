@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/controls.dart';
 import 'package:zenith/ui/navigation.dart';
+import 'package:zenith/ui/press.dart';
 
 import '../helpers/redesign_checks.dart';
 
@@ -29,6 +30,20 @@ void main() {
       await tester.pumpAndSettle();
       expect(_scale(tester), 1);
     }
+  });
+
+  testWidgets('a button is its own node beside text', (tester) async {
+    await pumpZ(
+      tester,
+      Column(
+        children: [
+          const Text('Title'),
+          ZTap(label: 'Go on', onTap: () {}, corner: 8, child: const Text('x')),
+        ],
+      ),
+    );
+
+    expect(tester.getSemantics(find.bySemanticsLabel('Go on')).label, 'Go on');
   });
 
   testWidgets('keyboard focus draws a ring and presses', (tester) async {

@@ -89,11 +89,7 @@ class PictureRow extends StatelessWidget {
           ),
         ),
         const Expanded(child: Text('Picture', style: ZText.name)),
-        // On its own, or a screen reader reads the card as one button.
-        Semantics(
-          container: true,
-          child: ZSmallButton('Remove', onPressed: onRemove),
-        ),
+        ZSmallButton('Remove', onPressed: onRemove),
       ],
     ),
   );
