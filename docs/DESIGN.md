@@ -140,7 +140,7 @@ Screens are built from these components. A screen must not draw its own button, 
 - **BT4** `quiet`: no fill, always below the others.
 - **BT5** A button that cannot be used yet is `line` coloured and says what is missing: "Give it a name". It never just greys out.
 - **BT6** Dashed outline means empty or not reached yet: "Add exercises", open discs. An open medal shows how far it is as a ring instead.
-- **BT7** Pressed: scale 0.95 in 120 ms. No ripple.
+- **BT7** Pressed: scale 0.95 in 120 ms. No ripple. The running bar is joined to the tab bar and does not shrink: its background darkens instead.
 - **BT8** Keyboard or switch focus: 3 px ink outline with 2 px distance, orange on dark.
 
 ### Choices

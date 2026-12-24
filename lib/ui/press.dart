@@ -66,7 +66,8 @@ class ZPress extends StatefulWidget {
     this.onDark = false,
     this.repeats = false,
     super.key,
-  }) : builder = null;
+  }) : builder = null,
+       stillBuilder = null;
 
   /// [builder] draws the outline itself, with [ZFocusRing], where it does not
   /// go around the whole child.
@@ -75,6 +76,20 @@ class ZPress extends StatefulWidget {
     required Widget Function(bool focused) this.builder,
     super.key,
   }) : child = null,
+       stillBuilder = null,
+       corner = 0,
+       onDark = false,
+       repeats = false;
+
+  /// For a piece that is joined to its neighbour, which must not shrink away
+  /// from it: [builder] learns whether it is pressed and shows that itself.
+  const ZPress.still({
+    required this.onTap,
+    required Widget Function(bool focused, bool pressed) builder,
+    super.key,
+  }) : stillBuilder = builder,
+       builder = null,
+       child = null,
        corner = 0,
        onDark = false,
        repeats = false;
@@ -85,6 +100,7 @@ class ZPress extends StatefulWidget {
   final bool repeats;
   final Widget? child;
   final Widget Function(bool focused)? builder;
+  final Widget Function(bool focused, bool pressed)? stillBuilder;
 
   @override
   State<ZPress> createState() => _ZPressState();
@@ -142,11 +158,13 @@ class _ZPressState extends State<ZPress> {
       onTapUp: enabled ? (_) => _setPressed(false) : null,
       onTapCancel: enabled ? () => _setPressed(false) : null,
       onTap: onTap,
-      child: AnimatedScale(
-        scale: _pressed ? 0.95 : 1,
-        duration: ZMotion.calm(context) ? Duration.zero : ZMotion.press,
-        child: _content(context),
-      ),
+      child:
+          widget.stillBuilder?.call(_focused, _pressed) ??
+          AnimatedScale(
+            scale: _pressed ? 0.95 : 1,
+            duration: ZMotion.calm(context) ? Duration.zero : ZMotion.press,
+            child: _content(context),
+          ),
     );
     if (widget.repeats) result = _holdable(result);
     return FocusableActionDetector(

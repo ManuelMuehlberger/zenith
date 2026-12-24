@@ -43,9 +43,10 @@ class ZRunningBar extends StatelessWidget {
       value: restOver ? 'Rest is over' : '$title, $subtitle',
       onTap: onTap,
       excludeSemantics: true,
-      child: ZPress.custom(
+      // It does not shrink, so that it stays on the tab bar.
+      child: ZPress.still(
         onTap: onTap,
-        builder: (focused) => CustomPaint(
+        builder: (focused, pressed) => CustomPaint(
           foregroundPainter: focused
               ? ZFocusRing(z.ink, ZSize.cardCorner, inside: true)
               : null,
@@ -67,7 +68,11 @@ class ZRunningBar extends StatelessWidget {
               ],
             ),
             child: Stack(
-              children: [_content(context), if (resting) _restLine(context)],
+              children: [
+                _shade(context, pressed),
+                _content(context),
+                if (resting) _restLine(context),
+              ],
             ),
           ),
         ),
@@ -79,6 +84,16 @@ class ZRunningBar extends StatelessWidget {
 
   /// The line moves on from one second to the next.
   static const _tick = Duration(seconds: 1);
+
+  /// Darkens the white or orange behind the content while pressed. On its own,
+  /// so that it is quicker than the change to orange.
+  Widget _shade(BuildContext context, bool pressed) => Positioned.fill(
+    child: AnimatedOpacity(
+      opacity: pressed ? 1 : 0,
+      duration: ZMotion.calm(context) ? Duration.zero : ZMotion.press,
+      child: ColoredBox(color: context.z.ink.withValues(alpha: 0.08)),
+    ),
+  );
 
   Widget _content(BuildContext context) {
     final z = context.z;
