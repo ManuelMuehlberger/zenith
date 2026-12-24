@@ -87,9 +87,7 @@ void main() {
   });
 
   testWidgets('a row that is still settling can be grabbed', (tester) async {
-    // Tall enough that the page does not scroll, which would take the first
-    // pixels of a drag.
-    await pumpPlan(tester, size: const Size(390, 1000));
+    await pumpPlan(tester);
     final finger = await _grab(tester, 'Bench press');
     await finger.moveBy(const Offset(0, 80));
     await tester.pumpAndSettle();
@@ -213,6 +211,38 @@ void main() {
     await act('Bench press', 'Move up');
     expect(_order(onPage(stores))[0], 'Bench press');
     semantics.dispose();
+  });
+
+  testWidgets('on a page that scrolls the handle wins at once', (tester) async {
+    await pumpPlan(tester, size: const Size(390, 600));
+    final page = Scrollable.of(tester.element(find.byType(ExerciseList)));
+    expect(page.position.maxScrollExtent, greaterThan(0));
+    final start = _top(tester, 'Bench press');
+
+    // Less than it takes to start scrolling.
+    final finger = await tester.startGesture(
+      tester.getCenter(_handle('Bench press')),
+    );
+    await finger.moveBy(const Offset(0, 6));
+    await tester.pump();
+    expect(_top(tester, 'Bench press'), moreOrLessEquals(start + 6));
+    await finger.moveBy(const Offset(0, 24));
+    await tester.pump();
+    expect(_top(tester, 'Bench press'), moreOrLessEquals(start + 30));
+    expect(page.position.pixels, 0);
+    await finger.up();
+    await tester.pumpAndSettle();
+
+    // Beside the handle the page scrolls as ever.
+    await tester.drag(
+      find.descendant(
+        of: find.byType(ExerciseList),
+        matching: find.text('Overhead press'),
+      ),
+      const Offset(0, -120),
+    );
+    await tester.pumpAndSettle();
+    expect(page.position.pixels, greaterThan(0));
   });
 
   testWidgets('the page follows a row dragged to its edge', (tester) async {

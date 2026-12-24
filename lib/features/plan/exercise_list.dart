@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -340,6 +341,16 @@ class _RenderRows extends RenderFlex {
   }
 }
 
+/// Takes the finger as soon as it touches the handle. A page that scrolls
+/// would otherwise wait with it, and the first pixels of the drag were lost.
+class _HandleDrag extends VerticalDragGestureRecognizer {
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    resolve(GestureDisposition.accepted);
+  }
+}
+
 class _Row extends StatelessWidget {
   const _Row({
     required this.planned,
@@ -415,13 +426,20 @@ class _Row extends StatelessWidget {
               button: true,
               label: 'Drag to move $name',
               customSemanticsActions: moves,
-              child: GestureDetector(
+              child: RawGestureDetector(
                 behavior: HitTestBehavior.opaque,
                 excludeFromSemantics: true,
-                onVerticalDragStart: (d) => onGrab(d.globalPosition),
-                onVerticalDragUpdate: (d) => onDrag(d.globalPosition),
-                onVerticalDragEnd: (_) => onDrop(),
-                onVerticalDragCancel: onDrop,
+                gestures: {
+                  _HandleDrag:
+                      GestureRecognizerFactoryWithHandlers<_HandleDrag>(
+                        _HandleDrag.new,
+                        (drag) => drag
+                          ..onStart = ((d) => onGrab(d.globalPosition))
+                          ..onUpdate = ((d) => onDrag(d.globalPosition))
+                          ..onEnd = ((_) => onDrop())
+                          ..onCancel = onDrop,
+                      ),
+                },
                 child: SizedBox(
                   width: 56,
                   height: _height,
