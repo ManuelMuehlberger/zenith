@@ -37,6 +37,7 @@ abstract interface class ExerciseStore implements Listenable {
   Future<ExerciseInfo> create(OwnExerciseDraft draft);
   Future<void> update(String id, OwnExerciseDraft draft);
   Future<Undo> delete(String id);
+  Future<void> setLoadsPlates(String id, bool value);
 }
 
 abstract interface class PlanStore implements Listenable {
@@ -58,6 +59,11 @@ abstract interface class PlanStore implements Listenable {
 
   /// The workouts inside move out of the folder. They are not deleted.
   Future<Undo> removeFolder(String id);
+
+  /// Changes of the workout page that were not saved. One at most.
+  WorkoutPlan? get unsaved;
+  Future<void> keepUnsaved(WorkoutPlan plan);
+  Future<void> dropUnsaved();
 }
 
 abstract interface class SessionStore implements Listenable {
@@ -82,6 +88,16 @@ abstract interface class SessionStore implements Listenable {
   Future<void> addExercise(ExerciseInfo exercise);
   Future<void> swapExercise(String exerciseId, ExerciseInfo replacement);
   Future<Undo> removeExercise(String exerciseId);
+
+  /// To the place [to] among all exercises. Finished ones stay above. The first
+  /// unfinished place is the lowest [to]. Moved above the current exercise, it
+  /// becomes the current one.
+  Future<void> moveExercise(String exerciseId, int to);
+
+  /// The plates of one side as they were tapped, in the shown unit. Null when
+  /// nothing was tapped. Kept in memory until the workout ends.
+  List<double>? platesOf(String exerciseId);
+  void keepPlates(String exerciseId, List<double>? plates);
 
   void extendRest([int seconds = 30]);
   void skipRest();

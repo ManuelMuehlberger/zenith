@@ -18,4 +18,24 @@ void main() {
     expect(changed.unit, WeightUnit.lb);
     expect(changed.copyWith(name: 'Sam').vibrate, isFalse);
   });
+
+  test('the settings of rest and plates', () {
+    const profile = Profile(name: 'Alex');
+    final changed = profile.copyWith(
+      restTimer: false,
+      plateColours: PlateColours.iron,
+      platesOffKg: [25],
+      platesOffLb: [35],
+    );
+
+    expect(
+      (profile.restTimer, profile.plateColours),
+      (true, PlateColours.zenith),
+    );
+    expect([...profile.platesOffKg, ...profile.platesOffLb], isEmpty);
+    final copy = changed.copyWith();
+    expect((copy.restTimer, copy.plateColours), (false, PlateColours.iron));
+    expect(copy.platesOffKg, [25.0]);
+    expect(copy.platesOffLb, [35.0]);
+  });
 }

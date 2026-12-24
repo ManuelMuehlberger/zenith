@@ -534,7 +534,11 @@ class LiveWorkoutNotificationService
     );
   }
 
-  String _formatGoal(WorkoutSet set, {required bool isCardio}) {
+  String _formatGoal(
+    WorkoutSet set, {
+    required bool isCardio,
+    required double? plannedWeight,
+  }) {
     if (isCardio) {
       final seconds = set.targetDurationSeconds ?? 0;
       return seconds == 0
@@ -546,7 +550,7 @@ class LiveWorkoutNotificationService
             );
     }
     final reps = set.targetReps ?? 0;
-    final weight = set.targetWeight ?? 0;
+    final weight = plannedWeight ?? 0;
     if (reps == 0) {
       return weight > 0 ? weightText(weight, _weightUnit) : '';
     }
@@ -601,6 +605,9 @@ class LiveWorkoutNotificationService
 
         progressDetails = _formatGoal(
           currentWorkoutSet,
+          plannedWeight: currentWorkoutExercise.plannedWeightOf(
+            currentSetIndex,
+          ),
           isCardio:
               currentWorkoutExercise.exerciseDetail?.type ==
               ExerciseType.cardio,

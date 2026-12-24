@@ -678,4 +678,19 @@ void main() {
       },
     );
   });
+
+  test('a fresh install has the columns of version 22', () async {
+    final db = await openHelperDatabase();
+
+    expect(
+      await columnNames(db, 'UserData'),
+      containsAll(['restTimer', 'plateColours', 'platesOffKg', 'platesOffLb']),
+    );
+    expect(await columnNames(db, 'Exercise'), contains('loadsPlates'));
+    expect(await columnNames(db, 'PlanDraft'), [
+      'planId',
+      'content',
+      'changedAt',
+    ]);
+  });
 }

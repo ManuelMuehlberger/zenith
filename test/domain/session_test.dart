@@ -20,6 +20,7 @@ void main() {
   test('an exercise is done when every set is logged', () {
     expect(exercise(null).isDone, isFalse);
     expect(exercise(SetEntry()).isDone, isTrue);
+    expect(exercise(null).sets.single.planned.kg, 0);
   });
 
   test('a running workout with its timers', () {

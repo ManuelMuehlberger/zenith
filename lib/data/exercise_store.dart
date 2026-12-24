@@ -215,6 +215,12 @@ class StoredExerciseStore extends ChangeNotifier implements ExerciseStore {
     });
   });
 
+  @override
+  Future<void> setLoadsPlates(String id, bool value) => _queue.run(() async {
+    await _service.setLoadsPlates(id, value);
+    _changed();
+  });
+
   Exercise _ownModel(String id) {
     final model = modelOf(id);
     if (model == null || !model.isCustom) {

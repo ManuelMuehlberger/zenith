@@ -46,6 +46,25 @@ class WorkoutExercise {
 
   // Computed properties
   int get totalSets => sets.length;
+
+  /// Whether every set was planned with the same weight.
+  bool get isPlannedUniform =>
+      sets.every((set) => set.targetWeight == sets.first.targetWeight);
+
+  /// The weight the set at [index] plans. If all were planned the same, an open
+  /// set takes over the last weight logged before it. The targets stay as
+  /// planned, so that this is still known after a restart.
+  double? plannedWeightOf(int index) {
+    final set = sets[index];
+    if (!set.isCompleted && isPlannedUniform) {
+      for (var i = index - 1; i >= 0; i--) {
+        if (sets[i].isCompleted && sets[i].actualWeight != null) {
+          return sets[i].actualWeight;
+        }
+      }
+    }
+    return set.targetWeight;
+  }
   // completedSets and totalWeight are more relevant for WorkoutHistory_Exercises
   // For a template, totalWeight might not be as meaningful if target weights vary.
 

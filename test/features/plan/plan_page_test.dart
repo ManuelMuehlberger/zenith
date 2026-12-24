@@ -50,6 +50,12 @@ class _NoWayBack implements PlanStore {
   @override
   Future<Undo> removeFolder(String id) => inner.removeFolder(id);
   @override
+  WorkoutPlan? get unsaved => inner.unsaved;
+  @override
+  Future<void> keepUnsaved(WorkoutPlan plan) => inner.keepUnsaved(plan);
+  @override
+  Future<void> dropUnsaved() => inner.dropUnsaved();
+  @override
   void addListener(VoidCallback listener) => inner.addListener(listener);
   @override
   void removeListener(VoidCallback listener) => inner.removeListener(listener);

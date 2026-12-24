@@ -25,6 +25,7 @@ void main() {
     isCustom: true,
     type: ExerciseType.cardio,
     logsLevel: false,
+    loadsPlates: true,
   );
 
   test('stores every column', () async {
@@ -55,5 +56,15 @@ void main() {
     await dao.unarchiveBySlug('squat');
 
     expect(await archived(), isFalse);
+  });
+
+  test('the plates of a machine can be switched', () async {
+    await dao.createCustomExercise(exercise());
+
+    await dao.setLoadsPlates('custom-mine', false);
+
+    expect((await dao.getExerciseBySlug('custom-mine'))!.loadsPlates, isFalse);
+    await dao.setLoadsPlates('leg-press', false);
+    expect((await dao.getExerciseBySlug('leg-press'))!.loadsPlates, isFalse);
   });
 }

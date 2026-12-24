@@ -177,4 +177,30 @@ void main() {
     expect(stores.plans.plans.clear, throwsUnsupportedError);
     expect(stores.exercises.all.clear, throwsUnsupportedError);
   });
+
+  test('a machine is switched, also in the running workout', () async {
+    final press = stores.exercises.byId('leg-press')!;
+    expect(press.loadsPlates, isTrue);
+    await stores.session.startEmpty();
+    await stores.session.addExercise(press);
+
+    await stores.exercises.setLoadsPlates(press.id, false);
+
+    expect(stores.exercises.byId(press.id)!.loadsPlates, isFalse);
+    expect(
+      stores.session.current!.exercises.single.exercise.loadsPlates,
+      isFalse,
+    );
+  });
+
+  test('unsaved changes are kept until dropped', () async {
+    final plan = stores.plans.draftPlan();
+    expect(stores.plans.unsaved, isNull);
+
+    await stores.plans.keepUnsaved(plan);
+    expect(stores.plans.unsaved, same(plan));
+
+    await stores.plans.dropUnsaved();
+    expect(stores.plans.unsaved, isNull);
+  });
 }

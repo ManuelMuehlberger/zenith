@@ -145,4 +145,38 @@ void main() {
 
     expect(service.exercises, isNotEmpty);
   });
+
+  test('the plates of a machine stay when it is edited', () async {
+    final own = await service.createCustomExercise(
+      name: 'My press',
+      primaryMuscleGroup: 'quads',
+      secondaryMuscleGroups: const [],
+      instructions: const [],
+      equipment: 'Machine',
+      image: '',
+      isBodyWeightExercise: false,
+    );
+    expect(own.loadsPlates, isFalse);
+    await service.setLoadsPlates(own.slug, true);
+    final switched = service.exercises.singleWhere((e) => e.slug == own.slug);
+    expect(switched.loadsPlates, isTrue);
+
+    final updated = await service.updateCustomExercise(
+      original: switched,
+      name: 'My sled',
+      primaryMuscleGroup: 'quads',
+      secondaryMuscleGroups: const [],
+      instructions: const [],
+      equipment: 'Machine',
+      image: '',
+      isBodyWeightExercise: false,
+      type: ExerciseType.strength,
+    );
+
+    expect(updated.loadsPlates, isTrue);
+    expect(
+      (await ExerciseDao().getExerciseBySlug(own.slug))!.loadsPlates,
+      isTrue,
+    );
+  });
 }

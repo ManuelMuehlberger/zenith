@@ -123,4 +123,26 @@ void main() {
 
     expect(await countRows('UserData'), 1);
   });
+
+  test('the settings of rest and plates are kept', () async {
+    final stores = await openStores();
+    await saveProfile(
+      stores,
+      profile: profile.copyWith(
+        restTimer: false,
+        plateColours: PlateColours.competition,
+        platesOffKg: [25],
+        platesOffLb: [35, 2.5],
+      ),
+    );
+
+    final loaded = (await restart()).profile.profile!;
+
+    expect(
+      (loaded.restTimer, loaded.plateColours),
+      (false, PlateColours.competition),
+    );
+    expect(loaded.platesOffKg, [25.0]);
+    expect(loaded.platesOffLb, [35.0, 2.5]);
+  });
 }

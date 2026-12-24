@@ -41,6 +41,15 @@ class UserData {
   final int restSeconds;
   final bool vibrate;
 
+  final bool restTimer;
+
+  /// 'zenith', 'competition' or 'iron'.
+  final String plateColours;
+
+  /// The plate sizes that are switched off.
+  final List<double> platesOffKg;
+  final List<double> platesOffLb;
+
   UserData({
     UserDataId? id,
     required this.name,
@@ -51,8 +60,14 @@ class UserData {
     this.weeklyGoal = 3,
     this.restSeconds = 120,
     this.vibrate = true,
+    this.restTimer = true,
+    this.plateColours = 'zenith',
+    List<double> platesOffKg = const [],
+    List<double> platesOffLb = const [],
   }) : id = id ?? const Uuid().v4(),
-       weightHistory = List.unmodifiable(weightHistory);
+       weightHistory = List.unmodifiable(weightHistory),
+       platesOffKg = List.unmodifiable(platesOffKg),
+       platesOffLb = List.unmodifiable(platesOffLb);
 
   Map<String, dynamic> toMap() {
     return {
@@ -64,6 +79,10 @@ class UserData {
       'weeklyGoal': weeklyGoal,
       'restSeconds': restSeconds,
       'vibrate': vibrate ? 1 : 0,
+      'restTimer': restTimer ? 1 : 0,
+      'plateColours': plateColours,
+      'platesOffKg': platesOffKg.join(','),
+      'platesOffLb': platesOffLb.join(','),
     };
   }
 
@@ -79,6 +98,10 @@ class UserData {
       weeklyGoal: map['weeklyGoal'] as int? ?? 3,
       restSeconds: map['restSeconds'] as int? ?? 120,
       vibrate: map['vibrate'] != 0,
+      restTimer: map['restTimer'] != 0,
+      plateColours: _readNullableString(map, 'plateColours') ?? 'zenith',
+      platesOffKg: _readSizes(map, 'platesOffKg'),
+      platesOffLb: _readSizes(map, 'platesOffLb'),
     );
   }
 
@@ -92,6 +115,10 @@ class UserData {
     int? weeklyGoal,
     int? restSeconds,
     bool? vibrate,
+    bool? restTimer,
+    String? plateColours,
+    List<double>? platesOffKg,
+    List<double>? platesOffLb,
   }) {
     return UserData(
       id: id ?? this.id,
@@ -103,6 +130,10 @@ class UserData {
       weeklyGoal: weeklyGoal ?? this.weeklyGoal,
       restSeconds: restSeconds ?? this.restSeconds,
       vibrate: vibrate ?? this.vibrate,
+      restTimer: restTimer ?? this.restTimer,
+      plateColours: plateColours ?? this.plateColours,
+      platesOffKg: platesOffKg ?? this.platesOffKg,
+      platesOffLb: platesOffLb ?? this.platesOffLb,
     );
   }
 }
@@ -117,6 +148,12 @@ String? _readNullableString(Map<String, dynamic> map, String key) {
   }
   throw FormatException('Invalid "$key" for UserData: expected String');
 }
+
+/// Numbers separated by commas.
+List<double> _readSizes(Map<String, dynamic> map, String key) => [
+  for (final part in (_readNullableString(map, key) ?? '').split(','))
+    ?double.tryParse(part),
+];
 
 DateTime? _readNullableDateTime(Map<String, dynamic> map, String key) {
   final value = map[key];

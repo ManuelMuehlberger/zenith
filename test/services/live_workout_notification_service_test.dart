@@ -299,6 +299,7 @@ void main() {
               notificationsPlugin.shownNotifications.single;
           expect(firstNotification.id, notificationId);
           expect(firstNotification.title, startsWith('bench-press | '));
+          // Planned differently, so the second set keeps its own weight.
           expect(firstNotification.body, 'Set 2 of 2, 70 kg × 8 | Next: row');
           expect(firstNotification.payload, 'active_workout_screen');
           expect(firstNotification.notificationDetails!.android!.progress, 33);

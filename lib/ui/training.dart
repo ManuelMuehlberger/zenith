@@ -6,3 +6,4 @@ export 'training/exercise_rail.dart'; // policy: allow-public-api redesign contr
 export 'training/number_wheel.dart'; // policy: allow-public-api redesign contract
 export 'training/ruler.dart'; // policy: allow-public-api redesign contract
 export 'training/tick_dial.dart'; // policy: allow-public-api redesign contract
+export 'training/weight_picker.dart'; // policy: allow-public-api redesign contract

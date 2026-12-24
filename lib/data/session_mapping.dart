@@ -39,6 +39,13 @@ SetEntry plannedEntryOf(WorkoutSet set) => SetEntry(
   level: set.targetDifficulty ?? 0,
 );
 
+SetEntry _plannedInSession(WorkoutExercise exercise, int index) =>
+    plannedEntryOf(
+      exercise.sets[index].copyWith(
+        targetWeight: exercise.plannedWeightOf(index),
+      ),
+    );
+
 SetEntry loggedEntryOf(WorkoutSet set) => SetEntry(
   reps: set.actualReps ?? 0,
   kg: set.actualWeight ?? 0,
@@ -163,7 +170,7 @@ RunningWorkout runningWorkoutOf(
           for (final (index, set) in exercise.sets.indexed)
             SessionSet(
               id: set.id,
-              planned: plannedEntryOf(set),
+              planned: _plannedInSession(exercise, index),
               logged: set.isCompleted ? loggedEntryOf(set) : null,
               last: last[exercise.exerciseSlug]?.elementAtOrNull(index),
             ),
