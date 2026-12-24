@@ -1,6 +1,10 @@
+import 'package:sqflite/sqflite.dart';
+
 import '../../models/typedefs.dart';
 import '../../models/workout.dart';
 import 'base_dao.dart';
+import 'cover_assignment.dart';
+import 'deleted_rows.dart';
 import 'workout_exercise_dao.dart';
 
 class WorkoutDao extends BaseDao<Workout> {
@@ -17,23 +21,23 @@ class WorkoutDao extends BaseDao<Workout> {
   }
 
   @override
-  Map<String, dynamic> toMap(Workout workout) {
-    return {
-      'id': workout.id,
-      'name': workout.name,
-      'description': workout.description,
-      'iconCodePoint': workout.iconCodePoint,
-      'colorValue': workout.colorValue,
-      'folderId': workout.folderId,
-      'notes': workout.notes,
-      'lastUsed': workout.lastUsed,
-      'orderIndex': workout.orderIndex,
-      'status': workout.status.index,
-      'templateId': workout.templateId,
-      'startedAt': workout.startedAt?.toIso8601String(),
-      'completedAt': workout.completedAt?.toIso8601String(),
-      'mood': workout.mood,
-    };
+  Map<String, dynamic> toMap(Workout workout) => workout.toMap();
+
+  /// Inserts a workout. Without a cover it gets the one of its template.
+  @override
+  Future<int> insert(Workout model) async {
+    final db = await database;
+    return db.transaction((txn) async {
+      final id = await txn.insert(tableName, toMap(model));
+      await CoverAssignment.fillWorkouts(txn);
+      return id;
+    });
+  }
+
+  @override
+  Future<void> upsert(DatabaseExecutor db, Map<String, dynamic> map) async {
+    await super.upsert(db, map);
+    await CoverAssignment.fillWorkouts(db);
   }
 
   /// Get workout by ID
@@ -77,6 +81,67 @@ class WorkoutDao extends BaseDao<Workout> {
     return await update(workout);
   }
 
+  /// Writes only mood and note. An empty note is stored as none.
+  Future<void> saveMood(WorkoutId id, {int? mood, required String note}) async {
+    final db = await database;
+    final count = await db.update(
+      tableName,
+      {'mood': mood, 'notes': note.isEmpty ? null : note},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    if (count == 0) {
+      throw StateError('Workout not found: $id');
+    }
+  }
+
+  /// Sets the end to [minutes] after the start. A workout without a start
+  /// gets its end as start.
+  Future<void> saveMinutes(WorkoutId id, int minutes) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      final rows = await txn.query(
+        tableName,
+        columns: ['startedAt', 'completedAt'],
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+      final start = rows.isEmpty
+          ? null
+          : (rows.single['startedAt'] ?? rows.single['completedAt']) as String?;
+      if (start == null) {
+        throw StateError('Workout not found: $id');
+      }
+      final end = DateTime.parse(start).add(Duration(minutes: minutes));
+      await txn.update(
+        tableName,
+        {'startedAt': start, 'completedAt': end.toIso8601String()},
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+    });
+  }
+
+  /// Deletes a workout like [deleteWorkout] and returns how to put it back.
+  Future<Future<void> Function()> deleteWithUndo(WorkoutId id) async {
+    final db = await database;
+    final rows = await db.transaction(
+      (txn) => DeletedRows.take(txn, [
+        (
+          table: 'WorkoutSet',
+          where:
+              'workoutExerciseId IN '
+              '(SELECT id FROM WorkoutExercise WHERE workoutId = ?)',
+          args: [id],
+        ),
+        (table: 'WorkoutExercise', where: 'workoutId = ?', args: [id]),
+        (table: 'WorkoutAchievement', where: 'workoutId = ?', args: [id]),
+        (table: tableName, where: 'id = ?', args: [id]),
+      ]),
+    );
+    return rows.restore;
+  }
+
   /// Writes a workout with all its exercises and sets in one transaction,
   /// replacing what was stored for it.
   Future<void> saveWithExercises(Workout workout) async {
@@ -107,20 +172,5 @@ class WorkoutDao extends BaseDao<Workout> {
       await batch.commit(noResult: true);
     });
     logger.fine('Deleted workout $id');
-  }
-
-  /// Deletes every workout with its exercises, sets and achievements.
-  /// Templates and their exercises stay.
-  Future<void> deleteAllWorkouts() async {
-    final db = await database;
-    await db.transaction((txn) async {
-      await txn.rawDelete(
-        'DELETE FROM WorkoutSet WHERE workoutExerciseId IN '
-        '(SELECT id FROM WorkoutExercise WHERE workoutId IS NOT NULL)',
-      );
-      await txn.delete('WorkoutExercise', where: 'workoutId IS NOT NULL');
-      await txn.delete('WorkoutAchievement');
-      await txn.delete(tableName);
-    });
   }
 }

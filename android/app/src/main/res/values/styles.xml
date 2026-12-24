@@ -1,7 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Theme applied to the Android Window while the process is starting when the OS's Dark Mode setting is off -->
-    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
+    <!-- The app is light only, so there is no values-night variant. -->
+
+    <!-- Page colour with dark icons in the status bar. Dark icons in the
+         navigation bar need API 27, see values-v27. -->
+    <style name="ZenithWindow" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@color/zenith_page</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+    <!-- Theme applied to the Android Window while the process is starting -->
+    <style name="LaunchTheme" parent="ZenithWindow">
         <!-- Show a splash screen on the activity. Automatically removed when
              the Flutter engine draws its first frame -->
         <item name="android:windowBackground">@drawable/launch_background</item>
@@ -12,7 +21,7 @@
          running.
 
          This Theme is only used starting with V2 of Flutter's Android embedding. -->
-    <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
-        <item name="android:windowBackground">?android:colorBackground</item>
+    <style name="NormalTheme" parent="ZenithWindow">
+        <item name="android:windowBackground">@color/zenith_page</item>
     </style>
 </resources>

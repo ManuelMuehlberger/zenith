@@ -1,0 +1,350 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/domain/calculations_strength.dart';
+import 'package:zenith/domain/cover.dart';
+import 'package:zenith/domain/exercise.dart';
+import 'package:zenith/domain/history.dart';
+import 'package:zenith/domain/insights.dart';
+import 'package:zenith/domain/muscle.dart';
+import 'package:zenith/domain/plan.dart';
+import 'package:zenith/domain/profile.dart';
+import 'package:zenith/domain/wording.dart';
+
+import '../helpers/sample_history.dart';
+
+ExerciseInfo _info(String id, {ExerciseKind kind = ExerciseKind.strength}) =>
+    ExerciseInfo(
+      id: id,
+      name: id,
+      kind: kind,
+      equipment: Equipment.barbell,
+      main: Muscle.chest,
+    );
+
+/// [exercises] by id, each with its sets.
+PastWorkout _workout(
+  DateTime start,
+  Map<ExerciseInfo, List<SetEntry>> exercises, {
+  String? plan = 'push',
+}) => PastWorkout(
+  id: '$start',
+  planId: plan,
+  name: 'Workout',
+  style: CoverStyle.mosaic,
+  color: CoverColor.orange,
+  startedAt: start,
+  minutes: 40,
+  exercises: [
+    for (final MapEntry(key: exercise, value: sets) in exercises.entries)
+      PastExercise(id: exercise.id, exercise: exercise, sets: sets),
+  ],
+);
+
+List<SetEntry> _sets(double kg, List<int> reps) => [
+  for (final count in reps) SetEntry.strength(reps: count, kg: kg),
+];
+
+/// The workouts of the picture `finish`: today, and the values of the running
+/// workout as the last time (16 December).
+(List<PastWorkout>, PastWorkout) _finish(SampleHistory sample) {
+  final names = sample.exercises;
+  final last = [
+    ('Bench press', 60.0, [8, 8, 7, 7]),
+    ('Overhead press', 40.0, [8, 7, 6]),
+    ('Incline dumbbell', 22.0, [10, 9, 9]),
+    ('Lateral raise', 10.0, [12, 12, 10]),
+  ];
+  final now = [
+    ('Bench press', 62.5, [8, 8, 8, 7]),
+    ('Overhead press', 40.0, [8, 8, 7]),
+    ('Incline dumbbell', 22.0, [10, 9, 9]),
+    ('Lateral raise', 10.0, [12, 12, 12]),
+  ];
+  Map<ExerciseInfo, List<SetEntry>> exercises(
+    List<(String, double, List<int>)> rows,
+  ) => {for (final (name, kg, reps) in rows) names[name]!: _sets(kg, reps)};
+  final sixteenth = DateTime(2026, 12, 16, 18);
+  return (
+    [
+      for (final workout in sample.workouts)
+        if (workout.startedAt.day != 16 || workout.startedAt.month != 12)
+          workout,
+      _workout(sixteenth, exercises(last), plan: 'push-day'),
+    ],
+    _workout(DateTime(2026, 12, 22, 18), exercises(now), plan: 'push-day'),
+  );
+}
+
+void main() {
+  final sample = SampleHistory.load();
+  final today = sample.today;
+  final bench = _info('bench');
+  final dips = _info('dips');
+  final bike = _info('bike', kind: ExerciseKind.cardio);
+  DateTime day(int day) => DateTime(2026, 12, day, 18);
+
+  AchievementReport achievements(
+    List<PastWorkout> history, {
+    DateTime? on,
+    int goal = 3,
+  }) => achievementReport(history, today: on ?? today, weeklyGoal: goal);
+
+  /// [count] workouts from the Monday [monday] on.
+  List<PastWorkout> week(DateTime monday, [int count = 3]) => [
+    for (var i = 0; i < count; i++)
+      _workout(DateTime(monday.year, monday.month, monday.day + i, 18), {
+        bench: _sets(50, [8]),
+      }),
+  ];
+
+  group('the summary', () {
+    test('has the changes and the new best of the picture finish', () {
+      final (history, workout) = _finish(sample);
+
+      final summary = workoutSummary(history, workout);
+
+      expect(summary.changes.map((c) => changeText(c, WeightUnit.kg)), [
+        '+2.5 kg',
+        '+2 reps',
+        'Same',
+        '+2 reps',
+      ]);
+      expect(summary.comparedWith, DateTime(2026, 12, 16, 18));
+      expect(summary.doneThisWeek, 2);
+      final best = summary.newBests.single;
+      expect(
+        (best.exercise.name, best.kg, best.previousKg),
+        ('Bench press', 62.5, 60.0),
+      );
+      expect(best.date, workout.startedAt);
+    });
+
+    test('compares the reps of as many sets as were done now', () {
+      final history = [
+        _workout(day(16), {
+          bench: _sets(40, [8, 7, 6]),
+        }),
+      ];
+      final now = _workout(day(22), {
+        bench: _sets(40, [8]),
+      });
+
+      expect(workoutSummary(history, now).changes.single.reps, 0);
+    });
+
+    test('takes the same plan first, else the last time', () {
+      final history = [
+        _workout(day(20), {
+          bench: _sets(70, [5]),
+          dips: _sets(10, [5]),
+        }, plan: 'other'),
+        _workout(day(14), {
+          bench: _sets(50, [5]),
+        }),
+      ];
+      final now = _workout(day(22), {
+        bench: _sets(55, [5]),
+        dips: _sets(5, [5]),
+      });
+
+      final summary = workoutSummary([now, ...history], now);
+
+      expect(summary.changes.map((c) => c.kg), [5, -5]);
+      expect(summary.changes.map((c) => c.previousKg), [50, 10]);
+      expect(summary.comparedWith, day(14));
+      expect(summary.newBests, isEmpty);
+    });
+
+    test('counts weights as equal that look the same', () {
+      // Both are written as 132.5 lb.
+      final history = [
+        _workout(day(16), {
+          bench: _sets(60, [8]),
+        }),
+      ];
+      final now = _workout(day(22), {
+        bench: _sets(60.1, [9]),
+      });
+
+      final summary = workoutSummary(history, now, unit: WeightUnit.lb);
+
+      expect(summary.changes.single.kg, 0);
+      expect(changeText(summary.changes.single, WeightUnit.lb), '+1 rep');
+      expect(summary.newBests, isEmpty);
+      expect(
+        achievementReport(
+          [...history, now],
+          today: day(22),
+          weeklyGoal: 3,
+          unit: WeightUnit.lb,
+        ).records,
+        isEmpty,
+      );
+    });
+
+    test('has no comparisons the first time', () {
+      final now = _workout(day(22), {
+        bench: _sets(50, [8]),
+        dips: const [],
+      }, plan: null);
+
+      final summary = workoutSummary([], now);
+
+      expect(summary.changes.single.isFirstTime, isTrue);
+      expect(summary.comparedWith, isNull);
+      expect(summary.newBests, isEmpty);
+      expect(summary.doneThisWeek, 1);
+    });
+
+    test('compares the time of cardio', () {
+      const before = SetEntry.cardio(seconds: 600, level: 3);
+      const now = SetEntry.cardio(seconds: 720, level: 3);
+      final history = [
+        _workout(day(16), {
+          bike: [before],
+        }),
+      ];
+
+      final change = workoutSummary(
+        history,
+        _workout(day(22), {
+          bike: [now],
+        }),
+      ).changes.single;
+
+      expect((change.seconds, change.kg, change.reps), (120, 0.0, 0));
+    });
+
+    test('lists new bests once each, the largest gain first', () {
+      final history = [
+        _workout(day(16), {
+          bench: _sets(100, [5]),
+          dips: _sets(0, [8]),
+          bike: const [SetEntry.cardio(seconds: 600, level: 3)],
+        }),
+        _workout(day(18), {
+          dips: _sets(10, [8]),
+        }),
+      ];
+      final now = _workout(day(22), {
+        bench: [
+          ..._sets(105, [3]),
+          ..._sets(110, [1]),
+          ..._sets(100, [5]),
+        ],
+        dips: _sets(15, [8]),
+      });
+
+      final bests = workoutSummary(history, now).newBests;
+
+      expect(bests.map((b) => (b.exercise.id, b.previousKg, b.kg)), [
+        ('dips', 10.0, 15.0),
+        ('bench', 100.0, 110.0),
+      ]);
+    });
+
+    test('adding weight to a bodyweight exercise is a new best', () {
+      final history = [
+        _workout(day(16), {
+          dips: _sets(0, [8]),
+        }),
+      ];
+      final now = _workout(day(22), {
+        dips: _sets(5, [8]),
+      });
+
+      expect(workoutSummary(history, now).newBests.single.previousKg, 0);
+    });
+  });
+
+  group('the achievements', () {
+    test('of the sample history are those of the picture', () {
+      final report = achievements(sample.workouts);
+
+      expect(report.records, hasLength(12));
+      final front = report.records.first;
+      expect(
+        (front.exercise.name, front.kg, front.previousKg),
+        ('Front squat', 70.0, 67.5),
+      );
+      expect(
+        report.records.map((r) => r.exercise.name),
+        containsAllInOrder(['Front squat', 'Barbell row', 'Bench press']),
+      );
+      expect(
+        report.weeksInARow.map((m) => (m.target, m.current, m.reachedOn)),
+        [(3, 3, DateTime(2026, 12, 20)), (7, 3, null)],
+      );
+      expect(
+        report.workouts.map(
+          (m) => (m.target, m.current, m.reachedOn?.month, m.reachedOn?.day),
+        ),
+        [
+          (1, 51, 8, 19),
+          (10, 51, 9, 9),
+          (50, 51, 12, 19),
+          (100, 51, null, null),
+        ],
+      );
+    });
+
+    test('count weeks in a row across the new year', () {
+      final history = [
+        ...week(DateTime(2026, 12, 21)),
+        ...week(DateTime(2026, 12, 28)),
+        ...week(DateTime(2027, 1, 4)),
+        ...week(DateTime(2027, 1, 11), 1),
+      ];
+
+      final row = achievements(history, on: DateTime(2027, 1, 12)).weeksInARow;
+
+      expect(row.first.current, 3);
+      expect(row.first.reachedOn, DateTime(2027, 1, 10));
+    });
+
+    test('count the running week once it reached the goal', () {
+      final history = [
+        ...week(DateTime(2026, 12, 7)),
+        ...week(DateTime(2026, 12, 14)),
+        ...week(DateTime(2026, 12, 21)),
+      ];
+
+      final row = achievements(history, on: DateTime(2026, 12, 23)).weeksInARow;
+
+      expect(row.first.current, 3);
+      expect(row.first.reachedOn, DateTime(2026, 12, 23, 18));
+    });
+
+    test('keep a reached row after it broke', () {
+      final history = [
+        ...week(DateTime(2026, 11, 2)),
+        ...week(DateTime(2026, 11, 9)),
+        ...week(DateTime(2026, 11, 16)),
+        ...week(DateTime(2026, 12, 14)),
+      ];
+
+      final row = achievements(history).weeksInARow;
+
+      expect(row.first.current, 1);
+      expect(row.first.reachedOn, DateTime(2026, 11, 22));
+    });
+
+    test('measure all weeks with the current goal', () {
+      final history = [
+        ...week(DateTime(2026, 11, 30), 2),
+        ...week(DateTime(2026, 12, 7), 2),
+        ...week(DateTime(2026, 12, 14), 2),
+      ];
+
+      expect(achievements(history).weeksInARow.first.current, 0);
+      expect(achievements(history, goal: 2).weeksInARow.first.current, 3);
+    });
+
+    test('without workouts show the first targets as open', () {
+      final report = achievements([]);
+
+      expect(report.records, isEmpty);
+      expect(report.weeksInARow.map((m) => (m.target, m.current)), [(3, 0)]);
+      expect(report.workouts.map((m) => (m.target, m.reachedOn)), [(1, null)]);
+    });
+  });
+}

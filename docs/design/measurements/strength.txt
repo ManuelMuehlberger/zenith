@@ -1,0 +1,98 @@
+strength  390x1322
+0,0 390x1322  div  bg=#EFF0ED
+  0,0 390x68  header  gap=2px  pad=0 12 0 6
+    6,10 48x48  button  label="Back"
+      18,22 24x24  svg
+    56,18.6 322x30.8  h1  "Strength"  28/800  #141515  lh30.8  ls-0.56px
+    330,10 48x48  div  label="Timeframe"  bg=#FFFFFF  r=24  shadow=#141515@0.08 0px 2px 10px 0px
+      330,10 48x48  button  label="Timeframe, now 4 weeks. Change it"  "4w"  15/750  #141515  lh18.8  r=24
+  0,68 390x1254  main  pad=0 12 20 12
+    12,68 366x292  section  gradient=linear-gradient(#262929, #131414 70%)  r=28  shadow=#FFFFFF@0.14 0px 1px 0px 0px inset  pad=16 0 14 0
+      84,84 94x204  svg  label="Front of the body"
+      212,84 94x204  svg  label="Back of the body"
+      26,302 48.5x44  button  "All"  15/650  #141515  lh18.8  bg=#FFFFFF  r=22  pad=0 15 0 15
+      82.5,302 71.5x44  button  "Chest"  15/650  #FFFFFF  lh18.8  bg=#3A3D3D  r=22  pad=0 15 0 15
+      162.1,302 66x44  button  "Back"  15/650  #FFFFFF  lh18.8  bg=#3A3D3D  r=22  pad=0 15 0 15
+      236.1,302 102.2x44  button  "Shoulders"  15/650  #FFFFFF  lh18.8  bg=#3A3D3D  r=22  pad=0 15 0 15
+      346.3,302 78.8x44  button  "Biceps"  15/650  #FFFFFF  lh18.8  bg=#3A3D3D  r=22  pad=0 15 0 15
+      433.1,302 76.5x44  button  "Quads"  15/650  #FFFFFF  lh18.8  bg=#3A3D3D  r=22  pad=0 15 0 15
+      517.6,302 111.5x44  button  "Hamstrings"  15/650  #FFFFFF  lh18.8  bg=#3A3D3D  r=22  pad=0 15 0 15
+      637.1,302 78.2x44  button  "Calves"  15/650  #FFFFFF  lh18.8  bg=#3A3D3D  r=22  pad=0 15 0 15
+    12,370 366x932  section  bg=#FFFFFF  r=28  pad=16 18 6 18
+      30,386 159.4x28  span  "+13%"  28/800  #141515  lh28  ls-0.56px
+      30,419 159.4x18.8  span  "All exercises, in 4 weeks"  15/400  #5A5D5A  lh18.8
+      213.3,389.9 146.7x44  div  bg=#EFF0ED  r=22
+        213.3,389.9 88.9x44  button  "Together"  15/650  #FFFFFF  lh18.8  bg=#141515  r=22  pad=0 13 0 13
+        302.2,389.9 57.8x44  button  "Split"  15/650  #141515  lh18.8  r=22  pad=0 13 0 13
+      30,605.8 284x1  span  bg=#D5D7D2
+      340.2,597.8 19.8x16  span  "0%"  13/400  #5A5D5A  lh16
+      30,530.8 284x1  span  bg=#D5D7D2
+      324.9,522.8 35.1x16  span  "+40%"  13/400  #5A5D5A  lh16
+      30,455.8 284x1  span  bg=#D5D7D2
+      324.6,447.8 35.4x16  span  "+80%"  13/400  #5A5D5A  lh16
+      30,455.8 280x150  svg
+      59.1,617.8 23.2x16  span  "Sep"  13/400  #5A5D5A  lh16
+      126.3,617.8 20.9x16  span  "Oct"  13/400  #5A5D5A  lh16
+      195.8,617.8 23.5x16  span  "Nov"  13/400  #5A5D5A  lh16
+      263,617.8 23.4x16  span  "Dec"  13/400  #5A5D5A  lh16
+      30,647.8 330x16.3  p  "Estimated one-rep max, from weight and reps"  13/400  #5A5D5A  lh16.3
+      30,672 330x52  button  border=T1 #D5D7D2
+        30,687.9 181.2x21.3  span  "Face pull"  17/650  #141515  lh21.3
+        211.2,689.1 72.8x18.8  span  "26 to 30 kg"  15/400  #5A5D5A  lh18.8
+        284,687.9 58x21.3  span  "+17%"  17/750  #141515  lh21.3
+        348,689.5 18x18  svg
+      30,724 330x52  button  border=T1 #D5D7D2
+        30,739.9 182.7x21.3  span  "Hammer curl"  17/650  #141515  lh21.3
+        212.7,741.1 71.3x18.8  span  "16 to 19 kg"  15/400  #5A5D5A  lh18.8
+        284,739.9 58x21.3  span  "+17%"  17/750  #141515  lh21.3
+        348,741.5 18x18  svg
+      30,776 330x52  button  border=T1 #D5D7D2
+        30,791.9 181.8x21.3  span  "Barbell row"  17/650  #141515  lh21.3
+        211.8,793.1 72.2x18.8  span  "67 to 76 kg"  15/400  #5A5D5A  lh18.8
+        284,791.9 58x21.3  span  "+14%"  17/750  #141515  lh21.3
+        348,793.5 18x18  svg
+      30,828 330x52  button  border=T1 #D5D7D2
+        30,843.9 183.1x21.3  span  "Lateral raise"  17/650  #141515  lh21.3
+        213.1,845.1 70.9x18.8  span  "12 to 14 kg"  15/400  #5A5D5A  lh18.8
+        284,843.9 58x21.3  span  "+14%"  17/750  #141515  lh21.3
+        348,845.5 18x18  svg
+      30,880 330x52  button  border=T1 #D5D7D2
+        30,895.9 181.3x21.3  span  "Incline dumbbell"  17/650  #141515  lh21.3
+        211.3,897.1 72.7x18.8  span  "26 to 29 kg"  15/400  #5A5D5A  lh18.8
+        284,895.9 58x21.3  span  "+13%"  17/750  #141515  lh21.3
+        348,897.5 18x18  svg
+      30,932 330x52  button  border=T1 #D5D7D2
+        30,947.9 181.5x21.3  span  "Lat pulldown"  17/650  #141515  lh21.3
+        211.5,949.1 72.5x18.8  span  "65 to 73 kg"  15/400  #5A5D5A  lh18.8
+        284,947.9 58x21.3  span  "+13%"  17/750  #141515  lh21.3
+        348,949.5 18x18  svg
+      30,984 330x52  button  border=T1 #D5D7D2
+        30,999.9 181.7x21.3  span  "Front squat"  17/650  #141515  lh21.3
+        211.7,1001.1 72.3x18.8  span  "75 to 84 kg"  15/400  #5A5D5A  lh18.8
+        284,999.9 58x21.3  span  "+12%"  17/750  #141515  lh21.3
+        348,1001.5 18x18  svg
+      30,1036 330x52  button  border=T1 #D5D7D2
+        30,1051.9 165.8x21.3  span  "Leg press"  17/650  #141515  lh21.3
+        195.8,1053.1 88.2x18.8  span  "143 to 160 kg"  15/400  #5A5D5A  lh18.8
+        284,1051.9 58x21.3  span  "+12%"  17/750  #141515  lh21.3
+        348,1053.5 18x18  svg
+      30,1088 330x52  button  border=T1 #D5D7D2
+        30,1103.9 181.9x21.3  span  "Calf raise"  17/650  #141515  lh21.3
+        211.9,1105.1 72.1x18.8  span  "81 to 90 kg"  15/400  #5A5D5A  lh18.8
+        284,1103.9 58x21.3  span  "+12%"  17/750  #141515  lh21.3
+        348,1105.5 18x18  svg
+      30,1140 330x52  button  border=T1 #D5D7D2
+        30,1155.9 174.2x21.3  span  "Romanian deadlift"  17/650  #141515  lh21.3
+        204.2,1157.1 79.8x18.8  span  "92 to 101 kg"  15/400  #5A5D5A  lh18.8
+        284,1155.9 58x21.3  span  "+10%"  17/750  #141515  lh21.3
+        348,1157.5 18x18  svg
+      30,1192 330x52  button  border=T1 #D5D7D2
+        30,1207.9 182.2x21.3  span  "Overhead press"  17/650  #141515  lh21.3
+        212.2,1209.1 71.8x18.8  span  "46 to 51 kg"  15/400  #5A5D5A  lh18.8
+        284,1207.9 58x21.3  span  "+10%"  17/750  #141515  lh21.3
+        348,1209.5 18x18  svg
+      30,1244 330x52  button  border=T1 #D5D7D2
+        30,1259.9 182.5x21.3  span  "Bench press"  17/650  #141515  lh21.3
+        212.5,1261.1 71.5x18.8  span  "71 to 76 kg"  15/400  #5A5D5A  lh18.8
+        284,1259.9 58x21.3  span  "+7%"  17/750  #141515  lh21.3
+        348,1261.5 18x18  svg

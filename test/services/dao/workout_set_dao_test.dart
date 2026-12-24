@@ -43,7 +43,7 @@ void main() {
       await dao.insert(set_(exercise, index));
     }
 
-    final one = await dao.getWorkoutSetsByWorkoutExerciseId('a');
+    final one = await dao.getWorkoutSetsByWorkoutExerciseIds(['a']);
     expect(one.map((set) => set.setIndex), [0, 1]);
     expect(
       await dao.getWorkoutSetsByWorkoutExerciseIds(['a', 'b']),

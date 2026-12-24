@@ -103,10 +103,6 @@ void main() {
         isNot(contains(created.slug)),
       );
       expect(
-        service.searchExercises('Wall Sit').map((e) => e.slug),
-        isNot(contains(created.slug)),
-      );
-      expect(
         service.allExercises.singleWhere((e) => e.slug == created.slug).name,
         'Wall Sit',
       );
@@ -132,33 +128,21 @@ void main() {
     });
   });
 
-  group('search', () {
-    List<Exercise> search(String query) => service.searchExercises(query);
+  test('a deleted custom exercise can be restored', () async {
+    final created = await create('Wall Sit');
+    await service.deleteCustomExercise(created);
 
-    test('finds names, muscles and equipment in any case', () {
-      expect(search('bench press').map((e) => e.slug), contains('bench-press'));
-      expect(search('  BENCH press '), search('bench press'));
-      expect(
-        search('biceps')
-            .take(5)
-            .every(
-              (e) =>
-                  e.name.contains('Biceps') ||
-                  e.primaryMuscleGroup == MuscleGroup.biceps ||
-                  e.secondaryMuscleGroups.contains(MuscleGroup.biceps),
-            ),
-        isTrue,
-      );
-      expect(search('kettlebell').first.equipment, contains('Kettlebell'));
-    });
+    await service.restoreCustomExercise(created.slug);
 
-    test('an empty query lists everything', () {
-      expect(search('  '), service.exercises);
-    });
+    expect(service.exercises.map((e) => e.slug), contains(created.slug));
+  });
 
-    test('odd queries find nothing and do not fail', () {
-      expect(search('zzqxzzqx'), isEmpty);
-      expect(() => search('*[(\\' * 50), returnsNormally);
-    });
+  test('reloading throws where loading leaves the list empty', () async {
+    await service.reload();
+    await dropTable('Exercise');
+
+    await expectLater(service.reload(), throwsException);
+
+    expect(service.exercises, isNotEmpty);
   });
 }

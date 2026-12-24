@@ -1,0 +1,152 @@
+import 'dart:async';
+
+import 'package:logging/logging.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/app_scope.dart';
+import '../../app/routes.dart';
+import '../../app/start_workout.dart';
+import '../../domain/plan.dart';
+import '../../domain/stores.dart';
+import '../../ui/surfaces.dart';
+import 'deck_card.dart';
+import 'first_workout_card.dart';
+import 'greeting_header.dart';
+import 'home_data.dart';
+import 'insight_tiles.dart';
+import 'month_card.dart';
+import 'workout_deck.dart';
+import 'workouts_card.dart';
+
+/// What to train today, and what was trained.
+class HomePage extends StatefulWidget {
+  const HomePage({super.key});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  final _logger = Logger('HomePage');
+  late final AppLifecycleListener _lifecycle;
+  AppStores? _stores;
+  Listenable? _sources;
+
+  /// Null until read, and again after a store changed.
+  HomeData? _data;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _newDay);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final stores = AppScope.of(context);
+    if (stores == _stores) return;
+    _sources?.removeListener(_changed);
+    _stores = stores;
+    _data = null;
+    _sources = Listenable.merge([
+      stores.profile,
+      stores.plans,
+      stores.history,
+      stores.session,
+      stores.insights,
+    ])..addListener(_changed);
+  }
+
+  /// Several stores may report one change, the page reads once.
+  void _changed() => setState(() => _data = null);
+
+  /// The app may have slept over midnight.
+  void _newDay() {
+    final read = _data?.today;
+    final now = _stores!.now();
+    if (read != null && read != DateTime(now.year, now.month, now.day)) {
+      _changed();
+    }
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    _sources?.removeListener(_changed);
+    super.dispose();
+  }
+
+  Future<void> _start(WorkoutPlan? plan) async {
+    try {
+      await startWorkout(context, plan: plan);
+    } catch (error, stackTrace) {
+      _logger.severe("Couldn't start the workout", error, stackTrace);
+      if (mounted) showZNote(context, "Couldn't start the workout");
+    }
+  }
+
+  void _openWorkout(String id) => unawaited(Routes.pastWorkout(context, id));
+
+  void _openHistory() => unawaited(Routes.history(context));
+
+  Widget _card(HomeData data, DeckWorkout workout) => DeckCard(
+    workout: workout,
+    unit: data.unit,
+    onOpen: () => unawaited(
+      workout.running
+          ? Routes.runningWorkout(context)
+          : Routes.plan(context, workout.plan!.id),
+    ),
+    onStart: () => unawaited(_start(workout.plan)),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final data = _data ??= HomeData.read(_stores!);
+    final volume = data.volume;
+    return ZPage(
+      header: GreetingHeader(
+        greeting: data.greeting,
+        weekText: data.weekText,
+        initial: data.initial,
+        onProfile: () => unawaited(Routes.profile(context)),
+      ),
+      children: [
+        if (!data.hasPlans && data.deck.isEmpty)
+          FirstWorkoutCard(
+            plans: _stores!.plans,
+            onCreate: () => unawaited(Routes.plan(context, null)),
+          )
+        else
+          WorkoutDeck(
+            cards: [for (final workout in data.deck) _card(data, workout)],
+            last: EmptyWorkoutCard(onTap: () => unawaited(_start(null))),
+          ),
+        if (volume != null)
+          InsightTiles(
+            volume: volume,
+            shape: data.figure,
+            award: data.award,
+            onVolume: () => unawaited(Routes.volume(context)),
+            onAward: () => unawaited(Routes.achievements(context)),
+          ),
+        if (data.hasOlderMonths)
+          WorkoutsCard(
+            key: const ValueKey('workouts'),
+            today: data.today,
+            history: data.history,
+            onWorkout: _openWorkout,
+            onHistory: _openHistory,
+          )
+        else
+          MonthCard(
+            today: data.today,
+            history: data.history,
+            onWorkout: _openWorkout,
+            onHistory: _openHistory,
+          ),
+      ],
+    );
+  }
+}

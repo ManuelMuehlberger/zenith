@@ -1,0 +1,97 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/app/app_scope.dart';
+import 'package:zenith/domain/history.dart';
+import 'package:zenith/domain/plan.dart';
+import 'package:zenith/features/history/history_page.dart';
+import 'package:zenith/features/history/past_workout_page.dart';
+import 'package:zenith/features/history/workout_time_page.dart';
+
+import '../scene.dart';
+
+/// The Push day of 16 December, which the pictures show.
+class _PushDay extends StatelessWidget {
+  const _PushDay();
+
+  @override
+  Widget build(BuildContext context) => PastWorkoutPage(
+    id: AppScope.of(context).history.workouts
+        .firstWhere((w) => w.startedAt.month == 12 && w.startedAt.day == 16)
+        .id,
+  );
+}
+
+Future<void> _tap(WidgetTester tester, Pattern label) async {
+  await tester.tap(find.bySemanticsLabel(label).first);
+  await tester.pumpAndSettle();
+}
+
+/// The sample history has other sets for 9 December and no note for the 16th
+/// than the pictures show.
+Future<void> _asDrawn(WidgetTester tester) async {
+  final history = AppScope.of(
+    tester.element(find.byType(PastWorkoutPage)),
+  ).history;
+  PastWorkout on(int day) => history.workouts.firstWhere(
+    (w) => w.startedAt.month == 12 && w.startedAt.day == day,
+  );
+  const earlier = [
+    (60.0, [8, 8, 8, 7]),
+    (40.0, [8, 8, 7]),
+    (22.0, [10, 10, 9]),
+    (10.0, [12, 12, 11]),
+  ];
+  final before = on(9);
+  for (final (i, done) in before.exercises.indexed) {
+    final (kg, reps) = earlier[i];
+    await history.correctSets(before.id, done.id, [
+      for (final count in reps) SetEntry.strength(reps: count, kg: kg),
+    ]);
+  }
+  await history.saveMood(
+    on(16).id,
+    mood: 4,
+    note: 'Slept well, the bar felt light.',
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _list(WidgetTester tester) => _tap(tester, 'List');
+
+Future<void> _correct(WidgetTester tester) async {
+  await _asDrawn(tester);
+  await _tap(tester, RegExp('^Correct Bench press'));
+}
+
+Future<void> _mood(WidgetTester tester) async {
+  await _asDrawn(tester);
+  await _tap(tester, RegExp('^Good'));
+}
+
+Future<void> _menu(WidgetTester tester) async {
+  await _asDrawn(tester);
+  await _tap(tester, 'More');
+}
+
+Future<void> _time(WidgetTester tester) async {
+  await _asDrawn(tester);
+  await _tap(tester, RegExp('^Workout time'));
+}
+
+Future<void> _delete(WidgetTester tester) async {
+  await _tap(tester, 'Wed 16 December, Push day');
+  await _tap(tester, 'More');
+  await _tap(tester, 'Delete workout');
+}
+
+const historyScenes = <Scene>[
+  Scene('history', page: HistoryPage.new),
+  Scene('history--list', page: HistoryPage.new, act: _list),
+  Scene('history--overview', page: WorkoutTimePage.new),
+  Scene('past-workout', page: _PushDay.new, act: _asDrawn),
+  Scene('past-workout--correct', page: _PushDay.new, act: _correct),
+  Scene('past-workout--edit-time', page: _PushDay.new, act: _time),
+  Scene('past-workout--mood', page: _PushDay.new, act: _mood),
+  Scene('past-workout--menu', page: _PushDay.new, act: _menu),
+  Scene('past-workout--delete', page: HistoryPage.new, act: _delete),
+];

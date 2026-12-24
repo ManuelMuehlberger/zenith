@@ -1,0 +1,233 @@
+import 'package:flutter/foundation.dart';
+import 'package:logging/logging.dart';
+
+import '../../domain/exercise.dart';
+import '../../domain/plan.dart';
+import '../../domain/profile.dart';
+import '../../domain/session.dart';
+import '../../domain/stores.dart';
+
+/// The effort a cardio set starts with when there is no last time.
+const _defaultLevel = 5;
+
+/// What the running workout page holds itself: the set that is being corrected
+/// and the values on the wheels that are not logged yet. Everything else is
+/// read from the store.
+///
+/// Notifies when another set is being corrected. [drafts] notifies when a value
+/// changes, so that a turning wheel rebuilds only what shows its number.
+class RunningController extends ChangeNotifier {
+  RunningController({required this.stores, required this.onError});
+  final AppStores stores;
+
+  /// Says what did not work (NT3).
+  final ValueChanged<String> onError;
+
+  final _Drafts _drafts = _Drafts();
+
+  Listenable get drafts => _drafts;
+  final Logger _logger = Logger('RunningController');
+  String? _correcting;
+  String? _logging;
+
+  SessionStore get session => stores.session;
+  RunningWorkout? get workout => session.current;
+  WeightUnit get unit => stores.profile.profile?.unit ?? WeightUnit.kg;
+
+  SessionExercise? exercise(String id) =>
+      workout?.exercises.where((e) => e.id == id).firstOrNull;
+
+  SessionSet? setOf(String exerciseId, String setId) =>
+      exercise(exerciseId)?.sets.where((s) => s.id == setId).firstOrNull;
+
+  /// The set of [exercise] that is being corrected, if one is.
+  SessionSet? correctingIn(SessionExercise exercise) => exercise.sets
+      .where((s) => s.id == _correcting && s.logged != null)
+      .firstOrNull;
+
+  /// The set that has the wheels: the corrected one, else the first open one.
+  SessionSet? activeSet(SessionExercise exercise) =>
+      correctingIn(exercise) ??
+      exercise.sets.where((s) => s.logged == null).firstOrNull;
+
+  /// The values [set] shows while it has the wheels.
+  SetEntry entryOf(SessionSet set) =>
+      _drafts._values[set.id] ?? set.logged ?? set.planned;
+
+  /// Like [entryOf], with an effort level also where none was planned, and
+  /// without one if [exercise] does not log it.
+  SetEntry cardioEntryOf(SessionExercise exercise, SessionSet set) {
+    final entry = entryOf(set);
+    if (!exercise.exercise.logsLevel) {
+      return SetEntry.cardio(seconds: entry.seconds, level: 0);
+    }
+    if (entry.level > 0) return entry;
+    final last = set.last?.level ?? 0;
+    return SetEntry.cardio(
+      seconds: entry.seconds,
+      level: last > 0 ? last : _defaultLevel,
+    );
+  }
+
+  void change(SessionSet set, SetEntry entry) => _drafts._put(set.id, entry);
+
+  /// Opens a logged set for correcting.
+  void correct(SessionSet set) {
+    _drafts._drop([set.id]);
+    _correct(set.id);
+  }
+
+  void _correct(String? setId) {
+    if (_correcting == setId) return;
+    _correcting = setId;
+    notifyListeners();
+  }
+
+  /// Logs [setId] with what its wheels show. A second tap on the same button,
+  /// before the screen shows the next set, does nothing.
+  Future<void> log(String exerciseId, String setId, {SetEntry? entry}) async {
+    final exercise = this.exercise(exerciseId);
+    final open = exercise?.sets.where((s) => s.logged == null).firstOrNull;
+    if (open == null || open.id != setId || _logging == setId) return;
+
+    _logging = setId;
+    final values = entry ?? entryOf(open);
+    // The next sets take over the weight, so what was turned there is void.
+    final turned = _drafts._take([for (final set in exercise!.sets) set.id]);
+    final done = await _run(
+      () => session.logSet(exerciseId, values),
+      "Couldn't log the set",
+    );
+    // What was entered stays on screen when it could not be stored (NT3).
+    if (!done) _drafts._restore(turned);
+    _logging = null;
+  }
+
+  /// Saves a corrected set. The rest does not start again.
+  Future<void> save(
+    String exerciseId,
+    SessionSet set, {
+    SetEntry? entry,
+  }) async {
+    final values = entry ?? entryOf(set);
+    final turned = _drafts._take([set.id]);
+    final wasCorrecting = _correcting;
+    _correct(null);
+    final done = await _run(
+      () => session.correctSet(exerciseId, set.id, values),
+      "Couldn't save the set",
+    );
+    if (done) return;
+    _drafts._restore(turned);
+    _correct(wasCorrecting);
+  }
+
+  Future<void> select(String exerciseId) async {
+    _correct(null);
+    await _run(
+      () => session.selectExercise(exerciseId),
+      "Couldn't open the exercise",
+    );
+  }
+
+  Future<void> addSet(String exerciseId) async {
+    _correct(null);
+    await _run(() => session.addSet(exerciseId), "Couldn't add a set");
+  }
+
+  Future<void> add(ExerciseInfo exercise) =>
+      _run(() => session.addExercise(exercise), "Couldn't add the exercise");
+
+  /// Adds the exercises chosen in the picker.
+  Future<void> addChosen(List<String> ids) async {
+    for (final id in ids) {
+      final exercise = stores.exercises.byId(id);
+      if (exercise != null) await add(exercise);
+    }
+  }
+
+  Future<void> swap(String exerciseId, ExerciseInfo replacement) async {
+    _correct(null);
+    await _run(
+      () => session.swapExercise(exerciseId, replacement),
+      "Couldn't swap the exercise",
+    );
+  }
+
+  /// Null when it did not work.
+  Future<Undo?> remove(String exerciseId) async {
+    _correct(null);
+    Undo? undo;
+    await _run(
+      () async => undo = await session.removeExercise(exerciseId),
+      "Couldn't remove the exercise",
+    );
+    return undo;
+  }
+
+  Future<void> undo(Undo undo) => _run(undo, "Couldn't undo");
+
+  Future<void> extendRest() =>
+      _run(() async => session.extendRest(), "Couldn't extend the rest");
+
+  Future<void> skipRest() =>
+      _run(() async => session.skipRest(), "Couldn't skip the rest");
+
+  /// Starting the clock ends the rest.
+  Future<void> startCardio(String exerciseId) async {
+    if (session.rest != null) await skipRest();
+    await _run(
+      () => session.startCardio(exerciseId),
+      "Couldn't start the clock",
+    );
+  }
+
+  Future<void> pauseCardio() =>
+      _run(session.pauseCardio, "Couldn't pause the clock");
+
+  /// True when the workout is gone.
+  Future<bool> discard() =>
+      _run(session.discard, "Couldn't discard the workout");
+
+  Future<bool> _run(Future<void> Function() action, String failure) async {
+    try {
+      await action();
+      return true;
+    } catch (error, stackTrace) {
+      _logger.severe(failure, error, stackTrace);
+      onError(failure);
+      return false;
+    }
+  }
+
+  @override
+  void dispose() {
+    _drafts.dispose();
+    super.dispose();
+  }
+}
+
+/// Values by set id that are on the wheels but not logged.
+class _Drafts extends ChangeNotifier {
+  final Map<String, SetEntry> _values = {};
+
+  void _put(String id, SetEntry entry) {
+    _values[id] = entry;
+    notifyListeners();
+  }
+
+  void _drop(List<String> ids) {
+    _take(ids);
+    notifyListeners();
+  }
+
+  /// Without a notification: the store is about to change what is shown.
+  Map<String, SetEntry> _take(List<String> ids) => {
+    for (final id in ids) id: ?_values.remove(id),
+  };
+
+  void _restore(Map<String, SetEntry> values) {
+    _values.addAll(values);
+    notifyListeners();
+  }
+}

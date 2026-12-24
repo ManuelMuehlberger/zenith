@@ -1,0 +1,79 @@
+exercise-progress  390x844
+0,0 390x844  div  bg=#EFF0ED
+  0,0 390x68  header  gap=2px  pad=0 12 0 6
+    6,10 48x48  button  label="Back"
+      18,22 24x24  svg
+    56,10 181.6x48  button  label="Choose another lift"  gap=4px
+      56,21.9 155.6x24.2  h1  "Bench press"  22/800  #141515  lh24.2  ls-0.44px
+      215.6,23 22x22  svg
+    330,10 48x48  div  label="Timeframe"  bg=#FFFFFF  r=24  shadow=#141515@0.08 0px 2px 10px 0px
+      330,10 48x48  button  label="Timeframe, now 4 weeks. Change it"  "4w"  15/750  #141515  lh18.8  r=24
+  0,68 390x776  main  pad=0 12 20 12
+    12,68 366x341.3  section  bg=#FF5330  r=28  pad=12 0 16 0
+      30,88 154.6x40  span  "76 kg"  40/800  #141515  lh40  ls-0.8px
+      30,136 154.6x18.8  span  "Estimated one-rep max"  15/400  #141515  lh18.8
+      291.3,112.3 68.7x21.3  span  "+5 kg"  17/750  #141515  lh21.3
+      291.3,136.5 68.7x16  span  "in 4 weeks"  15/400  #141515  lh18.8
+      30,216.8 13.8x106  span  bg=#2C2E2E  r=5
+      49.8,215.8 13.8x107  span  bg=#2C2E2E  r=5
+      69.5,212.8 13.8x110  span  bg=#2C2E2E  r=5
+      89.3,209.8 13.8x113  span  bg=#2C2E2E  r=5
+      109,206.8 13.8x116  span  bg=#2C2E2E  r=5
+      128.8,203.8 13.8x119  span  bg=#2C2E2E  r=5
+      148.6,200.8 13.8x122  span  bg=#2C2E2E  r=5
+      168.3,197.8 13.8x125  span  bg=#2C2E2E  r=5
+      188.1,194.8 13.8x128  span  bg=#2C2E2E  r=5
+      207.9,191.8 13.8x131  span  bg=#2C2E2E  r=5
+      227.6,188.8 13.8x134  span  bg=#2C2E2E  r=5
+      247.4,185.8 13.8x137  span  bg=#2C2E2E  r=5
+      267.2,186.8 13.8x136  span  bg=#2C2E2E  r=5
+      286.9,182.8 13.8x140  span  bg=#2C2E2E  r=5
+      306.7,178.8 13.8x144  span  bg=#FFFFFF  r=5
+      326.5,176.8 13.8x146  span  bg=#FFFFFF  r=5
+      346.2,172.8 13.8x150  span  bg=#FFFFFF  r=5
+      30,330.8 40.3x16.3  span  "19 Aug"  13/400  #141515  lh16.3
+      319.6,330.8 40.4x16.3  span  "16 Dec"  13/400  #141515  lh16.3
+      30,359 330x34.3  div  border=T1 #141515@0.22  pad=12 0 0 0
+        30,372 90.2x21.3  span  "Wed 16 Dec"  17/400  #141515  lh21.3
+        287.5,372 72.5x21.3  span  "60 kg × 8"  17/750  #141515  lh21.3
+    12,419.3 366x419  section  bg=#FFFFFF  r=28  pad=0 18 4 18
+      30,418.3 330x52  button  border=T1 #D5D7D2
+        30,434.1 201.4x21.3  span  "Wed 16 Dec"  17/650  #141515  lh21.3
+        231.4,435.4 32.6x18.8  span  "4 × 8"  15/400  #5A5D5A  lh18.8
+        264,434.1 78x21.3  span  "60 kg"  17/750  #141515  lh21.3
+        348,435.8 18x18  svg
+      30,470.3 330x52  button  border=T1 #D5D7D2
+        30,486.1 201.5x21.3  span  "Wed 9 Dec"  17/650  #141515  lh21.3
+        231.5,487.4 32.5x18.8  span  "3 × 7"  15/400  #5A5D5A  lh18.8
+        264,486.1 78x21.3  span  "60 kg"  17/750  #141515  lh21.3
+        348,487.8 18x18  svg
+      30,522.3 330x52  button  border=T1 #D5D7D2
+        30,538.1 201.4x21.3  span  "Wed 2 Dec"  17/650  #141515  lh21.3
+        231.4,539.4 32.6x18.8  span  "4 × 8"  15/400  #5A5D5A  lh18.8
+        264,538.1 78x21.3  span  "57.5 kg"  17/750  #141515  lh21.3
+        348,539.8 18x18  svg
+      30,574.3 330x52  button  border=T1 #D5D7D2
+        30,590.1 201.5x21.3  span  "Tue 24 Nov"  17/650  #141515  lh21.3
+        231.5,591.4 32.5x18.8  span  "5 × 7"  15/400  #5A5D5A  lh18.8
+        264,590.1 78x21.3  span  "57.5 kg"  17/750  #141515  lh21.3
+        348,591.8 18x18  svg
+      30,626.3 330x52  button  border=T1 #D5D7D2
+        30,642.1 201.1x21.3  span  "Mon 16 Nov"  17/650  #141515  lh21.3
+        231.1,643.4 32.9x18.8  span  "3 × 6"  15/400  #5A5D5A  lh18.8
+        264,642.1 78x21.3  span  "57.5 kg"  17/750  #141515  lh21.3
+        348,643.8 18x18  svg
+      30,678.3 330x52  button  border=T1 #D5D7D2
+        30,694.1 201.4x21.3  span  "Sat 7 Nov"  17/650  #141515  lh21.3
+        231.4,695.4 32.6x18.8  span  "4 × 8"  15/400  #5A5D5A  lh18.8
+        264,694.1 78x21.3  span  "55 kg"  17/750  #141515  lh21.3
+        348,695.8 18x18  svg
+      30,730.3 330x52  button  border=T1 #D5D7D2
+        30,746.1 201.5x21.3  span  "Sat 31 Oct"  17/650  #141515  lh21.3
+        231.5,747.4 32.5x18.8  span  "3 × 7"  15/400  #5A5D5A  lh18.8
+        264,746.1 78x21.3  span  "55 kg"  17/750  #141515  lh21.3
+        348,747.8 18x18  svg
+      30,782.3 330x52  button  border=T1 #D5D7D2
+        30,798.1 201.2x21.3  span  "Thu 22 Oct"  17/650  #141515  lh21.3
+        231.2,799.4 32.8x18.8  span  "5 × 8"  15/400  #5A5D5A  lh18.8
+        264,798.1 78x21.3  span  "52.5 kg"  17/750  #141515  lh21.3
+        348,799.8 18x18  svg

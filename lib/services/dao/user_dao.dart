@@ -16,17 +16,7 @@ class UserDao extends BaseDao<UserData> {
   }
 
   @override
-  Map<String, dynamic> toMap(UserData userData) {
-    return {
-      'id': userData.id,
-      'name': userData.name,
-      'birthdate': userData.birthdate.toIso8601String(),
-      'gender': userData.gender.storageValue,
-      'units': userData.units.name, // Convert enum to string for storage
-      'createdAt': userData.createdAt.toIso8601String(),
-      'theme': userData.theme,
-    };
-  }
+  Map<String, dynamic> toMap(UserData userData) => userData.toMap();
 
   /// Writes a user and adds or updates the entries of their weight history,
   /// all in one transaction.
@@ -34,21 +24,19 @@ class UserDao extends BaseDao<UserData> {
     final db = await database;
     await db.transaction((txn) async {
       await upsert(txn, toMap(user));
+      // A restored backup without a profile can hold body weights. They belong
+      // to the profile that is set up then.
+      await txn.rawUpdate(
+        'UPDATE ${_weightEntryDao.tableName} SET userDataId = ? '
+        'WHERE userDataId NOT IN (SELECT id FROM $tableName)',
+        [user.id],
+      );
       for (final entry in user.weightHistory) {
         await _weightEntryDao.upsert(txn, {
           ..._weightEntryDao.toMap(entry),
           'userDataId': user.id,
         });
       }
-    });
-  }
-
-  /// Deletes all users with their weight entries.
-  Future<void> deleteAllUsers() async {
-    final db = await database;
-    await db.transaction((txn) async {
-      await txn.delete(_weightEntryDao.tableName);
-      await txn.delete(tableName);
     });
   }
 }

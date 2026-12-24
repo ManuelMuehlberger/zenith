@@ -1,0 +1,194 @@
+import 'exercise.dart';
+import 'insights.dart';
+import 'plan.dart';
+import 'profile.dart';
+
+// Every formatted value on screen comes from here. F1 implements them,
+// with the wording table of the design spec as test cases.
+
+const helpsText = 'Helps, counts half';
+const strengthMeasureText = 'Estimated one-rep max, from weight and reps';
+const notYetText = 'Not yet';
+const repeatFirstText = 'Repeat an exercise first';
+
+const _kilogramsPerPound = 0.45359237;
+const _minus = '−';
+const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const _months = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+/// `3,834` or `12.5`: at most two decimals, no trailing zeros.
+String numberText(num value) {
+  final fixed = value.abs().toStringAsFixed(2);
+  final dot = fixed.indexOf('.');
+  final whole = fixed
+      .substring(0, dot)
+      .replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ',');
+  final decimals = fixed.substring(dot).replaceFirst(RegExp(r'\.?0+$'), '');
+  final text = '$whole$decimals';
+  return value < 0 && text != '0' ? '$_minus$text' : text;
+}
+
+/// `1 set`, `12.5 sets`, `3 workouts`. Counts are whole or half.
+String countText(num count, String noun) {
+  final shown = (count * 2).round() / 2;
+  return '${numberText(shown)} $noun${shown == 1 ? '' : 's'}';
+}
+
+/// [kg] as a number of [unit].
+double weightIn(double kg, WeightUnit unit) =>
+    unit == WeightUnit.lb ? kg / _kilogramsPerPound : kg;
+
+/// A training weight as the number that is shown: in lb to the nearest 0.5, in
+/// kg to the nearest 0.25 (UN5). Everything that shows one uses this. It is for
+/// looking and for stepping from: the stored weight stays as it is (UN1).
+double shownWeight(double kg, WeightUnit unit) {
+  final parts = unit == WeightUnit.lb ? 2 : 4;
+  return (weightIn(kg, unit) * parts).round() / parts;
+}
+
+/// How much a weight changed, as the difference of what is shown for both.
+double shownWeightChange(double fromKg, double toKg, WeightUnit unit) =>
+    shownWeight(toKg, unit) - shownWeight(fromKg, unit);
+
+/// `62.5 kg`, or `137.5 lb`.
+String weightText(double kg, WeightUnit unit, {bool withUnit = true}) {
+  final number = numberText(shownWeight(kg, unit));
+  return withUnit ? '$number ${unit.name}' : number;
+}
+
+/// `78.0 kg`. Body weight always has one decimal.
+String bodyWeightText(double kg, WeightUnit unit, {bool withUnit = true}) {
+  final fixed = weightIn(kg, unit).toStringAsFixed(1);
+  return withUnit ? '$fixed ${unit.name}' : fixed;
+}
+
+/// `4 × 8, 62.5 kg`, or `8, 8, 8, 7 reps, 62.5 kg`. [planned] writes cardio as
+/// `10 min`.
+String setsText(List<SetEntry> sets, WeightUnit unit, {bool planned = false}) {
+  if (sets.isEmpty) return '';
+  if (sets.any((set) => set.seconds > 0)) {
+    return _cardioText(sets, planned: planned);
+  }
+  if (sets.length == 1) return setText(sets.single, unit);
+
+  final weights = sets.map((set) => weightText(set.kg, unit)).toSet();
+  if (weights.length > 1) {
+    final top = sets.map((set) => set.kg).reduce((a, b) => a > b ? a : b);
+    return '${countText(sets.length, 'set')}, up to ${weightText(top, unit)}';
+  }
+  final sameReps = sets.every((set) => set.reps == sets.first.reps);
+  final reps = sameReps
+      ? '${sets.length} × ${sets.first.reps}'
+      : '${sets.map((set) => set.reps).join(', ')} reps';
+  return sets.first.kg == 0 ? reps : '$reps, ${weights.single}';
+}
+
+/// `40 kg × 8`, or `10:24, level 5`. [planned] writes cardio as `10 min`.
+String setText(SetEntry set, WeightUnit unit, {bool planned = false}) {
+  if (set.seconds > 0) return _cardioText([set], planned: planned);
+  if (set.kg == 0) return countText(set.reps, 'rep');
+  return '${weightText(set.kg, unit)} × ${set.reps}';
+}
+
+String _cardioText(List<SetEntry> sets, {required bool planned}) {
+  final seconds = sets.fold(0, (sum, set) => sum + set.seconds);
+  if (planned) return hoursText((seconds / 60).round());
+
+  final time = clockText(Duration(seconds: seconds));
+  final level = sets.first.level;
+  final sameLevel = sets.every((set) => set.level == level);
+  return level > 0 && sameLevel ? '$time, level $level' : time;
+}
+
+/// `Today`, `Yesterday`, `Sat 19 Dec`.
+String dayText(DateTime day, DateTime today) {
+  // UTC has no days of 23 or 25 hours.
+  final age = DateTime.utc(
+    today.year,
+    today.month,
+    today.day,
+  ).difference(DateTime.utc(day.year, day.month, day.day)).inDays;
+  if (age == 0) return 'Today';
+  if (age == 1) return 'Yesterday';
+
+  final date = '${day.day} ${_months[day.month - 1]}';
+  if (day.year < today.year) return '$date ${day.year}';
+  return '${_weekdays[day.weekday - 1]} $date';
+}
+
+/// `1:12`
+String clockText(Duration duration) {
+  final total = duration.isNegative ? 0 : duration.inSeconds;
+  final seconds = '${total % 60}'.padLeft(2, '0');
+  if (total < 3600) return '${total ~/ 60}:$seconds';
+  final minutes = '${total ~/ 60 % 60}'.padLeft(2, '0');
+  return '${total ~/ 3600}:$minutes:$seconds';
+}
+
+/// `2 h 46 min`
+String hoursText(int minutes) {
+  if (minutes < 60) return '$minutes min';
+  final hours = '${numberText(minutes ~/ 60)} h';
+  return minutes % 60 == 0 ? hours : '$hours ${minutes % 60} min';
+}
+
+/// `+2.5 kg`, `+1 rep`, `Same`, `First time`.
+String changeText(ExerciseChange change, WeightUnit unit) {
+  if (change.isFirstTime) return 'First time';
+  final weight = shownWeightChange(
+    change.previousKg,
+    change.previousKg + change.kg,
+    unit,
+  );
+  if (weight != 0) {
+    return '${_sign(weight)}${numberText(weight.abs())} ${unit.name}';
+  }
+  if (change.reps != 0) {
+    return '${_sign(change.reps)}${countText(change.reps.abs(), 'rep')}';
+  }
+  final minutes = (change.seconds / 60).round();
+  if (minutes != 0) return '${_sign(minutes)}${minutes.abs()} min';
+  return 'Same';
+}
+
+String _sign(num value) => value < 0 ? _minus : '+';
+
+/// [trained] is false when nothing was trained in the shown span.
+String verdictText(UsualVerdict verdict, {bool trained = true}) =>
+    switch (verdict) {
+      UsualVerdict.more => 'More than usual',
+      UsualVerdict.usual => 'Your usual amount',
+      UsualVerdict.less => 'Less than usual',
+      UsualVerdict.noComparison =>
+        trained ? 'No comparison yet' : 'Not trained lately',
+    };
+
+/// `About 50 min`: 60 s work plus rest per set, 3 min per exercise, rounded to
+/// 5 minutes. A cardio set counts its planned time instead. 0 without
+/// exercises, else at least 5.
+int plannedMinutes(WorkoutPlan plan) {
+  if (plan.exercises.isEmpty) return 0;
+  var seconds = 0;
+  for (final planned in plan.exercises) {
+    final cardio = planned.exercise.kind == ExerciseKind.cardio;
+    seconds += 180;
+    for (final set in planned.sets) {
+      seconds += cardio ? set.seconds : 60 + planned.restSeconds;
+    }
+  }
+  final rounded = (seconds / 300).round() * 5;
+  return rounded < 5 ? 5 : rounded;
+}

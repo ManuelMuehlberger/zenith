@@ -1,0 +1,157 @@
+import 'package:flutter/foundation.dart';
+
+import '../domain/calculations_overview.dart';
+import '../domain/calculations_strength.dart';
+import '../domain/calculations_volume.dart';
+import '../domain/calendar.dart';
+import '../domain/history.dart';
+import '../domain/insights.dart';
+import '../domain/muscle.dart';
+import '../domain/profile.dart';
+import '../domain/stores.dart';
+import 'exercise_store.dart';
+import 'plan_store.dart';
+import 'profile_store.dart';
+
+/// The calculations over the real data. A result is computed when it is first
+/// asked for and kept until a source or the day changes.
+// policy: allow-public-api the InsightsReader of the real app.
+class StoredInsightsReader extends ChangeNotifier implements InsightsReader {
+  StoredInsightsReader({
+    required this.history,
+    required this.plans,
+    required this.profile,
+    required this.exercises,
+    this.now = DateTime.now,
+  }) {
+    // The plan store also reports changes of history and exercises.
+    plans.addListener(notifyListeners);
+    profile.addListener(notifyListeners);
+  }
+
+  final HistoryStore history;
+  final StoredPlanStore plans;
+  final StoredProfileStore profile;
+  final StoredExerciseStore exercises;
+  final Clock now;
+
+  final Map<Object, Object> _results = {};
+  Object? _sources;
+
+  WeightUnit get _unit => profile.profile?.unit ?? WeightUnit.kg;
+
+  DateTime get _today {
+    final time = now();
+    return DateTime(time.year, time.month, time.day);
+  }
+
+  /// The lists and the profile are replaced on every change, so comparing them
+  /// is enough and does not depend on who is told first.
+  T _cached<T extends Object>(Object key, T Function() compute) {
+    final sources = (history.workouts, plans.plans, profile.data, _today);
+    if (sources != _sources) {
+      _results.clear();
+      _sources = sources;
+    }
+    return _results.putIfAbsent(key, compute) as T;
+  }
+
+  @override
+  VolumeReport volume(
+    Timeframe frame, {
+    VolumeUnit unit = VolumeUnit.sets,
+    Muscle? muscle,
+    int? block,
+  }) => _cached(
+    ('volume', frame, unit, muscle, block),
+    () => volumeReport(
+      history.workouts,
+      today: _today,
+      frame: frame,
+      unit: unit,
+      muscle: muscle,
+      block: block,
+      weightUnit: _unit,
+    ),
+  );
+
+  @override
+  StrengthReport strength(Timeframe frame, {Muscle? muscle}) => _cached(
+    ('strength', frame, muscle),
+    () => strengthReport(
+      history.workouts,
+      today: _today,
+      frame: frame,
+      muscle: muscle,
+    ),
+  );
+
+  @override
+  ExerciseReport exercise(String exerciseId, Timeframe frame) => _cached(
+    ('exercise', exerciseId, frame),
+    () => exerciseReport(
+      history.workouts,
+      exerciseId,
+      today: _today,
+      frame: frame,
+      exercise: exercises.infoOf(exerciseId),
+    ),
+  );
+
+  @override
+  BodyWeightReport bodyWeight(Timeframe frame) => _cached((
+    'bodyWeight',
+    frame,
+  ), () => bodyWeightReport(profile.bodyWeights, today: _today, frame: frame));
+
+  @override
+  WorkoutTimeReport workoutTime() => _cached(
+    'workoutTime',
+    () => workoutTimeReport(history.workouts, today: _today),
+  );
+
+  @override
+  WorkoutSummary summary(PastWorkout workout) => _cached((
+    'summary',
+    workout,
+  ), () => workoutSummary(history.workouts, workout, unit: _unit));
+
+  @override
+  List<WorkoutSuggestion> suggestions() => _cached(
+    'suggestions',
+    () => List<WorkoutSuggestion>.unmodifiable(
+      workoutSuggestions(plans.plans, history.workouts, today: _today),
+    ),
+  );
+
+  @override
+  AchievementReport achievements() => _cached(
+    'achievements',
+    () => achievementReport(
+      history.workouts,
+      today: _today,
+      weeklyGoal: profile.profile?.weeklyGoal ?? 3,
+      unit: _unit,
+    ),
+  );
+
+  @override
+  int get doneThisWeek {
+    final today = _today;
+    final monday = mondayOf(today);
+    return history.workouts
+        .where(
+          (workout) =>
+              mondayOf(workout.startedAt) == monday &&
+              daysBetween(workout.startedAt, today) >= 0,
+        )
+        .length;
+  }
+
+  @override
+  void dispose() {
+    plans.removeListener(notifyListeners);
+    profile.removeListener(notifyListeners);
+    super.dispose();
+  }
+}

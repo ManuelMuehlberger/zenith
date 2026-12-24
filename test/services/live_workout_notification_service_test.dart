@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:timezone/timezone.dart' as tz;
 import 'package:zenith/constants/app_constants.dart';
 import 'package:zenith/models/exercise.dart';
 import 'package:zenith/models/muscle_group.dart';
@@ -23,6 +24,34 @@ class TestNotificationsPlugin implements LiveWorkoutNotificationsPlugin {
       <AndroidNotificationChannel>[];
   bool? permissionGranted = true;
   int requestPermissionCallCount = 0;
+
+  /// Scheduled and not shown yet, by id.
+  final Map<int, TestShownNotification> pending = {};
+  final Map<int, DateTime> dueAt = {};
+
+  @override
+  Future<void> schedule(
+    int id,
+    String title,
+    tz.TZDateTime scheduledDate,
+    NotificationDetails notificationDetails, {
+    String? payload,
+  }) async {
+    dueAt[id] = scheduledDate;
+    pending[id] = TestShownNotification(
+      id: id,
+      title: title,
+      body: null,
+      notificationDetails: notificationDetails,
+      payload: payload,
+    );
+  }
+
+  @override
+  Future<List<int>> pendingIds() async => pending.keys.toList();
+
+  /// What the system does when a scheduled notification is due.
+  void deliver(int id) => shownNotifications.add(pending.remove(id)!);
 
   @override
   Future<bool?> initialize(
@@ -65,6 +94,7 @@ class TestNotificationsPlugin implements LiveWorkoutNotificationsPlugin {
   @override
   Future<void> cancel(int id, {String? tag}) async {
     cancelledNotificationIds.add(id);
+    pending.remove(id);
   }
 
   @override
@@ -204,18 +234,50 @@ void main() {
       },
     );
 
-    test(
-      'startService returns early when Android notification permission is denied',
-      () async {
-        notificationsPlugin.permissionGranted = false;
+    test('neither the start nor a workout asks for permission', () async {
+      await service.initialize();
+      await service.startService(buildSession(), 0, 1);
+      await service.updateNotification(buildSession(), 1, 0);
 
-        await service.startService(buildSession(), 0, 1);
+      expect(notificationsPlugin.requestPermissionCallCount, 0);
+      final ios = notificationsPlugin.initializationSettings!.iOS!;
+      expect(
+        (
+          ios.requestAlertPermission,
+          ios.requestBadgePermission,
+          ios.requestSoundPermission,
+        ),
+        (false, false, false),
+      );
+    });
 
-        expect(notificationsPlugin.requestPermissionCallCount, 1);
-        expect(service.isServiceRunning, isFalse);
-        expect(notificationsPlugin.shownNotifications, isEmpty);
-      },
-    );
+    test('permission is asked for once in a run of the app', () async {
+      notificationsPlugin.permissionGranted = false;
+
+      await service.askPermission();
+      await service.askPermission();
+
+      expect(notificationsPlugin.requestPermissionCallCount, 1);
+    });
+
+    test('the workout notification shows up once permission is given', () {
+      // The system drops what is shown without permission.
+      notificationsPlugin.permissionGranted = false;
+      fakeAsync((async) {
+        unawaited(service.startService(buildSession(), 0, 1));
+        async.flushMicrotasks();
+        notificationsPlugin.shownNotifications.clear();
+
+        notificationsPlugin.permissionGranted = true;
+        unawaited(service.askPermission());
+        async.elapse(const Duration(seconds: 1));
+
+        expect(
+          notificationsPlugin.shownNotifications.single.id,
+          notificationId,
+        );
+      });
+    });
 
     test(
       'startService shows the initial notification and periodic updates',
@@ -231,22 +293,18 @@ void main() {
           async.flushMicrotasks();
 
           expect(service.isServiceRunning, isTrue);
-          expect(notificationsPlugin.requestPermissionCallCount, 1);
           expect(notificationsPlugin.shownNotifications, hasLength(1));
 
           final firstNotification =
               notificationsPlugin.shownNotifications.single;
           expect(firstNotification.id, notificationId);
           expect(firstNotification.title, startsWith('bench-press | '));
-          expect(
-            firstNotification.body,
-            'Set 2 of 2 | 8 reps at 70.0 kg | Next: row',
-          );
+          expect(firstNotification.body, 'Set 2 of 2, 70 kg × 8 | Next: row');
           expect(firstNotification.payload, 'active_workout_screen');
           expect(firstNotification.notificationDetails!.android!.progress, 33);
           expect(
             firstNotification.notificationDetails!.android!.subText,
-            'Sets: 1/3',
+            '1 of 3 sets done',
           );
 
           async.elapse(const Duration(seconds: 1));
@@ -281,7 +339,7 @@ void main() {
         );
         expect(
           notificationsPlugin.shownNotifications.last.body,
-          'Set 1 of 1 | 12 reps | Final exercise!',
+          'Set 1 of 1, 12 reps | Final exercise!',
         );
         expect(
           notificationsPlugin
@@ -290,7 +348,7 @@ void main() {
               .notificationDetails!
               .android!
               .subText,
-          'Sets: 1/3',
+          '1 of 3 sets done',
         );
       },
     );
@@ -341,32 +399,98 @@ void main() {
       expect(nextSetTapped, 1);
     });
 
-    test('a refused permission is asked for once per workout', () async {
-      notificationsPlugin.permissionGranted = false;
+    group('the rest notification', () {
+      final end = DateTime(2026, 6, 1, 18);
+      const id = restOverNotificationId;
 
-      await service.startService(buildSession(), 0, 1);
-      await service.updateNotification(buildSession(), 0, 1);
-      await service.updateNotification(buildSession(), 1, 0);
-      expect(notificationsPlugin.requestPermissionCallCount, 1);
+      test('is scheduled in UTC, shortly after the end', () async {
+        await service.scheduleRestOver(end, vibrate: true);
 
-      await service.startService(buildSession(), 0, 1);
-      expect(notificationsPlugin.requestPermissionCallCount, 2);
+        final due = notificationsPlugin.dueAt[id]! as tz.TZDateTime;
+        expect(due.location.name, 'UTC');
+        expect(due.isAtSameMomentAs(end.add(restOverGrace)), isTrue);
+        final scheduled = notificationsPlugin.pending[id]!;
+        expect(scheduled.title, 'Rest is over');
+        expect(notificationsPlugin.requestPermissionCallCount, 0);
+      });
+
+      test('is replaced when the end moves', () async {
+        await service.scheduleRestOver(end, vibrate: true);
+
+        final later = end.add(const Duration(seconds: 30));
+        await service.scheduleRestOver(later, vibrate: true);
+
+        expect(notificationsPlugin.pending, hasLength(1));
+        expect(
+          notificationsPlugin.dueAt[id]!.isAtSameMomentAs(
+            later.add(restOverGrace),
+          ),
+          isTrue,
+        );
+      });
+
+      test('can be cancelled', () async {
+        await service.scheduleRestOver(end, vibrate: true);
+
+        await service.cancelRestOver();
+
+        expect(notificationsPlugin.pending, isEmpty);
+        expect(notificationsPlugin.cancelledNotificationIds.last, id);
+      });
+
+      test('is taken over by the app without a second one', () async {
+        await service.scheduleRestOver(end, vibrate: true);
+
+        await service.showRestOver(vibrate: true);
+
+        expect(notificationsPlugin.pending, isEmpty);
+        expect(notificationsPlugin.shownNotifications.single.id, id);
+      });
+
+      test('is not shown again after the system showed it', () async {
+        await service.scheduleRestOver(end, vibrate: true);
+        notificationsPlugin.deliver(id);
+        final cancels = notificationsPlugin.cancelledNotificationIds.length;
+
+        await service.showRestOver(vibrate: true);
+
+        expect(notificationsPlugin.shownNotifications, hasLength(1));
+        expect(
+          notificationsPlugin.cancelledNotificationIds,
+          hasLength(cancels),
+        );
+      });
+
+      test('buzzes only if switched on and stays hidden in the app', () async {
+        await service.showRestOver(vibrate: true);
+        await service.showRestOver(vibrate: false);
+
+        final [buzzing, silent] = notificationsPlugin.shownNotifications;
+        final android = buzzing.notificationDetails!.android!;
+        final quiet = silent.notificationDetails!.android!;
+        expect(android.enableVibration, isTrue);
+        expect(quiet.enableVibration, isFalse);
+        expect(quiet.channelId, isNot(android.channelId));
+        final apple = buzzing.notificationDetails!.iOS!;
+        expect(
+          (apple.presentAlert, apple.presentBanner, apple.presentList),
+          (false, false, false),
+        );
+      });
     });
 
     test('goals are shown in minutes or in the unit of the user', () async {
       addTearDown(UserService.instance.resetForTesting);
       UserService.instance.currentProfileForTesting = UserData(
         name: 'Test',
-        birthdate: DateTime(1990),
         units: Units.imperial,
         weightHistory: const [],
         createdAt: DateTime(2026),
-        theme: 'system',
       );
       await service.startService(buildSession(), 0, 1);
       expect(
         notificationsPlugin.shownNotifications.last.body,
-        contains('8 reps at 154.3 lbs'),
+        contains('154.5 lb × 8'),
       );
 
       final cardio = WorkoutExercise(
@@ -393,7 +517,7 @@ void main() {
       await service.updateNotification(buildSession(exercises: [cardio]), 0, 0);
       expect(
         notificationsPlugin.shownNotifications.last.body,
-        contains('| 15 min |'),
+        contains(', 15 min |'),
       );
     });
 
@@ -438,7 +562,7 @@ void main() {
         );
         expect(
           notificationsPlugin.shownNotifications.last.body,
-          'Set 1 of 1 | 12 reps | Final exercise!',
+          'Set 1 of 1, 12 reps | Final exercise!',
         );
       },
     );

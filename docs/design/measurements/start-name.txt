@@ -1,0 +1,13 @@
+start-name  390x844
+0,0 390x844  div  bg=#EFF0ED
+  0,0 390x68  header  gap=8px  pad=0 20 0 6
+    6,10 48x48  button  label="Back"  r=24
+      18,22 24x24  svg
+    62,31.5 57.6x5  span  bg=#FF5330  r=3
+    124.6,31.5 57.6x5  span  bg=#C4C7C2  r=3
+    187.2,31.5 57.6x5  span  bg=#C4C7C2  r=3
+    249.8,31.5 57.6x5  span  bg=#C4C7C2  r=3
+    312.4,31.5 57.6x5  span  bg=#C4C7C2  r=3
+  20,86 350x31.4  h1  "What's your name?"  28/800  #141515  lh31.4  ls-0.56px
+  20,143.4 350x60  input  label="Your name"  border=B3 #141515
+  14,770 362x56  button  "Continue"  17/750  #5A5D5A  lh21.3  bg=#D5D7D2  r=28  pad=1 6 1 6

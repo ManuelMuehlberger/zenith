@@ -1,0 +1,72 @@
+plan--menu  390x844
+0,0 390x844  div  bg=#EFF0ED
+  0,0 390x68  header  gap=2px  pad=0 12 0 6
+    6,10 48x48  button  label="Back"  r=24
+      18,22 24x24  svg
+    330,10 48x48  button  label="Cover, folder and more"  bg=#FFFFFF  r=24  shadow=#141515@0.08 0px 2px 10px 0px
+      342,22 24x24  svg
+  0,68 390x776  main  pad=0 12 20 12
+    12,68 366x222  section  bg=#FF5330  r=28  pad=14 0 14 0
+      32,99.3 196x44  textarea  label="Workout name"  border=B1 #141515@0.22  pad=5 0 7 0
+      32,151.3 196x37.5  p  "4 exercises, 13 sets About 50 min"  15/400  #141515  lh18.8
+      244,86 116x116  button  label="Change cover, now Mosaic"  r=20
+        244,86 116x116  span  r=24  shadow=#141515@0.24 0px 8px 18px 0px, #FFFFFF@0.14 0px 0px 0px 1px
+          244,86 116x116  svg
+        334,176 34x34  span  bg=#FFFFFF  r=17  shadow=#141515@0.3 0px 2px 8px 0px
+          341,183 20x20  svg
+      26,220 338x56  a  "Start workout"  17/750  #FFFFFF  lh21.3  bg=#141515  r=28  shadow=#FFFFFF@0.22 0px 0px 0px 1px inset
+    12,300 366x296  section  bg=#FFFFFF  r=28  pad=4 0 4 0
+      12,304 366x72  div  bg=#FFFFFF
+        12,304 310x72  button  gap=12px  pad=0 0 0 14
+          26,316 48x48  span  bg=#EFF0ED  r=12
+            37,327 26x26  svg
+          86,320 99.6x21.3  span  "Bench press"  17/650  #141515  lh21.3
+          86,341.3 99.6x18.8  span  "4 × 8, 62.5 kg"  15/400  #5A5D5A  lh18.8
+        322,304 56x72  button  label="Drag to move Bench press"
+          339,329 22x22  svg
+      12,376 366x72  div  bg=#FFFFFF
+        12,376 310x72  button  gap=12px  pad=0 0 0 14
+          26,388 48x48  span  bg=#EFF0ED  r=12
+            37,399 26x26  svg
+          86,392 126.3x21.3  span  "Overhead press"  17/650  #141515  lh21.3
+          86,413.3 126.3x18.8  span  "3 × 8, 40 kg"  15/400  #5A5D5A  lh18.8
+        322,376 56x72  button  label="Drag to move Overhead press"
+          339,401 22x22  svg
+      12,448 366x72  div  bg=#FFFFFF
+        12,448 310x72  button  gap=12px  pad=0 0 0 14
+          26,460 48x48  span  bg=#EFF0ED  r=12
+            37,471 26x26  svg
+          86,464 130.7x21.3  span  "Incline dumbbell"  17/650  #141515  lh21.3
+          86,485.3 130.7x18.8  span  "3 × 10, 22 kg"  15/400  #5A5D5A  lh18.8
+        322,448 56x72  button  label="Drag to move Incline dumbbell"
+          339,473 22x22  svg
+      12,520 366x72  div  bg=#FFFFFF
+        12,520 310x72  button  gap=12px  pad=0 0 0 14
+          26,532 48x48  span  bg=#EFF0ED  r=12
+            37,543 26x26  svg
+          86,536 97.7x21.3  span  "Lateral raise"  17/650  #141515  lh21.3
+          86,557.3 97.7x18.8  span  "3 × 12, 10 kg"  15/400  #5A5D5A  lh18.8
+        322,520 56x72  button  label="Drag to move Lateral raise"
+          339,545 22x22  svg
+    12,606 366x60  button  "Add exercises"  17/650  #141515  lh21.3  r=28  border=T2 #8D918C dashed,R2 #8D918C dashed,B2 #8D918C dashed,L2 #8D918C dashed
+      124.6,626 20x20  svg
+  0,0 390x844  div  bg=#000000@0.5
+    0,0 390x470.7  button  label="Close"  pad=1 6 1 6
+    0,470.7 390x373.3  div  label="Workout"  bg=#FFFFFF  r=28 28 0 0  pad=10 20 24 20
+      177,480.7 36x4  span  bg=#C4C7C2  r=2
+      20,498.7 350x25.3  h2  "Workout"  22/800  #141515  lh25.3  ls-0.44px
+      20,532 350x56  button  gap=12px
+        20,550 20x20  svg
+        52,549.4 227.8x21.3  span  "Cover"  17/650  #141515  lh21.3
+        291.8,550.6 48.2x18.8  span  "Mosaic"  15/400  #5A5D5A  lh18.8
+        352,551 18x18  svg
+      20,588 350x56  button  border=T1 #D5D7D2  gap=12px
+        20,606.5 20x20  svg
+        52,605.9 239.8x21.3  span  "Folder"  17/650  #141515  lh21.3
+        303.8,607.1 36.2x18.8  span  "None"  15/400  #5A5D5A  lh18.8
+        352,607.5 18x18  svg
+      20,644 350x56  button  "Duplicate"  17/650  #141515  lh21.3  border=T1 #D5D7D2
+        20,662.5 20x20  svg
+      20,700 350x56  button  "Delete workout"  17/650  #B3260A  lh21.3  border=T1 #D5D7D2
+        20,718.5 20x20  svg
+      20,764 350x56  button  "Done"  17/750  #FFFFFF  lh21.3  bg=#141515  r=28  pad=1 6 1 6

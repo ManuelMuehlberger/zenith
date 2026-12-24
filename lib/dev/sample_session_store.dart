@@ -1,0 +1,453 @@
+import 'dart:math';
+
+import '../domain/cover.dart';
+import '../domain/exercise.dart';
+import '../domain/history.dart';
+import '../domain/plan.dart';
+import '../domain/session.dart';
+import '../domain/stores.dart';
+import 'sample_data.dart';
+import 'sample_library_stores.dart';
+
+// policy: allow-public-api one of the sample stores.
+class SampleSessionStore extends SampleStore implements SessionStore {
+  SampleSessionStore(super.data);
+
+  @override
+  RunningWorkout? get current => data.running;
+
+  @override
+  RestTimer? get rest {
+    final rest = data.rest;
+    if (rest == null) return null;
+    final gone = data.now().difference(rest.endsAt);
+    return gone > const Duration(seconds: 10) ? null : rest;
+  }
+
+  @override
+  CardioClock? get cardio => data.cardio;
+
+  @override
+  Future<void> start(WorkoutPlan plan) async {
+    data.command();
+    _begin(sessionFromPlan(data, plan, startedAt: data.now()));
+  }
+
+  @override
+  Future<void> startEmpty() async {
+    data.command();
+    final draft = SamplePlanStore(data).draftPlan();
+    _begin(
+      RunningWorkout(
+        id: data.nextId('session'),
+        name: 'Workout',
+        style: draft.style,
+        color: draft.color,
+        startedAt: data.now(),
+        exercises: const [],
+        currentExerciseId: null,
+      ),
+    );
+  }
+
+  @override
+  Future<void> repeat(PastWorkout workout) async {
+    data.command();
+    final plan = WorkoutPlan(
+      id: workout.planId ?? data.nextId('plan'),
+      name: workout.name,
+      style: workout.style,
+      color: workout.color,
+      exercises: [
+        for (final exercise in workout.exercises)
+          PlannedExercise(
+            id: data.nextId('planned'),
+            exercise: exercise.exercise,
+            sets: exercise.sets,
+            restSeconds: data.profile?.restSeconds ?? 120,
+          ),
+      ],
+    );
+    _begin(sessionFromPlan(data, plan, startedAt: data.now()));
+  }
+
+  void _begin(RunningWorkout workout) {
+    if (data.running != null) {
+      throw StateError('Another workout is running');
+    }
+    data
+      ..running = workout
+      ..rest = null
+      ..cardio = null
+      ..changed();
+  }
+
+  @override
+  Future<void> selectExercise(String exerciseId) async {
+    data.command();
+    _update(data.running!.exercises, currentId: exerciseId);
+  }
+
+  @override
+  Future<void> logSet(String exerciseId, SetEntry entry) async {
+    data.command();
+    final exercise = _exercise(exerciseId);
+    final open = exercise.sets.indexWhere((set) => set.logged == null);
+    if (open < 0) return;
+
+    final sets = [
+      for (final (index, set) in exercise.sets.indexed)
+        if (index == open)
+          _copySet(set, logged: entry)
+        else if (index > open && set.logged == null)
+          _copySet(set, planned: _withWeight(set.planned, entry))
+        else
+          set,
+    ];
+    final logged = _copyExercise(exercise, sets);
+    final exercises = _replaced(logged);
+    final now = data.now();
+    final strength = exercise.exercise.kind == ExerciseKind.strength;
+    data.rest = strength && exercise.restSeconds > 0
+        ? restFrom(now, exercise.restSeconds)
+        : null;
+    if (data.cardio?.exerciseId == exerciseId) data.cardio = null;
+    _update(
+      exercises,
+      currentId: logged.isDone ? _nextOpen(exercises, exerciseId) : exerciseId,
+      lastLoggedAt: now,
+    );
+  }
+
+  @override
+  Future<void> correctSet(
+    String exerciseId,
+    String setId,
+    SetEntry entry,
+  ) async {
+    data.command();
+    final exercise = _exercise(exerciseId);
+    _update(
+      _replaced(
+        _copyExercise(exercise, [
+          for (final set in exercise.sets)
+            set.id == setId ? _copySet(set, logged: entry) : set,
+        ]),
+      ),
+    );
+  }
+
+  @override
+  Future<void> addSet(String exerciseId) async {
+    data.command();
+    final exercise = _exercise(exerciseId);
+    final before = exercise.sets.lastOrNull;
+    final history = data.lastSets(exercise.exercise.id);
+    final number = exercise.sets.length;
+    final set = SessionSet(
+      id: data.nextId('set'),
+      planned: before?.logged ?? before?.planned ?? const SetEntry(),
+      last: number < history.length ? history[number] : null,
+    );
+    _update(_replaced(_copyExercise(exercise, [...exercise.sets, set])));
+  }
+
+  @override
+  Future<void> addExercise(ExerciseInfo exercise) async {
+    data.command();
+    final added = sessionExercise(data, plannedExercise(data, exercise));
+    final currentId = data.running!.currentExerciseId;
+    final keep = currentId != null && !_exercise(currentId).isDone;
+    _update([
+      ...data.running!.exercises,
+      added,
+    ], currentId: keep ? currentId : added.id);
+  }
+
+  @override
+  Future<void> swapExercise(String exerciseId, ExerciseInfo replacement) async {
+    data.command();
+    final old = _exercise(exerciseId);
+    final done = old.sets.where((set) => set.logged != null).toList();
+    final added = sessionExercise(data, plannedExercise(data, replacement));
+    _update([
+      for (final exercise in data.running!.exercises)
+        if (exercise.id != exerciseId)
+          exercise
+        else ...[
+          if (done.isNotEmpty) _copyExercise(old, done),
+          added,
+        ],
+    ], currentId: added.id);
+  }
+
+  @override
+  Future<Undo> removeExercise(String exerciseId) async {
+    data.command();
+    final before = data.running!;
+    final left = [
+      for (final exercise in before.exercises)
+        if (exercise.id != exerciseId) exercise,
+    ];
+    _update(
+      left,
+      currentId: before.currentExerciseId == exerciseId
+          ? _nextOpen(left, exerciseId)
+          : before.currentExerciseId,
+    );
+    final removed = before.exercises.indexWhere((e) => e.id == exerciseId);
+    final exercise = before.exercises[removed];
+    return () async {
+      final exercises = [...data.running!.exercises];
+      exercises.insert(min(removed, exercises.length), exercise);
+      _update(exercises, currentId: before.currentExerciseId);
+    };
+  }
+
+  @override
+  void extendRest([int seconds = 30]) {
+    data.command();
+    final running = rest;
+    if (running == null) return;
+    final now = data.now();
+    final from = running.endsAt.isAfter(now) ? running.endsAt : now;
+    data.rest = RestTimer(
+      startedAt: running.startedAt,
+      endsAt: from.add(Duration(seconds: seconds)),
+    );
+    data.changed();
+  }
+
+  @override
+  void skipRest() {
+    data.command();
+    data.rest = null;
+    data.changed();
+  }
+
+  @override
+  Future<void> startCardio(String exerciseId) async {
+    data.command();
+    final clock = data.cardio;
+    data.cardio = CardioClock(
+      exerciseId: exerciseId,
+      elapsed: clock?.exerciseId == exerciseId ? clock!.elapsed : Duration.zero,
+      runningSince: data.now(),
+    );
+    data.changed();
+  }
+
+  @override
+  Future<void> pauseCardio() async {
+    data.command();
+    final clock = data.cardio;
+    final since = clock?.runningSince;
+    if (clock == null || since == null) return;
+    data.cardio = CardioClock(
+      exerciseId: clock.exerciseId,
+      elapsed: clock.elapsed + data.now().difference(since),
+    );
+    data.changed();
+  }
+
+  @override
+  PastWorkout preview({int? minutes}) {
+    final workout = data.running!;
+    final ran = data.now().difference(workout.startedAt).inSeconds;
+    return PastWorkout(
+      id: workout.id,
+      planId: workout.planId,
+      name: workout.name,
+      style: workout.style,
+      color: workout.color,
+      startedAt: workout.startedAt,
+      minutes: minutes ?? (ran / 60).ceil().clamp(1, 300),
+      exercises: List.unmodifiable([
+        for (final exercise in workout.exercises)
+          if (exercise.sets.any((set) => set.logged != null))
+            PastExercise(
+              id: exercise.id,
+              exercise: exercise.exercise,
+              sets: List.unmodifiable([
+                for (final set in exercise.sets) ?set.logged,
+              ]),
+            ),
+      ]),
+    );
+  }
+
+  @override
+  Future<PastWorkout> finish(FinishDetails details) async {
+    data.command();
+    final done = preview(minutes: details.minutes);
+    final saved = PastWorkout(
+      id: done.id,
+      planId: done.planId,
+      name: done.name,
+      style: done.style,
+      color: done.color,
+      startedAt: done.startedAt,
+      minutes: done.minutes,
+      exercises: done.exercises,
+      mood: details.mood,
+      note: details.note,
+    );
+    data.addWorkout(saved);
+    final weight = details.bodyWeightKg;
+    if (weight != null) data.putBodyWeight(weight);
+    _end();
+    return saved;
+  }
+
+  @override
+  Future<void> discard() async {
+    data.command();
+    _end();
+  }
+
+  void _end() {
+    data
+      ..running = null
+      ..rest = null
+      ..cardio = null
+      ..changed();
+  }
+
+  SessionExercise _exercise(String id) =>
+      data.running!.exercises.firstWhere((exercise) => exercise.id == id);
+
+  List<SessionExercise> _replaced(SessionExercise changed) => [
+    for (final exercise in data.running!.exercises)
+      exercise.id == changed.id ? changed : exercise,
+  ];
+
+  /// The first unfinished exercise after [afterId], else the first of all.
+  String? _nextOpen(List<SessionExercise> exercises, String afterId) {
+    final after = exercises.indexWhere((e) => e.id == afterId) + 1;
+    for (final exercise in [...exercises.skip(after), ...exercises]) {
+      if (!exercise.isDone) return exercise.id;
+    }
+    return exercises.lastOrNull?.id;
+  }
+
+  void _update(
+    List<SessionExercise> exercises, {
+    String? currentId,
+    DateTime? lastLoggedAt,
+  }) {
+    final workout = data.running!;
+    final wanted = currentId ?? workout.currentExerciseId;
+    final exists = exercises.any((e) => e.id == wanted);
+    data.running = RunningWorkout(
+      id: workout.id,
+      planId: workout.planId,
+      name: workout.name,
+      style: workout.style,
+      color: workout.color,
+      startedAt: workout.startedAt,
+      exercises: List.unmodifiable(exercises),
+      currentExerciseId: exists ? wanted : exercises.firstOrNull?.id,
+      lastLoggedAt: lastLoggedAt ?? workout.lastLoggedAt,
+    );
+    data.changed();
+  }
+}
+
+// policy: allow-public-api the rest after a logged set.
+RestTimer restFrom(DateTime start, int seconds) => RestTimer(
+  startedAt: start,
+  endsAt: start.add(Duration(seconds: seconds)),
+);
+
+/// An exercise of a running workout, with what was done the last time.
+// policy: allow-public-api used to start and to extend a running workout.
+SessionExercise sessionExercise(SampleData data, PlannedExercise planned) {
+  final last = data.lastSets(planned.exercise.id);
+  return SessionExercise(
+    id: data.nextId('exercise'),
+    exercise: planned.exercise,
+    restSeconds: planned.restSeconds,
+    sets: List.unmodifiable([
+      for (final (index, set) in planned.sets.indexed)
+        SessionSet(
+          id: data.nextId('set'),
+          planned: set,
+          last: index < last.length ? last[index] : null,
+        ),
+    ]),
+  );
+}
+
+/// [logged] holds (reps, kg) for the first sets of the first exercises. The
+/// first unfinished exercise is the current one.
+// policy: allow-public-api used by the start commands and the running variant.
+RunningWorkout sessionFromPlan(
+  SampleData data,
+  WorkoutPlan plan, {
+  required DateTime startedAt,
+  CoverStyle? style,
+  List<List<(int, double)>> logged = const [],
+  DateTime? lastLoggedAt,
+}) {
+  final exercises = [
+    for (final (row, planned) in plan.exercises.indexed)
+      _withLogged(
+        sessionExercise(data, planned),
+        row < logged.length ? logged[row] : const [],
+      ),
+  ];
+  final open = exercises.where((exercise) => !exercise.isDone);
+  return RunningWorkout(
+    id: data.nextId('session'),
+    planId: plan.id,
+    name: plan.name.isEmpty ? 'Workout' : plan.name,
+    style: style ?? plan.style,
+    color: plan.color,
+    startedAt: startedAt,
+    exercises: List.unmodifiable(exercises),
+    currentExerciseId: (open.firstOrNull ?? exercises.lastOrNull)?.id,
+    lastLoggedAt: lastLoggedAt,
+  );
+}
+
+SessionExercise _withLogged(
+  SessionExercise exercise,
+  List<(int, double)> logged,
+) => _copyExercise(exercise, [
+  for (final (index, set) in exercise.sets.indexed)
+    index < logged.length
+        ? _copySet(
+            set,
+            logged: SetEntry.strength(
+              reps: logged[index].$1,
+              kg: logged[index].$2,
+            ),
+          )
+        : set,
+]);
+
+SessionExercise _copyExercise(
+  SessionExercise exercise,
+  List<SessionSet> sets,
+) => SessionExercise(
+  id: exercise.id,
+  exercise: exercise.exercise,
+  restSeconds: exercise.restSeconds,
+  sets: List.unmodifiable(sets),
+);
+
+SessionSet _copySet(SessionSet set, {SetEntry? planned, SetEntry? logged}) =>
+    SessionSet(
+      id: set.id,
+      planned: planned ?? set.planned,
+      logged: logged ?? set.logged,
+      last: set.last,
+    );
+
+/// An open set takes over the weight and keeps its own reps.
+SetEntry _withWeight(SetEntry planned, SetEntry logged) => SetEntry(
+  reps: planned.reps,
+  kg: logged.kg,
+  seconds: planned.seconds,
+  level: planned.level,
+);

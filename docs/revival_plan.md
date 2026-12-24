@@ -17,10 +17,9 @@ Pick development back up by **refactoring, not rewriting**. Keep the data layer,
 
 | Phase | Outcome | Who | Depends on |
 |---|---|---|---|
-| 1. Stabilise | Bugs fixed, dead code gone | Subagent | Nothing |
-| 2. Direction | One visual direction chosen | Manuel, with mockups from Claude | Nothing; runs alongside 1 |
-| 3. Design system | Tokens, components, gallery, reference images, `DESIGN.md` | Agent | 1 and 2 |
-| 4. Migration | Every screen on the new system | Agent, one PR per screen, approved by Manuel | 3 |
+| 1. Stabilise (done) | Bugs fixed, dead code gone | Subagent | Nothing |
+| 2. Direction (done) | One visual direction chosen and drawn | Manuel, with mockups from Claude | Nothing; runs alongside 1 |
+| 3 and 4. Redesign | The new design in the app, see [redesign_plan.md](redesign_plan.md) | Several agents at once | 1 and 2 |
 
 ---
 
@@ -174,64 +173,29 @@ At the end, `flutter analyze` was clean, all 916 tests passed on the last branch
 
 ---
 
-## Phase 2: Choose a direction
+## Phase 2: Direction (decided 2026-12-23)
 
-**Principle:** Material 3 as the technical base, with Zenith's own look on top. It should look like neither a stock iOS app nor a stock Google app.
+One direction was chosen and drawn completely in light mode: black, warm grey and one orange, a wide bold typeface, and a generated cover for every workout. Dark mode follows later.
 
-| Same on both platforms | Follows the platform |
-|---|---|
-| Colour, type, spacing, shape, one icon set | Back gesture and page transitions |
-| Buttons, cards, headers, form fields | Scroll physics |
-| Dialogs, sheets, feedback messages, loading states | Text selection, share sheet, file picker |
+- [DESIGN.md](DESIGN.md): the binding spec
+- [design/](design/README.md): pictures, measurements, prototypes, data
 
-**Deliverable:** 2–3 distinct directions, each showing Home, Active Workout and Insights, on iPhone and Android, in light and dark mode.
+## Phases 3 and 4: Build it
 
-Each direction must answer:
+Replaced by [redesign_plan.md](redesign_plan.md), which splits the work into 34 packages that can largely run at the same time. [redesign_contract.md](redesign_contract.md) is the shared code interface.
 
-- Navigation: floating glass dock, or a simpler solid bar with labels?
-- One clear style each for primary, secondary and destructive actions.
-- How a set is logged quickly with one hand, mid-workout.
-- What replaces the pull-past-the-end gesture. Default: a visible button.
-- Text contrast of at least 4.5:1. White on the dark-mode blue button is 2.07:1 today.
-
-**Finished when:** Manuel has picked one direction, or a named mix.
-
-## Phase 3: Design system
-
-1. **Tokens** in `lib/theme/`: spacing, radius, opacity, elevation, motion and icon sizes, alongside the existing colour and type.
-2. **About 15 components** in `lib/ui/`: page header, card, button, icon button, chip, list row, text field, number field, segmented control, dialog, sheet, feedback message, loading state, empty state and navigation bar.
-3. **Gallery screen** in debug builds showing every component in every state.
-4. **Reference images** for components, in light and dark mode, at normal and large text size, checked in CI on one fixed platform.
-5. **`docs/DESIGN.md`**, short and strict: which component to use when, plus gestures, haptics, motion and wording.
-6. **Policy checks:** extend `scripts/check_changed_dart_policy.sh` to block raw padding, radius, duration, buttons, dialogs and Cupertino widgets in screens. Existing violations go on a list that may only shrink.
-
-## Phase 4: Migrate screen by screen
-
-Order:
-
-1. Active Workout and Completion
-2. Workouts and Create/Edit Workout
-3. Home and History
-4. Insights: move the filters and exercise statistics into the main page, then remove Advanced Insights
-5. Exercise picker, info and custom exercise
-6. Settings, Profile and Onboarding
-
-Each PR:
-
-- Uses only shared components and tokens.
-- Moves screen logic into a small `ChangeNotifier` controller. No direct service calls from widgets, and no new state management package.
-- Deletes the code it replaces.
-- Includes before/after images in light and dark mode, and is checked on a real iPhone and Android device for gestures, haptics and motion.
-- Is approved by Manuel.
+What stays from the original plan: refactor instead of rewrite, a gallery, checks that block raw styling in screens, page state in small `ChangeNotifier` classes, no state management package.
 
 ---
 
-## Open decisions
+## Decisions
 
-| # | Question | Proposed answer | Blocks |
-|---|---|---|---|
-| D1 | Should ticking a set save its goal values? | Yes, empty fields only | 1.3 (proceeds as proposed) |
-| D2 | How should units be stored? | kg, converted for display | Units fix |
-| D3 | Enforce foreign keys? | Yes, after the schema fix | Foreign key work |
-| D4 | Keep the current character (blue, large rounded cards, medals) or make a clear break? | Open | Phase 2 |
-| D5 | What is the app called? The code uses Zenith, Workout Tracker and Workout Logger. | Open | Phase 3 wording |
+| # | Question | Answer |
+|---|---|---|
+| D1 | Should ticking a set save its goal values? | Yes, empty fields only. Done in 1.3 |
+| D2 | How should units be stored? | kg, converted for display. Done in #63 |
+| D3 | Enforce foreign keys? | Still open. Deleted exercises are archived now (#64), but `Workout.templateId` still references the wrong table. The redesign does not need it |
+| D4 | Keep the current character or make a clear break? | Clear break |
+| D5 | What is the app called? | Zenith, everywhere |
+
+New decisions are listed in chapter 9 of the [redesign plan](redesign_plan.md).

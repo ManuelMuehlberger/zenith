@@ -1,0 +1,88 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/data/real_stores.dart';
+import 'package:zenith/domain/insights.dart';
+import 'package:zenith/domain/plan.dart';
+import 'package:zenith/domain/session.dart';
+import 'package:zenith/domain/stores.dart';
+import 'package:zenith/services/export_import_service.dart';
+import 'package:zenith/services/workout_session_service.dart';
+
+import '../helpers/test_database.dart';
+import 'store_fixtures.dart';
+
+class _Restored implements ExportImportService {
+  _Restored(this.restored);
+  final Future<void> Function() restored;
+
+  @override
+  Future<bool> importData() async {
+    await restored();
+    return true;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+void main() {
+  useTestDatabase();
+
+  test('the body weight of finishing replaces the one of that day', () async {
+    final stores = await openStores();
+    await saveProfile(stores);
+    await stores.profile.saveBodyWeight(78);
+    await stores.session.start(await savedPlan(stores, 'Push'));
+    await stores.session.logSet(
+      stores.session.current!.exercises.single.id,
+      const SetEntry.strength(reps: 8, kg: 60),
+    );
+
+    await stores.session.finish(
+      const FinishDetails(minutes: 30, bodyWeightKg: 79),
+    );
+
+    expect(await countRows('WeightEntry'), 1);
+    expect(stores.insights.bodyWeight(Timeframe.days7).latestKg, 79);
+  });
+
+  test('a running workout is there after the next start', () async {
+    final stores = await openStores();
+    await stores.session.start(await savedPlan(stores, 'Push'));
+
+    final next = await restart();
+
+    expect(next.session.current!.name, 'Push');
+    expect(next.history.workouts, isEmpty);
+    await next.session.discard();
+  });
+
+  test('a running workout that cannot be read fails the start', () async {
+    final stores = await openStores();
+    await stores.session.start(await savedPlan(stores, 'Push'));
+    await WorkoutSessionService.instance.clearActiveSession();
+    await dropTable('WorkoutSet');
+
+    await expectLater(stores.load(), throwsException);
+  });
+
+  test('a restore that cannot be read is reported', () async {
+    var reported = 0;
+    final stores = await openStores();
+    final broken = realStores(
+      backupService: _Restored(() => dropTable('WorkoutTemplate')),
+      onReloadFailed: () => reported++,
+    );
+    addTearDown(broken.dispose);
+    await stores.load();
+
+    expect(await broken.backup.restore(), BackupResult.done);
+    expect(reported, 1);
+  });
+
+  test('a start on unreadable data fails', () async {
+    final stores = await openStores();
+    await dropTable('WorkoutTemplate');
+
+    await expectLater(stores.load(), throwsException);
+  });
+}

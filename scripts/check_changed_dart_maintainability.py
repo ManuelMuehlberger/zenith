@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import fnmatch
+import os
 import re
 import subprocess
 import sys
@@ -24,24 +25,34 @@ MAX_DECISION_POINTS = 10
 MAX_BRACE_NESTING = 5
 NON_TRIVIAL_CHANGE_LINES = 5
 
-UI_ROOTS = ('lib/screens/', 'lib/widgets/')
+# Folders without UI. The import table below covers the other folders.
 NON_UI_ROOTS = ('lib/services/', 'lib/utils/', 'lib/models/', 'lib/constants/')
 FRONTEND_EXEMPT_TEST_ADJACENCY = ('lib/theme/', 'lib/main.dart')
-UI_IMPORT_PATTERNS = (
-    'package:zenith/screens/',
-    'package:zenith/widgets/',
-    'package:zenith/main.dart',
+UI_PATHS = ('lib/app/', 'lib/features/', 'lib/theme/', 'lib/ui/', 'lib/main.dart')
+
+# The import table of docs/redesign_contract.md: what each new folder may import
+# from lib/. None allows everything that is not named in the second entry.
+APP_PACKAGE = 'package:zenith/'
+IMPORT_RULES: dict[str, tuple[tuple[str, ...] | None, tuple[str, ...]]] = {
+    'lib/domain/': (('lib/domain/',), ()),
+    'lib/theme/': (('lib/theme/',), ()),
+    'lib/ui/': (('lib/ui/', 'lib/domain/', 'lib/theme/'), ()),
+    'lib/features/': (('lib/domain/', 'lib/theme/', 'lib/ui/', 'lib/app/'), ()),
+    'lib/app/': (None, ('lib/services/', 'lib/dev/')),
+    'lib/data/': (('lib/data/', 'lib/domain/', 'lib/services/', 'lib/models/'), ()),
+}
+# Besides its own files, the domain stays pure Dart plus foundation.dart.
+DOMAIN_PACKAGE_IMPORTS = (
+    'package:flutter/foundation.dart',
+    'dart:async',
+    'dart:collection',
+    'dart:convert',
+    'dart:math',
 )
-PERSISTENCE_IMPORT_PATTERNS = (
-    'package:zenith/services/dao/',
-    'package:zenith/services/database_helper.dart',
-    'package:zenith/services/database_service.dart',
-)
-INSIGHTS_PERSISTENCE_IMPORT_PATTERNS = (
-    'package:zenith/services/dao/',
-    'package:zenith/services/database_helper.dart',
-    'package:zenith/services/database_service.dart',
-)
+DEV_ROOTS = ('lib/dev/', 'lib/main_sample.dart')
+# The contract document is the review of the public API in these folders.
+CONTRACT_ROOTS = ('lib/domain/', 'lib/ui/', 'lib/app/', 'lib/features/')
+DIRECTIVE_RE = re.compile(r'^\s*(?:import|export)\s')
 
 TYPE_DECLARATION_RE = re.compile(
     r'^\s*(?:abstract\s+|base\s+|final\s+|sealed\s+|interface\s+)*'
@@ -199,16 +210,6 @@ def import_target(import_line: str) -> str | None:
     return match.group(1)
 
 
-def relative_import_resolves_to(file_path: str, import_value: str) -> str | None:
-    if not import_value.startswith('.'):
-        return None
-    resolved = (REPO_ROOT / Path(file_path).parent / import_value).resolve()
-    try:
-        return str(resolved.relative_to(REPO_ROOT))
-    except ValueError:
-        return None
-
-
 def matches_any_path(candidate: str | None, patterns: tuple[str, ...]) -> bool:
     if candidate is None:
         return False
@@ -233,66 +234,71 @@ def architecture_violations(
     if file_path.startswith(NON_UI_ROOTS):
         matched = []
         for line_number, line, target in imports:
-            resolved = relative_import_resolves_to(file_path, target or '')
-            if matches_any_path(target, UI_IMPORT_PATTERNS) or matches_any_path(
-                resolved,
-                ('lib/screens/', 'lib/widgets/', 'lib/main.dart'),
-            ):
+            imported = imported_lib_path(file_path, target or '')
+            if matches_any_path(imported, UI_PATHS):
                 matched.append(f'{line_number}: {line.strip()}')
         if matched:
             violations.append(
                 Violation(
                     file_path=file_path,
-                    heading='Non-UI layers must not import screens, widgets, or main.dart',
-                    details=matched,
-                ),
-            )
-
-    if file_path.startswith(UI_ROOTS):
-        matched = []
-        for line_number, line, target in imports:
-            resolved = relative_import_resolves_to(file_path, target or '')
-            if matches_any_path(target, PERSISTENCE_IMPORT_PATTERNS) or matches_any_path(
-                resolved,
-                (
-                    'lib/services/dao/',
-                    'lib/services/database_helper.dart',
-                    'lib/services/database_service.dart',
-                ),
-            ):
-                matched.append(f'{line_number}: {line.strip()}')
-        if matched:
-            violations.append(
-                Violation(
-                    file_path=file_path,
-                    heading='Screens and widgets must not import DAOs or low-level database services directly',
-                    details=matched,
-                ),
-            )
-
-    if file_path.startswith('lib/services/insights/'):
-        matched = []
-        for line_number, line, target in imports:
-            resolved = relative_import_resolves_to(file_path, target or '')
-            if matches_any_path(target, INSIGHTS_PERSISTENCE_IMPORT_PATTERNS) or matches_any_path(
-                resolved,
-                (
-                    'lib/services/dao/',
-                    'lib/services/database_helper.dart',
-                    'lib/services/database_service.dart',
-                ),
-            ):
-                matched.append(f'{line_number}: {line.strip()}')
-        if matched:
-            violations.append(
-                Violation(
-                    file_path=file_path,
-                    heading='Insights code must not reach directly into persistence internals',
+                    heading='Services, models and utils must not import the UI',
                     details=matched,
                 ),
             )
 
     return violations
+
+
+def imported_lib_path(file_path: str, target: str) -> str | None:
+    """The path under lib/ that an import names, or None for other packages."""
+    if target.startswith(APP_PACKAGE):
+        return 'lib/' + target[len(APP_PACKAGE):]
+    if ':' in target:
+        return None
+    return os.path.normpath(f'{Path(file_path).parent.as_posix()}/{target}')
+
+
+def import_is_allowed(file_path: str, target: str) -> bool:
+    imported = imported_lib_path(file_path, target)
+    if imported is not None and imported.startswith(DEV_ROOTS):
+        return file_path.startswith(DEV_ROOTS)
+
+    folder = next((root for root in IMPORT_RULES if file_path.startswith(root)), None)
+    if folder is None:
+        return True
+    if imported is None:
+        return folder != 'lib/domain/' or target in DOMAIN_PACKAGE_IMPORTS
+
+    allowed, blocked = IMPORT_RULES[folder]
+    if folder == 'lib/features/':
+        # A feature may import its own files, never another feature.
+        allowed = (*allowed, '/'.join(file_path.split('/')[:3]) + '/')
+    if imported.startswith(blocked):
+        return False
+    return allowed is None or imported.startswith(allowed)
+
+
+def import_table_violations(file_path: str, lines: list[str]) -> list[Violation]:
+    if has_file_marker(lines, ALLOW_BOUNDARY):
+        return []
+
+    matched = []
+    for line_number, line in enumerate(lines, start=1):
+        if not DIRECTIVE_RE.match(line):
+            continue
+        target = import_target(line)
+        if target is not None and not import_is_allowed(file_path, target):
+            matched.append(f'{line_number}: {line.strip()}')
+    if not matched:
+        return []
+
+    return [
+        Violation(
+            file_path=file_path,
+            heading='Import is not allowed by the table in docs/redesign_contract.md',
+            details=matched,
+        ),
+    ]
 
 
 def extract_function_blocks(lines: list[str]) -> list[tuple[str, int, int, int, int]]:
@@ -467,6 +473,8 @@ def public_api_violations(
         if EXPORT_RE.match(stripped):
             violations.append(f'{line_number}: new export requires {ALLOW_PUBLIC_API}')
             continue
+        if file_path.startswith(CONTRACT_ROOTS):
+            continue
         type_match = TYPE_DECLARATION_RE.match(stripped)
         if type_match is not None and not type_match.group(2).startswith('_'):
             violations.append(
@@ -527,6 +535,7 @@ def main() -> int:
         file_diff = build_file_diff(repo_root, args, file_path)
 
         failure_count += report(architecture_violations(repo_root, file_path, lines))
+        failure_count += report(import_table_violations(file_path, lines))
         failure_count += report(complexity_violations(file_path, lines, file_diff))
 
         if diff_mode:

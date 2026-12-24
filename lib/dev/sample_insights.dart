@@ -1,0 +1,87 @@
+import '../domain/calculations_overview.dart';
+import '../domain/calculations_strength.dart';
+import '../domain/calculations_volume.dart';
+import '../domain/calendar.dart';
+import '../domain/history.dart';
+import '../domain/insights.dart';
+import '../domain/muscle.dart';
+import '../domain/profile.dart';
+import '../domain/stores.dart';
+import 'sample_library_stores.dart';
+
+/// The real calculations over the sample data.
+// policy: allow-public-api one of the sample stores.
+class SampleInsightsReader extends SampleStore implements InsightsReader {
+  SampleInsightsReader(super.data);
+
+  WeightUnit get _unit => data.profile?.unit ?? WeightUnit.kg;
+
+  @override
+  VolumeReport volume(
+    Timeframe frame, {
+    VolumeUnit unit = VolumeUnit.sets,
+    Muscle? muscle,
+    int? block,
+  }) => volumeReport(
+    data.history,
+    today: data.today,
+    frame: frame,
+    unit: unit,
+    muscle: muscle,
+    block: block,
+    weightUnit: _unit,
+  );
+
+  @override
+  StrengthReport strength(Timeframe frame, {Muscle? muscle}) => strengthReport(
+    data.history,
+    today: data.today,
+    frame: frame,
+    muscle: muscle,
+  );
+
+  @override
+  ExerciseReport exercise(String exerciseId, Timeframe frame) => exerciseReport(
+    data.history,
+    exerciseId,
+    today: data.today,
+    frame: frame,
+    exercise: data.exercises.where((e) => e.id == exerciseId).firstOrNull,
+  );
+
+  @override
+  BodyWeightReport bodyWeight(Timeframe frame) =>
+      bodyWeightReport(data.bodyWeights, today: data.today, frame: frame);
+
+  @override
+  WorkoutTimeReport workoutTime() =>
+      workoutTimeReport(data.history, today: data.today);
+
+  @override
+  WorkoutSummary summary(PastWorkout workout) =>
+      workoutSummary(data.history, workout, unit: _unit);
+
+  @override
+  List<WorkoutSuggestion> suggestions() => workoutSuggestions(
+    SamplePlanStore(data).plans,
+    data.history,
+    today: data.today,
+  );
+
+  @override
+  AchievementReport achievements() => achievementReport(
+    data.history,
+    today: data.today,
+    weeklyGoal: data.profile?.weeklyGoal ?? 3,
+    unit: _unit,
+  );
+
+  @override
+  int get doneThisWeek => data.history
+      .where(
+        (workout) =>
+            mondayOf(workout.startedAt) == mondayOf(data.today) &&
+            daysBetween(workout.startedAt, data.today) >= 0,
+      )
+      .length;
+}

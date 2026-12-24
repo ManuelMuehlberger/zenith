@@ -1,0 +1,129 @@
+import 'dart:math' as math;
+
+import 'package:flutter/rendering.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../theme/zenith_tokens.dart';
+import 'deck_card.dart';
+
+/// The cards side by side, one after the other into the middle, the next one
+/// visible at the edge. It reaches over the page margin to the screen edges.
+class WorkoutDeck extends StatelessWidget {
+  const WorkoutDeck({required this.cards, required this.last, super.key});
+  final List<Widget> cards;
+
+  /// The narrow card at the end.
+  final Widget last;
+
+  /// What a card leaves of the screen for the margin and its neighbour.
+  static const double _rest = 68;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final width = constraints.maxWidth + 2 * ZSize.margin;
+      final card = width - _rest;
+      return OverflowBox(
+        minWidth: width,
+        maxWidth: width,
+        fit: OverflowBoxFit.deferToChild,
+        child: SingleChildScrollView(
+          key: const PageStorageKey('home-deck'),
+          scrollDirection: Axis.horizontal,
+          // Keeps the focus outline whole.
+          clipBehavior: Clip.none,
+          padding: const EdgeInsets.symmetric(horizontal: ZSize.margin),
+          physics: _SnapPhysics(
+            stride: card + ZSize.gap,
+            count: cards.length,
+            // Where the first card would have to scroll to be in the middle.
+            first: ZSize.margin + card / 2 - width / 2,
+          ),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: ZSize.gap,
+              children: [
+                for (final child in cards) SizedBox(width: card, child: child),
+                SizedBox(width: EmptyWorkoutCard.width, child: last),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// Comes to rest with a card in the middle, or at the end.
+class _SnapPhysics extends ScrollPhysics {
+  const _SnapPhysics({
+    required this.stride,
+    required this.count,
+    required this.first,
+    super.parent,
+  });
+  final double stride;
+  final int count;
+  final double first;
+
+  @override
+  _SnapPhysics applyTo(ScrollPhysics? ancestor) => _SnapPhysics(
+    stride: stride,
+    count: count,
+    first: first,
+    parent: buildParent(ancestor),
+  );
+
+  double _target(ScrollMetrics position, double velocity) {
+    final end = position.maxScrollExtent;
+    final stops = [
+      for (var i = 0; i < count; i++)
+        (first + i * stride).clamp(position.minScrollExtent, end),
+      end,
+    ];
+    final tolerance = toleranceFor(position);
+    final here = position.pixels;
+    if (velocity > tolerance.velocity) {
+      return stops.firstWhere(
+        (stop) => stop > here + tolerance.distance,
+        orElse: () => end,
+      );
+    }
+    if (velocity < -tolerance.velocity) {
+      return stops.lastWhere(
+        (stop) => stop < here - tolerance.distance,
+        orElse: () => position.minScrollExtent,
+      );
+    }
+    return stops.reduce(
+      (a, b) => math.min((a - here).abs(), (b - here).abs()) == (a - here).abs()
+          ? a
+          : b,
+    );
+  }
+
+  @override
+  Simulation? createBallisticSimulation(
+    ScrollMetrics position,
+    double velocity,
+  ) {
+    // Beyond an end the platform brings it back.
+    if (position.outOfRange) {
+      return super.createBallisticSimulation(position, velocity);
+    }
+    final target = _target(position, velocity);
+    final tolerance = toleranceFor(position);
+    if ((target - position.pixels).abs() < tolerance.distance) return null;
+    return ScrollSpringSimulation(
+      spring,
+      position.pixels,
+      target,
+      velocity,
+      tolerance: tolerance,
+    );
+  }
+
+  @override
+  bool get allowImplicitScrolling => false;
+}

@@ -1,0 +1,237 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/domain/exercise.dart';
+import 'package:zenith/domain/plan.dart';
+
+import '../../helpers/redesign_checks.dart';
+import 'plan_harness.dart';
+
+/// Leaves Push day with [exercise] as the app would add it.
+Future<void> _only(SampleStores stores, ExerciseInfo exercise) {
+  final plan = pushDayOf(stores);
+  return stores.plans.savePlan(
+    WorkoutPlan(
+      id: plan.id,
+      name: plan.name,
+      style: plan.style,
+      color: plan.color,
+      exercises: [stores.plans.plannedFor(exercise)],
+    ),
+  );
+}
+
+void main() {
+  testWidgets('steps sets, reps, weight and rest', (tester) async {
+    final stores = await pumpPlan(tester);
+    await openBench(tester);
+    PlannedExercise bench() => pushDayOf(stores).exercises.first;
+
+    await tap(tester, 'More sets');
+    await tap(tester, 'Less reps');
+    await tap(tester, 'More weight');
+    await tap(tester, 'Less rest');
+
+    expect(bench().sets, hasLength(5));
+    expect(bench().sets.map((s) => s.reps), everyElement(7));
+    expect(bench().sets.map((s) => s.kg), everyElement(65));
+    expect(bench().restSeconds, 105);
+    expect(find.text('65 kg'), findsOneWidget);
+    expect(find.text('1:45'), findsOneWidget);
+  });
+
+  testWidgets('switches between the modes and back', (tester) async {
+    final stores = await pumpPlan(tester);
+    await openBench(tester);
+    List<SetEntry> sets() => pushDayOf(stores).exercises.first.sets;
+
+    await tap(tester, 'Each set');
+    expect(find.text('62.5 kg'), findsNWidgets(4));
+    // The plus of the reps of the second set.
+    await tap(tester, 'More reps, set 2');
+    expect(sets().map((s) => s.reps), [8, 9, 8, 8]);
+
+    await tap(tester, 'Same sets');
+    expect(sets().map((s) => s.reps), everyElement(8));
+    expect(find.text('Reps'), findsOneWidget);
+
+    await tap(tester, 'Each set');
+    expect(find.text('62.5 kg'), findsNWidgets(4));
+  });
+
+  testWidgets('a single set says what its minus and plus change', (
+    tester,
+  ) async {
+    await pumpPlan(tester);
+    await openBench(tester);
+    await tap(tester, 'Each set');
+
+    for (final label in [
+      'Less reps, set 2',
+      'More reps, set 2',
+      'Less weight, set 2',
+      'More weight, set 2',
+    ]) {
+      expect(find.bySemanticsLabel(label), findsOneWidget);
+    }
+    expect(find.bySemanticsLabel('Less'), findsNothing);
+  });
+
+  testWidgets('opens in each set mode when the sets differ', (tester) async {
+    await pumpPlan(tester);
+    await openBench(tester);
+    await tap(tester, 'Each set');
+    await tester.tap(find.bySemanticsLabel('More reps, set 1'));
+    await tester.pumpAndSettle();
+    await closeSheet(tester);
+
+    await tap(tester, 'Bench press, 9, 8, 8, 8 reps, 62.5 kg');
+
+    expect(find.text('Reps'), findsNothing);
+  });
+
+  testWidgets('steps in pounds', (tester) async {
+    final stores = sampleStores();
+    await usePounds(stores);
+    await pumpPlan(tester, stores: stores);
+    await tap(tester, 'Bench press, 4 × 8, 138 lb');
+
+    await tap(tester, 'More weight');
+    expect(find.text('140 lb'), findsOneWidget);
+    await tap(tester, 'Less weight');
+
+    expect(find.text('135 lb'), findsOneWidget);
+    expect(
+      pushDayOf(stores).exercises.first.sets.first.kg,
+      closeTo(135 * 0.45359237, 1e-9),
+    );
+  });
+
+  testWidgets('looking at weights in lb changes nothing', (tester) async {
+    final stores = sampleStores();
+    await usePounds(stores);
+    await pumpPlan(tester, stores: stores);
+    final before = pushDayOf(stores).exercises.first.sets;
+
+    await tap(tester, 'Bench press, 4 × 8, 138 lb');
+    await tap(tester, 'Each set');
+    await closeSheet(tester);
+
+    expect(pushDayOf(stores).exercises.first.sets, same(before));
+  });
+
+  testWidgets('ends of the range are disabled', (tester) async {
+    final stores = await pumpPlan(tester);
+    await openBench(tester);
+    for (var i = 0; i < 8; i++) {
+      await tap(tester, 'More sets');
+    }
+
+    expect(pushDayOf(stores).exercises.first.sets, hasLength(10));
+  });
+
+  testWidgets('an exercise without sets gets one', (tester) async {
+    final stores = sampleStores();
+    final plan = pushDayOf(stores);
+    final bench = plan.exercises.first;
+    await stores.plans.savePlan(
+      WorkoutPlan(
+        id: plan.id,
+        name: plan.name,
+        style: plan.style,
+        color: plan.color,
+        exercises: [
+          PlannedExercise(
+            id: bench.id,
+            exercise: bench.exercise,
+            sets: const [],
+            restSeconds: bench.restSeconds,
+          ),
+        ],
+      ),
+    );
+    await pumpPlan(tester, stores: stores);
+    await tap(tester, 'Bench press, ');
+
+    await tap(tester, 'Each set');
+    await tap(tester, 'Same sets');
+    await tap(tester, 'More sets');
+
+    expect(pushDayOf(stores).exercises.single.sets.single.reps, 10);
+  });
+
+  testWidgets('cardio has a time and a level', (tester) async {
+    final stores = sampleStores();
+    final cardio = stores.exercises.all.firstWhere(
+      (e) => e.kind == ExerciseKind.cardio,
+    );
+    await _only(stores, cardio);
+    await pumpPlan(tester, stores: stores);
+    await tap(tester, '${cardio.name}, 10 min');
+
+    await tap(tester, 'More time');
+    await tap(tester, 'Lower level');
+
+    final set = pushDayOf(stores).exercises.single.sets.single;
+    expect((set.seconds, set.level), (660, 4));
+    expect(find.text('Each set'), findsNothing);
+    expect(find.text('Rest'), findsNothing);
+    await expectAccessibleTargets(tester);
+  });
+
+  testWidgets('cardio without a level stores none', (tester) async {
+    final stores = sampleStores();
+    final own = await stores.exercises.create(
+      const OwnExerciseDraft(
+        name: 'Stairs',
+        kind: ExerciseKind.cardio,
+        equipment: Equipment.machine,
+        logsLevel: false,
+      ),
+    );
+    await _only(stores, own);
+    await pumpPlan(tester, stores: stores);
+    await tap(tester, 'Stairs, 10 min');
+
+    expect(find.text('Level'), findsNothing);
+    await tap(tester, 'Less time');
+
+    final set = pushDayOf(stores).exercises.single.sets.single;
+    expect((set.seconds, set.level), (540, 0));
+  });
+
+  testWidgets('removes an exercise and takes it back', (tester) async {
+    final stores = await pumpPlan(tester);
+    await openBench(tester);
+
+    await tap(tester, 'Remove');
+    expect(find.text('Bench press removed'), findsOneWidget);
+    expect(pushDayOf(stores).exercises, hasLength(3));
+
+    await tap(tester, 'Undo');
+    expect(pushDayOf(stores).exercises.first.exercise.name, 'Bench press');
+    await endNotes(tester);
+  });
+
+  testWidgets('targets, labels and reduced motion', (tester) async {
+    await pumpPlan(tester, calm: true);
+    await openBench(tester);
+
+    expect(tester.hasRunningAnimations, isFalse);
+    await expectAccessibleTargets(tester);
+    await tap(tester, 'Each set');
+    await expectAccessibleTargets(tester);
+  });
+
+  testWidgets('fits large text in both modes', (tester) async {
+    await pumpPlan(tester, size: const Size(360, 780), textScale: 2);
+    await openBench(tester);
+    expect(tester.takeException(), isNull);
+
+    await tester.ensureVisible(find.text('Each set'));
+    await tester.pumpAndSettle();
+    await tap(tester, 'Each set');
+
+    expect(tester.takeException(), isNull);
+  });
+}

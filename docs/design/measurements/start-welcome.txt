@@ -1,0 +1,47 @@
+start-welcome  390x844
+0,0 390x844  div  bg=#EFF0ED
+  0,0 390x488  div  bg=#141515  r=0 0 28 28
+    0,0 97.5x98  span  bg=#141515
+      0,0 97.5x98  svg
+    97.5,0 97.5x98  span  bg=#FFD3C6
+      97.3,0.3 98x97.5  svg
+    195,0 97.5x98  span  bg=#B92F0E
+      195,0 97.5x98  svg
+    292.5,0 97.5x98  span  bg=#FFFFFF
+      292.3,0.3 98x97.5  svg
+    0,98 97.5x98  span  bg=#FFD3C6
+      0,98 97.5x98  svg
+    97.5,98 97.5x98  span  bg=#B92F0E
+      97.3,98.3 98x97.5  svg
+    195,98 97.5x98  span  bg=#FFFFFF
+      195,98 97.5x98  svg
+    292.5,98 97.5x98  span  bg=#FF5330
+      292.3,98.3 98x97.5  svg
+    0,196 97.5x98  span  bg=#B92F0E
+      0,196 97.5x98  svg
+    97.5,196 97.5x98  span  bg=#FFFFFF
+      97.3,196.3 98x97.5  svg
+    195,196 97.5x98  span  bg=#FF5330
+      195,196 97.5x98  svg
+    292.5,196 97.5x98  span  bg=#2C2E2E
+      292.3,196.3 98x97.5  svg
+    0,294 97.5x98  span  bg=#FFFFFF
+      0,294 97.5x98  svg
+    97.5,294 97.5x98  span  bg=#FF5330
+      97.3,294.3 98x97.5  svg
+    195,294 97.5x98  span  bg=#2C2E2E
+      195,294 97.5x98  svg
+    292.5,294 97.5x98  span  bg=#141515
+      292.3,294.3 98x97.5  svg
+    0,392 97.5x98  span  bg=#FF5330
+      0,392 97.5x98  svg
+    97.5,392 97.5x98  span  bg=#2C2E2E
+      97.3,392.3 98x97.5  svg
+    195,392 97.5x98  span  bg=#141515
+      195,392 97.5x98  svg
+    292.5,392 97.5x98  span  bg=#FFD3C6
+      292.3,392.3 98x97.5  svg
+  24,518 342x40  h1  "Zenith"  40/800  #141515  lh40  ls-0.8px
+  24,568 342x21.3  p  "Your workouts stay on this phone."  17/400  #141515  lh21.3
+  14,702 362x56  button  "Get started"  17/750  #FFFFFF  lh21.3  bg=#141515  r=28  pad=1 6 1 6
+  14,766 362x56  a  "Restore a backup"  17/750  #141515  lh21.3  r=28

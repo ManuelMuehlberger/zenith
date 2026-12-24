@@ -1,0 +1,56 @@
+profile  390x958
+0,0 390x958  div  bg=#EFF0ED
+  0,0 390x68  header  gap=2px  pad=0 12 0 6
+    6,10 48x48  a  label="Back"
+      18,22 24x24  svg
+    56,18.6 102.4x30.8  h1  "Profile"  28/800  #141515  lh30.8  ls-0.56px
+  0,68 390x890  main  pad=0 12 28 12
+    12,68 366x68  button  gap=14px  pad=8 8 0 8
+      20,76 60x60  span  "A"  22/800  #FFFFFF  lh27.5  ls-0.44px  bg=#141515  r=30
+      94,83 244x25.3  span  "Alex"  22/800  #141515  lh25.3  ls-0.44px
+      94,110.3 244x18.8  span  "Edit profile"  15/400  #5A5D5A  lh18.8
+      352,94.4 18x18  svg
+    12,136 366x273.8  section  pad=26 8 0 8
+      20,162 350x18.8  h2  "Training"  15/750  #5A5D5A  lh18.8
+      20,184.8 350x56  button
+        20,202.1 90.5x21.3  span  "Weekly goal"  17/400  #141515  lh21.3
+        264,202.1 106x21.3  span  "3 workouts"  17/400  #5A5D5A  lh21.3
+          352,203.8 18x18  svg
+      20,240.8 350x56  button  border=T1 #D5D7D2
+        20,258.6 138.4x21.3  span  "Rest between sets"  17/400  #141515  lh21.3
+        311.9,258.6 58.1x21.3  span  "2:00"  17/400  #5A5D5A  lh21.3
+          352,260.3 18x18  svg
+      20,296.8 350x56  button  border=T1 #D5D7D2
+        20,314.6 170.6x21.3  span  "Vibrate when rest ends"  17/400  #141515  lh21.3
+        318,309.3 52x32  span  bg=#141515  r=16
+          340,311.3 28x28  span  bg=#FFFFFF  r=14  shadow=#141515@0.3 0px 1px 4px 0px
+      20,352.8 350x57  a  border=T1 #D5D7D2
+        20,371.1 108.1x21.3  span  "Achievements"  17/400  #141515  lh21.3
+        352,372.8 18x18  svg
+    12,409.8 366x160.8  section  pad=26 8 0 8
+      20,435.8 350x18.8  h2  "App"  15/750  #5A5D5A  lh18.8
+      20,458.5 350x56  button
+        20,475.9 83.7x21.3  span  "Weight unit"  17/400  #141515  lh21.3
+        327.8,475.9 42.2x21.3  span  "kg"  17/400  #5A5D5A  lh21.3
+          352,477.5 18x18  svg
+      20,514.5 350x56  button  border=T1 #D5D7D2
+        20,532.4 91.9x21.3  span  "Appearance"  17/400  #141515  lh21.3
+        228.6,532.4 141.4x21.3  span  "Same as phone"  17/400  #5A5D5A  lh21.3
+          352,534 18x18  svg
+    12,570.5 366x160.8  section  pad=26 8 0 8
+      20,596.5 350x18.8  h2  "Your data"  15/750  #5A5D5A  lh18.8
+      20,619.3 350x56  button
+        20,636.6 110.5x21.3  span  "Save a backup"  17/400  #141515  lh21.3
+        352,638.3 18x18  svg
+      20,675.3 350x56  button  border=T1 #D5D7D2
+        20,693.1 131.7x21.3  span  "Restore a backup"  17/400  #141515  lh21.3
+        352,694.8 18x18  svg
+    12,731.3 366x161.8  section  pad=26 8 0 8
+      20,757.3 350x18.8  h2  "About"  15/750  #5A5D5A  lh18.8
+      20,780 350x56  button
+        20,797.4 90.2x21.3  span  "Exercise list"  17/400  #141515  lh21.3
+        352,799 18x18  svg
+      20,836 350x57  div  border=T1 #D5D7D2
+        20,854.4 56.9x21.3  span  "Version"  17/400  #141515  lh21.3
+        346.7,854.4 23.3x21.3  span  "1.0"  17/400  #5A5D5A  lh21.3
+    20,911 350x18.8  p  "Your data stays on this phone. No ads, no tracking."  15/400  #5A5D5A  lh18.8

@@ -1,0 +1,44 @@
+exercise-own  390x1140
+0,0 390x1140  div  bg=#EFF0ED
+  0,0 390x68  header  gap=2px  pad=0 12 0 6
+    6,10 48x48  button  label="Back"  r=24
+      18,22 24x24  svg
+    56,18.6 322x30.8  h1  "New exercise"  28/800  #141515  lh30.8  ls-0.56px
+  0,68 390x987  main  pad=0 12 20 12
+    12,68 366x140  section  bg=#FFFFFF  r=28  pad=10 18 16 18
+      30,78 330x52  input  label="Name"  border=B1 #8D918C
+      30,144 330x48  div  bg=#EFF0ED  r=24  pad=2 2 2 2
+        32,146 163x44  button  "Strength"  15/650  #FFFFFF  lh18.8  bg=#141515  r=22  pad=1 6 1 6
+        195,146 163x44  button  "Cardio"  15/650  #141515  lh18.8  r=22  pad=1 6 1 6
+    12,218 366x432.8  section  bg=#FFFFFF  r=28  pad=14 14 14 14
+      26,232 166x60  button  bg=#EFF0ED  r=16  pad=8 14 8 14
+        40,243.5 138x16.3  span  "Main muscle"  13/400  #5A5D5A  lh16.3
+          40,245.6 12x12  span  bg=#FF5330  r=4
+        40,261.8 138x18.8  span  "Quads"  15/650  #141515  lh18.8
+      198,232 166x60  button  bg=#141515  r=16  pad=8 14 8 14
+        212,243.5 138x16.3  span  "Helping muscles"  13/400  #ADB1AD  lh16.3
+          212,245.6 12x12  span  bg=#F7B5A2  r=4
+        212,261.8 138x18.8  span  "Glutes, Core"  15/650  #FFFFFF  lh18.8
+      45,306 140x304  svg  label="Front of the body, tap a muscle"
+      205,306 140x304  svg  label="Back of the body, tap a muscle"
+      26,618 338x18.8  p  "Tap the muscles that help, they count half"  15/400  #5A5D5A  lh18.8
+    12,660.8 366x141.3  section  bg=#FFFFFF  r=28  pad=16 18 16 18
+      30,676.8 90.4x21.3  h2  "Equipment"  17/750  #141515  lh21.3
+      30,710 61.2x76  button  "Barbell"  13/650  #FFFFFF  lh16.3  bg=#141515  r=16
+        47.6,723.9 26x26  svg
+      97.2,710 61.2x76  button  "Dumbbell"  13/650  #141515  lh16.3  bg=#EFF0ED  r=16
+        114.8,723.9 26x26  svg
+      164.4,710 61.2x76  button  "Machine"  13/650  #141515  lh16.3  bg=#EFF0ED  r=16
+        182,723.9 26x26  svg
+      231.6,710 61.2x76  button  "Cable"  13/650  #141515  lh16.3  bg=#EFF0ED  r=16
+        249.2,723.9 26x26  svg
+      298.8,710 61.2x76  button  "None"  13/650  #141515  lh16.3  bg=#EFF0ED  r=16
+        316.4,723.9 26x26  svg
+    12,812 366x60  button  bg=#FFFFFF  r=28  pad=0 18 0 18
+      30,831.4 109x21.3  span  "Add a picture"  17/750  #141515  lh21.3
+      340,832 20x20  svg
+    12,882 366x153  section  bg=#FFFFFF  r=28  pad=16 18 16 18
+      30,898 49.8x21.3  h2  "Notes"  17/750  #141515  lh21.3
+      30,931.3 330x87.8  textarea  label="Notes"  bg=#EFF0ED  r=16  pad=12 14 12 14
+  0,1055 390x85  div  bg=#EFF0ED  border=T1 #D5D7D2  pad=10 14 18 14
+    14,1066 362x56  button  "Save exercise"  17/750  #FFFFFF  lh21.3  bg=#141515  r=28  pad=1 6 1 6

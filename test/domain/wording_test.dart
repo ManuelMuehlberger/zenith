@@ -1,0 +1,326 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/domain/cover.dart';
+import 'package:zenith/domain/exercise.dart';
+import 'package:zenith/domain/history.dart';
+import 'package:zenith/domain/insights.dart';
+import 'package:zenith/domain/plan.dart';
+import 'package:zenith/domain/profile.dart';
+import 'package:zenith/domain/wording.dart';
+
+const kg = WeightUnit.kg;
+const lb = WeightUnit.lb;
+
+SetEntry set(int reps, [double weight = 0]) =>
+    SetEntry.strength(reps: reps, kg: weight);
+
+const exercise = ExerciseInfo(
+  id: 'bench',
+  name: 'Bench press',
+  kind: ExerciseKind.strength,
+  equipment: Equipment.barbell,
+);
+
+const treadmill = ExerciseInfo(
+  id: 'treadmill',
+  name: 'Treadmill',
+  kind: ExerciseKind.cardio,
+  equipment: Equipment.machine,
+);
+
+ExerciseChange change({
+  double weight = 0,
+  double previous = 0,
+  int reps = 0,
+  int seconds = 0,
+  bool isFirstTime = false,
+}) => ExerciseChange(
+  exercise: const PastExercise(id: 'a', exercise: exercise, sets: []),
+  sets: const [],
+  kg: weight,
+  previousKg: previous,
+  reps: reps,
+  seconds: seconds,
+  isFirstTime: isFirstTime,
+);
+
+void main() {
+  group('sets', () {
+    test('every set the same', () {
+      expect(setsText(List.filled(4, set(8, 62.5)), kg), '4 × 8, 62.5 kg');
+    });
+
+    test('reps differ', () {
+      final sets = [set(8, 62.5), set(8, 62.5), set(8, 62.5), set(7, 62.5)];
+
+      expect(setsText(sets, kg), '8, 8, 8, 7 reps, 62.5 kg');
+    });
+
+    test('weights differ', () {
+      final sets = [set(8, 62.5), set(8, 60), set(8, 60), set(6, 55)];
+
+      expect(setsText(sets, kg), '4 sets, up to 62.5 kg');
+    });
+
+    test('one set', () {
+      expect(setsText([set(8, 40)], kg), '40 kg × 8');
+      expect(setText(set(8, 40), kg), '40 kg × 8');
+    });
+
+    test('no weight', () {
+      expect(setsText(List.filled(4, set(8)), kg), '4 × 8');
+      expect(setsText([set(8), set(7)], kg), '8, 7 reps');
+      expect(setsText([set(8)], kg), '8 reps');
+      expect(setText(set(1), kg), '1 rep');
+    });
+
+    test('no sets', () {
+      expect(setsText(const [], kg), '');
+    });
+
+    test('cardio', () {
+      const done = SetEntry.cardio(seconds: 624, level: 5);
+      const planned = SetEntry.cardio(seconds: 600, level: 5);
+      const noLevel = SetEntry.cardio(seconds: 624, level: 0);
+
+      expect(setText(done, kg), '10:24, level 5');
+      expect(setsText([done], kg), '10:24, level 5');
+      expect(setText(planned, kg, planned: true), '10 min');
+      expect(setsText([planned], kg, planned: true), '10 min');
+      expect(setText(noLevel, kg), '10:24');
+    });
+
+    test('several cardio sets add up', () {
+      const five = SetEntry.cardio(seconds: 300, level: 5);
+      const six = SetEntry.cardio(seconds: 300, level: 6);
+
+      expect(setsText([five, five], kg), '10:00, level 5');
+      expect(setsText([five, six], kg), '10:00');
+    });
+
+    test('in lb', () {
+      final sets = List.filled(3, set(5, 135 * 0.45359237));
+
+      expect(setsText(sets, lb), '3 × 5, 135 lb');
+      expect(setText(sets.first, lb), '135 lb × 5');
+    });
+  });
+
+  group('weight', () {
+    test('a weight as a number of the chosen unit', () {
+      expect(weightIn(100, WeightUnit.kg), 100);
+      expect(weightIn(45.359237, WeightUnit.lb), closeTo(100, 1e-9));
+    });
+
+    test('at most two decimals, no trailing zeros', () {
+      expect(weightText(62.5, kg), '62.5 kg');
+      expect(weightText(60, kg), '60 kg');
+      expect(weightText(1.256, kg), '1.25 kg');
+      expect(weightText(0, kg), '0 kg');
+    });
+
+    test('in lb', () {
+      expect(weightText(137.5 * 0.45359237, lb), '137.5 lb');
+      expect(weightText(62.5, lb), '138 lb');
+      expect(weightText(60, lb), '132.5 lb');
+    });
+
+    test('without the unit in a column headed kg', () {
+      expect(weightText(62.5, kg, withUnit: false), '62.5');
+    });
+
+    test('body weight always has one decimal', () {
+      expect(bodyWeightText(78, kg), '78.0 kg');
+      expect(bodyWeightText(78.44, kg), '78.4 kg');
+      expect(bodyWeightText(78, lb), '172.0 lb');
+      expect(bodyWeightText(78, kg, withUnit: false), '78.0');
+    });
+  });
+
+  group('numbers', () {
+    test('thousands', () {
+      expect(numberText(3834), '3,834');
+      expect(numberText(18340), '18,340');
+      expect(numberText(1234567.5), '1,234,567.5');
+      expect(numberText(999), '999');
+      expect(weightText(3834, kg), '3,834 kg');
+    });
+
+    test('negative numbers have a real minus', () {
+      expect(numberText(-2.5), '−2.5');
+      expect(numberText(-0.001), '0');
+    });
+
+    test('half sets', () {
+      expect(countText(12.5, 'set'), '12.5 sets');
+      expect(countText(9.38, 'set'), '9.5 sets');
+      expect(countText(30.25, 'set'), '30.5 sets');
+    });
+
+    test('singular', () {
+      expect(countText(1, 'set'), '1 set');
+      expect(countText(1, 'rep'), '1 rep');
+      expect(countText(1, 'workout'), '1 workout');
+      expect(countText(1, 'exercise'), '1 exercise');
+      expect(countText(0, 'workout'), '0 workouts');
+    });
+  });
+
+  group('days', () {
+    final today = DateTime(2026, 12, 22, 9);
+
+    test('today and yesterday', () {
+      expect(dayText(DateTime(2026, 12, 22, 23), today), 'Today');
+      expect(dayText(DateTime(2026, 12, 21, 23, 59), today), 'Yesterday');
+    });
+
+    test('earlier this year', () {
+      expect(dayText(DateTime(2026, 12, 19), today), 'Sat 19 Dec');
+    });
+
+    test('the year only for past years', () {
+      expect(dayText(DateTime(2025, 12, 19), today), '19 Dec 2025');
+      expect(
+        dayText(DateTime(2025, 12, 31), DateTime(2026, 1, 1)),
+        'Yesterday',
+      );
+    });
+
+    test('the day after the clocks changed', () {
+      expect(
+        dayText(DateTime(2026, 3, 29), DateTime(2026, 3, 30)),
+        'Yesterday',
+      );
+    });
+  });
+
+  group('durations', () {
+    test('minutes and hours', () {
+      expect(hoursText(48), '48 min');
+      expect(hoursText(166), '2 h 46 min');
+      expect(hoursText(120), '2 h');
+    });
+
+    test('clock', () {
+      expect(clockText(const Duration(seconds: 72)), '1:12');
+      expect(clockText(const Duration(seconds: 5)), '0:05');
+      expect(clockText(const Duration(hours: 1, seconds: 9)), '1:00:09');
+      expect(clockText(const Duration(seconds: -3)), '0:00');
+    });
+  });
+
+  group('compared with usual', () {
+    test('every verdict', () {
+      expect(verdictText(UsualVerdict.more), 'More than usual');
+      expect(verdictText(UsualVerdict.usual), 'Your usual amount');
+      expect(verdictText(UsualVerdict.less), 'Less than usual');
+    });
+
+    test('too little data', () {
+      expect(verdictText(UsualVerdict.noComparison), 'No comparison yet');
+      expect(
+        verdictText(UsualVerdict.noComparison, trained: false),
+        'Not trained lately',
+      );
+      expect(notYetText, 'Not yet');
+      expect(repeatFirstText, 'Repeat an exercise first');
+    });
+
+    test('helping muscles and the strength measure', () {
+      expect(helpsText, 'Helps, counts half');
+      expect(
+        strengthMeasureText,
+        'Estimated one-rep max, from weight and reps',
+      );
+    });
+  });
+
+  group('a shown weight', () {
+    test('is rounded to 0.5 lb and 0.25 kg', () {
+      expect(shownWeight(60, lb), 132.5);
+      expect(shownWeight(61.23496995, lb), 135);
+      expect(shownWeight(1.25, kg), 1.25);
+      expect(shownWeight(62.6, kg), 62.5);
+      expect(shownWeight(62.65, kg), 62.75);
+    });
+
+    test('changes by the difference of what is shown', () {
+      // 60 kg is shown as 132.5 lb and 62.5 kg as 138 lb.
+      expect(shownWeightChange(60, 62.5, lb), 5.5);
+      expect(changeText(change(weight: 2.5, previous: 60), lb), '+5.5 lb');
+      expect(changeText(change(weight: -2.5, previous: 62.5), lb), '−5.5 lb');
+      expect(changeText(change(weight: 0.05, previous: 60), kg), 'Same');
+    });
+  });
+
+  group('change', () {
+    test('weight up and down', () {
+      expect(changeText(change(weight: 2.5), kg), '+2.5 kg');
+      expect(changeText(change(weight: -2.5), kg), '−2.5 kg');
+      expect(changeText(change(weight: -5 * 0.45359237), lb), '−5 lb');
+    });
+
+    test('the weight wins over the reps', () {
+      expect(changeText(change(weight: 2.5, reps: -3), kg), '+2.5 kg');
+    });
+
+    test('reps', () {
+      expect(changeText(change(reps: 2), kg), '+2 reps');
+      expect(changeText(change(reps: 1), kg), '+1 rep');
+      expect(changeText(change(reps: -1), kg), '−1 rep');
+    });
+
+    test('cardio time', () {
+      expect(changeText(change(seconds: 120), kg), '+2 min');
+      expect(changeText(change(seconds: -60), kg), '−1 min');
+      expect(changeText(change(seconds: 10), kg), 'Same');
+    });
+
+    test('same and first time', () {
+      expect(changeText(change(), kg), 'Same');
+      expect(changeText(change(isFirstTime: true), kg), 'First time');
+    });
+  });
+
+  group('planned minutes', () {
+    WorkoutPlan plan(List<PlannedExercise> exercises) => WorkoutPlan(
+      id: 'p',
+      name: 'Push day',
+      style: CoverStyle.mosaic,
+      color: CoverColor.orange,
+      exercises: exercises,
+    );
+
+    PlannedExercise planned(
+      int sets, {
+      ExerciseInfo info = exercise,
+      SetEntry entry = const SetEntry.strength(reps: 8, kg: 60),
+    }) => PlannedExercise(
+      id: 'e',
+      exercise: info,
+      sets: List.filled(sets, entry),
+      restSeconds: 120,
+    );
+
+    test('work, rest and changing, rounded to 5', () {
+      // 13 sets of 3 min and 4 exercises of 3 min are 51 min.
+      final push = plan([planned(4), planned(3), planned(3), planned(3)]);
+
+      expect(plannedMinutes(push), 50);
+    });
+
+    test('cardio counts its planned time', () {
+      final run = planned(
+        1,
+        info: treadmill,
+        entry: const SetEntry.cardio(seconds: 1200, level: 5),
+      );
+
+      expect(plannedMinutes(plan([run])), 25);
+    });
+
+    test('nothing planned, and very little', () {
+      expect(plannedMinutes(plan(const [])), 0);
+      expect(plannedMinutes(plan([planned(0)])), 5);
+    });
+  });
+}

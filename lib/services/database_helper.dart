@@ -8,6 +8,8 @@ import 'package:sqflite/sqflite.dart';
 import 'package:zenith/models/muscle_group.dart';
 import 'package:zenith/services/bundled_exercises.dart';
 import 'package:zenith/services/database_repair.dart';
+import 'package:zenith/services/redesign_migration.dart';
+
 import 'weight_unit_migration.dart';
 
 class DatabaseHelper {
@@ -21,7 +23,7 @@ class DatabaseHelper {
   static const String _dbName = 'workout_tracker.db';
 
   /// Schema version this build creates and can upgrade to.
-  static const int schemaVersion = 18; // Deleted exercises are archived
+  static const int schemaVersion = 21; // Columns of the old app removed
 
   Future<String> get databasePath async {
     final documentsDirectory = await getApplicationDocumentsDirectory();
@@ -51,10 +53,15 @@ class DatabaseHelper {
       final String path = _joinPath(documentsDirectory.path, _dbName);
       _logger.info('Database path: $path');
 
+      await DatabaseRepair.refuseDamaged(path);
+
       _logger.info('Opening database with version $schemaVersion');
       return await openDatabase(
         path,
         version: schemaVersion,
+        // Upgrades build tables again, which must not touch other tables. It
+        // cannot be changed inside the transaction of an upgrade.
+        onConfigure: (db) => db.execute('PRAGMA foreign_keys = OFF'),
         onCreate: _onCreate,
         onUpgrade: _onUpgrade,
       );
@@ -111,11 +118,8 @@ class DatabaseHelper {
         CREATE TABLE UserData (
           id TEXT PRIMARY KEY,
           name TEXT NOT NULL,
-          birthdate TEXT NOT NULL, -- ISO8601 string
-          gender TEXT NOT NULL DEFAULT 'ratherNotSay',
           units TEXT NOT NULL DEFAULT 'metric',
-          createdAt TEXT NOT NULL, -- ISO8601 string
-          theme TEXT NOT NULL DEFAULT 'system'
+          createdAt TEXT NOT NULL -- ISO8601 string
         )
       ''');
 
@@ -137,10 +141,8 @@ class DatabaseHelper {
         CREATE TABLE WorkoutFolder (
           id TEXT PRIMARY KEY,
           name TEXT NOT NULL,
-          parentFolderId TEXT,
           depth INTEGER NOT NULL DEFAULT 0,
-          orderIndex INTEGER,
-          FOREIGN KEY (parentFolderId) REFERENCES WorkoutFolder (id) ON DELETE CASCADE
+          orderIndex INTEGER
         )
       ''');
 
@@ -151,8 +153,6 @@ class DatabaseHelper {
           id TEXT PRIMARY KEY,
           name TEXT NOT NULL,
           description TEXT,
-          iconCodePoint INTEGER,
-          colorValue INTEGER,
           folderId TEXT,
           notes TEXT,
           lastUsed TEXT, -- ISO8601 string
@@ -168,8 +168,6 @@ class DatabaseHelper {
           id TEXT PRIMARY KEY,
           name TEXT NOT NULL,
           description TEXT,
-          iconCodePoint INTEGER,
-          colorValue INTEGER,
           folderId TEXT,
           notes TEXT,
           lastUsed TEXT, -- ISO8601 string
@@ -179,8 +177,7 @@ class DatabaseHelper {
           startedAt TEXT, -- ISO8601 string
           completedAt TEXT, -- ISO8601 string
           mood INTEGER,
-          FOREIGN KEY (folderId) REFERENCES WorkoutFolder (id) ON DELETE SET NULL,
-          FOREIGN KEY (templateId) REFERENCES Workout (id) ON DELETE SET NULL
+          FOREIGN KEY (folderId) REFERENCES WorkoutFolder (id) ON DELETE SET NULL
         )
       ''');
 
@@ -211,6 +208,7 @@ class DatabaseHelper {
 
       await _createWorkoutAchievementTable(db);
       await _createChildLookupIndexes(db);
+      await RedesignMigration.addColumns(db);
 
       // Insert default muscle groups
       _logger.info('Inserting default muscle groups');
@@ -531,6 +529,19 @@ class DatabaseHelper {
           'Exercise',
           'isArchived INTEGER DEFAULT 0',
         );
+      }
+
+      if (oldVersion < 19) {
+        await RedesignMigration.run(db);
+      }
+
+      if (oldVersion < 20) {
+        // Databases of the redesign preview already are at version 19.
+        await RedesignMigration.addColumns(db);
+      }
+
+      if (oldVersion < 21) {
+        await RedesignMigration.removeOldColumns(db);
       }
 
       _logger.info('Database upgrade completed successfully');

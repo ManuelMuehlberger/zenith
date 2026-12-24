@@ -21,6 +21,9 @@ class Exercise {
   final bool isArchived;
   final ExerciseType type;
 
+  /// Whether a cardio exercise is logged with a level next to the time.
+  final bool logsLevel;
+
   Exercise({
     required this.slug,
     required this.name,
@@ -36,6 +39,7 @@ class Exercise {
     this.isCustom = false,
     this.isArchived = false,
     this.type = ExerciseType.strength,
+    this.logsLevel = true,
   }) : secondaryMuscleGroups = List.unmodifiable(secondaryMuscleGroups),
        instructions = List.unmodifiable(instructions),
        muscleActivation = Map.unmodifiable(muscleActivation);
@@ -65,6 +69,10 @@ class Exercise {
       type: ExerciseType.fromStorage(
         _readString(map, ['type', 'exercise_type', 'exerciseType']),
       ),
+      logsLevel: _readBool(map, const [
+        'logs_level',
+        'logsLevel',
+      ], fallback: true),
     );
   }
 
@@ -89,6 +97,7 @@ class Exercise {
       'is_custom': isCustom ? 1 : 0,
       'is_archived': isArchived ? 1 : 0,
       'type': type.storageValue,
+      'logs_level': logsLevel ? 1 : 0,
     };
   }
 }
@@ -240,7 +249,11 @@ List<dynamic> _readDynamicList(Map<String, dynamic> map, List<String> keys) {
   return const [];
 }
 
-bool _readBool(Map<String, dynamic> map, List<String> keys) {
+bool _readBool(
+  Map<String, dynamic> map,
+  List<String> keys, {
+  bool fallback = false,
+}) {
   for (final key in keys) {
     final value = map[key];
     if (value == null) {
@@ -263,5 +276,5 @@ bool _readBool(Map<String, dynamic> map, List<String> keys) {
     }
     throw FormatException('Invalid boolean value for "$key"');
   }
-  return false;
+  return fallback;
 }

@@ -1,0 +1,240 @@
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/domain/cover.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
+import 'package:zenith/ui/press.dart';
+import 'package:zenith/ui/surfaces.dart';
+
+import '../helpers/redesign_checks.dart';
+
+const _z = ZColors.light;
+
+Widget _page({VoidCallback? tap}) => ZPage(
+  header: const ZHeader(title: 'Title'),
+  bottom: const Text('bottom'),
+  children: [
+    ZCard(onTap: tap, semanticLabel: 'Card', child: const Text('card')),
+    ZRow(title: 'row', value: '1', arrow: true, onTap: tap),
+    const ZSectionTitle('section', note: 'note'),
+    const ZChangePill('Same'),
+    ZProblemCard(text: 'problem', onRetry: tap ?? () {}),
+  ],
+);
+
+double _scaleAbove(WidgetTester tester, String text) => tester
+    .widget<AnimatedScale>(
+      find.ancestor(of: find.text(text), matching: find.byType(AnimatedScale)),
+    )
+    .scale;
+
+Color? _colorOf(WidgetTester tester, String text) =>
+    tester.renderObject<RenderParagraph>(find.text(text)).text.style!.color;
+
+void main() {
+  testWidgets('a page shows header, children and bottom', (tester) async {
+    var taps = 0;
+    await pumpZ(tester, _page(tap: () => taps++));
+
+    for (final text in ['Title', 'section', 'Same', 'problem', 'bottom']) {
+      expect(find.text(text), findsOneWidget);
+    }
+    await tester.tap(find.text('card'));
+    await tester.tap(find.text('row'));
+    await tester.tap(find.text('Try again'));
+    expect(taps, 3);
+    expect(tester.getTopLeft(find.byType(ZCard).first), const Offset(12, 68));
+    expect(tester.getTopLeft(find.text('Title')).dx, 56);
+    expect(tester.getTopLeft(find.text('bottom')).dx, 14);
+  });
+
+  testWidgets('content is 480 wide at most', (tester) async {
+    await pumpZ(tester, _page(), size: const Size(700, 800));
+
+    final card = tester.getRect(find.byType(ZCard).first);
+    expect(card.width, 480);
+    expect(card.center.dx, 350);
+  });
+
+  testWidgets('a tab page has its title at 20', (tester) async {
+    await pumpZ(
+      tester,
+      const ZPage(
+        header: ZHeader(title: 'Insights', back: false),
+        children: [],
+      ),
+    );
+
+    expect(tester.getTopLeft(find.text('Insights')).dx, 20);
+    expect(tester.getSize(find.byType(ZHeader)).height, 68);
+    expect(find.bySemanticsLabel('Back'), findsNothing);
+  });
+
+  testWidgets('targets are large enough and named', (tester) async {
+    await pumpZ(tester, _page(tap: () {}));
+
+    await expectAccessibleTargets(tester);
+  });
+
+  testWidgets('large text fits, and a value moves below', (tester) async {
+    await expectFitsLargeText(tester, _page(tap: () {}));
+
+    expect(
+      tester.getTopLeft(find.text('1')).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(find.text('row')).dy),
+    );
+  });
+
+  testWidgets('a card shrinks while pressed', (tester) async {
+    await pumpZ(tester, _page(tap: () {}));
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('card')),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(_scaleAbove(tester, 'card'), 0.95);
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(_scaleAbove(tester, 'card'), 1);
+  });
+
+  testWidgets('keyboard focus reaches a card and activates it', (tester) async {
+    var taps = 0;
+    await pumpZ(tester, _page(tap: () => taps++));
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+
+    expect(taps, 1);
+  });
+
+  testWidgets('second text follows the surface', (tester) async {
+    await pumpZ(
+      tester,
+      Column(
+        children: [
+          for (final surface in ZSurface.values)
+            ZCard(
+              surface: surface,
+              child: ZRow(title: '${surface.name} row', subtitle: surface.name),
+            ),
+        ],
+      ),
+    );
+
+    expect(_colorOf(tester, 'white'), _z.inkSoft);
+    expect(_colorOf(tester, 'orange'), _z.onAccent);
+    expect(_colorOf(tester, 'peach'), _z.onPeachSoft);
+    expect(_colorOf(tester, 'steel'), _z.onSteelSoft);
+    expect(_colorOf(tester, 'night'), _z.onNightSoft);
+    expect(_colorOf(tester, 'night row'), _z.onNight);
+  });
+
+  testWidgets('rows are 68, 52 and 56 high', (tester) async {
+    await pumpZ(
+      tester,
+      const Column(
+        children: [
+          ZRow(title: 'plain', key: Key('plain')),
+          ZRow(
+            title: 'picture',
+            subtitle: 'second',
+            leading: SizedBox.square(dimension: 48),
+            divider: false,
+            key: Key('picture'),
+          ),
+          ZRow(title: 'setting', kind: ZRowKind.setting, key: Key('setting')),
+        ],
+      ),
+    );
+
+    double height(String key) => tester.getSize(find.byKey(Key(key))).height;
+    expect(height('plain'), 52);
+    expect(height('picture'), 68);
+    expect(height('setting'), 56);
+  });
+
+  test('every cover colour has its surface', () {
+    expect(CoverColor.values.map(surfaceOf).map((s) => s.name), [
+      'orange',
+      'peach',
+      'steel',
+      'night',
+      'white',
+    ]);
+  });
+
+  test('the top light stays on the upper edge', () {
+    const light = ZTopLight(Color(0x47FFFFFF));
+    expect(
+      (Canvas canvas) => light.paint(canvas, const Size(200, 100)),
+      paints..path(
+        includes: const [Offset(100, 0.5)],
+        // Below it, at the lower corners and between the lower corners.
+        excludes: const [Offset(100, 2), Offset(1, 40), Offset(100, 56.5)],
+      ),
+    );
+    expect(light.shouldRepaint(const ZTopLight(Color(0x47FFFFFF))), isFalse);
+    expect(light.shouldRepaint(const ZTopLight(Color(0xB3FFFFFF))), isTrue);
+  });
+
+  testWidgets('the focus outline stands out from light and dark cards', (
+    tester,
+  ) async {
+    for (final (surface, color) in [
+      (ZSurface.white, ZColors.light.ink),
+      (ZSurface.night, ZColors.light.accent),
+    ]) {
+      await pumpZ(
+        tester,
+        ZCard(
+          key: ValueKey(surface),
+          surface: surface,
+          onTap: () {},
+          child: const Text('Card'),
+        ),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      final ring = tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((paint) => paint.foregroundPainter)
+          .whereType<ZFocusRing>()
+          .single;
+      expect(ring.color, color);
+    }
+  });
+
+  testWidgets('a problem can have further ways out', (tester) async {
+    var other = 0;
+    var last = 0;
+    await pumpZ(
+      tester,
+      ZProblemCard(
+        text: 'problem',
+        onRetry: () {},
+        others: [
+          (label: 'Save it', onPressed: () => other++),
+          (label: 'Replace it', onPressed: () => last++),
+        ],
+      ),
+    );
+
+    await tester.tap(find.text('Save it'));
+    await tester.tap(find.text('Replace it'));
+
+    expect((other, last), (1, 1));
+    expect(
+      tester.getTopLeft(find.text('Save it')).dy,
+      greaterThan(tester.getTopLeft(find.text('Try again')).dy),
+    );
+    expect(
+      tester.getTopLeft(find.text('Replace it')).dy,
+      greaterThan(tester.getTopLeft(find.text('Save it')).dy),
+    );
+  });
+}

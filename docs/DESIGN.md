@@ -1,0 +1,465 @@
+# Zenith design spec
+
+This is the binding spec for the redesign. "Must" is checked in review. If something is neither here nor in the pictures, ask before inventing it.
+
+**When sources disagree, the higher one wins:**
+
+1. This file
+2. The pictures in [design/screens](design/screens)
+3. The text sheets in [design/measurements](design/measurements)
+4. The behaviour of the [prototypes](design/prototypes)
+
+How to use the reference files: [design/README.md](design/README.md). Class names (`ZButton`, `ZColors.page`): [redesign_contract.md](redesign_contract.md). Who builds what: [redesign_plan.md](redesign_plan.md).
+
+Rules have codes (CO1, CH3, …) so that packages and reviews can refer to them.
+
+---
+
+## 1. Principles
+
+- **PR1** Fast during a workout comes first. Logging a set as planned takes one tap.
+- **PR2** A normal app: tabs, pages, sheets, buttons, rows. No gesture is the only way to do something.
+- **PR3** One subject per card, one main button per screen, one big number per card.
+- **PR4** No filler text. A line stays only if it changes what the user does or knows. No motivational phrases, no explanations of the interface.
+- **PR5** One look on iOS and Android. Only back gesture, scroll physics, text selection, share sheet and file picker follow the platform.
+- **PR6** Phone only, portrait only, light only. Dark mode comes later, so every colour is used by role from the start.
+
+## 2. Colour
+
+Values live in `ZColors` in `lib/theme/zenith_tokens.dart` and nowhere else.
+
+| Role | Value | Used for |
+|---|---|---|
+| `page` | `#EFF0ED` | Page background. Quiet fills inside white cards: fields, second buttons, icon squares |
+| `card` | `#FFFFFF` | Lists, forms, sheets, Workouts topic, header circles |
+| `ink` | `#141515` | Text, main button, anything selected |
+| `inkSoft` | `#5A5D5A` | Second text on `page` and `card` |
+| `line` | `#D5D7D2` | 1 px dividers, disabled button |
+| `accent` | `#FF5330` | See CO2 |
+| `onAccent` | `#141515` | Text and icons on `accent` |
+| `peach` | `#FFD3C6` | Volume topic, improvements |
+| `onPeachSoft` | `#434646` | Second text on `peach` |
+| `steel` | 160° `#E9EBE8` → `#B9BEBA` | Body weight topic, awards |
+| `onSteelSoft` | `#343737` | Second text on `steel` |
+| `night` | `#262929` → `#131414` at 70% | Strength topic, calendar on Home |
+| `onNight`, `onNightSoft` | `#FFFFFF`, `#ADB1AD` | Text on dark surfaces |
+| `training`, `trainingRaised` | `#141515`, `#2C2E2E` | Open exercise in a running workout, its number fields |
+| `nightRaised` | `#3A3D3D` | Chips on `night` |
+| `noteButton` | `#434646` | Undo in the note, Pause on dark |
+| `folder` | `#D9DBD7` | Folder pocket |
+| `switchOff` | `#7A7E7B` | Track of a switch that is off |
+| `grabber` | `#C4C7C2` | Grabber of a sheet |
+| `dashed` | `#8D918C` | Dashed outlines, open marks |
+| `danger` | `#B3260A` | Text and icon of a deleting row |
+| `backdrop` | black 50% | Behind a sheet |
+
+- **CO1** Text has a contrast of at least 4.5:1, large numbers and icons at least 3:1.
+- **CO2** `accent` means one of: logging a set, "now", the chosen time span in a chart, one single exercise, the main muscle, an orange workout. It is never decoration and never marks an error.
+- **CO3** Text on orange is ink. White on orange is forbidden.
+- **CO4** Topic colours are fixed: Volume peach, Strength night, Body weight steel, Workouts white, one exercise orange. The first card of a page has the colour of the card that opened it.
+- **CO5** "Selected" is ink on light surfaces and white on dark ones. Orange does not mean "selected", except for the current number in the reps sheet.
+- **CO6** Colour is never the only signal. A tone, a mark or a word goes with it.
+
+**Palettes for drawings** (covers, figure, plates, medals) live in `lib/theme/palettes.dart`:
+
+| Drawing | Values |
+|---|---|
+| Figure, share of the largest group | 0 → `#CDD0CB`; below 0.35 → `#F7B5A2`; below 0.8 → `#FF6A48`; else `#C4320F` |
+| Figure, roles | main `#FF5330`, helper `#F7B5A2`, none `#CDD0CB`; none on dark `#4A4D4D` |
+| Figure, uncoloured parts | Body `#E3E5E1`, detail `#D3D6D1`, hair `#A9ADA8`, ponytail `#979C96`. On dark `#353838`, `#414545`, `#5E6262`, `#6F7474` |
+| Plates, kg | 25 `#C9301A`, 20 `#FF5330`, 10 `#4B5A58`, 5 `#E8E9E6`, 2.5 `#8C918E`, 1.25 `#C3C7C4` |
+| Plate text | White on 10 and 25, ink on all others |
+| Covers | Tables `COVER`, `TILE`, `SHAPE` and `LOOK` in [plan.html](design/prototypes/plan.html), see 7.2 |
+
+## 3. Type
+
+Archivo, one variable font, bundled with the app. "Wide" is width 118 at weight 800, set with `fontVariations`.
+
+| Role | Size | Weight | Used for |
+|---|---|---|---|
+| `ZText.number` | 40 | wide | The one number a screen is about. Workout name on Home |
+| `ZText.title` | 28 | wide | Page title, workout name, figures on cards |
+| `ZText.heading` | 22 | wide | Sheet title, exercise name in a header, workout name in the list, stepper value |
+| `ZText.label` | 17 | 750 | Card title, button, value in a row |
+| `ZText.name` | 17 | 650 | Name in a row |
+| `ZText.body` | 17 | 400 | Reading text, settings |
+| `ZText.small` | 15 | 400 | Second line |
+| `ZText.smallStrong` | 15 | 650 | Chips, small buttons, segments |
+| `ZText.tiny` | 13 | 400 | Weekdays, chart axes, tab labels (650, selected 750). Nothing is smaller |
+
+- **TY1** Only these roles are used. The only other sizes are the number in a medal (scales with the medal) and the weekly goal at first start (88 wide).
+- **TY2** The drawings contain a few odd sizes. Build them like this: weight in the weight sheet 40, not 44; numbers in the reps sheet `heading`; plate numbers `label`.
+- **TY3** Numbers that change in place use tabular figures, so nothing jumps.
+- **TY4** Names wrap to two lines, then end with "…". Numbers and units never wrap or get cut. When space is short, the name gives way.
+- **TY5** Page titles and names are sentence case. Nothing is all caps.
+
+**Large text.** The system text size is respected up to 200%.
+
+- **TY6** `number` and `title` grow to 130% at most, everything else to 200%.
+- **TY7** From 130% on, half-width tiles stack to full width, and a row's value moves below its name.
+- **TY8** Heights in chapter 4 are minimums. Rows, buttons and headers grow with their text. No fixed height may cut text.
+
+## 4. Sizes
+
+| What | Size |
+|---|---|
+| Page margin on both sides | 12 |
+| Gap between cards | 10 |
+| Padding inside a card | 18, in half-width tiles 16 |
+| Header | 68, in a running workout 60 |
+| Tab bar | 80, plus the safe area where it is larger |
+| Running bar above the tabs | 76 |
+| Main and second button | 56 high, corner 28 |
+| Small button | 44 high, corner 22 |
+| Header button | 48 circle |
+| Stepper button | 44 in rows, 52 in sheets about one number |
+| Segments, chips | 44 high, corner 22 |
+| Row | 68 with a picture, 52 without. Sheet and settings rows 56 |
+| Card, top corners of a sheet | corner 28 |
+| Open exercise in a running workout | corner 20, full width |
+| Text field, filled row inside a card | corner 16 |
+| Icon square in a row | 48, corner 12, icon 26 with lines of 2.2 |
+| Cover | corner is a quarter of the width, 24 at most. Sizes 48 in rows, 56 on Home, 116 on the workout page |
+
+- **SZ1** Every touch target is at least 44 × 44. The visible shape may be smaller, the target may not.
+- **SZ2** Depth comes from colour. Only these cast a shadow: header circles (`0 2 10`, ink 8%), the note (`0 8 24`, ink 30%), covers at 116 (`0 8 18`, ink 24%), stacked workout cards and folder pockets (as measured), medals.
+- **SZ3** Content is at most 480 wide and centred on wider screens. The layout must work from 320 on.
+- **SZ4** The last card can always be scrolled fully above the tab bar, the running bar and a fixed bottom button.
+
+## 5. Components
+
+Screens are built from these components. A screen must not draw its own button, sheet, chip, field, row or note.
+
+### Buttons
+
+- **BT1** One `ZButton` of kind `main` per screen, black, full width of its card. It stands inside the card it belongs to, or fixed at the bottom of the page on `page` colour with a 1 px `line` above.
+- **BT2** `second`: `page` colour on white, white at 92% on a coloured card.
+- **BT3** `training`: orange, only inside a running workout and the weight sheet it opens.
+- **BT4** `quiet`: no fill, always below the others.
+- **BT5** A button that cannot be used yet is `line` coloured and says what is missing: "Give it a name". It never just greys out.
+- **BT6** Dashed outline means empty or not reached yet: "Add exercises", open discs. An open medal shows how far it is as a ring instead.
+- **BT7** Pressed: scale 0.95 in 120 ms. No ripple.
+- **BT8** Keyboard or switch focus: 3 px ink outline with 2 px distance, orange on dark.
+
+### Choices
+
+- **CH1** Segments: two or three choices, always one selected.
+- **CH2** Chips: a filter, one row that scrolls sideways. The selected chip scrolls into view. At most one chip row per screen.
+- **CH3** Switch: 52 × 32, black when on. The whole row toggles it.
+- **CH4** Radio mark: 24, for picking one of several rows. The whole row is the button.
+- **CH5** Stepper: minus, value, plus. Holding repeats after 400 ms, then every 80 ms. The button at the end of the range is disabled, not hidden. Minus and plus have the same grey circle, also in a row per set. A screen reader hears what they change, for example "Less weight, set 2".
+
+### Page and header
+
+- **HD1** Tab pages: title at 20 from the left, no back arrow. Other pages: back arrow on the left without a fill, title beside it, one circle on the right at most.
+- **HD2** No page title when the first card already shows the name (workout page, past workout, finish).
+- **HD3** The timeframe circle is always top right on Insights pages. It opens to the left into "7 days / 4 weeks / 6 months", 248 wide. A choice, or a tap anywhere else, closes it. The chosen timeframe applies to all Insights pages and is remembered until the app closes.
+- **HD4** Tabs: Home, Workouts, Insights. The selected tab has a black pill of 60 × 32 behind its icon. Tapping the current tab scrolls to the top. Pages opened from a tab cover the tab bar.
+
+### Sheets
+
+- **SH1** A page is for reading, a sheet is for changing one thing or choosing. Never a sheet on a sheet: the second one replaces the first.
+- **SH2** Grabber, title, content, main button. White, top corners 28.
+- **SH3** Changes apply at once. "Done", a tap outside, a swipe down and the back gesture all close the sheet and keep them. A sheet with a "Save" button (body weight, workout time) keeps a change only on "Save".
+- **SH4** With the keyboard open, the field and the main button stay visible. Taller than 90% of the screen: the content scrolls, the button stays.
+
+### Notes and problems
+
+- **NT1** `showZNote`: black pill above the tab bar or bottom button. With Undo 5 s, otherwise 3.5 s. A new note replaces the old one.
+- **NT2** Deleting happens at once and shows Undo: "Push day deleted". Nothing asks "Are you sure?". Exception: finishing early or discarding a running workout.
+- **NT3** An action that failed shows a note with what did not work: "Couldn't save the backup". What the user entered stays on screen.
+- **NT4** Content that could not be loaded shows `ZProblemCard` in its place, with "Try again". The rest of the page works.
+- **NT5** No spinners below 300 ms. After that, cards appear as empty shapes in their own colour, without shimmer.
+- **NT6** If the stored data cannot be read at the start, the page shows the problem card "Couldn't load your workouts" with "Try again" and, quieter, "Save a backup" and "Restore a backup". Saving shares the database file as it is, with the pictures if it can be read. Restoring asks as in Profile, and a failed restore leaves the file. An unreadable file is never shown as an empty app or a first start. A damaged file is found by a read-only look at its header and tables before it is opened for writing, and is not opened then: Android would delete it.
+
+### Rows
+
+- **RW1** Order: picture, name with second line, value or pill, arrow. An arrow means that it opens something. A pencil means that it can be corrected.
+- **RW2** 1 px `line` between rows, none above the first or below the last.
+- **RW3** The change pill is peach for an improvement, grey for "Same" and for less. Less is never red.
+
+### Muscle figure
+
+- **FG1** Only where muscles are the subject: Volume card on Home, volume page, strength page, exercise info, own exercise, first start.
+- **FG2** Forearms, hands, feet, knees, neck and head are never coloured.
+- **FG3** Where muscles can be tapped, the target is the shape plus 11 px around it. The front shows chest, shoulders, biceps, core, quads, calves and a narrow strip of the back. The back shows back, shoulders, triceps, glutes, hamstrings, calves and a narrow strip of the core. Every coloured part can be tapped, on both sides.
+- **FG4** Every figure has a text label with the same content: "Chest 7 sets, Back 11 sets, …".
+
+### Charts
+
+- **GR1** Bars: 6 px gap, with many bars a third of the space, corner a third of the width, 3 px minimum height, one colour. The chosen span is orange, everything before is dark. On orange cards the chosen span is white.
+- **GR2** The usual band is white behind the bars, with the key "usual 24 to 33" below.
+- **GR3** Lines: 3 px, round joints, a filled dot at the end.
+- **GR4** Dragging across bars selects one and updates number, name and date above. Every value can also be reached with screen reader swipes.
+- **GR5** Two or three axis labels at most. No grid except the horizontal lines on the strength page.
+- **GR6** Never an empty chart and never "+0%". Too little data shows the words of chapter 6.
+
+## 6. Wording
+
+Simple English, no exclamation marks, no emoji. All formatting comes from `lib/domain/wording.dart`.
+
+| Case | Text |
+|---|---|
+| Every set the same | `4 × 8, 62.5 kg` |
+| Reps differ | `8, 8, 8, 7 reps, 62.5 kg` |
+| Weights differ | `4 sets, up to 62.5 kg` |
+| One set | `40 kg × 8` |
+| No weight | `4 × 8` and `8 reps` |
+| Cardio | `10:24, level 5`, planned `10 min` |
+| Weight | Rounded as in UN5, at most two decimals, no trailing zeros. Always with its unit, except in a column headed `kg`. Body weight always has one decimal |
+| Thousands | `3,834` |
+| Half sets | `12.5 sets` |
+| Day | `Today`, `Yesterday`, else `Sat 19 Dec`. The year only for past years: `19 Dec 2025` |
+| Durations | `48 min`, `2 h 46 min`, clock `1:12` |
+| Volume compared | `More than usual`, `Your usual amount`, `Less than usual` |
+| Too little data | `No comparison yet`, `Not trained lately`, `Not yet`, `Repeat an exercise first` |
+| Helping muscles | `Helps, counts half` |
+| Strength measure | `Estimated one-rep max, from weight and reps` |
+| Change | `+2.5 kg`, `−2.5 kg` (a real minus), `+2 reps`, `Same`, `First time` |
+| Singular | `1 set`, `1 rep`, `1 workout`, `1 exercise` |
+
+- **WD1** The app is called Zenith. "Workout Tracker" and "Workout Logger" must not appear anywhere.
+- **WD2** Muscles always in this order: Chest, Back, Shoulders, Biceps, Triceps, Core, Quads, Hamstrings, Glutes, Calves.
+- **WD3** A workout is a "workout", both as a plan and when done. The words session, template and routine never appear on screen.
+
+## 7. Shared logic
+
+### 7.1 Muscle groups
+
+The database keeps its 26 finer groups. They are only added up for display:
+
+| Shown | Stored |
+|---|---|
+| Chest | chest |
+| Back | back, lats, lowerBack, trapezius |
+| Shoulders | shoulders, frontDeltoids, lateralDeltoids, rearDeltoids, rotatorCuff |
+| Biceps | biceps, forearms, forearmFlexors |
+| Triceps | triceps |
+| Core | core, abs, obliques |
+| Quads | quads, adductors, legs |
+| Hamstrings | hamstrings |
+| Glutes | glutes, abductors |
+| Calves | calves |
+| None | cardio, na |
+
+- **MU1** A helper that falls into the same shown group as the main muscle is dropped. Several helpers in one shown group count once.
+- **MU2** Equipment: Barbell, Dumbbell, Machine, Cable, Bodyweight. Kettlebell and Plate become Dumbbell. Resistance Band and Band become Cable. None, Medicine Ball, Gymnastics Rings and Gripper become Bodyweight. In the own exercise form the last one is called "None".
+
+### 7.2 Covers
+
+A cover is the picture of a workout, drawn from its exercises and sets. It is used everywhere the workout appears.
+
+- **CV1** The algorithm is `cover(style, w)` in [plan.html](design/prototypes/plan.html). The port must give the same paths as all 49 cases in [covers.json](design/data/covers.json), with a tolerance of 0.01.
+- **CV2** Input: style, colour, and for each exercise its muscle family, number of sets and first reps. Families: Biceps and Triceps → arms; Quads, Hamstrings, Glutes and Calves → legs; the rest as named; cardio has its own shape. An exercise without a muscle uses core.
+- **CV3** No exercises: the ghost cover at 38% opacity.
+- **CV4** New workouts rotate: style mosaic, horizon, rings, bloom; colour orange, peach, steel, night, white. Workout number n takes entry n of both lists, starting again at the end.
+- **CV5** A finished workout keeps the style, colour and sets it was done with. Changing the plan later does not change its history.
+
+### 7.3 Volume
+
+- **VO1** Counted: completed sets of strength exercises, in rolling blocks of 7 days. The newest block ends today. Cardio never counts.
+- **VO2** The main muscle gets 1 set and each helping muscle 0.5. "All" counts each set once, not the sum of the muscles.
+- **VO3** In kg: reps × weight, with the same shares.
+- **VO4** 7 days shows the newest block. 4 weeks shows the average of the newest 4 blocks, 6 months of the newest 26 (182 days, as far as a change looks back). Blocks before the first workout are not part of the average, so a shorter history is divided by its own blocks, at least one.
+- **VO5** Usual is the average of the four blocks before the oldest block shown, 15% either way and at least 1 set. Both ends are rounded to whole sets, or to 100 in kg and lb. The amount itself is compared unrounded and shown in half sets. 6 months has no usual and names the busiest week instead.
+- **VO6** If the average of those four blocks is zero, or the history starts after the first of them, it says "No comparison yet". If nothing was trained in the shown span either, "Not trained lately".
+- **VO7** "Less than usual" on the overview names two muscles at most, then "and 2 more".
+
+### 7.4 Strength
+
+- **ST1** Estimated one-rep max: weight × (1 + reps ÷ 30). The best set of an exercise in a workout counts.
+- **ST2** The gain in a timeframe compares the last value with the last one at or before its start. If there is none, with the first value.
+- **ST3** The curve of an exercise is its gain in percent since its first workout. "Together" is the average of all curves on each day, where each exercise keeps its last value and joins on its first day. Its gain in a timeframe is (100 + end) ÷ (100 + start) − 1, not the difference of the two.
+- **ST4** An exercise belongs to its main muscle only. A chip appears only for muscles that have data.
+- **ST5** The top of the axis is the maximum rounded up to 20%, at least 20%.
+- **ST6** Exercises done without weight are left out of strength. Their own page shows "Most reps" instead of the one-rep max.
+- **ST7** New best: the heaviest completed set is heavier than in every earlier workout, also as it is written (UN5). The first time an exercise is done is not a new best. Adding weight to an exercise that was always done without is one, shown without the weight before.
+
+### 7.5 Changes and history
+
+- **HI1** Change since last time compares with the last workout from the same plan, exercise by exercise. An exercise that was not in it compares with the last time it was done. First the weight of the heaviest set, equal when it is written the same (UN5); a change of weight is the difference of the two written numbers. If that is equal, the total reps, of as many sets as were done now. For cardio, the time.
+- **HI2** "This week" is Monday to Sunday. "Last 7 days" is rolling. Never mix them up.
+- **HI3** Weeks in a row counts calendar weeks that reached the weekly goal. The running week counts once reached and does not break the row before it is over. Milestones: 3 and 7 weeks. Workouts: 1, 10, 50, 100, 200. Of each kind, all reached ones are shown and the next open one.
+- **HI4** Workouts per week: number of workouts divided by the weeks since the first one, one decimal.
+
+Everything in 7.3 to 7.5 is tested against [sample_history.json](design/data/sample_history.json) and [expected_insights.json](design/data/expected_insights.json). "Today" there is Tuesday, 22 December 2026.
+
+### 7.6 Suggestions on Home
+
+- **SU1** Candidates: every workout outside folders, and workouts in folders that were done in the last 30 days. If that leaves none, all workouts are candidates, so that Home is not empty after a long break. Never done ones first in list order, then the longest ago.
+- **SU2** A workout whose first main muscle was trained today or yesterday moves behind all others.
+- **SU3** Only the first card says why: "Chest and shoulders are rested", with the main muscles of its first exercises, two at most, and only if none of them was trained in the last two days. All others say "Last trained on Saturday", "Last trained yesterday", from 7 days on "Last trained 2 weeks ago".
+
+### 7.7 Weights and units
+
+- **UN1** Stored in kg, always. Converted only for display and input. An untouched value is never converted back and saved again.
+- **UN2** Steps in kg: barbell 2.5; dumbbell 2, up to 10 kg 1; machine 5; cable 2.5; bodyweight 2.5. In lb: 5 for all, dumbbell up to 25 lb 2.5. Minus, plus, wheel and ruler stop at the multiples of the step.
+- **UN3** Bars and plates: 20 kg bar with 25, 20, 10, 5, 2.5, 1.25. In lb 45 bar with 45, 35, 25, 10, 5, 2.5. Fewest plates first. The plates show the written weight (UN5). A weight that cannot be loaded shows the nearest lower load and keeps its number. A tap on a plate, or on the bar, goes on from what is on the bar.
+- **UN4** Bodyweight exercises start at 0 kg, so weight can be added. At 0 the text leaves the weight out.
+- **UN5** A training weight is written rounded, in lb to the nearest 0.5 and in kg to the nearest 0.25: 60 kg is 132.5 lb. This counts everywhere: plan, running workout, notification, history, records, medals and screen readers. Changes such as "+5 lb" are the difference of the written numbers, so that no two numbers contradict each other. The stored weight is not rounded (UN1). Volume and body weight keep their own rules.
+- **UN6** A value beside the steps, such as 132.5 lb, moves to the next one in that direction: plus gives 135, minus 130. A wheel shows it in its middle until it is left, a ruler shows it between two lines.
+
+## 8. Motion and touch feedback
+
+| What | Duration and curve |
+|---|---|
+| Page opens | 240 ms ease-out, from 28 px to the right, fading in. Back uses the platform gesture |
+| Sheet opens | 250 ms ease-out, from below |
+| Note | 220 ms ease-out |
+| Timeframe circle | 320 ms with slight overshoot |
+| Cards on Insights after a new timeframe | 320 ms `(.2,.9,.3,1)`, 50 ms apart |
+| Plate or disc drops in | 350 ms `(.3,1.4,.6,1)` |
+| Folder opens | 420 ms |
+| Number wheel after a flick or tap | 200 ms, slows down |
+| Finished cover | See screen 9.2 |
+
+- **MO1** Motion shows where something comes from or that something was reached. Nothing loops, nothing moves while the user reads. The only exceptions are the rest line and the cardio clock.
+- **MO2** With "reduce motion" every screen shows its end state at once. No replacement effects.
+- **MO3** An animation never blocks input. A tap skips it.
+- **MO4** Haptics: light on each step of a wheel, ruler or stepper; medium when a set is logged; strong when rest ends (if switched on) and when a workout is finished. None anywhere else.
+- **MO5** While a ruler rolls, the number beside it is the line under the mark, and a light tick goes with the lines that pass. The value that counts is the one it stops at: that one is saved and read out, also when the page is left while the ruler still rolls.
+
+## 9. Screens
+
+Each screen lists its pictures and what they do not show. `workout--options` means [design/screens/workout--options.webp](design/screens).
+
+### 9.1 Running workout
+
+Pictures: `workout`, `workout-first`, `workout-cardio`, and their states.
+
+- One scrolling page with all exercises on a line. Exactly one is open, on dark. The one before it stays visible above.
+- **Columns:** last time, kg, reps. "Last time" is the same set number of the last workout with this exercise, "–" if there was none.
+- **Prefilled:** weight and reps from the plan. After a logged set, the next set takes over its weight and keeps its own planned reps.
+- **Wheels:** 48 px per step, drag and flick. A tap on the value above or below moves one step. A tap on the number opens the weight or reps sheet.
+- **Weight sheet:** steps, the loaded bar, and the plates. A plate button adds one per side, a tap on the bar takes the outer pair off. Without a barbell: number and ruler only.
+- **Reps sheet:** 1 to 15, a tap picks and closes. More than 15 through the wheel.
+- **Log set:** stores at once, starts the rest, opens the next set. After the last set the next unfinished exercise opens.
+- **Notifications** are asked for when the first rest starts in a workout, not at the start of the app, and once per run of the app at most. Without them everything else works.
+- **Rest** stands between the logged and the next set: time in orange, "+30 s", "Skip". It counts down from the rest of the exercise. At zero it shows "Go", vibrates once if switched on, and disappears after 10 s.
+- **Correct a set:** a tap on a logged set opens it, the button says "Save set 1". Rest does not start again.
+- **Options:** swap for one of two alternatives, add a set, remove from today (with Undo). Changes here never change the plan.
+- **Swap** keeps logged sets under the old exercise. If there are any, the new exercise is added after it instead.
+- **Add exercise:** opens a sheet with the five most used exercises that are not in the workout, and "All exercises" for the picker. *(The last row is not drawn.)*
+- **Cardio:** clock with 60 ticks against the planned time, over it the ticks turn white from the start. Level 1 to 10. Start, then Pause and Done. A tap on the time stops the clock and opens the time ruler. Done logs it. An own exercise with "Log a level" switched off shows no level and is logged without one.
+- **Finish** with open sets asks: "8 sets left. Only the sets you logged are saved." with Finish workout, Keep going, Discard workout. Discard asks once more: "Discard 5 logged sets?". With no logged set it offers Discard workout and Keep going only.
+- **Minimise** (arrow down or back gesture) goes back to the tabs with the running bar.
+- The screen stays on while this page is open.
+
+### 9.2 Finish
+
+Pictures: `finish`, `finish-short`, `finish-first`, and their states.
+
+- **Opening:** the cover builds up set by set in the middle of the screen. Starts after 420 ms, each set takes 1500 ÷ sets ms, limited to 55 to 120. Then 750 ms pause, then it shrinks into the card in 600 ms while the page appears. A tap skips it.
+- Minutes can be changed (1 to 300). They start as the time from start to now, rounded up.
+- **New best** shows the exercise with the largest gain in percent and "and 2 more". Without one, "This week" takes the full width, see `finish-short`.
+- **This week:** one disc per workout, the new one drops in. Goal reached says "Weekly goal reached". Above the goal it says "4 workouts".
+- **First workout:** no comparisons, medal "First workout".
+- Mood and note are optional. Tapping the chosen face again removes it.
+- Body weight can be added for today. If there is one today it is shown and can be changed.
+- **Back** returns to the running workout, nothing is lost. **Done** saves and opens Home.
+- If the app is closed here, the workout is still running, see 9.10.
+
+### 9.3 Workouts
+
+Pictures: `workouts`, `workouts-folder`, and their states.
+
+- A stack of cards, one is open. A tap on another opens it. The open one lists exercises and has "Start workout" and "Edit".
+- While scrolling, cards slide under each other at the bottom as in the prototype. With reduced motion they scroll normally.
+- Folders are pockets that open in place. One level, workouts only. The three dots rename or remove a folder. Removing keeps its workouts and offers Undo.
+- Plus: Workout or Folder.
+- Below: "Empty workout" starts without exercises, "Exercises" opens the library.
+- No workouts yet: the card "Create your first workout" as in `home-no-plan`.
+
+### 9.4 Workout page
+
+Pictures: `plan`, `plan-new`, `plan-sets`, `plan-cover`, and their states.
+
+- The name is a field in the card. All changes save at once.
+- A new workout is stored with its first exercise or name. Leaving it empty stores nothing. Without a name it is called "Workout".
+- **Duration:** for each set 60 s plus rest, for each exercise 3 min, for cardio its planned time, rounded to 5 min.
+- **Exercise sheet:** "Same sets" or "Each set". 1 to 10 sets, reps 1 to 50, rest 0 to 10 min in steps of 15 s. Swap opens the picker for one exercise. Remove offers Undo. Cardio has time and level instead.
+- Switching from "Each set" to "Same sets" takes over the first set.
+- **Order:** drag by the handle. With a screen reader: "Move up", "Move down". The dragged row follows the finger and settles into its place, rows that change places slide there (250 ms). With reduced motion only the dragged row moves with the finger.
+- **New exercise:** 3 sets of 10, the rest from Profile, the best weight of last time, or 0. Cardio: 10 min.
+- **Cover sheet:** four styles, five colours, visible at once behind the sheet.
+- **Menu:** cover, folder, duplicate ("Push day copy"), delete.
+- Changing a plan while it is running does not change the running workout.
+
+### 9.5 Exercises
+
+Pictures: `exercise-picker`, `exercise-picker-none`, `exercise-info`, `exercise-own`, `exercise-own-cardio`, and their states.
+
+- **Picker:** search, equipment, muscle chips and Cardio. Several can be added, the button counts them: "Add 2 exercises". The mark on an added one takes it out again.
+- Search finds parts of words and small typing mistakes, best match first. Without a search the most used come first.
+- Nothing found: "Create “Zercher squat”" opens the form with the name filled in.
+- **Library** is the same page without adding. A tap opens the info.
+- **Info:** muscles, own results if there are any, steps. Own exercises can be edited and deleted from the three dots.
+- **Own exercise:** name, Strength or Cardio, main and helping muscles on the figure, equipment, picture, notes. After the main muscle is chosen, the next taps choose helpers. Cardio has the switch "Log a level" instead of the figure, on for a new exercise. Hints below the figure as in the prototype. A picture comes from the library of the phone and is kept at most 1200 pixels wide and high.
+- Button texts in this order: "Give it a name", "This name is taken", "Choose a main muscle", "Choose the equipment", "Save exercise".
+
+### 9.6 Home
+
+Pictures: `home`, `home-calendar`, `home-after-workout`, `home-no-plan`, `home-first-day`, `home-after-first`.
+
+- Greeting with first name, workouts this week against the goal, circle with the initial to Profile.
+- **Cards** as suggested in 7.6, swipe sideways, next one visible at the edge. The bar shows the first barbell exercise. Without one, or if nothing was ever done, the card lists exercises and "4 exercises, 13 sets" as in `home-first-day`. The last card is "Empty workout".
+- Tap on a card opens its page, "Start workout" starts it.
+- **Volume** opens the volume page, **New best** opens achievements. No new best in the last 30 days: the latest milestone. None at all: Volume takes the full width.
+- **Workouts** expands in place to the calendar with covers. A day opens that workout, two on one day open History. "All workouts" opens History.
+- In the card, open and closed, a month stands without its number of workouts, which would read like a date. Screen readers get it: "October, 12 workouts".
+
+### 9.7 Insights
+
+Pictures: `insights-7d`, `insights-4w`, `insights-6m`, `insights-empty`, `insights-first-week`, `strength`, `exercise-progress`, `volume-7d`, `volume-4w`, `body-weight`, and their states.
+
+- The three timeframes have different cards on purpose. Follow each picture.
+- 7 days without a workout: "No workouts in the last 7 days" in the Workouts card, the other cards stay.
+- A number or graph on a card of a timeframe is from that timeframe. The Workouts card of 6 months counts the last 26 calendar weeks, the same as its dots, and divides by them for the average. A shorter history is divided by its own weeks, at least one.
+- **Strength:** figures, chips, curve, list. "Split" shows every exercise, the chosen one stands out. A tap on a row opens the exercise.
+- **Exercise:** the name opens "All lifts" to switch. Dragging the bars shows one day. A row opens that workout.
+- **Volume:** a tap on a muscle row filters everything and turns the figure if needed. A second tap clears it. Dragging the bars picks one block and names its dates.
+- **Body weight:** ruler and buttons in steps of 0.1, in kg and in lb, 20 to 300 kg. "Save for today" replaces an entry from today. First time: starts at 70 kg. Without entries only the ruler is shown.
+
+### 9.8 History
+
+Pictures: `history`, `history--list`, `history--overview`, `past-workout`, and their states.
+
+- Calendar or list, newest month first. The card on top opens "Workout time".
+- **Past workout:** results with changes, mood and note. The pencil corrects sets. The pencil beside the minutes corrects the time with the same sheet as in Finish: the start stays, and a longer workout shows its real minutes until a new time of 1 to 300 is saved. "Repeat workout" starts it again with the logged values.
+- Deleting goes back to where the user came from and offers Undo there.
+- Correcting or deleting updates every number in the app at once.
+
+### 9.9 Profile, achievements, first start
+
+Pictures: `profile`, `profile-edit`, `achievements`, `start-*`, and their states.
+
+- **Profile:** a list of settings. Each opens a sheet. "Appearance" is hidden until dark mode exists.
+- **Backup:** saving opens the share sheet. Restoring says what happens before the file picker: "This replaces everything in the app." with Choose file and Cancel. Wrong files: "This is not a Zenith backup", "This backup is from a newer version". Nothing is changed then. A backup is one file and also holds the pictures of own exercises, in a table that only the backup has.
+- **Exercise list** and **Version** show information only.
+- **Achievements:** records, weeks in a row, workouts. A tap opens the medal in a sheet, where it can be turned by dragging.
+- **First start:** welcome, name, figure, body weight (can be skipped), goal, plan. Back keeps what was entered. No question about gender, age or e-mail. "Restore a backup" on the first page skips everything else.
+- **A restored backup without a profile** keeps the welcome page, with the note "Backup restored. Now set up your profile." The first start then keeps the restored workouts and body weights.
+- **Ready-made workouts:** Push pull legs (3), Full body (2), Upper lower (2). They are normal workouts that can be changed and deleted.
+- Closing the app during first start begins again at the welcome page.
+
+### 9.10 While a workout is running
+
+Pictures: `running-home`, `running-home-rest-over`, `running-workouts`, `running-insights`, `running-resume`.
+
+- The bar above the tabs shows cover, current exercise, "Set 2 of 3" and the rest. When rest is over it turns orange and says "Go", after 10 s it shows the workout time.
+- **Bar and page are one:** a tap on the bar lets the page come up out of it. A pull up moves the page with the finger from the first pixel, a pull down on the page takes it back. Both open or close from a quarter of the way or with a flick, and fall back otherwise. A page on its way can be caught. A pull that falls back opens nothing: the screen is not kept on. With reduced motion the page only fades, and a swipe up opens it. Screen readers tap the bar.
+- The first card on Home belongs to the running workout: "5 of 13 sets done", "Continue workout".
+- Starting another one shows a sheet: "Push day is still open" with Continue Push day, Finish and start new, Discard and start new.
+- **App opened again** more than 60 min after the last set: the sheet in `running-resume` with Continue workout, "Finish at 14:20" (the time of the last set) and Discard workout. Below 60 min the bar is simply there. Without a logged set after 60 min, the workout is dropped silently.
+
+## 10. Accessibility
+
+- **AX1** Every control has a name, a role and a state. Icons alone always have a label. The labels in the measurement sheets are the wording to use.
+- **AX2** Reading order follows the screen. Decoration (covers in a row that has the name, plates, dots) is hidden from screen readers.
+- **AX3** Everything done by dragging can also be done by tapping and with a screen reader: wheels, rulers, bars, order, medal.
+- **AX4** Notes and the end of rest are announced. The countdown is not read every second.
+- **AX5** Works with 200% text on a 360 wide screen without cut text.
+
+## 11. Not decided yet
+
+Do not build these and do not leave visible gaps for them: dark mode, 3D medals, exercise pictures for the bundled list, a rest timer on the lock screen, moving workouts into folders by dragging, a timeframe for everything.

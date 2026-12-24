@@ -3,7 +3,12 @@ import 'dart:async';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:logging/logging.dart';
 import 'package:meta/meta.dart';
+import 'package:timezone/timezone.dart' as tz;
 
+import '../constants/app_constants.dart';
+import '../domain/plan.dart';
+import '../domain/profile.dart';
+import '../domain/wording.dart';
 import '../models/exercise.dart';
 import '../models/workout.dart';
 import '../models/workout_exercise.dart';
@@ -40,6 +45,31 @@ const String notificationChannelDescription =
 const int notificationId = 888;
 const String appIcon = '@mipmap/ic_launcher';
 
+const int restOverNotificationId = 889;
+const String restOverText = 'Rest is over';
+
+/// How long after the end of a rest the system shows the scheduled
+/// notification. The app, while it lives, is there first and takes it over.
+const Duration restOverGrace = Duration(seconds: 2);
+
+/// Tells a user who left the app that the rest has ended. There is at most one
+/// such notification.
+// policy: allow-public-api what the session store needs of this service.
+abstract class RestNotifications {
+  /// Asks whether notifications are allowed, the first time it is called in a
+  /// run of the app. The answer changes nothing for the caller.
+  Future<void> askPermission();
+
+  /// Lets the system announce the end, also if the app is gone by then.
+  Future<void> scheduleRestOver(DateTime endsAt, {required bool vibrate});
+
+  /// Announces the end now, unless the system already did.
+  Future<void> showRestOver({required bool vibrate});
+
+  /// Removes the scheduled and the shown notification.
+  Future<void> cancelRestOver();
+}
+
 // policy: allow-public-api adapter boundary for notification plugin testing.
 abstract class LiveWorkoutNotificationsPlugin {
   Future<bool?> initialize(
@@ -64,6 +94,18 @@ abstract class LiveWorkoutNotificationsPlugin {
   });
 
   Future<void> cancel(int id, {String? tag});
+
+  /// Shows a notification at [scheduledDate], without exact alarms.
+  Future<void> schedule(
+    int id,
+    String title,
+    tz.TZDateTime scheduledDate,
+    NotificationDetails notificationDetails, {
+    String? payload,
+  });
+
+  /// The ids of the scheduled notifications that were not shown yet.
+  Future<List<int>> pendingIds();
 }
 
 // policy: allow-public-api production adapter behind the plugin boundary.
@@ -108,10 +150,21 @@ class FlutterLocalNotificationsPluginAdapter
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
         >();
-    if (androidPlugin == null) {
-      return true;
+    if (androidPlugin != null) {
+      return androidPlugin.requestNotificationsPermission();
     }
-    return androidPlugin.requestNotificationsPermission();
+    final iosPlugin = _flutterLocalNotificationsPlugin
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >();
+    if (iosPlugin != null) {
+      return iosPlugin.requestPermissions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+    }
+    return true;
   }
 
   @override
@@ -135,9 +188,36 @@ class FlutterLocalNotificationsPluginAdapter
   Future<void> cancel(int id, {String? tag}) {
     return _flutterLocalNotificationsPlugin.cancel(id: id, tag: tag);
   }
+
+  @override
+  Future<void> schedule(
+    int id,
+    String title,
+    tz.TZDateTime scheduledDate,
+    NotificationDetails notificationDetails, {
+    String? payload,
+  }) {
+    return _flutterLocalNotificationsPlugin.zonedSchedule(
+      id: id,
+      title: title,
+      scheduledDate: scheduledDate,
+      notificationDetails: notificationDetails,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      payload: payload,
+    );
+  }
+
+  @override
+  Future<List<int>> pendingIds() async => [
+    for (final request
+        in await _flutterLocalNotificationsPlugin.pendingNotificationRequests())
+      request.id,
+  ];
 }
 
-class LiveWorkoutNotificationService implements NotificationServiceAPI {
+// policy: allow-public-api production notification service.
+class LiveWorkoutNotificationService
+    implements NotificationServiceAPI, RestNotifications {
   final LiveWorkoutNotificationsPlugin _notificationsPlugin;
   final Logger _logger;
 
@@ -163,8 +243,7 @@ class LiveWorkoutNotificationService implements NotificationServiceAPI {
   int _currentSetIndex = 0;
   DateTime? _sessionStartTime;
 
-  /// The session for which the user refused notifications.
-  String? _refusedSessionId;
+  bool _askedPermission = false;
 
   // Callback for handling notification actions
   Function()? _onNextSetCallback;
@@ -178,11 +257,12 @@ class LiveWorkoutNotificationService implements NotificationServiceAPI {
     const AndroidInitializationSettings initializationSettingsAndroid =
         AndroidInitializationSettings(appIcon);
 
+    // Nothing is asked at the start, see [askPermission].
     const DarwinInitializationSettings initializationSettingsIOS =
         DarwinInitializationSettings(
-          requestAlertPermission: true,
-          requestBadgePermission: true,
-          requestSoundPermission: true,
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false,
         );
 
     const InitializationSettings initializationSettings =
@@ -234,15 +314,8 @@ class LiveWorkoutNotificationService implements NotificationServiceAPI {
     int currentSetIndex,
   ) async {
     _logger.info('Starting notification service for session: ${session.id}');
-    final bool? permissionGranted = await _notificationsPlugin
-        .requestNotificationsPermission();
-    if (permissionGranted == null || !permissionGranted) {
-      _logger.warning("Notification permission not granted for Android.");
-      _refusedSessionId = session.id;
-      return;
-    }
-    _refusedSessionId = null;
-
+    // It runs also without the permission: the system then drops what is shown,
+    // and the next refresh appears once it is given.
     _isServiceRunning = true;
     _currentSession = session;
     _currentExerciseIndex = currentExerciseIndex;
@@ -276,9 +349,6 @@ class LiveWorkoutNotificationService implements NotificationServiceAPI {
   ) async {
     _logger.fine('Updating notification for session: ${session.id}');
     if (!_isServiceRunning) {
-      if (_refusedSessionId == session.id) {
-        return; // Asking again after every logged set would be a nuisance.
-      }
       _logger.warning('Service not running, starting it now');
       await startService(session, currentExerciseIndex, currentSetIndex);
       return;
@@ -309,6 +379,80 @@ class LiveWorkoutNotificationService implements NotificationServiceAPI {
     await _notificationsPlugin.cancel(notificationId);
     _logger.info('Notification service stopped');
   }
+
+  @override
+  Future<void> askPermission() async {
+    if (_askedPermission) return;
+    _askedPermission = true;
+    final granted = await _notificationsPlugin.requestNotificationsPermission();
+    if (granted != true) _logger.info('Notifications are not allowed');
+  }
+
+  bool _isRestOverScheduled = false;
+
+  @override
+  Future<void> scheduleRestOver(
+    DateTime endsAt, {
+    required bool vibrate,
+  }) async {
+    await cancelRestOver();
+    // An absolute time in UTC needs no time zone database.
+    await _notificationsPlugin.schedule(
+      restOverNotificationId,
+      restOverText,
+      tz.TZDateTime.from(endsAt.toUtc().add(restOverGrace), tz.UTC),
+      _restOverDetails(vibrate),
+      payload: 'active_workout_screen',
+    );
+    _isRestOverScheduled = true;
+  }
+
+  @override
+  Future<void> showRestOver({required bool vibrate}) async {
+    // A scheduled one that is not pending anymore was shown by the system.
+    if (_isRestOverScheduled &&
+        !(await _notificationsPlugin.pendingIds()).contains(
+          restOverNotificationId,
+        )) {
+      return;
+    }
+    await cancelRestOver();
+    await _notificationsPlugin.show(
+      restOverNotificationId,
+      restOverText,
+      null,
+      _restOverDetails(vibrate),
+      payload: 'active_workout_screen',
+    );
+  }
+
+  @override
+  Future<void> cancelRestOver() async {
+    _isRestOverScheduled = false;
+    await _notificationsPlugin.cancel(restOverNotificationId);
+  }
+
+  /// A channel keeps its vibration setting on Android, so there are two. iOS
+  /// shows nothing while the app is in front.
+  NotificationDetails _restOverDetails(bool vibrate) => NotificationDetails(
+    android: AndroidNotificationDetails(
+      vibrate ? 'rest_over_channel' : 'rest_over_silent_channel',
+      vibrate ? restOverText : '$restOverText, silent',
+      channelDescription: 'Says when the rest between sets has ended',
+      icon: appIcon,
+      importance: Importance.high,
+      priority: Priority.high,
+      playSound: false,
+      enableVibration: vibrate,
+      category: AndroidNotificationCategory.workout,
+    ),
+    iOS: DarwinNotificationDetails(
+      presentAlert: false,
+      presentBanner: false,
+      presentList: false,
+      presentSound: vibrate,
+    ),
+  );
 
   @override
   Future<void> restartServiceIfNeeded(
@@ -372,7 +516,9 @@ class LiveWorkoutNotificationService implements NotificationServiceAPI {
           maxProgress: 100,
           progress: progressValue,
           ticker: 'Workout Progress Update',
-          subText: totalSets > 0 ? 'Sets: $completedSets/$totalSets' : null,
+          subText: totalSets > 0
+              ? '$completedSets of $totalSets sets done'
+              : null,
           actions: actions,
           category: AndroidNotificationCategory.workout,
         ),
@@ -390,18 +536,26 @@ class LiveWorkoutNotificationService implements NotificationServiceAPI {
 
   String _formatGoal(WorkoutSet set, {required bool isCardio}) {
     if (isCardio) {
-      final seconds = set.targetDurationSeconds;
-      return seconds == null ? 'Time not set' : '${(seconds / 60).round()} min';
+      final seconds = set.targetDurationSeconds ?? 0;
+      return seconds == 0
+          ? ''
+          : setText(
+              SetEntry.cardio(seconds: seconds, level: 0),
+              _weightUnit,
+              planned: true,
+            );
     }
-    final reps = set.targetReps;
+    final reps = set.targetReps ?? 0;
     final weight = set.targetWeight ?? 0;
-    final unit = UserService.instance.currentProfile?.weightUnit ?? 'kg';
-    return [
-      reps == null ? 'Reps not set' : '$reps reps',
-      if (weight > 0)
-        'at ${UserService.instance.displayWeight(weight).toStringAsFixed(1)} $unit',
-    ].join(' ');
+    if (reps == 0) {
+      return weight > 0 ? weightText(weight, _weightUnit) : '';
+    }
+    return setText(SetEntry.strength(reps: reps, kg: weight), _weightUnit);
   }
+
+  WeightUnit get _weightUnit => UserService.instance.units == Units.imperial
+      ? WeightUnit.lb
+      : WeightUnit.kg;
 
   Map<String, dynamic> _formatSessionData(
     Workout session,
@@ -441,7 +595,9 @@ class LiveWorkoutNotificationService implements NotificationServiceAPI {
         final int currentSetNum = currentSetIndex + 1;
         final int totalSetsForExercise = currentWorkoutExercise.sets.length;
 
-        setProgress = "Set $currentSetNum of $totalSetsForExercise";
+        setProgress = currentWorkoutExercise.sets.every((s) => s.isCompleted)
+            ? 'All sets done'
+            : 'Set $currentSetNum of $totalSetsForExercise';
 
         progressDetails = _formatGoal(
           currentWorkoutSet,
@@ -497,7 +653,10 @@ class LiveWorkoutNotificationService implements NotificationServiceAPI {
 
     return {
       'title': currentExerciseName,
-      'body': '$setProgress | $progressDetails',
+      'body': [
+        setProgress,
+        progressDetails,
+      ].where((part) => part.isNotEmpty).join(', '),
       'subText': nextExerciseName,
       'elapsedTime': elapsedTimeStr,
       'totalExercises': totalWorkoutExercises,

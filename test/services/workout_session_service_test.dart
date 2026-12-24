@@ -6,7 +6,6 @@ import 'package:zenith/models/workout_achievement.dart';
 import 'package:zenith/models/workout_exercise.dart';
 import 'package:zenith/services/dao/workout_dao.dart';
 import 'package:zenith/services/exercise_service.dart';
-import 'package:zenith/services/insights_service.dart';
 import 'package:zenith/services/user_service.dart';
 import 'package:zenith/services/workout_service.dart';
 import 'package:zenith/services/workout_session_service.dart';
@@ -38,7 +37,15 @@ void main() {
 
   Future<void> tick(int exercise, int set) {
     final target = service.currentSession!.exercises[exercise];
-    return service.toggleSetCompletion(target.id, target.sets[set].id);
+    final planned = target.sets[set];
+    // Logging takes the first open set, which the tests tick in order.
+    expect(target.sets.indexWhere((open) => !open.isCompleted), set);
+    return service.logSet(target.id, (
+      reps: planned.targetReps,
+      weight: planned.targetWeight,
+      durationSeconds: planned.targetDurationSeconds,
+      difficulty: planned.targetDifficulty,
+    ));
   }
 
   Future<Workout> stored(String id) async =>
@@ -67,12 +74,6 @@ void main() {
     );
 
     expect(session.exercises.single.exerciseDetail?.name, 'Wall Sit');
-  });
-
-  test('stored kilograms are shown in the unit of the profile', () {
-    useImperialUnits();
-
-    expect(service.formatWeight(45.359237), '100.0');
   });
 
   group('starting', () {
@@ -144,6 +145,14 @@ void main() {
   });
 
   group('restoring', () {
+    test('a read that fails is told when asked for', () async {
+      await dropTable('Workout');
+
+      await expectLater(service.reloadActiveSession(), throwsException);
+      await service.loadActiveSession();
+      expect(service.hasActiveSession, isFalse);
+    });
+
     Future<void> restart() async {
       await service.clearActiveSession();
       notifications.calls.clear();
@@ -208,7 +217,6 @@ void main() {
       await failWritesTo('Workout', operation: 'UPDATE');
 
       await expectLater(service.addSet(exercise.id), throwsException);
-      await expectLater(service.addExercises([]), completes);
 
       expect(service.currentSession!.exercises.first.sets, hasLength(2));
       expect(await countRows('WorkoutSet'), 3);
@@ -216,10 +224,18 @@ void main() {
 
     test('the same exercise can be added twice at once', () async {
       await service.startFreeWorkout();
-      await ExerciseService.instance.loadExercises();
-      final exercise = ExerciseService.instance.exercises.first;
+      const target = (
+        reps: 10,
+        weight: 0.0,
+        restSeconds: 120,
+        durationSeconds: null,
+        difficulty: null,
+      );
 
-      await service.addExercises([exercise, exercise]);
+      await Future.wait([
+        service.addPlannedExercise('bench-press', [target]),
+        service.addPlannedExercise('bench-press', [target]),
+      ]);
 
       expect(await countRows('WorkoutExercise'), 2);
       expect(await countRows('WorkoutSet'), 2);
@@ -233,17 +249,22 @@ void main() {
       await service.nextSet();
       final completed = await service.completeWorkout();
 
-      expect(completed.completedSets, 1);
+      expect(completed.completedSets, 2);
     });
 
     test('changes to something that is gone are ignored', () async {
       final session = await service.startWorkout(twoExercises());
 
-      await service.updateSet('gone', 'gone', actualReps: 1);
-      await service.updateSet(session.exercises.first.id, 'gone');
+      const values = (
+        reps: 1,
+        weight: null,
+        durationSeconds: null,
+        difficulty: null,
+      );
+      await service.correctSet('gone', 'gone', values);
+      await service.correctSet(session.exercises.first.id, 'gone', values);
       await service.addSet('gone');
-      await service.removeSet(session.exercises.first.id, 'gone');
-      await service.moveExercise('gone', 0);
+      await service.removeExercise('gone');
 
       expect(service.currentSession, same(session));
     });
@@ -266,7 +287,8 @@ void main() {
       service.initializeNotificationCallback();
 
       notifications.nextSetCallback!();
-      await service.addExercises([]);
+      // Changes run one after the other, so this waits for the action.
+      await service.selectExercise('gone');
 
       expect(service.currentSession!.completedSets, 1);
     });
@@ -334,11 +356,9 @@ void main() {
       await UserService.instance.saveUserProfile(
         UserData(
           name: 'Test',
-          birthdate: DateTime(1990),
           units: Units.metric,
           weightHistory: const [],
           createdAt: startedAt,
-          theme: 'system',
         ),
       );
       await startAt(startedAt);
@@ -372,24 +392,6 @@ void main() {
 
       expect(service.hasActiveSession, isTrue);
     });
-
-    test('screens that react to the new history see new insights', () async {
-      Future<int> count() async =>
-          (await InsightsService.instance.getExerciseInsights(
-            exerciseName: 'bench-press',
-          )).totalSessions;
-      expect(await count(), 0);
-      final session = await service.startWorkout(twoExercises());
-      await tick(0, 0);
-      Future<int>? seen;
-      void read() => seen ??= count();
-      WorkoutService.instance.addListener(read);
-      addTearDown(() => WorkoutService.instance.removeListener(read));
-
-      await service.completeWorkout();
-
-      expect(await seen, 1, reason: session.id);
-    });
   });
 
   group('discarding', () {
@@ -411,6 +413,85 @@ void main() {
       await service.clearActiveSession();
 
       expect(await countRows('Workout'), 1);
+    });
+  });
+
+  group('logging', () {
+    const eight = (
+      reps: 8,
+      weight: 62.5,
+      durationSeconds: null,
+      difficulty: null,
+    );
+
+    test('stores the values and plans the weight for the next sets', () async {
+      final session = await service.startWorkout(twoExercises());
+      final bench = session.exercises.first.id;
+
+      final logged = await service.logSet(bench, eight);
+
+      expect(logged!.hasOpenSets, isTrue);
+      final stored = service.currentSession!.exercises.first.sets;
+      expect(stored.map((set) => set.targetWeight), [60, 62.5]);
+      expect(stored.map((set) => set.targetReps), [10, 8]);
+      expect((service.currentExerciseIndex, service.currentSetIndex), (0, 1));
+    });
+
+    test('is ignored without an open set', () async {
+      final session = await service.startWorkout(twoExercises());
+      final deadlift = session.exercises.last.id;
+      await service.logSet(deadlift, eight);
+
+      expect(await service.logSet(deadlift, eight), isNull);
+      expect(await service.logSet('gone', eight), isNull);
+    });
+
+    test('completing as before keeps the open sets', () async {
+      await service.startWorkout(twoExercises());
+      await tick(0, 0);
+
+      await service.completeWorkout();
+
+      expect(await countRows('WorkoutSet'), 3);
+    });
+
+    test('completing with completed sets only removes the others', () async {
+      final session = await service.startWorkout(twoExercises());
+      final [first, second] = session.exercises;
+      final [open, done] = first.sets;
+      service.currentSession = session.copyWith(
+        exercises: [
+          first.copyWith(sets: [open, done.copyWith(isCompleted: true)]),
+          second,
+        ],
+      );
+
+      final completed = await service.completeWorkout(onlyCompletedSets: true);
+
+      expect(completed.exercises.single.sets.single.setIndex, 0);
+      expect(await countRows('WorkoutExercise'), 1);
+      expect(await countRows('WorkoutSet'), 1);
+    });
+
+    test('the last time of an exercise is its newest logged one', () async {
+      for (final (id, day, weight) in [('a', 1, 40.0), ('b', 2, 50.0)]) {
+        await WorkoutDao().saveWithExercises(
+          completedWorkout(
+            DateTime(2026, 6, day),
+            id: id,
+            exercises: [
+              exerciseWith([done(5, weight)], workoutId: id),
+              exerciseWith([done(3, weight + 5)], workoutId: id),
+              exerciseWith([unticked(5, 90)], workoutId: id, slug: 'deadlift'),
+            ],
+          ),
+        );
+      }
+
+      final last = await service.lastLoggedSets({'bench-press', 'deadlift'});
+
+      expect(last.keys, ['bench-press']);
+      expect(last['bench-press']!.map((set) => set.actualWeight), [50, 55]);
     });
   });
 }

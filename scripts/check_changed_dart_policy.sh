@@ -57,48 +57,6 @@ report_matches() {
   done <<< "$matches"
 }
 
-policy_matches() {
-  local file_path="$1"
-  local pattern="$2"
-
-  if [ "$scan_mode" = "all" ]; then
-    grep -nE "$pattern" "$file_path" || true
-    return
-  fi
-
-  local diff_cmd=()
-  case "$scan_mode" in
-    staged)
-      diff_cmd=(git diff --cached --unified=0 -- "$file_path")
-      ;;
-    range)
-      diff_cmd=(git diff --unified=0 "$range_from" "$range_to" -- "$file_path")
-      ;;
-    *)
-      return
-      ;;
-  esac
-
-  "${diff_cmd[@]}" | awk '
-    /^@@ / {
-      if (match($0, /\+[0-9]+/)) {
-        line = substr($0, RSTART + 1, RLENGTH - 1) + 0
-      }
-      next
-    }
-    /^\+\+\+/ { next }
-    /^\+/ {
-      print line ":" substr($0, 2)
-      line++
-      next
-    }
-    /^ / {
-      line++
-      next
-    }
-  ' | grep -E "$pattern" || true
-}
-
 case "$1" in
   --staged)
     scan_mode="staged"
@@ -139,9 +97,45 @@ printf '  %s\n' "${changed_files[@]}"
 error_count=0
 warning_count=0
 
+# A name that does not only end in the pattern: ZIcons is not Icons.
+word_start='(^|[^[:alnum:]_])'
+material_buttons='(BackButton|CloseButton|CupertinoButton|CupertinoDialogAction|CupertinoActionSheetAction|CupertinoNavigationBarBackButton|DrawerButton|DropdownButton|DropdownButtonFormField|ElevatedButton|EndDrawerButton|FilledButton|FloatingActionButton|IconButton|MaterialButton|OutlinedButton|PopupMenuButton|RawMaterialButton|SegmentedButton|TextButton|ToggleButtons)'
+
+block_in_file() {
+  local file_path="$1"
+  local heading="$2"
+  local pattern="$3"
+  local matches
+
+  matches=$(grep -nE "$pattern" "$file_path" || true)
+  if [ -n "$matches" ]; then
+    report_matches "ERROR" "$heading" "$file_path" "$matches"
+    error_count=$((error_count + 1))
+  fi
+}
+
 for file_path in "${changed_files[@]}"; do
   if [[ "$file_path" != lib/*.dart ]]; then
     continue
+  fi
+
+  if [[ "$file_path" == lib/features/* ]]; then
+    block_in_file "$file_path" \
+      "Features use the sheets and notes of lib/ui/" \
+      "${word_start}(showModalBottomSheet|showDialog|showSnackBar|SnackBar)([^[:alnum:]_]|$)"
+    block_in_file "$file_path" \
+      "Features use the icons of lib/ui/" \
+      "${word_start}(Icons|CupertinoIcons)\."
+    block_in_file "$file_path" \
+      "Features use the buttons of lib/ui/" \
+      "${word_start}${material_buttons}(<[^(]*>)?(\.[[:alnum:]_]+)?\("
+    block_in_file "$file_path" \
+      "Features take radius, motion and type from the theme" \
+      "${word_start}(BorderRadius\.circular|Duration\([[:space:]]*milliseconds:|fontSize:)"
+  elif [[ "$file_path" == lib/ui/* ]]; then
+    block_in_file "$file_path" \
+      "Components use their own icons" \
+      "${word_start}(Icons|CupertinoIcons)\."
   fi
 
   with_opacity_matches=$(grep -nE '\.withOpacity\(' "$file_path" || true)
@@ -182,16 +176,6 @@ for file_path in "${changed_files[@]}"; do
         "Theme-only styling: text and theme definitions must live in lib/theme/" \
         "$file_path" \
         "$raw_style_matches"
-      error_count=$((error_count + 1))
-    fi
-
-    compatibility_alias_matches=$(policy_matches "$file_path" '(^|[^[:alnum:]_])(AppThemeColors|AppTextStyles)\.')
-    if [ -n "$compatibility_alias_matches" ]; then
-      report_matches \
-        "ERROR" \
-        "Direct AppThemeColors/AppTextStyles usage is blocked outside lib/theme/; use context.appScheme/appText/appColors" \
-        "$file_path" \
-        "$compatibility_alias_matches"
       error_count=$((error_count + 1))
     fi
   fi

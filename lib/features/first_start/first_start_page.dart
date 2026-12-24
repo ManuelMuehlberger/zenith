@@ -1,0 +1,217 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/app_scope.dart';
+import '../../domain/muscle.dart';
+import '../../domain/plan.dart';
+import '../../domain/profile.dart';
+import '../../domain/stores.dart';
+import '../../theme/zenith_tokens.dart';
+import '../../ui/controls.dart';
+import '../../ui/icons.dart';
+import '../../ui/surfaces.dart';
+import 'figure_step.dart';
+import 'first_start_save.dart';
+import 'goal_step.dart';
+import 'plan_step.dart';
+import 'step_frame.dart';
+import 'weight_step.dart';
+import 'welcome_step.dart';
+
+enum _Step { welcome, name, figure, weight, goal, plan }
+
+/// The pages before there is a profile. Every answer is kept here, so that back
+/// never loses one.
+// policy: allow-public-api the page of the app without a profile.
+class FirstStartPage extends StatefulWidget {
+  const FirstStartPage({super.key});
+
+  @override
+  State<FirstStartPage> createState() => _FirstStartPageState();
+}
+
+class _FirstStartPageState extends State<FirstStartPage> {
+  final _name = TextEditingController();
+  var _step = _Step.welcome;
+  FigureShape? _figure;
+  var _unit = WeightUnit.kg;
+
+  /// Kept in kg, so that switching the unit back and forth changes nothing.
+  var _kg = 78.4;
+  var _weighed = false;
+  var _goal = 3;
+  StarterPlan? _plan;
+
+  /// While a backup is read or the answers are written, a second tap does
+  /// nothing.
+  var _busy = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  void _go(_Step step) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _step = step);
+  }
+
+  void _back() => _go(_Step.values[_step.index - 1]);
+  void _next() => _go(_Step.values[_step.index + 1]);
+
+  void _leaveWeight({required bool weighed}) {
+    _weighed = weighed;
+    _next();
+  }
+
+  Future<void> _restore() async {
+    if (_busy) return;
+    _busy = true;
+    final stores = AppScope.of(context);
+    BackupResult result;
+    try {
+      result = await stores.backup.restore();
+    } catch (_) {
+      result = BackupResult.failed;
+    }
+    _busy = false;
+    if (!mounted) return;
+    final note = restoreNote(
+      result,
+      hasProfile: stores.profile.profile != null,
+    );
+    if (note == null) return;
+    showZNote(
+      context,
+      note,
+      icon: result == BackupResult.done ? ZIcon.check : null,
+    );
+  }
+
+  Future<void> _finish() async {
+    if (_busy) return;
+    _busy = true;
+    // The app leaves this page as soon as the profile is saved. A note about
+    // what failed after that needs a context which stays.
+    final route = ModalRoute.of(context)?.subtreeContext ?? context;
+    final failed = await saveFirstStart(
+      AppScope.of(context),
+      profile: Profile(
+        name: _name.text.trim(),
+        figure: _figure!,
+        unit: _unit,
+        weeklyGoal: _goal,
+      ),
+      bodyWeight: _weighed ? _kg : null,
+      plan: _plan,
+    );
+    if (failed == null) return;
+    // Only a failed profile can be tried again from here.
+    if (failed == FirstStartPart.profile) _busy = false;
+    if (route.mounted) showZNote(route, failed.problem);
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: _step == _Step.welcome,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) _back();
+    },
+    child: KeyedSubtree(key: ValueKey(_step), child: _page()),
+  );
+
+  Widget _page() => switch (_step) {
+    _Step.welcome => WelcomeStep(
+      onStart: _next,
+      onRestore: () => unawaited(_restore()),
+    ),
+    _Step.name => _nameStep(),
+    _Step.figure => _framed(
+      title: 'Choose your figure',
+      bottom: ZButton('Continue', onPressed: _figure == null ? null : _next),
+      child: FigureStep(
+        selected: _figure,
+        onSelected: (figure) => setState(() => _figure = figure),
+      ),
+    ),
+    _Step.weight => _weightStep(),
+    _Step.goal => _framed(
+      title: 'How often do you want to train?',
+      bottom: ZButton('Continue', onPressed: _next),
+      child: GoalStep(
+        goal: _goal,
+        onChanged: (goal) => setState(() => _goal = goal),
+      ),
+    ),
+    _Step.plan => _framed(
+      title: 'How do you want to start?',
+      bottom: ZButton('Continue', onPressed: () => unawaited(_finish())),
+      child: PlanStep(
+        selected: _plan,
+        onSelected: (plan) => setState(() => _plan = plan),
+      ),
+    ),
+  };
+
+  Widget _framed({
+    required String title,
+    required Widget child,
+    required Widget bottom,
+  }) => StepFrame(
+    step: _step.index,
+    title: title,
+    onBack: _back,
+    bottom: bottom,
+    child: child,
+  );
+
+  Widget _nameStep() => ValueListenableBuilder(
+    valueListenable: _name,
+    builder: (context, value, _) => _framed(
+      title: "What's your name?",
+      bottom: ZButton(
+        'Continue',
+        onPressed: value.text.trim().isEmpty ? null : _next,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          ZSize.margin - 4,
+          26,
+          ZSize.margin - 4,
+          0,
+        ),
+        child: ZTextField(
+          label: 'Your name',
+          hint: 'Name',
+          kind: ZFieldKind.title,
+          controller: _name,
+        ),
+      ),
+    ),
+  );
+
+  Widget _weightStep() => _framed(
+    title: 'Your body weight',
+    bottom: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 4,
+      children: [
+        ZButton('Continue', onPressed: () => _leaveWeight(weighed: true)),
+        ZButton(
+          'Skip',
+          kind: ZButtonKind.quiet,
+          onPressed: () => _leaveWeight(weighed: false),
+        ),
+      ],
+    ),
+    child: WeightStep(
+      kg: _kg,
+      unit: _unit,
+      onKg: (kg) => setState(() => _kg = kg),
+      onUnit: (unit) => setState(() => _unit = unit),
+    ),
+  );
+}

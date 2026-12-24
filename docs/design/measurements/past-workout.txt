@@ -1,0 +1,59 @@
+past-workout  390x844
+0,0 390x844  div  bg=#EFF0ED
+  0,0 390x68  header  gap=2px  pad=0 12 0 6
+    6,10 48x48  button  label="Back"
+      18,22 24x24  svg
+    330,10 48x48  button  label="More"  bg=#FFFFFF  r=24  shadow=#141515@0.08 0px 2px 10px 0px
+      342,22 24x24  svg
+  0,68 390x691  main  pad=0 12 20 12
+    12,68 366x231  section  bg=#FF5330  r=28  pad=18 18 14 20
+      32,105.9 196x30.8  h1  "Push day"  28/800  #141515  lh30.8  ls-0.56px
+      32,144.6 196x37.5  p  "Wednesday 16 December 17:40"  15/400  #141515  lh18.8
+      244,86 116x116  span  r=24  shadow=#141515@0.24 0px 8px 18px 0px, #FFFFFF@0.14 0px 0px 0px 1px
+        244,86 116x116  svg
+      32,218 328x67  div  border=T1 #141515@0.22  pad=14 0 0 0
+        32,233 113.1x30.8  span  "52"  28/800  #141515  lh30.8  ls-0.56px
+        32,266.8 53.5x16  span  "minutes"  15/400  #141515  lh18.8
+        145.1,233 90.5x30.8  span  "13"  28/800  #141515  lh30.8  ls-0.56px
+        145.1,266.8 28x16  span  "sets"  15/400  #141515  lh18.8
+        235.6,233 124.4x30.8  span  "3,900"  28/800  #141515  lh30.8  ls-0.56px
+        235.6,266.8 51.3x16  span  "kg lifted"  15/400  #141515  lh18.8
+    12,309 366x324  section  bg=#FFFFFF  r=28  pad=0 18 4 18
+      30,322.4 82.3x21.3  h2  "Exercises"  17/750  #141515  lh21.3
+      227,323.7 133x18.8  span  "Change since 9 Dec"  15/400  #5A5D5A  lh18.8
+      30,357 330x68  button  label="Correct Bench press, 4 × 8, 60 kg"  border=T1 #D5D7D2  gap=12px
+        26,367.5 48x48  span  bg=#EFF0ED  r=12
+          37,378.5 26x26  svg
+        86,371.5 160.2x21.3  span  "Bench press"  17/650  #141515  lh21.3
+        86,392.8 160.2x18.8  span  "4 × 8, 60 kg"  15/400  #5A5D5A  lh18.8
+        258.2,376.5 69.8x30  span  "+1 rep"  15/750  #141515  lh18.8  bg=#FFD3C6  r=15  pad=0 12 0 12
+        340,381.5 20x20  svg
+      30,425 330x68  button  label="Correct Overhead press, 3 × 8, 40 kg"  border=T1 #D5D7D2  gap=12px
+        26,435.5 48x48  span  bg=#EFF0ED  r=12
+          37,446.5 26x26  svg
+        86,439.5 160.2x21.3  span  "Overhead press"  17/650  #141515  lh21.3
+        86,460.8 160.2x18.8  span  "3 × 8, 40 kg"  15/400  #5A5D5A  lh18.8
+        258.2,444.5 69.8x30  span  "+1 rep"  15/750  #141515  lh18.8  bg=#FFD3C6  r=15  pad=0 12 0 12
+        340,449.5 20x20  svg
+      30,493 330x68  button  label="Correct Incline dumbbell, 3 × 10, 22 kg"  border=T1 #D5D7D2  gap=12px
+        26,503.5 48x48  span  bg=#EFF0ED  r=12
+          37,514.5 26x26  svg
+        86,507.5 160.2x21.3  span  "Incline dumbbell"  17/650  #141515  lh21.3
+        86,528.8 160.2x18.8  span  "3 × 10, 22 kg"  15/400  #5A5D5A  lh18.8
+        258.2,512.5 69.8x30  span  "+1 rep"  15/750  #141515  lh18.8  bg=#FFD3C6  r=15  pad=0 12 0 12
+        340,517.5 20x20  svg
+      30,561 330x68  button  label="Correct Lateral raise, 3 × 12, 10 kg"  border=T1 #D5D7D2  gap=12px
+        26,571.5 48x48  span  bg=#EFF0ED  r=12
+          37,582.5 26x26  svg
+        86,575.5 160.2x21.3  span  "Lateral raise"  17/650  #141515  lh21.3
+        86,596.8 160.2x18.8  span  "3 × 12, 10 kg"  15/400  #5A5D5A  lh18.8
+        258.2,580.5 69.8x30  span  "+1 rep"  15/750  #141515  lh18.8  bg=#FFD3C6  r=15  pad=0 12 0 12
+        340,585.5 20x20  svg
+    12,643 366x72  button  bg=#FFFFFF  r=28  gap=12px  pad=12 18 12 14
+      26,655 48x48  span  bg=#EFF0ED  r=12
+        33,662 34x34  svg
+      86,659 242x21.3  span  "Good"  17/650  #141515  lh21.3
+      86,680.3 242x18.8  span  "Slept well, the bar felt light."  15/400  #5A5D5A  lh18.8
+      340,669 20x20  svg
+  0,759 390x85  div  bg=#EFF0ED  border=T1 #D5D7D2  pad=10 14 18 14
+    14,770 362x56  a  "Repeat workout"  17/750  #FFFFFF  lh21.3  bg=#141515  r=28

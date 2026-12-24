@@ -36,12 +36,54 @@ class WorkoutExerciseDao extends BaseDao<WorkoutExercise> {
     List<WorkoutId> workoutIds,
   ) => _withSets(getWhereIn('workoutId', workoutIds, orderBy: 'orderIndex'));
 
-  /// The exercises of a template with their sets.
-  Future<List<WorkoutExercise>> getWithSetsByTemplateId(
-    WorkoutTemplateId templateId,
+  /// The exercises of several templates with their sets.
+  Future<List<WorkoutExercise>> getWithSetsByTemplateIds(
+    List<WorkoutTemplateId> templateIds,
   ) => _withSets(
-    getWhereIn('workoutTemplateId', [templateId], orderBy: 'orderIndex'),
+    getWhereIn('workoutTemplateId', templateIds, orderBy: 'orderIndex'),
   );
+
+  /// Replaces the sets of one exercise of a workout with what [change] makes of
+  /// them, in one transaction. Without any set the exercise is removed too.
+  Future<void> changeSets(
+    WorkoutId workoutId,
+    WorkoutExerciseId exerciseId,
+    List<WorkoutSet> Function(List<WorkoutSet> stored) change,
+  ) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      final owner = await txn.query(
+        tableName,
+        where: 'id = ? AND workoutId = ?',
+        whereArgs: [exerciseId, workoutId],
+      );
+      if (owner.isEmpty) {
+        throw StateError('The exercise is not in this workout.');
+      }
+      final rows = await txn.query(
+        _setDao.tableName,
+        where: 'workoutExerciseId = ?',
+        whereArgs: [exerciseId],
+        orderBy: 'setIndex, rowid',
+      );
+      final sets = change([for (final row in rows) _setDao.fromMap(row)]);
+      final kept = {for (final set in sets) set.id};
+      for (final row in rows) {
+        if (kept.contains(row['id'])) continue;
+        await txn.delete(
+          _setDao.tableName,
+          where: 'id = ?',
+          whereArgs: [row['id']],
+        );
+      }
+      for (final (index, set) in sets.indexed) {
+        await _setDao.upsert(txn, _setDao.toMap(set.copyWith(setIndex: index)));
+      }
+      if (sets.isEmpty) {
+        await txn.delete(tableName, where: 'id = ?', whereArgs: [exerciseId]);
+      }
+    });
+  }
 
   Future<List<WorkoutExercise>> _withSets(
     Future<List<WorkoutExercise>> query,
@@ -58,17 +100,6 @@ class WorkoutExerciseDao extends BaseDao<WorkoutExercise> {
       for (final exercise in exercises)
         exercise.copyWith(sets: setsByExercise[exercise.id] ?? const []),
     ];
-  }
-
-  /// Replaces everything stored for a template in one transaction.
-  Future<void> replaceForTemplate(
-    WorkoutTemplateId templateId,
-    List<WorkoutExercise> exercises,
-  ) async {
-    final db = await database;
-    await db.transaction(
-      (txn) => replaceChildren(txn, 'workoutTemplateId', templateId, exercises),
-    );
   }
 
   /// Replaces the exercises and sets whose [ownerColumn] is [ownerId].
@@ -99,31 +130,5 @@ class WorkoutExerciseDao extends BaseDao<WorkoutExercise> {
       whereArgs: [ownerId],
     );
     batch.delete(tableName, where: '$ownerColumn = ?', whereArgs: [ownerId]);
-  }
-
-  /// Get exercise frequency count from completed workouts
-  Future<Map<String, int>> getExerciseFrequency() async {
-    final db = await database;
-    logger.fine('Getting exercise frequency');
-    try {
-      final List<Map<String, dynamic>> results = await db.rawQuery('''
-        SELECT we.exerciseSlug, COUNT(*) as count
-        FROM WorkoutExercise we
-        JOIN Workout w ON we.workoutId = w.id
-        WHERE w.status = 2
-        GROUP BY we.exerciseSlug
-      ''');
-
-      final Map<String, int> frequencyMap = {};
-      for (final row in results) {
-        frequencyMap[row['exerciseSlug'] as String] = row['count'] as int;
-      }
-
-      logger.fine('Calculated frequency for ${frequencyMap.length} exercises');
-      return frequencyMap;
-    } catch (e) {
-      logger.severe('Failed to get exercise frequency: $e');
-      return {};
-    }
   }
 }

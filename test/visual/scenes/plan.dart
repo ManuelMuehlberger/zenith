@@ -1,0 +1,54 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/features/plan/plan_page.dart';
+
+import '../scene.dart';
+
+Widget _plan() => const PlanPage(planId: 'push-day');
+
+Widget _new() => const PlanPage();
+
+Future<void> _tap(WidgetTester tester, String label) async {
+  await tester.tap(find.bySemanticsLabel(label).first);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _menu(WidgetTester tester) =>
+    _tap(tester, 'Cover, folder and more');
+
+Future<void> _sets(WidgetTester tester) =>
+    _tap(tester, 'Bench press, 4 × 8, 62.5 kg');
+
+Future<void> _eachSet(WidgetTester tester) async {
+  await _sets(tester);
+  await _tap(tester, 'Each set');
+}
+
+Future<void> _cover(WidgetTester tester) =>
+    _tap(tester, 'Change cover, now Mosaic');
+
+Future<void> _coverAs(WidgetTester tester, String style, String color) async {
+  await _cover(tester);
+  await _tap(tester, style);
+  await _tap(tester, color);
+}
+
+Future<void> _bloom(WidgetTester tester) => _coverAs(tester, 'Bloom', 'peach');
+
+Future<void> _horizon(WidgetTester tester) =>
+    _coverAs(tester, 'Horizon', 'night');
+
+Future<void> _rings(WidgetTester tester) => _coverAs(tester, 'Rings', 'steel');
+
+const planScenes = <Scene>[
+  Scene('plan', page: _plan),
+  Scene('plan-new', page: _new, variant: SampleVariant.empty),
+  Scene('plan--menu', page: _plan, act: _menu),
+  Scene('plan-sets', page: _plan, act: _sets),
+  Scene('plan-sets--each-set', page: _plan, act: _eachSet),
+  Scene('plan-cover', page: _plan, act: _cover),
+  Scene('plan-cover--bloom-peach', page: _plan, act: _bloom),
+  Scene('plan-cover--horizon-night', page: _plan, act: _horizon),
+  Scene('plan-cover--rings-steel', page: _plan, act: _rings),
+];

@@ -1,0 +1,150 @@
+home-calendar  390x1120
+0,0 390x1120  div  bg=#EFF0ED
+  0,0 390x1040  main  pad=0 12 16 12
+    12,0 366x68  header  pad=0 0 0 8
+      20,8.7 164.3x30.8  h1  "Hey, Alex"  28/800  #141515  lh30.8  ls-0.56px
+      20,40.5 164.3x18.8  span  "1 of 3 workouts this week"  15/400  #5A5D5A  lh18.8
+      330,10 48x48  a  label="Profile and settings"  "A"  17/750  #141515  lh21.3  bg=#FFFFFF  r=24  shadow=#141515@0.08 0px 2px 10px 0px
+    12,68 322x289.5  section  label="Push day"  bg=#FF5330  r=28  pad=16 0 14 0
+      32,84 206.7x44  h2  "Push day"  40/800  #141515  lh44  ls-0.8px
+      258,84 56x56  span  r=14  shadow=#FFFFFF@0.18 0px 0px 0px 1px
+        258,84 56x56  svg
+      32,128 282x18.8  p  "Chest and shoulders are rested"  15/400  #141515  lh18.8
+      12,200.3 22x9  span  gradient=linear-gradient(#F4F5F3, #A9ADAA 45%, #6B6F6C)
+      36,186.8 7x36  span  bg=#C6CAC7  gradient=linear-gradient(#FFFFFF@0.38,  14%,  72%, #000000@0.42), none  r=4
+      45,156.8 18x96  span  bg=#2C2E2E  gradient=linear-gradient(#FFFFFF@0.38,  14%,  72%, #000000@0.42), none  r=4
+      65,191.8 7x26  span  gradient=linear-gradient(#F4F5F3, #A9ADAA 45%, #6B6F6C)  r=2
+      74,200.8 198x8  span  gradient=linear-gradient(#F4F5F3, #A9ADAA 45%, #6B6F6C)
+      274,191.8 7x26  span  gradient=linear-gradient(#F4F5F3, #A9ADAA 45%, #6B6F6C)  r=2
+      283,156.8 18x96  span  bg=#2C2E2E  gradient=linear-gradient(#FFFFFF@0.38,  14%,  72%, #000000@0.42), none  r=4
+      303,186.8 7x36  span  bg=#C6CAC7  gradient=linear-gradient(#FFFFFF@0.38,  14%,  72%, #000000@0.42), none  r=4
+      312,200.3 22x9  span  gradient=linear-gradient(#F4F5F3, #A9ADAA 45%, #6B6F6C)
+      32,258.8 282x18.8  p  "Bench press, 62.5 kg"  15/650  #141515  lh18.8
+      26,287.5 294x56  a  "Start workout"  17/750  #FFFFFF  lh21.3  bg=#141515  r=28
+    344,68 322x289.5  section  label="Pull day"  bg=#FFD3C6  r=28  pad=16 0 14 0
+      364,84 175.6x44  h2  "Pull day"  40/800  #141515  lh44  ls-0.8px
+      590,84 56x56  span  r=14  shadow=#FFFFFF@0.18 0px 0px 0px 1px
+        590,84 56x56  svg
+      364,128 282x18.8  p  "Last trained on Saturday"  15/400  #141515  lh18.8
+      344,200.3 22x9  span  gradient=linear-gradient(#F4F5F3, #A9ADAA 45%, #6B6F6C)
+      368,156.8 18x96  span  bg=#FF5330  gradient=linear-gradient(#FFFFFF@0.38,  14%,  72%, #000000@0.42), none  r=4
+      388,191.8 7x26  span  gradient=linear-gradient(#F4F5F3, #A9ADAA 45%, #6B6F6C)  r=2
+      397,200.8 216x8  span  gradient=linear-gradient(#F4F5F3, #A9ADAA 45%, #6B6F6C)
+      615,191.8 7x26  span  gradient=linear-gradient(#F4F5F3, #A9ADAA 45%, #6B6F6C)  r=2
+      624,156.8 18x96  span  bg=#FF5330  gradient=linear-gradient(#FFFFFF@0.38,  14%,  72%, #000000@0.42), none  r=4
+      644,200.3 22x9  span  gradient=linear-gradient(#F4F5F3, #A9ADAA 45%, #6B6F6C)
+      364,258.8 282x18.8  p  "Barbell row, 60 kg"  15/650  #141515  lh18.8
+      358,287.5 294x56  a  "Start workout"  17/750  #FFFFFF  lh21.3  bg=#141515  r=28
+    676,68 322x289.5  section  label="Leg day"  gradient=linear-gradient(160deg, #E9EBE8, #B9BEBA)  r=28  pad=16 0 14 0
+      696,84 177.6x44  h2  "Leg day"  40/800  #141515  lh44  ls-0.8px
+      922,84 56x56  span  r=14  shadow=#FFFFFF@0.18 0px 0px 0px 1px
+        922,84 56x56  svg
+      696,128 282x18.8  p  "Last trained yesterday"  15/400  #141515  lh18.8
+      676,200.3 22x9  span  gradient=linear-gradient(#F4F5F3, #A9ADAA 45%, #6B6F6C)
+      700,175.8 11x58  span  bg=#F1F2F0  gradient=linear-gradient(#FFFFFF@0.38,  14%,  72%, #000000@0.42), none  r=4
+      713,156.8 18x96  span  bg=#FF5330  gradient=linear-gradient(#FFFFFF@0.38,  14%,  72%, #000000@0.42), none  r=4
+      733,191.8 7x26  span  gradient=linear-gradient(#F4F5F3, #A9ADAA 45%, #6B6F6C)  r=2
+      742,200.8 190x8  span  gradient=linear-gradient(#F4F5F3, #A9ADAA 45%, #6B6F6C)
+      934,191.8 7x26  span  gradient=linear-gradient(#F4F5F3, #A9ADAA 45%, #6B6F6C)  r=2
+      943,156.8 18x96  span  bg=#FF5330  gradient=linear-gradient(#FFFFFF@0.38,  14%,  72%, #000000@0.42), none  r=4
+      963,175.8 11x58  span  bg=#F1F2F0  gradient=linear-gradient(#FFFFFF@0.38,  14%,  72%, #000000@0.42), none  r=4
+      976,200.3 22x9  span  gradient=linear-gradient(#F4F5F3, #A9ADAA 45%, #6B6F6C)
+      696,258.8 282x18.8  p  "Front squat, 70 kg"  15/650  #141515  lh18.8
+      690,287.5 294x56  a  "Start workout"  17/750  #FFFFFF  lh21.3  bg=#141515  r=28
+    1008,68 160x289.5  a  "Empty workout"  17/650  #141515  lh21.3  r=28  border=T2 #8D918C dashed,R2 #8D918C dashed,B2 #8D918C dashed,L2 #8D918C dashed
+      1074,183.1 28x28  svg
+    12,367.5 178x211.3  a  label="Volume, 39 sets in the last 7 days"  bg=#FFFFFF  r=28  gap=8px  pad=14 16 16 16
+      28,381.5 146x21.3  span  "Volume"  17/750  #141515  lh21.3
+      77,410.8 48x104  svg  label="Front of the body, darker where you trained more"
+      28,522.8 146x21.3  span  "39 sets"  17/750  #141515  lh21.3
+      28,544 146x18.8  span  "last 7 days"  15/400  #141515  lh18.8
+      158,383.5 18x18  svg
+    200,367.5 178x211.3  a  label="New best, front squat 70 kg. Open achievements"  gradient=linear-gradient(160deg, #E9EBE8, #B9BEBA)  r=28  gap=12px  pad=14 16 16 16
+      239,391.5 100x100  span  bg=#FF5330  gradient=radial-gradient(circle closest-side,  0px,  66%, #000000@0.3 67%, #FFFFFF@0.28 70%,  72%,  88%, #000000@0.22 89%, #FFFFFF@0.3 92%,  94%), radial-gradient(circle closest-side, #FF5330 30%,  64%), conic-gradient(from 15deg, , #FFFFFF@0.34 9%,  20%, #000000@0.1 38%, #FFFFFF@0.26 56%,  68%, #000000@0.12 86%, ), none  r=50  shadow=#FFFFFF@0.55 0px 2px 2px 0px inset, #000000@0.3 0px -4px 6px 0px inset, #141515@0.22 0px 8px 16px 0px
+        263.8,416 50.4x36  span  "70"  36/800  #141515  lh36  ls-0.72px
+        281.1,454 15.7x13  span  "kg"  13/750  #141515  lh13
+      216,522.8 146x21.3  span  "New best"  17/750  #141515  lh21.3
+      216,544 146x18.8  span  "Front squat"  15/400  #141515  lh18.8
+      346,383.5 18x18  svg
+    12,588.8 366x435  section  gradient=linear-gradient(#262929, #131414 70%)  r=28  shadow=#FFFFFF@0.14 0px 1px 0px 0px inset  pad=6 0 12 0
+      30,606.1 79.3x21.3  h2  "Workouts"  17/750  #FFFFFF  lh21.3
+      328,594.8 44x44  button  label="Close"
+        340,606.8 20x20  svg
+      26,640.8 338x44  div  bg=#0C0D0D  r=22
+        26,640.8 112.7x44  button  r=22  gap=8px
+          57,653.4 25.1x18.8  span  "Oct"  15/650  #FFFFFF  lh18.8
+          90.1,653.4 17.6x18.8  span  "12"  15/650  #ADB1AD  lh18.8
+        138.7,640.8 112.7x44  button  r=22  gap=8px
+          168.1,653.4 28.3x18.8  span  "Nov"  15/650  #FFFFFF  lh18.8
+          204.4,653.4 17.6x18.8  span  "11"  15/650  #ADB1AD  lh18.8
+        251.3,640.8 112.7x44  button  bg=#FFFFFF  r=22  gap=8px
+          285.3,653.4 28x18.8  span  "Dec"  15/650  #141515  lh18.8
+          321.3,653.4 8.8x18.8  span  "9"  15/650  #5A5D5A  lh18.8
+      20,696.8 50x22  span  "Mon"  13/400  #ADB1AD  lh16.3
+      70,696.8 50x22  span  "Tue"  13/400  #ADB1AD  lh16.3
+      120,696.8 50x22  span  "Wed"  13/400  #ADB1AD  lh16.3
+      170,696.8 50x22  span  "Thu"  13/400  #ADB1AD  lh16.3
+      220,696.8 50x22  span  "Fri"  13/400  #ADB1AD  lh16.3
+      270,696.8 50x22  span  "Sat"  13/400  #ADB1AD  lh16.3
+      320,696.8 50x22  span  "Sun"  13/400  #ADB1AD  lh16.3
+      77,724.8 36x36  span  "1"  15/400  #ADB1AD  lh18.8  r=18
+      121,718.8 48x48  button  label="Wednesday 2 December, Push day"  pad=3 3 3 3
+        124,721.8 42x42  span  r=12  shadow=#FFFFFF@0.2 0px 0px 0px 1px
+          124,721.8 42x42  svg
+      177,724.8 36x36  span  "3"  15/400  #ADB1AD  lh18.8  r=18
+      221,718.8 48x48  button  label="Friday 4 December, Pull day"  pad=3 3 3 3
+        224,721.8 42x42  span  r=12  shadow=#FFFFFF@0.2 0px 0px 0px 1px
+          224,721.8 42x42  svg
+      277,724.8 36x36  span  "5"  15/400  #ADB1AD  lh18.8  r=18
+      327,724.8 36x36  span  "6"  15/400  #ADB1AD  lh18.8  r=18
+      21,766.8 48x48  button  label="Monday 7 December, Leg day"  pad=3 3 3 3
+        24,769.8 42x42  span  r=12  shadow=#FFFFFF@0.2 0px 0px 0px 1px
+          24,769.8 42x42  svg
+      77,772.8 36x36  span  "8"  15/400  #ADB1AD  lh18.8  r=18
+      121,766.8 48x48  button  label="Wednesday 9 December, Push day"  pad=3 3 3 3
+        124,769.8 42x42  span  r=12  shadow=#FFFFFF@0.2 0px 0px 0px 1px
+          124,769.8 42x42  svg
+      177,772.8 36x36  span  "10"  15/400  #ADB1AD  lh18.8  r=18
+      221,766.8 48x48  button  label="Friday 11 December, Pull day"  pad=3 3 3 3
+        224,769.8 42x42  span  r=12  shadow=#FFFFFF@0.2 0px 0px 0px 1px
+          224,769.8 42x42  svg
+      277,772.8 36x36  span  "12"  15/400  #ADB1AD  lh18.8  r=18
+      327,772.8 36x36  span  "13"  15/400  #ADB1AD  lh18.8  r=18
+      21,814.8 48x48  button  label="Monday 14 December, Leg day"  pad=3 3 3 3
+        24,817.8 42x42  span  r=12  shadow=#FFFFFF@0.2 0px 0px 0px 1px
+          24,817.8 42x42  svg
+      77,820.8 36x36  span  "15"  15/400  #ADB1AD  lh18.8  r=18
+      121,814.8 48x48  button  label="Wednesday 16 December, Push day"  pad=3 3 3 3
+        124,817.8 42x42  span  r=12  shadow=#FFFFFF@0.2 0px 0px 0px 1px
+          124,817.8 42x42  svg
+      177,820.8 36x36  span  "17"  15/400  #ADB1AD  lh18.8  r=18
+      227,820.8 36x36  span  "18"  15/400  #ADB1AD  lh18.8  r=18
+      271,814.8 48x48  button  label="Saturday 19 December, Pull day"  pad=3 3 3 3
+        274,817.8 42x42  span  r=12  shadow=#FFFFFF@0.2 0px 0px 0px 1px
+          274,817.8 42x42  svg
+      327,820.8 36x36  span  "20"  15/400  #ADB1AD  lh18.8  r=18
+      21,862.8 48x48  button  label="Monday 21 December, Leg day"  pad=3 3 3 3
+        24,865.8 42x42  span  r=12  shadow=#FFFFFF@0.2 0px 0px 0px 1px
+          24,865.8 42x42  svg
+      77,868.8 36x36  span  "22"  15/750  #ADB1AD  lh18.8  r=18  shadow=#FF5330 0px 0px 0px 2px inset
+      127,868.8 36x36  span  "23"  15/400  #ADB1AD  lh18.8  r=18
+      177,868.8 36x36  span  "24"  15/400  #ADB1AD  lh18.8  r=18
+      227,868.8 36x36  span  "25"  15/400  #ADB1AD  lh18.8  r=18
+      277,868.8 36x36  span  "26"  15/400  #ADB1AD  lh18.8  r=18
+      327,868.8 36x36  span  "27"  15/400  #ADB1AD  lh18.8  r=18
+      27,916.8 36x36  span  "28"  15/400  #ADB1AD  lh18.8  r=18
+      77,916.8 36x36  span  "29"  15/400  #ADB1AD  lh18.8  r=18
+      127,916.8 36x36  span  "30"  15/400  #ADB1AD  lh18.8  r=18
+      177,916.8 36x36  span  "31"  15/400  #ADB1AD  lh18.8  r=18
+      30,966.8 330x53  a  border=T1 #3A3D3D
+        30,983.1 287.6x21.3  span  "All workouts"  17/650  #FFFFFF  lh21.3
+        317.6,984.4 16.4x18.8  span  "51"  15/400  #ADB1AD  lh18.8
+        342,984.8 18x18  svg
+  0,1040 390x80  nav  label="Main"  bg=#FFFFFF  border=T1 #D5D7D2  pad=10 0 0 0
+    0,1051 130x69  a  "Home"  13/750  #141515  lh16.3
+      35,1051 60x32  span  bg=#141515  r=16
+        54,1056 22x22  svg
+    130,1051 130x69  a  "Workouts"  13/650  #5A5D5A  lh16.3
+      184,1056 22x22  svg
+    260,1051 130x69  a  "Insights"  13/650  #5A5D5A  lh16.3
+      314,1056 22x22  svg

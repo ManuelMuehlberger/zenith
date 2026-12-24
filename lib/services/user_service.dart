@@ -3,10 +3,8 @@ import 'package:logging/logging.dart';
 
 import '../constants/app_constants.dart';
 import '../models/user_data.dart';
-import '../utils/unit_converter.dart';
 import 'dao/user_dao.dart';
 import 'dao/weight_entry_dao.dart';
-import 'insights/insight_feed_service.dart';
 
 class UserService with ChangeNotifier {
   static final UserService _instance = UserService._internal();
@@ -38,14 +36,35 @@ class UserService with ChangeNotifier {
   /// Loads the profile. If that fails, the last loaded one stays.
   Future<void> loadUserProfile() async {
     try {
-      final users = await _userDao.getAll();
-      _currentProfile = users.isEmpty
-          ? null
-          : await _withStoredWeights(users.first);
-      _logger.info('Loaded profile: ${_currentProfile?.id ?? 'none'}');
+      await reloadProfile();
     } catch (e, stackTrace) {
       _logger.severe('Failed to load user profile', e, stackTrace);
+      notifyListeners();
     }
+  }
+
+  /// Like [loadUserProfile], but throws if the profile cannot be read.
+  Future<void> reloadProfile() async {
+    final users = await _userDao.getAll();
+    _currentProfile = users.isEmpty
+        ? null
+        : await _withStoredWeights(users.first);
+    _logger.info('Loaded profile: ${_currentProfile?.id ?? 'none'}');
+    notifyListeners();
+  }
+
+  /// Stores the body weight of the day of [timestamp]. It replaces what was
+  /// entered on that day.
+  Future<void> saveDailyWeight(double value, DateTime timestamp) async {
+    final profile = _currentProfile;
+    if (profile == null) {
+      throw StateError('No user profile loaded');
+    }
+    final history = await _weightEntryDao.replaceDay(
+      profile.id,
+      WeightEntry(timestamp: timestamp, value: value),
+    );
+    _currentProfile = profile.copyWith(weightHistory: history);
     notifyListeners();
   }
 
@@ -71,14 +90,8 @@ class UserService with ChangeNotifier {
       _logger.severe('Failed to save user profile', e, stackTrace);
       throw Exception('Failed to save user profile: $e');
     }
-    await InsightFeedService.instance.invalidateCache();
     notifyListeners();
   }
-
-  /// Throws if the database cannot be read. Reporting "no profile" instead
-  /// would lead an existing user to create a second one.
-  Future<bool> isOnboardingComplete() async =>
-      (await _userDao.getAll()).isNotEmpty;
 
   Future<WeightEntry> recordWeightEntry({
     required double value,
@@ -101,38 +114,12 @@ class UserService with ChangeNotifier {
       ..sort((a, b) => a.timestamp.compareTo(b.timestamp));
 
     _currentProfile = profile.copyWith(weightHistory: updatedHistory);
-    await InsightFeedService.instance.invalidateCache();
     notifyListeners();
     return entry;
   }
 
-  Future<void> clearUserData() async {
-    _logger.warning('Clearing all user data');
-    try {
-      await _userDao.deleteAllUsers();
-    } catch (e, stackTrace) {
-      _logger.severe('Failed to clear user data', e, stackTrace);
-      throw Exception('Failed to clear user data: $e');
-    }
-    _currentProfile = null;
-    await InsightFeedService.instance.invalidateCache();
-    notifyListeners();
-  }
-
   // policy: allow-public-api the unit every weight is shown in.
   Units get units => _currentProfile?.units ?? Units.metric;
-
-  // policy: allow-public-api stored kilograms to the unit of the profile.
-  double displayWeight(double kg) => UnitConverter.fromKg(kg, units);
-
-  // policy: allow-public-api typed weights back to stored kilograms.
-  double storedWeight(double shown) => UnitConverter.toKg(shown, units);
-
-  String formatWeight(double weight) {
-    if (_currentProfile == null) return weight.toString();
-
-    return UnitConverter.formatWeight(weight, units.name);
-  }
 
   // Method for testing to reset the service state
   void resetForTesting() {

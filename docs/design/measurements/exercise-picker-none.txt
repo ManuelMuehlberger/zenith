@@ -1,0 +1,30 @@
+exercise-picker-none  390x844
+0,0 390x844  div  bg=#EFF0ED
+  0,0 390x68  header  gap=2px  pad=0 12 0 6
+    6,10 48x48  button  label="Back"  r=24
+      18,22 24x24  svg
+    56,18.6 322x30.8  h1  "Add exercises"  28/800  #141515  lh30.8  ls-0.56px
+  12,68 366x52  label  bg=#FFFFFF  r=26  gap=10px  pad=0 16 0 16
+    28,83 22x22  svg
+    60,68 302x52  input  label="Search exercises"
+  12,130 122.5x44  button  "Equipment"  15/650  #141515  lh18.8  bg=#FFFFFF  r=22  pad=0 10 0 16
+    106.5,143 18x18  svg
+  140.5,130 48.5x44  button  "All"  15/650  #FFFFFF  lh18.8  bg=#141515  r=22  pad=0 15 0 15
+  195,130 71.5x44  button  "Chest"  15/650  #141515  lh18.8  bg=#FFFFFF  r=22  pad=0 15 0 15
+  272.6,130 66x44  button  "Back"  15/650  #141515  lh18.8  bg=#FFFFFF  r=22  pad=0 15 0 15
+  344.5,130 102.2x44  button  "Shoulders"  15/650  #141515  lh18.8  bg=#FFFFFF  r=22  pad=0 15 0 15
+  452.8,130 78.8x44  button  "Biceps"  15/650  #141515  lh18.8  bg=#FFFFFF  r=22  pad=0 15 0 15
+  537.6,130 82.1x44  button  "Triceps"  15/650  #141515  lh18.8  bg=#FFFFFF  r=22  pad=0 15 0 15
+  625.7,130 64x44  button  "Core"  15/650  #141515  lh18.8  bg=#FFFFFF  r=22  pad=0 15 0 15
+  695.7,130 76.5x44  button  "Quads"  15/650  #141515  lh18.8  bg=#FFFFFF  r=22  pad=0 15 0 15
+  778.1,130 111.5x44  button  "Hamstrings"  15/650  #141515  lh18.8  bg=#FFFFFF  r=22  pad=0 15 0 15
+  895.6,130 76.5x44  button  "Glutes"  15/650  #141515  lh18.8  bg=#FFFFFF  r=22  pad=0 15 0 15
+  978.1,130 78.2x44  button  "Calves"  15/650  #141515  lh18.8  bg=#FFFFFF  r=22  pad=0 15 0 15
+  1062.3,130 76.8x44  button  "Cardio"  15/650  #141515  lh18.8  bg=#FFFFFF  r=22  pad=0 15 0 15
+  0,184 390x660  main  pad=0 12 16 12
+    12,184 366x96  section  bg=#FFFFFF  r=28  pad=4 0 4 0
+      30,221.4 144.1x21.3  span  "No exercises found"  17/400  #141515  lh21.3
+      248,210 112x44  button  "Clear filters"  15/650  #141515  lh18.8  bg=#EFF0ED  r=22  pad=0 16 0 16
+    12,290 366x60  button  r=28  border=T2 #8D918C dashed,R2 #8D918C dashed,B2 #8D918C dashed,L2 #8D918C dashed  gap=8px  pad=0 16 0 16
+      90.6,310 20x20  svg
+      118.6,309.4 180.8x21.3  span  "Create “zercher squat”"  17/650  #141515  lh21.3

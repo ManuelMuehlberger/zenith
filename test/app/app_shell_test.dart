@@ -1,0 +1,342 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/app/app_shell.dart';
+import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/features/home/home_page.dart';
+import 'package:zenith/features/home/workouts_card.dart';
+import 'package:zenith/features/insights/insights_page.dart';
+import 'package:zenith/features/running/running_workout_page.dart';
+import 'package:zenith/features/workouts/workouts_page.dart';
+import 'package:zenith/ui/navigation.dart';
+import 'package:zenith/ui/surfaces.dart';
+
+import '../helpers/redesign_checks.dart';
+import 'running_shell_harness.dart';
+
+const _still = 'Push day is still open';
+
+ScrollPosition _home(WidgetTester tester) => tester
+    .state<ScrollableState>(
+      find.descendant(
+        of: find.byType(HomePage),
+        matching: find.byWidgetPredicate(
+          (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+        ),
+      ),
+    )
+    .position;
+
+Future<void> _tab(WidgetTester tester, String name) async {
+  await tester.tap(find.text(name).last);
+  await tester.pumpAndSettle();
+}
+
+/// Leaves the app and comes back.
+Future<void> _reopen(WidgetTester tester) async {
+  tester.binding
+    ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+    ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  await tester.pumpAndSettle();
+}
+
+SampleStores _leftOpen(int minutes, {bool logged = true}) {
+  final stores = standing();
+  age(
+    stores,
+    startedBefore: const Duration(hours: 3),
+    loggedBefore: logged ? Duration(minutes: minutes) : null,
+  );
+  return stores;
+}
+
+void main() {
+  testWidgets('a pull on the bar opens the running workout', (tester) async {
+    await pumpShell(tester);
+
+    await tester.fling(find.byType(ZRunningBar), const Offset(0, -80), 1500);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RunningWorkoutPage), findsOneWidget);
+    expect(pageTop(tester), 0);
+  });
+
+  testWidgets('the tabs switch pages', (tester) async {
+    await pumpShell(tester, stores: SampleStores());
+
+    expect(find.byType(HomePage), findsOneWidget);
+    expect(find.byType(ZRunningBar), findsNothing);
+
+    await _tab(tester, 'Workouts');
+    expect(find.byType(WorkoutsPage), findsOneWidget);
+
+    await _tab(tester, 'Insights');
+    expect(find.byType(InsightsPage), findsOneWidget);
+  });
+
+  testWidgets('a running workout shows its bar, which opens it', (
+    tester,
+  ) async {
+    await pumpShell(tester);
+
+    expect(find.text('Set 2 of 3'), findsOneWidget);
+    await openFromBar(tester);
+
+    expect(find.byType(RunningWorkoutPage), findsOneWidget);
+  });
+
+  testWidgets('the page runs under the bar, beside its corners', (
+    tester,
+  ) async {
+    await pumpShell(tester);
+    final bar = tester.getRect(find.byType(ZRunningBar));
+
+    expect(tester.getBottomLeft(find.byType(HomePage)).dy, bar.bottom);
+    expect(tester.getTopLeft(find.byType(ZTabBar)).dy, bar.bottom);
+  });
+
+  testWidgets('the last card can be scrolled clear of the bar', (tester) async {
+    await pumpShell(tester);
+
+    _home(tester).jumpTo(_home(tester).maxScrollExtent);
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getBottomLeft(find.byType(WorkoutsCard)).dy,
+      moreOrLessEquals(
+        tester.getTopLeft(find.byType(ZRunningBar)).dy - 16,
+        epsilon: 0.5,
+      ),
+    );
+  });
+
+  testWidgets('the opened calendar ends above the bar', (tester) async {
+    await pumpShell(tester);
+    final open = find.bySemanticsLabel(RegExp('Open the calendar'));
+    await tester.ensureVisible(open);
+    await tester.pumpAndSettle();
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getBottomLeft(find.byType(WorkoutsCard)).dy,
+      lessThan(tester.getTopLeft(find.byType(ZRunningBar)).dy),
+    );
+  });
+
+  testWidgets('without a workout the page ends at the tab bar', (tester) async {
+    await pumpShell(tester, stores: SampleStores());
+
+    expect(
+      tester.getBottomLeft(find.byType(HomePage)).dy,
+      tester.getTopLeft(find.byType(ZTabBar)).dy,
+    );
+  });
+
+  testWidgets('a tab keeps its place, a second tap goes to the top', (
+    tester,
+  ) async {
+    await pumpShell(tester);
+    _home(tester).jumpTo(120);
+    await tester.pumpAndSettle();
+
+    await _tab(tester, 'Insights');
+    await _tab(tester, 'Home');
+    expect(_home(tester).pixels, 120);
+
+    await _tab(tester, 'Home');
+    expect(_home(tester).pixels, 0);
+  });
+
+  testWidgets('with reduced motion the top is there at once', (tester) async {
+    await pumpShell(tester, calm: true);
+    _home(tester).jumpTo(120);
+
+    await tester.tap(find.text('Home').last);
+    await tester.pump();
+
+    expect(_home(tester).pixels, 0);
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  for (final tab in ['Workouts', 'Insights']) {
+    testWidgets('back from $tab leads to Home', (tester) async {
+      await pumpShell(tester);
+      await _tab(tester, tab);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<ZTabBar>(find.byType(ZTabBar)).selected, ZTab.home);
+    });
+  }
+
+  testWidgets('back first closes what is open on the page', (tester) async {
+    await pumpShell(tester);
+    await _tab(tester, 'Insights');
+    await tester.tap(find.bySemanticsLabel(RegExp('^Timeframe')));
+    await tester.pumpAndSettle();
+    ZTab selected() => tester.widget<ZTabBar>(find.byType(ZTabBar)).selected;
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(selected(), ZTab.insights);
+    expect(find.text('4 weeks'), findsNothing);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(selected(), ZTab.home);
+  });
+
+  testWidgets('back from Home is left to the system', (tester) async {
+    final calls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        calls.add(call.method);
+        return null;
+      },
+    );
+    await pumpShell(tester);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(calls, contains('SystemNavigator.pop'));
+  });
+
+  testWidgets('59 minutes after the last set the bar is simply there', (
+    tester,
+  ) async {
+    await pumpShell(tester, stores: _leftOpen(59));
+
+    expect(find.text(_still), findsNothing);
+    expect(find.byType(ZRunningBar), findsOneWidget);
+  });
+
+  testWidgets('after 61 minutes it asks, and continues', (tester) async {
+    await pumpShell(tester, stores: _leftOpen(61));
+    expect(find.text(_still), findsOneWidget);
+
+    await tester.tap(find.text('Continue workout').last);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RunningWorkoutPage), findsOneWidget);
+  });
+
+  testWidgets('finishes at the time of the last set', (tester) async {
+    final stores = _leftOpen(61);
+    await pumpShell(tester, stores: stores);
+
+    await tester.tap(find.text('Finish at 16:59'));
+    await tester.pumpAndSettle();
+
+    expect(stores.session.current, isNull);
+    expect(stores.history.workouts.first.minutes, 119);
+    expect(find.byType(ZRunningBar), findsNothing);
+  });
+
+  testWidgets('discards after asking once more', (tester) async {
+    final stores = _leftOpen(61);
+    await pumpShell(tester, stores: stores);
+
+    await tester.tap(find.text('Discard workout'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Discard workout'));
+    await tester.pumpAndSettle();
+
+    expect(stores.session.current, isNull);
+  });
+
+  testWidgets('a workout without a set is dropped silently', (tester) async {
+    final stores = _leftOpen(0, logged: false);
+
+    await pumpShell(tester, stores: stores);
+
+    expect(stores.session.current, isNull);
+    expect(find.text(_still), findsNothing);
+  });
+
+  testWidgets('asks when the app comes back, also above the workout', (
+    tester,
+  ) async {
+    final stores = await pumpShell(tester);
+    await openFromBar(tester);
+    age(
+      stores,
+      startedBefore: const Duration(hours: 3),
+      loggedBefore: const Duration(minutes: 61),
+    );
+
+    await _reopen(tester);
+
+    expect(find.text(_still), findsOneWidget);
+  });
+
+  testWidgets('dropping it on return closes its page', (tester) async {
+    final stores = await pumpShell(tester);
+    await openFromBar(tester);
+    age(stores, startedBefore: const Duration(minutes: 61));
+
+    await _reopen(tester);
+
+    expect(find.byType(RunningWorkoutPage), findsNothing);
+    expect(stores.session.current, isNull);
+  });
+
+  testWidgets('a workout that is loaded later is looked at too', (
+    tester,
+  ) async {
+    final stores = SampleStores(now: () => DateTime(2026, 12, 22, 18));
+    await pumpShell(tester, stores: stores);
+
+    await stores.session.startEmpty();
+    await tester.pumpAndSettle();
+
+    // Just started: nothing to ask.
+    expect(find.text(_still), findsNothing);
+    expect(stores.session.current, isNotNull);
+  });
+
+  testWidgets('says when the workout cannot be saved', (tester) async {
+    final stores = standing(SampleVariant.failing);
+    age(
+      stores,
+      startedBefore: const Duration(hours: 3),
+      loggedBefore: const Duration(minutes: 61),
+    );
+    await pumpShell(tester, stores: stores);
+
+    await tester.tap(find.text('Finish at 16:59'));
+    await tester.pumpAndSettle();
+
+    expect(find.text("Couldn't save the workout"), findsOneWidget);
+    expect(stores.session.current, isNotNull);
+    await tester.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets('a note floats above the bars', (tester) async {
+    await pumpShell(tester);
+
+    showZNote(tester.element(find.byType(ZTabBar)), 'Saved');
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getBottomLeft(find.text('Saved')).dy,
+      lessThan(tester.getTopLeft(find.byType(ZRunningBar)).dy),
+    );
+    await tester.pump(const Duration(seconds: 4));
+    expect(find.text('Saved'), findsNothing);
+  });
+
+  testWidgets('tap targets are large enough and labelled', (tester) async {
+    await pumpShell(tester);
+
+    await expectAccessibleTargets(tester);
+  });
+
+  testWidgets('large text fits', (tester) async {
+    await expectFitsLargeText(tester, const AppShell(), stores: standing());
+    await expectFitsLargeText(tester, const AppShell(), stores: _leftOpen(61));
+  });
+}

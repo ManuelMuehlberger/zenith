@@ -1,0 +1,209 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/features/finish/finish_opening.dart';
+import 'package:zenith/features/finish/finish_page.dart';
+import 'package:zenith/features/finish/results_card.dart';
+
+import '../../helpers/redesign_checks.dart';
+import 'finish_harness.dart';
+
+void main() {
+  testWidgets('shows what was done', (tester) async {
+    await Finishing.pump(tester);
+
+    expect(find.text('Push day'), findsOneWidget);
+    expect(find.text('Tuesday 22 December'), findsOneWidget);
+    expect(find.text('New best'), findsOneWidget);
+    expect(find.text('2 of 3'), findsOneWidget);
+    expect(find.text('Change since 16 Dec'), findsOneWidget);
+    expect(find.text('Body weight'), findsOneWidget);
+    expect(find.text('Done'), findsOneWidget);
+    expect(find.byType(FinishOpening), findsNothing);
+  });
+
+  testWidgets('the first workout has a medal and no comparisons', (
+    tester,
+  ) async {
+    await Finishing.pump(
+      tester,
+      variant: SampleVariant.firstDay,
+      prepare: (stores) async {
+        await stores.session.start(stores.plans.plans.first);
+        final exercise = stores.session.current!.exercises.first;
+        await stores.session.logSet(exercise.id, exercise.sets.first.planned);
+      },
+    );
+
+    expect(find.text('First workout'), findsOneWidget);
+    expect(find.text('Well done'), findsOneWidget);
+    expect(find.text('1 of 3'), findsOneWidget);
+    expect(find.text('First time'), findsNothing);
+    expect(find.textContaining('Change since'), findsNothing);
+  });
+
+  testWidgets('a workout of cardio only', (tester) async {
+    await Finishing.pump(
+      tester,
+      variant: SampleVariant.full,
+      prepare: cardioOnly,
+    );
+
+    expect(find.text('10:00, level 5'), findsOneWidget);
+    expect(find.text('set'), findsOneWidget);
+    expect(find.text('kg lifted'), findsNothing);
+    expect(find.text('New best'), findsNothing);
+  });
+
+  testWidgets('Done saves once, also when tapped twice', (tester) async {
+    final page = await Finishing.pump(tester);
+    final before = page.stores.history.workouts.length;
+    await page.tap('Good');
+    await page.tap('Add a note');
+    await tester.enterText(find.byType(TextField), ' Felt strong ');
+
+    await tester.tap(find.text('Done'));
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+
+    final workouts = page.stores.history.workouts;
+    expect(workouts, hasLength(before + 1));
+    expect(workouts.first.mood, 4);
+    expect(workouts.first.note, 'Felt strong');
+    expect(workouts.first.minutes, 19);
+    expect(page.stores.session.current, isNull);
+    expect(find.byType(FinishPage), findsNothing);
+  });
+
+  testWidgets('a failed save keeps everything and says so', (tester) async {
+    final page = await Finishing.pump(tester, variant: SampleVariant.failing);
+    await page.tap('Great');
+
+    await page.tap('Done');
+
+    expect(find.text("Couldn't save the workout"), findsOneWidget);
+    expect(find.byType(FinishPage), findsOneWidget);
+    expect(find.text('Great'), findsOneWidget);
+    expect(page.stores.session.current, isNotNull);
+    await page.expireNotes();
+  });
+
+  testWidgets('back loses nothing and does not play again', (tester) async {
+    final page = await Finishing.pump(tester);
+    await page.tap('Workout time, 19 minutes, change');
+    await page.tap('More');
+    await page.tap('Save');
+    await page.tap('Not great');
+    await page.tap('Add a note');
+    await tester.enterText(find.byType(TextField), 'Tired');
+    await page.tap('Body weight, add');
+    await page.tap('More');
+    await page.tap('Save');
+
+    await page.back();
+    await page.open(settle: false);
+
+    expect(find.byType(FinishOpening), findsNothing);
+    expect(tester.hasRunningAnimations, isTrue, reason: 'only the page');
+    await tester.pumpAndSettle();
+    expect(
+      find.bySemanticsLabel('Workout time, 20 minutes, change'),
+      findsOneWidget,
+    );
+    expect(find.text('Not great'), findsOneWidget);
+    expect(find.text('Tired'), findsOneWidget);
+    expect(find.text('78.5 kg'), findsOneWidget);
+
+    await page.tap('Done');
+    final saved = page.stores.history.workouts.first;
+    expect((saved.minutes, saved.mood, saved.note), (20, 2, 'Tired'));
+  });
+
+  testWidgets('a turned screen or a sheet does not play it again', (
+    tester,
+  ) async {
+    await Finishing.pump(tester, size: const Size(390, 844));
+
+    tester.view.physicalSize = const Size(844, 390);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(FinishOpening), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a turned screen while it plays moves the target', (
+    tester,
+  ) async {
+    await Finishing.pump(tester, size: const Size(390, 844), settle: false);
+    await tester.pump(const Duration(milliseconds: 500));
+
+    tester.view.physicalSize = const Size(430, 932);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(FinishOpening), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a drag of the page puts the keyboard away', (tester) async {
+    final page = await Finishing.pump(tester, size: const Size(390, 1100));
+    await page.tap('Add a note');
+    expect(tester.testTextInput.isVisible, isTrue);
+
+    await tester.drag(find.byType(ResultsCard), const Offset(0, 100));
+    await tester.pumpAndSettle();
+
+    expect(tester.testTextInput.isVisible, isFalse);
+  });
+
+  testWidgets('without a running workout there is nothing', (tester) async {
+    await Finishing.pump(tester, variant: SampleVariant.full);
+
+    expect(find.text('No workout is running'), findsOneWidget);
+    expect(find.text('Done'), findsNothing);
+  });
+
+  testWidgets('closing in the middle of the opening', (tester) async {
+    await Finishing.pump(tester, settle: false);
+    await tester.pump(const Duration(milliseconds: 700));
+
+    await tester.pumpWidget(const SizedBox());
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('targets are large enough and labelled', (tester) async {
+    await Finishing.pump(tester);
+
+    await expectAccessibleTargets(tester);
+  });
+
+  testWidgets('large text fits on a narrow screen', (tester) async {
+    final page = await Finishing.pump(
+      tester,
+      size: const Size(360, 780),
+      textScale: 2,
+      settle: false,
+    );
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(tester.takeException(), isNull);
+    }
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, -900));
+    await tester.pumpAndSettle();
+    await page.tap('Add a note');
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('with less motion it is there at once', (tester) async {
+    final page = await Finishing.pump(tester, calm: true, settle: false);
+
+    expect(find.byType(FinishOpening), findsNothing);
+    expect(page.haptics, ['HapticFeedbackType.heavyImpact']);
+    await tester.pumpAndSettle();
+    await page.back();
+    await page.open();
+    expect(page.haptics, hasLength(1));
+  });
+}

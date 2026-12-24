@@ -14,14 +14,30 @@ void main() {
   final entry = WeightEntry(timestamp: DateTime(2026, 6, 1), value: 80);
   final user = UserData(
     name: 'Test',
-    birthdate: DateTime(1990, 5, 4),
     units: Units.imperial,
     weightHistory: [entry],
     createdAt: DateTime(2026),
-    theme: 'dark',
   );
 
   test('stores every column', () => expectStoresEveryColumn(dao, user));
+
+  test('reads the settings back', () async {
+    await dao.saveWithWeightHistory(
+      user.copyWith(
+        figure: 'male',
+        weeklyGoal: 5,
+        restSeconds: 90,
+        vibrate: false,
+      ),
+    );
+
+    final stored = (await dao.getAll()).single;
+
+    expect(stored.figure, 'male');
+    expect(stored.weeklyGoal, 5);
+    expect(stored.restSeconds, 90);
+    expect(stored.vibrate, isFalse);
+  });
 
   test('saves a user with new and changed weights', () async {
     await dao.saveWithWeightHistory(user);
@@ -41,12 +57,18 @@ void main() {
     expect(await countRows('UserData'), 1);
   });
 
-  test('deletes all users with their weights', () async {
+  test('the first user takes over weights that have none', () async {
+    final db = await dao.database;
+    await db.insert('WeightEntry', {
+      'id': 'restored',
+      'userDataId': 'gone',
+      'timestamp': '2026-05-01T00:00:00.000',
+      'value': 82.0,
+    });
+
     await dao.saveWithWeightHistory(user);
 
-    await dao.deleteAllUsers();
-
-    expect(await countRows('UserData'), 0);
-    expect(await countRows('WeightEntry'), 0);
+    final kept = await weights.getWeightEntriesByUserId(user.id);
+    expect(kept.map((entry) => entry.value), [82, 80]);
   });
 }

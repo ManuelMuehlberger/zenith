@@ -1,0 +1,67 @@
+workouts-folder  390x844
+0,0 390x844  div  bg=#EFF0ED
+  0,0 390x68  header  pad=0 12 0 20
+    20,18.6 150.7x30.8  h1  "Workouts"  28/800  #141515  lh30.8  ls-0.56px
+    330,10 48x48  button  label="New workout or folder"  bg=#FFFFFF  r=24  shadow=#141515@0.08 0px 2px 10px 0px
+      342,22 24x24  svg
+  0,68 390x696  main  pad=0 12 16 12
+    12,68 366x104  section  bg=#FF5330  r=28  shadow=#141515@0.14 0px -3px 14px 0px, #FFFFFF@0.28 0px 1px 0px 0px inset
+      12,68 366x76  button  gap=12px  pad=0 20 0 20
+        26,82 48x48  span  r=12  shadow=#FFFFFF@0.18 0px 0px 0px 1px
+          26,82 48x48  svg
+        86,93.4 180.4x25.3  span  "Push day"  22/800  #141515  lh25.3  ls-0.44px
+        278.4,96.6 79.6x18.8  span  "Wed 16 Dec"  15/400  #141515  lh18.8
+    12,144 366x104  section  bg=#FFD3C6  r=28  shadow=#141515@0.14 0px -3px 14px 0px, #FFFFFF@0.28 0px 1px 0px 0px inset
+      12,144 366x76  button  gap=12px  pad=0 20 0 20
+        26,158 48x48  span  r=12  shadow=#FFFFFF@0.18 0px 0px 0px 1px
+          26,158 48x48  svg
+        86,169.4 187.6x25.3  span  "Pull day"  22/800  #141515  lh25.3  ls-0.44px
+        285.6,172.6 72.4x18.8  span  "Sat 19 Dec"  15/400  #434646  lh18.8
+    12,220 366x76  section  gradient=linear-gradient(160deg, #E9EBE8, #B9BEBA)  r=28  shadow=#141515@0.14 0px -3px 14px 0px, #FFFFFF@0.28 0px 1px 0px 0px inset
+      12,220 366x76  button  gap=12px  pad=0 20 0 20
+        26,234 48x48  span  r=12  shadow=#FFFFFF@0.18 0px 0px 0px 1px
+          26,234 48x48  svg
+        86,245.4 194x25.3  span  "Leg day"  22/800  #141515  lh25.3  ls-0.44px
+        292,248.6 66x18.8  span  "Yesterday"  15/400  #343737  lh18.8
+    12,310 366x224  section
+      12,310 366x104  div  bg=#FFFFFF  r=28 28 0 0  shadow=#141515@0.14 0px -3px 14px 0px, #FFFFFF@0.28 0px 1px 0px 0px inset
+        12,310 366x76  button  gap=12px  pad=0 20 0 20
+          26,324 48x48  span  r=12  shadow=#FFFFFF@0.18 0px 0px 0px 1px
+            26,324 48x48  svg
+          86,335.4 260x25.3  span  "Holiday, no gym"  22/800  #141515  lh25.3  ls-0.44px
+      12,386 366x104  div  gradient=linear-gradient(160deg, #E9EBE8, #B9BEBA)  r=28 28 0 0  shadow=#141515@0.14 0px -3px 14px 0px, #FFFFFF@0.28 0px 1px 0px 0px inset
+        12,386 366x76  button  gap=12px  pad=0 20 0 20
+          26,400 48x48  span  r=12  shadow=#FFFFFF@0.18 0px 0px 0px 1px
+            26,400 48x48  svg
+          86,411.4 260x25.3  span  "Hotel gym"  22/800  #141515  lh25.3  ls-0.44px
+      12,462 366x72  div  bg=#D9DBD7  r=28  shadow=#141515@0.18 0px -4px 14px 0px, #FFFFFF@0.7 0px 1px 0px 0px inset
+        12,462 262x72  button  gap=12px  pad=0 18 0 20
+          32,487 22x22  svg
+          66,487.4 51.1x21.3  span  "Travel"  17/750  #141515  lh21.3
+          129.1,488.6 126.9x18.8  span  "2 workouts"  15/400  #434646  lh18.8
+        274,474 48x48  button  label="Edit folder Travel"  r=24
+          286,486 24x24  svg
+        322,474 48x48  button  label="Close Travel"
+          335,487 22x22  svg
+    12,548 366x114  section
+      27,548 336x42  div  gradient=linear-gradient(#2E3131, #171818)  r=28 28 0 0  shadow=#141515@0.14 0px -3px 14px 0px, #FFFFFF@0.28 0px 1px 0px 0px inset
+      22,562 346x42  div  bg=#FF5330  r=28 28 0 0  shadow=#141515@0.14 0px -3px 14px 0px, #FFFFFF@0.28 0px 1px 0px 0px inset
+      17,576 356x42  div  bg=#FFD3C6  r=28 28 0 0  shadow=#141515@0.14 0px -3px 14px 0px, #FFFFFF@0.28 0px 1px 0px 0px inset
+      12,590 366x72  div  bg=#D9DBD7  r=28  shadow=#141515@0.18 0px -4px 14px 0px, #FFFFFF@0.7 0px 1px 0px 0px inset
+        12,590 366x72  button  gap=12px  pad=0 18 0 20
+          32,615 22x22  svg
+          66,615.4 88.8x21.3  span  "Short days"  17/750  #141515  lh21.3
+          166.8,616.6 159.2x18.8  span  "3 workouts"  15/400  #434646  lh18.8
+          338,615 22x22  svg
+    12,676 178x92  a  "Empty workout"  17/650  #141515  lh21.3  r=28  border=T2 #8D918C dashed,R2 #8D918C dashed,B2 #8D918C dashed,L2 #8D918C dashed  pad=0 16 0 16
+      30,697.4 22x22  svg
+    200,676 178x92  button  "Exercises"  17/650  #141515  lh21.3  bg=#FFFFFF  r=28  pad=0 16 0 16
+      216,697.4 22x22  svg
+  0,764 390x80  nav  label="Main"  bg=#FFFFFF  border=T1 #D5D7D2  pad=10 0 0 0
+    0,775 130x69  a  "Home"  13/650  #5A5D5A  lh16.3
+      54,780 22x22  svg
+    130,775 130x69  a  "Workouts"  13/750  #141515  lh16.3
+      165,775 60x32  span  bg=#141515  r=16
+        184,780 22x22  svg
+    260,775 130x69  a  "Insights"  13/650  #5A5D5A  lh16.3
+      314,780 22x22  svg

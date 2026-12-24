@@ -1,0 +1,363 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/domain/calculations_volume.dart';
+import 'package:zenith/domain/calendar.dart';
+import 'package:zenith/domain/cover.dart';
+import 'package:zenith/domain/exercise.dart';
+import 'package:zenith/domain/history.dart';
+import 'package:zenith/domain/insights.dart';
+import 'package:zenith/domain/muscle.dart';
+import 'package:zenith/domain/plan.dart';
+import 'package:zenith/domain/profile.dart';
+import 'package:zenith/domain/wording.dart';
+
+import '../helpers/sample_history.dart';
+
+const _frames = {
+  '7d': Timeframe.days7,
+  '4w': Timeframe.weeks4,
+  '6m': Timeframe.months6,
+};
+
+ExerciseInfo _info(
+  String id, {
+  Muscle? main,
+  List<Muscle> helpers = const [],
+  ExerciseKind kind = ExerciseKind.strength,
+}) => ExerciseInfo(
+  id: id,
+  name: id,
+  kind: kind,
+  equipment: Equipment.barbell,
+  main: main,
+  helpers: helpers,
+);
+
+PastWorkout _workout(
+  DateTime start,
+  ExerciseInfo exercise, {
+  int sets = 3,
+  double kg = 50,
+}) => PastWorkout(
+  id: '$start',
+  name: 'Workout',
+  style: CoverStyle.mosaic,
+  color: CoverColor.orange,
+  startedAt: start,
+  minutes: 40,
+  exercises: [
+    PastExercise(
+      id: 'e',
+      exercise: exercise,
+      sets: List.filled(sets, SetEntry.strength(reps: 10, kg: kg)),
+    ),
+  ],
+);
+
+void main() {
+  final sample = SampleHistory.load();
+  final expected = SampleHistory.expected();
+  final today = sample.today;
+  final bench = _info('bench', main: Muscle.chest, helpers: [Muscle.triceps]);
+
+  VolumeReport report(
+    Timeframe frame, {
+    VolumeUnit unit = VolumeUnit.sets,
+    Muscle? muscle,
+    int? block,
+    List<PastWorkout>? history,
+    DateTime? on,
+  }) => volumeReport(
+    history ?? sample.workouts,
+    today: on ?? today,
+    frame: frame,
+    unit: unit,
+    muscle: muscle,
+    block: block,
+  );
+
+  VolumeAmount amountOf(VolumeReport report, String name) => name == 'All'
+      ? report.total
+      : report.byMuscle[Muscle.values.firstWhere((m) => m.label == name)]!;
+
+  for (final MapEntry(key: name, value: frame) in _frames.entries) {
+    final values = expected['frames'][name] as Map<String, dynamic>;
+    for (final (unit, amountKey, usualKey) in [
+      (VolumeUnit.sets, 'volumeSets', 'usualSets'),
+      (VolumeUnit.kg, 'volumeKg', 'usualKg'),
+    ]) {
+      test('amounts and usual of $name in ${unit.name} match the sample', () {
+        final volume = report(frame, unit: unit);
+        final usual = values[usualKey] as Map<String, dynamic>?;
+        for (final entry in (values[amountKey] as Map).entries) {
+          final amount = amountOf(volume, entry.key as String);
+          expect(amount.value, closeTo(entry.value as num, 0.006));
+          expect(
+            amount.usual == null
+                ? null
+                : [amount.usual!.low, amount.usual!.high],
+            usual?[entry.key],
+            reason: entry.key as String,
+          );
+        }
+      });
+    }
+
+    test('words of $name match the sample', () {
+      final volume = report(frame);
+      final words = values['word'] as Map<String, dynamic>?;
+      if (words == null) {
+        expect(volume.total.verdict, UsualVerdict.noComparison);
+        return;
+      }
+      for (final entry in words.entries) {
+        final verdict = amountOf(volume, entry.key).verdict;
+        expect(verdictText(verdict), entry.value, reason: entry.key);
+      }
+      expect([
+        for (final muscle in Muscle.values)
+          if (volume.byMuscle[muscle]!.verdict == UsualVerdict.less)
+            muscle.label,
+      ], values['belowUsual']);
+    });
+  }
+
+  test('the 18 weekly blocks match the sample', () {
+    final weekly = expected['weeklyBlocks'] as Map<String, dynamic>;
+    final sets = report(Timeframe.weeks4).blocks;
+    final kg = report(Timeframe.weeks4, unit: VolumeUnit.kg).blocks;
+
+    expect(sets.map((b) => b.value), weekly['sets']);
+    // The file rounds to whole kilograms.
+    expect(kg.map((b) => b.value.round()), weekly['kg']);
+    expect(sets.where((b) => b.inFrame), sets.sublist(14));
+    expect(sets.first.from, DateTime(2026, 8, 19));
+    expect(sets.first.to, DateTime(2026, 8, 25));
+    expect(sets.last.from, DateTime(2026, 12, 16));
+    expect(sets.last.to, today);
+  });
+
+  test('a muscle filters the total, the chart and the exercises', () {
+    final volume = report(Timeframe.days7, muscle: Muscle.back);
+
+    expect(volume.muscle, Muscle.back);
+    expect(volume.total.value, 11);
+    expect(volume.blocks.last.value, 11);
+    expect(volume.byMuscle.length, Muscle.values.length);
+    expect(volume.byMuscle[Muscle.chest]!.value, 7);
+    expect(volume.exercises.map((e) => (e.exercise.name, e.sets, e.helps)), [
+      ('Barbell row', 4, false),
+      ('Lat pulldown', 4, false),
+      ('Face pull', 3, true),
+      ('Romanian deadlift', 3, true),
+    ]);
+  });
+
+  test('exercises are averaged per week, most sets first', () {
+    final exercises = report(Timeframe.weeks4).exercises;
+
+    expect(exercises.take(6).map((e) => e.exercise.name), [
+      'Lat pulldown',
+      'Barbell row',
+      'Front squat',
+      'Face pull',
+      'Bench press',
+      'Hammer curl',
+    ]);
+    expect(exercises.first.kg.round(), 1798);
+    expect(exercises.map((e) => e.helps), everyElement(isFalse));
+  });
+
+  test('6 months are 26 blocks, 182 days, also in the graph', () {
+    final volume = report(
+      Timeframe.months6,
+      history: [
+        _workout(daysBefore(today, 181), bench),
+        _workout(daysBefore(today, 182), _info('old', main: Muscle.back)),
+      ],
+    );
+
+    expect(volume.blocks, hasLength(26));
+    expect(volume.blocks.every((b) => b.inFrame), isTrue);
+    expect(volume.blocks.first.from, daysBefore(today, 181));
+    expect(volume.blocks.first.value, 3);
+    expect(volume.exercises.map((e) => e.exercise.id), ['bench']);
+  });
+
+  test('weeks before the first workout do not lower the average', () {
+    VolumeReport since(int days, Timeframe frame) => report(
+      frame,
+      history: [
+        _workout(daysBefore(today, days), bench, sets: 13),
+        _workout(today, bench, sets: 13),
+      ],
+    );
+
+    // One, two and all blocks of the timeframe.
+    expect(since(6, Timeframe.months6).total.value, 26);
+    expect(since(7, Timeframe.months6).total.value, 13);
+    expect(since(7, Timeframe.months6).exercises.single.sets, 13);
+    expect(since(7, Timeframe.weeks4).total.value, 13);
+    expect(since(181, Timeframe.months6).total.value, 1);
+    // A break does count.
+    expect(since(182, Timeframe.months6).total.value, 0.5);
+  });
+
+  test('a picked block of 6 months compares with blocks before the graph', () {
+    final volume = report(
+      Timeframe.months6,
+      block: 0,
+      history: [
+        for (var week = 25; week < 30; week++)
+          _workout(daysBefore(today, week * 7), bench),
+      ],
+    );
+
+    expect(volume.total.usual, isNotNull);
+  });
+
+  test('a single block compares with the four blocks before it', () {
+    final volume = report(Timeframe.months6, block: 24);
+
+    expect(volume.total.value, 28);
+    // 32, 22, 33 and 21 sets before it, the newest of them first.
+    expect([volume.total.usual!.low, volume.total.usual!.high], [23, 31]);
+    expect(volume.total.verdict, UsualVerdict.usual);
+    expect(volume.blocks.where((b) => b.inFrame), [volume.blocks[24]]);
+    expect(volume.exercises.fold<double>(0, (sum, e) => sum + e.sets), 28);
+  });
+
+  test('blocks without four weeks of history before them do not compare', () {
+    expect(report(Timeframe.days7, block: 4).total.usual, isNotNull);
+    final early = report(Timeframe.days7, block: 3).total;
+
+    expect(early.usual, isNull);
+    expect(early.verdict, UsualVerdict.noComparison);
+  });
+
+  test('in lb the usual range ends at round lb', () {
+    final usual = volumeReport(
+      sample.workouts,
+      today: today,
+      frame: Timeframe.days7,
+      unit: VolumeUnit.kg,
+      weightUnit: WeightUnit.lb,
+    ).total.usual!;
+    for (final end in [usual.low, usual.high]) {
+      final hundreds = weightIn(end, WeightUnit.lb) / 100;
+      expect(hundreds, closeTo(hundreds.roundToDouble(), 1e-6));
+    }
+  });
+
+  test('an empty history has nothing to compare', () {
+    final volume = report(Timeframe.days7, history: []);
+
+    expect(volume.total.value, 0);
+    expect(volume.total.verdict, UsualVerdict.noComparison);
+    expect(volume.blocks, hasLength(18));
+    expect(volume.exercises, isEmpty);
+  });
+
+  test('the first week has an amount but no comparison', () {
+    final volume = report(Timeframe.days7, history: [_workout(today, bench)]);
+
+    expect(volume.total.value, 3);
+    expect(volume.total.verdict, UsualVerdict.noComparison);
+    expect(
+      verdictText(volume.total.verdict, trained: volume.total.value > 0),
+      'No comparison yet',
+    );
+  });
+
+  test('a muscle without usual and without sets was not trained lately', () {
+    final calves = report(
+      Timeframe.days7,
+      history: [_workout(today, bench)],
+    ).byMuscle[Muscle.calves]!;
+
+    expect(calves.value, 0);
+    expect(calves.verdict, UsualVerdict.noComparison);
+  });
+
+  test('a pause after regular training is less than usual', () {
+    final volume = report(
+      Timeframe.days7,
+      history: [
+        for (var week = 1; week <= 4; week++)
+          _workout(DateTime(2026, 12, 22 - week * 7), bench),
+      ],
+    );
+
+    expect(volume.total.verdict, UsualVerdict.less);
+    // At least one set either way.
+    expect([volume.total.usual!.low, volume.total.usual!.high], [2, 4]);
+  });
+
+  test('cardio never counts', () {
+    final run = _info('run', kind: ExerciseKind.cardio);
+    final volume = report(Timeframe.days7, history: [_workout(today, run)]);
+
+    expect(volume.total.value, 0);
+    expect(volume.exercises, isEmpty);
+  });
+
+  test('an exercise without a muscle counts for all muscles only', () {
+    final volume = report(
+      Timeframe.days7,
+      history: [_workout(today, _info('carry'))],
+    );
+
+    expect(volume.total.value, 3);
+    expect(volume.exercises.single.sets, 3);
+    expect(volume.byMuscle.values.map((a) => a.value), everyElement(0));
+  });
+
+  test('a helper in the group of the main muscle adds nothing', () {
+    final row = _info(
+      'row',
+      main: Muscle.back,
+      helpers: [Muscle.back, Muscle.biceps, Muscle.biceps],
+    );
+    final volume = report(
+      Timeframe.days7,
+      history: [_workout(today, row)],
+      muscle: Muscle.back,
+    );
+
+    expect(volume.total.value, 3);
+    expect(volume.byMuscle[Muscle.biceps]!.value, 1.5);
+    expect(volume.exercises.single.helps, isFalse);
+  });
+
+  test('blocks change at midnight, whatever the time of today', () {
+    final volume = report(
+      Timeframe.days7,
+      on: DateTime(2026, 12, 22, 0, 1),
+      history: [
+        _workout(DateTime(2026, 12, 15, 23, 59), bench, sets: 1),
+        _workout(DateTime(2026, 12, 16, 0, 1), bench, sets: 2),
+        _workout(DateTime(2026, 12, 22, 23, 59), bench, sets: 4),
+        _workout(DateTime(2026, 12, 23, 0, 1), bench, sets: 8),
+      ],
+    );
+
+    expect(volume.total.value, 6);
+    expect(volume.blocks[16].value, 1);
+  });
+
+  test('a change to summer time does not move a block', () {
+    // The clocks in Europe go forward on 29 March 2026.
+    final volume = report(
+      Timeframe.days7,
+      on: DateTime(2026, 4, 1),
+      history: [
+        _workout(DateTime(2026, 3, 25, 23, 30), bench, sets: 1),
+        _workout(DateTime(2026, 3, 26, 0, 30), bench, sets: 2),
+      ],
+    );
+
+    expect(volume.total.value, 2);
+    expect(volume.blocks[16].value, 1);
+    expect(volume.blocks.last.from, DateTime(2026, 3, 26));
+    expect(volume.blocks[16].to, DateTime(2026, 3, 25));
+  });
+}

@@ -1,0 +1,120 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/domain/cover.dart';
+import 'package:zenith/domain/exercise.dart';
+import 'package:zenith/domain/plan.dart';
+import 'package:zenith/domain/profile.dart';
+import 'package:zenith/domain/session.dart';
+import 'package:zenith/features/running/running_workout_page.dart';
+
+import '../../helpers/redesign_checks.dart';
+
+/// A clock that moves only when a test says so.
+class TestClock {
+  DateTime time = DateTime(2026, 12, 22, 18);
+  DateTime call() => time;
+}
+
+/// The page on sample stores, by default in the middle of a Push day: bench
+/// press done, one set of overhead press, 72 seconds of rest left.
+class Running {
+  Running._(this.tester, this.clock, this.stores);
+  final WidgetTester tester;
+  final TestClock clock;
+  final SampleStores stores;
+
+  static Future<Running> pump(
+    WidgetTester tester, {
+    SampleVariant variant = SampleVariant.running,
+    Size size = const Size(390, 1000),
+    double textScale = 1,
+    Future<void> Function(SampleStores stores)? prepare,
+  }) async {
+    final clock = TestClock();
+    final stores = SampleStores(variant: variant, now: clock.call);
+    await prepare?.call(stores);
+    await pumpZ(
+      tester,
+      const RunningWorkoutPage(),
+      stores: stores,
+      size: size,
+      textScale: textScale,
+    );
+    await tester.pumpAndSettle();
+    return Running._(tester, clock, stores);
+  }
+
+  RunningWorkout get workout => stores.session.current!;
+
+  SessionExercise named(String name) =>
+      workout.exercises.firstWhere((e) => e.exercise.name == name);
+
+  String get openName => workout.exercises
+      .firstWhere((e) => e.id == workout.currentExerciseId)
+      .exercise
+      .name;
+
+  List<SetEntry> logged(String name) => [
+    for (final set in named(name).sets) ?set.logged,
+  ];
+
+  Future<void> tap(String label) async {
+    final target = find.bySemanticsLabel(label).first;
+    await tester.ensureVisible(target);
+    await tester.pumpAndSettle();
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> pass(Duration time) async {
+    clock.time = clock.time.add(time);
+    await tester.pump(time);
+    await tester.pump();
+  }
+
+  /// Lets a note go away, whose timer would else outlive the test.
+  Future<void> expireNotes() async {
+    await tester.pump(const Duration(seconds: 6));
+  }
+}
+
+Future<void> useLb(SampleStores stores) =>
+    stores.profile.save(const Profile(name: 'Alex', unit: WeightUnit.lb));
+
+/// An exercise of the catalogue.
+ExerciseInfo catalogue(SampleStores stores, String name) =>
+    stores.exercises.all.firstWhere((e) => e.name == name);
+
+/// A workout with one set of [exercise].
+WorkoutPlan cardioPlan(
+  ExerciseInfo exercise, {
+  int seconds = 600,
+  int level = 0,
+}) => WorkoutPlan(
+  id: 'row',
+  name: 'Row',
+  style: CoverStyle.rings,
+  color: CoverColor.peach,
+  exercises: [
+    PlannedExercise(
+      id: 'row-1',
+      exercise: exercise,
+      restSeconds: 0,
+      sets: [SetEntry.cardio(seconds: seconds, level: level)],
+    ),
+  ],
+);
+
+/// Starts a workout with an own exercise that is logged without a level.
+Future<void> startWalk(SampleStores stores) async {
+  final walk = await stores.exercises.create(
+    const OwnExerciseDraft(
+      name: 'Walk',
+      kind: ExerciseKind.cardio,
+      logsLevel: false,
+    ),
+  );
+  // Planned before the level was switched off.
+  await stores.session.start(cardioPlan(walk, level: 5));
+}

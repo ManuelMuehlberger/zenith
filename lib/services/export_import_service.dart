@@ -4,10 +4,9 @@ import 'package:logging/logging.dart';
 import 'package:meta/meta.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:sqflite/sqflite.dart';
+import 'package:zenith/services/backup_pictures.dart';
 import 'package:zenith/services/database_helper.dart';
 import 'package:zenith/services/exercise_service.dart';
-import 'package:zenith/services/insights/insight_feed_service.dart';
-import 'package:zenith/services/insights_service.dart';
 import 'package:zenith/services/user_service.dart';
 import 'package:zenith/services/workout_service.dart';
 import 'package:zenith/services/workout_session_service.dart';
@@ -15,16 +14,22 @@ import 'package:zenith/services/workout_template_service.dart';
 
 // policy: allow-public-api test seam for file sharing integration.
 typedef ShareFilesCallback =
-    Future<void> Function(List<XFile> files, {String? subject});
+    Future<ShareResult?> Function(List<XFile> files, {String? subject});
 // policy: allow-public-api test seam for picker integration.
 typedef PickFileCallback =
     Future<PlatformFile?> Function({required FileType type});
 
 // policy: allow-public-api shown to the user when a picked file is refused.
 class BackupRejectedException implements Exception {
-  const BackupRejectedException(this.message);
+  const BackupRejectedException(
+    this.message, {
+    this.isTooNew = false,
+    this.isDamaged = false,
+  });
 
   final String message;
+  final bool isTooNew;
+  final bool isDamaged;
 
   @override
   String toString() => message;
@@ -99,12 +104,10 @@ class ExportImportService {
     );
   }
 
-  static Future<void> _defaultShareFiles(
+  static Future<ShareResult?> _defaultShareFiles(
     List<XFile> files, {
     String? subject,
-  }) async {
-    await SharePlus.instance.share(ShareParams(files: files, subject: subject));
-  }
+  }) => SharePlus.instance.share(ShareParams(files: files, subject: subject));
 
   static Future<PlatformFile?> _defaultPickFile({required FileType type}) {
     return FilePicker.pickFile(type: type);
@@ -113,8 +116,6 @@ class ExportImportService {
   static Directory _defaultTempDirectory() => Directory.systemTemp;
 
   static Future<void> _defaultReloadServices() async {
-    await InsightsService.instance.clearCache();
-    await InsightFeedService.instance.invalidateCache();
     await WorkoutSessionService.instance.clearActiveSession();
     await ExerciseService.instance.loadExercises();
     await WorkoutService.instance.loadData();
@@ -123,7 +124,8 @@ class ExportImportService {
     await WorkoutSessionService.instance.loadActiveSession();
   }
 
-  Future<void> exportData() async {
+  /// Returns false if the user closed the share sheet without sharing.
+  Future<bool> exportData() async {
     _logger.info('Starting database export');
     try {
       // Get the database path
@@ -137,9 +139,14 @@ class ExportImportService {
       final timestamp = _nowProvider().millisecondsSinceEpoch;
       final exportPath =
           '${_tempDirectoryProvider().path}/zenith_backup_$timestamp.db';
+      final ShareResult? shared;
       try {
         await _copyDatabase(dbFile, exportPath);
-        await _shareFiles([
+        // Only a database has exercises that can name pictures.
+        if (await _isDatabase(exportPath)) {
+          await (await BackupPictures.open()).pack(exportPath);
+        }
+        shared = await _shareFiles([
           XFile(exportPath),
         ], subject: 'Zenith Workout Tracker Backup');
       } finally {
@@ -147,9 +154,89 @@ class ExportImportService {
       }
 
       _logger.info('Database export completed');
+      return shared?.status != ShareResultStatus.dismissed;
     } catch (e) {
       _logger.severe('Failed to export database: $e');
       rethrow;
+    }
+  }
+
+  /// Shares the database as it is, for a file that cannot be opened. The file
+  /// itself is only read. Pictures are added to the copy if it can be read.
+  /// Returns false if the share sheet was closed.
+  Future<bool> exportDatabaseFile() async {
+    await _databaseHelper.close();
+    final dbPath = await _databaseHelper.databasePath;
+    if (!await File(dbPath).exists()) {
+      throw Exception('Database file not found at $dbPath');
+    }
+    final folder = await _tempDirectoryProvider().createTemp('zenith_rescue');
+    try {
+      final name = 'zenith_backup_${_nowProvider().millisecondsSinceEpoch}.db';
+      final files = await _rescueCopy(dbPath, '${folder.path}/$name');
+      if (files.length == 1) await _addPicturesIfReadable(files.single);
+      final shared = await _shareFiles([
+        for (final file in files) XFile(file),
+      ], subject: 'Zenith Workout Tracker Backup');
+      return shared?.status != ShareResultStatus.dismissed;
+    } finally {
+      await folder.delete(recursive: true);
+    }
+  }
+
+  /// Leaves [path] as it is if there is no picture or it cannot be written.
+  Future<void> _addPicturesIfReadable(String path) async {
+    try {
+      // Android deletes a damaged file that it opens, so a copy takes that.
+      final copy = await File(path).copy('$path.pictures');
+      final pictures = await BackupPictures.open();
+      if (await pictures.pack(copy.path) > 0) await copy.rename(path);
+    } catch (error, stackTrace) {
+      _logger.warning('Saved without pictures', error, stackTrace);
+    }
+  }
+
+  /// Copies the database to [target] and returns the files to share. Changes
+  /// that are still in a `-wal` or `-journal` file are merged into one file, so
+  /// that it can be restored. If SQLite cannot do that, the files are shared
+  /// as they are.
+  Future<List<String>> _rescueCopy(String dbPath, String target) async {
+    Future<List<String>> copy() async {
+      final copies = [target];
+      await File(dbPath).copy(target);
+      for (final suffix in ['-wal', '-journal']) {
+        final sidecar = File('$dbPath$suffix');
+        if (await sidecar.exists() && await sidecar.length() > 0) {
+          await sidecar.copy('$target$suffix');
+          copies.add('$target$suffix');
+        }
+      }
+      return copies;
+    }
+
+    final copies = await copy();
+    if (copies.length == 1 || await _mergeSidecars(target)) return [target];
+    // The attempt may have changed or removed the copies.
+    await _deleteSidecars(target);
+    return copy();
+  }
+
+  /// Works on a copy only: SQLite may delete a damaged file on Android.
+  Future<bool> _mergeSidecars(String path) async {
+    Database? database;
+    try {
+      database = await openDatabase(path, singleInstance: false);
+      await database.rawQuery('PRAGMA wal_checkpoint(TRUNCATE)');
+      // An empty file in place of a deleted one has no tables.
+      final tables = await database.rawQuery(
+        "SELECT name FROM sqlite_master WHERE name = 'Workout'",
+      );
+      return tables.isNotEmpty;
+    } catch (error, stackTrace) {
+      _logger.warning('Could not merge the copy', error, stackTrace);
+      return false;
+    } finally {
+      await database?.close();
     }
   }
 
@@ -163,8 +250,9 @@ class ExportImportService {
     }
   }
 
-  /// Replaces the database with a picked backup. Returns false if nothing was
-  /// picked. On any error the existing data stays in place.
+  /// Replaces the database with a picked backup and brings its pictures.
+  /// Returns false if nothing was picked. On any error the existing data and
+  /// pictures stay in place.
   Future<bool> importData() async {
     _logger.info('Starting database import');
     try {
@@ -187,11 +275,14 @@ class ExportImportService {
       // file: opening a damaged database can delete it on Android.
       final staged = File('$dbPath.import');
       try {
+        // SQLite would apply the journal of an interrupted restore to the copy.
+        await _deleteSidecars(staged.path);
         await pickedFile.copy(staged.path);
         await _verifyBackup(staged.path);
-        await _replaceDatabase(staged, dbPath);
+        await _replaceData(staged, dbPath);
       } finally {
         await _deleteIfExists(staged.path);
+        await _deleteSidecars(staged.path);
       }
 
       await _reloadAfterImport();
@@ -203,11 +294,35 @@ class ExportImportService {
     }
   }
 
-  Future<void> _verifyBackup(String path) async {
+  /// Puts the verified backup and its pictures in the place of the data.
+  Future<void> _replaceData(File staged, String dbPath) async {
+    final pictures = await BackupPictures.open();
+    try {
+      await pictures.unpack(staged.path);
+      final replaced = await pictures.imagesIn(dbPath);
+      try {
+        // Before the database, so that restored data never lacks them.
+        await pictures.place();
+        await _replaceDatabase(staged, dbPath);
+      } catch (_) {
+        await pictures.undo();
+        rethrow;
+      }
+      await pictures.removeReplaced(replaced, dbPath);
+    } finally {
+      await pictures.discard();
+    }
+  }
+
+  Future<bool> _isDatabase(String path) async {
     final reader = await File(path).open();
     final header = await reader.read(_sqliteHeader.length);
     await reader.close();
-    if (String.fromCharCodes(header) != _sqliteHeader) {
+    return String.fromCharCodes(header) == _sqliteHeader;
+  }
+
+  Future<void> _verifyBackup(String path) async {
+    if (!await _isDatabase(path)) {
       throw const BackupRejectedException('This file is not a Zenith backup.');
     }
 
@@ -217,7 +332,10 @@ class ExportImportService {
       await _verifyContents(database);
     } on DatabaseException catch (e) {
       _logger.warning('Could not read the picked database: $e');
-      throw const BackupRejectedException('This backup is damaged.');
+      throw const BackupRejectedException(
+        'This backup is damaged.',
+        isDamaged: true,
+      );
     } finally {
       await database?.close();
     }
@@ -228,6 +346,7 @@ class ExportImportService {
     if (version > DatabaseHelper.schemaVersion) {
       throw const BackupRejectedException(
         'This backup is from a newer version of the app. Update the app first.',
+        isTooNew: true,
       );
     }
 
@@ -245,7 +364,10 @@ class ExportImportService {
 
     final check = await database.rawQuery('PRAGMA quick_check');
     if (check.first.values.first != 'ok') {
-      throw const BackupRejectedException('This backup is damaged.');
+      throw const BackupRejectedException(
+        'This backup is damaged.',
+        isDamaged: true,
+      );
     }
   }
 
@@ -262,6 +384,9 @@ class ExportImportService {
       }
 
       try {
+        // The latest changes of the old database can be in these files.
+        await _deleteSidecars(backupPath);
+        await _moveSidecars(dbPath, backupPath);
         await _deleteSidecars(dbPath);
         await staged.rename(dbPath);
         await _databaseHelper.database;
@@ -271,13 +396,32 @@ class ExportImportService {
         if (hadDatabase) {
           await File(backupPath).rename(dbPath);
         }
+        await _moveSidecars(backupPath, dbPath);
         rethrow;
       }
       // Only now is the old copy redundant. After a failed restore it is the
       // only one left, so it stays on disk.
-      await _deleteIfExists(backupPath);
+      try {
+        await _deleteIfExists(backupPath);
+        await _deleteSidecars(backupPath);
+      } catch (e) {
+        _logger.warning('Failed to delete the old database: $e');
+      }
     } finally {
-      await _databaseHelper.database;
+      // A damaged database that was not replaced cannot be opened, and that
+      // must not hide why the restore failed.
+      try {
+        await _databaseHelper.database;
+      } catch (e) {
+        _logger.warning('The database cannot be opened: $e');
+      }
+    }
+  }
+
+  Future<void> _moveSidecars(String from, String to) async {
+    for (final suffix in ['-journal', '-wal']) {
+      final file = File('$from$suffix');
+      if (await file.exists()) await file.rename('$to$suffix');
     }
   }
 

@@ -31,30 +31,18 @@ dependencies:
   flutter:
     sdk: flutter
 
-  # The following adds the Cupertino Icons font to your application.
-  # Use with the CupertinoIcons class for iOS style icons.
-  cupertino_icons: ^1.0.8
-  
   # For parsing TOML files
   toml: ^0.18.0
-  
+
   # For local storage
   shared_preferences: ^2.2.2
-  
+
   # For path operations
   path_provider: ^2.1.5
-  
-  # For charts and graphs
-  fl_chart: ^1.1.1
-  intl: ^0.20.2
-  confetti: ^0.8.0
-  
+
   # For file picking (backup import)
   file_picker: ^13.6.3
-  
-  # For cryptographic hashing
-  crypto: ^3.0.3
-  
+
   # For sharing files
   share_plus: ^13.3.1
 
@@ -63,6 +51,8 @@ dependencies:
 
   # For local notifications
   flutter_local_notifications: ^21.0.0
+  # The times of scheduled notifications
+  timezone: ^0.11.0
 
   # For generating UUIDs
   uuid: ^4.4.0
@@ -73,14 +63,10 @@ dependencies:
   # For annotations used in code (e.g. @visibleForTesting)
   meta: ^1.17.0
 
-  # For fuzzy search
-  fuzzywuzzy: ^1.2.0
-
-  pull_down_button: ^0.10.2
-  flutter_3d_controller: ^2.3.0
-  flutter_inappwebview: ^6.1.5
   material_ui: ^1.14.0
-  cupertino_ui: ^1.1.8
+  wakelock_plus: ^1.8.0
+  # For picking a picture of an own exercise, shrunk
+  image_picker: ^1.2.4
 
 dev_dependencies:
   flutter_test:
@@ -94,7 +80,6 @@ dev_dependencies:
   flutter_lints: ^6.0.0
 
   mockito: ^5.6.4
-  build_runner: ^2.4.11
   fake_async: ^1.3.3
   sqflite_common_ffi: ^2.3.6
 
@@ -113,31 +98,15 @@ flutter:
   assets:
     - assets/gym_exercises_complete.toml
     - assets/achievements/
-    - assets/insights/
-    - assets/workout/
+    - assets/fonts/OFL.txt
+
+  fonts:
+    - family: Archivo
+      fonts:
+        - asset: assets/fonts/Archivo[wdth,wght].ttf
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
 
   # For details regarding adding assets from package dependencies, see
   # https://flutter.dev/to/asset-from-package
-
-  # To add custom fonts to your application, add a fonts section here,
-  # in this "flutter" section. Each entry in this list should have a
-  # "family" key with the font family name, and a "fonts" key with a
-  # list giving the asset and other descriptors for the font. For
-  # example:
-  # fonts:
-  #   - family: Schyler
-  #     fonts:
-  #       - asset: fonts/Schyler-Regular.ttf
-  #       - asset: fonts/Schyler-Italic.ttf
-  #         style: italic
-  #   - family: Trajan Pro
-  #     fonts:
-  #       - asset: fonts/TrajanPro.ttf
-  #       - asset: fonts/TrajanPro_Bold.ttf
-  #         weight: 700
-  #
-  # For details regarding fonts from package dependencies,
-  # see https://flutter.dev/to/font-from-package

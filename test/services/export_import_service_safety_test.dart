@@ -87,6 +87,81 @@ void main() {
     expect(await workoutIds(), ['existing']);
   }
 
+  group('the file as it is', () {
+    late Map<String, List<int>> shared;
+
+    ExportImportService sharing() => ExportImportService.withDependencies(
+      databaseHelper: DatabaseHelper(),
+      tempDirectoryProvider: () => sandbox,
+      shareFiles: (files, {subject}) async {
+        for (final file in files) {
+          shared[file.name] = File(file.path).readAsBytesSync();
+        }
+        return null;
+      },
+    );
+
+    setUp(() => shared = {});
+
+    /// Leaves the database as a killed app does, with a change only in `-wal`.
+    Future<String> leaveChangeInWal() async {
+      final path = await DatabaseHelper().databasePath;
+      final db = await DatabaseHelper().database;
+      await db.rawQuery('PRAGMA journal_mode = WAL');
+      await db.insert('Workout', {'id': 'late', 'name': 'Late'});
+      File(path).copySync('$path.keep');
+      File('$path-wal').copySync('$path-wal.keep');
+      await DatabaseHelper().close();
+      File('$path.keep').renameSync(path);
+      File('$path-wal.keep').renameSync('$path-wal');
+      return path;
+    }
+
+    test('is one file with the changes of the -wal', () async {
+      final path = await leaveChangeInWal();
+      final before = File(path).readAsBytesSync();
+
+      expect(await sharing().exportDatabaseFile(), isTrue);
+
+      expect(shared, hasLength(1));
+      expect(File(path).readAsBytesSync(), before);
+      final copy = File('${sandbox.path}/shared.db')
+        ..writeAsBytesSync(shared.values.single);
+      final db = await openDatabase(copy.path, singleInstance: false);
+      final rows = await db.query('Workout', orderBy: 'id');
+      await db.close();
+      expect(rows.map((row) => row['id']), ['existing', 'late']);
+    });
+
+    test('is shared untouched when it is no database', () async {
+      await DatabaseHelper().close();
+      final path = await DatabaseHelper().databasePath;
+      File(path).writeAsStringSync('not a database at all');
+
+      await sharing().exportDatabaseFile();
+
+      expect(shared.values.single, File(path).readAsBytesSync());
+      File(path).deleteSync();
+    });
+
+    test('keeps the -wal beside a file that cannot be read', () async {
+      await DatabaseHelper().close();
+      final path = await DatabaseHelper().databasePath;
+      File(path).writeAsStringSync('not a database at all');
+      File('$path-wal').writeAsStringSync('the last changes');
+
+      await sharing().exportDatabaseFile();
+
+      expect(shared.keys.map((name) => name.split('.').last).toSet(), {
+        'db',
+        'db-wal',
+      });
+      expect(shared.values.last, 'the last changes'.codeUnits);
+      File(path).deleteSync();
+      File('$path-wal').deleteSync();
+    });
+  });
+
   test('after an import the services show the imported data', () async {
     SharedPreferences.setMockInitialValues({});
     WorkoutSessionService.instance.notificationService = _NoNotifications();
@@ -110,6 +185,34 @@ void main() {
     await serviceFor(path).importData();
 
     expect(await workoutIds(), ['existing']);
+  });
+
+  test('a failed restore keeps a damaged file and its journal', () async {
+    final path = await backupOfLiveDatabase((db) async {
+      await db.execute('DROP TABLE WorkoutAchievement');
+      await db.execute('CREATE TABLE WorkoutAchievement (id TEXT PRIMARY KEY)');
+      await db.setVersion(9);
+    });
+    final live = await DatabaseHelper().databasePath;
+    File(live).writeAsStringSync('damaged' * 500);
+    File('$live-wal').writeAsStringSync('the last changes');
+
+    // The reason of the restore, not of the old file that cannot be opened.
+    await expectLater(
+      serviceFor(path).importData(),
+      throwsA(
+        isA<DatabaseException>().having(
+          (error) => '$error',
+          'reason',
+          contains('workoutId'),
+        ),
+      ),
+    );
+
+    expect(File(live).readAsStringSync(), 'damaged' * 500);
+    expect(File('$live-wal').readAsStringSync(), 'the last changes');
+    File('$live-wal').deleteSync();
+    File(live).deleteSync();
   });
 
   test('a file that is not a database leaves existing data intact', () async {
@@ -176,6 +279,34 @@ void main() {
 
     expect(File('$databasePath.backup').existsSync(), isTrue);
     Directory(databasePath).deleteSync(recursive: true);
+  });
+
+  test('the journal of an interrupted restore is not applied', () async {
+    final picked = await backupOfLiveDatabase(
+      (db) => db.insert('Workout', {'id': 'picked', 'name': 'Picked'}),
+    );
+    // The app is killed while the pictures are taken out of the staged copy:
+    // the copy and its journal stay behind.
+    final staged = '${await DatabaseHelper().databasePath}.import';
+    final other = '${sandbox.path}/other.db';
+    File(picked).copySync(other);
+    final db = await openDatabase(other, singleInstance: false);
+    await db.execute('CREATE TABLE Filler (data BLOB)');
+    for (var i = 0; i < 50; i++) {
+      await db.execute('INSERT INTO Filler VALUES (zeroblob(4000))');
+    }
+    await db.execute('PRAGMA cache_size = 1');
+    await db.execute('BEGIN');
+    await db.execute('DELETE FROM Filler');
+    await db.execute("DELETE FROM Workout WHERE id = 'picked'");
+    File('$other-journal').copySync('$staged-journal');
+    await db.execute('ROLLBACK');
+    await db.close();
+
+    await serviceFor(picked).importData();
+
+    expect(await workoutIds(), ['existing', 'picked']);
+    expect(File('$staged-journal').existsSync(), isFalse);
   });
 
   test('a valid backup replaces the data and leaves no extra files', () async {

@@ -1,0 +1,31 @@
+exercise-info  390x844
+0,0 390x844  div  bg=#EFF0ED
+  0,0 390x68  header  gap=2px  pad=0 12 0 6
+    6,10 48x48  button  label="Back"  r=24
+      18,22 24x24  svg
+    56,21.9 322x24.2  h1  "Bench press"  22/800  #141515  lh24.2  ls-0.44px
+  0,68 390x776  main  pad=0 12 20 12
+    12,68 366x220  section  bg=#FFFFFF  r=28  pad=16 18 16 18
+      30,109.3 150x21.3  h2  "Muscles"  17/750  #141515  lh21.3
+      30,145.5 12x12  span  bg=#FF5330  r=4
+      50,140.5 47.1x37.5  span  "Chest"  17/650  #141515  lh21.3
+        50,161.8 47.1x16.3  span  "Main"  13/400  #5A5D5A  lh16.3
+      30,193 12x12  span  bg=#F7B5A2  r=4
+      50,188 130x58.8  span  "Triceps, Shoulders"  17/650  #141515  lh21.3
+        50,230.5 130x16.3  span  "Helps, counts half"  13/400  #5A5D5A  lh16.3
+      180,84 86x188  svg  label="Front of the body, darker where you trained more"
+      274,84 86x188  svg  label="Back of the body, darker where you trained more"
+    12,298 366x84  a  bg=#FF5330  r=28  gap=28px  pad=0 18 0 18
+      30,315.6 67.9x27.5  span  "60 kg"  22/800  #141515  lh27.5  ls-0.44px
+      30,346.1 28.8x16  span  "best"  15/400  #141515  lh18.8
+      125.9,315.6 188.1x27.5  span  "17"  22/800  #141515  lh27.5  ls-0.44px
+      125.9,346.1 60.6x16  span  "workouts"  15/400  #141515  lh18.8
+      342,331 18x18  svg
+    12,392 366x197.8  section  bg=#FFFFFF  r=28  pad=16 18 8 18
+      30,408 330x21.3  h2  "How to"  17/750  #141515  lh21.3
+      30,445.3 18x42.5  span  "1"  22/800  #141515  lh22  ls-0.44px
+      62,445.3 298x42.5  span  "Lie with your eyes under the bar, shoulder blades back."  17/400  #141515  lh21.3
+      30,507.8 18x22  span  "2"  22/800  #141515  lh22  ls-0.44px
+      62,507.8 237x22  span  "Lower the bar to your mid chest."  17/400  #141515  lh21.3
+      30,549.8 18x22  span  "3"  22/800  #141515  lh22  ls-0.44px
+      62,549.8 272.1x22  span  "Press up until your arms are straight."  17/400  #141515  lh21.3

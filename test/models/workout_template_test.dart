@@ -9,8 +9,6 @@ void main() {
       workoutTemplate = WorkoutTemplate(
         name: 'Test Template',
         description: 'A test workout template',
-        iconCodePoint: 0xe1a3,
-        colorValue: 0xFF2196F3,
         notes: 'Test notes',
       );
     });
@@ -19,8 +17,6 @@ void main() {
       expect(workoutTemplate.id, isNotNull);
       expect(workoutTemplate.name, 'Test Template');
       expect(workoutTemplate.description, 'A test workout template');
-      expect(workoutTemplate.iconCodePoint, 0xe1a3);
-      expect(workoutTemplate.colorValue, 0xFF2196F3);
       expect(workoutTemplate.folderId, isNull);
       expect(workoutTemplate.notes, 'Test notes');
       expect(workoutTemplate.lastUsed, isNull);
@@ -33,8 +29,6 @@ void main() {
         id: 'template-123',
         name: 'Full Template',
         description: 'Complete template',
-        iconCodePoint: 0xe531,
-        colorValue: 0xFF4CAF50,
         folderId: 'folder-456',
         notes: 'Complete notes',
         lastUsed: now.toIso8601String(),
@@ -44,8 +38,6 @@ void main() {
       expect(template.id, 'template-123');
       expect(template.name, 'Full Template');
       expect(template.description, 'Complete template');
-      expect(template.iconCodePoint, 0xe531);
-      expect(template.colorValue, 0xFF4CAF50);
       expect(template.folderId, 'folder-456');
       expect(template.notes, 'Complete notes');
       expect(template.lastUsed, now.toIso8601String());
@@ -58,8 +50,6 @@ void main() {
         'id': 'template-id',
         'name': 'Test Template',
         'description': 'A test workout template',
-        'iconCodePoint': 0xe1a3,
-        'colorValue': 0xFF2196F3,
         'folderId': 'folder-id',
         'notes': 'Test notes',
         'lastUsed': now.toIso8601String(),
@@ -71,8 +61,6 @@ void main() {
       expect(templateFromMap.id, 'template-id');
       expect(templateFromMap.name, 'Test Template');
       expect(templateFromMap.description, 'A test workout template');
-      expect(templateFromMap.iconCodePoint, 0xe1a3);
-      expect(templateFromMap.colorValue, 0xFF2196F3);
       expect(templateFromMap.folderId, 'folder-id');
       expect(templateFromMap.notes, 'Test notes');
       expect(templateFromMap.lastUsed, now.toIso8601String());
@@ -84,8 +72,6 @@ void main() {
         'id': 'template-id',
         'name': 'Minimal Template',
         'description': null,
-        'iconCodePoint': null,
-        'colorValue': null,
         'folderId': null,
         'notes': null,
         'lastUsed': null,
@@ -97,8 +83,6 @@ void main() {
       expect(templateFromMap.id, 'template-id');
       expect(templateFromMap.name, 'Minimal Template');
       expect(templateFromMap.description, isNull);
-      expect(templateFromMap.iconCodePoint, isNull);
-      expect(templateFromMap.colorValue, isNull);
       expect(templateFromMap.folderId, isNull);
       expect(templateFromMap.notes, isNull);
       expect(templateFromMap.lastUsed, isNull);
@@ -118,12 +102,26 @@ void main() {
       expect(map['id'], template.id);
       expect(map['name'], 'Test Template');
       expect(map['description'], 'A test workout template');
-      expect(map['iconCodePoint'], 0xe1a3);
-      expect(map['colorValue'], 0xFF2196F3);
       expect(map['folderId'], 'folder-id');
       expect(map['notes'], 'Test notes');
       expect(map['lastUsed'], now.toIso8601String());
       expect(map['orderIndex'], 2);
+    });
+
+    test('keeps the cover, also when a map has none', () {
+      final covered = workoutTemplate.copyWith(
+        coverStyle: 'bloom',
+        coverColor: 'steel',
+      );
+
+      final read = WorkoutTemplate.fromMap(
+        covered.copyWith(name: 'New').toMap(),
+      );
+
+      expect((read.coverStyle, read.coverColor), ('bloom', 'steel'));
+      final old = workoutTemplate.toMap();
+      expect(old, isNot(contains('coverStyle')));
+      expect(WorkoutTemplate.fromMap(old).coverStyle, isNull);
     });
 
     test('should convert workout template to map with null values', () {
@@ -133,8 +131,6 @@ void main() {
       expect(map['id'], template.id);
       expect(map['name'], 'Minimal Template');
       expect(map['description'], isNull);
-      expect(map['iconCodePoint'], isNull);
-      expect(map['colorValue'], isNull);
       expect(map['folderId'], isNull);
       expect(map['notes'], isNull);
       expect(map['lastUsed'], isNull);
@@ -158,8 +154,6 @@ void main() {
       expect(copiedTemplate.orderIndex, 10);
       // Other values should remain the same
       expect(copiedTemplate.id, workoutTemplate.id);
-      expect(copiedTemplate.iconCodePoint, workoutTemplate.iconCodePoint);
-      expect(copiedTemplate.colorValue, workoutTemplate.colorValue);
       expect(copiedTemplate.notes, workoutTemplate.notes);
     });
 
@@ -186,8 +180,6 @@ void main() {
       expect(copiedTemplate.orderIndex, isNull);
       // Other values should remain the same
       expect(copiedTemplate.name, template.name);
-      expect(copiedTemplate.iconCodePoint, template.iconCodePoint);
-      expect(copiedTemplate.colorValue, template.colorValue);
     });
 
     test('should preserve values when copying without changes', () {
@@ -196,8 +188,6 @@ void main() {
       expect(copiedTemplate.id, workoutTemplate.id);
       expect(copiedTemplate.name, workoutTemplate.name);
       expect(copiedTemplate.description, workoutTemplate.description);
-      expect(copiedTemplate.iconCodePoint, workoutTemplate.iconCodePoint);
-      expect(copiedTemplate.colorValue, workoutTemplate.colorValue);
       expect(copiedTemplate.folderId, workoutTemplate.folderId);
       expect(copiedTemplate.notes, workoutTemplate.notes);
       expect(copiedTemplate.lastUsed, workoutTemplate.lastUsed);
@@ -221,38 +211,6 @@ void main() {
       );
 
       expect(template.id, customId);
-    });
-
-    test('should handle different icon code points', () {
-      final templates = [
-        WorkoutTemplate(name: 'Fitness', iconCodePoint: 0xe1a3),
-        WorkoutTemplate(name: 'Running', iconCodePoint: 0xe02f),
-        WorkoutTemplate(name: 'Swimming', iconCodePoint: 0xe047),
-        WorkoutTemplate(name: 'Sports', iconCodePoint: 0xe52f),
-        WorkoutTemplate(name: 'Gymnastics', iconCodePoint: 0xe531),
-      ];
-
-      expect(templates[0].iconCodePoint, 0xe1a3);
-      expect(templates[1].iconCodePoint, 0xe02f);
-      expect(templates[2].iconCodePoint, 0xe047);
-      expect(templates[3].iconCodePoint, 0xe52f);
-      expect(templates[4].iconCodePoint, 0xe531);
-    });
-
-    test('should handle different color values', () {
-      final templates = [
-        WorkoutTemplate(name: 'Blue', colorValue: 0xFF2196F3),
-        WorkoutTemplate(name: 'Green', colorValue: 0xFF4CAF50),
-        WorkoutTemplate(name: 'Red', colorValue: 0xFFF44336),
-        WorkoutTemplate(name: 'Purple', colorValue: 0xFF9C27B0),
-        WorkoutTemplate(name: 'Orange', colorValue: 0xFFFF9800),
-      ];
-
-      expect(templates[0].colorValue, 0xFF2196F3);
-      expect(templates[1].colorValue, 0xFF4CAF50);
-      expect(templates[2].colorValue, 0xFFF44336);
-      expect(templates[3].colorValue, 0xFF9C27B0);
-      expect(templates[4].colorValue, 0xFFFF9800);
     });
 
     test('should handle long names and descriptions', () {

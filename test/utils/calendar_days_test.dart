@@ -22,10 +22,4 @@ void main() {
     expect(late.addDays(30), DateTime(2026, 7));
     expect(late.daysUntil(DateTime(2026, 6, 2, 0, 1)), 1);
   });
-
-  test('a week starts on Monday', () {
-    expect(DateTime(2026, 6, 1, 8).weekStart, DateTime(2026, 6));
-    expect(DateTime(2026, 6, 7, 8).weekStart, DateTime(2026, 6));
-    expect(DateTime(2026, 3, 29, 8).weekStart, DateTime(2026, 3, 23));
-  });
 }

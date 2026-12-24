@@ -1,0 +1,28 @@
+start-goal  390x844
+0,0 390x844  div  bg=#EFF0ED
+  0,0 390x68  header  gap=8px  pad=0 20 0 6
+    6,10 48x48  button  label="Back"  r=24
+      18,22 24x24  svg
+    62,31.5 57.6x5  span  bg=#FF5330  r=3
+    124.6,31.5 57.6x5  span  bg=#FF5330  r=3
+    187.2,31.5 57.6x5  span  bg=#FF5330  r=3
+    249.8,31.5 57.6x5  span  bg=#FF5330  r=3
+    312.4,31.5 57.6x5  span  bg=#C4C7C2  r=3
+  20,86 350x62.7  h1  "How often do you want to train?"  28/800  #141515  lh31.4  ls-0.56px
+  163.2,188.7 63.7x88  span  "3"  88/800  #141515  lh88  ls-1.76px
+  132.7,282.7 124.6x21.3  span  "workouts a week"  17/400  #141515  lh21.3
+  12,338 52.3x64  button  label="1 workout a week"
+    15.1,347 46x46  span  bg=#FF5330  gradient=radial-gradient(circle closest-side,  0px,  66%, #000000@0.3 67%, #FFFFFF@0.28 70%,  72%,  88%, #000000@0.22 89%, #FFFFFF@0.3 92%,  94%), radial-gradient(circle closest-side, #FF5330 30%,  64%), conic-gradient(from 15deg, , #FFFFFF@0.34 9%,  20%, #000000@0.1 38%, #FFFFFF@0.26 56%,  68%, #000000@0.12 86%, ), none  r=23  shadow=#141515@0.2 0px 4px 8px 0px
+  64.3,338 52.3x64  button  label="2 workouts a week"
+    67.4,347 46x46  span  bg=#FF5330  gradient=radial-gradient(circle closest-side,  0px,  66%, #000000@0.3 67%, #FFFFFF@0.28 70%,  72%,  88%, #000000@0.22 89%, #FFFFFF@0.3 92%,  94%), radial-gradient(circle closest-side, #FF5330 30%,  64%), conic-gradient(from 15deg, , #FFFFFF@0.34 9%,  20%, #000000@0.1 38%, #FFFFFF@0.26 56%,  68%, #000000@0.12 86%, ), none  r=23  shadow=#141515@0.2 0px 4px 8px 0px
+  116.6,338 52.3x64  button  label="3 workouts a week"
+    119.7,347 46x46  span  bg=#FF5330  gradient=radial-gradient(circle closest-side,  0px,  66%, #000000@0.3 67%, #FFFFFF@0.28 70%,  72%,  88%, #000000@0.22 89%, #FFFFFF@0.3 92%,  94%), radial-gradient(circle closest-side, #FF5330 30%,  64%), conic-gradient(from 15deg, , #FFFFFF@0.34 9%,  20%, #000000@0.1 38%, #FFFFFF@0.26 56%,  68%, #000000@0.12 86%, ), none  r=23  shadow=#141515@0.2 0px 4px 8px 0px
+  168.9,338 52.3x64  button  label="4 workouts a week"
+    172,347 46x46  span  r=23  border=T2 #8D918C dashed,R2 #8D918C dashed,B2 #8D918C dashed,L2 #8D918C dashed
+  221.1,338 52.3x64  button  label="5 workouts a week"
+    224.3,347 46x46  span  r=23  border=T2 #8D918C dashed,R2 #8D918C dashed,B2 #8D918C dashed,L2 #8D918C dashed
+  273.4,338 52.3x64  button  label="6 workouts a week"
+    276.6,347 46x46  span  r=23  border=T2 #8D918C dashed,R2 #8D918C dashed,B2 #8D918C dashed,L2 #8D918C dashed
+  325.7,338 52.3x64  button  label="7 workouts a week"
+    328.9,347 46x46  span  r=23  border=T2 #8D918C dashed,R2 #8D918C dashed,B2 #8D918C dashed,L2 #8D918C dashed
+  14,770 362x56  button  "Continue"  17/750  #FFFFFF  lh21.3  bg=#141515  r=28  pad=1 6 1 6

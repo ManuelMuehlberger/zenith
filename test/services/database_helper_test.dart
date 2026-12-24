@@ -6,6 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:zenith/models/muscle_group.dart';
 import 'package:zenith/services/database_helper.dart';
+import 'package:zenith/services/redesign_migration.dart';
+
+import '../helpers/version18.dart';
 
 const _assetKey = 'assets/gym_exercises_complete.toml';
 const _databaseName = 'workout_tracker.db';
@@ -352,6 +355,20 @@ void main() {
     await databaseFactory.deleteDatabase(databasePath);
   });
 
+  Future<void> expectNoOldColumns(Database db) async {
+    for (final (table, old) in [
+      ('UserData', ['birthdate', 'gender', 'theme']),
+      ('WorkoutFolder', ['parentFolderId']),
+      ('WorkoutTemplate', ['iconCodePoint', 'colorValue']),
+      ('Workout', ['iconCodePoint', 'colorValue']),
+    ]) {
+      final columns = await columnNames(db, table);
+      expect(columns.toSet().intersection(old.toSet()), isEmpty);
+    }
+    final foreignKeys = await db.rawQuery('PRAGMA foreign_keys');
+    expect(foreignKeys.single.values.single, 0);
+  }
+
   group('DatabaseHelper', () {
     test('a new database reports the schema version', () async {
       final db = await openHelperDatabase();
@@ -376,22 +393,76 @@ void main() {
       await expectChildLookupsIndexed(await openHelperDatabase());
     });
 
+    /// Writes a version 18 database and lets [change] make it [version].
+    Future<void> createOldDatabase(
+      int version,
+      Future<void> Function(Database db) change,
+    ) async {
+      await createVersion18(databasePath);
+      final db = await openDatabase(databasePath, singleInstance: false);
+      await change(db);
+      await db.setVersion(version);
+      await db.close();
+    }
+
     test('upgrading from version 14 adds the lookup indexes', () async {
-      final current = await openHelperDatabase();
-      final indexes = await current.rawQuery(
-        "SELECT name FROM sqlite_master WHERE type = 'index' "
-        "AND name LIKE 'idx_Workout%'",
-      );
-      for (final index in indexes) {
-        await current.execute('DROP INDEX ${index['name']}');
-      }
-      await current.setVersion(14);
-      await databaseHelper.close();
+      await createOldDatabase(14, (db) async {
+        final indexes = await db.rawQuery(
+          "SELECT name FROM sqlite_master WHERE type = 'index' "
+          "AND name LIKE 'idx_Workout%'",
+        );
+        for (final index in indexes) {
+          await db.execute('DROP INDEX ${index['name']}');
+        }
+      });
 
       final upgraded = await openHelperDatabase();
 
       expect(await upgraded.getVersion(), DatabaseHelper.schemaVersion);
       await expectChildLookupsIndexed(upgraded);
+    });
+
+    test('a fresh install has the columns of the redesign', () async {
+      final db = await openHelperDatabase();
+
+      expect(
+        await columnNames(db, 'UserData'),
+        containsAll(['figure', 'weeklyGoal', 'restSeconds', 'vibrate']),
+      );
+      for (final table in ['WorkoutTemplate', 'Workout']) {
+        expect(
+          await columnNames(db, table),
+          containsAll(['coverStyle', 'coverColor']),
+        );
+      }
+      expect(await columnNames(db, 'Exercise'), contains('logsLevel'));
+    });
+
+    test('upgrading from version 19 adds the level of exercises', () async {
+      await createOldDatabase(19, (db) async {
+        await RedesignMigration.addColumns(db);
+        await db.execute('ALTER TABLE Exercise DROP COLUMN logsLevel');
+        await db.insert('Exercise', {
+          'slug': 'own',
+          'name': 'Own',
+          'primaryMuscleGroup': 'Chest',
+          'isCustom': 1,
+        });
+      });
+
+      final upgraded = await openHelperDatabase();
+
+      final levels = await upgraded.rawQuery(
+        'SELECT DISTINCT logsLevel FROM Exercise',
+      );
+      expect(levels.single['logsLevel'], 1);
+    });
+
+    test('a fresh install has none of the columns of the old app', () async {
+      final db = await openHelperDatabase();
+
+      await expectNoOldColumns(db);
+      expect(await db.rawQuery('PRAGMA foreign_key_check'), isEmpty);
     });
 
     test('databasePath uses the application documents directory', () async {
@@ -421,7 +492,7 @@ void main() {
             'WorkoutTemplate',
           ]),
         );
-        expect(await columnNames(db, 'UserData'), contains('gender'));
+        await expectNoOldColumns(db);
         expect(await columnNames(db, 'Exercise'), contains('isCustom'));
         expect(await columnNames(db, 'Exercise'), contains('muscleActivation'));
         expect(
@@ -536,7 +607,7 @@ void main() {
           'WorkoutTemplate',
         ]),
       );
-      expect(await columnNames(db, 'UserData'), contains('gender'));
+      await expectNoOldColumns(db);
       expect(await columnNames(db, 'Exercise'), contains('isArchived'));
       expect(await columnNames(db, 'Exercise'), contains('isCustom'));
       expect(await columnNames(db, 'Exercise'), contains('muscleActivation'));
@@ -561,7 +632,7 @@ void main() {
 
       expect(await columnNames(db, 'Workout'), contains('description'));
       expect(await columnNames(db, 'Workout'), contains('mood'));
-      expect(await columnNames(db, 'UserData'), contains('gender'));
+      await expectNoOldColumns(db);
       expect(await columnNames(db, 'Exercise'), contains('isCustom'));
       expect(await columnNames(db, 'Exercise'), contains('muscleActivation'));
       expect(await columnNames(db, 'Exercise'), contains('exerciseIntensity'));

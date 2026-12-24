@@ -1,0 +1,156 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:zenith/data/backup_store.dart';
+import 'package:zenith/domain/insights.dart';
+import 'package:zenith/domain/profile.dart';
+import 'package:zenith/domain/stores.dart';
+import 'package:zenith/services/database_helper.dart';
+import 'package:zenith/services/export_import_service.dart';
+
+import '../helpers/test_database.dart';
+import 'store_fixtures.dart';
+
+final class _Picked extends PlatformFile {
+  _Picked(this.path);
+
+  @override
+  final String path;
+
+  @override
+  Never noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+void main() {
+  useTestDatabase();
+
+  late Directory folder;
+  String? picked;
+  var shared = const ShareResult('', ShareResultStatus.success);
+  late ExportImportService service;
+
+  setUp(() {
+    folder = Directory.systemTemp.createTempSync('zenith_backup');
+    picked = null;
+    service = ExportImportService.withDependencies(
+      databaseHelper: DatabaseHelper(),
+      tempDirectoryProvider: () => folder,
+      shareFiles: (files, {subject}) async {
+        picked = '${folder.path}/kept.db';
+        File(files.single.path).copySync(picked!);
+        return shared;
+      },
+      pickFile: ({required type}) async =>
+          picked == null ? null : _Picked(picked!),
+    );
+  });
+  tearDown(() => folder.deleteSync(recursive: true));
+
+  test('a restored backup brings everything back', () async {
+    final stores = await openStores(backupService: service);
+    await saveProfile(stores);
+    final travel = await stores.plans.createFolder('Travel');
+    final plan = await savedPlan(stores, 'Push', folderId: travel.id);
+    await finishWorkout(stores, plan);
+    await stores.profile.saveBodyWeight(78);
+    final rows = await allRows();
+    expect(await stores.backup.save(), BackupResult.done);
+
+    await saveProfile(stores, profile: const Profile(name: 'Sam'));
+    await stores.plans.deletePlan(plan.id);
+    await stores.history.delete(stores.history.workouts.single.id);
+    await stores.session.startEmpty();
+
+    expect(await stores.backup.restore(), BackupResult.done);
+
+    expect(await allRows(), rows);
+    expect(stores.profile.profile!.name, 'Alex');
+    expect(stores.plans.plans.single.name, 'Push');
+    expect(stores.plans.folders.single.name, 'Travel');
+    expect(stores.history.workouts.single.name, 'Push');
+    expect(stores.insights.bodyWeight(Timeframe.days7).latestKg, 78);
+    expect(stores.session.current, isNull);
+  });
+
+  test('closing the share sheet or the picker is no result', () async {
+    final stores = await openStores(backupService: service);
+    expect(await stores.backup.restore(), BackupResult.cancelled);
+    shared = const ShareResult('', ShareResultStatus.dismissed);
+    addTearDown(
+      () => shared = const ShareResult('', ShareResultStatus.success),
+    );
+
+    expect(await stores.backup.save(), BackupResult.cancelled);
+  });
+
+  test('refused files say why and change nothing', () async {
+    final stores = await openStores(backupService: service);
+    await saveProfile(stores);
+    final file = File('${folder.path}/wrong.db')..writeAsStringSync('text');
+    picked = file.path;
+    expect(await stores.backup.restore(), BackupResult.notABackup);
+
+    await stores.backup.save();
+    final newer = await DatabaseHelper().database;
+    await newer.execute(
+      'PRAGMA user_version = ${DatabaseHelper.schemaVersion + 1}',
+    );
+    await DatabaseHelper().close();
+    final live = await DatabaseHelper().databasePath;
+    picked = File(live).copySync('${folder.path}/newer.db').path;
+    await (await DatabaseHelper().database).execute(
+      'PRAGMA user_version = ${DatabaseHelper.schemaVersion}',
+    );
+    expect(await stores.backup.restore(), BackupResult.tooNew);
+
+    picked = (File(
+      '${folder.path}/broken.db',
+    )..writeAsStringSync('SQLite format 3\u0000 and nothing else')).path;
+    expect(await stores.backup.restore(), BackupResult.failed);
+
+    picked = '${folder.path}/missing.db';
+    expect(await stores.backup.restore(), BackupResult.failed);
+    expect(stores.profile.profile!.name, 'Alex');
+  });
+
+  test('a failed start restores a file and says how it went', () async {
+    final stores = await openStores(backupService: service);
+    await saveProfile(stores);
+    expect(await restoreDatabaseFile(service: service), BackupResult.cancelled);
+    await stores.backup.save();
+
+    expect(await restoreDatabaseFile(service: service), BackupResult.done);
+
+    File(picked!).writeAsStringSync('text');
+    expect(
+      await restoreDatabaseFile(service: service),
+      BackupResult.notABackup,
+    );
+  });
+
+  test('the file of a failed start is saved without reading it', () async {
+    final path = await DatabaseHelper().databasePath;
+    await DatabaseHelper().close();
+    File(path).writeAsStringSync('not a database');
+
+    expect(await saveDatabaseFile(service: service), BackupResult.done);
+    expect(File(picked!).readAsStringSync(), 'not a database');
+
+    File(path).deleteSync();
+    expect(await saveDatabaseFile(service: service), BackupResult.failed);
+  });
+
+  test('a backup that cannot be written fails', () async {
+    final stores = await openStores(
+      backupService: ExportImportService.withDependencies(
+        databaseHelper: DatabaseHelper(),
+        shareFiles: (files, {subject}) async => throw StateError('no sheet'),
+        tempDirectoryProvider: () => folder,
+      ),
+    );
+
+    expect(await stores.backup.save(), BackupResult.failed);
+  });
+}

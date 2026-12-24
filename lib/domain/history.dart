@@ -1,0 +1,46 @@
+import 'cover.dart';
+import 'exercise.dart';
+import 'plan.dart';
+
+class PastExercise {
+  const PastExercise({
+    required this.id,
+    required this.exercise,
+    required this.sets,
+  });
+  final String id;
+  final ExerciseInfo exercise;
+
+  /// Logged sets only.
+  final List<SetEntry> sets;
+}
+
+class PastWorkout {
+  const PastWorkout({
+    required this.id,
+    required this.name,
+    required this.style,
+    required this.color,
+    required this.startedAt,
+    required this.minutes,
+    required this.exercises,
+    this.planId,
+    this.mood,
+    this.note = '',
+  });
+  final String id;
+  final String? planId;
+  final String name;
+  final CoverStyle style;
+  final CoverColor color;
+  final DateTime startedAt;
+  final int minutes;
+  final List<PastExercise> exercises;
+  final int? mood;
+  final String note;
+
+  int get setCount => exercises.fold(0, (sum, e) => sum + e.sets.length);
+  double get totalKg => exercises
+      .expand((e) => e.sets)
+      .fold(0, (sum, set) => sum + set.reps * set.kg);
+}

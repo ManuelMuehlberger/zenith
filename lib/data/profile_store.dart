@@ -1,0 +1,107 @@
+import 'package:flutter/foundation.dart';
+
+import '../constants/app_constants.dart'; // policy: allow-boundary UserData.units is declared there.
+import '../domain/insights.dart';
+import '../domain/muscle.dart';
+import '../domain/profile.dart';
+import '../domain/stores.dart';
+import '../models/user_data.dart';
+import '../services/user_service.dart';
+import 'serial_queue.dart';
+
+/// The profile and body weight on top of [UserService].
+// policy: allow-public-api the ProfileStore of the real app.
+class StoredProfileStore extends ChangeNotifier implements ProfileStore {
+  StoredProfileStore({UserService? service, this.now = DateTime.now})
+    : _service = service ?? UserService.instance {
+    _service.addListener(notifyListeners);
+  }
+
+  final UserService _service;
+  final Clock now;
+  final SerialQueue _queue = SerialQueue();
+  UserData? _mapped;
+  Profile? _profile;
+  List<BodyWeightEntry> _bodyWeights = const [];
+
+  /// Changes with every change of the profile or the body weight.
+  UserData? get data => _service.currentProfile;
+
+  Future<void> load() => _service.reloadProfile();
+
+  @override
+  Profile? get profile {
+    _map();
+    return _profile;
+  }
+
+  /// One entry per day, oldest first. Older app versions could store more; the
+  /// last one of a day counts.
+  List<BodyWeightEntry> get bodyWeights {
+    _map();
+    return _bodyWeights;
+  }
+
+  void _map() {
+    final data = this.data;
+    if (identical(data, _mapped)) return;
+    _mapped = data;
+    _profile = data == null ? null : _profileOf(data);
+    final byDay = <DateTime, double>{};
+    final history = [...?data?.weightHistory]
+      ..sort((a, b) => a.timestamp.compareTo(b.timestamp));
+    for (final entry in history) {
+      final time = entry.timestamp.toLocal();
+      byDay[DateTime(time.year, time.month, time.day)] = entry.value;
+    }
+    _bodyWeights = List.unmodifiable([
+      for (final MapEntry(:key, :value) in byDay.entries)
+        BodyWeightEntry(date: key, kg: value),
+    ]);
+  }
+
+  Profile _profileOf(UserData data) => Profile(
+    name: data.name,
+    figure: data.figure == FigureShape.male.name
+        ? FigureShape.male
+        : FigureShape.female,
+    unit: data.units == Units.imperial ? WeightUnit.lb : WeightUnit.kg,
+    weeklyGoal: data.weeklyGoal,
+    restSeconds: data.restSeconds,
+    vibrate: data.vibrate,
+  );
+
+  @override
+  Future<void> save(Profile profile) => _queue.run(() async {
+    // Reading first, so that an unread profile cannot lead to a second one.
+    if (data == null) await _service.reloadProfile();
+    final base =
+        data ??
+        UserData(
+          name: profile.name,
+          units: Units.metric,
+          weightHistory: const [],
+          createdAt: now(),
+        );
+    await _service.saveUserProfile(
+      base.copyWith(
+        name: profile.name.trim(),
+        figure: profile.figure.name,
+        units: profile.unit == WeightUnit.lb ? Units.imperial : Units.metric,
+        weeklyGoal: profile.weeklyGoal,
+        restSeconds: profile.restSeconds,
+        vibrate: profile.vibrate,
+      ),
+    );
+  });
+
+  @override
+  Future<void> saveBodyWeight(double kg) =>
+      _queue.run(() => _service.saveDailyWeight(kg, now()));
+
+  @override
+  void dispose() {
+    _service.removeListener(notifyListeners);
+    super.dispose();
+  }
+}
