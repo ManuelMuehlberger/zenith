@@ -24,6 +24,21 @@ void main() {
     expect(controller.stored, isFalse);
   });
 
+  test('a new workout can start in a folder', () async {
+    final stores = sampleStores(SampleVariant.empty);
+    final controller = PlanController(
+      store: stores.plans,
+      exercises: stores.exercises,
+      folderId: 'travel',
+    );
+
+    controller.nameField.text = 'Hotel';
+    await controller.flush();
+
+    expect(stores.plans.plans.single.folderId, 'travel');
+    controller.dispose();
+  });
+
   test('a name alone stores it, emptied again it is dropped', () async {
     final stores = sampleStores(SampleVariant.empty);
     final controller = PlanController(

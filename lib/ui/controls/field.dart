@@ -15,6 +15,7 @@ class ZTextField extends StatefulWidget {
     this.maxLength,
     this.leading,
     this.onChanged,
+    this.bold = false,
     super.key,
   });
   final String label;
@@ -26,6 +27,9 @@ class ZTextField extends StatefulWidget {
   final Widget? leading;
   final ValueChanged<String>? onChanged;
 
+  /// A filled or search field in the text of a row title instead of the body.
+  final bool bold;
+
   @override
   State<ZTextField> createState() => _ZTextFieldState();
 }
@@ -34,7 +38,8 @@ class _ZTextFieldState extends State<ZTextField> {
   var _focused = false;
 
   TextStyle get _style => switch (widget.kind) {
-    ZFieldKind.filled || ZFieldKind.search => ZText.body,
+    ZFieldKind.filled ||
+    ZFieldKind.search => widget.bold ? ZText.name : ZText.body,
     ZFieldKind.name => ZText.heading,
     ZFieldKind.title => ZText.title,
   };

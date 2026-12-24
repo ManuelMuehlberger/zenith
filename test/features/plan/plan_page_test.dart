@@ -76,6 +76,19 @@ void main() {
     expect(stores.plans.plans, isEmpty);
   });
 
+  testWidgets('a new workout is saved into its folder', (tester) async {
+    final stores = await pumpPlan(
+      tester,
+      page: const PlanPage(folderId: 'travel'),
+      stores: sampleStores(SampleVariant.empty),
+    );
+
+    await tester.enterText(find.byType(TextField), 'Hotel');
+    await tester.pumpAndSettle();
+
+    expect(stores.plans.plans.single.folderId, 'travel');
+  });
+
   testWidgets('a new workout gets exercises from the picker', (tester) async {
     final stores = await pumpPlan(
       tester,

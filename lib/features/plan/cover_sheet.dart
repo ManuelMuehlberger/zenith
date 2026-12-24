@@ -15,8 +15,8 @@ import 'plan_controller.dart';
 const _tile = 76.0;
 const _dot = 46.0;
 
-/// The corner a cover of [_tile] has.
-const _tileCorner = 19.0;
+/// The corner of a choice, smaller than a cover of [_tile] has elsewhere.
+const _tileCorner = 16.0;
 
 /// Four styles and five colours, shown at once behind the sheet.
 void showCoverSheet(BuildContext context, PlanController controller) =>
@@ -115,7 +115,7 @@ class _StyleTile extends StatelessWidget {
                   selected ? z.card : null,
                   _tileCorner,
                 ),
-                child: WorkoutCover(spec, size: _tile),
+                child: WorkoutCover(spec, size: _tile, corner: _tileCorner),
               ),
               Text(
                 name,

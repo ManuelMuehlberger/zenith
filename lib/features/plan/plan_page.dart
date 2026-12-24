@@ -20,10 +20,12 @@ import 'menu_sheets.dart';
 import 'plan_card.dart';
 import 'plan_controller.dart';
 
-/// One workout, to change or with [planId] null to create.
+/// One workout, to change or with [planId] null to create, then in the folder
+/// [folderId].
 class PlanPage extends StatefulWidget {
-  const PlanPage({this.planId, super.key});
+  const PlanPage({this.planId, this.folderId, super.key});
   final String? planId;
+  final String? folderId;
 
   @override
   State<PlanPage> createState() => _PlanPageState();
@@ -42,6 +44,7 @@ class _PlanPageState extends State<PlanPage> {
       store: stores.plans,
       exercises: stores.exercises,
       planId: widget.planId,
+      folderId: widget.folderId,
       onWriteFailed: () => _note("Couldn't save the workout"),
     );
   }

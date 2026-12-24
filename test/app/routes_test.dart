@@ -101,6 +101,15 @@ void main() {
     expect(tester.widget<PlanPage>(find.byType(PlanPage)).planId, 'push-day');
   });
 
+  testWidgets('opens a new workout inside a folder', (tester) async {
+    final context = await _pumpStart(tester);
+
+    unawaited(Routes.plan(context, null, folderId: 'travel'));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<PlanPage>(find.byType(PlanPage)).folderId, 'travel');
+  });
+
   for (final toTabs in [false, true]) {
     testWidgets('the running workout ${toTabs ? 'closes' : 'keeps'} the pages '
         'below it', (tester) async {

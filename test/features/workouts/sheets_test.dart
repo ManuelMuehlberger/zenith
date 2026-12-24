@@ -4,6 +4,7 @@ import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/stores.dart';
 import 'package:zenith/features/workouts/sheets.dart';
+import 'package:zenith/ui/controls.dart';
 import 'package:zenith/ui/surfaces.dart';
 
 import '../../helpers/redesign_checks.dart';
@@ -68,6 +69,7 @@ void main() {
     );
     expect(find.text('New folder'), findsOneWidget);
     expect(control('Remove folder'), findsNothing);
+    expect(tester.widget<ZTextField>(find.byType(ZTextField)).bold, isTrue);
     await tap(tester, 'Save');
     expect(find.text('New folder'), findsOneWidget);
 

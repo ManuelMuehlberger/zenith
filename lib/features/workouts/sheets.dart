@@ -112,7 +112,12 @@ void showFolderSheet(
       builder: (sheet) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ZTextField(label: 'Folder name', hint: 'Name', controller: name),
+          ZTextField(
+            label: 'Folder name',
+            hint: 'Name',
+            controller: name,
+            bold: true,
+          ),
           if (folder != null) ...[
             const SizedBox(height: 8),
             ZRow(

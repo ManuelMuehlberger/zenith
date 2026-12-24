@@ -26,10 +26,11 @@ class PlanController extends ChangeNotifier {
     required this.store,
     required this.exercises,
     String? planId,
+    String? folderId,
     this.onWriteFailed,
   }) {
     final found = planId == null ? null : _find(planId);
-    _plan = found ?? store.draftPlan();
+    _plan = found ?? store.draftPlan(folderId: folderId);
     _stored = found != null;
     _new = found == null;
     nameField.text = _plan.name;

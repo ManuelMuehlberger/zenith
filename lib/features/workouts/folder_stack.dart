@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/routes.dart';
 import '../../domain/plan.dart';
 import '../../domain/wording.dart';
 import '../../theme/palettes.dart';
@@ -115,6 +117,8 @@ class _FolderStackState extends State<FolderStack>
           reveal: _reveal,
           onTap: () => _selection.toggleFolder(widget.folder.id),
           onEdit: widget.onEdit,
+          onCreate: () =>
+              unawaited(Routes.plan(context, null, folderId: widget.folder.id)),
         ),
       ],
     );
@@ -144,7 +148,8 @@ class _Inset extends StatelessWidget {
   );
 }
 
-/// 72 high: name and number of workouts, and when open the three dots.
+/// 72 high: name and number of workouts, and when open the buttons for a new
+/// workout inside and for the folder.
 class _Pocket extends StatelessWidget {
   const _Pocket({
     required this.folder,
@@ -153,6 +158,7 @@ class _Pocket extends StatelessWidget {
     required this.reveal,
     required this.onTap,
     required this.onEdit,
+    required this.onCreate,
     super.key,
   });
   final PlanFolder folder;
@@ -161,6 +167,7 @@ class _Pocket extends StatelessWidget {
   final Animation<double> reveal;
   final VoidCallback onTap;
   final VoidCallback onEdit;
+  final VoidCallback onCreate;
 
   @override
   Widget build(BuildContext context) {
@@ -224,6 +231,15 @@ class _Pocket extends StatelessWidget {
                     child: Semantics(expanded: open, child: name),
                   ),
                   if (open) ...[
+                    ZTap(
+                      label: 'New workout in ${folder.name}',
+                      onTap: onCreate,
+                      corner: ZSize.headerButton / 2,
+                      child: const SizedBox.square(
+                        dimension: ZSize.headerButton,
+                        child: Center(child: ZGlyph(ZIcon.add, stroke: 2.4)),
+                      ),
+                    ),
                     ZTap(
                       label: 'Edit folder ${folder.name}',
                       onTap: onEdit,
