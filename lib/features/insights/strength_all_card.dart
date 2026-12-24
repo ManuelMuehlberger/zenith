@@ -16,6 +16,9 @@ class StrengthAllCard extends StatelessWidget {
 
   static const _side = ZSize.cardPadding;
 
+  /// With the year, as below the sun of the same page.
+  String _since(DateTime first) => 'since ${monthName(first)} ${first.year}';
+
   @override
   Widget build(BuildContext context) {
     final gain = data.strength.gainPercent;
@@ -35,7 +38,7 @@ class StrengthAllCard extends StatelessWidget {
             percentText(gain),
             gain == null
                 ? 'repeat an exercise first'
-                : 'since ${monthTitle(data.strength.together.first.date, data.today)}',
+                : _since(data.strength.together.first.date),
           ),
           // A loss is no gain to name.
           if (gain != null && (biggest?.gainPercent ?? 0).round() > 0) ...[

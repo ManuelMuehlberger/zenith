@@ -16,7 +16,7 @@ void main() {
       StrengthAllCard(data: data, onTap: () => opened = true),
     );
 
-    expect(find.text('since August'), findsOneWidget);
+    expect(find.text('since August 2026'), findsOneWidget);
     expect(find.text('Biggest gain'), findsOneWidget);
     final line = tester.widget<ZLine>(find.byType(ZLine));
     expect(line.points, data.strength.together);
