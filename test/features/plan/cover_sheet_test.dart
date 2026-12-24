@@ -18,7 +18,7 @@ void main() {
     await tap(tester, 'Bloom');
     await tap(tester, 'night');
 
-    final plan = pushDayOf(stores);
+    final plan = onPage(stores);
     expect((plan.style, plan.color), (CoverStyle.bloom, CoverColor.night));
     await tap(tester, 'Done');
     expect(find.bySemanticsLabel('Change cover, now Bloom'), findsOneWidget);

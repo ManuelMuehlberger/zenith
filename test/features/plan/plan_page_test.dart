@@ -77,16 +77,20 @@ void main() {
   });
 
   testWidgets('a new workout is saved into its folder', (tester) async {
-    final stores = await pumpPlan(
+    final stores = sampleStores();
+    final folder = stores.plans.folders.first.id;
+    await pumpPlan(
       tester,
-      page: const PlanPage(folderId: 'travel'),
-      stores: sampleStores(SampleVariant.empty),
+      page: PlanPage(folderId: folder),
+      stores: stores,
     );
 
     await tester.enterText(find.byType(TextField), 'Hotel');
     await tester.pumpAndSettle();
+    await tap(tester, 'Save workout');
 
-    expect(stores.plans.plans.single.folderId, 'travel');
+    final saved = stores.plans.plans.firstWhere((p) => p.name == 'Hotel');
+    expect(saved.folderId, folder);
   });
 
   testWidgets('a new workout gets exercises from the picker', (tester) async {
@@ -100,7 +104,10 @@ void main() {
     expect(find.byType(ExercisePickerPage), findsOneWidget);
     await tap(tester, 'Add Bench press');
     await tap(tester, 'Add 1 exercise');
+    expect(stores.plans.plans, isEmpty);
+    await tap(tester, 'Save workout');
 
+    expect(find.text('Save workout'), findsNothing);
     final saved = stores.plans.plans.single;
     expect(saved.name, 'Workout');
     expect(saved.exercises.single.exercise.name, 'Bench press');
@@ -116,10 +123,10 @@ void main() {
     await tester.tap(find.text('Front squat'));
     await tester.pumpAndSettle();
 
-    expect(pushDayOf(stores).exercises.first.exercise.name, 'Front squat');
+    expect(onPage(stores).exercises.first.exercise.name, 'Front squat');
     expect(find.text('Swapped for Front squat'), findsOneWidget);
     await tap(tester, 'Undo');
-    expect(pushDayOf(stores).exercises.first.exercise.name, 'Bench press');
+    expect(onPage(stores).exercises.first.exercise.name, 'Bench press');
     await endNotes(tester);
   });
 
@@ -193,18 +200,24 @@ void main() {
     await endNotes(tester);
   });
 
-  testWidgets('a failed write shows a note and keeps the change', (
-    tester,
-  ) async {
+  testWidgets('a failed save shows a note and keeps the page', (tester) async {
     await pumpPlan(tester, stores: sampleStores(SampleVariant.failing));
-
     await tester.enterText(find.byType(TextField), 'Heavy push');
     await tester.pumpAndSettle();
 
+    await tap(tester, 'Save changes');
     expect(find.text("Couldn't save the workout"), findsOneWidget);
     expect(find.text('Heavy push'), findsOneWidget);
+    await endNotes(tester);
+
     await tap(tester, 'Start workout');
     expect(find.byType(RunningWorkoutPage), findsNothing);
+    await _leave(tester);
+    await tap(tester, 'Save');
+    expect(find.byType(PlanPage), findsOneWidget);
+    expect(find.text('Save changes'), findsOneWidget);
+    await endNotes(tester);
+
     await tap(tester, _menu);
     await tester.tap(find.text('Delete workout'));
     await tester.pumpAndSettle();
@@ -215,5 +228,118 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text("Couldn't duplicate the workout"), findsOneWidget);
     await endNotes(tester);
+  });
+
+  testWidgets('saving stays on the page', (tester) async {
+    final stores = await pumpPlan(tester);
+    expect(find.text('Save changes'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'Heavy push');
+    await tester.pumpAndSettle();
+
+    await tap(tester, 'Save changes');
+
+    expect(find.byType(PlanPage), findsOneWidget);
+    expect(find.text('Save changes'), findsNothing);
+    expect(pushDayOf(stores).name, 'Heavy push');
+    await _leave(tester);
+    expect(find.byType(PlanPage), findsNothing);
+  });
+
+  testWidgets('starting saves the changes first', (tester) async {
+    final stores = await pumpPlan(tester);
+    await tester.enterText(find.byType(TextField), 'Heavy push');
+    await tester.pumpAndSettle();
+
+    await tap(tester, 'Start workout');
+
+    expect(pushDayOf(stores).name, 'Heavy push');
+    expect(stores.plans.unsaved, isNull);
+    expect(stores.session.current!.name, 'Heavy push');
+  });
+
+  Future<SampleStores> changedPage(WidgetTester tester) async {
+    final stores = await pumpPlan(tester);
+    await tester.enterText(find.byType(TextField), 'Heavy push');
+    await tester.pumpAndSettle();
+    await _leave(tester);
+    expect(find.text('Save your changes?'), findsOneWidget);
+    expect(find.text('Heavy push was changed.'), findsOneWidget);
+    return stores;
+  }
+
+  testWidgets('leaving with changes can save them', (tester) async {
+    final stores = await changedPage(tester);
+
+    await tap(tester, 'Save');
+
+    expect(find.byType(PlanPage), findsNothing);
+    expect(pushDayOf(stores).name, 'Heavy push');
+    expect(stores.plans.unsaved, isNull);
+  });
+
+  testWidgets('leaving with changes can discard them', (tester) async {
+    final stores = await changedPage(tester);
+
+    await tap(tester, 'Discard changes');
+
+    expect(find.byType(PlanPage), findsNothing);
+    expect(pushDayOf(stores).name, 'Push day');
+    expect(stores.plans.unsaved, isNull);
+  });
+
+  testWidgets('leaving with changes can be taken back', (tester) async {
+    final stores = await changedPage(tester);
+    await expectAccessibleTargets(tester);
+
+    await tap(tester, 'Keep editing');
+
+    expect(find.byType(PlanPage), findsOneWidget);
+    expect(find.text('Heavy push'), findsOneWidget);
+    expect(stores.plans.unsaved!.name, 'Heavy push');
+    // Also by the back gesture of the system, and by closing the question.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Save your changes?'), findsOneWidget);
+    await closeSheet(tester);
+    expect(find.byType(PlanPage), findsOneWidget);
+    expect(stores.plans.unsaved!.name, 'Heavy push');
+  });
+
+  testWidgets('the back swipe of iOS asks as well', (tester) async {
+    await pumpPlan(tester);
+    await tester.enterText(find.byType(TextField), 'Heavy push');
+    await tester.pumpAndSettle();
+
+    await tester.dragFrom(const Offset(5, 400), const Offset(30, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Save your changes?'), findsNothing);
+    await tester.dragFrom(const Offset(5, 400), const Offset(200, 0));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Save your changes?'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('unsaved changes of another workout are settled first', (
+    tester,
+  ) async {
+    final stores = sampleStores();
+    final other = stores.plans.plans.firstWhere((p) => p.id != 'push-day');
+    await stores.plans.keepUnsaved(
+      WorkoutPlan(
+        id: other.id,
+        name: 'Changed',
+        style: other.style,
+        color: other.color,
+        exercises: other.exercises,
+      ),
+    );
+
+    await pumpPlan(tester, stores: stores);
+    expect(find.text('Changed has unsaved changes'), findsOneWidget);
+    // Closing the question goes on with them, so that nothing is lost.
+    await closeSheet(tester);
+
+    expect(find.text('Changed'), findsOneWidget);
+    expect(stores.plans.unsaved!.name, 'Changed');
   });
 }

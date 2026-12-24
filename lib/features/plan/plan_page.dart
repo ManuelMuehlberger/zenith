@@ -19,6 +19,7 @@ import 'exercise_sheet.dart';
 import 'menu_sheets.dart';
 import 'plan_card.dart';
 import 'plan_controller.dart';
+import 'unsaved_sheets.dart';
 
 /// One workout, to change or with [planId] null to create, then in the folder
 /// [folderId].
@@ -35,6 +36,16 @@ class _PlanPageState extends State<PlanPage> {
   PlanController? _controller;
   final _scroll = ScrollController();
 
+  /// How far from the left edge the back swipe of iOS begins.
+  static const double _edge = 20;
+
+  /// How far that swipe has to go to count.
+  static const double _swipe = 60;
+  double _swiped = 0;
+
+  /// A save or a question is under way, a second tap waits.
+  var _busy = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -47,6 +58,47 @@ class _PlanPageState extends State<PlanPage> {
       folderId: widget.folderId,
       onWriteFailed: () => _note("Couldn't save the workout"),
     );
+    WidgetsBinding.instance.addPostFrameCallback((_) => _otherUnsaved());
+  }
+
+  /// Unsaved changes of another workout are not to be written over: they are
+  /// settled first.
+  Future<void> _otherUnsaved() async {
+    if (!mounted) return;
+    final other = AppScope.of(context).plans.unsaved;
+    if (other == null || other.id == _controller!.plan.id) return;
+    final edit = await offerUnsaved(context, mustChoose: true);
+    if (edit != null && mounted) await Routes.plan(context, edit.id);
+  }
+
+  Future<void> _save() async {
+    if (_busy) return;
+    _busy = true;
+    FocusManager.instance.primaryFocus?.unfocus();
+    await _controller!.save();
+    _busy = false;
+  }
+
+  /// Asks what happens with the changes, then leaves unless editing goes on.
+  Future<void> _leave() async {
+    if (_busy) return;
+    _busy = true;
+    FocusManager.instance.primaryFocus?.unfocus();
+    final controller = _controller!;
+    final navigator = Navigator.of(context);
+    final choice = await askToSave(context, controller.name);
+    var leaves = false;
+    switch (choice) {
+      case UnsavedChoice.save:
+        leaves = await controller.save();
+      case UnsavedChoice.discard:
+        await controller.discard();
+        leaves = true;
+      case UnsavedChoice.edit || null:
+        break;
+    }
+    _busy = false;
+    if (leaves && mounted) navigator.pop();
   }
 
   @override
@@ -63,7 +115,7 @@ class _PlanPageState extends State<PlanPage> {
   Future<void> _start() async {
     final controller = _controller!;
     FocusManager.instance.primaryFocus?.unfocus();
-    if (!await controller.flush() || !mounted) return;
+    if (!await controller.save() || !mounted) return;
     try {
       await startWorkout(context, plan: controller.plan);
     } catch (_) {
@@ -107,6 +159,7 @@ class _PlanPageState extends State<PlanPage> {
       _controller!,
       plannedId: plannedId,
       unit: unit,
+      restTimer: AppScope.of(context).profile.profile?.restTimer ?? true,
       onSwap: () => unawaited(_swap(plannedId)),
       onRemove: () => _remove(plannedId),
     );
@@ -186,7 +239,8 @@ class _PlanPageState extends State<PlanPage> {
       builder: (context, _) {
         final plan = controller.plan;
         final unit = profile.profile?.unit ?? WeightUnit.kg;
-        return ZPage(
+        final changed = controller.changed;
+        final page = ZPage(
           controller: _scroll,
           header: ZHeader(
             trailing: _MoreButton(
@@ -201,6 +255,12 @@ class _PlanPageState extends State<PlanPage> {
               },
             ),
           ),
+          bottom: changed
+              ? ZButton(
+                  controller.stored ? 'Save changes' : 'Save workout',
+                  onPressed: () => unawaited(_save()),
+                )
+              : null,
           children: [
             PlanCard(
               controller: controller,
@@ -227,9 +287,40 @@ class _PlanPageState extends State<PlanPage> {
             ],
           ],
         );
+        return PopScope(
+          canPop: !changed,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) unawaited(_leave());
+          },
+          // iOS drops its back swipe while the page may not just close.
+          child: changed && Theme.of(context).platform == TargetPlatform.iOS
+              ? _withBackSwipe(page)
+              : page,
+        );
       },
     );
   }
+
+  Widget _withBackSwipe(Widget page) => Stack(
+    children: [
+      page,
+      PositionedDirectional(
+        start: 0,
+        top: 0,
+        bottom: 0,
+        width: _edge,
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          excludeFromSemantics: true,
+          onHorizontalDragStart: (_) => _swiped = 0,
+          onHorizontalDragUpdate: (drag) => _swiped += drag.delta.dx,
+          onHorizontalDragEnd: (_) {
+            if (_swiped > _swipe) unawaited(_leave());
+          },
+        ),
+      ),
+    ],
+  );
 }
 
 /// The header circle with three bold dots. `ZIconButton` draws them thinner

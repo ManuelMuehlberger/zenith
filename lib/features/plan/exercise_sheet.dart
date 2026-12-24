@@ -27,12 +27,14 @@ const _setListHeight = 252.0;
 const _firstSet = SetEntry.strength(reps: 10, kg: 0);
 
 /// The sets and rest of one exercise, for cardio its time and level. Changes
-/// apply at once. [onSwap] and [onRemove] are called after the sheet is closed.
+/// show on the page at once. Without [restTimer] there is no rest to set.
+/// [onSwap] and [onRemove] are called after the sheet is closed.
 void showExerciseSheet(
   BuildContext context,
   PlanController controller, {
   required String plannedId,
   required WeightUnit unit,
+  required bool restTimer,
   required VoidCallback onSwap,
   required VoidCallback onRemove,
 }) {
@@ -46,6 +48,7 @@ void showExerciseSheet(
         controller,
         plannedId: plannedId,
         unit: unit,
+        restTimer: restTimer,
         onSwap: () {
           Navigator.of(sheet).pop();
           onSwap();
@@ -71,12 +74,14 @@ class _Content extends StatefulWidget {
     this.controller, {
     required this.plannedId,
     required this.unit,
+    required this.restTimer,
     required this.onSwap,
     required this.onRemove,
   });
   final PlanController controller;
   final String plannedId;
   final WeightUnit unit;
+  final bool restTimer;
   final VoidCallback onSwap;
   final VoidCallback onRemove;
 
@@ -204,16 +209,19 @@ class _ContentState extends State<_Content> {
           for (var i = 0; i < sets.length; i++)
             (reps: _reps(planned, i), weight: _weight(planned, i)),
         ]),
-      _Line(
-        'Rest',
-        ZStepper(
-          value: clockText(Duration(seconds: rest)),
-          lessLabel: 'Less rest',
-          moreLabel: 'More rest',
-          onLess: rest <= 0 ? null : () => setRest(rest - _restStep),
-          onMore: rest >= _longestRest ? null : () => setRest(rest + _restStep),
+      if (widget.restTimer)
+        _Line(
+          'Rest',
+          ZStepper(
+            value: clockText(Duration(seconds: rest)),
+            lessLabel: 'Less rest',
+            moreLabel: 'More rest',
+            onLess: rest <= 0 ? null : () => setRest(rest - _restStep),
+            onMore: rest >= _longestRest
+                ? null
+                : () => setRest(rest + _restStep),
+          ),
         ),
-      ),
     ];
   }
 

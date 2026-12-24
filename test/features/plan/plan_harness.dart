@@ -18,6 +18,10 @@ const pushDay = PlanPage(planId: 'push-day');
 WorkoutPlan pushDayOf(SampleStores stores) =>
     stores.plans.plans.firstWhere((plan) => plan.id == 'push-day');
 
+/// Push day as the page has it: with its unsaved changes, if there are any.
+WorkoutPlan onPage(SampleStores stores) =>
+    stores.plans.unsaved ?? pushDayOf(stores);
+
 /// A controller on [stores], disposed with the test.
 PlanController controllerOf(
   SampleStores stores, {

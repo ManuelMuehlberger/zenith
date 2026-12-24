@@ -10,7 +10,7 @@ import '../../helpers/redesign_checks.dart';
 import 'plan_harness.dart';
 
 void main() {
-  testWidgets('sums up the workout and stores the typed name', (tester) async {
+  testWidgets('sums up the workout and keeps the typed name', (tester) async {
     final stores = await pumpPlan(tester);
 
     expect(find.text('4 exercises, 13 sets\nAbout 50 min'), findsOneWidget);
@@ -19,7 +19,8 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Chest and shoulders day');
     await tester.pumpAndSettle();
 
-    expect(pushDayOf(stores).name, 'Chest and shoulders day');
+    expect(onPage(stores).name, 'Chest and shoulders day');
+    expect(pushDayOf(stores).name, 'Push day');
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.style!.fontSize, 22);
   });

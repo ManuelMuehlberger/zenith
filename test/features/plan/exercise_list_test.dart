@@ -129,10 +129,7 @@ void main() {
     await finger.up();
     await tester.pumpAndSettle();
 
-    expect(_order(pushDayOf(stores)).take(2), [
-      'Overhead press',
-      'Bench press',
-    ]);
+    expect(_order(onPage(stores)).take(2), ['Overhead press', 'Bench press']);
   });
 
   testWidgets('Move down lets both rows slide', (tester) async {
@@ -177,7 +174,7 @@ void main() {
     final stores = await pumpPlan(tester);
 
     await _drag(tester, 'Bench press', 150);
-    expect(_order(pushDayOf(stores)), [
+    expect(_order(onPage(stores)), [
       'Overhead press',
       'Incline dumbbell',
       'Bench press',
@@ -185,7 +182,7 @@ void main() {
     ]);
 
     await _drag(tester, 'Lateral raise', -300);
-    expect(_order(pushDayOf(stores)).first, 'Lateral raise');
+    expect(_order(onPage(stores)).first, 'Lateral raise');
   });
 
   testWidgets('screen readers move rows up and down', (tester) async {
@@ -210,9 +207,9 @@ void main() {
     }
 
     await act('Bench press', 'Move down');
-    expect(_order(pushDayOf(stores))[1], 'Bench press');
+    expect(_order(onPage(stores))[1], 'Bench press');
     await act('Bench press', 'Move up');
-    expect(_order(pushDayOf(stores))[0], 'Bench press');
+    expect(_order(onPage(stores))[0], 'Bench press');
     semantics.dispose();
   });
 
@@ -222,7 +219,7 @@ void main() {
     for (var i = 0; i < 13; i++) {
       controller.addExercises(['bench-press', 'front-squat']);
     }
-    await controller.flush();
+    await controller.save();
     expect(pushDayOf(stores).exercises, hasLength(30));
     final first = pushDayOf(stores).exercises.first.id;
     await pumpPlan(tester, stores: stores);
@@ -237,7 +234,7 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
 
-    final at = pushDayOf(stores).exercises.indexWhere((e) => e.id == first);
+    final at = onPage(stores).exercises.indexWhere((e) => e.id == first);
     expect(at, greaterThan(10));
     final page = Scrollable.of(tester.element(find.byType(ExerciseList)));
     expect(page.position.pixels, greaterThan(0));

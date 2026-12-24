@@ -134,7 +134,7 @@ void _showFolders(BuildContext page, PlanController controller) => unawaited(
                       : null,
                   onTap: () {
                     Navigator.of(sheet).pop();
-                    controller.setFolder(id);
+                    unawaited(controller.setFolder(id));
                   },
                 ),
               ),

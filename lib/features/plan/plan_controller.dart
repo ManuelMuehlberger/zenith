@@ -17,10 +17,64 @@ String styleName(CoverStyle style) =>
 /// An exercise that was taken out, and where it stood.
 typedef RemovedExercise = ({PlannedExercise exercise, int index});
 
-/// The workout on the page. Every change is kept here first and then written,
-/// so a failed write loses nothing and the next one carries it along.
-///
-/// A new workout is only stored once it has a name or an exercise.
+bool _sameSets(List<SetEntry> a, List<SetEntry> b) =>
+    a.length == b.length &&
+    a.indexed.every((e) {
+      final other = b[e.$1];
+      return e.$2.reps == other.reps &&
+          e.$2.kg == other.kg &&
+          e.$2.seconds == other.seconds &&
+          e.$2.level == other.level;
+    });
+
+String _nameOf(WorkoutPlan plan) =>
+    plan.name.trim().isEmpty ? unnamed : plan.name.trim();
+
+/// Whether [a] and [b] say the same about what is only stored on "Save": the
+/// name, the cover and the exercises. A folder is stored at once.
+bool samePlan(WorkoutPlan a, WorkoutPlan b) =>
+    _nameOf(a) == _nameOf(b) &&
+    a.style == b.style &&
+    a.color == b.color &&
+    a.exercises.length == b.exercises.length &&
+    a.exercises.indexed.every((e) {
+      final other = b.exercises[e.$1];
+      return e.$2.id == other.id &&
+          e.$2.exercise.id == other.exercise.id &&
+          e.$2.restSeconds == other.restSeconds &&
+          _sameSets(e.$2.sets, other.sets);
+    });
+
+/// The plan of [store] with [id], or null.
+WorkoutPlan? storedPlan(PlanStore store, String id) {
+  for (final plan in store.plans) {
+    if (plan.id == id) return plan;
+  }
+  return null;
+}
+
+/// [plan] as it is stored: with a name, and in the folder of what is stored,
+/// or for a new workout in its own one if that is still there.
+WorkoutPlan planToSave(PlanStore store, WorkoutPlan plan) {
+  final stored = storedPlan(store, plan.id);
+  final folderId = stored != null
+      ? stored.folderId
+      : store.folders.any((f) => f.id == plan.folderId)
+      ? plan.folderId
+      : null;
+  return WorkoutPlan(
+    id: plan.id,
+    name: _nameOf(plan),
+    style: plan.style,
+    color: plan.color,
+    exercises: plan.exercises,
+    folderId: folderId,
+    lastDone: plan.lastDone,
+  );
+}
+
+/// The workout on the page. Changes are only stored by [save]. Until then they
+/// are also kept as unsaved, so that they survive the end of the app.
 class PlanController extends ChangeNotifier {
   PlanController({
     required this.store,
@@ -29,13 +83,16 @@ class PlanController extends ChangeNotifier {
     String? folderId,
     this.onWriteFailed,
   }) {
-    final found = planId == null ? null : _find(planId);
-    _plan = found ?? store.draftPlan(folderId: folderId);
-    _stored = found != null;
-    _new = found == null;
+    _saved = planId == null ? null : storedPlan(store, planId);
+    final kept = planId == null ? null : store.unsaved;
+    _plan = kept != null && kept.id == planId
+        ? _inPlace(kept)
+        : _saved ?? store.draftPlan(folderId: folderId);
     nameField.text = _plan.name;
     nameField.addListener(_onName);
     store.addListener(_reload);
+    // Unsaved changes that say nothing new are dropped.
+    if (kept != null && !changed) unawaited(flush());
   }
 
   final PlanStore store;
@@ -45,22 +102,25 @@ class PlanController extends ChangeNotifier {
 
   late WorkoutPlan _plan;
 
-  /// Whether the store knows the workout.
-  late bool _stored;
+  /// The workout as the store has it, null for a new one.
+  WorkoutPlan? _saved;
 
-  /// Whether this page made the workout.
-  late bool _new;
-
-  /// Whether there are changes the store does not have.
-  var _dirty = false;
+  /// The changes were discarded or the workout deleted: nothing is kept.
+  var _dropped = false;
   var _disposed = false;
-  Future<bool> _writes = Future.value(true);
+  Future<void> _writes = Future.value();
 
   WorkoutPlan get plan => _plan;
-  bool get stored => _stored;
+  bool get stored => _saved != null;
+
+  /// Whether there is something to save.
+  bool get changed => switch (_saved) {
+    final saved? => !samePlan(_plan, saved),
+    null => _plan.name.trim().isNotEmpty || _plan.exercises.isNotEmpty,
+  };
 
   /// The name as it is stored and shown in notes.
-  String get name => _plan.name.trim().isEmpty ? unnamed : _plan.name.trim();
+  String get name => _nameOf(_plan);
 
   String? get folderName {
     for (final folder in store.folders) {
@@ -76,17 +136,20 @@ class PlanController extends ChangeNotifier {
     return null;
   }
 
-  WorkoutPlan? _find(String id) {
-    for (final plan in store.plans) {
-      if (plan.id == id) return plan;
-    }
-    return null;
-  }
+  /// The folder can have changed with the stored workout.
+  WorkoutPlan _inPlace(WorkoutPlan kept) => switch (_saved) {
+    final saved? => _with(of: kept, folder: () => saved.folderId),
+    null => kept,
+  };
 
   void _reload() {
     if (_disposed) return;
-    final found = _dirty || !_stored ? null : _find(_plan.id);
-    if (found != null) _plan = found;
+    final found = _dropped ? null : storedPlan(store, _plan.id);
+    if (found != null) {
+      final followed = !changed;
+      _saved = found;
+      _plan = followed ? found : _inPlace(_plan);
+    }
     // Folders can change too.
     notifyListeners();
   }
@@ -99,69 +162,103 @@ class PlanController extends ChangeNotifier {
   }
 
   WorkoutPlan _with({
+    WorkoutPlan? of,
     String? name,
     CoverStyle? style,
     CoverColor? color,
     List<PlannedExercise>? exercises,
     String? Function()? folder,
-  }) => WorkoutPlan(
-    id: _plan.id,
-    name: name ?? _plan.name,
-    style: style ?? _plan.style,
-    color: color ?? _plan.color,
-    exercises: exercises == null
-        ? _plan.exercises
-        : List.unmodifiable(exercises),
-    folderId: folder == null ? _plan.folderId : folder(),
-    lastDone: _plan.lastDone,
-  );
+  }) {
+    final plan = of ?? _plan;
+    return WorkoutPlan(
+      id: plan.id,
+      name: name ?? plan.name,
+      style: style ?? plan.style,
+      color: color ?? plan.color,
+      exercises: exercises == null
+          ? plan.exercises
+          : List.unmodifiable(exercises),
+      folderId: folder == null ? plan.folderId : folder(),
+      lastDone: plan.lastDone,
+    );
+  }
 
-  Future<bool> _commit(WorkoutPlan next) {
+  Future<void> _commit(WorkoutPlan next) {
     _plan = next;
-    _dirty = true;
     if (!_disposed) notifyListeners();
     return flush();
   }
 
-  /// Writes what is not stored yet. False when that failed.
-  Future<bool> flush() => _writes = _writes.then((_) => _write());
+  /// Keeps what is not saved. Writes follow each other, and each one writes
+  /// what the page shows by then.
+  Future<void> flush() => _writes = _writes.then((_) => _keep());
 
-  Future<bool> _write() async {
-    final saving = _plan;
-    final empty = saving.name.trim().isEmpty && saving.exercises.isEmpty;
-    if (!_dirty || (!_stored && empty)) return true;
+  Future<void> _keep() async {
+    if (_dropped) return;
+    if (!changed) return _dropKept(_plan.id);
     try {
-      await store.savePlan(
-        WorkoutPlan(
-          id: saving.id,
-          name: saving.name.trim().isEmpty ? unnamed : saving.name.trim(),
-          style: saving.style,
-          color: saving.color,
-          exercises: saving.exercises,
-          folderId: saving.folderId,
-          lastDone: saving.lastDone,
-        ),
-      );
+      await store.keepUnsaved(_plan);
+    } catch (_) {
+      // The changes stay on the page, and the next one writes them again.
+    }
+  }
+
+  /// Removes the unsaved changes of the workout [id], never those of another.
+  Future<void> _dropKept(String id) async {
+    if (store.unsaved?.id != id) return;
+    try {
+      await store.dropUnsaved();
+    } catch (_) {
+      onWriteFailed?.call();
+    }
+  }
+
+  /// Stores what is on the page. False when that failed, then the page keeps
+  /// its changes.
+  Future<bool> save() async {
+    if (!changed) return true;
+    final saving = planToSave(store, _plan);
+    try {
+      await store.savePlan(saving);
     } catch (_) {
       onWriteFailed?.call();
       return false;
     }
-    _stored = true;
-    if (identical(saving, _plan)) _dirty = false;
+    _saved = saving;
+    if (!_disposed) notifyListeners();
+    await flush();
     return true;
+  }
+
+  /// Leaves what is stored as it is.
+  Future<void> discard() async {
+    _dropped = true;
+    await _writes;
+    await _dropKept(_plan.id);
   }
 
   void setStyle(CoverStyle style) => unawaited(_commit(_with(style: style)));
 
   void setColor(CoverColor color) => unawaited(_commit(_with(color: color)));
 
-  void setFolder(String? id) => unawaited(_commit(_with(folder: () => id)));
+  /// Moves a stored workout at once, the other changes stay unsaved.
+  Future<void> setFolder(String? id) async {
+    if (_saved case final saved?) {
+      try {
+        await store.savePlan(_with(of: saved, folder: () => id));
+      } catch (_) {
+        onWriteFailed?.call();
+        return;
+      }
+    }
+    await _commit(_with(folder: () => id));
+  }
 
   /// Creates a folder and moves the workout into it. False when that failed.
   Future<bool> createFolder(String name) async {
     try {
       final folder = await store.createFolder(name.trim());
-      setFolder(folder.id);
+      await setFolder(folder.id);
       return true;
     } catch (_) {
       return false;
@@ -255,15 +352,25 @@ class PlanController extends ChangeNotifier {
     return (exercise: removed, index: index);
   }
 
-  /// Takes back a removal, or with [replacing] a swap. Works after the page
-  /// is closed, so it starts from what is stored now.
-  Future<bool> restore(RemovedExercise removed, {bool replacing = false}) {
-    if (_disposed && !_dirty) _plan = _find(_plan.id) ?? _plan;
+  /// Takes back a removal, or with [replacing] a swap. Once the page is closed
+  /// it changes what was saved there, and nothing after the changes were
+  /// discarded.
+  Future<void> restore(
+    RemovedExercise removed, {
+    bool replacing = false,
+  }) async {
+    if (_dropped) return;
+    final closed = _disposed && !changed;
+    if (closed) {
+      _saved = storedPlan(store, _plan.id);
+      _plan = _saved ?? _plan;
+    }
     final list = [..._plan.exercises];
     final index = removed.index.clamp(0, list.length);
     if (replacing && index < list.length) list.removeAt(index);
     list.insert(index, removed.exercise);
-    return _commit(_with(exercises: list));
+    await _commit(_with(exercises: list));
+    if (closed) await save();
   }
 
   /// Puts the exercise at [from] so that it ends up at [to].
@@ -275,63 +382,80 @@ class PlanController extends ChangeNotifier {
     unawaited(_commit(_with(exercises: list)));
   }
 
-  /// Shows a copy of the workout and returns how to take that back, or null
-  /// when it failed.
+  /// A copy of what is on the page, with exercises of its own.
+  WorkoutPlan _copy() => WorkoutPlan(
+    id: store.draftPlan().id,
+    name: '$name copy',
+    style: _plan.style,
+    color: _plan.color,
+    folderId: _plan.folderId,
+    exercises: List.unmodifiable([
+      for (final planned in _plan.exercises)
+        PlannedExercise(
+          id: store.plannedFor(planned.exercise).id,
+          exercise: planned.exercise,
+          sets: planned.sets,
+          restSeconds: planned.restSeconds,
+        ),
+    ]),
+  );
+
+  /// Shows a copy of the workout, with the changes of the page, and returns
+  /// how to take that back, or null when it failed.
   Future<Undo?> duplicate() async {
-    if (!await flush() || !_stored) return null;
-    final original = _plan;
+    final original = _saved;
+    if (original == null) return null;
+    final before = _plan;
+    final unsaved = changed;
+    await _writes;
     final WorkoutPlan copy;
     try {
-      copy = await store.duplicatePlan(original.id);
+      if (unsaved) {
+        copy = _copy();
+        await store.savePlan(copy);
+      } else {
+        copy = await store.duplicatePlan(original.id);
+      }
     } catch (_) {
       return null;
     }
-    _show(copy);
+    await _dropKept(original.id);
+    _show(copy, saved: copy);
     return () async {
       await store.deletePlan(copy.id);
-      _show(_find(original.id) ?? original);
+      if (unsaved) await store.keepUnsaved(before);
+      _show(before, saved: storedPlan(store, original.id) ?? original);
     };
   }
 
-  void _show(WorkoutPlan plan) {
+  void _show(WorkoutPlan plan, {required WorkoutPlan saved}) {
     if (_disposed) return;
+    _saved = saved;
     _plan = plan;
-    _stored = true;
-    _new = false;
-    _dirty = false;
     nameField.text = plan.name;
     notifyListeners();
   }
 
-  /// Deletes the workout. The result takes it back, and is null for one that
-  /// was never stored. Throws what the store throws.
+  /// Deletes the workout with its unsaved changes. The result takes it back,
+  /// and is null for one that was never stored. Throws what the store throws.
   Future<Undo?> delete() async {
-    await flush();
-    final undo = _stored ? await store.deletePlan(_plan.id) : null;
-    // Nothing is left to write.
-    _dirty = false;
-    _stored = false;
-    _new = false;
-    return undo;
-  }
-
-  /// A new workout that was emptied again is not kept.
-  Future<void> _close(String typed) async {
-    await flush();
-    if (_new && _stored && _plan.exercises.isEmpty && typed.trim().isEmpty) {
-      try {
-        await store.deletePlan(_plan.id);
-      } catch (_) {
-        onWriteFailed?.call();
-      }
-    }
+    await _writes;
+    final changes = changed ? _plan : null;
+    final undo = stored ? await store.deletePlan(_plan.id) : null;
+    await discard();
+    if (undo == null) return null;
+    return () async {
+      await undo();
+      if (changes != null) await store.keepUnsaved(changes);
+    };
   }
 
   @override
   void dispose() {
     _disposed = true;
     store.removeListener(_reload);
-    unawaited(_close(nameField.text));
+    // Another try for a write that failed.
+    if (changed) unawaited(flush());
     nameField.dispose();
     super.dispose();
   }
