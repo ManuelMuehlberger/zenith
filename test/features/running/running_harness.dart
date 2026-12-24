@@ -32,6 +32,7 @@ class Running {
     Size size = const Size(390, 1000),
     double textScale = 1,
     bool resting = false,
+    bool calm = false,
     Future<void> Function(SampleStores stores)? prepare,
   }) async {
     final clock = TestClock();
@@ -49,6 +50,7 @@ class Running {
       stores: stores,
       size: size,
       textScale: textScale,
+      calm: calm,
     );
     await tester.pumpAndSettle();
     return Running._(tester, clock, stores);

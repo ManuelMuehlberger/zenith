@@ -137,4 +137,63 @@ void main() {
     expect(find.semantics.byLabel('Page'), findsOne);
     semantics.dispose();
   });
+
+  testWidgets('what leaves can no longer be used or read', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final done = <String>[];
+    var open = true;
+    late StateSetter change;
+    final lit = GlobalKey();
+    await pumpZ(
+      tester,
+      CloseLayerHost(
+        child: Column(
+          children: [
+            GestureDetector(
+              onTap: () => done.add('page'),
+              child: Text('Page', key: lit),
+            ),
+            StatefulBuilder(
+              builder: (context, setState) {
+                change = setState;
+                return CloseLayerPortal(
+                  open: open,
+                  onClose: () => done.add('close'),
+                  dim: CloseLayerDim(
+                    lit: lit,
+                    corners: BorderRadius.zero,
+                    moves: const AlwaysStoppedAnimation(0),
+                  ),
+                  builder: (context) => Positioned(
+                    left: 0,
+                    bottom: 0,
+                    child: GestureDetector(
+                      onTap: () => done.add('sheet'),
+                      child: const Text('Sheet'),
+                    ),
+                  ),
+                  child: const SizedBox.shrink(),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    change(() => open = false);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Sheet'), findsOne);
+    expect(find.semantics.byLabel('Sheet'), findsNothing);
+    expect(find.semantics.byLabel('Page'), findsOne);
+    await tester.tap(find.text('Sheet'), warnIfMissed: false);
+    await tester.tap(find.text('Page'));
+    expect(done, ['page']);
+
+    await tester.pumpAndSettle();
+    expect(find.text('Sheet'), findsNothing);
+    semantics.dispose();
+  });
 }
