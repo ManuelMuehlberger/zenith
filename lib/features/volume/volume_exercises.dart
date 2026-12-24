@@ -114,7 +114,10 @@ class VolumeExercises extends StatelessWidget {
     return ZRow(
       title: done.exercise.name,
       subtitle: done.helps ? helpsText : null,
-      value: stacked ? [sets, ?weight].join(', ') : null,
+      // A line breaks between the two, never before a unit.
+      value: stacked
+          ? [sets, ?weight].map((n) => n.replaceAll(' ', '\u00a0')).join(', ')
+          : null,
       trailing: stacked ? null : _numbers(context, sets, weight),
       divider: !last,
       onTap: () =>
