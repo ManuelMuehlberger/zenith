@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
@@ -29,7 +30,94 @@ Color background(WidgetTester tester) {
   return (box.decoration! as BoxDecoration).color!;
 }
 
+/// How much of the shade of a press shows right now.
+double shade(WidgetTester tester) => tester
+    .widget<FadeTransition>(
+      find.descendant(
+        of: find.byType(AnimatedOpacity),
+        matching: find.byType(FadeTransition),
+      ),
+    )
+    .opacity
+    .value;
+
+/// Where the bar, its white and everything on it lie.
+List<Rect> places(WidgetTester tester) => [
+  for (final finder in [
+    find.byType(ZRunningBar),
+    find.byType(AnimatedContainer),
+    find.byType(Row),
+    find.text('Overhead press'),
+    find.text('Set 2 of 3'),
+  ])
+    tester.getRect(finder),
+];
+
 void main() {
+  for (final restOver in [false, true]) {
+    testWidgets('a held finger only darkens it, rest over: $restOver', (
+      tester,
+    ) async {
+      var taps = 0;
+      await pumpZ(tester, bar(restOver: restOver, onTap: () => taps++));
+      final before = places(tester);
+      final color = background(tester);
+      expect(shade(tester), 0);
+
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byType(ZRunningBar)),
+      );
+      await tester.pump(kPressTimeout);
+      await tester.pump(ZMotion.press);
+
+      expect(places(tester), before);
+      expect(shade(tester), 1);
+      final over = tester.widget<ColoredBox>(
+        find.descendant(
+          of: find.byType(AnimatedOpacity),
+          matching: find.byType(ColoredBox),
+        ),
+      );
+      expect(Color.alphaBlend(over.color, color), isNot(color));
+
+      await finger.up();
+      await tester.pumpAndSettle();
+
+      expect(shade(tester), 0);
+      expect(places(tester), before);
+      expect(taps, 1);
+    });
+  }
+
+  testWidgets('a cancelled touch leaves it light', (tester) async {
+    await pumpZ(tester, bar());
+    final finger = await tester.startGesture(
+      tester.getCenter(find.byType(ZRunningBar)),
+    );
+    await tester.pump(kPressTimeout);
+    await tester.pump(ZMotion.press);
+
+    await finger.cancel();
+    await tester.pumpAndSettle();
+
+    expect(shade(tester), 0);
+  });
+
+  testWidgets('darkens at once with reduced motion', (tester) async {
+    await pumpZ(tester, bar(), calm: true);
+    final finger = await tester.startGesture(
+      tester.getCenter(find.byType(ZRunningBar)),
+    );
+    await tester.pump(kPressTimeout);
+    await tester.pump();
+
+    expect(shade(tester), 1);
+    await finger.up();
+    await tester.pump();
+    await tester.pump();
+    expect(shade(tester), 0);
+  });
+
   testWidgets('shows the rest and its line and opens', (tester) async {
     var taps = 0;
     await pumpZ(

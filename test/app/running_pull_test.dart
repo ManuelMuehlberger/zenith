@@ -99,6 +99,32 @@ void main() {
     expect(tester.state(_page), same(state));
   });
 
+  testWidgets('a held bar stays in place and a pull takes the shade off', (
+    tester,
+  ) async {
+    await pumpShell(tester);
+    double shade() => tester
+        .widget<AnimatedOpacity>(
+          find.descendant(of: _bar, matching: find.byType(AnimatedOpacity)),
+        )
+        .opacity;
+    final place = tester.getRect(_bar);
+
+    final finger = await tester.startGesture(place.center);
+    await tester.pump(const Duration(milliseconds: 250));
+
+    expect(shade(), 1);
+    expect(tester.getRect(_bar), place);
+
+    await finger.moveBy(const Offset(0, -30));
+    await tester.pump();
+
+    expect(shade(), 0);
+    await finger.cancel();
+    await tester.pumpAndSettle();
+    expect(shade(), 0);
+  });
+
   testWidgets('a pull of a quarter of the way opens it', (tester) async {
     await pumpShell(tester);
 

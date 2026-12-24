@@ -32,6 +32,27 @@ void main() {
     }
   });
 
+  testWidgets('a still press tells its builder and does not shrink', (
+    tester,
+  ) async {
+    await pumpZ(
+      tester,
+      ZPress.still(
+        onTap: () {},
+        builder: (focused, pressed) => Text(pressed ? 'Down' : 'Up'),
+      ),
+    );
+
+    final press = await tester.startGesture(tester.getCenter(find.text('Up')));
+    await tester.pump(const Duration(milliseconds: 150));
+
+    expect(find.text('Down'), findsOneWidget);
+    expect(find.byType(AnimatedScale), findsNothing);
+    await press.up();
+    await tester.pump();
+    expect(find.text('Up'), findsOneWidget);
+  });
+
   testWidgets('a button is its own node beside text', (tester) async {
     await pumpZ(
       tester,
