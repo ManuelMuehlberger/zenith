@@ -32,6 +32,7 @@ final _routes = <(String, Future<Object?> Function(BuildContext), String?)>[
   ('Workout time', Routes.workoutTime, null),
   ('Achievements', Routes.achievements, null),
   ('Profile', Routes.profile, null),
+  ('Plates', Routes.plates, null),
 ];
 
 const _start = Key('start');

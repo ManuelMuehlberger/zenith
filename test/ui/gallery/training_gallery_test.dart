@@ -16,7 +16,7 @@ void main() {
   testWidgets('its components can be tried out', (tester) async {
     await pumpZ(tester, const SingleChildScrollView(child: TrainingGallery()));
 
-    await tester.tap(find.bySemanticsLabel('Take the outer plates off'));
+    await tester.tap(find.bySemanticsLabel('Take the outer plates off').first);
     await tester.pumpAndSettle();
     final wheel = tester.getRect(find.byType(NumberWheel).first);
     await tester.tapAt(wheel.bottomCenter - const Offset(0, 20));
@@ -26,7 +26,11 @@ void main() {
       tester.widget<NumberWheel>(find.byType(NumberWheel).first).value,
       42.5,
     );
-    expect(tester.widget<BarbellPicker>(find.byType(BarbellPicker)).kg, 60);
+    final barbell = tester.widget<ZWeightPicker>(
+      find.byType(ZWeightPicker).first,
+    );
+    expect(barbell.kg, 60);
+    expect(find.byType(PlateFace), findsWidgets);
     expect(
       tester.widget<NumberWheel>(find.byType(NumberWheel).first).grid,
       const StepGrid(2.5),

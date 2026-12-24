@@ -1,38 +1,91 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/domain/profile.dart';
+import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/training/plates.dart';
 
 const lbInKg = 0.45359237;
 
 void main() {
-  test('loads the fewest plates, and the nearest lower weight', () {
-    List<double> side(double shown, WeightUnit unit) => [
-      for (final plate in plateLoad(
-        unit == WeightUnit.kg ? shown : shown * lbInKg,
-        unit,
-      ))
-        platesOf(unit)[plate].$1,
-    ];
+  List<double> side(double kg, {List<double> off = const []}) =>
+      plateLoad(kg, WeightUnit.kg, off: off);
 
-    expect(side(20, WeightUnit.kg), isEmpty);
-    expect(side(21, WeightUnit.kg), isEmpty);
-    expect(side(22.5, WeightUnit.kg), [1.25]);
-    expect(side(62.5, WeightUnit.kg), [20, 1.25]);
-    expect(side(100, WeightUnit.kg), [20, 20]);
-    expect(side(137.5, WeightUnit.kg), [25, 25, 5, 2.5, 1.25]);
-    expect(side(260, WeightUnit.kg), [25, 25, 25, 25, 20]);
-    expect(side(45, WeightUnit.lb), isEmpty);
-    expect(side(135, WeightUnit.lb), [45]);
-    expect(side(165, WeightUnit.lb), [35, 25]);
+  test('all sizes: the fewest plates, and the nearest lower weight', () {
+    expect(side(20), isEmpty);
+    expect(side(21), isEmpty);
+    expect(side(22.5), [1.25]);
+    expect(side(62.5), [20, 1.25]);
+    expect(side(100), [20, 20]);
+    expect(side(137.5), [25, 25, 5, 2.5, 1.25]);
+    expect(side(260), [25, 25, 25, 25, 20]);
   });
 
-  test('the plates and the number beside them say the same', () {
+  test('few sizes: the exact combination, also past the largest plate', () {
+    // Only 20 and 15 are on.
+    expect(fewestPlates(35, [20, 15]), [20, 15]);
+    // 20 first would leave 10, which nothing makes.
+    expect(fewestPlates(30, [20, 15]), [15, 15]);
+    expect(fewestPlates(34, [20, 15]), [15, 15]);
+    expect(side(70, off: [25, 10, 2.5, 1.25]), [20, 5]);
+    expect(side(80, off: [25, 5, 2.5, 1.25]), [20, 10]);
+  });
+
+  test('only one size, and none', () {
+    const onlyTwenty = [25.0, 10.0, 5.0, 2.5, 1.25];
+    expect(side(100, off: onlyTwenty), [20, 20]);
+    expect(side(119, off: onlyTwenty), [20, 20]);
+    expect(side(59, off: onlyTwenty), isEmpty);
+    expect(side(100, off: plateSizes(WeightUnit.kg)), isEmpty);
+    expect(fewestPlates(40, []), isEmpty);
+  });
+
+  test('pounds have their own bar and sizes', () {
+    List<double> pounds(double lb, {List<double> off = const []}) =>
+        plateLoad(lb * lbInKg, WeightUnit.lb, off: off);
+
+    expect(pounds(45), isEmpty);
+    expect(pounds(135), [45]);
+    expect(pounds(165), [35, 25]);
+    expect(pounds(135, off: [45]), [35, 10]);
     // 61.2 kg is 134.92 lb and is written as 135.
-    expect(plateLoad(61.2, WeightUnit.lb), [0]);
-    expect(loadedWeight(61.2, WeightUnit.lb), 135);
-    // 60 kg is written as 132.5 lb, which the bar cannot hold.
-    expect(loadedWeight(60, WeightUnit.lb), 130);
-    expect(loadedWeight(10, WeightUnit.kg), 10);
-    expect(loadedWeight(20, WeightUnit.kg), 20);
+    expect(plateLoad(61.2, WeightUnit.lb), [45]);
+  });
+
+  test('below the empty bar nothing is on it', () {
+    expect(side(10), isEmpty);
+    expect(side(0), isEmpty);
+    expect(PlateRig.bar.total(side(10), WeightUnit.kg), 20);
+  });
+
+  test('a sled counts both sides, a belt one', () {
+    expect(plateLoad(140, WeightUnit.kg, rig: PlateRig.sled), [25, 25, 20]);
+    expect(plateLoad(12.5, WeightUnit.kg, rig: PlateRig.belt), [10, 2.5]);
+    expect(PlateRig.sled.total([25, 25, 20], WeightUnit.kg), 140);
+    expect(PlateRig.belt.total([10, 2.5], WeightUnit.kg), 12.5);
+    expect(PlateRig.bar.base(WeightUnit.lb), 45);
+  });
+
+  test('tapped plates stay while they weigh what is shown', () {
+    List<double> kept(double kg, List<double> plates, {List<double>? off}) =>
+        plateLoad(kg, WeightUnit.kg, kept: plates, off: off ?? const []);
+
+    expect(kept(70, [5, 20]), [5, 20]);
+    expect(kept(80, [10, 10, 10]), [10, 10, 10]);
+    expect(kept(100, [5, 20]), [20, 20]);
+    expect(kept(70, [5, 20], off: [5]), [25]);
+  });
+
+  test('each size has its colour in every set', () {
+    expect(
+      plateLook(PlateColours.zenith, 25, WeightUnit.kg),
+      PlatePalette.zenith.first,
+    );
+    expect(
+      plateLook(PlateColours.competition, 1.25, WeightUnit.kg),
+      PlatePalette.competition.last,
+    );
+    expect(
+      plateLook(PlateColours.iron, 35, WeightUnit.lb),
+      PlatePalette.iron[1],
+    );
   });
 }
