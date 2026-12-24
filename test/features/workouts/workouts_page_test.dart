@@ -13,6 +13,7 @@ import 'package:zenith/features/workouts/page_cards.dart';
 import 'package:zenith/features/workouts/workout_card.dart';
 import 'package:zenith/features/workouts/workouts_page.dart';
 import 'package:zenith/ui/cover.dart';
+import 'package:zenith/ui/surfaces.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'workouts_harness.dart';
@@ -63,6 +64,12 @@ void main() {
     expect(tester.getTopLeft(find.byType(WorkoutCard).at(1)).dy, 410);
     expect(tester.getTopLeft(find.byType(FolderStack).first).dy, 576);
     expect(tester.getTopLeft(find.byType(BottomTiles)).dy, 818);
+  });
+
+  testWidgets('it ends as the page of a tab', (tester) async {
+    await pumpWorkouts(tester);
+
+    expect(tester.widget<ZPage>(find.byType(ZPage)).inTab, isTrue);
   });
 
   testWidgets('a tap on another card opens it, one on it closes it', (

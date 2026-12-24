@@ -66,6 +66,7 @@ class _WorkoutsPageState extends State<WorkoutsPage> {
     return ListenableBuilder(
       listenable: Listenable.merge([stores.plans, stores.profile]),
       builder: (context, _) => ZPage(
+        inTab: true,
         header: ZHeader(
           title: 'Workouts',
           back: false,

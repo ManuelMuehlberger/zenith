@@ -105,6 +105,7 @@ class _HomePageState extends State<HomePage> {
     final data = _data ??= HomeData.read(_stores!);
     final volume = data.volume;
     return ZPage(
+      inTab: true,
       header: GreetingHeader(
         greeting: data.greeting,
         weekText: data.weekText,

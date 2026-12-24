@@ -1730,12 +1730,14 @@ class ZPage extends StatelessWidget {
     required this.children,
     this.bottom,
     this.controller,
+    this.inTab = false,
     super.key,
   });
   final Widget header;
   final List<Widget> children;
   final Widget? bottom;
   final ScrollController? controller;
+  final bool inTab;
 }
 
 /// 68 high. Tab pages have no back arrow.

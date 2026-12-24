@@ -18,6 +18,7 @@ import 'package:zenith/features/plan/plan_page.dart';
 import 'package:zenith/features/profile/profile_page.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
 import 'package:zenith/features/volume/volume_page.dart';
+import 'package:zenith/ui/surfaces.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'home_harness.dart';
@@ -85,6 +86,12 @@ void main() {
       expect(find.byType(DeckCard).evaluate().length, greaterThan(9));
       expect(tester.takeException(), isNull);
     }
+  });
+
+  testWidgets('it ends as the page of a tab', (tester) async {
+    await pumpHome(tester, sample());
+
+    expect(tester.widget<ZPage>(find.byType(ZPage)).inTab, isTrue);
   });
 
   testWidgets('everything leads to its page', (tester) async {

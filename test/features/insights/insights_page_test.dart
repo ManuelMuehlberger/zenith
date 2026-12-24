@@ -10,6 +10,7 @@ import 'package:zenith/features/insights/insights_page.dart';
 import 'package:zenith/features/strength/strength_page.dart';
 import 'package:zenith/features/volume/volume_page.dart';
 import 'package:zenith/ui/navigation.dart';
+import 'package:zenith/ui/surfaces.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'insights_harness.dart';
@@ -26,6 +27,12 @@ void _back(WidgetTester tester) =>
     Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
 
 void main() {
+  testWidgets('it ends as the page of a tab', (tester) async {
+    await pumpInsights(tester, stores: sampleStores(), frame: Timeframe.days7);
+
+    expect(tester.widget<ZPage>(find.byType(ZPage)).inTab, isTrue);
+  });
+
   for (final frame in Timeframe.values) {
     for (final variant in _variants) {
       testWidgets('shows ${frame.label} of the ${variant.name} sample', (
