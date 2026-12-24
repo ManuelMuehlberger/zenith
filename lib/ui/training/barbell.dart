@@ -1,10 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../domain/exercise.dart';
 import '../../domain/profile.dart';
 import '../../theme/palettes.dart';
 import 'plates.dart';
-import 'weight_picker.dart';
 
 /// The smaller plates of the bar on Home.
 const _viewPlates = [
@@ -15,28 +13,6 @@ const _viewPlates = [
   Size(9, 44),
   Size(7, 36),
 ];
-
-/// The barbell picker on its own, in the colours of the app and with every
-/// plate size.
-class BarbellPicker extends StatelessWidget {
-  const BarbellPicker({
-    required this.kg,
-    required this.unit,
-    required this.onChanged,
-    super.key,
-  });
-  final double kg;
-  final WeightUnit unit;
-  final ValueChanged<double> onChanged;
-
-  @override
-  Widget build(BuildContext context) => ZWeightPicker(
-    equipment: Equipment.barbell,
-    kg: kg,
-    unit: unit,
-    onChanged: onChanged,
-  );
-}
 
 /// A piece of sleeve, collar or shaft.
 void _metal(Canvas canvas, RRect shape) => canvas.drawRRect(

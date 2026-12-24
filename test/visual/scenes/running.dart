@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/app_scope.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/stores.dart';
+import 'package:zenith/features/running/number_field.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
 
 import '../scene.dart';
@@ -60,6 +61,40 @@ Future<void> _weight(WidgetTester tester) async {
   await _tap(tester, 'Weight');
 }
 
+Future<void> _weightBarbell(WidgetTester tester) =>
+    _picker(tester, 'Overhead press', 100);
+Future<void> _weightMachine(WidgetTester tester) =>
+    _picker(tester, 'Calf raise', 45);
+Future<void> _weightDumbbell(WidgetTester tester) =>
+    _picker(tester, 'Incline dumbbell', 22);
+Future<void> _weightPlates(WidgetTester tester) =>
+    _picker(tester, 'Leg press', 140);
+Future<void> _weightBodyweight(WidgetTester tester) =>
+    _picker(tester, 'Pull-up', 12.5);
+
+/// The weight sheet of the exercise [name], added when the workout has none,
+/// with [kg] on its field.
+Future<void> _picker(WidgetTester tester, String name, double kg) async {
+  await _noRest(tester);
+  final stores = _stores(tester);
+  final info = stores.exercises.all.firstWhere((e) => e.name == name);
+  if (!stores.session.current!.exercises.any((e) => e.exercise.id == info.id)) {
+    await stores.session.addExercise(info);
+  }
+  final exercise = stores.session.current!.exercises.firstWhere(
+    (e) => e.exercise.id == info.id,
+  );
+  await stores.session.selectExercise(exercise.id);
+  await tester.pumpAndSettle();
+  tester
+      .widget<NumberField>(
+        find.byWidgetPredicate((w) => w is NumberField && w.label == 'Weight'),
+      )
+      .onChanged(kg);
+  await tester.pumpAndSettle();
+  await _tap(tester, 'Weight');
+}
+
 Future<void> _options(WidgetTester tester) async {
   await _noRest(tester);
   await tester.pumpAndSettle();
@@ -103,6 +138,36 @@ const runningScenes = <Scene>[
   Scene('workout-start', page: _page, variant: _running, act: _start),
   Scene('workout-rest', page: _page, variant: _running, act: _rest),
   Scene('workout-weight', page: _page, variant: _running, act: _weight),
+  Scene(
+    'workout-weight-barbell',
+    page: _page,
+    variant: _running,
+    act: _weightBarbell,
+  ),
+  Scene(
+    'workout-weight-machine',
+    page: _page,
+    variant: _running,
+    act: _weightMachine,
+  ),
+  Scene(
+    'workout-weight-dumbbell',
+    page: _page,
+    variant: _running,
+    act: _weightDumbbell,
+  ),
+  Scene(
+    'workout-weight-plates',
+    page: _page,
+    variant: _running,
+    act: _weightPlates,
+  ),
+  Scene(
+    'workout-weight-bodyweight',
+    page: _page,
+    variant: _running,
+    act: _weightBodyweight,
+  ),
   Scene(
     'workout-different-weights',
     page: _page,

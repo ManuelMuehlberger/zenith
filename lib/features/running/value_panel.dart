@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,6 +25,11 @@ import 'step_button.dart';
 const _gridReps = 15;
 const _gridLevels = 10;
 const _gridColumns = 5;
+
+/// What the header and the small card take above the sheet, and the height the
+/// sheet has on any phone.
+const _cardAbove = 390.0;
+const _lowest = 280.0;
 
 /// The sheet of the workout page. It leaves the card above in use, so it is
 /// not a modal one. "Done", a tap outside, a swipe down and back close it.
@@ -71,11 +77,13 @@ class ValuePanel extends StatelessWidget {
     );
   }
 
+  /// The card above stays in sight with its button, so a tall picker scrolls
+  /// while minus, "Done" and plus stay.
   Widget _content(BuildContext context) => ConstrainedBox(
     constraints: BoxConstraints(
-      maxHeight: MediaQuery.sizeOf(context).height * 0.6,
+      maxHeight: max(_lowest, MediaQuery.sizeOf(context).height - _cardAbove),
     ),
-    child: SingleChildScrollView(
+    child: Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.paddingOf(context).bottom + 16,
       ),
@@ -84,9 +92,11 @@ class ValuePanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _Grabber(onTap: onClose),
-          ListenableBuilder(
-            listenable: controller.drafts,
-            builder: (context, _) => _values(context),
+          Flexible(
+            child: ListenableBuilder(
+              listenable: controller.drafts,
+              builder: (context, _) => _values(context),
+            ),
           ),
         ],
       ),
@@ -134,7 +144,7 @@ class ValuePanel extends StatelessWidget {
     required int chosen,
     required String noun,
     required ValueChanged<int> onPick,
-  }) => Padding(
+  }) => SingleChildScrollView(
     padding: const EdgeInsets.symmetric(horizontal: ZSize.margin),
     child: Column(
       spacing: 8,
@@ -187,11 +197,14 @@ class _Weight extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: _picker(),
+      Flexible(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: _picker(),
+        ),
       ),
       const SizedBox(height: 16),
       Padding(

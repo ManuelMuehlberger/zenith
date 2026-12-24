@@ -1,12 +1,24 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/ui/training.dart';
 
 import '../../helpers/redesign_checks.dart';
 
 const lbInKg = 0.45359237;
+
+ZWeightPicker _bar({
+  required double kg,
+  required WeightUnit unit,
+  required ValueChanged<double> onChanged,
+}) => ZWeightPicker(
+  equipment: Equipment.barbell,
+  kg: kg,
+  unit: unit,
+  onChanged: onChanged,
+);
 
 void main() {
   group('barbell', () {
@@ -17,7 +29,7 @@ void main() {
       await pumpZ(
         tester,
         StatefulBuilder(
-          builder: (context, setState) => BarbellPicker(
+          builder: (context, setState) => _bar(
             kg: kg,
             unit: WeightUnit.kg,
             onChanged: (next) => setState(() => kg = next),
@@ -41,11 +53,7 @@ void main() {
       final values = <double>[];
       await pumpZ(
         tester,
-        BarbellPicker(
-          kg: 135 * lbInKg,
-          unit: WeightUnit.lb,
-          onChanged: values.add,
-        ),
+        _bar(kg: 135 * lbInKg, unit: WeightUnit.lb, onChanged: values.add),
       );
 
       await tester.tap(find.text('45'));
@@ -57,7 +65,7 @@ void main() {
       final values = <double>[];
       await pumpZ(
         tester,
-        BarbellPicker(kg: 60, unit: WeightUnit.lb, onChanged: values.add),
+        _bar(kg: 60, unit: WeightUnit.lb, onChanged: values.add),
       );
 
       // 132.5 lb is written, 130 is on the bar.
@@ -73,7 +81,7 @@ void main() {
       await pumpZ(
         tester,
         StatefulBuilder(
-          builder: (context, setState) => BarbellPicker(
+          builder: (context, setState) => _bar(
             kg: kg,
             unit: WeightUnit.kg,
             onChanged: (next) => setState(() => kg = next),
@@ -103,7 +111,7 @@ void main() {
     final values = <double>[];
     await pumpZ(
       tester,
-      BarbellPicker(kg: 20, unit: WeightUnit.kg, onChanged: values.add),
+      _bar(kg: 20, unit: WeightUnit.kg, onChanged: values.add),
     );
 
     // The empty bar cannot be focused, so the first stop is the first plate.

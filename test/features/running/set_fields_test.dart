@@ -35,4 +35,18 @@ void main() {
     expect((logged.kg, logged.reps), (42.5, 8));
     semantics.dispose();
   });
+
+  testWidgets('a turned weight forgets the tapped plates', (tester) async {
+    final page = await Running.pump(tester);
+    final semantics = tester.ensureSemantics();
+    final id = page.named('Overhead press').id;
+    page.stores.session.keepPlates(id, [10]);
+    await tester.pump();
+
+    tester.semantics.increase(find.semantics.byLabel('Weight'));
+    await tester.pumpAndSettle();
+
+    expect(page.stores.session.platesOf(id), isNull);
+    semantics.dispose();
+  });
 }

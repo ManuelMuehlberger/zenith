@@ -50,13 +50,17 @@ class SetFields extends StatelessWidget {
                   label: 'Weight',
                   height: height,
                   open: face.picks(set, ValueKind.weight),
-                  onChanged: (value) => controller.change(
-                    set,
-                    SetEntry.strength(
-                      reps: controller.entryOf(set).reps,
-                      kg: value / weightIn(1, unit),
-                    ),
-                  ),
+                  onChanged: (value) {
+                    // What was tapped onto the bar no longer says the weight.
+                    controller.keepPlates(exercise.id, null);
+                    controller.change(
+                      set,
+                      SetEntry.strength(
+                        reps: controller.entryOf(set).reps,
+                        kg: value / weightIn(1, unit),
+                      ),
+                    );
+                  },
                   onOpen: () => _open(ValueKind.weight),
                 ),
               ),

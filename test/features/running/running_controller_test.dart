@@ -106,4 +106,15 @@ void main() {
 
     expect(failures, ["Couldn't move the exercise"]);
   });
+
+  test('keeps tapped plates until there is no load to keep', () {
+    start(SampleVariant.running);
+    final id = controller.workout!.exercises[1].id;
+
+    controller.keepPlates(id, [10, 5]);
+    expect(controller.session.platesOf(id), [10, 5]);
+    controller.keepPlates(id, null);
+
+    expect(controller.session.platesOf(id), isNull);
+  });
 }

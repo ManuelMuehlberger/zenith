@@ -18,8 +18,18 @@ void main() {
           children: [
             parent.wheel(max: 500),
             parent.ruler(),
-            BarbellPicker(kg: 137.5, unit: WeightUnit.kg, onChanged: (_) {}),
-            BarbellPicker(kg: 135, unit: WeightUnit.lb, onChanged: (_) {}),
+            ZWeightPicker(
+              equipment: Equipment.barbell,
+              kg: 137.5,
+              unit: WeightUnit.kg,
+              onChanged: (_) {},
+            ),
+            ZWeightPicker(
+              equipment: Equipment.barbell,
+              kg: 135,
+              unit: WeightUnit.lb,
+              onChanged: (_) {},
+            ),
             ZWeightPicker(
               equipment: Equipment.cable,
               kg: 20,

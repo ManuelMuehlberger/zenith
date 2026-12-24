@@ -120,4 +120,53 @@ void main() {
     await _open(tester, 'Reps');
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('two taps of a plate stay two plates', (tester) async {
+    final page = await Running.pump(tester);
+    final id = page.named('Overhead press').id;
+    await _open(tester, 'Weight');
+
+    await page.tap('Add two 5 kg plates');
+    await page.tap('Add two 5 kg plates');
+
+    expect(_picker(tester).kg, 60);
+    expect(page.stores.session.platesOf(id), [10, 5, 5]);
+  });
+
+  for (final name in [
+    'Overhead press',
+    'Calf raise',
+    'Incline dumbbell',
+    'Leg press',
+    'Pull-up',
+  ]) {
+    testWidgets('$name leaves "Log set" in sight and "Done" in reach', (
+      tester,
+    ) async {
+      final page = await Running.pump(
+        tester,
+        size: referenceSize,
+        prepare: (stores) async {
+          final info = catalogue(stores, name);
+          final exercises = stores.session.current!.exercises;
+          if (!exercises.any((e) => e.exercise.id == info.id)) {
+            await stores.session.addExercise(info);
+          }
+        },
+      );
+      await page.stores.session.selectExercise(page.named(name).id);
+      await tester.pumpAndSettle();
+      await _open(tester, 'Weight');
+
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getBottomLeft(find.textContaining('Log set')).dy,
+        lessThanOrEqualTo(tester.getTopLeft(find.byType(ValuePanel)).dy),
+      );
+      expect(
+        tester.getBottomLeft(find.text('Done')).dy,
+        lessThanOrEqualTo(referenceSize.height),
+      );
+    });
+  }
 }

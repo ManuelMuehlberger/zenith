@@ -140,8 +140,10 @@ class RunningController extends ChangeNotifier {
   }
 
   /// The plates tapped for [exerciseId], in the shown unit.
-  void keepPlates(String exerciseId, List<double>? plates) =>
-      session.keepPlates(exerciseId, plates);
+  void keepPlates(String exerciseId, List<double>? plates) {
+    if (plates == null && session.platesOf(exerciseId) == null) return;
+    session.keepPlates(exerciseId, plates);
+  }
 
   Future<void> setLoadsPlates(String id, bool value) => _run(
     () => stores.exercises.setLoadsPlates(id, value),
