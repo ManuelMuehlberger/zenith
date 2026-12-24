@@ -148,7 +148,8 @@ class BreakButtons extends StatelessWidget {
             // White that lets the filling through.
             color: z.onNight.withValues(alpha: 0.16),
             ink: z.onNight,
-            onPressed: () => unawaited(controller.extendRest()),
+            onPressed: () =>
+                controller.press(() => unawaited(controller.extendRest())),
           ),
         ),
         Expanded(
@@ -156,7 +157,8 @@ class BreakButtons extends StatelessWidget {
             'Skip',
             color: z.card,
             ink: z.ink,
-            onPressed: () => unawaited(controller.skipRest()),
+            onPressed: () =>
+                controller.press(() => unawaited(controller.skipRest())),
           ),
         ),
       ],

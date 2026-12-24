@@ -389,6 +389,43 @@ void main() {
     expect(store.cardio!.runningSince, now);
   });
 
+  test('a second clock pauses the first, also over a restart', () async {
+    await store.start(
+      _plan([
+        _planned(_bike, [_ride]),
+        _planned(_exercise('rower', ExerciseKind.cardio), [_ride]),
+      ]),
+    );
+    final bike = exercise(0).id;
+    final rower = exercise(1).id;
+
+    await store.startCardio(bike);
+    pass(const Duration(seconds: 40));
+    await store.startCardio(rower);
+    pass(const Duration(seconds: 10));
+    await reopen();
+
+    final first = store.cardioOf(bike)!;
+    expect((first.elapsed.inSeconds, first.runningSince), (40, null));
+    expect(store.cardio!.exerciseId, rower);
+  });
+
+  test('entered values stay until the plan of the set changes', () async {
+    await store.start(_push);
+    const turned = SetEntry.strength(reps: 5, kg: 70);
+    store.keepDraft(exercise(0).sets[1], turned);
+    store.keepDraft(exercise(1).sets[0], turned);
+    expect(store.draftOf(exercise(0).sets[1]), turned);
+
+    await log(0, const SetEntry.strength(reps: 10, kg: 65));
+    expect(store.draftOf(exercise(0).sets[1]), isNull);
+    expect(store.draftOf(exercise(1).sets[0]), turned);
+
+    final undo = await store.removeExercise(exercise(1).id);
+    await undo();
+    expect(store.draftOf(exercise(1).sets[0]), isNull);
+  });
+
   group('notifications', () {
     test('are asked for with the first rest, before it is scheduled', () async {
       await store.start(_push);

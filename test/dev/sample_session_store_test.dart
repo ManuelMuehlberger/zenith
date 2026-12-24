@@ -133,8 +133,8 @@ void main() {
     await session.startCardio(id);
     time = time.add(const Duration(seconds: 10));
     await session.pauseCardio();
-    expect(session.cardio!.elapsed, const Duration(seconds: 40));
-    expect(session.cardio!.runningSince, isNull);
+    expect(session.cardio, isNull);
+    expect(session.cardioOf(id)!.elapsed, const Duration(seconds: 40));
 
     await session.logSet(id, const SetEntry.cardio(seconds: 40, level: 3));
     expect(session.cardio, isNull);
@@ -246,5 +246,17 @@ void main() {
     session.keepPlates(second, [10]);
     session.keepPlates(second, null);
     expect(session.platesOf(second), isNull);
+  });
+
+  test('entered values of a removed exercise are dropped', () async {
+    await session.start(push());
+    final set = exercise(0).sets.first;
+    session.keepDraft(set, const SetEntry.strength(reps: 5, kg: 70));
+    expect(session.draftOf(set)!.kg, 70);
+
+    final undo = await session.removeExercise(exercise(0).id);
+    await undo();
+
+    expect(session.draftOf(set), isNull);
   });
 }

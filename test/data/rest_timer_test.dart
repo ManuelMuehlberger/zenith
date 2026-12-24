@@ -123,11 +123,14 @@ void main() {
         currentExerciseId: 'e',
         lastLoggedAt: time,
         rest: RestTimer(startedAt: time, endsAt: time),
-        cardio: CardioClock(
-          exerciseId: 'c',
-          elapsed: const Duration(seconds: 7),
-          runningSince: time,
-        ),
+        clocks: [
+          CardioClock(
+            exerciseId: 'c',
+            elapsed: const Duration(seconds: 7),
+            runningSince: time,
+          ),
+          const CardioClock(exerciseId: 'd', elapsed: Duration(seconds: 3)),
+        ],
       ).write();
 
       final read = (await SessionMemory.read())!;
@@ -135,10 +138,22 @@ void main() {
       expect((read.workoutId, read.currentExerciseId), ('w', 'e'));
       expect((read.lastLoggedAt, read.rest!.endsAt), (time, time));
       expect(
-        (read.cardio!.exerciseId, read.cardio!.elapsed.inSeconds),
-        ('c', 7),
+        [for (final c in read.clocks) (c.exerciseId, c.elapsed.inSeconds)],
+        [('c', 7), ('d', 3)],
       );
-      expect(read.cardio!.runningSince, time);
+      expect(read.clocks.first.runningSince, time);
+    });
+
+    test('reads the one clock of an older version', () async {
+      SharedPreferences.setMockInitialValues({
+        SessionMemory.key:
+            '{"workoutId":"w","cardio":'
+            '{"exerciseId":"c","elapsed":7000,"runningSince":null}}',
+      });
+
+      final clock = (await SessionMemory.read())!.clocks.single;
+
+      expect((clock.exerciseId, clock.elapsed.inSeconds), ('c', 7));
     });
 
     test('is nothing when it cannot be read', () async {

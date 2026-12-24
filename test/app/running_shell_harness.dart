@@ -26,7 +26,7 @@ void age(
   final now = data.now();
   data
     ..rest = null
-    ..cardio = cardio
+    ..clocks.addAll({if (cardio != null) cardio.exerciseId: cardio})
     ..running = RunningWorkout(
       id: workout.id,
       planId: workout.planId,

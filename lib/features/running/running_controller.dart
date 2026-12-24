@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
 
@@ -6,13 +8,14 @@ import '../../domain/plan.dart';
 import '../../domain/profile.dart';
 import '../../domain/session.dart';
 import '../../domain/stores.dart';
+import '../../theme/zenith_tokens.dart';
 
 /// The effort a cardio set starts with when there is no last time.
 const _defaultLevel = 5;
 
 /// What the running workout page holds itself: the set that is being corrected
-/// and the values on the wheels that are not logged yet. Everything else is
-/// read from the store.
+/// and whether the buttons of the card are locked. Everything else is read from
+/// the store, also the values that are entered and not logged yet.
 ///
 /// Notifies when another set is being corrected. [drafts] notifies when a value
 /// changes, so that a turning wheel rebuilds only what shows its number.
@@ -29,6 +32,7 @@ class RunningController extends ChangeNotifier {
   final Logger _logger = Logger('RunningController');
   String? _correcting;
   String? _logging;
+  Timer? _lock;
 
   SessionStore get session => stores.session;
   RunningWorkout? get workout => session.current;
@@ -52,7 +56,7 @@ class RunningController extends ChangeNotifier {
 
   /// The values [set] shows while it has the wheels.
   SetEntry entryOf(SessionSet set) =>
-      _drafts._values[set.id] ?? set.logged ?? set.planned;
+      session.draftOf(set) ?? set.logged ?? set.planned;
 
   /// Like [entryOf], with an effort level also where none was planned, and
   /// without one if [exercise] does not log it.
@@ -69,12 +73,38 @@ class RunningController extends ChangeNotifier {
     );
   }
 
-  void change(SessionSet set, SetEntry entry) => _drafts._put(set.id, entry);
+  void change(SessionSet set, SetEntry entry) {
+    session.keepDraft(set, entry);
+    _drafts._changed();
+  }
 
   /// Opens a logged set for correcting.
   void correct(SessionSet set) {
-    _drafts._drop([set.id]);
+    _take([set]);
+    _drafts._changed();
     _correct(set.id);
+  }
+
+  /// Forgets what was entered for [sets] and returns it. Without a
+  /// notification: the store is about to change what is shown.
+  Map<SessionSet, SetEntry> _take(List<SessionSet> sets) {
+    final taken = {for (final set in sets) set: ?session.draftOf(set)};
+    for (final set in sets) {
+      session.keepDraft(set, null);
+    }
+    return taken;
+  }
+
+  /// A button of the card. A second tap right after a set was logged or the
+  /// clock was started or stopped would hit what has just taken its place, so
+  /// it does nothing.
+  void press(VoidCallback action) {
+    if (!(_lock?.isActive ?? false)) action();
+  }
+
+  void _lockButtons() {
+    _lock?.cancel();
+    _lock = Timer(ZMotion.tapGuard, () {});
   }
 
   void _correct(String? setId) {
@@ -91,15 +121,16 @@ class RunningController extends ChangeNotifier {
     if (open == null || open.id != setId || _logging == setId) return;
 
     _logging = setId;
+    _lockButtons();
     final values = entry ?? entryOf(open);
     // The next sets take over the weight, so what was turned there is void.
-    final turned = _drafts._take([for (final set in exercise!.sets) set.id]);
+    final turned = _take(exercise!.sets);
     final done = await _run(
       () => session.logSet(exerciseId, values),
       "Couldn't log the set",
     );
     // What was entered stays on screen when it could not be stored (NT3).
-    if (!done) _drafts._restore(turned);
+    if (!done) turned.forEach(change);
     _logging = null;
   }
 
@@ -109,8 +140,9 @@ class RunningController extends ChangeNotifier {
     SessionSet set, {
     SetEntry? entry,
   }) async {
+    _lockButtons();
     final values = entry ?? entryOf(set);
-    final turned = _drafts._take([set.id]);
+    final turned = _take([set]);
     final wasCorrecting = _correcting;
     _correct(null);
     final done = await _run(
@@ -118,7 +150,7 @@ class RunningController extends ChangeNotifier {
       "Couldn't save the set",
     );
     if (done) return;
-    _drafts._restore(turned);
+    turned.forEach(change);
     _correct(wasCorrecting);
   }
 
@@ -195,6 +227,7 @@ class RunningController extends ChangeNotifier {
 
   /// Starting the clock ends the rest.
   Future<void> startCardio(String exerciseId) async {
+    _lockButtons();
     if (session.rest != null) await skipRest();
     await _run(
       () => session.startCardio(exerciseId),
@@ -202,8 +235,10 @@ class RunningController extends ChangeNotifier {
     );
   }
 
-  Future<void> pauseCardio() =>
-      _run(session.pauseCardio, "Couldn't pause the clock");
+  Future<void> pauseCardio() {
+    _lockButtons();
+    return _run(session.pauseCardio, "Couldn't pause the clock");
+  }
 
   /// True when the workout is gone.
   Future<bool> discard() =>
@@ -222,32 +257,13 @@ class RunningController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _lock?.cancel();
     _drafts.dispose();
     super.dispose();
   }
 }
 
-/// Values by set id that are on the wheels but not logged.
+/// Tells that an entered value changed.
 class _Drafts extends ChangeNotifier {
-  final Map<String, SetEntry> _values = {};
-
-  void _put(String id, SetEntry entry) {
-    _values[id] = entry;
-    notifyListeners();
-  }
-
-  void _drop(List<String> ids) {
-    _take(ids);
-    notifyListeners();
-  }
-
-  /// Without a notification: the store is about to change what is shown.
-  Map<String, SetEntry> _take(List<String> ids) => {
-    for (final id in ids) id: ?_values.remove(id),
-  };
-
-  void _restore(Map<String, SetEntry> values) {
-    _values.addAll(values);
-    notifyListeners();
-  }
+  void _changed() => notifyListeners();
 }

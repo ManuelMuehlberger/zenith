@@ -328,14 +328,17 @@ class _WorkoutWindowState extends State<WorkoutWindow>
           sortKey: OrdinalSortKey(i * 2),
           child: ExcludeSemantics(
             excluding: covered,
-            child: IgnorePointer(
-              ignoring: covered,
-              child: Visibility(
-                visible: !hidden,
-                maintainSize: true,
-                maintainAnimation: true,
-                maintainState: true,
-                child: row,
+            child: ExcludeFocus(
+              excluding: covered,
+              child: IgnorePointer(
+                ignoring: covered,
+                child: Visibility(
+                  visible: !hidden,
+                  maintainSize: true,
+                  maintainAnimation: true,
+                  maintainState: true,
+                  child: row,
+                ),
               ),
             ),
           ),

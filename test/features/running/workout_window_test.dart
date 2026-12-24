@@ -214,6 +214,8 @@ void main() {
 
     await tester.tap(find.bySemanticsLabel('Lateral raise'));
     await tester.pump();
+    // The row under the card gives up the focus, which takes a frame.
+    await tester.pump();
 
     expect(tester.hasRunningAnimations, isFalse);
   });
@@ -232,5 +234,26 @@ void main() {
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(card).dy, before);
+  });
+
+  testWidgets('the row under the card takes no focus', (tester) async {
+    final page = await Running.pump(tester);
+    final row = find.byKey(ValueKey((page.named('Overhead press').id, false)));
+
+    final nodes = tester.widgetList<Focus>(
+      find.descendant(of: row, matching: find.byType(Focus)),
+    );
+    expect(nodes, isNotEmpty);
+    for (var i = 0; i < 40; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final focused = FocusManager.instance.primaryFocus!.context!;
+      var inside = false;
+      focused.visitAncestorElements((element) {
+        inside = element == tester.element(row);
+        return !inside;
+      });
+      expect(inside, isFalse);
+    }
   });
 }

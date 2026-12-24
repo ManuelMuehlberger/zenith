@@ -221,6 +221,9 @@ abstract final class ZMotion {
   static const page = Duration(milliseconds: 240);
   static const sheet = Duration(milliseconds: 250);
   static const fold = Duration(milliseconds: 280);
+
+  /// How long buttons that changed under the finger ignore taps.
+  static const tapGuard = Duration(milliseconds: 500);
   static const card = Duration(milliseconds: 320);
   static const cardStagger = Duration(milliseconds: 50);
   static const drop = Duration(milliseconds: 350);

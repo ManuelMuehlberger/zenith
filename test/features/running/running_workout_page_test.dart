@@ -189,4 +189,66 @@ void main() {
       ),
     );
   });
+
+  /// Taps [first], and 116 ms later [second], like a finger that taps twice.
+  Future<void> twice(WidgetTester tester, String first, String second) async {
+    await tester.tap(find.text(first));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 116));
+    await tester.tap(find.text(second), warnIfMissed: false);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a double tap on "Log set" logs one set without a break', (
+    tester,
+  ) async {
+    final page = await Running.pump(
+      tester,
+      prepare: (stores) =>
+          stores.profile.save(const Profile(name: 'Alex', restTimer: false)),
+    );
+
+    await twice(tester, 'Log set 2', 'Log set 3');
+    expect(page.logged('Overhead press'), hasLength(2));
+
+    // A deliberate tap a moment later works.
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Log set 3'));
+    await tester.pumpAndSettle();
+    expect(page.logged('Overhead press'), hasLength(3));
+  });
+
+  for (final button in ['Skip', '+30 s']) {
+    testWidgets('the second tap of "Log set" does not hit "$button"', (
+      tester,
+    ) async {
+      final page = await Running.pump(tester);
+
+      await tester.tap(find.text('Log set 2'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 116));
+      final end = page.stores.session.rest!.endsAt;
+      await tester.tap(find.text(button), warnIfMissed: false);
+      await tester.pump();
+
+      expect(page.stores.session.rest?.endsAt, end);
+      await tester.pumpAndSettle();
+    });
+  }
+
+  testWidgets('what was entered is still there after minimising', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester);
+    await page.tap('Weight');
+    await page.tap('More weight');
+    await page.tap('Done');
+
+    await tester.pumpWidget(const SizedBox());
+    await pumpZ(tester, const RunningWorkoutPage(), stores: page.stores);
+    await tester.pumpAndSettle();
+    await page.tap('Log set 2');
+
+    expect(page.logged('Overhead press').last.kg, 42.5);
+  });
 }

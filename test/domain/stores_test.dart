@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/domain/exercise.dart';
+import 'package:zenith/domain/session.dart';
 import 'package:zenith/domain/stores.dart';
 
 void main() {
@@ -19,6 +20,7 @@ void main() {
     expect(stores.debug, isNull);
     expect(BackupResult.values, hasLength(5));
     expect(stores.session, isA<SessionStore>());
+    expect(stores.session.cardioOf, isA<CardioClock? Function(String)>());
     // A swap can leave out what is in the workout.
     expect(
       stores.exercises.alternativesFor,

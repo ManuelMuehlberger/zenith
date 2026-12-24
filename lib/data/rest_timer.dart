@@ -116,7 +116,7 @@ class SessionMemory {
     this.currentExerciseId,
     this.lastLoggedAt,
     this.rest,
-    this.cardio,
+    this.clocks = const [],
   });
 
   static const String key = 'running_workout';
@@ -126,7 +126,9 @@ class SessionMemory {
   final String? currentExerciseId;
   final DateTime? lastLoggedAt;
   final RestTimer? rest;
-  final CardioClock? cardio;
+
+  /// The cardio clock of each exercise that has one.
+  final List<CardioClock> clocks;
 
   Future<void> write() async {
     final preferences = await SharedPreferences.getInstance();
@@ -141,12 +143,14 @@ class SessionMemory {
             rest.startedAt.millisecondsSinceEpoch,
             rest.endsAt.millisecondsSinceEpoch,
           ],
-        if (cardio case final cardio?)
-          'cardio': {
-            'exerciseId': cardio.exerciseId,
-            'elapsed': cardio.elapsed.inMilliseconds,
-            'runningSince': cardio.runningSince?.millisecondsSinceEpoch,
-          },
+        'cardio': [
+          for (final clock in clocks)
+            {
+              'exerciseId': clock.exerciseId,
+              'elapsed': clock.elapsed.inMilliseconds,
+              'runningSince': clock.runningSince?.millisecondsSinceEpoch,
+            },
+        ],
       }),
     );
   }
@@ -161,7 +165,9 @@ class SessionMemory {
     try {
       final map = jsonDecode(stored) as Map<String, dynamic>;
       final rest = map['rest'] as List<dynamic>?;
-      final cardio = map['cardio'] as Map<String, dynamic>?;
+      // Older versions kept one clock, not a list.
+      final kept = map['cardio'];
+      final cardio = kept is Map ? [kept] : kept as List<dynamic>?;
       return SessionMemory(
         workoutId: map['workoutId'] as String,
         currentExerciseId: map['currentExerciseId'] as String?,
@@ -169,13 +175,14 @@ class SessionMemory {
         rest: rest == null
             ? null
             : RestTimer(startedAt: _time(rest[0])!, endsAt: _time(rest[1])!),
-        cardio: cardio == null
-            ? null
-            : CardioClock(
-                exerciseId: cardio['exerciseId'] as String,
-                elapsed: Duration(milliseconds: cardio['elapsed'] as int),
-                runningSince: _time(cardio['runningSince']),
-              ),
+        clocks: [
+          for (final clock in (cardio ?? const []).cast<Map<String, dynamic>>())
+            CardioClock(
+              exerciseId: clock['exerciseId'] as String,
+              elapsed: Duration(milliseconds: clock['elapsed'] as int),
+              runningSince: _time(clock['runningSince']),
+            ),
+        ],
       );
     } on Object catch (error, stackTrace) {
       _logger.warning('Ignoring unreadable state', error, stackTrace);

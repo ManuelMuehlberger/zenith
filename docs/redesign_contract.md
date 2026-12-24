@@ -841,7 +841,9 @@ abstract interface class SessionStore implements Listenable {
 
   /// Null when no rest is running. Kept for 10 seconds after it ended.
   RestTimer? get rest;
+  /// The cardio clock that runs, null while all of them stand.
   CardioClock? get cardio;
+  CardioClock? cardioOf(String exerciseId);
 
   /// Throws StateError while another workout is running.
   Future<void> start(WorkoutPlan plan);
@@ -868,6 +870,8 @@ abstract interface class SessionStore implements Listenable {
   /// nothing was tapped. Kept in memory until the workout ends.
   List<double>? platesOf(String exerciseId);
   void keepPlates(String exerciseId, List<double>? plates);
+  SetEntry? draftOf(SessionSet set);
+  void keepDraft(SessionSet set, SetEntry? entry);
 
   void extendRest([int seconds = 30]);
   void skipRest();

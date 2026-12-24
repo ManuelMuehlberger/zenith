@@ -26,7 +26,7 @@ ZButton _button(FaceContext face, SessionExercise exercise, SessionSet set) {
   return ZButton(
     set.logged == null ? 'Log set $number' : 'Save set $number',
     kind: ZButtonKind.training,
-    onPressed: () {
+    onPressed: () => face.controller.press(() {
       face.onClosePick();
       if (set.logged != null) {
         unawaited(face.controller.save(exercise.id, set));
@@ -34,7 +34,7 @@ ZButton _button(FaceContext face, SessionExercise exercise, SessionSet set) {
       }
       unawaited(HapticFeedback.mediumImpact());
       unawaited(face.controller.log(exercise.id, set.id));
-    },
+    }),
   );
 }
 
@@ -235,7 +235,11 @@ CardFace _plainFace(
     body: height - face.sizes.foot,
     foot: face.sizes.foot,
     title: const SizedBox.shrink(),
-    button: ZButton(button, kind: ZButtonKind.training, onPressed: onPressed),
+    button: ZButton(
+      button,
+      kind: ZButtonKind.training,
+      onPressed: () => face.controller.press(onPressed),
+    ),
     content: Builder(
       builder: (context) => Padding(
         padding: const EdgeInsets.fromLTRB(cardPad, 44, cardPad, 0),

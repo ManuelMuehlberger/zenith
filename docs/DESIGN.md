@@ -361,6 +361,7 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
 
 **Break**
 
+- For half a second after a set was logged, or the clock was started, paused or resumed, the buttons of the card ignore taps, so that a double tap does not act twice.
 - Only if "Rest timer" is on in Profile. The card closes into a small break card: name, large time, which set is next, "+30 s" (white at 16%) and "Skip" (solid white). An orange filling shrinks from right to left with the time. White text on the darker orange as drawn.
 - While it runs no set can be logged. Sets are hidden, whichever exercise is in the window. The other exercises can still be looked through.
 - At zero it vibrates once if switched on and the card opens by itself. Skip opens it at once. There is no break after the last set of the workout.
@@ -389,7 +390,7 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
 - With a screen reader: "Move up", "Move down". With a keyboard the arrow keys.
 - The order, like every change here, counts for today only and never changes the plan.
 
-**Cardio** in the same card: 60 lines against the planned time, orange while it fills, over it they turn white from the start. Fields for time and level (1 to 10). Start, then Pause and Done. A tap on the time stops the clock and opens the time ruler. Done logs it. An own exercise with "Log a level" switched off shows no level and is logged without one. A running clock stays with its exercise when another one is looked at.
+**Cardio** in the same card: 60 lines against the planned time, orange while it fills, over it they turn white from the start. Fields for time and level (1 to 10). Start, then Pause and Done. A tap on the time stops the clock and opens the time ruler. Done logs it. An own exercise with "Log a level" switched off shows no level and is logged without one. Each cardio exercise has its own clock. It stays with its exercise when another one is looked at, and starting another one pauses it with its time.
 
 **Leaving**
 

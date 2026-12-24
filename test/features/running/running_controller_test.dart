@@ -117,4 +117,24 @@ void main() {
 
     expect(controller.session.platesOf(id), isNull);
   });
+
+  testWidgets('the buttons are locked for a moment after a set', (
+    tester,
+  ) async {
+    start(SampleVariant.running);
+    final exercise = controller.workout!.exercises[1];
+    var presses = 0;
+    controller.press(() => presses++);
+
+    await controller.log(exercise.id, exercise.sets[1].id);
+    controller.press(() => presses++);
+    await tester.pump(const Duration(milliseconds: 499));
+    controller.press(() => presses++);
+    expect(presses, 1);
+    await tester.pump(const Duration(milliseconds: 1));
+    controller.press(() => presses++);
+
+    expect(presses, 2);
+    stores.session.skipRest();
+  });
 }

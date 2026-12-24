@@ -7,6 +7,7 @@ import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/domain/session.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 
 import '../../helpers/redesign_checks.dart';
 
@@ -73,6 +74,8 @@ class Running {
     await tester.pumpAndSettle();
     await tester.tap(target);
     await tester.pumpAndSettle();
+    // The next tap is a deliberate one, not the second of a double tap.
+    await tester.pump(ZMotion.tapGuard);
   }
 
   Future<void> pass(Duration time) async {
