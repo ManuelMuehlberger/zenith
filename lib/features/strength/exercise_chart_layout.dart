@@ -235,13 +235,13 @@ class LiftLayout {
   }
 
   /// Every month if they fit, over a year every third or sixth, over two years
-  /// only the years.
+  /// only the years, over many years every second or fifth of them.
   void _placeMonths() {
     final days = daysBetween(points.first.date, today);
     for (final every in [
       if (days <= 366) ...[1, 2],
       if (days <= 731) ...[3, 6],
-      12,
+      ...[12, 24, 60, 120],
     ]) {
       months
         ..clear()
@@ -277,9 +277,10 @@ class LiftLayout {
       !month.isAfter(today);
       month = DateTime(month.year, month.month + 1)
     ) {
-      if ((month.month - 1) % every != 0) continue;
+      // Counted over the years, so that two years and more stay even.
+      if ((month.year * 12 + month.month - 1) % every != 0) continue;
       if (daysBetween(first, month) <= 3) continue;
-      final name = every == 12 ? '${month.year}' : _monthName(month);
+      final name = every >= 12 ? '${month.year}' : _monthName(month);
       final box = measure(name, bold: false);
       final rect = Offset(_timeX(month), size.height + 6) & box;
       if (rect.right <= size.width) {

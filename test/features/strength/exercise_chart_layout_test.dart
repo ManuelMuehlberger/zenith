@@ -176,4 +176,16 @@ void main() {
     expect(months(480), ['Oct', 'Jan', 'Apr', 'Jul', 'Oct']);
     expect(months(1800), ['2023', '2024', '2025', '2026']);
   });
+
+  test('names every second year or fewer where the years would touch', () {
+    final months = _layout([_point(3640, 40), _point(0, 50)]).months;
+
+    expect(
+      [for (final month in months) month.text],
+      ['2018', '2020', '2022', '2024', '2026'],
+    );
+    for (var i = 1; i < months.length; i++) {
+      expect(months[i].rect.left - months[i - 1].rect.right, greaterThan(7));
+    }
+  });
 }
