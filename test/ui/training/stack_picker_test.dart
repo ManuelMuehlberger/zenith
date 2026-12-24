@@ -144,4 +144,57 @@ void main() {
 
     await expectAccessibleTargets(tester);
   });
+
+  testWidgets('down never goes up, and the pin reaches no plate', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    SemanticsNode node() =>
+        tester.getSemantics(find.bySemanticsLabel('Weight stack'));
+    Future<double> step(SemanticsAction action) async {
+      node().owner!.performAction(node().id, action);
+      await tester.pumpAndSettle();
+      return _kg(tester);
+    }
+
+    await pumpZ(tester, const _Parent(kg: 5));
+    expect(node().value, '5 kg');
+    expect(node().decreasedValue, '0 kg');
+    expect(await step(SemanticsAction.decrease), 0);
+    expect(node().decreasedValue, '0 kg');
+    expect(await step(SemanticsAction.decrease), 0);
+    expect(await step(SemanticsAction.increase), 5);
+
+    // Only a small weight, without a plate.
+    await pumpZ(tester, const SizedBox());
+    await pumpZ(tester, const _Parent(kg: 2.5));
+    expect(node().decreasedValue, '2.5 kg');
+    expect(await step(SemanticsAction.decrease), 2.5);
+
+    // Between two plates.
+    await pumpZ(tester, const SizedBox());
+    await pumpZ(tester, const _Parent(kg: 7));
+    expect(node().decreasedValue, '5 kg');
+    expect(await step(SemanticsAction.decrease), 5);
+    semantics.dispose();
+  });
+
+  testWidgets('a drag above the first plate takes all plates off', (
+    tester,
+  ) async {
+    await pumpZ(tester, const _Parent(kg: 10));
+    final stack = tester.getRect(find.byType(ListView));
+    final handle = Offset(stack.right - 30, stack.top + 6 + 21 + 10);
+
+    await tester.dragFrom(handle, const Offset(0, -120));
+    await tester.pumpAndSettle();
+    expect(_kg(tester), 0);
+
+    await tester.dragFrom(
+      Offset(handle.dx, stack.top + 2),
+      const Offset(0, 45),
+    );
+    await tester.pumpAndSettle();
+    expect(_kg(tester), greaterThan(0));
+  });
 }

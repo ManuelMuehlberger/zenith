@@ -64,23 +64,37 @@ class DeckCard extends StatelessWidget {
     ),
   );
 
-  Widget _exercise(BuildContext context, CardRow row) => ConstrainedBox(
-    constraints: const BoxConstraints(minHeight: 36),
-    child: Row(
-      spacing: 10,
-      children: [
-        Expanded(
-          child: Text(
-            row.name,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: ZText.name,
-          ),
-        ),
-        Text(row.amount, softWrap: false, style: ZText.small),
-      ],
-    ),
-  );
+  Widget _exercise(BuildContext context, CardRow row) {
+    final name = Text(
+      row.name,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: ZText.name,
+    );
+    // From 130% text on, beside each other leaves too little of the name (TY7).
+    final below = MediaQuery.textScalerOf(context).scale(100) >= 130;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 36),
+      child: below
+          ? Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  name,
+                  Text(row.amount, style: ZText.small),
+                ],
+              ),
+            )
+          : Row(
+              spacing: 10,
+              children: [
+                Expanded(child: name),
+                Text(row.amount, softWrap: false, style: ZText.small),
+              ],
+            ),
+    );
+  }
 
   Widget _head(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,

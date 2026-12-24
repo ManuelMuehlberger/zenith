@@ -87,6 +87,60 @@ void main() {
     );
   });
 
+  testWidgets('puts the amount below the name with large text', (tester) async {
+    DeckWorkout named(List<CardRow> rows) => DeckWorkout(
+      name: 'Push day',
+      cover: const CoverSpec(style: CoverStyle.rings, color: CoverColor.night),
+      rows: rows,
+    );
+    await pumpZ(
+      tester,
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final rows in const [
+                [(name: 'Incline dumbbell press', amount: '3 × 10')],
+                [
+                  (name: 'Running', amount: '20 min'),
+                  (name: 'Overhead press', amount: '3 × 8'),
+                ],
+              ])
+                SizedBox(
+                  width: 292,
+                  child: DeckCard(
+                    workout: named(rows),
+                    onOpen: () {},
+                    onStart: () {},
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+      size: const Size(360, 780),
+      textScale: 2,
+    );
+
+    expect(tester.takeException(), isNull);
+    final name = tester.renderObject<RenderParagraph>(
+      find.text('Incline dumbbell press'),
+    );
+    expect(name.didExceedMaxLines, isFalse);
+    expect(
+      tester.getRect(find.text('3 × 10')).top,
+      greaterThanOrEqualTo(
+        tester.getRect(find.text('Incline dumbbell press')).bottom,
+      ),
+    );
+    expect(
+      tester.getSize(find.byType(DeckCard).first).height,
+      tester.getSize(find.byType(DeckCard).last).height,
+    );
+  });
+
   /// The number of lines of a name, after checking that no word is broken.
   int lines(WidgetTester tester, String name) {
     final text = tester.renderObject<RenderParagraph>(find.text(name));

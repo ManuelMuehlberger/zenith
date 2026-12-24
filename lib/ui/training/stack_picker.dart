@@ -78,6 +78,14 @@ class _StackPickerState extends State<StackPicker> {
   /// The place of the pinned plate, -1 for none.
   int get _pinned => (_base / _step).round() - 1;
 
+  /// The place above what is shown: the next one down from it is lighter. A
+  /// weight that the stack does not make lies between two plates.
+  int get _under => _added == null ? _pinned + 1 : _pinned;
+
+  /// The weight with the pin at [place], -1 for above the first plate.
+  double _at(int place) =>
+      (place.clamp(-1, _count - 1) + 1) * _step + (_added ?? 0);
+
   int get _count =>
       max((widget.unit == WeightUnit.kg ? 200 : 450) ~/ _step, _pinned + 4);
 
@@ -114,15 +122,14 @@ class _StackPickerState extends State<StackPicker> {
     widget.onChanged(next / weightIn(1, widget.unit));
   }
 
-  void _pin(int place) =>
-      _send((place.clamp(0, _count - 1) + 1) * _step + (_added ?? 0));
+  void _pin(int place) => _send(_at(place));
 
   void _drag(DragUpdateDetails details) {
     _dragged += details.primaryDelta!;
     final places = _dragged ~/ _pitch;
     if (places == 0) return;
     _dragged -= places * _pitch;
-    _pin(_pinned + places);
+    _pin((places < 0 ? _under : _pinned) + places);
   }
 
   @override
@@ -188,8 +195,8 @@ class _StackPickerState extends State<StackPicker> {
     final z = context.z;
     final pinned = _pinned;
     String weight(double shown) => '${numberText(shown)} ${widget.unit.name}';
-    final more = (min(pinned + 1, _count - 1) + 1) * _step + (_added ?? 0);
-    final less = max(pinned, 1) * _step + (_added ?? 0);
+    final more = _at(pinned + 1);
+    final less = _at(_under - 1);
     return Semantics(
       container: true,
       label: 'Weight stack',
@@ -197,7 +204,7 @@ class _StackPickerState extends State<StackPicker> {
       increasedValue: weight(min(more, heaviestShown)),
       decreasedValue: weight(less),
       onIncrease: () => _pin(pinned + 1),
-      onDecrease: () => _pin(pinned - 1),
+      onDecrease: () => _pin(_under - 1),
       excludeSemantics: true,
       child: SizedBox(
         width: _width,
@@ -205,7 +212,9 @@ class _StackPickerState extends State<StackPicker> {
         child: Stack(
           children: [
             Positioned.fill(
-              child: CustomPaint(painter: _Frame(ink: z.ink)),
+              child: CustomPaint(
+                painter: _Frame(colors: z, parked: pinned < 0),
+              ),
             ),
             Positioned.fill(top: _top, child: _plates(context, pinned)),
             // Wide enough for a finger on the handle of the pin.
@@ -252,10 +261,12 @@ class _StackPickerState extends State<StackPicker> {
   }
 }
 
-/// The guide rails and the head of the stack.
+/// The guide rails and the head of the stack. With [parked] the pin is in the
+/// head, above the first plate.
 class _Frame extends CustomPainter {
-  const _Frame({required this.ink});
-  final Color ink;
+  const _Frame({required this.colors, required this.parked});
+  final ZColors colors;
+  final bool parked;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -270,7 +281,14 @@ class _Frame extends CustomPainter {
           ).createShader(rail),
       );
     }
-    final paint = Paint()..color = ink;
+    final paint = Paint()..color = colors.ink;
+    if (parked) {
+      canvas
+        ..save()
+        ..translate(0, 26 - 9.5);
+      _paintPin(canvas, colors);
+      canvas.restore();
+    }
     canvas
       ..drawRect(const Rect.fromLTWH(172.5, 0, 5, _top + 10), paint)
       ..drawRRect(
@@ -280,7 +298,37 @@ class _Frame extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Frame old) => old.ink != ink;
+  bool shouldRepaint(_Frame old) =>
+      old.colors != colors || old.parked != parked;
+}
+
+/// The pin in its plate, the hole at x 175 and y 9.5.
+void _paintPin(Canvas canvas, ZColors colors) {
+  final ink = Paint()..color = colors.ink;
+  final arrows = Paint()
+    ..color = colors.card
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 2
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round;
+  canvas
+    ..drawRRect(
+      RRect.fromLTRBR(171, 6.5, 295, 12.5, const Radius.circular(3)),
+      ink,
+    )
+    ..drawCircle(const Offset(306, 9.5), 15, ink)
+    ..drawPath(
+      Path()
+        ..moveTo(306, 3.5)
+        ..relativeLineTo(0, 12)
+        ..moveTo(302.5, 6.5)
+        ..relativeLineTo(3.5, -3.5)
+        ..relativeLineTo(3.5, 3.5)
+        ..moveTo(302.5, 12.5)
+        ..relativeLineTo(3.5, 3.5)
+        ..relativeLineTo(3.5, -3.5),
+      arrows,
+    );
 }
 
 /// One plate of the stack, with the pin when it is in it.
@@ -319,7 +367,7 @@ class _Plate extends CustomPainter {
       ..paint(canvas, Offset(104, (_pitch - 2 - painter.height) / 2))
       ..dispose();
     if (pinned) {
-      _pin(canvas);
+      _paintPin(canvas, colors);
     } else {
       canvas.drawCircle(
         const Offset(175, 9.5),
@@ -327,34 +375,6 @@ class _Plate extends CustomPainter {
         Paint()..color = PlatePalette.stackHole,
       );
     }
-  }
-
-  void _pin(Canvas canvas) {
-    final ink = Paint()..color = colors.ink;
-    final arrows = Paint()
-      ..color = colors.card
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    canvas
-      ..drawRRect(
-        RRect.fromLTRBR(171, 6.5, 295, 12.5, const Radius.circular(3)),
-        ink,
-      )
-      ..drawCircle(const Offset(306, 9.5), 15, ink)
-      ..drawPath(
-        Path()
-          ..moveTo(306, 3.5)
-          ..relativeLineTo(0, 12)
-          ..moveTo(302.5, 6.5)
-          ..relativeLineTo(3.5, -3.5)
-          ..relativeLineTo(3.5, 3.5)
-          ..moveTo(302.5, 12.5)
-          ..relativeLineTo(3.5, 3.5)
-          ..relativeLineTo(3.5, -3.5),
-        arrows,
-      );
   }
 
   @override

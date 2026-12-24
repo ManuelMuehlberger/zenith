@@ -224,6 +224,25 @@ void main() {
     expect(pushDayOf(stores).style, CoverStyle.rings);
   });
 
+  test('a removal taken back after leaving stores no new workout', () async {
+    final stores = sampleStores();
+    final count = stores.plans.plans.length;
+    final controller = PlanController(
+      store: stores.plans,
+      exercises: stores.exercises,
+    );
+    controller.addExercises(['bench-press']);
+    final removed = controller.remove(controller.plan.exercises.single.id)!;
+    await controller.flush();
+    expect(controller.changed, isFalse);
+    controller.dispose();
+
+    await controller.restore(removed);
+
+    expect(stores.plans.plans, hasLength(count));
+    expect(stores.plans.unsaved, isNull);
+  });
+
   test('a swap keeps sets and rest, bodyweight starts without weight', () {
     final stores = sampleStores();
     final controller = controllerOf(stores);

@@ -174,6 +174,28 @@ void main() {
     await endNotes(tester);
   });
 
+  testWidgets('a save that fails goes on with them when it has to', (
+    tester,
+  ) async {
+    final sample = await _withChanges();
+    final stores = AppStores(
+      profile: sample.profile,
+      exercises: sample.exercises,
+      plans: _NoSaving(sample.plans),
+      session: sample.session,
+      history: sample.history,
+      insights: sample.insights,
+      backup: sample.backup,
+      now: sample.now,
+    );
+    final result = await _offer(tester, stores, mustChoose: true);
+
+    await tap(tester, 'Save');
+
+    expect((await result)?.name, 'Heavy push');
+    await endNotes(tester);
+  });
+
   testWidgets('asks before a changed workout is left', (tester) async {
     await pumpZ(tester, const SizedBox(key: Key('start')));
     UnsavedChoice? choice;

@@ -384,7 +384,7 @@ class PlanController extends ChangeNotifier {
 
   /// Takes back a removal, or with [replacing] a swap. Once the page is closed
   /// it changes what was saved there, and nothing after the changes were
-  /// discarded.
+  /// discarded or for a workout that is not stored.
   Future<void> restore(
     RemovedExercise removed, {
     bool replacing = false,
@@ -393,7 +393,8 @@ class PlanController extends ChangeNotifier {
     final closed = _disposed && !changed;
     if (closed) {
       _saved = storedPlan(store, _plan.id);
-      _plan = _saved ?? _plan;
+      if (_saved == null) return;
+      _plan = _saved!;
     }
     final list = [..._plan.exercises];
     final index = removed.index.clamp(0, list.length);

@@ -59,7 +59,7 @@ Future<UnsavedChoice?> askToSave(BuildContext context, String name) => _ask(
 /// Offers the changes of a workout that were not saved, for example because
 /// the app ended. Saving and discarding happen here. Returns the workout to go
 /// on with, when that was chosen, and with [mustChoose] also when the sheet
-/// was only closed. Without unsaved changes nothing is shown.
+/// was only closed or saving failed, so that the changes are not written over. Without unsaved changes nothing is shown.
 // policy: allow-public-api shown at the start and on another workout page.
 Future<WorkoutPlan?> offerUnsaved(
   BuildContext context, {
@@ -100,7 +100,7 @@ Future<WorkoutPlan?> offerUnsaved(
         await store.savePlan(planToSave(store, kept));
       } catch (_) {
         if (context.mounted) showZNote(context, "Couldn't save the workout");
-        return null;
+        return mustChoose ? kept : null;
       }
       await drop();
     case UnsavedChoice.discard:

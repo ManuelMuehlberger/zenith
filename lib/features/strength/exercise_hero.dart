@@ -147,7 +147,8 @@ class ExerciseHero extends StatelessWidget {
 
   Widget _dates(List<ExerciseSession> bars) {
     final days = {
-      dateText(bars.first.workout.startedAt, today),
+      // A first bar can stand for a group of workouts.
+      dateText(report.sessions.first.workout.startedAt, today),
       dateText(bars.last.workout.startedAt, today),
     };
     return ExcludeSemantics(
