@@ -12,7 +12,7 @@ import 'workout_row.dart';
 
 /// The dark orange that runs out with the rest.
 
-const _corner = 28.0;
+const cardCorner = 28.0;
 
 /// The one dark card. The faces of the exercises roll through it, the button of
 /// the one in the window stays at its bottom. While an exercise is moved it
@@ -51,7 +51,9 @@ class CardShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final corner = BorderRadius.all(
-      Radius.circular(_corner + (ZSize.trainingCorner - _corner) * folded),
+      Radius.circular(
+        cardCorner + (ZSize.trainingCorner - cardCorner) * folded,
+      ),
     );
     return Semantics(
       container: true,

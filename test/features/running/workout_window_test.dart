@@ -1,3 +1,5 @@
+import 'package:zenith/theme/zenith_tokens.dart';
+import 'package:zenith/features/running/close_layer.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,6 +46,30 @@ Future<void> _drop(WidgetTester tester, TestGesture finger) async {
   await finger.up();
   await tester.pump(const Duration(milliseconds: 300));
   await tester.pumpAndSettle();
+}
+
+final _backdrop = find.byWidgetPredicate(
+  (w) => w is CustomPaint && w.painter is BackdropPainter,
+);
+
+BackdropPainter _painter(WidgetTester tester) =>
+    tester.widget<CustomPaint>(_backdrop).painter! as BackdropPainter;
+
+/// The hole lies on the card, its corners stay dark.
+void _expectCut(WidgetTester tester) {
+  final card = tester.getRect(find.byType(CardShell));
+  final hole = _painter(tester).hole()!;
+  final bounds = hole.getBounds();
+  for (final (actual, expected) in [
+    (bounds.left, card.left),
+    (bounds.top, card.top),
+    (bounds.right, card.right),
+    (bounds.bottom, card.bottom),
+  ]) {
+    expect(actual, moreOrLessEquals(expected, epsilon: 0.5));
+  }
+  expect(hole.contains(card.center), isTrue);
+  expect(hole.contains(card.topLeft + const Offset(3, 3)), isFalse);
 }
 
 void main() {
@@ -256,5 +282,76 @@ void main() {
       });
       expect(inside, isFalse);
     }
+  });
+
+  testWidgets('a sheet darkens everything but the card', (tester) async {
+    final page = await Running.pump(tester);
+    expect(_backdrop, findsNothing);
+
+    await page.tap('Weight');
+
+    final card = tester.getRect(find.byType(CardShell));
+    final size = tester.getSize(find.byType(CloseLayerHost));
+    expect(tester.getRect(_backdrop), Offset.zero & size);
+    expect(_painter(tester).color, ZColors.light.backdrop);
+    expect(_painter(tester).shown.value, 1);
+    _expectCut(tester);
+    expect(
+      _backdrop,
+      paints..path(
+        color: ZColors.light.backdrop,
+        includes: [const Offset(2, 2), card.topLeft - const Offset(2, 2)],
+        excludes: [card.center, card.topCenter + const Offset(0, 4)],
+      ),
+    );
+  });
+
+  testWidgets('the cut follows the card while a sheet moves it up', (
+    tester,
+  ) async {
+    await Running.pump(tester, size: const Size(390, 760));
+    final before = tester.getRect(find.byType(CardShell));
+
+    await tester.tap(find.bySemanticsLabel('Weight'));
+    // The layer is built a frame after the page.
+    await tester.pump();
+    await tester.pump();
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+      _expectCut(tester);
+    }
+    await tester.pumpAndSettle();
+
+    expect(tester.getRect(find.byType(CardShell)), isNot(before));
+    _expectCut(tester);
+  });
+
+  testWidgets('with reduced motion the darkening is there and gone at once', (
+    tester,
+  ) async {
+    await Running.pump(tester, calm: true);
+
+    await tester.tap(find.bySemanticsLabel('Weight'));
+    await tester.pump();
+    await tester.pump();
+    expect(_painter(tester).shown.value, 1);
+    await tester.pump();
+    _expectCut(tester);
+
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pump();
+    await tester.pump();
+    expect(_backdrop, findsNothing);
+  });
+
+  testWidgets('the open wheel darkens nothing', (tester) async {
+    await Running.pump(tester);
+    final field = tester.getRect(find.bySemanticsLabel('Weight'));
+
+    await tester.tapAt(field.centerRight - const Offset(24, 0));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CloseLayer), findsOne);
+    expect(_backdrop, findsNothing);
   });
 }
