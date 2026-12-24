@@ -10,6 +10,7 @@ class Scene {
     this.variant = SampleVariant.full,
     this.act,
     this.grows = true,
+    this.width = 390,
   });
 
   /// The name of the reference picture, for example `home--calendar`.
@@ -26,4 +27,7 @@ class Scene {
   /// False keeps the picture as high as the phone, for a page with a list that
   /// scrolls inside and would never be shown to its end.
   final bool grows;
+
+  /// The width of the phone.
+  final double width;
 }

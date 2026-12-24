@@ -14,7 +14,8 @@ class Profile {
     this.vibrate = true,
     this.restTimer = true,
     this.plateColours = PlateColours.zenith,
-    this.platesOffKg = const [],
+    // Many gyms have no 15 kg plate, so it is switched on by who has one.
+    this.platesOffKg = const [15],
     this.platesOffLb = const [],
   });
   final String name;

@@ -8,6 +8,7 @@ import 'plates.dart';
 const _viewPlates = [
   Size(18, 96),
   Size(18, 96),
+  Size(16.5, 86),
   Size(15, 76),
   Size(11, 58),
   Size(9, 44),
@@ -65,10 +66,7 @@ class BarbellView extends StatelessWidget {
     child: CustomPaint(
       size: const Size(double.infinity, 96),
       painter: _ViewBar(
-        load: [
-          for (final plate in plateLoad(kg, unit))
-            plateSizes(unit).indexOf(plate),
-        ],
+        load: [for (final plate in plateLoad(kg, unit)) plateKind(plate, unit)],
         large: onAccent ? PlatePalette.viewDark : PlatePalette.viewAccent,
       ),
     ),
@@ -113,8 +111,8 @@ class _ViewBar extends CustomPainter {
       for (final kind in load.reversed) {
         final shape = _viewPlates[kind];
         final color = switch (kind) {
-          < 3 => large,
-          3 => PlatePalette.viewSmall,
+          < 4 => large,
+          4 => PlatePalette.viewSmall,
           _ => PlatePalette.viewSmallest,
         };
         _side(canvas, _upright(x, middle, shape, 4), color);

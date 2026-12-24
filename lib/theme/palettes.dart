@@ -48,11 +48,12 @@ abstract final class PlatePalette {
   static const _white = Color(0xFFFFFFFF);
   static const _ink = Color(0xFF141515);
 
-  /// The plate and the number on it, heaviest first, in the same order of size
-  /// in kg and lb.
+  /// The plate and the number on it, heaviest first, in the order of the sizes
+  /// in kg. The third one is only used for 15 kg.
   static const zenith = <(Color, Color)>[
     (Color(0xFF1E2020), _white),
     (Color(0xFFFF5330), _white),
+    (Color(0xFFB92F0E), _white),
     (Color(0xFFFFB9A6), _ink),
     (Color(0xFF7F8683), _white),
     (Color(0xFFF6F7F5), _ink),
@@ -61,12 +62,14 @@ abstract final class PlatePalette {
   static const competition = <(Color, Color)>[
     (Color(0xFFC8202B), _white),
     (Color(0xFF1D58B4), _white),
+    (Color(0xFFF2C230), _ink),
     (Color(0xFF2B8A4B), _white),
     (Color(0xFFF6F7F5), _ink),
     (Color(0xFF1E2020), _white),
     (Color(0xFFA9AEAB), _ink),
   ];
   static const iron = <(Color, Color)>[
+    (_iron, _white),
     (_iron, _white),
     (_iron, _white),
     (_iron, _white),

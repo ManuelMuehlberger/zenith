@@ -62,7 +62,7 @@ class UserData {
     this.vibrate = true,
     this.restTimer = true,
     this.plateColours = 'zenith',
-    List<double> platesOffKg = const [],
+    List<double> platesOffKg = const [15],
     List<double> platesOffLb = const [],
   }) : id = id ?? const Uuid().v4(),
        weightHistory = List.unmodifiable(weightHistory),
@@ -100,7 +100,7 @@ class UserData {
       vibrate: map['vibrate'] != 0,
       restTimer: map['restTimer'] != 0,
       plateColours: _readNullableString(map, 'plateColours') ?? 'zenith',
-      platesOffKg: _readSizes(map, 'platesOffKg'),
+      platesOffKg: _readSizes(map, 'platesOffKg', missing: '15'),
       platesOffLb: _readSizes(map, 'platesOffLb'),
     );
   }
@@ -149,9 +149,13 @@ String? _readNullableString(Map<String, dynamic> map, String key) {
   throw FormatException('Invalid "$key" for UserData: expected String');
 }
 
-/// Numbers separated by commas.
-List<double> _readSizes(Map<String, dynamic> map, String key) => [
-  for (final part in (_readNullableString(map, key) ?? '').split(','))
+/// Numbers separated by commas, [missing] where there is no value.
+List<double> _readSizes(
+  Map<String, dynamic> map,
+  String key, {
+  String missing = '',
+}) => [
+  for (final part in (_readNullableString(map, key) ?? missing).split(','))
     ?double.tryParse(part),
 ];
 

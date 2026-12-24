@@ -67,7 +67,7 @@ void main() {
       PlatePalette.competition,
       PlatePalette.iron,
     ]) {
-      expect(looks, hasLength(6));
+      expect(looks, hasLength(7));
       for (final (fill, number) in looks) {
         expect(
           _contrast(number, fill),

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -37,7 +38,7 @@ class PlatePicker extends StatefulWidget {
   /// The sizes that are not offered.
   final List<double> off;
 
-  /// The plates as they were tapped.
+  /// The plates that were tapped, heaviest first.
   final List<double>? kept;
 
   /// Takes the plates of every tap, before [onChanged] takes their weight.
@@ -67,10 +68,18 @@ class _PlatePickerState extends State<PlatePicker>
     if (widget.unit != old.unit || widget.rig != old.rig) return;
     final before = _load(old);
     final now = _load(widget);
-    final added = {
-      for (var i = 0; i < now.length; i++)
-        if (i >= before.length || before[i] != now[i]) i,
-    };
+    // By size, as a new plate moves the lighter ones outwards. Of a size, the
+    // new ones are the outer ones.
+    final added = <int>{};
+    for (final size in now.toSet()) {
+      final more =
+          now.where((plate) => plate == size).length -
+          before.where((plate) => plate == size).length;
+      final end = now.lastIndexOf(size) + 1;
+      for (var place = end - more; place < end; place++) {
+        added.add(place);
+      }
+    }
     if (added.isEmpty) return;
     _fresh = added;
     if (ZMotion.calm(context)) {
@@ -86,7 +95,9 @@ class _PlatePickerState extends State<PlatePicker>
     super.dispose();
   }
 
-  void _send(List<double> load) {
+  void _send(List<double> plates) {
+    // Heaviest inside, as a bar is loaded.
+    final load = [...plates]..sort((a, b) => b.compareTo(a));
     final shown = widget.rig.total(load, widget.unit);
     if (shown > heaviestShown) return;
     unawaited(HapticFeedback.lightImpact());
@@ -160,43 +171,54 @@ class _PlatePickerState extends State<PlatePicker>
     );
   }
 
-  Widget _buttons(List<double> load) {
-    final sizes = [
-      for (final size in plateSizes(widget.unit))
-        if (!widget.off.contains(size)) size,
-    ];
-    final few = sizes.length < 5;
+  /// In one row while each button is wide enough, else in two.
+  Widget _buttons(List<double> load) => LayoutBuilder(
+    builder: (context, room) {
+      final sizes = [
+        for (final size in plateSizes(widget.unit))
+          if (!widget.off.contains(size)) size,
+      ];
+      final count = sizes.length;
+      final one = count * 48 + (count - 1) * 8 <= room.maxWidth;
+      final top = one ? count : (count + 1) ~/ 2;
+      final few = one && count < 5;
+      final gap = one ? 8.0 : 10.0;
+      final side = min(54.0, (room.maxWidth - (top - 1) * gap) / top);
+      Widget row(List<double> of) => Row(
+        mainAxisAlignment: one && !few
+            ? MainAxisAlignment.spaceBetween
+            : MainAxisAlignment.center,
+        spacing: one && !few ? 0 : gap,
+        children: [
+          for (final size in of)
+            SizedBox.square(dimension: side, child: _button(load, size)),
+        ],
+      );
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: gap,
+        children: [
+          row(sizes.sublist(0, top)),
+          if (!one) row(sizes.sublist(top)),
+        ],
+      );
+    },
+  );
+
+  Widget _button(List<double> load, double size) {
     final what = widget.rig == PlateRig.belt ? 'a' : 'two';
     final noun = widget.rig == PlateRig.belt ? 'plate' : 'plates';
-    return Row(
-      mainAxisAlignment: few
-          ? MainAxisAlignment.center
-          : MainAxisAlignment.spaceBetween,
-      spacing: few ? 6 : 2,
-      children: [
-        for (final size in sizes)
-          Flexible(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 54),
-              child: AspectRatio(
-                aspectRatio: 1,
-                child: ZTap(
-                  label:
-                      'Add $what ${numberText(size)} ${widget.unit.name} $noun',
-                  corner: 27,
-                  onTap: () => _send([...load, size]),
-                  child: FittedBox(
-                    child: PlateFace(
-                      weight: size,
-                      unit: widget.unit,
-                      colours: widget.colours,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
+    return ZTap(
+      label: 'Add $what ${numberText(size)} ${widget.unit.name} $noun',
+      corner: 27,
+      onTap: () => _send([...load, size]),
+      child: FittedBox(
+        child: PlateFace(
+          weight: size,
+          unit: widget.unit,
+          colours: widget.colours,
+        ),
+      ),
     );
   }
 }

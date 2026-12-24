@@ -66,7 +66,7 @@ Future<List<int>> _render(WidgetTester tester, Scene scene) async {
   final boundary = GlobalKey();
   var height = referenceSize.height;
   tester.view.devicePixelRatio = 2;
-  tester.view.physicalSize = Size(referenceSize.width, height) * 2;
+  tester.view.physicalSize = Size(scene.width, height) * 2;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     RepaintBoundary(
@@ -86,7 +86,7 @@ Future<List<int>> _render(WidgetTester tester, Scene scene) async {
     final hidden = _hiddenHeight(tester);
     if (hidden < 1) break;
     height += hidden.ceilToDouble();
-    tester.view.physicalSize = Size(referenceSize.width, height) * 2;
+    tester.view.physicalSize = Size(scene.width, height) * 2;
     await tester.pumpAndSettle();
   }
   late final List<int> png;

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/profile.dart';
+import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/training/plate_drawings.dart';
 
 import '../../helpers/redesign_checks.dart';
@@ -39,6 +40,24 @@ void main() {
       ).shouldRepaint(SledDrawing(_shown([20], colours: PlateColours.iron))),
       isTrue,
     );
+  });
+
+  test('15 kg is drawn between 20 and 10', () {
+    final canvas = TestRecordingCanvas();
+    BarDrawing(_shown([20, 15, 10])).paint(canvas, const Size(390, 150));
+
+    double height(Color fill) => [
+      for (final call in canvas.invocations)
+        if (call.invocation.memberName == #drawRRect &&
+            (call.invocation.positionalArguments[1] as Paint).color
+                    .toARGB32() ==
+                fill.toARGB32())
+          (call.invocation.positionalArguments[0] as RRect).height,
+    ].single;
+
+    expect(height(PlatePalette.zenith[1].$1), 118);
+    expect(height(PlatePalette.zenith[2].$1), 105);
+    expect(height(PlatePalette.zenith[3].$1), 92);
   });
 
   testWidgets('every drawing takes many plates on a narrow screen', (
