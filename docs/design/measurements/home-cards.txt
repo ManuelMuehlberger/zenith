@@ -1,0 +1,50 @@
+home-cards  390x772
+0,0 390x772  div  bg=#EFF0ED
+  20,9.2 370x30.8  span  "Hey, Alex"  28/800  #141515  lh30.8  ls-0.56px
+  20,40 370x18.8  span  "1 of 3 workouts this week"  15/400  #5A5D5A  lh18.8
+  12,68 324x316  div  bg=#FF5330  r=28  pad=18 14 14 14
+    32,86 206.2x30.2  span  "Push day"  28/800  #141515  lh30.2  ls-0.56px
+    32,119.2 206.2x18.8  span  "Chest and shoulders are rested"  15/400  #141515  lh18.8
+    262,86 56x56  img  r=16  shadow=#141515@0.25 0px 2px 8px 0px
+    32,154 284x37  div  border=T1 #141515@0.2
+      32,162.4 99.6x21.3  span  "Bench press"  17/650  #141515  lh21.3
+      283.4,163.6 32.6x18.8  span  "4 × 8"  15/400  #141515  lh18.8
+    32,191 284x37  div  border=T1 #141515@0.2
+      32,199.4 126.3x21.3  span  "Overhead press"  17/650  #141515  lh21.3
+      283.1,200.6 32.9x18.8  span  "3 × 8"  15/400  #141515  lh18.8
+    32,228 284x37  div  border=T1 #141515@0.2
+      32,236.4 130.7x21.3  span  "Incline dumbbell"  17/650  #141515  lh21.3
+      275.3,237.6 40.7x18.8  span  "3 × 10"  15/400  #141515  lh18.8
+    32,265 284x27.8  div  "and 1 more, about 50 min"  15/400  #141515  lh18.8  border=T1 #141515@0.2  pad=8 0 0 0
+    26,314 296x56  div  "Start workout"  17/750  #FFFFFF  lh21.3  bg=#141515  r=28
+  346,68 324x316  div  bg=#FFD3C6  r=28  pad=18 14 14 14
+    366,86 199.8x30.2  span  "Conditioning"  28/800  #141515  lh30.2  ls-0.56px
+    366,119.2 199.8x18.8  span  "Last trained 2 weeks ago"  15/400  #141515  lh18.8
+    596,86 56x56  img  r=16  shadow=#141515@0.25 0px 2px 8px 0px
+    366,154 284x37  div  border=T1 #141515@0.2
+      366,162.4 67x21.3  span  "Running"  17/650  #141515  lh21.3
+      605,163.6 45x18.8  span  "20 min"  15/400  #141515  lh18.8
+    366,191 284x37  div  border=T1 #141515@0.2
+      366,199.4 56.3x21.3  span  "Pull-up"  17/650  #141515  lh21.3
+      609.3,200.6 40.7x18.8  span  "3 × 10"  15/400  #141515  lh18.8
+    366,228 284x37  div  border=T1 #141515@0.2
+      366,236.4 45.1x21.3  span  "Plank"  17/650  #141515  lh21.3
+      598.1,237.6 51.9x18.8  span  "3 × 45 s"  15/400  #141515  lh18.8
+    366,265 284x27.8  div  "About 35 min"  15/400  #141515  lh18.8  border=T1 #141515@0.2  pad=8 0 0 0
+    360,314 296x56  div  "Start workout"  17/750  #FFFFFF  lh21.3  bg=#141515  r=28
+  0,384 390x50.8  div  "Next card: bodyweight and cardio"  15/400  #5A5D5A  lh18.8  pad=22 0 10 20
+  12,434.8 324x316  div  bg=#FFD3C6  r=28  pad=18 14 14 14
+    32,452.8 199.8x30.2  span  "Conditioning"  28/800  #141515  lh30.2  ls-0.56px
+    32,486 199.8x18.8  span  "Last trained 2 weeks ago"  15/400  #141515  lh18.8
+    262,452.8 56x56  img  r=16  shadow=#141515@0.25 0px 2px 8px 0px
+    32,520.8 284x37  div  border=T1 #141515@0.2
+      32,529.1 67x21.3  span  "Running"  17/650  #141515  lh21.3
+      271,530.4 45x18.8  span  "20 min"  15/400  #141515  lh18.8
+    32,557.8 284x37  div  border=T1 #141515@0.2
+      32,566.1 56.3x21.3  span  "Pull-up"  17/650  #141515  lh21.3
+      275.3,567.4 40.7x18.8  span  "3 × 10"  15/400  #141515  lh18.8
+    32,594.8 284x37  div  border=T1 #141515@0.2
+      32,603.1 45.1x21.3  span  "Plank"  17/650  #141515  lh21.3
+      264.1,604.4 51.9x18.8  span  "3 × 45 s"  15/400  #141515  lh18.8
+    32,631.8 284x27.8  div  "About 35 min"  15/400  #141515  lh18.8  border=T1 #141515@0.2  pad=8 0 0 0
+    26,680.8 296x56  div  "Start workout"  17/750  #FFFFFF  lh21.3  bg=#141515  r=28

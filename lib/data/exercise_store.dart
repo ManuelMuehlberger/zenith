@@ -147,12 +147,13 @@ class StoredExerciseStore extends ChangeNotifier implements ExerciseStore {
   );
 
   @override
-  List<ExerciseInfo> alternativesFor(String id) {
-    final main = infoOf(id)?.main;
-    if (main == null) return const [];
-    return List.unmodifiable(
-      all.where((e) => e.id != id && e.main == main).take(2),
-    );
+  List<ExerciseInfo> alternativesFor(
+    String id, {
+    Set<String> without = const {},
+  }) {
+    final exercise = infoOf(id);
+    if (exercise == null) return const [];
+    return closestAlternatives(exercise, all, without: without);
   }
 
   @override
@@ -213,6 +214,12 @@ class StoredExerciseStore extends ChangeNotifier implements ExerciseStore {
       await _service.restoreCustomExercise(id);
       _changed();
     });
+  });
+
+  @override
+  Future<void> setLoadsPlates(String id, bool value) => _queue.run(() async {
+    await _service.setLoadsPlates(id, value);
+    _changed();
   });
 
   Exercise _ownModel(String id) {

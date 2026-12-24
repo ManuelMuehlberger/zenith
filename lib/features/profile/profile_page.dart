@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
@@ -10,6 +11,7 @@ import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/surfaces.dart';
 import 'backup_actions.dart';
+import 'debug_section.dart';
 import 'edit_profile_sheet.dart';
 import 'profile_controller.dart';
 import 'profile_head.dart';
@@ -88,16 +90,23 @@ class _ProfilePageState extends State<ProfilePage> {
           value: countText(profile.weeklyGoal, 'workout'),
           onTap: () => showGoalSheet(context, controller),
         ),
-        _row(
-          'Rest between sets',
-          value: clockText(Duration(seconds: profile.restSeconds)),
-          onTap: () => showRestSheet(context, controller),
-        ),
         SwitchRow(
-          title: 'Vibrate when rest ends',
-          value: profile.vibrate,
-          onChanged: (on) => controller.apply((p) => p.copyWith(vibrate: on)),
+          title: 'Rest timer',
+          value: profile.restTimer,
+          onChanged: (on) => controller.apply((p) => p.copyWith(restTimer: on)),
         ),
+        if (profile.restTimer) ...[
+          _row(
+            'Rest between sets',
+            value: clockText(Duration(seconds: profile.restSeconds)),
+            onTap: () => showRestSheet(context, controller),
+          ),
+          SwitchRow(
+            title: 'Vibrate when rest ends',
+            value: profile.vibrate,
+            onChanged: (on) => controller.apply((p) => p.copyWith(vibrate: on)),
+          ),
+        ],
         _row(
           'Achievements',
           onTap: () => unawaited(Routes.achievements(context)),
@@ -121,6 +130,10 @@ class _ProfilePageState extends State<ProfilePage> {
           'Weight unit',
           value: profile.unit.name,
           onTap: () => showUnitSheet(context, _controller!),
+        ),
+        _row(
+          'Plates',
+          onTap: () => unawaited(Routes.plates(context)),
           divider: false,
         ),
       ],
@@ -146,6 +159,9 @@ class _ProfilePageState extends State<ProfilePage> {
         style: ZText.small.copyWith(color: context.z.inkSoft),
       ),
     ),
+    // Release builds drop the section with this condition.
+    if (kDebugMode)
+      if (_stores!.debug case final debug?) DebugSection(debug),
   ];
 
   @override

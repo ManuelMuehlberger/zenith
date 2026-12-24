@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
+import '../../app/pick_picture.dart';
 import '../../domain/exercise.dart';
 import '../../domain/muscle.dart';
 import '../../ui/controls.dart';

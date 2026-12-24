@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 
 import '../data/exercise_search.dart';
@@ -7,6 +9,7 @@ import '../domain/history.dart';
 import '../domain/muscle.dart';
 import '../domain/plan.dart';
 import '../domain/profile.dart';
+import '../domain/session.dart';
 import '../domain/stores.dart';
 import 'sample_data.dart';
 
@@ -34,6 +37,7 @@ class SampleProfileStore extends SampleStore implements ProfileStore {
   Future<void> save(Profile profile) async {
     data.command();
     data.profile = profile;
+    if (!profile.restTimer) data.rest = null;
     data.changed();
   }
 
@@ -87,12 +91,13 @@ class SampleExerciseStore extends SampleStore implements ExerciseStore {
   );
 
   @override
-  List<ExerciseInfo> alternativesFor(String id) {
-    final main = byId(id)?.main;
-    if (main == null) return const [];
-    return List.unmodifiable(
-      all.where((e) => e.id != id && e.main == main).take(2),
-    );
+  List<ExerciseInfo> alternativesFor(
+    String id, {
+    Set<String> without = const {},
+  }) {
+    final exercise = byId(id);
+    if (exercise == null) return const [];
+    return closestAlternatives(exercise, all, without: without);
   }
 
   @override
@@ -114,7 +119,10 @@ class SampleExerciseStore extends SampleStore implements ExerciseStore {
   Future<void> update(String id, OwnExerciseDraft draft) async {
     data.command();
     final index = data.exercises.indexWhere((e) => e.id == id);
-    data.exercises[index] = _fromDraft(id, draft);
+    data.exercises[index] = _withLoadsPlates(
+      _fromDraft(id, draft),
+      data.exercises[index].loadsPlates,
+    );
     data.changed();
   }
 
@@ -128,6 +136,55 @@ class SampleExerciseStore extends SampleStore implements ExerciseStore {
       data.changed();
     };
   }
+
+  @override
+  Future<void> setLoadsPlates(String id, bool value) async {
+    data.command();
+    final index = data.exercises.indexWhere((e) => e.id == id);
+    final changed = _withLoadsPlates(data.exercises[index], value);
+    data.exercises[index] = changed;
+    final running = data.running;
+    if (running != null) {
+      data.running = RunningWorkout(
+        id: running.id,
+        planId: running.planId,
+        name: running.name,
+        style: running.style,
+        color: running.color,
+        coverImage: running.coverImage,
+        startedAt: running.startedAt,
+        currentExerciseId: running.currentExerciseId,
+        lastLoggedAt: running.lastLoggedAt,
+        exercises: List.unmodifiable([
+          for (final exercise in running.exercises)
+            exercise.exercise.id == id
+                ? SessionExercise(
+                    id: exercise.id,
+                    exercise: changed,
+                    restSeconds: exercise.restSeconds,
+                    sets: exercise.sets,
+                  )
+                : exercise,
+        ]),
+      );
+    }
+    data.changed();
+  }
+
+  ExerciseInfo _withLoadsPlates(ExerciseInfo old, bool value) => ExerciseInfo(
+    id: old.id,
+    name: old.name,
+    kind: old.kind,
+    equipment: old.equipment,
+    main: old.main,
+    helpers: old.helpers,
+    steps: old.steps,
+    note: old.note,
+    imagePath: old.imagePath,
+    isOwn: old.isOwn,
+    logsLevel: old.logsLevel,
+    loadsPlates: value,
+  );
 
   ExerciseInfo _fromDraft(String id, OwnExerciseDraft draft) => ExerciseInfo(
     id: id,
@@ -147,6 +204,18 @@ class SampleExerciseStore extends SampleStore implements ExerciseStore {
 class SamplePlanStore extends SampleStore implements PlanStore {
   SamplePlanStore(super.data);
 
+  /// The folder of the last picture, as samples keep none of their own.
+  @override
+  String? coverFolder;
+
+  @override
+  Future<String> keepCoverPicture(String path) async {
+    data.command();
+    final file = File(path);
+    coverFolder = file.parent.path;
+    return file.uri.pathSegments.last;
+  }
+
   @override
   List<WorkoutPlan> get plans =>
       List.unmodifiable(data.plans.map(_withLastDone));
@@ -161,6 +230,23 @@ class SamplePlanStore extends SampleStore implements PlanStore {
       }
     }
     return plan;
+  }
+
+  @override
+  WorkoutPlan? get unsaved => data.unsaved;
+
+  @override
+  Future<void> keepUnsaved(WorkoutPlan plan) async {
+    data.command();
+    data.unsaved = plan;
+    data.changed();
+  }
+
+  @override
+  Future<void> dropUnsaved() async {
+    data.command();
+    data.unsaved = null;
+    data.changed();
   }
 
   @override
@@ -285,6 +371,7 @@ class SamplePlanStore extends SampleStore implements PlanStore {
         name: plan.name,
         style: plan.style,
         color: plan.color,
+        coverImage: plan.coverImage,
         exercises: plan.exercises,
         folderId: folderId,
       );
@@ -373,6 +460,7 @@ class SampleHistoryStore extends SampleStore implements HistoryStore {
         name: workout.name,
         style: workout.style,
         color: workout.color,
+        coverImage: workout.coverImage,
         startedAt: workout.startedAt,
         minutes: workout.minutes,
         exercises: workout.exercises,
@@ -393,6 +481,7 @@ class SampleHistoryStore extends SampleStore implements HistoryStore {
         name: workout.name,
         style: workout.style,
         color: workout.color,
+        coverImage: workout.coverImage,
         startedAt: workout.startedAt,
         minutes: minutes,
         exercises: workout.exercises,
@@ -451,6 +540,7 @@ WorkoutPlan copyPlan(
   name: name ?? plan.name,
   style: plan.style,
   color: plan.color,
+  coverImage: plan.coverImage,
   exercises: List.unmodifiable(exercises ?? plan.exercises),
   folderId: plan.folderId,
   lastDone: lastDone ?? plan.lastDone,
@@ -466,6 +556,7 @@ PastWorkout copyPastWorkout(
   name: workout.name,
   style: workout.style,
   color: workout.color,
+  coverImage: workout.coverImage,
   startedAt: workout.startedAt,
   minutes: workout.minutes,
   exercises: List.unmodifiable(exercises),

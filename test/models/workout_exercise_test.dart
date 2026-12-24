@@ -109,4 +109,40 @@ void main() {
       expect(exerciseWithSets.totalSets, 3);
     });
   });
+
+  group('planned weight', () {
+    WorkoutExercise exercise(List<(double, double?)> sets) => WorkoutExercise(
+      workoutId: 'w',
+      exerciseSlug: 'squat',
+      sets: [
+        for (final (index, (target, actual)) in sets.indexed)
+          WorkoutSet(
+            workoutExerciseId: 'e',
+            setIndex: index,
+            targetWeight: target,
+            actualWeight: actual,
+            isCompleted: actual != null,
+          ),
+      ],
+    );
+
+    List<double?> planned(WorkoutExercise exercise) => [
+      for (var i = 0; i < exercise.sets.length; i++)
+        exercise.plannedWeightOf(i),
+    ];
+
+    test('the same for all takes over the last logged one', () {
+      final same = exercise([(60, 62.5), (60, 65), (60, null), (60, null)]);
+
+      expect(same.isPlannedUniform, isTrue);
+      expect(planned(same), [60, 60, 65, 65]);
+    });
+
+    test('different ones are kept', () {
+      final ramp = exercise([(60, 62.5), (70, null), (80, null)]);
+
+      expect(ramp.isPlannedUniform, isFalse);
+      expect(planned(ramp), [60, 70, 80]);
+    });
+  });
 }

@@ -50,6 +50,24 @@ void main() {
     expect(_picture, paints..drrect(color: CoverPalette.hairline));
   });
 
+  testWidgets('the corner is a quarter of the size unless given', (
+    tester,
+  ) async {
+    CoverImages.shared.clear();
+    await pumpZ(
+      tester,
+      const Row(
+        children: [
+          WorkoutCover(_spec, size: 48),
+          WorkoutCover(_spec, size: 48, corner: 8),
+        ],
+      ),
+    );
+
+    // Two pictures, as they differ in their corners.
+    expect(CoverImages.shared.length, 2);
+  });
+
   testWidgets('a large cover always has its shadow and ring', (tester) async {
     await pumpZ(tester, const WorkoutCover(_spec, size: ZSize.coverOnPlan));
 

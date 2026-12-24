@@ -1,0 +1,23 @@
+profile-training  390x844
+0,0 390x844  div  bg=#EFF0ED
+  20,24 350x21.3  div  "Training"  17/750  #5A5D5A  lh21.3
+  20,70.6 90.5x21.3  span  "Weekly goal"  17/400  #141515  lh21.3
+  260,70.6 110x21.3  span  "3 workouts"  17/400  #5A5D5A  lh21.3
+    350,71.3 20x20  svg
+  20,109.3 350x57  div  border=T1 #D5D7D2
+    20,127.6 77.2x21.3  span  "Rest timer"  17/400  #141515  lh21.3
+    318,116.3 52x44  button  label="Rest timer"
+      318,122.3 52x32  span  bg=#141515  r=16
+        341,125.3 26x26  span  bg=#FFFFFF  r=13
+  20,166.3 350x57  div  border=T1 #D5D7D2
+    20,184.6 138.4x21.3  span  "Rest between sets"  17/400  #141515  lh21.3
+    307.9,184.6 62.1x21.3  span  "2:00"  17/400  #5A5D5A  lh21.3
+      350,185.3 20x20  svg
+  20,223.3 350x57  div  border=T1 #D5D7D2
+    20,241.6 170.6x21.3  span  "Vibrate when rest ends"  17/400  #141515  lh21.3
+    318,230.3 52x44  button  label="Vibrate when rest ends"
+      318,236.3 52x32  span  bg=#141515  r=16
+        341,239.3 26x26  span  bg=#FFFFFF  r=13
+  20,280.3 350x57  div  border=T1 #D5D7D2
+    20,298.6 108.1x21.3  span  "Achievements"  17/400  #141515  lh21.3
+    350,299.3 20x20  svg

@@ -24,7 +24,19 @@ class Medal extends StatefulWidget {
     this.turnable = false,
     this.valueSize,
     super.key,
-  });
+  }) : first = false;
+
+  /// The medal of the first workout: ink, a 1 and no unit. It says nothing to
+  /// screen readers, its tile does.
+  const Medal.first({required this.size, super.key})
+    : value = '1',
+      unit = '',
+      kind = MedalKind.workouts,
+      progress = null,
+      turn = 0,
+      turnable = false,
+      valueSize = 40,
+      first = true;
   final String value;
   final String unit;
   final MedalKind kind;
@@ -35,6 +47,7 @@ class Medal extends StatefulWidget {
 
   /// The size of the number, where it is not the usual one for [size].
   final double? valueSize;
+  final bool first;
 
   @override
   State<Medal> createState() => _MedalState();
@@ -109,6 +122,7 @@ class _MedalState extends State<Medal> with SingleTickerProviderStateMixin {
         painter: _painter(context),
       ),
     );
+    if (widget.first) return ExcludeSemantics(child: disc);
     if (!widget.turnable) {
       return Semantics(label: label, excludeSemantics: true, child: disc);
     }
@@ -129,7 +143,9 @@ class _MedalState extends State<Medal> with SingleTickerProviderStateMixin {
   _MedalPainter _painter(BuildContext context) {
     final z = context.z;
     final open = widget.progress != null;
-    final (base, ink) = open
+    final (base, ink) = widget.first
+        ? (z.ink, z.onNight)
+        : open
         ? (z.page, z.inkSoft)
         : switch (widget.kind) {
             MedalKind.record => (MedalPalette.record, MedalPalette.onRecord),
@@ -142,7 +158,7 @@ class _MedalState extends State<Medal> with SingleTickerProviderStateMixin {
     return _MedalPainter(
       turn: _turn,
       value: widget.value,
-      unit: widget.unit,
+      unit: widget.unit.isEmpty ? null : widget.unit,
       base: base,
       ink: ink,
       progress: widget.progress,
@@ -165,7 +181,7 @@ class _MedalPainter extends CustomPainter {
   }) : super(repaint: turn);
   final Animation<double> turn;
   final String value;
-  final String unit;
+  final String? unit;
   final Color base;
   final Color ink;
   final double? progress;
@@ -233,7 +249,8 @@ class _MedalPainter extends CustomPainter {
     // Light from above, shade at the lower edge.
     _inset(canvas, rect, const Offset(0, 2), 2, MedalPalette.highlight);
     _inset(canvas, rect, const Offset(0, -4), 6, MedalPalette.shade);
-    final emboss = ink == MedalPalette.onWorkouts
+    // Light ink stands on a dark disc.
+    final emboss = ink == MedalPalette.onWorkouts || ink.computeLuminance() > .5
         ? const Shadow(color: MedalPalette.embossDark, offset: Offset(0, -1))
         : const Shadow(color: MedalPalette.embossLight, offset: Offset(0, 1));
     if (back) {
@@ -300,17 +317,20 @@ class _MedalPainter extends CustomPainter {
     final large = rect.width >= 150;
     final number = valueSize ?? rect.width * (large ? 64 / 208 : 28 / 104);
     final small = large ? rect.width * 22 / 208 : 13.0;
-    final under = TextSpan(
-      text: unit,
-      style: ZText.tiny.copyWith(
-        fontSize: small,
-        fontVariations: const [FontVariation('wght', 750)],
-        height: 1,
-        color: ink,
-        shadows: [?shadow],
-      ),
-    );
-    _texts(canvas, rect, [_wide(value, number, shadow), under], large ? 4 : 2);
+    _texts(canvas, rect, [
+      _wide(value, number, shadow),
+      if (unit case final unit?)
+        TextSpan(
+          text: unit,
+          style: ZText.tiny.copyWith(
+            fontSize: small,
+            fontVariations: const [FontVariation('wght', 750)],
+            height: 1,
+            color: ink,
+            shadows: [?shadow],
+          ),
+        ),
+    ], large ? 4 : 2);
   }
 
   /// Lines under each other in the middle of the disc. Long ones shrink. The

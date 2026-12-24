@@ -1,3 +1,4 @@
+import 'package:zenith/domain/exercise.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/data/plan_mapping.dart';
 import 'package:zenith/domain/cover.dart';
@@ -69,5 +70,48 @@ void main() {
     expect((exercise.id, exercise.notes), ('e', 'Deep'));
     expect(exercise.sets.single.targetWeight, 100);
     expect(exercise.sets.single.targetRestSeconds, 90);
+  });
+
+  test('unsaved changes are read back as they were', () {
+    final bench = ExerciseInfo(
+      id: 'bench-press',
+      name: 'Bench press',
+      kind: ExerciseKind.strength,
+      equipment: Equipment.barbell,
+    );
+    final changed = WorkoutPlan(
+      id: 'p',
+      name: '',
+      style: CoverStyle.bloom,
+      color: CoverColor.night,
+      coverImage: 'cover_a.jpg',
+      folderId: 'f',
+      exercises: [
+        PlannedExercise(
+          id: 'e',
+          exercise: bench,
+          restSeconds: 45,
+          sets: const [SetEntry(reps: 5, kg: 62.5, seconds: 3, level: 2)],
+        ),
+      ],
+    );
+    final content = draftContentOf(changed);
+
+    final read = draftPlanOf(content, infoOf: (_) => bench);
+    expect(read.coverImage, 'cover_a.jpg');
+    expect(
+      storedPlanOf(
+        changed,
+        stored: null,
+        defaultRestSeconds: 120,
+      ).template.coverImage,
+      'cover_a.jpg',
+    );
+
+    expect(draftContentOf(read), content);
+    expect((read.exercises.single.sets.single.kg, read.folderId), (62.5, 'f'));
+    final unknown = draftPlanOf(content, infoOf: (_) => null);
+    expect(unknown.exercises.single.exercise.name, 'bench-press');
+    expect(() => draftPlanOf('no', infoOf: (_) => null), throwsFormatException);
   });
 }

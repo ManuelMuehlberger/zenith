@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:logging/logging.dart';
@@ -7,15 +8,19 @@ import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
 import '../data/exercise_pictures.dart';
+import '../data/picture_metadata.dart';
 
-/// The pictures of own exercises inside a backup file. They are in a table that
-/// only a backup has, cut into rows that Android can still read. One object
-/// serves one backup or one restore.
+/// The pictures of own exercises and covers inside a backup file. They are in a
+/// table that only a backup has, cut into rows that Android can still read. One
+/// object serves one backup or one restore.
 // policy: allow-public-api the picture part of saving and restoring.
 class BackupPictures {
-  BackupPictures._(this._pictures, String documents)
+  BackupPictures._(this._pictures, String documents, this._onStep)
     : _folder = '$documents/${ExercisePictures.folder}',
-      _staging = Directory('$documents/${ExercisePictures.folder}.import');
+      _staging = _stagingIn(documents);
+
+  static Directory _stagingIn(String documents) =>
+      Directory('$documents/${ExercisePictures.folder}.import');
 
   static const table = 'BackupPicture';
 
@@ -25,6 +30,7 @@ class BackupPictures {
   final Logger _logger = Logger('BackupPictures');
   final ExercisePictures _pictures;
   final String _folder;
+  final void Function()? _onStep;
 
   /// Holds the unpacked pictures, and those they replace, until the restore
   /// is over.
@@ -35,12 +41,42 @@ class BackupPictures {
   final _replaced = <String>[];
   var _keepStaging = false;
 
-  static Future<BackupPictures> open() async {
+  static Future<BackupPictures> open({void Function()? onStep}) async {
     final pictures = ExercisePictures();
     await pictures.open();
     final documents = await getApplicationDocumentsDirectory();
-    return BackupPictures._(pictures, documents.path);
+    return BackupPictures._(pictures, documents.path, onStep);
   }
+
+  /// Whether a killed restore left files of pictures in [documents].
+  static Future<bool> hasSetAside(String documents) =>
+      _stagingIn(documents).exists();
+
+  /// After a killed restore: brings the pictures back that were set aside, over
+  /// those of the backup with [replaceExisting], and removes the rest.
+  static Future<void> putBack(
+    String documents, {
+    required bool replaceExisting,
+  }) async {
+    final staging = _stagingIn(documents);
+    if (!await staging.exists()) return;
+    final old = Directory('${staging.path}/old');
+    if (await old.exists()) {
+      await for (final file in old.list()) {
+        if (file is! File) continue;
+        final target =
+            '$documents/${ExercisePictures.folder}/'
+            '${file.uri.pathSegments.last}';
+        if (replaceExisting || !await File(target).exists()) {
+          await file.rename(target);
+        }
+      }
+    }
+    await staging.delete(recursive: true);
+  }
+
+  /// False if [undo] could not bring every picture back.
+  bool get isWhole => !_keepStaging;
 
   /// Puts the pictures that exercises show into the database at [path], which
   /// is a copy and never the live one. Older data with a path or a list gets
@@ -78,6 +114,11 @@ class BackupPictures {
           );
         }
       }
+      for (final name in await _coversIn(database)) {
+        final file = _pictures.shown(name);
+        if (file == null || packed.contains(name)) continue;
+        if (await _packFile(database, name, file)) packed.add(name);
+      }
       return packed.length;
     } finally {
       await database.close();
@@ -95,30 +136,31 @@ class BackupPictures {
   }
 
   /// False if the file cannot be read, which leaves nothing of it behind.
+  /// A picture of earlier versions goes in without what is written about it.
   Future<bool> _packFile(Database database, String name, String path) async {
+    final Uint8List content;
     try {
-      await database.transaction((transaction) async {
-        final file = await File(path).open();
-        try {
-          var part = 0;
-          Uint8List data;
-          do {
-            data = await file.read(partSize);
-            await transaction.insert(table, {
-              'name': name,
-              'part': part++,
-              'data': data,
-            });
-          } while (data.length == partSize);
-        } finally {
-          await file.close();
-        }
-      });
-      return true;
+      content = withoutMetadata(await File(path).readAsBytes());
     } on FileSystemException catch (error, stackTrace) {
       _logger.warning('Left a picture out', error, stackTrace);
       return false;
     }
+    await database.transaction((transaction) async {
+      var part = 0;
+      var at = 0;
+      Uint8List data;
+      do {
+        final end = min(at + partSize, content.length);
+        data = Uint8List.sublistView(content, at, end);
+        await transaction.insert(table, {
+          'name': name,
+          'part': part++,
+          'data': data,
+        });
+        at = end;
+      } while (data.length == partSize);
+    });
+    return true;
   }
 
   /// Takes the pictures out of the database at [path], a copy of a backup, and
@@ -138,6 +180,7 @@ class BackupPictures {
       final used = {
         for (final row in await database.rawQuery('SELECT image FROM Exercise'))
           row['image'],
+        ...await _coversIn(database),
       };
       final names = await database.rawQuery('SELECT DISTINCT name FROM $table');
       for (final row in names) {
@@ -175,6 +218,10 @@ class BackupPictures {
     } finally {
       await file.close();
     }
+    final unpacked = File('${_staging.path}/new/$name');
+    final content = await unpacked.readAsBytes();
+    final clean = withoutMetadata(content);
+    if (!identical(clean, content)) await unpacked.writeAsBytes(clean);
   }
 
   static bool _isName(String name) =>
@@ -189,14 +236,17 @@ class BackupPictures {
     if (_unpacked.isEmpty) return;
     await Directory(_folder).create(recursive: true);
     for (final name in _unpacked) {
-      final target = File('$_folder/$name');
-      if (await target.exists()) {
-        await target.copy('${_staging.path}/old/$name');
+      final target = '$_folder/$name';
+      if (await File(target).exists()) {
+        // Moved, not copied: what is set aside is always a whole picture.
+        await File(target).rename('${_staging.path}/old/$name');
         _replaced.add(name);
+        _onStep?.call();
       } else {
         _added.add(name);
       }
-      await File('${_staging.path}/new/$name').rename(target.path);
+      await File('${_staging.path}/new/$name').rename(target);
+      _onStep?.call();
     }
   }
 
@@ -232,6 +282,32 @@ class BackupPictures {
     }
   }
 
+  static final _draftCover = RegExp('"coverImage":"([^"]+)"');
+
+  /// The cover pictures of workouts, past workouts and unsaved changes.
+  /// Older data has none.
+  static Future<List<String>> _coversIn(DatabaseExecutor database) async {
+    final names = <String>[];
+    for (final table in ['WorkoutTemplate', 'Workout']) {
+      final columns = await database.rawQuery('PRAGMA table_info($table)');
+      if (!columns.any((column) => column['name'] == 'coverImage')) continue;
+      final rows = await database.rawQuery(
+        'SELECT coverImage FROM $table WHERE coverImage IS NOT NULL',
+      );
+      names.addAll([for (final row in rows) row['coverImage']! as String]);
+    }
+    final drafts = await database.rawQuery(
+      "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'PlanDraft'",
+    );
+    if (drafts.isNotEmpty) {
+      for (final row in await database.query('PlanDraft')) {
+        final found = _draftCover.firstMatch(row['content']! as String);
+        if (found != null) names.add(found[1]!);
+      }
+    }
+    return names;
+  }
+
   /// The pictures named by the database at [path], or null if it cannot be
   /// read. It is only read.
   Future<List<String>?> imagesIn(String path) async {
@@ -245,7 +321,10 @@ class BackupPictures {
       final rows = await database.rawQuery(
         "SELECT image FROM Exercise WHERE image <> ''",
       );
-      return [for (final row in rows) row['image']! as String];
+      return [
+        for (final row in rows) row['image']! as String,
+        ...await _coversIn(database),
+      ];
     } catch (error, stackTrace) {
       _logger.warning('Could not read the pictures', error, stackTrace);
       return null;

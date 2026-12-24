@@ -10,6 +10,7 @@ extension PlanCover on WorkoutPlan {
   CoverSpec get cover => CoverSpec(
     style: style,
     color: color,
+    image: coverImage,
     exercises: [for (final e in exercises) ?_shape(e.exercise, e.sets)],
   );
 }
@@ -19,6 +20,7 @@ extension PastCover on PastWorkout {
   CoverSpec get cover => CoverSpec(
     style: style,
     color: color,
+    image: coverImage,
     exercises: [for (final e in exercises) ?_shape(e.exercise, e.sets)],
   );
 }
@@ -28,6 +30,7 @@ extension RunningCover on RunningWorkout {
   CoverSpec get cover => CoverSpec(
     style: style,
     color: color,
+    image: coverImage,
     exercises: [
       for (final e in exercises)
         ?_shape(e.exercise, [for (final s in e.sets) s.logged ?? s.planned]),

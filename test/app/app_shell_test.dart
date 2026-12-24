@@ -110,6 +110,23 @@ void main() {
     );
   });
 
+  testWidgets('a tab ends 16 above the tab bar without a workout', (
+    tester,
+  ) async {
+    await pumpShell(tester, stores: SampleStores());
+
+    _home(tester).jumpTo(_home(tester).maxScrollExtent);
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getBottomLeft(find.byType(WorkoutsCard)).dy,
+      moreOrLessEquals(
+        tester.getTopLeft(find.byType(ZTabBar)).dy - 16,
+        epsilon: 0.5,
+      ),
+    );
+  });
+
   testWidgets('the opened calendar ends above the bar', (tester) async {
     await pumpShell(tester);
     final open = find.bySemanticsLabel(RegExp('Open the calendar'));

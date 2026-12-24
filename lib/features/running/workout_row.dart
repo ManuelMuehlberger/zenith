@@ -1,0 +1,341 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../domain/profile.dart';
+import '../../domain/session.dart';
+import '../../domain/wording.dart';
+import '../../theme/zenith_tokens.dart';
+import '../../ui/icons.dart';
+import '../../ui/press.dart';
+import 'window_places.dart';
+
+/// A row without large text.
+const _height = 60.0;
+
+/// The height of "Add exercise".
+const addRowHeight = 56.0;
+
+const _picture = 44.0;
+const _handle = 48.0;
+
+/// The height of the slot of every row, with its margins. All rows have the
+/// same, so that they can change places.
+double rowSlotHeight(BuildContext context, List<SessionExercise> exercises) {
+  final scaler = MediaQuery.textScalerOf(context);
+  final base = DefaultTextStyle.of(context).style;
+  final room =
+      MediaQuery.sizeOf(context).width.clamp(0, ZSize.maxContentWidth) -
+      2 * ZSize.margin -
+      8 -
+      _picture -
+      14 -
+      _handle -
+      4;
+  var name = 0.0;
+  for (final exercise in exercises) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: exercise.exercise.name,
+        style: base.merge(ZText.name),
+      ),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+      maxLines: 2,
+    )..layout(maxWidth: room);
+    if (painter.height > name) name = painter.height;
+    painter.dispose();
+  }
+  final needed = name + scaler.scale(15) * 1.25 + 12;
+  return (needed > _height ? needed : _height) + 2 * rowInset;
+}
+
+/// The amount below the name of a row, in the words of the design.
+String amountText(SessionExercise exercise, WeightUnit unit) {
+  final sets = [for (final set in exercise.sets) set.logged ?? set.planned];
+  final logged = exercise.sets.any((set) => set.logged != null);
+  return setsText(
+    sets,
+    unit,
+    planned: !logged,
+    equipment: exercise.exercise.equipment,
+  );
+}
+
+/// An exercise above or below the card.
+class WorkoutRow extends StatelessWidget {
+  const WorkoutRow({
+    required this.exercise,
+    required this.unit,
+    required this.onTap,
+    this.lifted = false,
+    this.handle,
+    super.key,
+  });
+  final SessionExercise exercise;
+  final WeightUnit unit;
+  final VoidCallback onTap;
+
+  /// It is being moved.
+  final bool lifted;
+
+  /// Null for a finished exercise, which cannot be moved.
+  final Widget? handle;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = context.z;
+    final done = exercise.isDone;
+    final amount = amountText(exercise, unit);
+    final name = exercise.exercise.name;
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: ZSize.margin,
+        vertical: rowInset,
+      ),
+      child: AnimatedScale(
+        scale: lifted ? 1.03 : 1,
+        duration: ZMotion.calm(context) ? Duration.zero : ZMotion.press,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: z.card,
+            borderRadius: const BorderRadius.all(
+              Radius.circular(ZSize.trainingCorner),
+            ),
+            boxShadow: lifted
+                ? [
+                    BoxShadow(
+                      color: z.ink.withValues(alpha: 0.28),
+                      offset: const Offset(0, 10),
+                      blurRadius: 26,
+                    ),
+                  ]
+                : null,
+          ),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ZTap(
+                label: name,
+                value: done ? '$amount, done' : amount,
+                corner: ZSize.trainingCorner,
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 8, right: _handle + 4),
+                  child: Row(
+                    spacing: 14,
+                    children: [
+                      RowPicture(exercise: exercise, done: done),
+                      Expanded(
+                        child: RowTexts(
+                          name: name,
+                          second: amount,
+                          color: z.ink,
+                          soft: z.inkSoft,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (handle case final handle?)
+                Positioned(
+                  right: 2,
+                  top: 0,
+                  bottom: 0,
+                  child: Center(child: handle),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The square before the name: the equipment, or the check when all sets are
+/// logged.
+class RowPicture extends StatelessWidget {
+  const RowPicture({required this.exercise, required this.done, super.key});
+  final SessionExercise exercise;
+  final bool done;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: done
+        ? Container(
+            width: _picture,
+            height: _picture,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: context.z.ink,
+              borderRadius: const BorderRadius.all(
+                Radius.circular(ZSize.iconCorner),
+              ),
+            ),
+            child: ZGlyph(
+              ZIcon.check,
+              size: 20,
+              color: context.z.card,
+              stroke: 3.4,
+            ),
+          )
+        : EquipmentIcon(exercise.exercise.equipment, size: _picture),
+  );
+}
+
+/// The name of a row and the line below it.
+class RowTexts extends StatelessWidget {
+  const RowTexts({
+    required this.name,
+    required this.second,
+    required this.color,
+    required this.soft,
+    super.key,
+  });
+  final String name;
+  final String second;
+  final Color color;
+  final Color soft;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisAlignment: MainAxisAlignment.center,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(
+        name,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: ZText.name.copyWith(color: color),
+      ),
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(
+          second,
+          style: ZText.small.copyWith(
+            color: soft,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+/// The two lines that pick a row up. Arrow keys and screen reader actions
+/// move it without dragging.
+class MoveHandle extends StatelessWidget {
+  const MoveHandle({
+    required this.name,
+    required this.onLift,
+    required this.onDrag,
+    required this.onDrop,
+    required this.onStep,
+    super.key,
+  });
+  final String name;
+
+  /// The finger is down at this global height.
+  final ValueChanged<double> onLift;
+  final ValueChanged<double> onDrag;
+  final VoidCallback onDrop;
+
+  /// One place up (-1) or down (1).
+  final ValueChanged<int> onStep;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    button: true,
+    label: 'Move $name',
+    customSemanticsActions: {
+      const CustomSemanticsAction(label: 'Move up'): () => onStep(-1),
+      const CustomSemanticsAction(label: 'Move down'): () => onStep(1),
+    },
+    child: Focus(
+      onKeyEvent: (node, event) {
+        if (event is KeyUpEvent) return KeyEventResult.ignored;
+        final step = switch (event.logicalKey) {
+          LogicalKeyboardKey.arrowUp => -1,
+          LogicalKeyboardKey.arrowDown => 1,
+          _ => 0,
+        };
+        if (step == 0) return KeyEventResult.ignored;
+        onStep(step);
+        return KeyEventResult.handled;
+      },
+      child: Builder(
+        builder: (context) => RawGestureDetector(
+          // It takes the finger at once, before the window can.
+          gestures: {
+            EagerGestureRecognizer:
+                GestureRecognizerFactoryWithHandlers<EagerGestureRecognizer>(
+                  EagerGestureRecognizer.new,
+                  (_) {},
+                ),
+          },
+          child: Listener(
+            behavior: HitTestBehavior.opaque,
+            onPointerDown: (event) => onLift(event.position.dy),
+            onPointerMove: (event) => onDrag(event.delta.dy),
+            onPointerUp: (_) => onDrop(),
+            onPointerCancel: (_) => onDrop(),
+            child: CustomPaint(
+              foregroundPainter: Focus.of(context).hasPrimaryFocus
+                  ? ZFocusRing(context.z.ink, ZSize.iconCorner, inside: true)
+                  : null,
+              child: SizedBox.square(
+                dimension: _handle,
+                child: Center(
+                  child: ZGlyph(
+                    ZIcon.drag,
+                    size: 22,
+                    color: context.z.inkSoft,
+                    stroke: 2.2,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The last row of the list.
+class AddExerciseRow extends StatelessWidget {
+  const AddExerciseRow({required this.onTap, super.key});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => ZTap(
+    label: 'Add exercise',
+    corner: ZSize.iconCorner,
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Row(
+        spacing: 14,
+        children: [
+          SizedBox(
+            width: _picture,
+            child: Center(child: ZGlyph(ZIcon.add, color: context.z.ink)),
+          ),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                'Add exercise',
+                style: ZText.name.copyWith(color: context.z.ink),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}

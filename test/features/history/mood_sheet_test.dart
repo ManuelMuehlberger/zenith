@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/features/history/mood_sheet.dart';
 import 'package:zenith/features/history/past_workout_controller.dart';
+import 'package:zenith/ui/mood_faces.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'history_harness.dart';
@@ -30,6 +31,7 @@ void main() {
     final stores = sampleStores();
     final id = december(stores, 16).id;
     await _open(tester, stores, id);
+    expect(find.byType(MoodFaces), findsOneWidget);
 
     await tap(tester, 'Great');
     expect(stored(stores, id).mood, 5);

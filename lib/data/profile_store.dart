@@ -69,6 +69,12 @@ class StoredProfileStore extends ChangeNotifier implements ProfileStore {
     weeklyGoal: data.weeklyGoal,
     restSeconds: data.restSeconds,
     vibrate: data.vibrate,
+    restTimer: data.restTimer,
+    plateColours:
+        PlateColours.values.asNameMap()[data.plateColours] ??
+        PlateColours.zenith,
+    platesOffKg: data.platesOffKg,
+    platesOffLb: data.platesOffLb,
   );
 
   @override
@@ -91,6 +97,10 @@ class StoredProfileStore extends ChangeNotifier implements ProfileStore {
         weeklyGoal: profile.weeklyGoal,
         restSeconds: profile.restSeconds,
         vibrate: profile.vibrate,
+        restTimer: profile.restTimer,
+        plateColours: profile.plateColours.name,
+        platesOffKg: profile.platesOffKg,
+        platesOffLb: profile.platesOffLb,
       ),
     );
   });

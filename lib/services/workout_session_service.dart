@@ -329,6 +329,7 @@ class WorkoutSessionService extends ChangeNotifier {
             notes: template.notes,
             coverStyle: template.coverStyle,
             coverColor: template.coverColor,
+            coverImage: template.coverImage,
             status: WorkoutStatus.inProgress,
             templateId: template.id,
             startedAt: clock(),
@@ -404,7 +405,12 @@ class WorkoutSessionService extends ChangeNotifier {
         final exercise = exercises[index];
         var added = _nextSetFor(exercise);
         final last = exercise.sets.isEmpty ? null : exercise.sets.last;
-        if (takeOverLoggedWeight && last != null && last.isCompleted) {
+        // Where all were planned the same, the new one is planned so too and
+        // takes over the logged weight like the others.
+        if (takeOverLoggedWeight &&
+            last != null &&
+            last.isCompleted &&
+            !exercise.isPlannedUniform) {
           added = added.copyWith(targetWeight: last.actualWeight);
         }
         exercises[index] = exercise.copyWith(sets: [...exercise.sets, added]);
@@ -422,8 +428,8 @@ class WorkoutSessionService extends ChangeNotifier {
     notifyListeners();
   });
 
-  /// Logs the first open set of an exercise. The open sets after it plan the
-  /// same weight. After its last set the next unfinished exercise is opened.
+  /// Logs the first open set of an exercise. After its last set the next
+  /// unfinished exercise is opened.
   ///
   /// Returns null if there was no open set, else the logged set and whether any
   /// set of the workout is still open.
@@ -455,8 +461,7 @@ class WorkoutSessionService extends ChangeNotifier {
     return (set: logged, hasOpenSets: exercises.any(_hasOpenSet));
   });
 
-  /// Changes a logged set. The open exercise stays as it is. The open sets take
-  /// over the weight only if no later set was logged.
+  /// Changes a logged set. The open exercise stays as it is.
   Future<void> correctSet(String exerciseId, String setId, SetValues values) =>
       _serialized(() async {
         final exerciseIndex = _indexOf(exerciseId);
@@ -494,15 +499,7 @@ class WorkoutSessionService extends ChangeNotifier {
     final session = _currentSession!;
     final exercise = session.exercises[exerciseIndex];
     final sets = [...exercise.sets]..[setIndex] = logged;
-    final changed = [logged];
-    final later = sets.skip(setIndex + 1);
-    if (logged.actualWeight != null && !later.any((set) => set.isCompleted)) {
-      for (var i = setIndex + 1; i < sets.length; i++) {
-        sets[i] = sets[i].copyWith(targetWeight: logged.actualWeight);
-        changed.add(sets[i]);
-      }
-    }
-    await _workoutSetDao.updateAll(changed);
+    await _workoutSetDao.updateAll([logged]);
 
     final exercises = [...session.exercises]
       ..[exerciseIndex] = exercise.copyWith(sets: sets);
@@ -677,6 +674,46 @@ class WorkoutSessionService extends ChangeNotifier {
         await _saveExercises(exercises, currentId);
       });
 
+  /// Moves an unfinished exercise to the place [to]. Finished ones are listed
+  /// above it. Moved above the current exercise, it becomes the current one.
+  Future<void> moveExercise(String exerciseId, int to) => _serialized(() async {
+    final index = _indexOf(exerciseId);
+    if (index == -1) {
+      return;
+    }
+    final all = _currentSession!.exercises;
+    final moved = all[index];
+    if (!_hasOpenSet(moved)) {
+      return;
+    }
+    final currentId = _currentExercise?.id;
+    final done = [
+      for (final exercise in all)
+        if (!_hasOpenSet(exercise)) exercise,
+    ];
+    final exercises = [
+      ...done,
+      for (final exercise in all)
+        if (_hasOpenSet(exercise) && exercise.id != exerciseId) exercise,
+    ];
+    final place = to.clamp(done.length, exercises.length);
+    exercises.insert(place, moved);
+    final current = exercises.indexWhere((e) => e.id == currentId);
+    await _saveExercises(exercises, place < current ? exerciseId : currentId);
+  });
+
+  /// Reads the exercises of the running workout again, after one was changed.
+  Future<void> refreshExerciseDetails() => _serialized(() async {
+    final session = _currentSession;
+    if (session == null) {
+      return;
+    }
+    final exercises = [...session.exercises];
+    await enrichExercisesWithDetails(exercises);
+    _currentSession = session.copyWith(exercises: exercises);
+    notifyListeners();
+  });
+
   /// For each of [slugs] the logged sets of the last completed workout that had
   /// this exercise.
   Future<Map<String, List<WorkoutSet>>> lastLoggedSets(
@@ -832,7 +869,12 @@ class WorkoutSessionService extends ChangeNotifier {
     if (_currentSetIndex < exercise.sets.length) {
       final set = exercise.sets[_currentSetIndex];
       if (!set.isCompleted) {
-        await _changeSet(exercise.id, set.id, _completedWithGoals);
+        final weight = exercise.plannedWeightOf(_currentSetIndex);
+        await _changeSet(
+          exercise.id,
+          set.id,
+          (set) => _completedWithGoals(set, weight),
+        );
       }
     }
     if (_currentSession == null) {
@@ -886,14 +928,15 @@ class WorkoutSessionService extends ChangeNotifier {
   }
 
   /// Records the goal for every value the user left empty.
-  WorkoutSet _completedWithGoals(WorkoutSet set) => set.copyWith(
-    isCompleted: true,
-    actualReps: set.actualReps ?? set.targetReps,
-    actualWeight: set.actualWeight ?? set.targetWeight,
-    actualDurationSeconds:
-        set.actualDurationSeconds ?? set.targetDurationSeconds,
-    actualDifficulty: set.actualDifficulty ?? set.targetDifficulty,
-  );
+  WorkoutSet _completedWithGoals(WorkoutSet set, double? plannedWeight) =>
+      set.copyWith(
+        isCompleted: true,
+        actualReps: set.actualReps ?? set.targetReps,
+        actualWeight: set.actualWeight ?? plannedWeight,
+        actualDurationSeconds:
+            set.actualDurationSeconds ?? set.targetDurationSeconds,
+        actualDifficulty: set.actualDifficulty ?? set.targetDifficulty,
+      );
 
   Future<Workout> completeWorkout({
     String? notes,

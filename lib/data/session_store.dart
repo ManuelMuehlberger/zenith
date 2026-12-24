@@ -9,6 +9,7 @@ import '../domain/exercise.dart';
 import '../domain/history.dart';
 import '../domain/plan.dart';
 import '../domain/session.dart';
+import '../domain/set_drafts.dart';
 import '../domain/stores.dart';
 import '../models/workout_set.dart';
 import '../services/live_workout_notification_service.dart';
@@ -41,6 +42,9 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     bool Function()? isForeground,
     bool Function()? isVibrationOn,
     int Function()? defaultRestSeconds,
+    bool Function()? isRestTimerOn,
+    Listenable? settings,
+    Listenable? exerciseEdits,
     Future<void> Function(double kg)? saveBodyWeight,
   }) : _service = service ?? WorkoutSessionService.instance,
        _notifications = notifications ?? LiveWorkoutNotificationService(),
@@ -52,9 +56,16 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
        _defaultRestSeconds =
            defaultRestSeconds ??
            (() => UserService.instance.currentProfile?.restSeconds ?? 120),
+       _isRestTimerOn =
+           isRestTimerOn ??
+           (() => UserService.instance.currentProfile?.restTimer ?? true),
+       _settings = settings ?? UserService.instance,
+       _exerciseEdits = exerciseEdits,
        _saveBodyWeight = saveBodyWeight {
     _service.clock = now;
     _service.addListener(_onServiceChanged);
+    _settings.addListener(_onSettingsChanged);
+    _exerciseEdits?.addListener(_onExercisesChanged);
   }
 
   static bool _isAppInFront() {
@@ -72,6 +83,11 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   final bool Function() _isForeground;
   final bool Function() _isVibrationOn;
   final int Function() _defaultRestSeconds;
+  final bool Function() _isRestTimerOn;
+
+  /// Tells of changes of the profile.
+  final Listenable _settings;
+  final Listenable? _exerciseEdits;
 
   /// Saves the body weight of a finished workout. Without it the service adds
   /// an entry.
@@ -86,8 +102,12 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   /// The workout that rest, cardio clock and last set time belong to.
   String? _workoutId;
   DateTime? _lastLoggedAt;
-  CardioClock? _cardio;
+
+  /// By exercise id. At most one of them runs.
+  final Map<String, CardioClock> _clocks = {};
+  final SetDrafts _drafts = SetDrafts();
   final Map<String, List<SetEntry>> _last = {};
+  final Map<String, List<double>> _plates = {};
   Future<PastWorkout>? _finishing;
 
   @override
@@ -111,13 +131,19 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   RestTimer? get rest => _countdown.rest;
 
   @override
-  CardioClock? get cardio {
-    final cardio = _cardio;
+  CardioClock? get cardio => _clocks.values
+      .map((clock) => cardioOf(clock.exerciseId))
+      .nonNulls
+      .where((clock) => clock.runningSince != null)
+      .firstOrNull;
+
+  /// A removed exercise has its clock again when the removal is undone.
+  @override
+  CardioClock? cardioOf(String exerciseId) {
     final exercises = _service.currentSession?.exercises ?? const [];
-    if (cardio == null || !exercises.any((e) => e.id == cardio.exerciseId)) {
-      return null;
-    }
-    return cardio;
+    return exercises.any((e) => e.id == exerciseId)
+        ? _clocks[exerciseId]
+        : null;
   }
 
   /// Restores the running workout with its rest and cardio clock.
@@ -133,8 +159,12 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     final memory = await SessionMemory.read();
     if (memory != null && memory.workoutId == session.id) {
       _lastLoggedAt = memory.lastLoggedAt;
-      _cardio = memory.cardio;
-      if (memory.rest case final rest?) _countdown.restore(rest);
+      _clocks.addAll({
+        for (final clock in memory.clocks) clock.exerciseId: clock,
+      });
+      if (memory.rest case final rest? when _isRestTimerOn()) {
+        _countdown.restore(rest);
+      }
       if (memory.currentExerciseId case final id?) {
         await _service.selectExercise(id);
       }
@@ -214,8 +244,8 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     if (logged == null) return;
 
     _lastLoggedAt = now();
-    if (_cardio?.exerciseId == exerciseId) _cardio = null;
-    if (isCardio || !logged.hasOpenSets) {
+    _clocks.remove(exerciseId);
+    if (isCardio || !logged.hasOpenSets || !_isRestTimerOn()) {
       _countdown.clear();
     } else {
       _countdown.start(_restAfter(logged.set));
@@ -296,6 +326,9 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
 
     SetTarget target(SetEntry entry) =>
         setTargetOf(entry, isCardio: isCardio, restSeconds: old.restSeconds);
+    _plates.remove(exerciseId);
+    _clocks.remove(exerciseId);
+    _drafts.drop(old.sets);
     await _service.swapExercise(exerciseId, replacement.id, (replaced) {
       if (!sameKind) {
         return isCardio
@@ -323,6 +356,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
 
   @override
   Future<Undo> removeExercise(String exerciseId) async {
+    _drafts.drop(_exercise(exerciseId)?.sets ?? const []);
     final removed = await _service.removeExercise(exerciseId);
     await _remember();
     return () async {
@@ -332,6 +366,31 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
       await _remember();
     };
   }
+
+  @override
+  Future<void> moveExercise(String exerciseId, int to) async {
+    await _service.moveExercise(exerciseId, to);
+    await _remember();
+  }
+
+  @override
+  List<double>? platesOf(String exerciseId) => _plates[exerciseId];
+
+  @override
+  void keepPlates(String exerciseId, List<double>? plates) {
+    if (plates == null) {
+      _plates.remove(exerciseId);
+    } else {
+      _plates[exerciseId] = List.unmodifiable(plates);
+    }
+    notifyListeners();
+  }
+
+  @override
+  SetEntry? draftOf(SessionSet set) => _drafts.of(set);
+
+  @override
+  void keepDraft(SessionSet set, SetEntry? entry) => _drafts.keep(set, entry);
 
   @override
   void extendRest([int seconds = 30]) {
@@ -354,9 +413,10 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   @override
   Future<void> startCardio(String exerciseId) async {
     if (_exercise(exerciseId) == null) return;
-    final old = _cardio?.exerciseId == exerciseId ? _cardio : null;
+    final old = _clocks[exerciseId];
     if (old?.runningSince != null) return;
-    _cardio = CardioClock(
+    _pauseClocks();
+    _clocks[exerciseId] = CardioClock(
       exerciseId: exerciseId,
       elapsed: old?.elapsed ?? Duration.zero,
       runningSince: now(),
@@ -367,17 +427,15 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
 
   @override
   Future<void> pauseCardio() async {
-    final cardio = _cardio;
-    final since = cardio?.runningSince;
-    if (cardio == null || since == null) return;
-    final ran = now().difference(since);
-    _cardio = CardioClock(
-      exerciseId: cardio.exerciseId,
-      // The clock of the device can move back.
-      elapsed: cardio.elapsed + (ran.isNegative ? Duration.zero : ran),
-    );
+    if (cardio == null) return;
+    _pauseClocks();
     notifyListeners();
     await _remember();
+  }
+
+  void _pauseClocks() {
+    final time = now();
+    _clocks.updateAll((_, clock) => clock.pausedAt(time));
   }
 
   @override
@@ -434,7 +492,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
         currentExerciseId: _currentExerciseId,
         lastLoggedAt: _lastLoggedAt,
         rest: _countdown.rest,
-        cardio: _cardio,
+        clocks: _clocks.values.toList(),
       ).write(),
     );
   }
@@ -443,10 +501,22 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   void _forget() {
     _countdown.clear();
     _syncAlert();
-    _cardio = null;
+    _clocks.clear();
+    _drafts.clear();
     _lastLoggedAt = null;
     _workoutId = null;
+    _plates.clear();
   }
+
+  /// Switching the rest timer off ends a rest that runs.
+  void _onSettingsChanged() {
+    if (_isRestTimerOn() || _countdown.rest == null) return;
+    skipRest();
+  }
+
+  void _onExercisesChanged() => unawaited(
+    _attempt('read the exercises again', _service.refreshExerciseDetails),
+  );
 
   /// The service also changes and ends workouts, not only this store.
   void _onServiceChanged() {
@@ -518,6 +588,8 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   @override
   void dispose() {
     _service.removeListener(_onServiceChanged);
+    _settings.removeListener(_onSettingsChanged);
+    _exerciseEdits?.removeListener(_onExercisesChanged);
     _countdown.clear();
     super.dispose();
   }

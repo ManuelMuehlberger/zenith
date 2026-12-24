@@ -11,8 +11,8 @@ class SessionSet {
   });
   final String id;
 
-  /// Prefilled values. After a set is logged, the following open sets take
-  /// over its weight and keep their own reps.
+  /// Prefilled values. If all sets of the exercise were planned with the same
+  /// weight, the open sets take over a logged one. Reps are never taken over.
   final SetEntry planned;
   final SetEntry? logged;
 
@@ -46,12 +46,14 @@ class RunningWorkout {
     required this.currentExerciseId,
     this.planId,
     this.lastLoggedAt,
+    this.coverImage,
   });
   final String id;
   final String? planId;
   final String name;
   final CoverStyle style;
   final CoverColor color;
+  final String? coverImage;
   final DateTime startedAt;
   final List<SessionExercise> exercises;
 
@@ -80,6 +82,18 @@ class CardioClock {
 
   /// Null while paused.
   final DateTime? runningSince;
+
+  /// This clock stopped at [now]. A paused one stays as it is.
+  CardioClock pausedAt(DateTime now) {
+    final since = runningSince;
+    if (since == null) return this;
+    final ran = now.difference(since);
+    return CardioClock(
+      exerciseId: exerciseId,
+      // The clock of the device can move back.
+      elapsed: elapsed + (ran.isNegative ? Duration.zero : ran),
+    );
+  }
 }
 
 class FinishDetails {

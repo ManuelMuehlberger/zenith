@@ -53,6 +53,23 @@ void main() {
     expect(bars.describe(0), 'Thu 12 Nov, 80 kg');
   });
 
+  testWidgets('years of workouts stay readable bars', (tester) async {
+    final many = [
+      for (var i = 0; i < 150; i++)
+        session(_sets, ago: 150 - i, inFrame: i > 140, oneRepMaxKg: 40.0 + i),
+    ];
+    await _pump(tester, sessions: many, bestKg: 60, selected: 35);
+
+    expect(tester.widget<ZBars>(find.byType(ZBars)).values, hasLength(36));
+    // The last bar is the newest workout.
+    expect(find.text('189 kg'), findsOneWidget);
+    // The left date is the first workout, not the best of the first group.
+    expect(find.text('25 Jul'), findsOneWidget);
+    // A bar is marked when the workout it shows is in the timeframe.
+    final bars = tester.widget<ZBars>(find.byType(ZBars));
+    expect(bars.highlighted, {for (var i = 27; i < 36; i++) i});
+  });
+
   testWidgets('the gain is the difference of the written numbers', (
     tester,
   ) async {

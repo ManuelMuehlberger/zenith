@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/plan.dart';
+import 'package:zenith/domain/profile.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'plan_harness.dart';
@@ -25,7 +26,7 @@ void main() {
   testWidgets('steps sets, reps, weight and rest', (tester) async {
     final stores = await pumpPlan(tester);
     await openBench(tester);
-    PlannedExercise bench() => pushDayOf(stores).exercises.first;
+    PlannedExercise bench() => onPage(stores).exercises.first;
 
     await tap(tester, 'More sets');
     await tap(tester, 'Less reps');
@@ -43,7 +44,7 @@ void main() {
   testWidgets('switches between the modes and back', (tester) async {
     final stores = await pumpPlan(tester);
     await openBench(tester);
-    List<SetEntry> sets() => pushDayOf(stores).exercises.first.sets;
+    List<SetEntry> sets() => onPage(stores).exercises.first.sets;
 
     await tap(tester, 'Each set');
     expect(find.text('62.5 kg'), findsNWidgets(4));
@@ -102,7 +103,7 @@ void main() {
 
     expect(find.text('135 lb'), findsOneWidget);
     expect(
-      pushDayOf(stores).exercises.first.sets.first.kg,
+      onPage(stores).exercises.first.sets.first.kg,
       closeTo(135 * 0.45359237, 1e-9),
     );
   });
@@ -111,13 +112,13 @@ void main() {
     final stores = sampleStores();
     await usePounds(stores);
     await pumpPlan(tester, stores: stores);
-    final before = pushDayOf(stores).exercises.first.sets;
+    final before = onPage(stores).exercises.first.sets;
 
     await tap(tester, 'Bench press, 4 × 8, 138 lb');
     await tap(tester, 'Each set');
     await closeSheet(tester);
 
-    expect(pushDayOf(stores).exercises.first.sets, same(before));
+    expect(onPage(stores).exercises.first.sets, same(before));
   });
 
   testWidgets('ends of the range are disabled', (tester) async {
@@ -127,7 +128,7 @@ void main() {
       await tap(tester, 'More sets');
     }
 
-    expect(pushDayOf(stores).exercises.first.sets, hasLength(10));
+    expect(onPage(stores).exercises.first.sets, hasLength(10));
   });
 
   testWidgets('an exercise without sets gets one', (tester) async {
@@ -157,7 +158,7 @@ void main() {
     await tap(tester, 'Same sets');
     await tap(tester, 'More sets');
 
-    expect(pushDayOf(stores).exercises.single.sets.single.reps, 10);
+    expect(onPage(stores).exercises.single.sets.single.reps, 10);
   });
 
   testWidgets('cardio has a time and a level', (tester) async {
@@ -172,7 +173,7 @@ void main() {
     await tap(tester, 'More time');
     await tap(tester, 'Lower level');
 
-    final set = pushDayOf(stores).exercises.single.sets.single;
+    final set = onPage(stores).exercises.single.sets.single;
     expect((set.seconds, set.level), (660, 4));
     expect(find.text('Each set'), findsNothing);
     expect(find.text('Rest'), findsNothing);
@@ -196,7 +197,7 @@ void main() {
     expect(find.text('Level'), findsNothing);
     await tap(tester, 'Less time');
 
-    final set = pushDayOf(stores).exercises.single.sets.single;
+    final set = onPage(stores).exercises.single.sets.single;
     expect((set.seconds, set.level), (540, 0));
   });
 
@@ -206,11 +207,25 @@ void main() {
 
     await tap(tester, 'Remove');
     expect(find.text('Bench press removed'), findsOneWidget);
-    expect(pushDayOf(stores).exercises, hasLength(3));
+    expect(onPage(stores).exercises, hasLength(3));
 
     await tap(tester, 'Undo');
-    expect(pushDayOf(stores).exercises.first.exercise.name, 'Bench press');
+    // As stored again, so nothing is left to save.
+    expect(stores.plans.unsaved, isNull);
+    expect(onPage(stores).exercises.first.exercise.name, 'Bench press');
     await endNotes(tester);
+  });
+
+  testWidgets('without the rest timer there is no rest to set', (tester) async {
+    final stores = sampleStores();
+    await stores.profile.save(const Profile(name: 'Alex', restTimer: false));
+    await pumpPlan(tester, stores: stores);
+
+    await openBench(tester);
+
+    expect(find.text('Sets'), findsOneWidget);
+    expect(find.text('Rest'), findsNothing);
+    expect(find.bySemanticsLabel('Less rest'), findsNothing);
   });
 
   testWidgets('targets, labels and reduced motion', (tester) async {

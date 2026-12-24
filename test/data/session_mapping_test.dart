@@ -23,6 +23,7 @@ void main() {
         name: 'Cardio day',
         style: CoverStyle.bloom,
         color: CoverColor.night,
+        coverImage: 'cover_a.jpg',
         folderId: 'folder',
         exercises: [
           PlannedExercise(
@@ -37,6 +38,7 @@ void main() {
 
     expect((template.id, template.folderId), ('plan', 'folder'));
     expect((template.coverStyle, template.coverColor), ('bloom', 'night'));
+    expect(template.coverImage, 'cover_a.jpg');
     final set = template.exercises.single.sets.single;
     expect((set.targetDurationSeconds, set.targetRestSeconds), (600, 45));
     expect(set.targetDifficulty, isNull);
@@ -62,5 +64,23 @@ void main() {
     final exercise = past.exercises.single.exercise;
     expect((exercise.name, exercise.kind), ('gone', ExerciseKind.strength));
     expect((past.style, past.color), (CoverStyle.mosaic, CoverColor.orange));
+  });
+
+  test('open sets show the logged weight where all were planned the same', () {
+    final exercise = exerciseWith([
+      (goalReps: 8, goalWeight: 60, reps: 8, weight: 65, done: true),
+      goal(8, 60),
+    ], workoutId: 'w');
+
+    final running = runningWorkoutOf(
+      completedWorkout(DateTime(2026), id: 'w', exercises: [exercise]),
+      currentExerciseId: null,
+      lastLoggedAt: null,
+      last: const {},
+      defaultRestSeconds: 60,
+    );
+
+    final sets = running.exercises.single.sets;
+    expect([for (final set in sets) set.planned.kg], [60, 65]);
   });
 }

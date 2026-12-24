@@ -20,6 +20,7 @@ void main() {
   test('an exercise is done when every set is logged', () {
     expect(exercise(null).isDone, isFalse);
     expect(exercise(SetEntry()).isDone, isTrue);
+    expect(exercise(null).sets.single.planned.kg, 0);
   });
 
   test('a running workout with its timers', () {
@@ -41,5 +42,22 @@ void main() {
     expect(rest.endsAt, rest.startedAt);
     expect(cardio.runningSince, isNull);
     expect(details.note, isEmpty);
+  });
+
+  test('a paused clock holds its time', () {
+    final start = DateTime(2026, 12, 22, 18);
+    final clock = CardioClock(
+      exerciseId: 'c',
+      elapsed: const Duration(seconds: 5),
+      runningSince: start,
+    );
+
+    final paused = clock.pausedAt(start.add(const Duration(seconds: 10)));
+
+    expect((paused.elapsed.inSeconds, paused.runningSince), (15, null));
+    expect(paused.pausedAt(start), paused);
+    // The clock of the device moved back.
+    final back = clock.pausedAt(start.subtract(const Duration(hours: 1)));
+    expect(back.elapsed.inSeconds, 5);
   });
 }

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
@@ -174,6 +173,7 @@ class _AppShellState extends State<AppShell> {
                   child: ZTabBar(
                     selected: state.tab.value,
                     onSelected: _select,
+                    joined: session.current != null,
                   ),
                 ),
               ],
@@ -206,29 +206,18 @@ class _AppShellState extends State<AppShell> {
           ),
   );
 
-  /// Above a bar the last card ends a little closer than above the tab bar.
-  static const double _closer = 4;
-
   Widget _pages(BuildContext context, ZTab tab) {
-    final media = MediaQuery.of(context);
     const pages = [HomePage(), WorkoutsPage(), InsightsPage()];
-    return MediaQuery(
-      data: media.copyWith(
-        padding: media.padding.copyWith(
-          bottom: math.max(0, media.padding.bottom - _closer),
-        ),
-      ),
-      child: IndexedStack(
-        index: tab.index,
-        children: [
-          for (final (index, page) in pages.indexed)
-            PrimaryScrollController(
-              key: _tabs[index],
-              controller: _scrolls[index],
-              child: page,
-            ),
-        ],
-      ),
+    return IndexedStack(
+      index: tab.index,
+      children: [
+        for (final (index, page) in pages.indexed)
+          PrimaryScrollController(
+            key: _tabs[index],
+            controller: _scrolls[index],
+            child: page,
+          ),
+      ],
     );
   }
 }

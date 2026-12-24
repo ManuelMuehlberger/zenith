@@ -25,7 +25,19 @@ class SampleSessionStore extends SampleStore implements SessionStore {
   }
 
   @override
-  CardioClock? get cardio => data.cardio;
+  CardioClock? get cardio => data.clocks.values
+      .map((clock) => cardioOf(clock.exerciseId))
+      .nonNulls
+      .where((clock) => clock.runningSince != null)
+      .firstOrNull;
+
+  @override
+  CardioClock? cardioOf(String exerciseId) {
+    final exercises = data.running?.exercises ?? const <SessionExercise>[];
+    return exercises.any((e) => e.id == exerciseId)
+        ? data.clocks[exerciseId]
+        : null;
+  }
 
   @override
   Future<void> start(WorkoutPlan plan) async {
@@ -58,6 +70,7 @@ class SampleSessionStore extends SampleStore implements SessionStore {
       name: workout.name,
       style: workout.style,
       color: workout.color,
+      coverImage: workout.coverImage,
       exercises: [
         for (final exercise in workout.exercises)
           PlannedExercise(
@@ -78,7 +91,9 @@ class SampleSessionStore extends SampleStore implements SessionStore {
     data
       ..running = workout
       ..rest = null
-      ..cardio = null
+      ..clocks.clear()
+      ..drafts.clear()
+      ..plates.clear()
       ..changed();
   }
 
@@ -95,23 +110,20 @@ class SampleSessionStore extends SampleStore implements SessionStore {
     final open = exercise.sets.indexWhere((set) => set.logged == null);
     if (open < 0) return;
 
-    final sets = [
-      for (final (index, set) in exercise.sets.indexed)
-        if (index == open)
-          _copySet(set, logged: entry)
-        else if (index > open && set.logged == null)
-          _copySet(set, planned: _withWeight(set.planned, entry))
-        else
-          set,
-    ];
-    final logged = _copyExercise(exercise, sets);
+    final logged = _copyExercise(
+      exercise,
+      _withTakenOver(exercise, open, entry),
+    );
     final exercises = _replaced(logged);
     final now = data.now();
     final strength = exercise.exercise.kind == ExerciseKind.strength;
-    data.rest = strength && exercise.restSeconds > 0
-        ? restFrom(now, exercise.restSeconds)
-        : null;
-    if (data.cardio?.exerciseId == exerciseId) data.cardio = null;
+    final rests =
+        strength &&
+        exercise.restSeconds > 0 &&
+        (data.profile?.restTimer ?? true) &&
+        exercises.any((e) => !e.isDone);
+    data.rest = rests ? restFrom(now, exercise.restSeconds) : null;
+    data.clocks.remove(exerciseId);
     _update(
       exercises,
       currentId: logged.isDone ? _nextOpen(exercises, exerciseId) : exerciseId,
@@ -127,14 +139,34 @@ class SampleSessionStore extends SampleStore implements SessionStore {
   ) async {
     data.command();
     final exercise = _exercise(exerciseId);
+    final index = exercise.sets.indexWhere((set) => set.id == setId);
+    if (index < 0) return;
     _update(
       _replaced(
-        _copyExercise(exercise, [
-          for (final set in exercise.sets)
-            set.id == setId ? _copySet(set, logged: entry) : set,
-        ]),
+        _copyExercise(exercise, _withTakenOver(exercise, index, entry)),
       ),
     );
+  }
+
+  /// The sets with [entry] logged at [index]. Open sets that were all planned
+  /// with the same weight take it over, unless a later one is logged.
+  List<SessionSet> _withTakenOver(
+    SessionExercise exercise,
+    int index,
+    SetEntry entry,
+  ) {
+    final takesOver =
+        !data.ownWeights.contains(exercise.id) &&
+        !exercise.sets.skip(index + 1).any((set) => set.logged != null);
+    return [
+      for (final (i, set) in exercise.sets.indexed)
+        if (i == index)
+          _copySet(set, logged: entry)
+        else if (i > index && takesOver)
+          _copySet(set, planned: _withWeight(set.planned, entry))
+        else
+          set,
+    ];
   }
 
   @override
@@ -170,6 +202,9 @@ class SampleSessionStore extends SampleStore implements SessionStore {
     final old = _exercise(exerciseId);
     final done = old.sets.where((set) => set.logged != null).toList();
     final added = sessionExercise(data, plannedExercise(data, replacement));
+    data.plates.remove(exerciseId);
+    data.clocks.remove(exerciseId);
+    data.drafts.drop(old.sets);
     _update([
       for (final exercise in data.running!.exercises)
         if (exercise.id != exerciseId)
@@ -185,6 +220,7 @@ class SampleSessionStore extends SampleStore implements SessionStore {
   Future<Undo> removeExercise(String exerciseId) async {
     data.command();
     final before = data.running!;
+    data.drafts.drop(_exercise(exerciseId).sets);
     final left = [
       for (final exercise in before.exercises)
         if (exercise.id != exerciseId) exercise,
@@ -203,6 +239,49 @@ class SampleSessionStore extends SampleStore implements SessionStore {
       _update(exercises, currentId: before.currentExerciseId);
     };
   }
+
+  @override
+  Future<void> moveExercise(String exerciseId, int to) async {
+    data.command();
+    final all = data.running!.exercises;
+    final moved = _exercise(exerciseId);
+    if (moved.isDone) return;
+    final done = [
+      for (final exercise in all)
+        if (exercise.isDone) exercise,
+    ];
+    final exercises = [
+      ...done,
+      for (final exercise in all)
+        if (!exercise.isDone && exercise.id != exerciseId) exercise,
+    ];
+    final place = to.clamp(done.length, exercises.length);
+    exercises.insert(place, moved);
+    final currentId = data.running!.currentExerciseId;
+    final current = exercises.indexWhere((e) => e.id == currentId);
+    _update(exercises, currentId: place < current ? exerciseId : currentId);
+  }
+
+  @override
+  List<double>? platesOf(String exerciseId) => data.plates[exerciseId];
+
+  @override
+  void keepPlates(String exerciseId, List<double>? plates) {
+    data.command();
+    if (plates == null) {
+      data.plates.remove(exerciseId);
+    } else {
+      data.plates[exerciseId] = List.unmodifiable(plates);
+    }
+    data.changed();
+  }
+
+  @override
+  SetEntry? draftOf(SessionSet set) => data.drafts.of(set);
+
+  @override
+  void keepDraft(SessionSet set, SetEntry? entry) =>
+      data.drafts.keep(set, entry);
 
   @override
   void extendRest([int seconds = 30]) {
@@ -228,10 +307,12 @@ class SampleSessionStore extends SampleStore implements SessionStore {
   @override
   Future<void> startCardio(String exerciseId) async {
     data.command();
-    final clock = data.cardio;
-    data.cardio = CardioClock(
+    final old = data.clocks[exerciseId];
+    if (old?.runningSince != null) return;
+    _pauseClocks();
+    data.clocks[exerciseId] = CardioClock(
       exerciseId: exerciseId,
-      elapsed: clock?.exerciseId == exerciseId ? clock!.elapsed : Duration.zero,
+      elapsed: old?.elapsed ?? Duration.zero,
       runningSince: data.now(),
     );
     data.changed();
@@ -240,14 +321,14 @@ class SampleSessionStore extends SampleStore implements SessionStore {
   @override
   Future<void> pauseCardio() async {
     data.command();
-    final clock = data.cardio;
-    final since = clock?.runningSince;
-    if (clock == null || since == null) return;
-    data.cardio = CardioClock(
-      exerciseId: clock.exerciseId,
-      elapsed: clock.elapsed + data.now().difference(since),
-    );
+    if (cardio == null) return;
+    _pauseClocks();
     data.changed();
+  }
+
+  void _pauseClocks() {
+    final time = data.now();
+    data.clocks.updateAll((_, clock) => clock.pausedAt(time));
   }
 
   @override
@@ -260,6 +341,7 @@ class SampleSessionStore extends SampleStore implements SessionStore {
       name: workout.name,
       style: workout.style,
       color: workout.color,
+      coverImage: workout.coverImage,
       startedAt: workout.startedAt,
       minutes: minutes ?? (ran / 60).ceil().clamp(1, 300),
       exercises: List.unmodifiable([
@@ -286,6 +368,7 @@ class SampleSessionStore extends SampleStore implements SessionStore {
       name: done.name,
       style: done.style,
       color: done.color,
+      coverImage: done.coverImage,
       startedAt: done.startedAt,
       minutes: done.minutes,
       exercises: done.exercises,
@@ -309,7 +392,9 @@ class SampleSessionStore extends SampleStore implements SessionStore {
     data
       ..running = null
       ..rest = null
-      ..cardio = null
+      ..clocks.clear()
+      ..drafts.clear()
+      ..plates.clear()
       ..changed();
   }
 
@@ -344,6 +429,7 @@ class SampleSessionStore extends SampleStore implements SessionStore {
       name: workout.name,
       style: workout.style,
       color: workout.color,
+      coverImage: workout.coverImage,
       startedAt: workout.startedAt,
       exercises: List.unmodifiable(exercises),
       currentExerciseId: exists ? wanted : exercises.firstOrNull?.id,
@@ -363,8 +449,12 @@ RestTimer restFrom(DateTime start, int seconds) => RestTimer(
 // policy: allow-public-api used to start and to extend a running workout.
 SessionExercise sessionExercise(SampleData data, PlannedExercise planned) {
   final last = data.lastSets(planned.exercise.id);
+  final id = data.nextId('exercise');
+  if (planned.sets.any((set) => set.kg != planned.sets.first.kg)) {
+    data.ownWeights.add(id);
+  }
   return SessionExercise(
-    id: data.nextId('exercise'),
+    id: id,
     exercise: planned.exercise,
     restSeconds: planned.restSeconds,
     sets: List.unmodifiable([
@@ -403,6 +493,7 @@ RunningWorkout sessionFromPlan(
     name: plan.name.isEmpty ? 'Workout' : plan.name,
     style: style ?? plan.style,
     color: plan.color,
+    coverImage: plan.coverImage,
     startedAt: startedAt,
     exercises: List.unmodifiable(exercises),
     currentExerciseId: (open.firstOrNull ?? exercises.lastOrNull)?.id,

@@ -1,0 +1,105 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/features/running/number_field.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/features/running/break_face.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
+
+import '../../helpers/redesign_checks.dart';
+import 'running_harness.dart';
+
+void main() {
+  testWidgets('the break card shows the time and what comes next', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester, resting: true);
+
+    expect(find.text('1:12'), findsOneWidget);
+    expect(find.text('Set 2 of 3'), findsOneWidget);
+    expect(find.textContaining('Log set'), findsNothing);
+    await page.pass(const Duration(seconds: 1));
+    expect(find.text('1:11'), findsOneWidget);
+    await expectAccessibleTargets(tester);
+  });
+
+  testWidgets('no set can be logged in any exercise while it runs', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester, resting: true);
+
+    await page.tap('Lateral raise');
+
+    expect(find.byType(RestClock), findsOneWidget);
+    expect(find.textContaining('Log set'), findsNothing);
+  });
+
+  testWidgets('"+30 s" extends the rest, "Skip" opens the card', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester, resting: true);
+
+    await page.tap('+30 s');
+    expect(find.text('1:42'), findsOneWidget);
+    await page.tap('Skip');
+
+    expect(find.byType(RestClock), findsNothing);
+    expect(find.text('Log set 2'), findsOneWidget);
+  });
+
+  testWidgets('"Skip" is solid white, "+30 s" lets the filling through', (
+    tester,
+  ) async {
+    await Running.pump(tester, resting: true);
+
+    Color? under(String label) =>
+        (tester
+                    .widget<Container>(
+                      find
+                          .ancestor(
+                            of: find.text(label),
+                            matching: find.byType(Container),
+                          )
+                          .first,
+                    )
+                    .decoration!
+                as BoxDecoration)
+            .color;
+
+    expect(under('Skip'), ZColors.light.card);
+    expect(under('+30 s')!.a, lessThan(0.2));
+  });
+
+  testWidgets('opens by itself at zero', (tester) async {
+    final page = await Running.pump(tester, resting: true);
+
+    await page.pass(const Duration(seconds: 73));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RestClock), findsNothing);
+    expect(find.text('Log set 2'), findsOneWidget);
+  });
+
+  testWidgets('the weight of the next set can be changed ahead', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester, resting: true);
+
+    await page.tap('Change the next set');
+
+    expect(find.byType(NumberField), findsNWidgets(2));
+    // Nothing else can be used while the sheet is open.
+    expect(find.text('Skip'), findsNothing);
+    expect(find.textContaining('Log set'), findsNothing);
+  });
+
+  testWidgets('the next set with added weight has a plus', (tester) async {
+    final page = await Running.pump(
+      tester,
+      resting: true,
+      prepare: addWeightedPullUps,
+    );
+    await page.stores.session.selectExercise(page.named('Pull-up').id);
+    await tester.pumpAndSettle();
+
+    expect(find.text('+12.5 kg × 10'), findsOneWidget);
+  });
+}

@@ -6,7 +6,6 @@ import '../../theme/zenith_tokens.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
 import 'calendar_days.dart';
-import 'home_words.dart';
 
 /// The workouts card opened: one of three months with its covers.
 class OpenCalendar extends StatelessWidget {

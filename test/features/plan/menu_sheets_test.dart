@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/features/plan/plan_page.dart';
+import 'package:zenith/ui/controls.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'plan_harness.dart';
@@ -30,6 +31,7 @@ void main() {
 
     await tap(tester, 'Save');
     expect(find.text('New folder'), findsOneWidget);
+    expect(tester.widget<ZTextField>(find.byType(ZTextField)).bold, isTrue);
     await tester.enterText(find.byType(TextField).last, 'Gym');
     await tester.pumpAndSettle();
     await tap(tester, 'Save');

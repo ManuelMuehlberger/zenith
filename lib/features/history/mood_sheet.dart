@@ -2,15 +2,10 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
-import '../../ui/icons.dart';
-import '../../ui/press.dart';
+import '../../ui/mood_faces.dart';
 import '../../ui/surfaces.dart';
-import 'history_texts.dart';
 import 'past_workout_controller.dart';
-
-const _faceSize = 56.0;
 
 /// Mood and note of a past workout. Changes apply at once.
 void showMoodSheet(BuildContext context, PastWorkoutController controller) =>
@@ -47,9 +42,8 @@ class _ContentState extends State<_Content> {
   void _save() =>
       widget.controller.setFeeling(mood: _mood, note: _note.text.trim());
 
-  void _choose(int face) {
-    // Tapping the chosen face again takes it back.
-    setState(() => _mood = face == _mood ? null : face);
+  void _choose(int? face) {
+    setState(() => _mood = face);
     _save();
   }
 
@@ -58,21 +52,7 @@ class _ContentState extends State<_Content> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       const SizedBox(height: 10),
-      LayoutBuilder(
-        builder: (context, constraints) {
-          // Five stay side by side on the narrowest screens.
-          final size = (constraints.maxWidth / 5 - 4).clamp(
-            ZSize.touch,
-            _faceSize,
-          );
-          return Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              for (var face = 1; face <= 5; face++) _face(context, face, size),
-            ],
-          );
-        },
-      ),
+      MoodFaces(selected: _mood, onChanged: _choose),
       const SizedBox(height: 16),
       ZTextField(
         label: 'Note',
@@ -83,28 +63,4 @@ class _ContentState extends State<_Content> {
       const SizedBox(height: 14),
     ],
   );
-
-  Widget _face(BuildContext context, int face, double size) {
-    final selected = face == _mood;
-    final z = context.z;
-    return ZTap(
-      label: moodWords[face - 1],
-      selected: selected,
-      corner: size / 2,
-      onTap: () => _choose(face),
-      child: Container(
-        width: size,
-        height: size,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: selected ? z.selected : z.page,
-        ),
-        child: DefaultTextStyle.merge(
-          style: ZText.body.copyWith(color: selected ? z.onSelected : z.ink),
-          child: MoodFace(face),
-        ),
-      ),
-    );
-  }
 }

@@ -6,10 +6,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../domain/stores.dart';
 import '../features/first_start/first_start_save.dart';
+import '../features/plan/unsaved_sheets.dart';
 import '../features/profile/backup_actions.dart';
 import '../theme/zenith_theme.dart';
 import '../ui/icons.dart';
 import '../ui/surfaces.dart';
+import 'routes.dart';
 import 'zenith_app.dart';
 
 /// The stores of one start, and how to let go of them.
@@ -42,6 +44,7 @@ class AppStart extends StatefulWidget {
 
 class _AppStartState extends State<AppStart> {
   final _logger = Logger('AppStart');
+  final _navigator = GlobalKey<NavigatorState>();
   OpenedApp? _app;
   var _opening = false;
   var _failed = false;
@@ -64,12 +67,21 @@ class _AppStartState extends State<AppStart> {
       final app = await widget.open(_readFailed);
       if (!mounted) return app.dispose();
       setState(() => _app = app);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _offerUnsaved());
     } catch (error, stackTrace) {
       _logger.severe('Failed to start', error, stackTrace);
       if (mounted) setState(() => _failed = true);
     } finally {
       _opening = false;
     }
+  }
+
+  /// Changes of a workout that were not saved when the app ended.
+  Future<void> _offerUnsaved() async {
+    final context = _navigator.currentState?.overlay?.context;
+    if (context == null) return;
+    final edit = await offerUnsaved(context);
+    if (edit != null && context.mounted) await Routes.plan(context, edit.id);
   }
 
   Future<void> _save(BuildContext context) async {
@@ -133,7 +145,11 @@ class _AppStartState extends State<AppStart> {
   @override
   Widget build(BuildContext context) {
     if (_app case final app?) {
-      return ZenithApp(key: ObjectKey(app.stores), stores: app.stores);
+      return ZenithApp(
+        key: ObjectKey(app.stores),
+        stores: app.stores,
+        navigatorKey: _navigator,
+      );
     }
     // Until then only the page colour of the start screen, so nothing flashes.
     return MaterialApp(

@@ -12,13 +12,14 @@ import 'running_controller.dart';
 /// How many exercises the add sheet offers before "All exercises".
 const _offered = 5;
 
-typedef _Action = ({ZIcon icon, String text, VoidCallback onTap});
+typedef _Action = ({ZIcon icon, String text, bool danger, VoidCallback onTap});
 
 Set<String> _inWorkout(RunningController controller) => {
   for (final e in controller.workout?.exercises ?? const []) e.exercise.id,
 };
 
-/// Swap, add a set, remove from today. Changes here never change the plan.
+/// Swap, add a set, do later, remove from today. Changes here never change the
+/// plan.
 void showOptionsSheet(
   BuildContext page,
   RunningController controller,
@@ -28,28 +29,56 @@ void showOptionsSheet(
   if (exercise == null) return;
   final cardio = exercise.kind == ExerciseKind.cardio;
   final inWorkout = _inWorkout(controller);
+  final next = _after(controller, exerciseId);
   _showActions(page, exercise.name, [
-    for (final other
-        in controller.stores.exercises
-            .alternativesFor(exercise.id)
-            .where((e) => !inWorkout.contains(e.id)))
+    for (final other in controller.stores.exercises.alternativesFor(
+      exercise.id,
+      without: inWorkout,
+    ))
       (
         icon: ZIcon.swap,
         text: 'Swap for ${other.name}',
+        danger: false,
         onTap: () => unawaited(controller.swap(exerciseId, other)),
       ),
     if (!cardio)
       (
         icon: ZIcon.add,
         text: 'Add a set',
+        danger: false,
         onTap: () => unawaited(controller.addSet(exerciseId)),
+      ),
+    // It changes places with the next one.
+    if (next != null)
+      (
+        icon: ZIcon.down,
+        text: 'Do later',
+        danger: false,
+        onTap: () => unawaited(controller.move(next.id, next.place)),
       ),
     (
       icon: ZIcon.delete,
       text: 'Remove from today',
+      danger: true,
       onTap: () => unawaited(_remove(page, controller, exerciseId)),
     ),
   ]);
+}
+
+/// The next unfinished exercise after [exerciseId], and the place of
+/// [exerciseId] among all with the finished ones above, which that one takes.
+({String id, int place})? _after(
+  RunningController controller,
+  String exerciseId,
+) {
+  final exercises = controller.workout?.exercises ?? const [];
+  final open = [
+    for (final e in exercises)
+      if (!e.isDone) e.id,
+  ];
+  final at = open.indexOf(exerciseId);
+  if (at < 0 || at + 1 >= open.length) return null;
+  return (id: open[at + 1], place: exercises.length - open.length + at);
 }
 
 Future<void> _remove(
@@ -78,11 +107,13 @@ void showAddExerciseSheet(BuildContext page, RunningController controller) {
       (
         icon: ZIcon.add,
         text: exercise.name,
+        danger: false,
         onTap: () => unawaited(controller.add(exercise)),
       ),
     (
       icon: ZIcon.search,
       text: 'All exercises',
+      danger: false,
       onTap: () => unawaited(_pick(page, controller)),
     ),
   ]);
@@ -110,9 +141,14 @@ void _showActions(BuildContext page, String title, List<_Action> actions) {
               ZRow(
                 kind: ZRowKind.menu,
                 title: action.text,
+                danger: action.danger,
                 leading: SizedBox.square(
                   dimension: 22,
-                  child: ZGlyph(action.icon, size: 22, color: sheet.z.ink),
+                  child: ZGlyph(
+                    action.icon,
+                    size: 22,
+                    color: action.danger ? sheet.z.danger : sheet.z.ink,
+                  ),
                 ),
                 divider: index < actions.length - 1,
                 onTap: () {

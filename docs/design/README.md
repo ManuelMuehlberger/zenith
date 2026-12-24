@@ -1,12 +1,14 @@
 # Design reference
 
-The finished light-mode design of Zenith, frozen on 23 December 2026. The rules are in [../DESIGN.md](../DESIGN.md) and win over everything here.
+The finished light-mode design of Zenith, frozen on 23 December 2026. The running workout, weight pickers, plates, icons, Home cards, running bar and the question before leaving a changed workout were replaced on 24 December 2026. The rules are in [../DESIGN.md](../DESIGN.md) and win over everything here.
+
+For the cards of Home and the running bar `home-cards` and `running-bar` count, not the older pictures. The exported pictures `weight-barbell`, `weight-dumbbell` and `weight-plates` lack the metal bar and grip because of the export; the app has to draw them, as in the prototypes.
 
 | Folder | What | Use it for |
 |---|---|---|
-| [screens](screens) | 93 pictures, 390 wide at double resolution, full scroll height | How it has to look |
+| [screens](screens) | 104 pictures, 390 wide at double resolution, full scroll height | How it has to look |
 | [measurements](measurements) | One text sheet per picture | Exact positions, sizes, colours, texts, labels |
-| [prototypes](prototypes) | 49 clickable pages | How it behaves |
+| [prototypes](prototypes) | 67 clickable pages | How it behaves |
 | [data](data) | Figure, icons, covers, sample history, expected results | Assets and tests |
 
 `<screen>.webp` is a screen, `<screen>--<state>.webp` the same screen after an action. Pictures, sheets and prototypes share their names. States have no prototype of their own, click there from the screen.
@@ -20,8 +22,10 @@ The scripts are at the end of each file. The useful parts:
 | What | Where |
 |---|---|
 | Covers | `cover(style, w)` and the tables `COVER`, `TILE`, `SHAPE`, `LOOK` in `plan.html` |
-| Number wheels | `glide`, `nudge`, `grab`, `drag` in `workout.html` |
-| Plates on the bar | `P` in `base()` in `workout.html` |
+| Running workout: notches | `NOTCH`, `down`, `at`, `follow`, `glide` in `workout.html` |
+| Running workout: moving an exercise | `lift`, `haul`, `letgo`, `settle`, `fold` in `workout.html` |
+| Running workout: heights and places | `hOf`, `renderVals` in `workout.html` |
+| Weight pickers, plate colours, equipment icons | The drawings in `weight-*.html`, `plates-*.html`, `equipment-icons.html`. They do not move |
 | Cards sliding under each other | `pile` in `workouts.html` |
 | Volume, usual, gains | The script in `insights-7d.html` |
 | Turning the medal | `hold`, `spin`, `let` in `achievements.html` |

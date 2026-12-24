@@ -9,7 +9,6 @@ import 'package:zenith/features/achievements/achievements_page.dart';
 import 'package:zenith/features/history/history_page.dart';
 import 'package:zenith/features/history/past_workout_page.dart';
 import 'package:zenith/features/home/deck_card.dart';
-import 'package:zenith/features/home/first_workout_card.dart';
 import 'package:zenith/features/home/home_page.dart';
 import 'package:zenith/features/home/insight_tiles.dart';
 import 'package:zenith/features/home/month_card.dart';
@@ -18,6 +17,8 @@ import 'package:zenith/features/plan/plan_page.dart';
 import 'package:zenith/features/profile/profile_page.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
 import 'package:zenith/features/volume/volume_page.dart';
+import 'package:zenith/ui/first_workout.dart';
+import 'package:zenith/ui/surfaces.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'home_harness.dart';
@@ -50,11 +51,14 @@ void main() {
   testWidgets('each variant has its cards', (tester) async {
     await pumpHome(tester, sample(SampleVariant.empty));
     expect(find.byType(FirstWorkoutCard), findsOneWidget);
+    expect(find.text('See ready-made workouts'), findsOneWidget);
     expect(find.byType(InsightTiles), findsNothing);
     expect(find.byType(MonthCard), findsOneWidget);
 
     await pumpHome(tester, sample(SampleVariant.firstDay));
     expect(find.byType(DeckCard), findsNWidgets(3));
+    // Never done workouts list their exercises like all others.
+    expect(find.text('and 1 more, about 50 min'), findsWidgets);
     expect(find.byType(InsightTiles), findsNothing);
     expect(find.byType(MonthCard), findsOneWidget);
 
@@ -83,6 +87,12 @@ void main() {
       expect(find.byType(DeckCard).evaluate().length, greaterThan(9));
       expect(tester.takeException(), isNull);
     }
+  });
+
+  testWidgets('it ends as the page of a tab', (tester) async {
+    await pumpHome(tester, sample());
+
+    expect(tester.widget<ZPage>(find.byType(ZPage)).inTab, isTrue);
   });
 
   testWidgets('everything leads to its page', (tester) async {

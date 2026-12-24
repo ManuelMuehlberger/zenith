@@ -112,7 +112,12 @@ void showFolderSheet(
       builder: (sheet) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ZTextField(label: 'Folder name', hint: 'Name', controller: name),
+          ZTextField(
+            label: 'Folder name',
+            hint: 'Name',
+            controller: name,
+            bold: true,
+          ),
           if (folder != null) ...[
             const SizedBox(height: 8),
             ZRow(
@@ -146,45 +151,4 @@ Future<void> _takeBack(BuildContext page, Undo undo) async {
   } catch (_) {
     if (page.mounted) showZNote(page, "Couldn't undo");
   }
-}
-
-/// The ready-made workouts, to add one set of them.
-void showReadyMadeSheet(BuildContext page, PlanStore store) {
-  var busy = false;
-
-  Future<void> add(BuildContext sheet, StarterPlan starter) async {
-    if (busy) return;
-    busy = true;
-    try {
-      await store.addStarter(starter);
-      if (sheet.mounted) Navigator.of(sheet).pop();
-    } catch (_) {
-      if (sheet.mounted) showZNote(sheet, "Couldn't add the workouts");
-    } finally {
-      busy = false;
-    }
-  }
-
-  const starters = [
-    (StarterPlan.pushPullLegs, 'Push, pull, legs', 3),
-    (StarterPlan.fullBody, 'Full body', 2),
-    (StarterPlan.upperLower, 'Upper, lower', 2),
-  ];
-  unawaited(
-    showZSheet<void>(
-      page,
-      title: 'Ready-made workouts',
-      builder: (sheet) => Column(
-        children: [
-          for (final (starter, name, count) in starters)
-            ZRow(
-              title: name,
-              subtitle: '$count workouts ready to use',
-              divider: starter != StarterPlan.upperLower,
-              onTap: () => unawaited(add(sheet, starter)),
-            ),
-        ],
-      ),
-    ),
-  );
 }

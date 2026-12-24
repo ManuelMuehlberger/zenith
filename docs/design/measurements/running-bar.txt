@@ -1,0 +1,45 @@
+running-bar  390x1254
+0,0 390x1254  div  bg=#EFF0ED
+  0,692 390x152  div  bg=#FFFFFF  r=28 28 0 0  shadow=#141515@0.14 0px -6px 24px 0px
+    0,692 390x72  div  bg=#FFFFFF  r=28 28 0 0  gap=12px  pad=0 20 0 14
+      72,708 219.8x21.3  span  "Overhead press"  17/750  #141515  lh21.3
+      72,729.3 219.8x18.8  span  "Set 2 of 3"  15/400  #5A5D5A  lh18.8
+      303.8,710.5 66.2x35  span  "1:12"  28/800  #FF5330  lh35  ls-0.56px
+      20,760 350x4  span  bg=#E3E5E1  r=2
+        20,760 217x4  span  bg=#FF5330  r=2
+    0,764 390x80  div  bg=#FFFFFF  pad=10 6 0 6
+      6,774 126x70  span  "Home"  13/750  #141515  lh16.3
+        39,774 60x32  span  bg=#141515  r=16
+          58,779 22x22  svg
+      132,774 126x70  span  "Workouts"  13/600  #5A5D5A  lh16.3
+        184,779 22x22  svg
+      258,774 126x70  span  "Insights"  13/600  #5A5D5A  lh16.3
+        310,779 22x22  svg
+  0,844 390x44.8  div  "Between sets, no rest"  15/400  #5A5D5A  lh18.8  pad=18 0 8 20
+  0,888.8 390x152  div  bg=#FFFFFF  r=28 28 0 0  shadow=#141515@0.14 0px -6px 24px 0px
+    0,888.8 390x72  div  bg=#FFFFFF  r=28 28 0 0  gap=12px  pad=0 20 0 14
+      72,904.8 240.3x21.3  span  "Overhead press"  17/750  #141515  lh21.3
+      72,926 240.3x18.8  span  "Set 2 of 3"  15/400  #5A5D5A  lh18.8
+      324.3,914.1 45.7x21.3  span  "18:44"  17/650  #141515  lh21.3
+    0,960.8 390x80  div  bg=#FFFFFF  pad=10 6 0 6
+      6,970.8 126x70  span  "Home"  13/750  #141515  lh16.3
+        39,970.8 60x32  span  bg=#141515  r=16
+          58,975.8 22x22  svg
+      132,970.8 126x70  span  "Workouts"  13/600  #5A5D5A  lh16.3
+        184,975.8 22x22  svg
+      258,970.8 126x70  span  "Insights"  13/600  #5A5D5A  lh16.3
+        310,975.8 22x22  svg
+  0,1040.8 390x44.8  div  "Rest is over"  15/400  #5A5D5A  lh18.8  pad=18 0 8 20
+  0,1085.5 390x152  div  bg=#FFFFFF  r=28 28 0 0  shadow=#141515@0.14 0px -6px 24px 0px
+    0,1085.5 390x72  div  bg=#FF5330  r=28 28 0 0  gap=12px  pad=0 20 0 14
+      72,1101.5 249.5x21.3  span  "Overhead press"  17/750  #141515  lh21.3
+      72,1122.8 249.5x18.8  span  "Set 2 of 3"  15/400  #141515  lh18.8
+      333.5,1107.8 36.5x27.5  span  "Go"  22/800  #141515  lh27.5  ls-0.44px
+    0,1157.5 390x80  div  bg=#FFFFFF  pad=10 6 0 6
+      6,1167.5 126x70  span  "Home"  13/750  #141515  lh16.3
+        39,1167.5 60x32  span  bg=#141515  r=16
+          58,1172.5 22x22  svg
+      132,1167.5 126x70  span  "Workouts"  13/600  #5A5D5A  lh16.3
+        184,1172.5 22x22  svg
+      258,1167.5 126x70  span  "Insights"  13/600  #5A5D5A  lh16.3
+        310,1172.5 22x22  svg

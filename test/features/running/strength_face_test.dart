@@ -1,0 +1,134 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/domain/cover.dart';
+import 'package:zenith/domain/plan.dart';
+
+import 'running_harness.dart';
+
+/// A press planned with two different weights.
+Future<void> _twoWeights(SampleStores stores) => stores.session.start(
+  WorkoutPlan(
+    id: 'press',
+    name: 'Press',
+    style: CoverStyle.rings,
+    color: CoverColor.peach,
+    exercises: [
+      PlannedExercise(
+        id: 'press-1',
+        exercise: catalogue(stores, 'Bench press'),
+        restSeconds: 0,
+        sets: const [
+          SetEntry.strength(reps: 8, kg: 40),
+          SetEntry.strength(reps: 6, kg: 50),
+        ],
+      ),
+    ],
+  ),
+);
+
+void main() {
+  testWidgets('logging rolls the next unfinished exercise in', (tester) async {
+    final page = await Running.pump(tester);
+
+    await page.tap('Log set 2');
+    page.stores.session.skipRest();
+    await tester.pumpAndSettle();
+    await page.tap('Log set 3');
+
+    expect(page.openName, 'Incline dumbbell');
+  });
+
+  testWidgets('two taps before the next frame log one set', (tester) async {
+    final page = await Running.pump(tester);
+    final button = find.text('Log set 2');
+
+    await tester.tap(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+
+    expect(page.logged('Overhead press'), hasLength(2));
+  });
+
+  testWidgets('a logged set is corrected without a break', (tester) async {
+    final page = await Running.pump(tester);
+    final semantics = tester.ensureSemantics();
+
+    await page.tap('Edit set 1');
+    tester.semantics.increase(find.semantics.byLabel('Reps'));
+    await tester.pumpAndSettle();
+    await page.tap('Save set 1');
+
+    expect(page.logged('Overhead press').single.reps, 9);
+    expect(page.stores.session.rest, isNull);
+    expect(find.text('Log set 2'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('sets that do not fit fold and unfold', (tester) async {
+    final page = await Running.pump(
+      tester,
+      size: const Size(390, 640),
+      prepare: (stores) async {
+        final press = stores.session.current!.exercises[1];
+        for (var i = 0; i < 7; i++) {
+          await stores.session.addSet(press.id);
+        }
+        for (var i = 0; i < 3; i++) {
+          await stores.session.logSet(press.id, press.sets[1].planned);
+        }
+      },
+    );
+
+    expect(find.text('4 sets done'), findsOneWidget);
+    expect(find.textContaining('more'), findsOneWidget);
+    expect(tester.getBottomLeft(find.text('Log set 5')).dy, lessThan(700));
+    await page.tap('4 sets done');
+    expect(find.text('4 sets done'), findsNothing);
+    expect(find.bySemanticsLabel('Edit set 1'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('every set of different planned weights keeps its own', (
+    tester,
+  ) async {
+    final page = await Running.pump(
+      tester,
+      variant: SampleVariant.full,
+      prepare: _twoWeights,
+    );
+
+    await page.tap('Log set 1');
+    await page.tap('Log set 2');
+
+    expect([for (final set in page.logged('Bench press')) set.kg], [40, 50]);
+  });
+
+  testWidgets('an empty workout asks for an exercise', (tester) async {
+    await Running.pump(
+      tester,
+      variant: SampleVariant.full,
+      prepare: (stores) => stores.session.startEmpty(),
+    );
+
+    expect(find.text('No exercises yet'), findsOneWidget);
+  });
+
+  testWidgets('weight added to the body has a plus', (tester) async {
+    final page = await Running.pump(tester, prepare: addWeightedPullUps);
+    await page.stores.session.selectExercise(page.named('Pull-up').id);
+    await tester.pumpAndSettle();
+
+    expect(find.text('+12.5 kg × 8'), findsWidgets);
+  });
+
+  testWidgets('has no button while a sheet is open', (tester) async {
+    final page = await Running.pump(tester);
+
+    await page.tap('Reps');
+    expect(find.textContaining('Log set'), findsNothing);
+    await page.tap('10 reps');
+
+    expect(find.text('Log set 2'), findsOneWidget);
+  });
+}

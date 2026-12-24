@@ -21,6 +21,7 @@ void main() {
         orderIndex: 3,
         coverStyle: 'rings',
         coverColor: 'night',
+        coverImage: 'cover_a.jpg',
       ),
     );
   });

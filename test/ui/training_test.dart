@@ -1,3 +1,4 @@
+import 'package:zenith/domain/exercise.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/profile.dart';
@@ -15,10 +16,25 @@ void main() {
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Column(
           children: [
-            parent.wheel(max: 500),
             parent.ruler(),
-            BarbellPicker(kg: 137.5, unit: WeightUnit.kg, onChanged: (_) {}),
-            BarbellPicker(kg: 135, unit: WeightUnit.lb, onChanged: (_) {}),
+            ZWeightPicker(
+              equipment: Equipment.barbell,
+              kg: 137.5,
+              unit: WeightUnit.kg,
+              onChanged: (_) {},
+            ),
+            ZWeightPicker(
+              equipment: Equipment.barbell,
+              kg: 135,
+              unit: WeightUnit.lb,
+              onChanged: (_) {},
+            ),
+            ZWeightPicker(
+              equipment: Equipment.cable,
+              kg: 20,
+              unit: WeightUnit.kg,
+              onChanged: (_) {},
+            ),
             const BarbellView(kg: 260, unit: WeightUnit.kg),
             TickDial(
               share: 0.4,
@@ -27,18 +43,13 @@ void main() {
               onTap: () {},
             ),
             const TickDial(share: 1, value: '54', caption: 'min average'),
-            const ExerciseRail(
-              mark: RailMark.current,
-              number: 2,
-              child: Text('Overhead press'),
-            ),
           ],
         ),
       ),
     );
   }
 
-  test('brings the grid of the wheel and the ruler', () {
+  test('brings the grid of the number fields and the ruler', () {
     expect(const StepGrid(2.5).next(21, 1), 22.5);
   });
 

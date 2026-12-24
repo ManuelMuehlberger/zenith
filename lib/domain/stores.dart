@@ -7,6 +7,7 @@ import 'muscle.dart';
 import 'plan.dart';
 import 'profile.dart';
 import 'session.dart';
+import 'set_drafts.dart';
 
 /// Takes a deletion back. Every deleting command returns one.
 typedef Undo = Future<void> Function();
@@ -31,12 +32,14 @@ abstract interface class ExerciseStore implements Listenable {
     bool cardioOnly = false,
   });
 
-  /// Two exercises with the same main muscle, most used first.
-  List<ExerciseInfo> alternativesFor(String id);
+  /// Two exercises to swap [id] for, see [closestAlternatives]. None of
+  /// [without].
+  List<ExerciseInfo> alternativesFor(String id, {Set<String> without});
   bool isNameTaken(String name);
   Future<ExerciseInfo> create(OwnExerciseDraft draft);
   Future<void> update(String id, OwnExerciseDraft draft);
   Future<Undo> delete(String id);
+  Future<void> setLoadsPlates(String id, bool value);
 }
 
 abstract interface class PlanStore implements Listenable {
@@ -50,6 +53,12 @@ abstract interface class PlanStore implements Listenable {
   /// Default sets, reps, rest and the last best weight for a new exercise.
   PlannedExercise plannedFor(ExerciseInfo exercise);
   Future<void> savePlan(WorkoutPlan plan);
+
+  /// Where the own cover pictures lie, null when there are none.
+  String? get coverFolder;
+
+  /// Keeps a copy of the picture at [path] for a cover and returns its name.
+  Future<String> keepCoverPicture(String path);
   Future<WorkoutPlan> duplicatePlan(String id);
   Future<Undo> deletePlan(String id);
   Future<void> addStarter(StarterPlan starter);
@@ -58,6 +67,11 @@ abstract interface class PlanStore implements Listenable {
 
   /// The workouts inside move out of the folder. They are not deleted.
   Future<Undo> removeFolder(String id);
+
+  /// Changes of the workout page that were not saved. One at most.
+  WorkoutPlan? get unsaved;
+  Future<void> keepUnsaved(WorkoutPlan plan);
+  Future<void> dropUnsaved();
 }
 
 abstract interface class SessionStore implements Listenable {
@@ -65,7 +79,13 @@ abstract interface class SessionStore implements Listenable {
 
   /// Null when no rest is running. Kept for 10 seconds after it ended.
   RestTimer? get rest;
+
+  /// The cardio clock that runs, null while all of them stand.
   CardioClock? get cardio;
+
+  /// The clock of an exercise, running or paused. Null before its first start
+  /// and once its set is logged.
+  CardioClock? cardioOf(String exerciseId);
 
   /// Throws StateError while another workout is running.
   Future<void> start(WorkoutPlan plan);
@@ -83,8 +103,25 @@ abstract interface class SessionStore implements Listenable {
   Future<void> swapExercise(String exerciseId, ExerciseInfo replacement);
   Future<Undo> removeExercise(String exerciseId);
 
+  /// To the place [to] among all exercises. Finished ones stay above. The first
+  /// unfinished place is the lowest [to]. Moved above the current exercise, it
+  /// becomes the current one.
+  Future<void> moveExercise(String exerciseId, int to);
+
+  /// The plates of one side as they were tapped, in the shown unit. Null when
+  /// nothing was tapped. Kept in memory until the workout ends.
+  List<double>? platesOf(String exerciseId);
+  void keepPlates(String exerciseId, List<double>? plates);
+
+  /// What was changed for [set] and not logged yet, see [SetDrafts]. Kept in
+  /// memory until the workout ends. Null forgets it. Notifies nobody.
+  SetEntry? draftOf(SessionSet set);
+  void keepDraft(SessionSet set, SetEntry? entry);
+
   void extendRest([int seconds = 30]);
   void skipRest();
+
+  /// Pauses the clock of another exercise, which keeps its time.
   Future<void> startCardio(String exerciseId);
   Future<void> pauseCardio();
 
@@ -138,6 +175,17 @@ abstract interface class BackupStore {
   Future<BackupResult> restore();
 }
 
+/// What only a debug build can do with the data.
+abstract interface class DebugStore {
+  /// Adds two years of made up training, which ends yesterday. Nothing that is
+  /// there is changed.
+  Future<void> generateHistory();
+
+  /// Deletes everything the app has stored. Throws StateError while a workout
+  /// is running.
+  Future<void> clearAll();
+}
+
 /// Lets tests and samples decide what today is.
 typedef Clock = DateTime Function();
 
@@ -151,6 +199,7 @@ class AppStores {
     required this.insights,
     required this.backup,
     this.now = DateTime.now,
+    this.debug,
   });
   final ProfileStore profile;
   final ExerciseStore exercises;
@@ -160,4 +209,7 @@ class AppStores {
   final InsightsReader insights;
   final BackupStore backup;
   final Clock now;
+
+  /// Null outside debug builds.
+  final DebugStore? debug;
 }

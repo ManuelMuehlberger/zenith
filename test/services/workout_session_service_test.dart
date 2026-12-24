@@ -108,6 +108,14 @@ void main() {
       expect(notifications.calls, isEmpty);
     });
 
+    test('keeps the own cover picture of its template', () async {
+      final template = twoExercises().copyWith(coverImage: 'cover_a.jpg');
+
+      final session = await service.startWorkout(template);
+
+      expect(session.coverImage, 'cover_a.jpg');
+    });
+
     test('replaces a workout in which nothing was completed', () async {
       await service.startWorkout(twoExercises());
 
@@ -424,7 +432,7 @@ void main() {
       difficulty: null,
     );
 
-    test('stores the values and plans the weight for the next sets', () async {
+    test('stores the values and keeps what was planned', () async {
       final session = await service.startWorkout(twoExercises());
       final bench = session.exercises.first.id;
 
@@ -432,7 +440,7 @@ void main() {
 
       expect(logged!.hasOpenSets, isTrue);
       final stored = service.currentSession!.exercises.first.sets;
-      expect(stored.map((set) => set.targetWeight), [60, 62.5]);
+      expect(stored.map((set) => set.targetWeight), [60, 70]);
       expect(stored.map((set) => set.targetReps), [10, 8]);
       expect((service.currentExerciseIndex, service.currentSetIndex), (0, 1));
     });
@@ -493,5 +501,46 @@ void main() {
       expect(last.keys, ['bench-press']);
       expect(last['bench-press']!.map((set) => set.actualWeight), [50, 55]);
     });
+  });
+
+  test('a moved exercise is stored, finished ones stay above', () async {
+    final template = Workout(
+      name: 'Day',
+      exercises: [
+        for (final slug in ['bench-press', 'squat', 'deadlift'])
+          exerciseWith([goal(8, 60)], slug: slug, templateId: 'day'),
+      ],
+    );
+    final session = await service.startWorkout(template);
+    final [bench, squat, deadlift] = [for (final e in session.exercises) e.id];
+    await service.logSet(bench, (
+      reps: 8,
+      weight: 60,
+      durationSeconds: null,
+      difficulty: null,
+    ));
+    List<String> order() => [
+      for (final e in service.currentSession!.exercises) e.id,
+    ];
+    String current() => order()[service.currentExerciseIndex];
+
+    // Above the current squat, so it becomes the current one.
+    await service.moveExercise(deadlift, 0);
+    expect(order(), [bench, deadlift, squat]);
+    expect(current(), deadlift);
+
+    // Finished exercises do not move, and the current one can be put off.
+    await service.moveExercise(bench, 2);
+    await service.moveExercise(deadlift, 9);
+    expect(order(), [bench, squat, deadlift]);
+    expect(current(), deadlift);
+
+    await service.clearActiveSession();
+    await service.reloadActiveSession();
+    expect(order(), [bench, squat, deadlift]);
+    expect(
+      service.currentSession!.exercises.first.sets.single.actualWeight,
+      60,
+    );
   });
 }

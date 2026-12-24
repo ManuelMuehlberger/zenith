@@ -7,7 +7,7 @@ How the design in [DESIGN.md](DESIGN.md) gets into the app, split into 34 packag
 - **The new app grows beside the old one.** New code lives in new folders. The old screens stay untouched and working until package I1 switches over and I2 deletes them.
 - **A fixed contract comes first.** [redesign_contract.md](redesign_contract.md) has every type, store and component signature. Two packages turn it into code with sample data and empty shells. After that nobody has to wait for anybody else's insides.
 - **Every file has one owner.** Two packages that run at the same time never edit the same file.
-- **Everything goes to the branch `redesign`.** `main` stays releasable. `redesign` is merged into `main` once, after I3.
+- **The redesign was merged into `main` on 24 December 2026.** Everything after that is a small branch from `main` with its own pull request into `main`. The rules about the branch `redesign` below are history.
 
 ```
 Wave 0        F1 types, sample data      F2 theme, shells, routes      D1 database      N1 name
@@ -335,9 +335,9 @@ Test: all 49 cases of `covers.json`, including the ghost cover. Animation: skip 
 **Owns:** `lib/ui/training.dart` (may be split into several files that it exports). **Rules:** UN2, UN3, AX3, MO4, chapter 9.1.
 **References:** `workout` with all states, `workout-cardio`, `finish--edit-time`, `body-weight`, `home`.
 
-1. `NumberWheel`: values of the prototype, 48 px per step, flick with friction, snaps, ends at the minimum. Must feel right at 120 Hz. This is the most used control of the app.
-2. `BarbellPicker` and `BarbellView` with plate sizes of `base()` in `workout.html`. A plate drops in from outside.
-3. `ZRuler`, `TickDial`, `ExerciseRail`.
+1. The number fields of a set: values of the prototype, 48 px per step, flick with friction, snaps, ends at the minimum. Must feel right at 120 Hz. This is the most used control of the app.
+2. The weight pickers and `BarbellView` with plate sizes of `base()` in `workout.html`. A plate drops in from outside.
+3. `ZRuler`, `TickDial`.
 
 Test: dragging by 1, 2.4 and 10 steps, a flick past the minimum, a tap on the neighbours, screen reader up and down. Plates for 20, 22.5, 62.5, 137.5 and 260 kg, for 45 and 135 lb, for 21 kg.
 
@@ -502,7 +502,7 @@ Test: start while another one runs with all three answers. Reopen after 59 and 6
 
 **From C2 and C7:** the bars already sit in a `ZNoteFloor`. Pass the running bar its cover with `ring: true`, plus `rest`, `restShare`, `restOver` and `elapsed`. "Go" gives way to the workout time after 10 s. The bar slides 24 over the page, so that the page shows behind its round corners.
 
-**From the first try-out:** see point 2 of `docs/redesign_fixes.md`. The page scrolls through under the bar and is visible beside its corners. The workout comes up from the bar on a tap and goes back down into it when it is minimised, by the arrow, the back gesture and by dragging it down. The same when a workout starts. With reduced motion it only fades.
+**From the first try-out:** the page scrolls through under the bar and is visible beside its corners. The workout comes up from the bar on a tap and goes back down into it when it is minimised, by the arrow, the back gesture and by dragging it down. The same when a workout starts. With reduced motion it only fades.
 
 **From S7:** a tap on the selected tab scrolls its page to the top.
 
@@ -548,6 +548,8 @@ Several pull requests are fine: screens, services, packages, database.
 - At the end: merge `redesign` into `main`.
 
 ### Later, not part of this plan
+
+Kept up to date in `docs/roadmap.md`.
 
 | | What | Needs first |
 |---|---|---|

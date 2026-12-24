@@ -1,8 +1,8 @@
 part of '../navigation.dart';
 
-/// Sits directly above the tab bar while a workout runs. On the right it shows
-/// "Go" when [restOver], else the [rest] left, else the workout time
-/// [elapsed].
+/// Sits on the tab bar while a workout runs, white and in one piece with it. On
+/// the right it shows "Go" when [restOver], which also turns it orange, else
+/// the [rest] left, else the workout time [elapsed].
 class ZRunningBar extends StatelessWidget {
   const ZRunningBar({
     required this.workoutName,
@@ -20,11 +20,11 @@ class ZRunningBar extends StatelessWidget {
   final String title;
   final String subtitle;
 
-  /// 48 × 48. On this dark bar a cover needs its ring.
+  /// 48 × 48.
   final Widget cover;
   final Duration? rest;
 
-  /// The length of the line along the bottom, 0 to 1. Shown while resting.
+  /// How much of the line at the bottom is filled, 0 to 1. Shown while resting.
   final double restShare;
   final bool restOver;
   final Duration? elapsed;
@@ -47,20 +47,24 @@ class ZRunningBar extends StatelessWidget {
         onTap: onTap,
         builder: (focused) => CustomPaint(
           foregroundPainter: focused
-              ? ZFocusRing(
-                  restOver ? z.ink : z.accent,
-                  ZSize.cardCorner,
-                  inside: true,
-                )
+              ? ZFocusRing(z.ink, ZSize.cardCorner, inside: true)
               : null,
           child: AnimatedContainer(
             duration: ZMotion.calm(context) ? Duration.zero : _fade,
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
-              color: restOver ? z.accent : z.training,
+              color: restOver ? z.accent : z.card,
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(ZSize.cardCorner),
               ),
+              // The one shadow of the piece it makes with the tab bar.
+              boxShadow: [
+                BoxShadow(
+                  color: z.ink.withValues(alpha: 0.14),
+                  offset: const Offset(0, -6),
+                  blurRadius: 24,
+                ),
+              ],
             ),
             child: Stack(
               children: [_content(context), if (resting) _restLine(context)],
@@ -78,7 +82,7 @@ class ZRunningBar extends StatelessWidget {
 
   Widget _content(BuildContext context) {
     final z = context.z;
-    final ink = restOver ? z.onAccent : z.onNight;
+    final ink = restOver ? z.onAccent : z.ink;
     return Center(
       heightFactor: 1,
       child: ConstrainedBox(
@@ -87,7 +91,7 @@ class ZRunningBar extends StatelessWidget {
           maxWidth: ZSize.maxContentWidth,
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 8, 18, 8),
+          padding: const EdgeInsets.fromLTRB(14, 8, 20, 8),
           child: Row(
             children: [
               cover,
@@ -106,7 +110,7 @@ class ZRunningBar extends StatelessWidget {
                     Text(
                       subtitle,
                       style: ZText.small.copyWith(
-                        color: restOver ? ink : z.onNightSoft,
+                        color: restOver ? ink : z.inkSoft,
                       ),
                     ),
                   ],
@@ -128,7 +132,7 @@ class ZRunningBar extends StatelessWidget {
         ? ZText.heading.copyWith(color: z.onAccent)
         : rest != null
         ? ZText.title.copyWith(color: z.accent)
-        : ZText.heading.copyWith(color: z.onNight);
+        : ZText.name.copyWith(color: z.ink);
     return Padding(
       padding: const EdgeInsets.only(left: 12),
       child: Text(
@@ -143,14 +147,23 @@ class ZRunningBar extends StatelessWidget {
   }
 
   Widget _restLine(BuildContext context) => Positioned(
-    left: 0,
-    right: 0,
+    left: 20,
+    right: 20,
     bottom: 0,
-    child: AnimatedFractionallySizedBox(
-      duration: ZMotion.calm(context) ? Duration.zero : _tick,
-      alignment: Alignment.centerLeft,
-      widthFactor: restShare.clamp(0, 1),
-      child: SizedBox(height: 4, child: ColoredBox(color: context.z.accent)),
+    child: ClipRRect(
+      borderRadius: const BorderRadius.all(Radius.circular(2)),
+      child: ColoredBox(
+        color: context.z.line,
+        child: AnimatedFractionallySizedBox(
+          duration: ZMotion.calm(context) ? Duration.zero : _tick,
+          alignment: Alignment.centerLeft,
+          widthFactor: restShare.clamp(0, 1),
+          child: SizedBox(
+            height: 4,
+            child: ColoredBox(color: context.z.accent),
+          ),
+        ),
+      ),
     ),
   );
 }

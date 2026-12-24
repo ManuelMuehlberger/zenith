@@ -7,7 +7,7 @@ import 'package:zenith/features/first_start/first_start_save.dart';
 import 'first_start_harness.dart';
 
 void main() {
-  Future<FirstStartPart?> save(
+  Future<List<FirstStartPart>> save(
     AppStores stores, {
     double? bodyWeight = 80,
     StarterPlan? plan = StarterPlan.fullBody,
@@ -22,24 +22,41 @@ void main() {
     final (:stores, :saved, plans: _) = freshStores();
     saved.failing.add('profile');
 
-    expect(await save(stores), FirstStartPart.profile);
+    expect(await save(stores), [FirstStartPart.profile]);
     expect(saved.writes, isEmpty);
   });
 
-  test('a failed part does not stop the next and the first is told', () async {
+  test('a failed part does not stop the next and each is told', () async {
     final (:stores, :saved, plans: _) = freshStores();
     saved.failing.addAll(['weight', 'plan']);
 
-    expect(await save(stores), FirstStartPart.bodyWeight);
+    expect(await save(stores), [
+      FirstStartPart.bodyWeight,
+      FirstStartPart.plan,
+    ]);
     expect(saved.writes, ['profile']);
     saved.failing.remove('weight');
-    expect(await save(stores), FirstStartPart.plan);
+    expect(await save(stores), [FirstStartPart.plan]);
+  });
+
+  test('a saved profile is not written again', () async {
+    final (:stores, :saved, plans: _) = freshStores();
+
+    final failed = await saveFirstStart(
+      stores,
+      profile: null,
+      bodyWeight: 80,
+      plan: null,
+    );
+
+    expect(failed, isEmpty);
+    expect(saved.writes, ['weight']);
   });
 
   test('skipped parts are not written', () async {
     final (:stores, :saved, plans: _) = freshStores();
 
-    expect(await save(stores, bodyWeight: null, plan: null), isNull);
+    expect(await save(stores, bodyWeight: null, plan: null), isEmpty);
     expect(saved.writes, ['profile']);
   });
 

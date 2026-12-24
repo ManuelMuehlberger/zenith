@@ -5,6 +5,7 @@ import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/history/past_workout_controller.dart';
 import 'package:zenith/features/history/sets_sheet.dart';
+import 'package:zenith/domain/history.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'history_harness.dart';
@@ -149,5 +150,19 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('weight added to the body has a plus', (tester) async {
+    final stores = sampleStores();
+    final pullUps = PastExercise(
+      id: 'pulls',
+      exercise: stores.exercises.all.firstWhere((e) => e.name == 'Pull-up'),
+      sets: const [SetEntry.strength(reps: 8, kg: 12.5)],
+    );
+    add(stores, id: 'pulls', at: sampleDay, exercises: [pullUps]);
+
+    await _open(tester, stores, 'pulls');
+
+    expect(find.text('+12.5 kg'), findsOneWidget);
   });
 }

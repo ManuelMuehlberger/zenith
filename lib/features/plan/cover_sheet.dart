@@ -8,15 +8,17 @@ import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
 import '../../ui/cover.dart';
+import '../../ui/icons.dart';
 import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
 import 'plan_controller.dart';
 
 const _tile = 76.0;
 const _dot = 46.0;
+const _thumbnail = 48.0;
 
-/// The corner a cover of [_tile] has.
-const _tileCorner = 19.0;
+/// The corner of a choice, smaller than a cover of [_tile] has elsewhere.
+const _tileCorner = 16.0;
 
 /// Four styles and five colours, shown at once behind the sheet.
 void showCoverSheet(BuildContext context, PlanController controller) =>
@@ -59,7 +61,7 @@ class _Content extends StatelessWidget {
                     color: plan.color,
                     exercises: exercises,
                   ),
-                  selected: style == plan.style,
+                  selected: plan.coverImage == null && style == plan.style,
                   onTap: () => controller.setStyle(style),
                 ),
             ],
@@ -83,7 +85,97 @@ class _Content extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 22),
+        _PictureRow(controller),
+        const SizedBox(height: 16),
       ],
+    );
+  }
+}
+
+/// "Your own picture", or the chosen one with "Change" and "Remove".
+class _PictureRow extends StatelessWidget {
+  const _PictureRow(this.controller);
+  final PlanController controller;
+
+  Future<void> _choose(BuildContext context) async {
+    if (!await controller.choosePicture() && context.mounted) {
+      showZNote(context, "Couldn't use this picture");
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final z = context.z;
+    final plan = controller.plan;
+    final row = BoxDecoration(
+      color: z.page,
+      borderRadius: const BorderRadius.all(Radius.circular(ZSize.cardCorner)),
+    );
+    if (plan.coverImage == null) {
+      return ZTap(
+        label: 'Your own picture',
+        corner: ZSize.cardCorner,
+        onTap: () => unawaited(_choose(context)),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 60),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+          decoration: row,
+          child: Row(
+            spacing: 14,
+            children: [
+              Expanded(
+                child: Text(
+                  'Your own picture',
+                  style: ZText.label.copyWith(color: z.ink),
+                ),
+              ),
+              ZGlyph(ZIcon.picture, size: 22, color: z.ink),
+            ],
+          ),
+        ),
+      );
+    }
+    return Container(
+      constraints: const BoxConstraints(minHeight: 60),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: row,
+      // The buttons go below the picture when large text needs the room.
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 14,
+        runSpacing: 8,
+        children: [
+          Semantics(
+            label: 'Your own picture',
+            image: true,
+            child: WorkoutCover(plan.cover, size: _thumbnail),
+          ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              // Each on its own, or a screen reader reads them as one.
+              Semantics(
+                container: true,
+                child: ZSmallButton(
+                  'Change',
+                  kind: ZSmallKind.raised,
+                  onPressed: () => unawaited(_choose(context)),
+                ),
+              ),
+              Semantics(
+                container: true,
+                child: ZSmallButton(
+                  'Remove',
+                  kind: ZSmallKind.raised,
+                  onPressed: controller.removePicture,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -115,7 +207,7 @@ class _StyleTile extends StatelessWidget {
                   selected ? z.card : null,
                   _tileCorner,
                 ),
-                child: WorkoutCover(spec, size: _tile),
+                child: WorkoutCover(spec, size: _tile, corner: _tileCorner),
               ),
               Text(
                 name,

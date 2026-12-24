@@ -10,6 +10,7 @@ import '../../domain/stores.dart';
 import '../../ui/surfaces.dart';
 import 'exercise_header.dart';
 import 'exercise_hero.dart';
+import 'exercise_measure.dart';
 import 'exercise_sessions.dart';
 import 'lift_sheet.dart';
 
@@ -82,7 +83,8 @@ class _ExerciseProgressPageState extends State<ExerciseProgressPage> {
     final report = stores.insights.exercise(_id, frame);
     final today = stores.now();
     // A workout deleted elsewhere takes its bar with it.
-    final day = (_day ?? 0) < report.sessions.length ? _day : null;
+    final bars = ExerciseMeasure.of(report).bars(report.sessions);
+    final day = (_day ?? 0) < bars.length ? _day : null;
     return ZPage(
       header: ExerciseHeader(
         name: report.exercise.name,

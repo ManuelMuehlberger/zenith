@@ -12,6 +12,7 @@ import '../features/history/past_workout_page.dart';
 import '../features/history/workout_time_page.dart';
 import '../features/own_exercise/own_exercise_page.dart';
 import '../features/plan/plan_page.dart';
+import '../features/profile/plates_page.dart';
 import '../features/profile/profile_page.dart';
 import '../features/running/running_workout_page.dart';
 import '../features/strength/exercise_progress_page.dart';
@@ -45,8 +46,13 @@ abstract final class Routes {
   );
   static Future<void> finishWorkout(BuildContext context) =>
       _push(context, const FinishPage());
-  static Future<void> plan(BuildContext context, String? planId) =>
-      _push(context, PlanPage(planId: planId));
+
+  /// A new workout, without [planId], can start inside the folder [folderId].
+  static Future<void> plan(
+    BuildContext context,
+    String? planId, {
+    String? folderId,
+  }) => _push(context, PlanPage(planId: planId, folderId: folderId));
 
   /// Returns the ids of the chosen exercises, empty when closed.
   static Future<List<String>> pickExercises(
@@ -85,6 +91,9 @@ abstract final class Routes {
       _push(context, const AchievementsPage());
   static Future<void> profile(BuildContext context) =>
       _push(context, const ProfilePage());
+
+  static Future<void> plates(BuildContext context) =>
+      _push(context, const PlatesPage());
 
   /// Closes every page and selects the Home tab.
   static void home(BuildContext context) {

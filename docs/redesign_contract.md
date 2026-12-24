@@ -134,6 +134,7 @@ class ExerciseInfo {
     this.imagePath,
     this.isOwn = false,
     this.logsLevel = true,
+    this.loadsPlates = false,
   });
 
   /// The exercise slug of the database.
@@ -152,6 +153,10 @@ class ExerciseInfo {
 
   /// Whether cardio is logged with a level next to the time.
   final bool logsLevel;
+
+  /// Whether a machine is loaded with plates. Only used for
+  /// [Equipment.machine].
+  final bool loadsPlates;
 }
 
 class OwnExerciseDraft {
@@ -263,8 +268,8 @@ class SessionSet {
   });
   final String id;
 
-  /// Prefilled values. After a set is logged, the following open sets take
-  /// over its weight and keep their own reps.
+  /// Prefilled values. If all sets of the exercise were planned with the same
+  /// weight, the open sets take over a logged one. Reps are never taken over.
   final SetEntry planned;
   final SetEntry? logged;
 
@@ -698,6 +703,8 @@ import 'muscle.dart';
 
 enum WeightUnit { kg, lb }
 
+enum PlateColours { zenith, competition, iron }
+
 class Profile {
   const Profile({
     required this.name,
@@ -706,6 +713,10 @@ class Profile {
     this.weeklyGoal = 3,
     this.restSeconds = 120,
     this.vibrate = true,
+    this.restTimer = true,
+    this.plateColours = PlateColours.zenith,
+    this.platesOffKg = const [],
+    this.platesOffLb = const [],
   });
   final String name;
   final FigureShape figure;
@@ -718,6 +729,14 @@ class Profile {
   final int restSeconds;
   final bool vibrate;
 
+  /// Whether a rest starts after a logged set.
+  final bool restTimer;
+  final PlateColours plateColours;
+
+  /// The plate sizes that are switched off.
+  final List<double> platesOffKg;
+  final List<double> platesOffLb;
+
   Profile copyWith({
     String? name,
     FigureShape? figure,
@@ -725,6 +744,10 @@ class Profile {
     int? weeklyGoal,
     int? restSeconds,
     bool? vibrate,
+    bool? restTimer,
+    PlateColours? plateColours,
+    List<double>? platesOffKg,
+    List<double>? platesOffLb,
   }) => Profile(
     name: name ?? this.name,
     figure: figure ?? this.figure,
@@ -732,6 +755,10 @@ class Profile {
     weeklyGoal: weeklyGoal ?? this.weeklyGoal,
     restSeconds: restSeconds ?? this.restSeconds,
     vibrate: vibrate ?? this.vibrate,
+    restTimer: restTimer ?? this.restTimer,
+    plateColours: plateColours ?? this.plateColours,
+    platesOffKg: platesOffKg ?? this.platesOffKg,
+    platesOffLb: platesOffLb ?? this.platesOffLb,
   );
 }
 ```
@@ -772,12 +799,15 @@ abstract interface class ExerciseStore implements Listenable {
     bool cardioOnly = false,
   });
 
-  /// Two exercises with the same main muscle, most used first.
-  List<ExerciseInfo> alternativesFor(String id);
+  /// Two exercises to swap [id] for, with the same main muscle: the same kind
+  /// of movement first, then the same equipment, then the most used. None of
+  /// [without].
+  List<ExerciseInfo> alternativesFor(String id, {Set<String> without});
   bool isNameTaken(String name);
   Future<ExerciseInfo> create(OwnExerciseDraft draft);
   Future<void> update(String id, OwnExerciseDraft draft);
   Future<Undo> delete(String id);
+  Future<void> setLoadsPlates(String id, bool value);
 }
 
 abstract interface class PlanStore implements Listenable {
@@ -799,6 +829,11 @@ abstract interface class PlanStore implements Listenable {
 
   /// The workouts inside move out of the folder. They are not deleted.
   Future<Undo> removeFolder(String id);
+
+  /// Changes of the workout page that were not saved. One at most.
+  WorkoutPlan? get unsaved;
+  Future<void> keepUnsaved(WorkoutPlan plan);
+  Future<void> dropUnsaved();
 }
 
 abstract interface class SessionStore implements Listenable {
@@ -806,7 +841,9 @@ abstract interface class SessionStore implements Listenable {
 
   /// Null when no rest is running. Kept for 10 seconds after it ended.
   RestTimer? get rest;
+  /// The cardio clock that runs, null while all of them stand.
   CardioClock? get cardio;
+  CardioClock? cardioOf(String exerciseId);
 
   /// Throws StateError while another workout is running.
   Future<void> start(WorkoutPlan plan);
@@ -823,6 +860,18 @@ abstract interface class SessionStore implements Listenable {
   Future<void> addExercise(ExerciseInfo exercise);
   Future<void> swapExercise(String exerciseId, ExerciseInfo replacement);
   Future<Undo> removeExercise(String exerciseId);
+
+  /// To the place [to] among all exercises. Finished ones stay above. The first
+  /// unfinished place is the lowest [to]. Moved above the current exercise, it
+  /// becomes the current one.
+  Future<void> moveExercise(String exerciseId, int to);
+
+  /// The plates of one side as they were tapped, in the shown unit. Null when
+  /// nothing was tapped. Kept in memory until the workout ends.
+  List<double>? platesOf(String exerciseId);
+  void keepPlates(String exerciseId, List<double>? plates);
+  SetEntry? draftOf(SessionSet set);
+  void keepDraft(SessionSet set, SetEntry? entry);
 
   void extendRest([int seconds = 30]);
   void skipRest();
@@ -879,6 +928,12 @@ abstract interface class BackupStore {
   Future<BackupResult> restore();
 }
 
+/// What only a debug build can do with the data.
+abstract interface class DebugStore {
+  Future<void> generateHistory();
+  Future<void> clearAll();
+}
+
 /// Lets tests and samples decide what today is.
 typedef Clock = DateTime Function();
 
@@ -892,6 +947,7 @@ class AppStores {
     required this.insights,
     required this.backup,
     this.now = DateTime.now,
+    this.debug,
   });
   final ProfileStore profile;
   final ExerciseStore exercises;
@@ -901,6 +957,9 @@ class AppStores {
   final InsightsReader insights;
   final BackupStore backup;
   final Clock now;
+
+  /// Null outside debug builds.
+  final DebugStore? debug;
 }
 ```
 
@@ -1029,17 +1088,23 @@ String countText(num count, String noun) => throw UnimplementedError();
 double weightIn(double kg, WeightUnit unit) => throw UnimplementedError();
 
 /// `62.5 kg`, or `137.5 lb`.
-String weightText(double kg, WeightUnit unit, {bool withUnit = true}) => throw UnimplementedError();
+String weightText(double kg, WeightUnit unit, {bool withUnit = true, Equipment? equipment}) => throw UnimplementedError();
 
 /// `78.0 kg`. Body weight always has one decimal.
 String bodyWeightText(double kg, WeightUnit unit, {bool withUnit = true}) => throw UnimplementedError();
 
 /// `4 × 8, 62.5 kg`, or `8, 8, 8, 7 reps, 62.5 kg`. [planned] writes cardio as
 /// `10 min`.
-String setsText(List<SetEntry> sets, WeightUnit unit, {bool planned = false}) => throw UnimplementedError();
+String setsText(List<SetEntry> sets, WeightUnit unit, {bool planned = false, Equipment? equipment}) => throw UnimplementedError();
+
+/// `2 of 3 sets`
+String partSetsText(int part, int total) => throw UnimplementedError();
 
 /// `40 kg × 8`, or `10:24, level 5`. [planned] writes cardio as `10 min`.
-String setText(SetEntry set, WeightUnit unit, {bool planned = false}) => throw UnimplementedError();
+String setText(SetEntry set, WeightUnit unit, {bool planned = false, Equipment? equipment}) => throw UnimplementedError();
+
+/// A shown weight, `+12.5` on a bodyweight exercise.
+String loadText(double shown, Equipment? equipment) => throw UnimplementedError();
 
 /// `Today`, `Yesterday`, `Sat 19 Dec`.
 String dayText(DateTime day, DateTime today) => throw UnimplementedError();
@@ -1331,6 +1396,7 @@ abstract final class Routes {
   static Future<void> pastWorkout(BuildContext context, String id) => _todo();
   static Future<void> achievements(BuildContext context) => _todo();
   static Future<void> profile(BuildContext context) => _todo();
+  static Future<void> plates(BuildContext context) => _todo();
 
   /// Closes every page and selects the Home tab.
   static void home(BuildContext context) => throw UnimplementedError();
@@ -1395,7 +1461,6 @@ F2 creates them as shells that already have the right size, the C packages fill 
 What screens rely on and the C packages keep:
 
 - `ZPage` puts the page margin around its content and the gap between cards between its `children`. Pages add neither.
-- `ExerciseRail` spans the page width, its `child` starts 52 from the left.
 - `ChartPalette.dialOff` (`#C9CCC7`) in `lib/theme/palettes.dart` is an open tick of the average workout time.
 
 ### `lib/ui/press.dart`
@@ -1490,6 +1555,17 @@ class ZGlyph extends StatelessWidget {
   final double? stroke;
 }
 
+/// What the equipment is called in words.
+String equipmentName(Equipment equipment);
+
+/// The solid drawing of an equipment, without the square.
+class EquipmentGlyph extends StatelessWidget {
+  const EquipmentGlyph(this.equipment, {this.size = 24, this.color, super.key});
+  final Equipment equipment;
+  final double size;
+  final Color? color;
+}
+
 /// Icon in a filled square, corner 12.
 class EquipmentIcon extends StatelessWidget {
   const EquipmentIcon(this.equipment, {this.size = 48, super.key});
@@ -1497,11 +1573,37 @@ class EquipmentIcon extends StatelessWidget {
   final double size;
 }
 
+/// The word of a mood, 1 to 5.
+String moodWord(int mood);
+
 /// 1 (Bad) to 5 (Great). Eyes and mouth only; the circle belongs to the button.
 class MoodFace extends StatelessWidget {
   const MoodFace(this.mood, {this.size = 38, super.key});
   final int mood;
   final double size;
+}
+```
+
+### `lib/ui/mood_faces.dart`, `lib/ui/first_workout.dart`
+
+```dart
+/// The five faces in a row. A tap on the chosen face gives null.
+class MoodFaces extends StatelessWidget {
+  const MoodFaces({required this.selected, required this.onChanged, super.key});
+  final int? selected;
+  final ValueChanged<int?> onChanged;
+}
+
+/// Takes the place of the workouts while there is none, on Home and Workouts.
+/// Offers the ready-made workouts in a sheet.
+class FirstWorkoutCard extends StatelessWidget {
+  const FirstWorkoutCard({
+    required this.plans,
+    required this.onCreate,
+    super.key,
+  });
+  final PlanStore plans;
+  final VoidCallback onCreate;
 }
 ```
 
@@ -1730,12 +1832,14 @@ class ZPage extends StatelessWidget {
     required this.children,
     this.bottom,
     this.controller,
+    this.inTab = false,
     super.key,
   });
   final Widget header;
   final List<Widget> children;
   final Widget? bottom;
   final ScrollController? controller;
+  final bool inTab;
 }
 
 /// 68 high. Tab pages have no back arrow.
@@ -1862,7 +1966,12 @@ import '../domain/insights.dart';
 enum ZTab { home, workouts, insights }
 
 class ZTabBar extends StatelessWidget {
-  const ZTabBar({required this.selected, required this.onSelected, super.key});
+  const ZTabBar({
+    required this.selected,
+    required this.onSelected,
+    this.joined = false,
+    super.key,
+  });
   final ZTab selected;
   final ValueChanged<ZTab> onSelected;
 }
@@ -2017,45 +2126,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../domain/profile.dart';
 
-/// One column of the set logger, 48 per value and 148 high, on dark. It takes
-/// the width it gets and needs a bounded one.
-class NumberWheel extends StatelessWidget {
-  const NumberWheel({
-    required this.value,
-    required this.step,
-    required this.min,
-    required this.max,
-    required this.format,
-    required this.onChanged,
-    required this.onTapValue,
-    required this.label,
-    super.key,
-  });
-  final double value;
-  final double step;
-  final double min;
-  final double max;
-  final String Function(double) format;
-  final ValueChanged<double> onChanged;
-  final VoidCallback onTapValue;
-  final String label;
-}
-
-/// The bar with its plates and the row of plates to add. A tap on a plate adds
-/// one per side, a tap on the bar takes the outer pair off. It belongs in a
-/// sheet: the dark band of the bar reaches 20 beyond both sides.
-class BarbellPicker extends StatelessWidget {
-  const BarbellPicker({
-    required this.kg,
-    required this.unit,
-    required this.onChanged,
-    super.key,
-  });
-  final double kg;
-  final WeightUnit unit;
-  final ValueChanged<double> onChanged;
-}
-
 /// A ruler, 12 per step, with a fixed orange mark. Without [onChanged] it is
 /// a picture only. The number and the buttons beside it belong to the screen
 /// (`ZStepper`).
@@ -2127,42 +2197,9 @@ class TickDial extends StatelessWidget {
   final VoidCallback? onTap;
   final bool onDark;
 }
-
-/// The line with a mark left of every row of a running workout.
-class ExerciseRail extends StatelessWidget {
-  const ExerciseRail({
-    required this.child,
-    required this.mark,
-    this.first = false,
-    this.last = false,
-    this.restShare,
-    this.onDark = false,
-    this.number,
-    this.markAt,
-    super.key,
-  });
-  final Widget child;
-  final RailMark mark;
-  final bool first;
-  final bool last;
-
-  /// Not null while this row is the rest: the line is orange and dotted.
-  final double? restShare;
-
-  /// True inside the open exercise. Its header has the mark `current` without
-  /// a [number], its sets have one.
-  final bool onDark;
-
-  /// The set number in the mark of a current or open set.
-  final int? number;
-
-  /// How far from the top the mark sits. Without it, in the middle. The row of
-  /// the wheels uses 74, the middle of the wheel.
-  final double? markAt;
-}
-
-enum RailMark { done, current, open, add, none }
 ```
+
+`ZWeightPicker` of `lib/ui/training/weight_picker.dart` is exported here too, see the last chapter.
 
 ### `lib/ui/amounts.dart`
 
@@ -2324,6 +2361,7 @@ class ZCalendar extends StatelessWidget {
     required this.days,
     required this.onTap,
     this.onDark = false,
+    this.compact = false,
     super.key,
   });
   final DateTime from;
@@ -2332,6 +2370,7 @@ class ZCalendar extends StatelessWidget {
   final List<ZCalendarDay> days;
   final ValueChanged<DateTime> onTap;
   final bool onDark;
+  final bool compact;
 }
 
 /// Three months as dots, for the workouts card on Home, each with its name and
@@ -2372,6 +2411,9 @@ class Medal extends StatelessWidget {
     this.valueSize,
     super.key,
   });
+
+  /// The medal of the first workout: ink, a 1 and no unit.
+  const Medal.first({required this.size, super.key});
   final String value;
   final String unit;
   final MedalKind kind;
@@ -2386,3 +2428,72 @@ class Medal extends StatelessWidget {
 
 enum MedalKind { record, weeks, workouts }
 ```
+
+## Added on 24 December 2026
+
+For the running workout page, the weight pickers and saving a changed workout. The code blocks above are updated by the change that builds this.
+
+```dart
+// lib/domain/profile.dart
+enum PlateColours { zenith, competition, iron }
+// Profile: + restTimer (true), plateColours (zenith),
+//          platesOffKg and platesOffLb (List<double>, empty): sizes that are switched off
+
+// lib/domain/exercise.dart
+// ExerciseInfo: + loadsPlates (false). Only used for Equipment.machine.
+
+// ExerciseStore
+Future<void> setLoadsPlates(String id, bool value);
+
+// SessionStore
+/// To the place [to] among all exercises. Finished ones stay above. The first
+/// unfinished place is the lowest [to]. Moved above the current exercise, it
+/// becomes the current one.
+Future<void> moveExercise(String exerciseId, int to);
+/// The plates of one side as they were tapped, in the shown unit. Null when
+/// nothing was tapped. Kept in memory until the workout ends.
+List<double>? platesOf(String exerciseId);
+void keepPlates(String exerciseId, List<double>? plates);
+
+// PlanStore
+/// Changes of the workout page that were not saved. One at most.
+WorkoutPlan? get unsaved;
+Future<void> keepUnsaved(WorkoutPlan plan);
+Future<void> dropUnsaved();
+
+// lib/ui/training/weight_picker.dart
+class ZWeightPicker extends StatelessWidget {
+  const ZWeightPicker({
+    required this.equipment,
+    required this.kg,
+    required this.unit,
+    required this.onChanged,       // ValueChanged<double>, kg
+    this.loadsPlates = false,
+    this.onLoadsPlates,            // ValueChanged<bool>?, shows the switch
+    this.colours = PlateColours.zenith,
+    this.platesOff = const [],     // in the shown unit
+    this.plates,                   // List<double>?, as tapped
+    this.onPlates,                 // ValueChanged<List<double>>?
+    super.key,
+  });
+}
+
+// lib/ui/training.dart also exports
+/// The plate sizes of [unit], heaviest first.
+List<double> plateSizes(WeightUnit unit);
+
+/// A plate seen from the front with its number. With [off] only its dashed
+/// outline is left. Silent.
+class PlateFace extends StatelessWidget {
+  const PlateFace({
+    required this.weight,
+    required this.unit,
+    this.colours = PlateColours.zenith,
+    this.size = 54,
+    this.off = false,
+    super.key,
+  });
+}
+```
+
+Database version 22: `UserData.restTimer` (1), `UserData.plateColours` ('zenith'), `UserData.platesOffKg` and `platesOffLb` (''), `Exercise.loadsPlates` (0, and 1 for bundled machines that are loaded with plates), table `PlanDraft` (`planId`, `content` as JSON, `changedAt`).

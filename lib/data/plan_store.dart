@@ -9,7 +9,9 @@ import '../domain/plan.dart';
 import '../domain/stores.dart';
 import '../models/workout_folder.dart';
 import '../services/dao/plan_dao.dart';
+import '../services/dao/plan_draft_dao.dart';
 import '../services/workout_template_service.dart';
+import 'exercise_pictures.dart';
 import 'exercise_store.dart';
 import 'plan_mapping.dart';
 import 'serial_queue.dart';
@@ -48,6 +50,9 @@ class StoredPlanStore extends ChangeNotifier implements PlanStore {
   final WorkoutTemplateService _service;
   final Logger _logger = Logger('StoredPlanStore');
   final SerialQueue _queue = SerialQueue();
+  final PlanDraftDao _drafts = PlanDraftDao();
+  String? _draftContent;
+  final ExercisePictures _pictures = ExercisePictures();
 
   List<StoredPlan> _stored = const [];
   List<PlanFolder> _folders = const [];
@@ -57,6 +62,7 @@ class StoredPlanStore extends ChangeNotifier implements PlanStore {
   Future<void> load() => _queue.run(_read);
 
   Future<void> _read() async {
+    await _pictures.open();
     await _service.reloadFolders();
     final stored = await _service.readPlans();
     _folders = List.unmodifiable([
@@ -64,8 +70,44 @@ class StoredPlanStore extends ChangeNotifier implements PlanStore {
         PlanFolder(id: folder.id, name: folder.name),
     ]);
     _stored = _inListOrder(stored);
+    _draftContent = await _drafts.read();
     notifyListeners();
   }
+
+  @override
+  String? get coverFolder => _pictures.directory;
+
+  @override
+  Future<String> keepCoverPicture(String path) =>
+      _pictures.keep(path, prefix: ExercisePictures.coverPrefix);
+
+  @override
+  WorkoutPlan? get unsaved {
+    final content = _draftContent;
+    if (content == null) return null;
+    try {
+      return draftPlanOf(content, infoOf: exercises.infoOf);
+    } catch (error, stackTrace) {
+      // What cannot be read is left stored.
+      _logger.warning('Failed to read the unsaved changes', error, stackTrace);
+      return null;
+    }
+  }
+
+  @override
+  Future<void> keepUnsaved(WorkoutPlan plan) => _queue.run(() async {
+    final content = draftContentOf(plan);
+    await _drafts.replace(plan.id, content, DateTime.now());
+    _draftContent = content;
+    notifyListeners();
+  });
+
+  @override
+  Future<void> dropUnsaved() => _queue.run(() async {
+    await _drafts.clear();
+    _draftContent = null;
+    notifyListeners();
+  });
 
   /// Those without a folder first, then folder by folder.
   List<StoredPlan> _inListOrder(List<StoredPlan> stored) {

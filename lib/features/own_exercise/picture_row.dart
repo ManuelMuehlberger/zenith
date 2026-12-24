@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/zenith_tokens.dart';
@@ -8,20 +7,6 @@ import '../../ui/controls.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
-
-/// Returns the path of a picture, or null when none was picked.
-typedef PickImage = Future<String?> Function();
-
-/// The library of the phone. A large picture is shrunk, as backups hold it.
-/// Without the full metadata no access to the library is asked for.
-Future<String?> pickFromLibrary({ImagePicker? picker}) async =>
-    (await (picker ?? ImagePicker()).pickImage(
-      source: ImageSource.gallery,
-      maxWidth: 1200,
-      maxHeight: 1200,
-      imageQuality: 85,
-      requestFullMetadata: false,
-    ))?.path;
 
 /// "Add a picture", or the chosen one with "Remove".
 class PictureRow extends StatelessWidget {
@@ -89,11 +74,7 @@ class PictureRow extends StatelessWidget {
           ),
         ),
         const Expanded(child: Text('Picture', style: ZText.name)),
-        // On its own, or a screen reader reads the card as one button.
-        Semantics(
-          container: true,
-          child: ZSmallButton('Remove', onPressed: onRemove),
-        ),
+        ZSmallButton('Remove', onPressed: onRemove),
       ],
     ),
   );

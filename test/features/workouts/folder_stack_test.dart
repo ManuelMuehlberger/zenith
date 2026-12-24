@@ -2,10 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
+import 'package:zenith/features/plan/plan_page.dart';
 import 'package:zenith/features/workouts/folder_stack.dart';
 import 'package:zenith/features/workouts/workout_card.dart';
 import 'package:zenith/features/workouts/workouts_selection.dart';
 import 'package:zenith/ui/cover.dart';
+import 'package:zenith/ui/icons.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'workouts_harness.dart';
@@ -56,6 +58,17 @@ void main() {
     expect(control('Edit folder Travel'), findsNothing);
   });
 
+  testWidgets('open, it starts a new workout inside', (tester) async {
+    await pumpZ(tester, _folder(0), stores: sampleStores());
+    expect(control('New workout in Travel'), findsNothing);
+    await tap(tester, 'Travel, Empty');
+    await expectAccessibleTargets(tester);
+
+    await tap(tester, 'New workout in Travel');
+
+    expect(tester.widget<PlanPage>(find.byType(PlanPage)).folderId, 'f');
+  });
+
   testWidgets('closed, ten workouts show four edges', (tester) async {
     await pumpZ(tester, _folder(10));
 
@@ -81,6 +94,15 @@ void main() {
 
     expect(find.byType(WorkoutCard), findsNWidgets(10));
     expect(_height(tester), 10 * 76 + 72);
+    // The dots are as bold as their drawing, without an override.
+    expect(
+      tester
+          .widgetList<ZGlyph>(find.byType(ZGlyph))
+          .where((glyph) => glyph.icon == ZIcon.moreHorizontal)
+          .single
+          .stroke,
+      isNull,
+    );
     await tap(tester, 'Workout 3');
     expect(control('Start workout'), findsOneWidget);
 

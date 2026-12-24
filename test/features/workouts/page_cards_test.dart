@@ -8,10 +8,6 @@ import 'workouts_harness.dart';
 Widget _cards(List<String> actions) => SingleChildScrollView(
   child: Column(
     children: [
-      FirstWorkoutCard(
-        onCreate: () => actions.add('create'),
-        onReadyMade: () => actions.add('ready'),
-      ),
       BottomTiles(
         onEmpty: () => actions.add('empty'),
         onExercises: () => actions.add('exercises'),
@@ -25,15 +21,10 @@ void main() {
     final actions = <String>[];
     await pumpZ(tester, _cards(actions));
 
-    for (final label in [
-      'Create workout',
-      'See ready-made workouts',
-      'Empty workout',
-      'Exercises',
-    ]) {
+    for (final label in ['Empty workout', 'Exercises']) {
       await tap(tester, label);
     }
-    expect(actions, ['create', 'ready', 'empty', 'exercises']);
+    expect(actions, ['empty', 'exercises']);
     // Side by side, as high as drawn.
     expect(tester.getSize(find.byType(BottomTiles)).height, 92);
     await expectAccessibleTargets(tester);

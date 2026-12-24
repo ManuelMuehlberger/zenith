@@ -42,13 +42,18 @@ void main() {
     );
 
     expect(find.text('1:12'), findsOneWidget);
-    expect(background(tester), ZColors.light.training);
+    expect(background(tester), ZColors.light.card);
+    final box = tester.widget<AnimatedContainer>(
+      find.byType(AnimatedContainer),
+    );
+    expect((box.decoration! as BoxDecoration).boxShadow, hasLength(1));
     expect(tester.getSize(find.byType(ZRunningBar)), const Size(390, 76));
     final line = find.descendant(
       of: find.byType(AnimatedFractionallySizedBox),
       matching: find.byType(ColoredBox),
     );
-    expect(tester.getSize(line), const Size(312, 4));
+    // Four fifths of the track, which keeps 20 from both sides.
+    expect(tester.getSize(line.last), const Size(280, 4));
     await tester.tap(find.byType(ZRunningBar));
     expect(taps, 1);
     await expectAccessibleTargets(tester);

@@ -40,7 +40,7 @@ void main() {
       stores,
       startedBefore: const Duration(hours: 2),
       cardio: CardioClock(
-        exerciseId: 'rowing',
+        exerciseId: stores.session.current!.exercises.last.id,
         elapsed: Duration.zero,
         runningSince: stores.now().subtract(const Duration(hours: 2)),
       ),

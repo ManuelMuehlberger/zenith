@@ -16,6 +16,33 @@ const _muscles = [
 Finder _semantics(String label) => find.bySemanticsLabel(label);
 
 void main() {
+  testWidgets('hugging segments measure as wide as they are', (tester) async {
+    Widget segments() => ZSegments<int>(
+      choices: const [ZChoice(1, 'kg'), ZChoice(2, 'Kilograms and more')],
+      selected: 1,
+      hug: true,
+      onChanged: (_) {},
+    );
+    Size track() => tester.getSize(
+      find
+          .descendant(
+            of: find.byType(ZSegments<int>),
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+
+    await pumpZ(tester, Center(child: segments()));
+    final alone = track();
+    await pumpZ(tester, Center(child: IntrinsicWidth(child: segments())));
+
+    expect(track().height, alone.height);
+    expect(
+      tester.getSize(find.byType(IntrinsicWidth)).width,
+      closeTo(alone.width, 1),
+    );
+  });
+
   testWidgets('the selected chip scrolls into view', (tester) async {
     var selected = 5;
     late StateSetter update;

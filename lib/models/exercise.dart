@@ -24,6 +24,9 @@ class Exercise {
   /// Whether a cardio exercise is logged with a level next to the time.
   final bool logsLevel;
 
+  /// Whether a machine is loaded with plates.
+  final bool loadsPlates;
+
   Exercise({
     required this.slug,
     required this.name,
@@ -40,6 +43,7 @@ class Exercise {
     this.isArchived = false,
     this.type = ExerciseType.strength,
     this.logsLevel = true,
+    this.loadsPlates = false,
   }) : secondaryMuscleGroups = List.unmodifiable(secondaryMuscleGroups),
        instructions = List.unmodifiable(instructions),
        muscleActivation = Map.unmodifiable(muscleActivation);
@@ -73,6 +77,7 @@ class Exercise {
         'logs_level',
         'logsLevel',
       ], fallback: true),
+      loadsPlates: _readBool(map, const ['loads_plates', 'loadsPlates']),
     );
   }
 
@@ -98,6 +103,7 @@ class Exercise {
       'is_archived': isArchived ? 1 : 0,
       'type': type.storageValue,
       'logs_level': logsLevel ? 1 : 0,
+      'loads_plates': loadsPlates ? 1 : 0,
     };
   }
 }

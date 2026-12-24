@@ -133,8 +133,8 @@ void main() {
     await session.startCardio(id);
     time = time.add(const Duration(seconds: 10));
     await session.pauseCardio();
-    expect(session.cardio!.elapsed, const Duration(seconds: 40));
-    expect(session.cardio!.runningSince, isNull);
+    expect(session.cardio, isNull);
+    expect(session.cardioOf(id)!.elapsed, const Duration(seconds: 40));
 
     await session.logSet(id, const SetEntry.cardio(seconds: 40, level: 3));
     expect(session.cardio, isNull);
@@ -157,6 +157,26 @@ void main() {
     expect(session.current!.planId, past.planId);
   });
 
+  test('an own picture stays with the workout that was done', () async {
+    final plan = push();
+    await session.start(
+      WorkoutPlan(
+        id: plan.id,
+        name: plan.name,
+        style: plan.style,
+        color: plan.color,
+        coverImage: 'cover_a.jpg',
+        exercises: plan.exercises,
+      ),
+    );
+    await session.logSet(exercise(0).id, exercise(0).sets.first.planned);
+    final saved = await session.finish(const FinishDetails(minutes: 5));
+    await session.repeat(saved);
+
+    expect(saved.coverImage, 'cover_a.jpg');
+    expect(session.current!.coverImage, 'cover_a.jpg');
+  });
+
   test('preview and finish save what was logged', () async {
     await session.start(push());
     await session.logSet(
@@ -176,5 +196,87 @@ void main() {
     expect(stores.history.workouts, hasLength(52));
     expect(stores.insights.bodyWeight(Timeframe.days7).latestKg, 80);
     expect(session.current, isNull);
+  });
+
+  test('different planned weights are kept', () async {
+    final bench = stores.exercises.byId('bench-press')!;
+    await session.start(
+      WorkoutPlan(
+        id: 'ramp',
+        name: 'Ramp',
+        style: push().style,
+        color: push().color,
+        exercises: [
+          PlannedExercise(
+            id: 'e',
+            exercise: bench,
+            restSeconds: 60,
+            sets: const [
+              SetEntry.strength(reps: 8, kg: 60),
+              SetEntry.strength(reps: 8, kg: 70),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    await session.logSet(
+      exercise(0).id,
+      const SetEntry.strength(reps: 8, kg: 65),
+    );
+    expect(exercise(0).sets[1].planned.kg, 70);
+
+    await session.logSet(
+      exercise(0).id,
+      const SetEntry.strength(reps: 8, kg: 70),
+    );
+    expect(session.rest, isNull);
+  });
+
+  test('no rest while the timer is off', () async {
+    await stores.profile.save(
+      stores.profile.profile!.copyWith(restTimer: false),
+    );
+    await session.start(push());
+
+    await session.logSet(
+      exercise(0).id,
+      const SetEntry.strength(reps: 8, kg: 60),
+    );
+
+    expect(session.rest, isNull);
+  });
+
+  test('moving and kept plates', () async {
+    await session.start(push());
+    final first = exercise(0).id;
+    final second = exercise(1).id;
+    session.keepPlates(first, [20]);
+    expect(session.platesOf(first), [20]);
+
+    await session.moveExercise(second, 0);
+
+    expect([exercise(0).id, exercise(1).id], [second, first]);
+    expect(session.current!.currentExerciseId, second);
+    await session.swapExercise(
+      first,
+      stores.exercises.byId('squat') ?? stores.exercises.all.first,
+    );
+    expect(session.platesOf(first), isNull);
+    session.keepPlates(second, [10]);
+    session.keepPlates(second, null);
+    expect(session.platesOf(second), isNull);
+  });
+
+  test('entered values of a removed exercise are dropped', () async {
+    await session.start(push());
+    final set = exercise(0).sets.first;
+    session.keepDraft(set, const SetEntry.strength(reps: 5, kg: 70));
+    expect(session.draftOf(set)!.kg, 70);
+
+    final undo = await session.removeExercise(exercise(0).id);
+    await undo();
+
+    expect(session.draftOf(set), isNull);
   });
 }

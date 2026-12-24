@@ -17,6 +17,7 @@ class ExerciseInfo {
     this.imagePath,
     this.isOwn = false,
     this.logsLevel = true,
+    this.loadsPlates = false,
   });
 
   /// The exercise slug of the database.
@@ -35,6 +36,43 @@ class ExerciseInfo {
 
   /// Whether cardio is logged with a level next to the time.
   final bool logsLevel;
+
+  /// Whether a machine is loaded with plates. Only used for
+  /// [Equipment.machine].
+  final bool loadsPlates;
+}
+
+/// The two of [ranked] that come closest to [exercise], to swap it for. Both
+/// train its main muscle. The same kind of movement, told by whether the
+/// helpers match, counts before the same equipment. Else the order of [ranked],
+/// most used first, decides. [without] are ids that are not offered.
+List<ExerciseInfo> closestAlternatives(
+  ExerciseInfo exercise,
+  Iterable<ExerciseInfo> ranked, {
+  Set<String> without = const {},
+}) {
+  if (exercise.main == null) return const [];
+  final helpers = exercise.helpers;
+  int closeness(ExerciseInfo other) {
+    final movement = helpers.isEmpty
+        ? other.helpers.isEmpty
+        : other.helpers.any(helpers.contains);
+    return (movement ? 2 : 0) + (other.equipment == exercise.equipment ? 1 : 0);
+  }
+
+  final same = [
+    for (final other in ranked)
+      if (other.main == exercise.main &&
+          other.id != exercise.id &&
+          !without.contains(other.id))
+        other,
+  ];
+  return List.unmodifiable(
+    [
+      for (var score = 3; score >= 0; score--)
+        ...same.where((other) => closeness(other) == score),
+    ].take(2),
+  );
 }
 
 class OwnExerciseDraft {

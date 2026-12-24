@@ -178,7 +178,9 @@ class _CoverButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final z = context.z;
     return ZTap(
-      label: 'Change cover, now ${styleName(plan.style)}',
+      label: plan.coverImage == null
+          ? 'Change cover, now ${styleName(plan.style)}'
+          : 'Change cover, now your own picture',
       corner: 20,
       onDark: onDark,
       onTap: onTap,

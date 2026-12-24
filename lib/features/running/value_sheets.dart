@@ -4,14 +4,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../domain/exercise.dart';
 import '../../domain/plan.dart';
-import '../../domain/weight_step.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
 import '../../ui/icons.dart';
-import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
 import '../../ui/training.dart';
 import 'running_controller.dart';
@@ -22,117 +19,6 @@ const _stepSize = 52.0;
 
 /// The longest cardio set that can be typed in, in minutes.
 const _mostMinutes = 240;
-
-/// The repetitions offered as a grid. More go through the wheel.
-const _gridReps = 15;
-const _gridColumns = 5;
-
-/// The weight of one set: steps, and for a barbell the loaded bar and the
-/// plates, else a ruler. Changes apply at once.
-void showWeightSheet(
-  BuildContext context,
-  RunningController controller,
-  String exerciseId,
-  String setId,
-) => unawaited(
-  showZSheet<void>(
-    context,
-    title: 'Weight',
-    builder: (_) => ListenableBuilder(
-      listenable: controller.drafts,
-      builder: (context, _) =>
-          _WeightContent(controller, exerciseId: exerciseId, setId: setId),
-    ),
-    bottom: (context) => ZButton(
-      'Done',
-      kind: ZButtonKind.training,
-      onPressed: () => Navigator.of(context).pop(),
-    ),
-  ),
-);
-
-class _WeightContent extends StatefulWidget {
-  const _WeightContent(
-    this.controller, {
-    required this.exerciseId,
-    required this.setId,
-  });
-  final RunningController controller;
-  final String exerciseId;
-  final String setId;
-
-  @override
-  State<_WeightContent> createState() => _WeightContentState();
-}
-
-class _WeightContentState extends State<_WeightContent> {
-  final _rolling = ValueNotifier<double?>(null);
-
-  @override
-  void dispose() {
-    _rolling.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final controller = widget.controller;
-    final exerciseId = widget.exerciseId;
-    final setId = widget.setId;
-    final set = controller.setOf(exerciseId, setId);
-    final exercise = controller.exercise(exerciseId)?.exercise;
-    if (set == null || exercise == null) return const SizedBox.shrink();
-    final unit = controller.unit;
-    final entry = controller.entryOf(set);
-    final shown = shownWeight(entry.kg, unit);
-    final grid = weightGrid(exercise.equipment, unit);
-
-    void change(double next) => controller.change(
-      set,
-      SetEntry.strength(
-        reps: entry.reps,
-        kg: next.clamp(0, heaviestShown) / weightIn(1, unit),
-      ),
-    );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SizedBox(height: 6),
-        _AmountRow(
-          value: shown,
-          rolling: _rolling,
-          unit: unit.name,
-          lessLabel: 'Lighter',
-          moreLabel: 'Heavier',
-          onLess: shown <= 0 ? null : () => change(grid.next(shown, -1)),
-          onMore: shown >= heaviestShown
-              ? null
-              : () => change(grid.next(shown, 1)),
-        ),
-        const SizedBox(height: 14),
-        if (exercise.equipment == Equipment.barbell)
-          BarbellPicker(
-            kg: entry.kg,
-            unit: unit,
-            onChanged: (kg) => change(shownWeight(kg, unit)),
-          )
-        else
-          ZRuler(
-            value: shown,
-            grid: grid,
-            min: 0,
-            max: heaviestShown,
-            format: numberText,
-            label: 'Weight',
-            onChanged: change,
-            rolling: _rolling,
-          ),
-        const SizedBox(height: 20),
-      ],
-    );
-  }
-}
 
 /// Minus, a large number with its unit, plus, across the sheet.
 class _AmountRow extends StatelessWidget {
@@ -197,84 +83,6 @@ class _AmountRow extends StatelessWidget {
   );
 }
 
-/// 1 to 15, a tap picks and closes.
-void showRepsSheet(
-  BuildContext context,
-  RunningController controller,
-  String exerciseId,
-  String setId,
-) => unawaited(
-  showZSheet<void>(
-    context,
-    title: 'Reps',
-    builder: (context) {
-      final set = controller.setOf(exerciseId, setId);
-      if (set == null) return const SizedBox.shrink();
-      final entry = controller.entryOf(set);
-      return Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: Column(
-          spacing: 8,
-          children: [
-            for (var row = 0; row < _gridReps; row += _gridColumns)
-              Row(
-                spacing: 8,
-                children: [
-                  for (var reps = row + 1; reps <= row + _gridColumns; reps++)
-                    Expanded(
-                      child: _RepsCell(
-                        reps: reps,
-                        selected: reps == entry.reps,
-                        onTap: () {
-                          HapticFeedback.lightImpact();
-                          controller.change(
-                            set,
-                            SetEntry.strength(reps: reps, kg: entry.kg),
-                          );
-                          Navigator.of(context).pop();
-                        },
-                      ),
-                    ),
-                ],
-              ),
-          ],
-        ),
-      );
-    },
-  ),
-);
-
-class _RepsCell extends StatelessWidget {
-  const _RepsCell({
-    required this.reps,
-    required this.selected,
-    required this.onTap,
-  });
-  final int reps;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => ZTap(
-    label: countText(reps, 'rep'),
-    selected: selected,
-    corner: ZSize.iconCorner,
-    onTap: onTap,
-    child: Container(
-      constraints: const BoxConstraints(minHeight: ZSize.button),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: selected ? context.z.accent : context.z.page,
-        borderRadius: const BorderRadius.all(Radius.circular(ZSize.iconCorner)),
-      ),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text('$reps', style: ZText.heading),
-      ),
-    ),
-  );
-}
-
 /// The cardio time, typed in. Opening it stops the clock, "Save" logs it, or
 /// corrects a logged set.
 void showTimeSheet(
@@ -287,14 +95,11 @@ void showTimeSheet(
   final set = controller.setOf(exerciseId, setId);
   if (exercise == null || set == null) return;
   var seconds = set.logged?.seconds ?? 0;
-  final clock = controller.session.cardio;
-  if (set.logged == null && clock?.exerciseId == exerciseId) {
-    final since = clock!.runningSince;
-    final ran = since == null
-        ? Duration.zero
-        : controller.stores.now().difference(since);
-    seconds = (clock.elapsed + ran).inSeconds;
-    unawaited(controller.pauseCardio());
+  final clock = controller.session.cardioOf(exerciseId);
+  if (set.logged == null && clock != null) {
+    seconds = clock.pausedAt(controller.stores.now()).elapsed.inSeconds;
+    // The clock of another exercise goes on.
+    if (clock.runningSince != null) unawaited(controller.pauseCardio());
   }
   if (seconds == 0) seconds = set.planned.seconds;
   final minutes = ValueNotifier((seconds / 60).round().clamp(1, _mostMinutes));

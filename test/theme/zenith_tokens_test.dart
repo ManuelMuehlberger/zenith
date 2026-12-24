@@ -21,6 +21,7 @@ void main() {
 
   testWidgets('Material adds no letter spacing to a text role', (tester) async {
     for (final role in const [
+      ZText.clock,
       ZText.number,
       ZText.title,
       ZText.heading,
@@ -36,5 +37,9 @@ void main() {
       expect(shown.letterSpacing, role.letterSpacing);
       expect(role.letterSpacing, isNotNull);
     }
+  });
+
+  test('a moved list folds a little slower than a sheet opens', () {
+    expect(ZMotion.fold, const Duration(milliseconds: 280));
   });
 }

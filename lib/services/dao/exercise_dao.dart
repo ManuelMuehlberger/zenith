@@ -38,6 +38,7 @@ class ExerciseDao extends BaseDao<Exercise> {
       'isArchived': exercise.isArchived ? 1 : 0,
       'type': exercise.type.storageValue,
       'logsLevel': exercise.logsLevel ? 1 : 0,
+      'loadsPlates': exercise.loadsPlates ? 1 : 0,
     };
   }
 
@@ -76,6 +77,17 @@ class ExerciseDao extends BaseDao<Exercise> {
 
   Future<int> updateExercise(Exercise exercise) async {
     return await update(exercise, idColumn: 'slug');
+  }
+
+  // policy: allow-public-api the switch of a machine, also a bundled one.
+  Future<void> setLoadsPlates(String slug, bool value) async {
+    final db = await database;
+    await db.update(
+      tableName,
+      {'loadsPlates': value ? 1 : 0},
+      where: 'slug = ?',
+      whereArgs: [slug],
+    );
   }
 
   // policy: allow-public-api how a custom exercise is deleted.

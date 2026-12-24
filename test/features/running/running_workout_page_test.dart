@@ -1,10 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zenith/app/minimise_drag.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/exercise.dart';
+import 'package:zenith/domain/profile.dart';
+import 'package:zenith/features/running/break_face.dart';
 import 'package:zenith/features/running/keep_awake.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
+import 'package:zenith/features/running/set_fields.dart';
+import 'package:zenith/features/running/value_panel.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'running_harness.dart';
@@ -16,36 +19,22 @@ void main() {
     final page = await Running.pump(tester);
     var taps = 0;
     while (page.workout.exercises.any((e) => !e.isDone)) {
-      final button = find.textContaining('Log set');
-      await tester.ensureVisible(button);
+      await tester.tap(find.textContaining('Log set'));
       await tester.pumpAndSettle();
-      await tester.tap(button);
+      page.stores.session.skipRest();
       await tester.pumpAndSettle();
       taps++;
       expect(taps, lessThan(20));
     }
 
     expect(taps, 8);
+    expect(find.text('All sets done'), findsOneWidget);
     expect(find.text('Finish workout'), findsOneWidget);
-    expect(find.text('Go'), findsNothing);
   });
 
-  testWidgets('scrolls so that the exercise before stays visible', (
+  testWidgets('the store follows the exercise that settled in the card', (
     tester,
   ) async {
-    final page = await Running.pump(tester, size: const Size(390, 700));
-
-    await page.tap('Log set 2');
-    await page.tap('Log set 3');
-
-    expect(page.openName, 'Incline dumbbell');
-    final header = tester.getBottomLeft(find.text('Push day')).dy;
-    final before = tester.getTopLeft(find.text('Overhead press')).dy;
-    expect(before, greaterThan(header));
-    expect(before, lessThan(header + 80));
-  });
-
-  testWidgets('opens another exercise with a tap', (tester) async {
     final page = await Running.pump(tester);
 
     await page.tap('Lateral raise');
@@ -62,6 +51,45 @@ void main() {
     expect(find.text("Couldn't log the set"), findsOneWidget);
     expect(find.text('Log set 2'), findsOneWidget);
     await page.expireNotes();
+  });
+
+  testWidgets('has no rest while the rest timer is off', (tester) async {
+    await Running.pump(
+      tester,
+      resting: true,
+      prepare: (stores) =>
+          stores.profile.save(const Profile(name: 'Alex', restTimer: false)),
+    );
+
+    expect(find.byType(RestClock), findsNothing);
+    expect(find.text('Log set 2'), findsOneWidget);
+  });
+
+  testWidgets('says once that the rest is over', (tester) async {
+    final page = await Running.pump(tester, resting: true);
+    tester.takeAnnouncements();
+
+    await page.pass(const Duration(seconds: 71));
+    expect(tester.takeAnnouncements(), isEmpty);
+    await page.pass(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeAnnouncements().single.message, 'Rest is over');
+  });
+
+  testWidgets('back closes the sheet before it leaves the page', (
+    tester,
+  ) async {
+    await Running.pump(tester);
+    await tester.tap(find.bySemanticsLabel('Reps'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ValuePanel), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ValuePanel), findsNothing);
+    expect(find.byType(RunningWorkoutPage), findsOneWidget);
   });
 
   testWidgets('has a way back when no workout is running', (tester) async {
@@ -99,22 +127,23 @@ void main() {
       },
     );
     expect(tester.takeException(), isNull);
+    expect(find.text('Log set 2'), findsOneWidget);
 
-    await page.tap(_longName);
-    expect(tester.takeException(), isNull);
-    await page.tap('Overhead press');
-    await page.tap('Log set 2');
-    expect(tester.takeException(), isNull);
+    // With large text the card scrolls inside first.
+    for (var i = 0; i < 8 && page.openName != _longName; i++) {
+      await page.roll(-150);
+      expect(tester.takeException(), isNull);
+    }
+    expect(page.openName, _longName);
   });
 
-  testWidgets('fits a small phone, with last time on its own line', (
-    tester,
-  ) async {
+  testWidgets('fits a phone of 320 by 568, button and all', (tester) async {
     await Running.pump(tester, size: const Size(320, 568));
 
     expect(tester.takeException(), isNull);
+    expect(tester.getBottomLeft(find.text('Log set 2')).dy, lessThan(568));
     expect(
-      tester.getBottomLeft(find.text('Last time')).dy,
+      tester.getBottomLeft(find.textContaining('Last time')).dy,
       lessThanOrEqualTo(tester.getTopLeft(find.text('kg')).dy),
     );
   });
@@ -148,14 +177,77 @@ void main() {
     expect(find.byType(Text), findsNothing);
   });
 
-  testWidgets('its list can pull the page down', (tester) async {
-    await Running.pump(tester);
+  testWidgets('the sheet of a value stays below the card', (tester) async {
+    await Running.pump(tester, size: const Size(320, 568));
 
-    final list = tester.widget<SingleChildScrollView>(
-      find.byType(SingleChildScrollView).first,
+    await tester.tap(find.bySemanticsLabel('Reps'));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getTopLeft(find.byType(ValuePanel)).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(find.byType(SetFields)).dy),
+    );
+  });
+
+  /// Taps [first], and 116 ms later [second], like a finger that taps twice.
+  Future<void> twice(WidgetTester tester, String first, String second) async {
+    await tester.tap(find.text(first));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 116));
+    await tester.tap(find.text(second), warnIfMissed: false);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a double tap on "Log set" logs one set without a break', (
+    tester,
+  ) async {
+    final page = await Running.pump(
+      tester,
+      prepare: (stores) =>
+          stores.profile.save(const Profile(name: 'Alex', restTimer: false)),
     );
 
-    expect(list.controller, isA<MinimiseScrollController>());
-    expect(list.physics, isA<AlwaysScrollableScrollPhysics>());
+    await twice(tester, 'Log set 2', 'Log set 3');
+    expect(page.logged('Overhead press'), hasLength(2));
+
+    // A deliberate tap a moment later works.
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Log set 3'));
+    await tester.pumpAndSettle();
+    expect(page.logged('Overhead press'), hasLength(3));
+  });
+
+  for (final button in ['Skip', '+30 s']) {
+    testWidgets('the second tap of "Log set" does not hit "$button"', (
+      tester,
+    ) async {
+      final page = await Running.pump(tester);
+
+      await tester.tap(find.text('Log set 2'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 116));
+      final end = page.stores.session.rest!.endsAt;
+      await tester.tap(find.text(button), warnIfMissed: false);
+      await tester.pump();
+
+      expect(page.stores.session.rest?.endsAt, end);
+      await tester.pumpAndSettle();
+    });
+  }
+
+  testWidgets('what was entered is still there after minimising', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester);
+    await page.tap('Weight');
+    await page.tap('More weight');
+    await page.tap('Done');
+
+    await tester.pumpWidget(const SizedBox());
+    await pumpZ(tester, const RunningWorkoutPage(), stores: page.stores);
+    await tester.pumpAndSettle();
+    await page.tap('Log set 2');
+
+    expect(page.logged('Overhead press').last.kg, 42.5);
   });
 }

@@ -59,20 +59,20 @@ void main() {
     }
   });
 
-  test('plate numbers are readable', () {
-    const darkPlates = {
-      PlatePalette.kg: [25.0, 10.0],
-      PlatePalette.lb: [45.0, 25.0],
-    };
-    for (final MapEntry(key: plates, value: dark) in darkPlates.entries) {
-      for (final (weight, colour) in plates) {
-        final ink = dark.contains(weight)
-            ? PlatePalette.textOnDark
-            : PlatePalette.textOnLight;
+  test('plate numbers can be read', () {
+    // The pictures put white on the orange and the grey plate. The numbers are
+    // large and bold, and the buttons say their weight to screen readers.
+    for (final looks in [
+      PlatePalette.zenith,
+      PlatePalette.competition,
+      PlatePalette.iron,
+    ]) {
+      expect(looks, hasLength(6));
+      for (final (fill, number) in looks) {
         expect(
-          _contrast(ink, colour),
-          greaterThanOrEqualTo(4.5),
-          reason: 'plate $weight',
+          _contrast(number, fill),
+          greaterThanOrEqualTo(3),
+          reason: '$fill',
         );
       }
     }
@@ -114,5 +114,13 @@ void main() {
         expect(known, contains(fill), reason: '${entry['workout']} $fill');
       }
     }
+  });
+
+  test('white text is readable on the filling of a break', () {
+    const white = Color(0xFFFFFFFF);
+    expect(
+      _contrast(white, RunningPalette.restFill),
+      greaterThanOrEqualTo(4.5),
+    );
   });
 }

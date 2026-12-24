@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/history/past_exercises_card.dart';
 import 'package:zenith/ui/surfaces.dart';
+import 'package:zenith/domain/history.dart';
+import 'package:zenith/domain/plan.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'history_harness.dart';
@@ -80,5 +82,26 @@ void main() {
 
     expect(find.textContaining('lb'), findsWidgets);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('weight added to the body has a plus', (tester) async {
+    final stores = sampleStores();
+    final pullUps = PastExercise(
+      id: 'pulls',
+      exercise: stores.exercises.all.firstWhere((e) => e.name == 'Pull-up'),
+      sets: const [SetEntry.strength(reps: 8, kg: 12.5)],
+    );
+    await pumpCard(
+      tester,
+      PastExercisesCard(
+        add(stores, id: 'pulls', at: sampleDay, exercises: [pullUps]),
+        summary: null,
+        today: sampleDay,
+        unit: WeightUnit.kg,
+        onCorrect: (_) {},
+      ),
+    );
+
+    expect(find.text('+12.5 kg × 8'), findsOneWidget);
   });
 }

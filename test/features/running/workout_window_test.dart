@@ -1,0 +1,260 @@
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/features/running/card_shell.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/app/minimise_drag.dart';
+import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/features/running/running_workout_page.dart';
+
+import '../../helpers/redesign_checks.dart';
+import 'running_harness.dart';
+
+/// Notes what the window asks of the page.
+class _Page implements MinimiseDrag {
+  var pulled = 0.0;
+  var ends = 0;
+
+  @override
+  bool startDrag() => true;
+
+  @override
+  bool updateDrag(double delta) {
+    pulled += delta;
+    return pulled > 0;
+  }
+
+  @override
+  void endDrag(double velocity) => ends++;
+}
+
+List<String> _names(Running page) => [
+  for (final e in page.workout.exercises) e.exercise.name,
+];
+
+Future<TestGesture> _pickUp(WidgetTester tester, String name) async {
+  final finger = await tester.startGesture(
+    tester.getCenter(find.bySemanticsLabel('Move $name')),
+  );
+  await tester.pumpAndSettle();
+  return finger;
+}
+
+Future<void> _drop(WidgetTester tester, TestGesture finger) async {
+  await finger.up();
+  await tester.pump(const Duration(milliseconds: 300));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('one notch moves one exercise, the store follows', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester);
+
+    await page.roll(-150);
+
+    expect(page.openName, 'Incline dumbbell');
+  });
+
+  testWidgets('let go before the notch, it springs back', (tester) async {
+    final page = await Running.pump(tester);
+    final top = tester.getTopLeft(find.text('Overhead press').last);
+
+    await page.roll(-80);
+
+    expect(page.openName, 'Overhead press');
+    expect(tester.getTopLeft(find.text('Overhead press').last), top);
+  });
+
+  testWidgets('a flick moves exactly one exercise', (tester) async {
+    final page = await Running.pump(tester);
+
+    await tester.fling(
+      find.text('Overhead press').last,
+      const Offset(0, -60),
+      900,
+    );
+    await tester.pumpAndSettle();
+
+    expect(page.openName, 'Incline dumbbell');
+  });
+
+  testWidgets('each click over vibrates', (tester) async {
+    final page = await Running.pump(tester);
+    final felt = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'HapticFeedback.vibrate') felt.add(call.arguments);
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+
+    await page.roll(-150);
+
+    expect(felt, ['HapticFeedbackType.mediumImpact']);
+  });
+
+  testWidgets('dragging a number field does not move the window', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester);
+
+    await tester.drag(find.bySemanticsLabel('Weight'), const Offset(0, -100));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(page.openName, 'Overhead press');
+    expect(find.text('40'), findsNothing);
+  });
+
+  testWidgets('a pull down at the very top takes the page along', (
+    tester,
+  ) async {
+    final drag = _Page();
+    await pumpZ(
+      tester,
+      MinimiseDragScope(drag: drag, child: const RunningWorkoutPage()),
+      stores: SampleStores(variant: SampleVariant.running),
+      size: const Size(390, 1000),
+    );
+    await tester.pumpAndSettle();
+
+    // Not yet at the top: the window moves.
+    await tester.drag(find.text('Overhead press').last, const Offset(0, 200));
+    await tester.pumpAndSettle();
+    expect(drag.ends, 0);
+    await tester.drag(find.text('Bench press').last, const Offset(0, 100));
+    await tester.pumpAndSettle();
+
+    expect(drag.ends, 1);
+    expect(drag.pulled, greaterThan(50));
+  });
+
+  testWidgets('a screen reader scrolls one exercise', (tester) async {
+    final page = await Running.pump(tester);
+    final semantics = tester.ensureSemantics();
+    await tester.pump();
+
+    tester.semantics.scrollUp(
+      scrollable: find.semantics.byAction(SemanticsAction.scrollUp),
+    );
+    await tester.pumpAndSettle();
+
+    expect(page.openName, 'Incline dumbbell');
+    semantics.dispose();
+  });
+
+  testWidgets('picked up, the card folds and the row moves', (tester) async {
+    final page = await Running.pump(tester);
+
+    final finger = await _pickUp(tester, 'Lateral raise');
+    expect(find.text('Set 2 of 3'), findsOneWidget);
+    await finger.moveBy(const Offset(0, -76));
+    await tester.pumpAndSettle();
+    await _drop(tester, finger);
+
+    expect(_names(page), [
+      'Bench press',
+      'Overhead press',
+      'Lateral raise',
+      'Incline dumbbell',
+    ]);
+    expect(page.openName, 'Overhead press');
+    expect(find.text('Set 2 of 3'), findsNothing);
+  });
+
+  testWidgets('moved above the current one it becomes current', (tester) async {
+    final page = await Running.pump(tester);
+
+    final finger = await _pickUp(tester, 'Lateral raise');
+    // Past the finished one too, which stays on top.
+    await finger.moveBy(const Offset(0, -400));
+    await tester.pumpAndSettle();
+    await _drop(tester, finger);
+
+    expect(_names(page)[1], 'Lateral raise');
+    expect(page.openName, 'Lateral raise');
+    expect(find.bySemanticsLabel('Move Bench press'), findsNothing);
+  });
+
+  testWidgets('arrow keys and screen reader actions move a row', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester);
+    final semantics = tester.ensureSemantics();
+    await tester.pump();
+
+    tester.semantics.customAction(
+      find.semantics.byLabel('Move Lateral raise'),
+      const CustomSemanticsAction(label: 'Move up'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(_names(page)[2], 'Lateral raise');
+    semantics.dispose();
+  });
+
+  testWidgets('with reduced motion a notch is there at once', (tester) async {
+    await pumpZ(
+      tester,
+      const RunningWorkoutPage(),
+      stores: SampleStores(variant: SampleVariant.running),
+      size: const Size(390, 1000),
+      calm: true,
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.bySemanticsLabel('Lateral raise'));
+    await tester.pump();
+    // The row under the card gives up the focus, which takes a frame.
+    await tester.pump();
+
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('a low window moves the card up while a sheet is open', (
+    tester,
+  ) async {
+    await Running.pump(tester, size: const Size(320, 568));
+    final card = find.byType(CardShell);
+    final before = tester.getTopLeft(card).dy;
+
+    await tester.tap(find.bySemanticsLabel('Weight'));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(card).dy, lessThan(before));
+
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(card).dy, before);
+  });
+
+  testWidgets('the row under the card takes no focus', (tester) async {
+    final page = await Running.pump(tester);
+    final row = find.byKey(ValueKey((page.named('Overhead press').id, false)));
+
+    final nodes = tester.widgetList<Focus>(
+      find.descendant(of: row, matching: find.byType(Focus)),
+    );
+    expect(nodes, isNotEmpty);
+    for (var i = 0; i < 40; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final focused = FocusManager.instance.primaryFocus!.context!;
+      var inside = false;
+      focused.visitAncestorElements((element) {
+        inside = element == tester.element(row);
+        return !inside;
+      });
+      expect(inside, isFalse);
+    }
+  });
+}

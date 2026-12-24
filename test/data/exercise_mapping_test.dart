@@ -95,4 +95,10 @@ void main() {
     expect(info.steps, isEmpty);
     expect((info.isOwn, info.imagePath), (true, '/pictures/wall.png'));
   });
+
+  test('the plates of a machine are shown', () async {
+    final press = (await ExerciseDao().getExerciseBySlug('leg-press'))!;
+
+    expect(exerciseInfoOf(press).loadsPlates, isTrue);
+  });
 }

@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
-import 'package:zenith/features/finish/first_medal.dart';
 import 'package:zenith/features/finish/highlight_cards.dart';
 import 'package:zenith/ui/charts.dart';
 
@@ -23,7 +22,10 @@ void main() {
 
     expect(find.text('Bench press'), findsWidgets);
     expect(find.text('and 1 more'), findsOneWidget);
-    expect(find.byType(FirstMedal), findsNothing);
+    expect(
+      tester.widgetList<Medal>(find.byType(Medal)).where((m) => m.first),
+      isEmpty,
+    );
     expect(tester.widget<Medal>(find.byType(Medal)).value, '90');
     expect(tester.takeException(), isNull);
   });
@@ -107,5 +109,11 @@ void main() {
     );
     semantics.dispose();
     await expectAccessibleTargets(tester);
+  });
+
+  testWidgets('a best with added weight has a plus', (tester) async {
+    await Finishing.pump(tester, prepare: weightedPullUps);
+
+    expect(tester.widget<Medal>(find.byType(Medal)).value, '+12.5');
   });
 }

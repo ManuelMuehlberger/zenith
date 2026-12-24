@@ -34,6 +34,12 @@ class Saved extends ChangeNotifier implements ProfileStore {
 }
 
 class Plans extends ChangeNotifier implements PlanStore {
+  @override
+  String? get coverFolder => null;
+
+  @override
+  Future<String> keepCoverPicture(String path) => throw UnimplementedError();
+
   Plans(this.saved, this.sample);
   final Saved saved;
   final PlanStore sample;
@@ -45,6 +51,10 @@ class Plans extends ChangeNotifier implements PlanStore {
     saved.writes.add('plan');
     added = starter;
   }
+
+  @override
+  WorkoutPlan draftPlan({String? folderId}) =>
+      sample.draftPlan(folderId: folderId);
 
   @override
   List<WorkoutPlan> get plans => sample.plans;

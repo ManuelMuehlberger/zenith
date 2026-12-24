@@ -28,11 +28,12 @@ Path pathOf(String data) {
         at = start = point();
         path.moveTo(at.dx, at.dy);
         command = 'L';
-      case 'L' || 'H' || 'V' || 'h':
+      case 'L' || 'H' || 'V' || 'h' || 'v':
         at = switch (command) {
           'L' => point(),
           'H' => Offset(next(), at.dy),
           'V' => Offset(at.dx, next()),
+          'v' => Offset(at.dx, at.dy + next()),
           _ => Offset(at.dx + next(), at.dy),
         };
         path.lineTo(at.dx, at.dy);
@@ -58,7 +59,7 @@ Path pathOf(String data) {
         }
         at += delta;
         path.arcToPoint(at, radius: radius, largeArc: large, clockwise: sweep);
-      case 'Z':
+      case 'Z' || 'z':
         path.close();
         at = start;
     }
@@ -105,7 +106,8 @@ void main() {
       jsonDecode(File('docs/design/data/icons.json').readAsStringSync())
           as Map<String, dynamic>;
   final icons = (file['icons'] as Map).cast<String, String>();
-  final equipment = (file['equipment'] as Map).cast<String, String>();
+  final equipment = (file['equipment'] as Map)
+      .cast<String, Map<String, dynamic>>();
   final moods = (file['mood'] as Map).cast<String, List<dynamic>>();
 
   test('the enums name exactly what the file has', () {
@@ -140,7 +142,7 @@ void main() {
     }
   });
 
-  testWidgets('every equipment icon draws its path', (tester) async {
+  testWidgets('every equipment icon draws its solid shapes', (tester) async {
     await pumpZ(
       tester,
       Wrap(
@@ -149,14 +151,29 @@ void main() {
     );
 
     for (final kind in Equipment.values) {
-      final data = equipment.entries.firstWhere(
+      final MapEntry(:key, :value) = equipment.entries.firstWhere(
         (e) => e.key.toLowerCase() == kind.name,
       );
-      expectSameShape(
-        drawn(tester, find.byType(EquipmentIcon).at(kind.index)).single,
-        pathOf(data.value),
-        data.key,
+      // The strokes come first, then the filled shapes.
+      final [lines, fill] = drawn(
+        tester,
+        find.byType(EquipmentIcon).at(kind.index),
       );
+      expectSameShape(lines, pathOf(value['lines'] as String? ?? ''), key);
+      final rects = Path();
+      for (final r in (value['rects'] as List? ?? []).cast<List<dynamic>>()) {
+        final [x, y, width, height, corner] = [
+          for (final v in r) (v as num).toDouble(),
+        ];
+        rects.addRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(x, y, width, height),
+            Radius.circular(corner),
+          ),
+        );
+      }
+      final data = value['fill'] as String?;
+      expectSameShape(fill, data == null ? rects : pathOf(data), key);
     }
   });
 

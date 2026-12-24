@@ -3,15 +3,13 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
+import '../../app/pick_picture.dart';
 import '../../app/routes.dart';
 import '../../app/start_workout.dart';
 import '../../domain/profile.dart';
 import '../../domain/stores.dart';
-import '../../theme/palettes.dart';
-import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
 import '../../ui/icons.dart';
-import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
 import 'cover_sheet.dart';
 import 'exercise_list.dart';
@@ -19,11 +17,22 @@ import 'exercise_sheet.dart';
 import 'menu_sheets.dart';
 import 'plan_card.dart';
 import 'plan_controller.dart';
+import 'unsaved_sheets.dart';
 
-/// One workout, to change or with [planId] null to create.
+/// One workout, to change or with [planId] null to create, then in the folder
+/// [folderId].
 class PlanPage extends StatefulWidget {
-  const PlanPage({this.planId, super.key});
+  const PlanPage({
+    this.planId,
+    this.folderId,
+    this.pickImage = _pickCover,
+    super.key,
+  });
   final String? planId;
+  final String? folderId;
+  final PickImage pickImage;
+
+  static Future<String?> _pickCover() => pickFromLibrary(longestSide: 1024);
 
   @override
   State<PlanPage> createState() => _PlanPageState();
@@ -32,6 +41,16 @@ class PlanPage extends StatefulWidget {
 class _PlanPageState extends State<PlanPage> {
   PlanController? _controller;
   final _scroll = ScrollController();
+
+  /// How far from the left edge the back swipe of iOS begins.
+  static const double _edge = 20;
+
+  /// How far that swipe has to go to count.
+  static const double _swipe = 60;
+  double _swiped = 0;
+
+  /// A save or a question is under way, a second tap waits.
+  var _busy = false;
 
   @override
   void didChangeDependencies() {
@@ -42,8 +61,51 @@ class _PlanPageState extends State<PlanPage> {
       store: stores.plans,
       exercises: stores.exercises,
       planId: widget.planId,
+      folderId: widget.folderId,
+      pickImage: widget.pickImage,
       onWriteFailed: () => _note("Couldn't save the workout"),
     );
+    WidgetsBinding.instance.addPostFrameCallback((_) => _otherUnsaved());
+  }
+
+  /// Unsaved changes of another workout are not to be written over: they are
+  /// settled first.
+  Future<void> _otherUnsaved() async {
+    if (!mounted) return;
+    final other = AppScope.of(context).plans.unsaved;
+    if (other == null || other.id == _controller!.plan.id) return;
+    final edit = await offerUnsaved(context, mustChoose: true);
+    if (edit != null && mounted) await Routes.plan(context, edit.id);
+  }
+
+  Future<void> _save() async {
+    if (_busy) return;
+    _busy = true;
+    FocusManager.instance.primaryFocus?.unfocus();
+    await _controller!.save();
+    _busy = false;
+  }
+
+  /// Asks what happens with the changes, then leaves unless editing goes on.
+  Future<void> _leave() async {
+    if (_busy) return;
+    _busy = true;
+    FocusManager.instance.primaryFocus?.unfocus();
+    final controller = _controller!;
+    final navigator = Navigator.of(context);
+    final choice = await askToSave(context, controller.name);
+    var leaves = false;
+    switch (choice) {
+      case UnsavedChoice.save:
+        leaves = await controller.save();
+      case UnsavedChoice.discard:
+        await controller.discard();
+        leaves = true;
+      case UnsavedChoice.edit || null:
+        break;
+    }
+    _busy = false;
+    if (leaves && mounted) navigator.pop();
   }
 
   @override
@@ -60,7 +122,7 @@ class _PlanPageState extends State<PlanPage> {
   Future<void> _start() async {
     final controller = _controller!;
     FocusManager.instance.primaryFocus?.unfocus();
-    if (!await controller.flush() || !mounted) return;
+    if (!await controller.save() || !mounted) return;
     try {
       await startWorkout(context, plan: controller.plan);
     } catch (_) {
@@ -104,6 +166,7 @@ class _PlanPageState extends State<PlanPage> {
       _controller!,
       plannedId: plannedId,
       unit: unit,
+      restTimer: AppScope.of(context).profile.profile?.restTimer ?? true,
       onSwap: () => unawaited(_swap(plannedId)),
       onRemove: () => _remove(plannedId),
     );
@@ -183,11 +246,15 @@ class _PlanPageState extends State<PlanPage> {
       builder: (context, _) {
         final plan = controller.plan;
         final unit = profile.profile?.unit ?? WeightUnit.kg;
-        return ZPage(
+        final changed = controller.changed;
+        final page = ZPage(
           controller: _scroll,
           header: ZHeader(
-            trailing: _MoreButton(
-              onTap: () {
+            trailing: ZIconButton(
+              ZIcon.moreHorizontal,
+              label: 'Cover, folder and more',
+              filled: true,
+              onPressed: () {
                 FocusManager.instance.primaryFocus?.unfocus();
                 showPlanMenu(
                   context,
@@ -198,6 +265,12 @@ class _PlanPageState extends State<PlanPage> {
               },
             ),
           ),
+          bottom: changed
+              ? ZButton(
+                  controller.stored ? 'Save changes' : 'Save workout',
+                  onPressed: () => unawaited(_save()),
+                )
+              : null,
           children: [
             PlanCard(
               controller: controller,
@@ -224,32 +297,38 @@ class _PlanPageState extends State<PlanPage> {
             ],
           ],
         );
+        return PopScope(
+          canPop: !changed,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) unawaited(_leave());
+          },
+          // iOS drops its back swipe while the page may not just close.
+          child: changed && Theme.of(context).platform == TargetPlatform.iOS
+              ? _withBackSwipe(page)
+              : page,
+        );
       },
     );
   }
-}
 
-/// The header circle with three bold dots. `ZIconButton` draws them thinner
-/// than this page has them.
-class _MoreButton extends StatelessWidget {
-  const _MoreButton({required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => ZTap(
-    label: 'Cover, folder and more',
-    corner: ZSize.headerButton / 2,
-    onTap: onTap,
-    child: Container(
-      width: ZSize.headerButton,
-      height: ZSize.headerButton,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: context.z.card,
-        boxShadow: ZShadows.header,
+  Widget _withBackSwipe(Widget page) => Stack(
+    children: [
+      page,
+      PositionedDirectional(
+        start: 0,
+        top: 0,
+        bottom: 0,
+        width: _edge,
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          excludeFromSemantics: true,
+          onHorizontalDragStart: (_) => _swiped = 0,
+          onHorizontalDragUpdate: (drag) => _swiped += drag.delta.dx,
+          onHorizontalDragEnd: (_) {
+            if (_swiped > _swipe) unawaited(_leave());
+          },
+        ),
       ),
-      child: ZGlyph(ZIcon.moreHorizontal, stroke: 3.4, color: context.z.ink),
-    ),
+    ],
   );
 }

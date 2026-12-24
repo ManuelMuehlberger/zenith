@@ -9,6 +9,7 @@ import 'package:zenith/services/backup_pictures.dart';
 import 'package:zenith/services/database_helper.dart';
 import 'package:zenith/services/export_import_service.dart';
 
+import '../helpers/pictures.dart';
 import '../helpers/test_database.dart';
 import '../helpers/version18.dart';
 
@@ -116,9 +117,12 @@ void main() {
 
   void expectNothingLeft() => expect(
     [
-      for (final file in Directory(documents).listSync())
-        file.uri.pathSegments.lastWhere((part) => part.isNotEmpty),
-    ]..remove('exercise_pictures'),
+        for (final file in Directory(documents).listSync())
+          file.uri.pathSegments.lastWhere((part) => part.isNotEmpty),
+      ]
+      ..remove('exercise_pictures')
+      // The copy of the restored data.
+      ..remove('workout_tracker.db.good'),
     ['workout_tracker.db'],
   );
 
@@ -168,6 +172,55 @@ void main() {
     // The space of the pictures is given back.
     expect(File(live).lengthSync(), lessThan(large.length));
     expectNothingLeft();
+  });
+
+  test('cover pictures of workouts, past ones and drafts come along', () async {
+    for (final name in ['plan', 'past', 'draft', 'unused']) {
+      picture('cover_$name.jpg', [name.length]);
+    }
+    final db = await DatabaseHelper().database;
+    await db.insert('WorkoutTemplate', {
+      'id': 't',
+      'name': 'Push',
+      'coverImage': 'cover_plan.jpg',
+    });
+    await db.insert('Workout', {
+      'id': 'w',
+      'name': 'Push',
+      'status': 2,
+      'coverImage': 'cover_past.jpg',
+    });
+    await db.insert('PlanDraft', {
+      'planId': 't',
+      'content': '{"coverImage":"cover_draft.jpg"}',
+      'changedAt': '2026-01-01',
+    });
+    await service.exportData();
+    folder().deleteSync(recursive: true);
+
+    expect(await service.importData(), isTrue);
+
+    expect(names(), ['cover_draft.jpg', 'cover_past.jpg', 'cover_plan.jpg']);
+    expect(bytesOf('cover_plan.jpg'), [4]);
+  });
+
+  test('no picture of a backup says where it was taken', () async {
+    // Stored by an earlier version, or in a backup that one wrote.
+    picture('old.jpg', jpegWithPlace());
+    await own('old', 'old.jpg');
+
+    await service.exportData();
+
+    final database = await openDatabase(backup, singleInstance: false);
+    final packed = await database.query(BackupPictures.table);
+    expect(tellsThePlace(packed.single['data']! as Uint8List), isFalse);
+    await database.update(BackupPictures.table, {'data': jpegWithPlace()});
+    await database.close();
+    await clearData();
+
+    await service.importData();
+
+    expect(tellsThePlace(bytesOf('old.jpg')), isFalse);
   });
 
   test('older paths and lists are found again under a name', () async {

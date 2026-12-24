@@ -67,6 +67,13 @@ void main() {
       Muscle.chest,
     ]);
     expect(exercises.alternativesFor('treadmill'), isEmpty);
+    // The other press is in the workout, so the cable is what is left.
+    expect(
+      exercises
+          .alternativesFor('overhead-press', without: {'lateral-raise'})
+          .map((e) => e.name),
+      ['Face pull'],
+    );
     expect(exercises.all.first.name, 'Barbell row');
   });
 
@@ -176,5 +183,39 @@ void main() {
     expect(stores.history.workouts.clear, throwsUnsupportedError);
     expect(stores.plans.plans.clear, throwsUnsupportedError);
     expect(stores.exercises.all.clear, throwsUnsupportedError);
+  });
+
+  test('a machine is switched, also in the running workout', () async {
+    final press = stores.exercises.byId('leg-press')!;
+    expect(press.loadsPlates, isTrue);
+    await stores.session.startEmpty();
+    await stores.session.addExercise(press);
+
+    await stores.exercises.setLoadsPlates(press.id, false);
+
+    expect(stores.exercises.byId(press.id)!.loadsPlates, isFalse);
+    expect(
+      stores.session.current!.exercises.single.exercise.loadsPlates,
+      isFalse,
+    );
+  });
+
+  test('unsaved changes are kept until dropped', () async {
+    final plan = stores.plans.draftPlan();
+    expect(stores.plans.unsaved, isNull);
+
+    await stores.plans.keepUnsaved(plan);
+    expect(stores.plans.unsaved, same(plan));
+
+    await stores.plans.dropUnsaved();
+    expect(stores.plans.unsaved, isNull);
+  });
+
+  test('a cover picture is named and its folder known', () async {
+    expect(stores.plans.coverFolder, isNull);
+
+    final name = await stores.plans.keepCoverPicture('/pictures/a.jpg');
+
+    expect((name, stores.plans.coverFolder), ('a.jpg', '/pictures'));
   });
 }

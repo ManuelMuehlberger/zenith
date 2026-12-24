@@ -55,6 +55,8 @@ void main() {
     final page = await Running.pump(tester);
     while (find.textContaining('Log set').evaluate().isNotEmpty) {
       await page.tap(tester.widget<Text>(find.textContaining('Log set')).data!);
+      page.stores.session.skipRest();
+      await tester.pumpAndSettle();
     }
 
     await page.tap('Finish workout');

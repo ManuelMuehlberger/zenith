@@ -1,0 +1,25 @@
+weight-plates  390x574
+0,0 390x574  div  bg=#EFF0ED
+  0,0 390x60  div  bg=#5F605E
+  0,32 390x542  div  bg=#FFFFFF  r=28 28 0 0  pad=10 0 0 0
+    175,42 40x4  div  bg=#C9CCC8  r=2
+    20,60 86.3x27.5  span  "Weight"  22/800  #141515  lh27.5  ls-0.44px
+    305.4,67 64.6x18.8  span  "Leg press"  15/400  #5A5D5A  lh18.8
+    20,99.5 56x56  div  bg=#EFF0ED  r=28
+      36,115.5 24x24  svg
+    127.3,103.5 135.3x48  span  "140"  48/800  #141515  lh48  ls-0.96px
+      228.2,124 34.5x24  span  "kg"  22/800  #141515  lh22  ls-0.96px
+    314,99.5 56x56  div  bg=#EFF0ED  r=28
+      330,115.5 24x24  svg
+    0,169.5 390x160  svg
+    20,343.5 54x54  div  "25"  17/800  #FFFFFF  lh21.3  bg=#1E2020  r=50  shadow=#141515@0.22 0px 0px 0px 1px inset, #FFFFFF@0.12 0px 0px 0px 5px inset, #141515@0.22 0px 2px 5px 0px
+    79.2,343.5 54x54  div  "20"  17/800  #FFFFFF  lh21.3  bg=#FF5330  r=50  shadow=#141515@0.22 0px 0px 0px 1px inset, #FFFFFF@0.12 0px 0px 0px 5px inset, #141515@0.22 0px 2px 5px 0px
+    138.4,343.5 54x54  div  "10"  17/800  #141515  lh21.3  bg=#FFB9A6  r=50  shadow=#141515@0.22 0px 0px 0px 1px inset, #141515@0.07 0px 0px 0px 5px inset, #141515@0.22 0px 2px 5px 0px
+    197.6,343.5 54x54  div  "5"  17/800  #FFFFFF  lh21.3  bg=#7F8683  r=50  shadow=#141515@0.22 0px 0px 0px 1px inset, #FFFFFF@0.12 0px 0px 0px 5px inset, #141515@0.22 0px 2px 5px 0px
+    256.8,343.5 54x54  div  "2.5"  17/800  #141515  lh21.3  bg=#F6F7F5  r=50  shadow=#141515@0.22 0px 0px 0px 1px inset, #141515@0.07 0px 0px 0px 5px inset, #141515@0.22 0px 2px 5px 0px
+    316,343.5 54x54  div  "1.25"  14/800  #FFFFFF  lh17.5  bg=#4B5A58  r=50  shadow=#141515@0.22 0px 0px 0px 1px inset, #FFFFFF@0.12 0px 0px 0px 5px inset, #141515@0.22 0px 2px 5px 0px
+    20,411.5 350x57  div  border=T1 #DDE0DC  pad=8 0 0 0
+      20,433.9 194.2x21.3  span  "This machine takes plates"  17/400  #141515  lh21.3
+      318,428.5 52x32  span  bg=#141515  r=16
+        341,431.5 26x26  span  bg=#FFFFFF  r=13
+    20,482.5 350x56  div  "Done"  17/750  #141515  lh21.3  bg=#FF5330  r=28

@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/cover.dart';
 import 'package:zenith/ui/cover.dart';
 
+import '../../helpers/cover_picture.dart';
 import '../../helpers/redesign_checks.dart';
 
 const _target = Rect.fromLTWH(244, 86, 116, 116);
@@ -138,5 +141,42 @@ void main() {
 
     await expectAccessibleTargets(tester);
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('uncovers an own picture set by set and ends on it', (
+    tester,
+  ) async {
+    final folder = Directory.systemTemp.createTempSync('zenith_cover');
+    addTearDown(() {
+      folder.deleteSync(recursive: true);
+      imageCache.clear();
+    });
+    writeCoverPicture('${folder.path}/cover_a.bmp');
+    final run = _Run();
+    const spec = CoverSpec(
+      style: CoverStyle.mosaic,
+      color: CoverColor.orange,
+      exercises: [
+        CoverExercise(family: CoverFamily.back, sets: 4, firstReps: 8),
+      ],
+      image: 'cover_a.bmp',
+    );
+    await _show(
+      tester,
+      CoverFolder(folderOf: () => folder.path, child: run.of(spec)),
+    );
+    for (var round = 0; round < 5; round++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+
+    await _after(tester, 700);
+    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
+
+    expect(run.done, 1);
+    expect(tester.widget<WorkoutCover>(find.byType(WorkoutCover)).spec, spec);
   });
 }

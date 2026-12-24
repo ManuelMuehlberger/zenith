@@ -39,6 +39,13 @@ SetEntry plannedEntryOf(WorkoutSet set) => SetEntry(
   level: set.targetDifficulty ?? 0,
 );
 
+SetEntry _plannedInSession(WorkoutExercise exercise, int index) =>
+    plannedEntryOf(
+      exercise.sets[index].copyWith(
+        targetWeight: exercise.plannedWeightOf(index),
+      ),
+    );
+
 SetEntry loggedEntryOf(WorkoutSet set) => SetEntry(
   reps: set.actualReps ?? 0,
   kg: set.actualWeight ?? 0,
@@ -98,6 +105,7 @@ Workout templateOfPlan(WorkoutPlan plan) => Workout(
   folderId: plan.folderId,
   coverStyle: plan.style.name,
   coverColor: plan.color.name,
+  coverImage: plan.coverImage,
   exercises: [
     for (final planned in plan.exercises)
       _templateExercise(plan.id, planned.exercise.id, [
@@ -122,6 +130,7 @@ Workout templateOfPast(
     name: past.name,
     coverStyle: past.style.name,
     coverColor: past.color.name,
+    coverImage: past.coverImage,
     exercises: [
       for (final done in past.exercises)
         _templateExercise(id, done.exercise.id, [
@@ -149,6 +158,7 @@ RunningWorkout runningWorkoutOf(
   name: session.name,
   style: _styleOf(session),
   color: _colorOf(session),
+  coverImage: session.coverImage,
   startedAt: session.startedAt!,
   currentExerciseId: currentExerciseId,
   lastLoggedAt: lastLoggedAt,
@@ -163,7 +173,7 @@ RunningWorkout runningWorkoutOf(
           for (final (index, set) in exercise.sets.indexed)
             SessionSet(
               id: set.id,
-              planned: plannedEntryOf(set),
+              planned: _plannedInSession(exercise, index),
               logged: set.isCompleted ? loggedEntryOf(set) : null,
               last: last[exercise.exerciseSlug]?.elementAtOrNull(index),
             ),
@@ -181,6 +191,7 @@ PastWorkout pastWorkoutOf(Workout workout, {required int minutes}) =>
       name: workout.name,
       style: _styleOf(workout),
       color: _colorOf(workout),
+      coverImage: workout.coverImage,
       startedAt: workout.startedAt!,
       minutes: minutes,
       mood: workout.mood,

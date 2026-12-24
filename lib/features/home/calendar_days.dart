@@ -2,10 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/cover_spec.dart';
 import '../../domain/history.dart';
-import '../../theme/zenith_tokens.dart';
+import '../../domain/wording.dart';
 import '../../ui/charts.dart';
 import '../../ui/cover.dart';
-import 'home_words.dart';
 
 /// Covers in the calendar.
 const _coverSize = 42.0;
@@ -28,6 +27,7 @@ class MonthDays extends StatelessWidget {
     required this.history,
     required this.onWorkout,
     required this.onHistory,
+    this.compact = false,
     super.key,
   });
   final DateTime month;
@@ -37,6 +37,7 @@ class MonthDays extends StatelessWidget {
   final List<PastWorkout> history;
   final ValueChanged<String> onWorkout;
   final VoidCallback onHistory;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -50,9 +51,10 @@ class MonthDays extends StatelessWidget {
       to: DateTime(month.year, month.month + 1, 0),
       today: today,
       onDark: true,
+      compact: compact,
       days: [
         for (final MapEntry(key: date, value: workouts) in byDay.entries)
-          _day(context, date, workouts),
+          _day(date, workouts),
       ],
       onTap: (date) {
         final workouts = byDay[_dayOf(date)]!;
@@ -61,56 +63,13 @@ class MonthDays extends StatelessWidget {
     );
   }
 
-  ZCalendarDay _day(
-    BuildContext context,
-    DateTime date,
-    List<PastWorkout> workouts,
-  ) {
+  ZCalendarDay _day(DateTime date, List<PastWorkout> workouts) {
     final isToday = date == _dayOf(today);
     final names = [for (final w in workouts.reversed) w.name].join(', ');
-    final cover = WorkoutCover(
-      workouts.first.cover,
-      size: _coverSize,
-      ring: true,
-    );
     return ZCalendarDay(
       date: date,
-      label: '${isToday ? 'Today' : longDayText(date)}, $names',
-      cover: isToday
-          ? CustomPaint(
-              foregroundPainter: _TodayRing(
-                context.z.training,
-                context.z.accent,
-              ),
-              child: cover,
-            )
-          : cover,
+      label: '${isToday ? 'Today' : longDayText(date, today)}, $names',
+      cover: WorkoutCover(workouts.first.cover, size: _coverSize, ring: true),
     );
   }
-}
-
-/// Marks today's cover: a dark gap, then the accent. Drawn around the cover, so
-/// that it takes no room.
-class _TodayRing extends CustomPainter {
-  const _TodayRing(this.gap, this.accent);
-  final Color gap;
-  final Color accent;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final cover = RRect.fromRectAndRadius(
-      Offset.zero & size,
-      Radius.circular(size.width / 4),
-    );
-    Paint stroke(Color color) => Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..color = color;
-    canvas
-      ..drawRRect(cover.inflate(1), stroke(gap))
-      ..drawRRect(cover.inflate(3), stroke(accent));
-  }
-
-  @override
-  bool shouldRepaint(_TodayRing old) => gap != old.gap || accent != old.accent;
 }

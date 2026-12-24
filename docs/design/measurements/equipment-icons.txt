@@ -1,0 +1,46 @@
+equipment-icons  390x704
+0,0 390x704  div  bg=#EFF0ED
+  12,12 366x124  div  bg=#FFFFFF  r=28  pad=18 16 18 16
+    32,34 48x48  svg
+    101.5,34 48x48  svg
+    171,34 48x48  svg
+    240.5,34 48x48  svg
+    310,34 48x48  svg
+    46,98 20x20  svg
+    115.5,98 20x20  svg
+    185,98 20x20  svg
+    254.5,98 20x20  svg
+    324,98 20x20  svg
+  12,146 366x141.3  div  bg=#FFFFFF  r=28  pad=18 16 18 16
+    28,164 334x21.3  div  "Equipment"  17/750  #141515  lh21.3
+    28,197.3 62x72  div  "Barbell"  13/650  #FFFFFF  lh16.3  bg=#141515  r=16
+      47,210.1 24x24  svg
+    96,197.3 62x72  div  "Dumbbell"  13/650  #141515  lh16.3  bg=#EFF0ED  r=16
+      115,210.1 24x24  svg
+    164,197.3 62x72  div  "Machine"  13/650  #141515  lh16.3  bg=#EFF0ED  r=16
+      183,210.1 24x24  svg
+    232,197.3 62x72  div  "Cable"  13/650  #141515  lh16.3  bg=#EFF0ED  r=16
+      251,210.1 24x24  svg
+    300,197.3 62x72  div  "None"  13/650  #141515  lh16.3  bg=#EFF0ED  r=16
+      319,210.1 24x24  svg
+  12,297.3 366x376  div  bg=#FFFFFF  r=28  pad=18 16 18 16
+    28,325.3 48x48  span  bg=#EFF0ED  r=14
+      40,337.3 24x24  svg
+    90,329.3 99.6x21.3  span  "Bench press"  17/650  #141515  lh21.3
+    90,350.5 99.6x18.8  span  "4 × 8, 62.5 kg"  15/400  #5A5D5A  lh18.8
+    28,393.3 48x48  span  bg=#EFF0ED  r=14
+      40,405.3 24x24  svg
+    90,397.3 97.7x21.3  span  "Lateral raise"  17/650  #141515  lh21.3
+    90,418.5 97.7x18.8  span  "3 × 12, 10 kg"  15/400  #5A5D5A  lh18.8
+    28,461.3 48x48  span  bg=#EFF0ED  r=14
+      40,473.3 24x24  svg
+    90,465.3 111.8x21.3  span  "Leg extension"  17/650  #141515  lh21.3
+    90,486.5 111.8x18.8  span  "3 × 10, 45 kg"  15/400  #5A5D5A  lh18.8
+    28,529.3 48x48  span  bg=#EFF0ED  r=14
+      40,541.3 24x24  svg
+    90,533.3 101.4x21.3  span  "Lat pulldown"  17/650  #141515  lh21.3
+    90,554.5 101.4x18.8  span  "3 × 10, 55 kg"  15/400  #5A5D5A  lh18.8
+    28,597.3 48x48  span  bg=#EFF0ED  r=14
+      40,609.3 24x24  svg
+    90,601.3 56.3x21.3  span  "Pull-up"  17/650  #141515  lh21.3
+    90,622.5 56.3x18.8  span  "3 × 8"  15/400  #5A5D5A  lh18.8

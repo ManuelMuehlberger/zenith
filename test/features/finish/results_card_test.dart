@@ -22,4 +22,10 @@ void main() {
     expect(find.byType(ZChangePill), findsNothing);
     expect(find.text('+2.5 kg'), findsOneWidget);
   });
+
+  testWidgets('weight added to the body has a plus', (tester) async {
+    await Finishing.pump(tester, prepare: weightedPullUps);
+
+    expect(find.text('+12.5 kg × 8'), findsOneWidget);
+  });
 }

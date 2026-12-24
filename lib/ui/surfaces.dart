@@ -22,6 +22,7 @@ class ZPage extends StatelessWidget {
     required this.children,
     this.bottom,
     this.controller,
+    this.inTab = false,
     super.key,
   });
   final Widget header;
@@ -29,8 +30,8 @@ class ZPage extends StatelessWidget {
   final Widget? bottom;
   final ScrollController? controller;
 
-  /// Room below the last card.
-  static const double _end = 20;
+  /// The page of a tab, which ends closer above the bar below it.
+  final bool inTab;
 
   Widget _centred(Widget child) => Align(
     alignment: Alignment.topCenter,
@@ -44,6 +45,8 @@ class ZPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final safeBottom = MediaQuery.paddingOf(context).bottom;
+    // Room below the last card.
+    final end = inTab ? 16.0 : 20.0;
     return Scaffold(
       backgroundColor: context.z.page,
       body: SafeArea(
@@ -59,7 +62,7 @@ class ZPage extends StatelessWidget {
                   ZSize.margin,
                   0,
                   ZSize.margin,
-                  bottom == null ? _end + safeBottom : _end,
+                  bottom == null ? end + safeBottom : end,
                 ),
                 itemCount: children.length,
                 separatorBuilder: (_, _) => const SizedBox(height: ZSize.gap),

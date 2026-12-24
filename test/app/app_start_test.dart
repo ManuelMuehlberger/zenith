@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/app_shell.dart';
 import 'package:zenith/app/app_start.dart';
 import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/stores.dart';
+import 'package:zenith/features/plan/plan_page.dart';
 import 'package:zenith/ui/surfaces.dart';
 
 import '../helpers/redesign_checks.dart';
@@ -22,10 +24,10 @@ class _Opener {
     return attempts.last.future;
   }
 
-  void succeed() {
+  void succeed([AppStores? stores]) {
     final number = attempts.length - 1;
     attempts.last.complete((
-      stores: SampleStores(),
+      stores: stores ?? SampleStores(),
       dispose: () => disposed.add(number),
     ));
   }
@@ -80,6 +82,33 @@ void main() {
       tester.widget<MaterialApp>(find.byType(MaterialApp)).title,
       'Zenith',
     );
+  });
+
+  testWidgets('offers changes that were never saved and goes on with them', (
+    tester,
+  ) async {
+    await start(tester);
+    final stores = SampleStores();
+    final plan = stores.plans.plans.first;
+    await stores.plans.keepUnsaved(
+      WorkoutPlan(
+        id: plan.id,
+        name: 'Heavy day',
+        style: plan.style,
+        color: plan.color,
+        exercises: plan.exercises,
+      ),
+    );
+    opener.succeed(stores);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Heavy day has unsaved changes'), findsOneWidget);
+    await tester.tap(find.text('Keep editing'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PlanPage), findsOneWidget);
+    expect(find.text('Save changes'), findsOneWidget);
+    expect(stores.plans.unsaved?.name, 'Heavy day');
   });
 
   testWidgets('a failed start says so and starts over', (tester) async {

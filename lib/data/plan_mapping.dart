@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:uuid/uuid.dart';
 
 import '../domain/cover.dart';
@@ -47,6 +49,7 @@ WorkoutPlan planOf(
         CoverStyle.values.asNameMap()[template.coverStyle] ?? CoverStyle.mosaic,
     color:
         CoverColor.values.asNameMap()[template.coverColor] ?? CoverColor.orange,
+    coverImage: template.coverImage,
     folderId: template.folderId,
     lastDone: lastDone,
     exercises: List.unmodifiable([
@@ -157,6 +160,7 @@ StoredPlan storedPlanOf(
       folderId: plan.folderId,
       coverStyle: plan.style.name,
       coverColor: plan.color.name,
+      coverImage: plan.coverImage,
     ),
     exercises: [
       for (final (index, planned) in plan.exercises.indexed)
@@ -168,5 +172,64 @@ StoredPlan storedPlanOf(
           defaultRestSeconds: defaultRestSeconds,
         ),
     ],
+  );
+}
+
+/// How unsaved changes are stored. Exercises are stored by their id.
+// policy: allow-public-api used by the plan store.
+String draftContentOf(WorkoutPlan plan) => jsonEncode({
+  'id': plan.id,
+  'name': plan.name,
+  'style': plan.style.name,
+  'color': plan.color.name,
+  'coverImage': plan.coverImage,
+  'folderId': plan.folderId,
+  'exercises': [
+    for (final planned in plan.exercises)
+      {
+        'id': planned.id,
+        'exerciseId': planned.exercise.id,
+        'restSeconds': planned.restSeconds,
+        'sets': [
+          for (final set in planned.sets)
+            [set.reps, set.kg, set.seconds, set.level],
+        ],
+      },
+  ],
+});
+
+/// The plan of [draftContentOf]. Throws if [content] cannot be read.
+// policy: allow-public-api used by the plan store.
+WorkoutPlan draftPlanOf(
+  String content, {
+  required ExerciseInfo? Function(String slug) infoOf,
+}) {
+  final map = jsonDecode(content) as Map<String, dynamic>;
+  return WorkoutPlan(
+    id: map['id'] as String,
+    name: map['name'] as String,
+    style: CoverStyle.values.byName(map['style'] as String),
+    color: CoverColor.values.byName(map['color'] as String),
+    coverImage: map['coverImage'] as String?,
+    folderId: map['folderId'] as String?,
+    exercises: List.unmodifiable([
+      for (final exercise in map['exercises'] as List)
+        PlannedExercise(
+          id: exercise['id'] as String,
+          exercise:
+              infoOf(exercise['exerciseId'] as String) ??
+              _unknown(exercise['exerciseId'] as String),
+          restSeconds: exercise['restSeconds'] as int,
+          sets: List.unmodifiable([
+            for (final set in exercise['sets'] as List)
+              SetEntry(
+                reps: set[0] as int,
+                kg: (set[1] as num).toDouble(),
+                seconds: set[2] as int,
+                level: set[3] as int,
+              ),
+          ]),
+        ),
+    ]),
   );
 }

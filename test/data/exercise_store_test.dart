@@ -54,6 +54,13 @@ void main() {
     final alternatives = stores.exercises.alternativesFor('bench-press');
     expect(alternatives, hasLength(2));
     expect(alternatives.map((e) => e.main), everyElement(Muscle.chest));
+    expect(
+      stores.exercises.alternativesFor(
+        'bench-press',
+        without: {alternatives.first.id},
+      ),
+      isNot(contains(alternatives.first)),
+    );
     expect(stores.exercises.alternativesFor('stationary-bike'), isEmpty);
     expect(stores.exercises.isNameTaken(' bench PRESS '), isTrue);
     expect(stores.exercises.byId('missing'), isNull);
@@ -226,5 +233,17 @@ void main() {
       throwsException,
     );
     expect(await countRows('Exercise', 'isCustom = 1'), 0);
+  });
+
+  test('the plates of a machine are switched and kept', () async {
+    final stores = await openStores();
+    expect(stores.exercises.byId('leg-press')!.loadsPlates, isTrue);
+
+    await stores.exercises.setLoadsPlates('leg-press', false);
+    await stores.exercises.setLoadsPlates('leg-extension', true);
+
+    final later = await restart();
+    expect(later.exercises.byId('leg-press')!.loadsPlates, isFalse);
+    expect(later.exercises.byId('leg-extension')!.loadsPlates, isTrue);
   });
 }

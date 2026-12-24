@@ -23,7 +23,7 @@ class DatabaseHelper {
   static const String _dbName = 'workout_tracker.db';
 
   /// Schema version this build creates and can upgrade to.
-  static const int schemaVersion = 21; // Columns of the old app removed
+  static const int schemaVersion = 22; // Plates, rest timer, plan drafts
 
   Future<String> get databasePath async {
     final documentsDirectory = await getApplicationDocumentsDirectory();
@@ -220,6 +220,8 @@ class DatabaseHelper {
       _logger.info('Inserted ${muscleGroups.length} muscle groups');
 
       await BundledExercises.sync(db);
+      // After the exercises, so that the plate machines are marked.
+      await RedesignMigration.addRunningColumns(db);
 
       _logger.info('Database creation completed successfully');
     } catch (e) {
@@ -542,6 +544,10 @@ class DatabaseHelper {
 
       if (oldVersion < 21) {
         await RedesignMigration.removeOldColumns(db);
+      }
+
+      if (oldVersion < 22) {
+        await RedesignMigration.addRunningColumns(db);
       }
 
       _logger.info('Database upgrade completed successfully');

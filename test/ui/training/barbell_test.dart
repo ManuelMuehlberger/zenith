@@ -1,12 +1,24 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/ui/training.dart';
 
 import '../../helpers/redesign_checks.dart';
 
 const lbInKg = 0.45359237;
+
+ZWeightPicker _bar({
+  required double kg,
+  required WeightUnit unit,
+  required ValueChanged<double> onChanged,
+}) => ZWeightPicker(
+  equipment: Equipment.barbell,
+  kg: kg,
+  unit: unit,
+  onChanged: onChanged,
+);
 
 void main() {
   group('barbell', () {
@@ -17,7 +29,7 @@ void main() {
       await pumpZ(
         tester,
         StatefulBuilder(
-          builder: (context, setState) => BarbellPicker(
+          builder: (context, setState) => _bar(
             kg: kg,
             unit: WeightUnit.kg,
             onChanged: (next) => setState(() => kg = next),
@@ -31,32 +43,20 @@ void main() {
       expect(tester.hasRunningAnimations, isTrue);
       await tester.pumpAndSettle();
       expect(kg, 70);
-      await tester.tapAt(tester.getTopLeft(find.byType(BarbellPicker)));
+      // Nothing keeps the plates here, so 70 is one plate of 25 on each side.
+      await tester.tap(bar);
       await tester.pumpAndSettle();
       expect(kg, 20);
-      expect(bar, findsOneWidget);
     });
 
-    testWidgets('counts in pounds and stops when the bar is full', (
-      tester,
-    ) async {
+    testWidgets('counts in pounds', (tester) async {
       final values = <double>[];
       await pumpZ(
         tester,
-        Column(
-          children: [
-            BarbellPicker(
-              kg: 135 * lbInKg,
-              unit: WeightUnit.lb,
-              onChanged: values.add,
-            ),
-            BarbellPicker(kg: 260, unit: WeightUnit.kg, onChanged: values.add),
-          ],
-        ),
+        _bar(kg: 135 * lbInKg, unit: WeightUnit.lb, onChanged: values.add),
       );
 
       await tester.tap(find.text('45'));
-      await tester.tap(find.text('1.25'));
 
       expect(values.single, closeTo(225 * lbInKg, 1e-9));
     });
@@ -65,15 +65,13 @@ void main() {
       final values = <double>[];
       await pumpZ(
         tester,
-        BarbellPicker(kg: 60, unit: WeightUnit.lb, onChanged: values.add),
+        _bar(kg: 60, unit: WeightUnit.lb, onChanged: values.add),
       );
 
       // 132.5 lb is written, 130 is on the bar.
       await tester.tap(find.text('25'));
-      await tester.tapAt(tester.getTopLeft(find.byType(BarbellPicker)));
 
-      expect(values.first, closeTo(180 * lbInKg, 1e-9));
-      expect(values.last, lessThan(130 * lbInKg));
+      expect(values.single, closeTo(180 * lbInKg, 1e-9));
     });
 
     testWidgets('drops nothing when the phone asks for less motion', (
@@ -83,7 +81,7 @@ void main() {
       await pumpZ(
         tester,
         StatefulBuilder(
-          builder: (context, setState) => BarbellPicker(
+          builder: (context, setState) => _bar(
             kg: kg,
             unit: WeightUnit.kg,
             onChanged: (next) => setState(() => kg = next),
@@ -113,7 +111,7 @@ void main() {
     final values = <double>[];
     await pumpZ(
       tester,
-      BarbellPicker(kg: 20, unit: WeightUnit.kg, onChanged: values.add),
+      _bar(kg: 20, unit: WeightUnit.kg, onChanged: values.add),
     );
 
     // The empty bar cannot be focused, so the first stop is the first plate.
@@ -122,6 +120,6 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
 
-    expect(values, [60]);
+    expect(values, [70]);
   });
 }

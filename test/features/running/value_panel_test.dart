@@ -1,0 +1,245 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/domain/exercise.dart';
+import 'package:zenith/features/running/number_field.dart';
+import 'package:zenith/features/running/set_fields.dart';
+import 'package:zenith/features/running/value_panel.dart';
+import 'package:zenith/ui/training.dart';
+
+import '../../helpers/redesign_checks.dart';
+import 'running_harness.dart';
+
+ZWeightPicker _picker(WidgetTester tester) =>
+    tester.widget(find.byType(ZWeightPicker));
+
+Future<void> _open(WidgetTester tester, String field) async {
+  await tester.tap(find.bySemanticsLabel(field));
+  await tester.pumpAndSettle();
+}
+
+/// One exercise for each kind of picker.
+const _kinds = [
+  'Overhead press',
+  'Calf raise',
+  'Incline dumbbell',
+  'Leg press',
+  'Pull-up',
+];
+
+/// The weight sheet of the exercise [name], which is added if it is not in the
+/// workout.
+Future<void> _openWeight(
+  WidgetTester tester,
+  String name, {
+  required Size size,
+  double textScale = 1,
+}) async {
+  final page = await Running.pump(
+    tester,
+    size: size,
+    textScale: textScale,
+    prepare: (stores) async {
+      final info = catalogue(stores, name);
+      final exercises = stores.session.current!.exercises;
+      if (!exercises.any((e) => e.exercise.id == info.id)) {
+        await stores.session.addExercise(info);
+      }
+    },
+  );
+  await page.stores.session.selectExercise(page.named(name).id);
+  await tester.pumpAndSettle();
+  await _open(tester, 'Weight');
+}
+
+void main() {
+  testWidgets('the weight sheet changes the set at once', (tester) async {
+    final page = await Running.pump(tester);
+
+    await _open(tester, 'Weight');
+    expect(_picker(tester).equipment, Equipment.barbell);
+    expect(_picker(tester).onLoadsPlates, isNull);
+    await page.tap('More weight');
+    expect(_picker(tester).kg, 42.5);
+    await page.tap('Done');
+    expect(find.byType(ValuePanel), findsNothing);
+    await page.tap('Log set 2');
+
+    expect(page.logged('Overhead press').last.kg, 42.5);
+  });
+
+  testWidgets('keeps the tapped plates until minus or plus', (tester) async {
+    final page = await Running.pump(tester);
+    final id = page.named('Overhead press').id;
+    await _open(tester, 'Weight');
+
+    _picker(tester).onPlates!([10]);
+    await tester.pumpAndSettle();
+    expect(_picker(tester).plates, [10]);
+    await page.tap('Less weight');
+
+    expect(page.stores.session.platesOf(id), isNull);
+  });
+
+  testWidgets('there is no "Log set" while the sheet is open', (tester) async {
+    await Running.pump(tester);
+    await _open(tester, 'Reps');
+
+    expect(find.textContaining('Log set'), findsNothing);
+    expect(find.byType(NumberField), findsNWidgets(2));
+  });
+
+  testWidgets('a number of reps is picked with one tap', (tester) async {
+    final page = await Running.pump(tester);
+
+    await _open(tester, 'Reps');
+    await expectAccessibleTargets(tester);
+    await page.tap('12 reps');
+
+    expect(find.byType(ValuePanel), findsNothing);
+    await page.tap('Log set 2');
+    expect(page.logged('Overhead press').last.reps, 12);
+  });
+
+  testWidgets('a tap beside the card closes it', (tester) async {
+    await Running.pump(tester);
+    await _open(tester, 'Weight');
+
+    await tester.tapAt(const Offset(4, 110));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ValuePanel), findsNothing);
+  });
+
+  testWidgets('the sheet can be pulled down', (tester) async {
+    await Running.pump(tester);
+    await _open(tester, 'Reps');
+
+    await tester.flingFrom(
+      tester.getTopLeft(find.byType(ValuePanel)) + const Offset(60, 8),
+      const Offset(0, 200),
+      1000,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ValuePanel), findsNothing);
+  });
+
+  testWidgets('a machine can be said to take plates', (tester) async {
+    final page = await Running.pump(
+      tester,
+      prepare: (stores) async {
+        final machine = await stores.exercises.create(
+          const OwnExerciseDraft(name: 'Press', equipment: Equipment.machine),
+        );
+        await stores.session.addExercise(machine);
+      },
+    );
+    await page.tap('Press');
+    await _open(tester, 'Weight');
+
+    _picker(tester).onLoadsPlates!(true);
+    await tester.pumpAndSettle();
+
+    expect(_picker(tester).loadsPlates, isTrue);
+  });
+
+  testWidgets('opening the sheet in lb changes nothing', (tester) async {
+    final page = await Running.pump(tester, prepare: useLb);
+
+    await _open(tester, 'Weight');
+    await page.tap('Done');
+    await page.tap('Log set 2');
+
+    expect(page.logged('Overhead press').last.kg, 40);
+  });
+
+  testWidgets('fits 200% text on a small phone', (tester) async {
+    final page = await Running.pump(
+      tester,
+      size: const Size(360, 640),
+      textScale: 2,
+    );
+
+    await _open(tester, 'Weight');
+    expect(tester.takeException(), isNull);
+    await page.tap('Done');
+    await _open(tester, 'Reps');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('two taps of a plate stay two plates', (tester) async {
+    final page = await Running.pump(tester);
+    final id = page.named('Overhead press').id;
+    await _open(tester, 'Weight');
+
+    await page.tap('Add two 5 kg plates');
+    await page.tap('Add two 5 kg plates');
+
+    expect(_picker(tester).kg, 60);
+    expect(page.stores.session.platesOf(id), [10, 5, 5]);
+  });
+
+  for (final name in _kinds) {
+    testWidgets('$name leaves the fields in sight and "Done" in reach', (
+      tester,
+    ) async {
+      await _openWeight(tester, name, size: referenceSize);
+
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getBottomLeft(find.byType(SetFields)).dy,
+        lessThanOrEqualTo(tester.getTopLeft(find.byType(ValuePanel)).dy),
+      );
+      expect(
+        tester.getBottomLeft(find.text('Done')).dy,
+        lessThanOrEqualTo(referenceSize.height),
+      );
+    });
+  }
+
+  for (final (size, textScale) in [
+    (const Size(320, 568), 1.0),
+    (const Size(320, 568), 1.3),
+    (const Size(360, 640), 1.0),
+    (const Size(360, 640), 1.3),
+  ]) {
+    for (final name in _kinds) {
+      testWidgets('$name at ${size.width.round()} × ${size.height.round()} and '
+          '$textScale keeps the fields of the card free', (tester) async {
+        await _openWeight(tester, name, size: size, textScale: textScale);
+
+        expect(tester.takeException(), isNull);
+        final sheet = tester.getRect(find.byType(ValuePanel));
+        expect(
+          tester.getBottomLeft(find.byType(SetFields)).dy,
+          lessThanOrEqualTo(sheet.top),
+        );
+        expect(
+          tester.getBottomLeft(find.text('Done')).dy,
+          lessThanOrEqualTo(size.height),
+        );
+        // The picker keeps enough room to be scrolled.
+        final picker = find.descendant(
+          of: find.byType(ValuePanel),
+          matching: find.byType(SingleChildScrollView),
+        );
+        expect(tester.getSize(picker.first).height, greaterThan(40));
+      });
+    }
+  }
+
+  testWidgets('the plates switch of a machine is seen on 844 high', (
+    tester,
+  ) async {
+    await _openWeight(tester, 'Calf raise', size: referenceSize);
+
+    final picker = find.descendant(
+      of: find.byType(ValuePanel),
+      matching: find.byType(SingleChildScrollView),
+    );
+    expect(
+      tester.getBottomLeft(find.text('This machine takes plates')).dy,
+      lessThanOrEqualTo(tester.getBottomLeft(picker.first).dy),
+    );
+  });
+}

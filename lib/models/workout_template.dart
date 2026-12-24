@@ -12,6 +12,7 @@ class WorkoutTemplate {
   int? orderIndex;
   String? coverStyle;
   String? coverColor;
+  String? coverImage;
 
   WorkoutTemplate({
     WorkoutTemplateId? id,
@@ -23,6 +24,7 @@ class WorkoutTemplate {
     this.orderIndex,
     this.coverStyle,
     this.coverColor,
+    this.coverImage,
   }) : id = id ?? const Uuid().v4();
 
   factory WorkoutTemplate.fromMap(Map<String, dynamic> map) {
@@ -36,6 +38,7 @@ class WorkoutTemplate {
       orderIndex: map['orderIndex'] as int?,
       coverStyle: map['coverStyle'] as String?,
       coverColor: map['coverColor'] as String?,
+      coverImage: map['coverImage'] as String?,
     );
   }
 
@@ -51,6 +54,7 @@ class WorkoutTemplate {
       // Left out when unknown, so that writing never erases a stored cover.
       'coverStyle': ?coverStyle,
       'coverColor': ?coverColor,
+      'coverImage': ?coverImage,
     };
   }
 
@@ -64,6 +68,7 @@ class WorkoutTemplate {
     Object? orderIndex = _undefined,
     String? coverStyle,
     String? coverColor,
+    Object? coverImage = _undefined,
   }) {
     return WorkoutTemplate(
       id: id ?? this.id,
@@ -81,6 +86,9 @@ class WorkoutTemplate {
           : orderIndex as int?,
       coverStyle: coverStyle ?? this.coverStyle,
       coverColor: coverColor ?? this.coverColor,
+      coverImage: coverImage == _undefined
+          ? this.coverImage
+          : coverImage as String?,
     );
   }
 }

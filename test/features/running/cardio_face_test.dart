@@ -1,0 +1,121 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/features/running/value_panel.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/features/running/cardio_face.dart';
+
+import '../../helpers/redesign_checks.dart';
+import 'running_harness.dart';
+
+Future<Running> _rowing(WidgetTester tester) => Running.pump(
+  tester,
+  variant: SampleVariant.full,
+  prepare: (stores) =>
+      stores.session.start(cardioPlan(catalogue(stores, 'Rowing machine'))),
+);
+
+double _share(WidgetTester tester) => tester
+    .widgetList<CustomPaint>(find.byType(CustomPaint))
+    .map((paint) => paint.painter)
+    .whereType<CardioTicks>()
+    .single
+    .share;
+
+void main() {
+  testWidgets('start, pause, resume and done log the time', (tester) async {
+    final page = await _rowing(tester);
+    expect(find.text('0:00'), findsNWidgets(2));
+    await expectAccessibleTargets(tester);
+
+    await page.tap('Start');
+    await page.pass(const Duration(seconds: 300));
+    expect(find.text('5:00'), findsWidgets);
+    expect(_share(tester), 0.5);
+    await page.tap('Pause');
+    await page.pass(const Duration(seconds: 60));
+    expect(find.text('5:00'), findsWidgets);
+    await page.tap('Resume');
+    await page.tap('Done');
+
+    final done = page.logged('Rowing machine').single;
+    expect((done.seconds, done.level), (300, 5));
+  });
+
+  testWidgets('a tap on the time stops the clock', (tester) async {
+    final page = await _rowing(tester);
+    await page.tap('Start');
+
+    await page.tap('Time, type it in');
+
+    expect(
+      page.stores.session
+          .cardioOf(page.workout.exercises.first.id)!
+          .runningSince,
+      isNull,
+    );
+  });
+
+  testWidgets('an exercise without a level shows none', (tester) async {
+    await Running.pump(tester, variant: SampleVariant.full, prepare: startWalk);
+
+    expect(find.bySemanticsLabel('Level'), findsNothing);
+  });
+
+  test('paints again only for a change', () {
+    const old = CardioTicks(share: 1, fill: Colors.red, over: Colors.white);
+
+    expect(old.shouldRepaint(old), isFalse);
+    expect(
+      const CardioTicks(
+        share: 1.5,
+        fill: Colors.red,
+        over: Colors.white,
+      ).shouldRepaint(old),
+      isTrue,
+    );
+  });
+
+  testWidgets('a double tap on "Start" does not hit "Done"', (tester) async {
+    final page = await _rowing(tester);
+
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 116));
+    await tester.tap(find.text('Done'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+
+    expect(page.logged('Rowing machine'), isEmpty);
+    expect(page.stores.session.cardio!.runningSince, isNotNull);
+  });
+
+  testWidgets('each exercise keeps its own clock', (tester) async {
+    final page = await _rowing(tester);
+    await page.tap('Start');
+    await page.pass(const Duration(seconds: 40));
+    await page.stores.session.addExercise(
+      catalogue(page.stores, 'Exercise bike'),
+    );
+    final bike = page.workout.exercises.last.id;
+
+    await page.stores.session.startCardio(bike);
+    await page.pass(const Duration(seconds: 100));
+
+    final rowing = page.workout.exercises.first.id;
+    final first = page.stores.session.cardioOf(rowing)!;
+    expect((first.elapsed.inSeconds, first.runningSince), (40, null));
+    expect(page.stores.session.cardio!.exerciseId, bike);
+    await tester.pumpAndSettle();
+    expect(find.text('0:40'), findsWidgets);
+  });
+
+  testWidgets('has no button while the level sheet is open', (tester) async {
+    await _rowing(tester);
+    final field = tester.getRect(find.bySemanticsLabel('Level'));
+
+    await tester.tapAt(field.centerLeft + const Offset(30, 0));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ValuePanel), findsOneWidget);
+    expect(find.text('Start'), findsNothing);
+  });
+}

@@ -57,6 +57,23 @@ void main() {
     expect(card.center.dx, 350);
   });
 
+  testWidgets('a tab page ends 16 below its last card, others 20', (
+    tester,
+  ) async {
+    for (final (inTab, end) in [(true, 16.0), (false, 20.0)]) {
+      await pumpZ(
+        tester,
+        ZPage(
+          inTab: inTab,
+          header: const SizedBox(),
+          children: const [SizedBox(height: 40)],
+        ),
+      );
+      final list = tester.widget<ListView>(find.byType(ListView));
+      expect(list.padding!.resolve(TextDirection.ltr).bottom, end);
+    }
+  });
+
   testWidgets('a tab page has its title at 20', (tester) async {
     await pumpZ(
       tester,
