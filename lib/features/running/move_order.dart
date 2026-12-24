@@ -67,8 +67,12 @@ class MoveOrder {
     top = _listTop + to * rowSlot;
   }
 
-  /// The store has moved it: the rows are now in this order.
-  void stored() => from = to;
+  /// The store has moved it: the rows are now in its order, with the moved one
+  /// at [place].
+  void stored(int place) {
+    from = to = place;
+    top = _listTop + place * rowSlot;
+  }
 
   /// The top of the slot of row [i], or of "Add exercise" at [count].
   double topOf(int i) {

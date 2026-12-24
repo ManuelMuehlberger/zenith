@@ -799,8 +799,10 @@ abstract interface class ExerciseStore implements Listenable {
     bool cardioOnly = false,
   });
 
-  /// Two exercises with the same main muscle, most used first.
-  List<ExerciseInfo> alternativesFor(String id);
+  /// Two exercises to swap [id] for, with the same main muscle: the same kind
+  /// of movement first, then the same equipment, then the most used. None of
+  /// [without].
+  List<ExerciseInfo> alternativesFor(String id, {Set<String> without});
   bool isNameTaken(String name);
   Future<ExerciseInfo> create(OwnExerciseDraft draft);
   Future<void> update(String id, OwnExerciseDraft draft);
@@ -839,7 +841,9 @@ abstract interface class SessionStore implements Listenable {
 
   /// Null when no rest is running. Kept for 10 seconds after it ended.
   RestTimer? get rest;
+  /// The cardio clock that runs, null while all of them stand.
   CardioClock? get cardio;
+  CardioClock? cardioOf(String exerciseId);
 
   /// Throws StateError while another workout is running.
   Future<void> start(WorkoutPlan plan);
@@ -866,6 +870,8 @@ abstract interface class SessionStore implements Listenable {
   /// nothing was tapped. Kept in memory until the workout ends.
   List<double>? platesOf(String exerciseId);
   void keepPlates(String exerciseId, List<double>? plates);
+  SetEntry? draftOf(SessionSet set);
+  void keepDraft(SessionSet set, SetEntry? entry);
 
   void extendRest([int seconds = 30]);
   void skipRest();
@@ -1082,20 +1088,23 @@ String countText(num count, String noun) => throw UnimplementedError();
 double weightIn(double kg, WeightUnit unit) => throw UnimplementedError();
 
 /// `62.5 kg`, or `137.5 lb`.
-String weightText(double kg, WeightUnit unit, {bool withUnit = true}) => throw UnimplementedError();
+String weightText(double kg, WeightUnit unit, {bool withUnit = true, Equipment? equipment}) => throw UnimplementedError();
 
 /// `78.0 kg`. Body weight always has one decimal.
 String bodyWeightText(double kg, WeightUnit unit, {bool withUnit = true}) => throw UnimplementedError();
 
 /// `4 × 8, 62.5 kg`, or `8, 8, 8, 7 reps, 62.5 kg`. [planned] writes cardio as
 /// `10 min`.
-String setsText(List<SetEntry> sets, WeightUnit unit, {bool planned = false}) => throw UnimplementedError();
+String setsText(List<SetEntry> sets, WeightUnit unit, {bool planned = false, Equipment? equipment}) => throw UnimplementedError();
 
 /// `2 of 3 sets`
 String partSetsText(int part, int total) => throw UnimplementedError();
 
 /// `40 kg × 8`, or `10:24, level 5`. [planned] writes cardio as `10 min`.
-String setText(SetEntry set, WeightUnit unit, {bool planned = false}) => throw UnimplementedError();
+String setText(SetEntry set, WeightUnit unit, {bool planned = false, Equipment? equipment}) => throw UnimplementedError();
+
+/// A shown weight, `+12.5` on a bodyweight exercise.
+String loadText(double shown, Equipment? equipment) => throw UnimplementedError();
 
 /// `Today`, `Yesterday`, `Sat 19 Dec`.
 String dayText(DateTime day, DateTime today) => throw UnimplementedError();
@@ -1452,7 +1461,6 @@ F2 creates them as shells that already have the right size, the C packages fill 
 What screens rely on and the C packages keep:
 
 - `ZPage` puts the page margin around its content and the gap between cards between its `children`. Pages add neither.
-- `ExerciseRail` spans the page width, its `child` starts 52 from the left.
 - `ChartPalette.dialOff` (`#C9CCC7`) in `lib/theme/palettes.dart` is an open tick of the average workout time.
 
 ### `lib/ui/press.dart`
@@ -2118,44 +2126,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../domain/profile.dart';
 
-/// One column of the set logger, 48 per value and 148 high, on dark. It takes
-/// the width it gets and needs a bounded one.
-class NumberWheel extends StatelessWidget {
-  const NumberWheel({
-    required this.value,
-    required this.step,
-    required this.min,
-    required this.max,
-    required this.format,
-    required this.onChanged,
-    required this.onTapValue,
-    required this.label,
-    super.key,
-  });
-  final double value;
-  final double step;
-  final double min;
-  final double max;
-  final String Function(double) format;
-  final ValueChanged<double> onChanged;
-  final VoidCallback onTapValue;
-  final String label;
-}
-
-/// The barbell picker of `ZWeightPicker` on its own, in the colours of the app
-/// and with every plate size.
-class BarbellPicker extends StatelessWidget {
-  const BarbellPicker({
-    required this.kg,
-    required this.unit,
-    required this.onChanged,
-    super.key,
-  });
-  final double kg;
-  final WeightUnit unit;
-  final ValueChanged<double> onChanged;
-}
-
 /// A ruler, 12 per step, with a fixed orange mark. Without [onChanged] it is
 /// a picture only. The number and the buttons beside it belong to the screen
 /// (`ZStepper`).
@@ -2227,41 +2197,6 @@ class TickDial extends StatelessWidget {
   final VoidCallback? onTap;
   final bool onDark;
 }
-
-/// The line with a mark left of every row of a running workout.
-class ExerciseRail extends StatelessWidget {
-  const ExerciseRail({
-    required this.child,
-    required this.mark,
-    this.first = false,
-    this.last = false,
-    this.restShare,
-    this.onDark = false,
-    this.number,
-    this.markAt,
-    super.key,
-  });
-  final Widget child;
-  final RailMark mark;
-  final bool first;
-  final bool last;
-
-  /// Not null while this row is the rest: the line is orange and dotted.
-  final double? restShare;
-
-  /// True inside the open exercise. Its header has the mark `current` without
-  /// a [number], its sets have one.
-  final bool onDark;
-
-  /// The set number in the mark of a current or open set.
-  final int? number;
-
-  /// How far from the top the mark sits. Without it, in the middle. The row of
-  /// the wheels uses 74, the middle of the wheel.
-  final double? markAt;
-}
-
-enum RailMark { done, current, open, add, none }
 ```
 
 `ZWeightPicker` of `lib/ui/training/weight_picker.dart` is exported here too, see the last chapter.

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/plan.dart';
 import '../../domain/session.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
@@ -25,15 +26,14 @@ ZButton _button(FaceContext face, SessionExercise exercise, SessionSet set) {
   return ZButton(
     set.logged == null ? 'Log set $number' : 'Save set $number',
     kind: ZButtonKind.training,
-    onPressed: () {
-      face.onClosePick();
+    onPressed: () => face.controller.press(() {
       if (set.logged != null) {
         unawaited(face.controller.save(exercise.id, set));
         return;
       }
       unawaited(HapticFeedback.mediumImpact());
       unawaited(face.controller.log(exercise.id, set.id));
-    },
+    }),
   );
 }
 
@@ -44,8 +44,10 @@ CardFace setsFace(FaceContext face, SessionExercise exercise) {
   final head = cardTopPad + sizes.title(exercise.exercise.name) + 8;
   final foot = set == null ? cardPad : sizes.foot;
   final unit = face.controller.unit;
-  final goal = set == null ? '' : setText(set.planned, unit);
-  final last = set?.last == null ? null : setText(set!.last!, unit);
+  final equipment = exercise.exercise.equipment;
+  String text(SetEntry entry) => setText(entry, unit, equipment: equipment);
+  final goal = set == null ? '' : text(set.planned);
+  final last = set?.last == null ? null : text(set!.last!);
   final activeHeight = sizes.activeSet('Goal $goal', _lastLine(last));
   final lineHeight = sizes.setLine(exercise.sets.length);
   final active = set == null ? 0 : exercise.sets.indexOf(set);
@@ -118,7 +120,11 @@ Widget _setLine(FaceContext face, SessionExercise exercise, int index) {
   final number = index + 1;
   final unit = face.controller.unit;
   final logged = set.logged;
-  final text = setText(logged ?? set.planned, unit);
+  final text = setText(
+    logged ?? set.planned,
+    unit,
+    equipment: exercise.exercise.equipment,
+  );
   if (logged != null) {
     return SetLineRow(
       key: ValueKey(set.id),
@@ -127,10 +133,7 @@ Widget _setLine(FaceContext face, SessionExercise exercise, int index) {
       value: text,
       strong: true,
       mark: SetMark(SetMarkKind.done, number: number),
-      onTap: () {
-        face.onClosePick();
-        face.controller.correct(set);
-      },
+      onTap: () => face.controller.correct(set),
     );
   }
   // While a set is corrected, the open one leads back to logging.
@@ -183,22 +186,15 @@ class _ActiveSet extends StatelessWidget {
   );
 }
 
-/// While a sheet is open: the name, the fields and the button, so that the
-/// card and the sheet both fit.
-CardFace pickFace(
-  FaceContext face,
-  SessionExercise exercise,
-  SessionSet set, {
-  Widget? resting,
-}) {
+/// While a sheet is open: the name and the fields, so that the card and the
+/// sheet both fit. Nothing else can be used then.
+CardFace pickFace(FaceContext face, SessionExercise exercise, SessionSet set) {
   final sizes = face.sizes;
   return CardFace(
     head: cardTopPad + sizes.title(exercise.exercise.name) + 14,
     body: smallFieldHeight,
-    foot: sizes.button + 38,
+    foot: cardPad,
     title: _title(face, exercise),
-    // While resting no set can be logged.
-    button: resting ?? _button(face, exercise, set),
     content: SetFields(
       face: face,
       exercise: exercise,
@@ -228,7 +224,11 @@ CardFace _plainFace(
     body: height - face.sizes.foot,
     foot: face.sizes.foot,
     title: const SizedBox.shrink(),
-    button: ZButton(button, kind: ZButtonKind.training, onPressed: onPressed),
+    button: ZButton(
+      button,
+      kind: ZButtonKind.training,
+      onPressed: () => face.controller.press(onPressed),
+    ),
     content: Builder(
       builder: (context) => Padding(
         padding: const EdgeInsets.fromLTRB(cardPad, 44, cardPad, 0),

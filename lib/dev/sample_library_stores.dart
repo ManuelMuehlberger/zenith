@@ -91,12 +91,13 @@ class SampleExerciseStore extends SampleStore implements ExerciseStore {
   );
 
   @override
-  List<ExerciseInfo> alternativesFor(String id) {
-    final main = byId(id)?.main;
-    if (main == null) return const [];
-    return List.unmodifiable(
-      all.where((e) => e.id != id && e.main == main).take(2),
-    );
+  List<ExerciseInfo> alternativesFor(
+    String id, {
+    Set<String> without = const {},
+  }) {
+    final exercise = byId(id);
+    if (exercise == null) return const [];
+    return closestAlternatives(exercise, all, without: without);
   }
 
   @override

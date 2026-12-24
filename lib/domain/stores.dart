@@ -7,6 +7,7 @@ import 'muscle.dart';
 import 'plan.dart';
 import 'profile.dart';
 import 'session.dart';
+import 'set_drafts.dart';
 
 /// Takes a deletion back. Every deleting command returns one.
 typedef Undo = Future<void> Function();
@@ -31,8 +32,9 @@ abstract interface class ExerciseStore implements Listenable {
     bool cardioOnly = false,
   });
 
-  /// Two exercises with the same main muscle, most used first.
-  List<ExerciseInfo> alternativesFor(String id);
+  /// Two exercises to swap [id] for, see [closestAlternatives]. None of
+  /// [without].
+  List<ExerciseInfo> alternativesFor(String id, {Set<String> without});
   bool isNameTaken(String name);
   Future<ExerciseInfo> create(OwnExerciseDraft draft);
   Future<void> update(String id, OwnExerciseDraft draft);
@@ -77,7 +79,13 @@ abstract interface class SessionStore implements Listenable {
 
   /// Null when no rest is running. Kept for 10 seconds after it ended.
   RestTimer? get rest;
+
+  /// The cardio clock that runs, null while all of them stand.
   CardioClock? get cardio;
+
+  /// The clock of an exercise, running or paused. Null before its first start
+  /// and once its set is logged.
+  CardioClock? cardioOf(String exerciseId);
 
   /// Throws StateError while another workout is running.
   Future<void> start(WorkoutPlan plan);
@@ -105,8 +113,15 @@ abstract interface class SessionStore implements Listenable {
   List<double>? platesOf(String exerciseId);
   void keepPlates(String exerciseId, List<double>? plates);
 
+  /// What was changed for [set] and not logged yet, see [SetDrafts]. Kept in
+  /// memory until the workout ends. Null forgets it. Notifies nobody.
+  SetEntry? draftOf(SessionSet set);
+  void keepDraft(SessionSet set, SetEntry? entry);
+
   void extendRest([int seconds = 30]);
   void skipRest();
+
+  /// Pauses the clock of another exercise, which keeps its time.
   Future<void> startCardio(String exerciseId);
   Future<void> pauseCardio();
 

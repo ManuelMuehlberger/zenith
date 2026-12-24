@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
+import 'package:zenith/domain/plan.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/features/running/row_mover.dart';
@@ -63,5 +65,34 @@ void main() {
     mover.step(controller.workout!.exercises[1].id, 1);
     await tester.pump();
     expect(_names(controller)[2], 'Overhead press');
+  });
+
+  testWidgets('keeps the moved row lifted when finished ones go on top', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const SizedBox());
+    final (:mover, :controller, moving: _) = _mover(tester);
+    // Incline dumbbell is finished below the overhead press.
+    final incline = controller.workout!.exercises[2].id;
+    for (var i = 0; i < 3; i++) {
+      await controller.session.logSet(
+        incline,
+        const SetEntry.strength(reps: 10, kg: 22),
+      );
+    }
+    controller.session.skipRest();
+    final lateral = controller.workout!.exercises[3].id;
+
+    mover.lift(lateral, rowTop: 300, rowSlot: 68, calm: false);
+    await tester.pumpAndSettle();
+    mover
+      ..haul(-136)
+      ..letGo();
+    await tester.pump(ZMotion.page);
+    await tester.pump();
+
+    final ids = [for (final e in controller.workout!.exercises) e.id];
+    expect(mover.move!.from, ids.indexOf(lateral));
+    await tester.pumpAndSettle();
   });
 }

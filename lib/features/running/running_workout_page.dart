@@ -8,6 +8,7 @@ import '../../app/app_scope.dart';
 import '../../domain/session.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/surfaces.dart';
+import 'close_layer.dart';
 import 'face_context.dart';
 import 'finish_sheets.dart';
 import 'keep_awake.dart';
@@ -213,15 +214,20 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage>
     onPopInvokedWithResult: (didPop, _) {
       if (!didPop) _closePick();
     },
-    child: Scaffold(
-      backgroundColor: context.z.page,
-      body: SafeArea(
-        bottom: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: ZSize.maxContentWidth),
-            child: LayoutBuilder(
-              builder: (context, box) => _page(context, workout, box.maxHeight),
+    child: CloseLayerHost(
+      child: Scaffold(
+        backgroundColor: context.z.page,
+        body: SafeArea(
+          bottom: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: ZSize.maxContentWidth,
+              ),
+              child: LayoutBuilder(
+                builder: (context, box) =>
+                    _page(context, workout, box.maxHeight),
+              ),
             ),
           ),
         ),
@@ -262,6 +268,13 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage>
                 onOptions: (id) => showOptionsSheet(context, controller, id),
                 onAdd: () => showAddExerciseSheet(context, controller),
                 onFinish: () => askToFinish(context, controller),
+                sheet: pick == null
+                    ? null
+                    : ValuePanel(
+                        controller: controller,
+                        pick: pick,
+                        onClose: _closePick,
+                      ),
               ),
             ),
           ],
@@ -275,17 +288,6 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage>
             shown: first == 1 ? 1 : motion.position.value.clamp(0, 1),
           ),
         ),
-        if (pick != null)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: ValuePanel(
-              controller: controller,
-              pick: pick,
-              onClose: _closePick,
-            ),
-          ),
       ],
     );
   }

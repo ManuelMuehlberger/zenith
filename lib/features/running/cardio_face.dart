@@ -62,9 +62,11 @@ CardFace cardioFace(FaceContext face, SessionExercise exercise) {
     body: picking
         ? smallFieldHeight
         : _ticksHeight + _gap + goalHeight + _gap + smallFieldHeight,
-    foot: picking ? sizes.button + 38 : sizes.foot,
+    foot: picking ? cardPad : sizes.foot,
     title: title,
-    button: _CardioButtons(face: face, exercise: exercise, set: set),
+    button: picking
+        ? null
+        : _CardioButtons(face: face, exercise: exercise, set: set),
     content: picking
         ? fields
         : Column(
@@ -98,8 +100,9 @@ CardioClock? _clockOf(
   SessionExercise exercise,
   SessionSet set,
 ) {
-  final clock = face.controller.session.cardio;
-  return clock?.exerciseId == exercise.id && set.logged == null ? clock : null;
+  return set.logged == null
+      ? face.controller.session.cardioOf(exercise.id)
+      : null;
 }
 
 Duration _elapsed(FaceContext face, SessionSet set, CardioClock? clock) {
@@ -384,10 +387,12 @@ class _CardioButtons extends StatelessWidget {
       return ZButton(
         'Save set ${exercise.sets.indexOf(set) + 1}',
         kind: ZButtonKind.training,
-        onPressed: () => controller.save(
-          exercise.id,
-          set,
-          entry: controller.cardioEntryOf(exercise, set),
+        onPressed: () => controller.press(
+          () => controller.save(
+            exercise.id,
+            set,
+            entry: controller.cardioEntryOf(exercise, set),
+          ),
         ),
       );
     }
@@ -396,7 +401,8 @@ class _CardioButtons extends StatelessWidget {
       return ZButton(
         'Start',
         kind: ZButtonKind.training,
-        onPressed: () => controller.startCardio(exercise.id),
+        onPressed: () =>
+            controller.press(() => controller.startCardio(exercise.id)),
       );
     }
     final running = clock.runningSince != null;
@@ -408,16 +414,18 @@ class _CardioButtons extends StatelessWidget {
             running ? 'Pause' : 'Resume',
             kind: ZButtonKind.second,
             onDark: true,
-            onPressed: running
-                ? controller.pauseCardio
-                : () => controller.startCardio(exercise.id),
+            onPressed: () => controller.press(
+              running
+                  ? controller.pauseCardio
+                  : () => controller.startCardio(exercise.id),
+            ),
           ),
         ),
         Expanded(
           child: ZButton(
             'Done',
             kind: ZButtonKind.training,
-            onPressed: () => _done(clock),
+            onPressed: () => controller.press(() => _done(clock)),
           ),
         ),
       ],

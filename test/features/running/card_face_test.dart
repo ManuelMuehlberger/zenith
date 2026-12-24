@@ -34,4 +34,28 @@ void main() {
     expect(opened, 1);
     await expectAccessibleTargets(tester);
   });
+
+  testWidgets('a card that is still growing does not overflow', (tester) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+
+    await pumpZ(
+      tester,
+      SizedBox(
+        height: 100,
+        child: FaceView(
+          face: const CardFace(
+            head: 80,
+            body: 200,
+            foot: 96,
+            title: SizedBox.shrink(),
+            content: SizedBox.shrink(),
+          ),
+          scroll: scroll,
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+  });
 }

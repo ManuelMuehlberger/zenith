@@ -29,12 +29,7 @@ CardFace _faceOf(FaceContext face, SessionExercise exercise, RestTimer? rest) {
   if (rest != null) {
     // The weight of the next set can be changed ahead.
     return picked && face.pick?.kind == ValueKind.weight
-        ? pickFace(
-            face,
-            exercise,
-            set,
-            resting: BreakButtons(controller: face.controller),
-          )
+        ? pickFace(face, exercise, set)
         : breakFace(face, exercise, rest);
   }
   if (exercise.exercise.kind == ExerciseKind.cardio) {

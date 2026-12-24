@@ -95,14 +95,11 @@ void showTimeSheet(
   final set = controller.setOf(exerciseId, setId);
   if (exercise == null || set == null) return;
   var seconds = set.logged?.seconds ?? 0;
-  final clock = controller.session.cardio;
-  if (set.logged == null && clock?.exerciseId == exerciseId) {
-    final since = clock!.runningSince;
-    final ran = since == null
-        ? Duration.zero
-        : controller.stores.now().difference(since);
-    seconds = (clock.elapsed + ran).inSeconds;
-    unawaited(controller.pauseCardio());
+  final clock = controller.session.cardioOf(exerciseId);
+  if (set.logged == null && clock != null) {
+    seconds = clock.pausedAt(controller.stores.now()).elapsed.inSeconds;
+    // The clock of another exercise goes on.
+    if (clock.runningSince != null) unawaited(controller.pauseCardio());
   }
   if (seconds == 0) seconds = set.planned.seconds;
   final minutes = ValueNotifier((seconds / 60).round().clamp(1, _mostMinutes));

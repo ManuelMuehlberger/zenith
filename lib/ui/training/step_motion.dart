@@ -5,14 +5,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/weight_step.dart';
 
-/// The numbers a wheel or ruler moves through.
+/// The numbers a number field or ruler moves through.
 typedef StepScale = ({double value, StepGrid grid, double min, double max});
 
 const _near = 1e-6;
 
 bool _same(double a, double b) => (a - b).abs() < _near;
 
-/// The motion of the number wheel and the ruler, as in `workout.html`: the
+/// The motion of the number fields and the ruler, as in `workout.html`: the
 /// position follows the finger, a flick slows down and snaps, the ends stop and
 /// every value that passes gives a light tick.
 ///
@@ -20,7 +20,7 @@ bool _same(double a, double b) => (a - b).abs() < _near;
 /// between them, and the first movement leads to the grid. With [ownStop] such
 /// a value gets a place of its own while it is the value, so that a wheel can
 /// show it in its middle.
-// policy: allow-public-api shared by the wheel and the ruler
+// policy: allow-public-api shared by the number fields and the ruler
 class StepMotion {
   StepMotion({
     required TickerProvider vsync,

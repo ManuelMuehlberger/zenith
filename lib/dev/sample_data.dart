@@ -10,6 +10,7 @@ import '../domain/muscle.dart';
 import '../domain/plan.dart';
 import '../domain/profile.dart';
 import '../domain/session.dart';
+import '../domain/set_drafts.dart';
 import '../domain/stores.dart';
 import '../services/bundled_exercises.dart';
 import 'sample_catalog_json.dart';
@@ -46,12 +47,15 @@ class SampleData extends ChangeNotifier {
   final bodyWeights = <BodyWeightEntry>[];
   RunningWorkout? running;
   RestTimer? rest;
-  CardioClock? cardio;
+
+  /// The cardio clock of each exercise that has one.
+  final clocks = <String, CardioClock>{};
   WorkoutPlan? unsaved;
 
   /// Exercises of the running workout that were planned with different weights.
   final ownWeights = <String>{};
   final plates = <String, List<double>>{};
+  final drafts = SetDrafts();
   int _ids = 0;
 
   String nextId(String prefix) => '$prefix-${++_ids}';

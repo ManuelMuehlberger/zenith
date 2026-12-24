@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/features/running/value_panel.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/features/running/cardio_face.dart';
@@ -46,7 +47,12 @@ void main() {
 
     await page.tap('Time, type it in');
 
-    expect(page.stores.session.cardio!.runningSince, isNull);
+    expect(
+      page.stores.session
+          .cardioOf(page.workout.exercises.first.id)!
+          .runningSince,
+      isNull,
+    );
   });
 
   testWidgets('an exercise without a level shows none', (tester) async {
@@ -67,5 +73,49 @@ void main() {
       ).shouldRepaint(old),
       isTrue,
     );
+  });
+
+  testWidgets('a double tap on "Start" does not hit "Done"', (tester) async {
+    final page = await _rowing(tester);
+
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 116));
+    await tester.tap(find.text('Done'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+
+    expect(page.logged('Rowing machine'), isEmpty);
+    expect(page.stores.session.cardio!.runningSince, isNotNull);
+  });
+
+  testWidgets('each exercise keeps its own clock', (tester) async {
+    final page = await _rowing(tester);
+    await page.tap('Start');
+    await page.pass(const Duration(seconds: 40));
+    await page.stores.session.addExercise(
+      catalogue(page.stores, 'Exercise bike'),
+    );
+    final bike = page.workout.exercises.last.id;
+
+    await page.stores.session.startCardio(bike);
+    await page.pass(const Duration(seconds: 100));
+
+    final rowing = page.workout.exercises.first.id;
+    final first = page.stores.session.cardioOf(rowing)!;
+    expect((first.elapsed.inSeconds, first.runningSince), (40, null));
+    expect(page.stores.session.cardio!.exerciseId, bike);
+    await tester.pumpAndSettle();
+    expect(find.text('0:40'), findsWidgets);
+  });
+
+  testWidgets('has no button while the level sheet is open', (tester) async {
+    await _rowing(tester);
+    final field = tester.getRect(find.bySemanticsLabel('Level'));
+
+    await tester.tapAt(field.centerLeft + const Offset(30, 0));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ValuePanel), findsOneWidget);
+    expect(find.text('Start'), findsNothing);
   });
 }

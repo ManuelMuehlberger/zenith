@@ -1,8 +1,11 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/features/running/close_layer.dart';
+import 'package:zenith/features/running/number_wheel.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/weight_step.dart';
 import 'package:zenith/features/running/number_field.dart';
+import 'package:zenith/domain/exercise.dart';
 
 import '../../helpers/redesign_checks.dart';
 
@@ -10,11 +13,15 @@ class _Field {
   var value = 8.0;
   var opened = 0;
 
-  Future<void> pump(WidgetTester tester, {bool calm = false}) => pumpZ(
-    tester,
-    StatefulBuilder(
+  Future<void> pump(
+    WidgetTester tester, {
+    bool calm = false,
+    bool hosted = false,
+    double width = 160,
+  }) {
+    final field = StatefulBuilder(
       builder: (context, setState) => SizedBox(
-        width: 160,
+        width: width,
         child: NumberField(
           value: value,
           grid: const StepGrid(1),
@@ -27,9 +34,13 @@ class _Field {
           onOpen: () => opened++,
         ),
       ),
-    ),
-    calm: calm,
-  );
+    );
+    return pumpZ(
+      tester,
+      hosted ? CloseLayerHost(child: Center(child: field)) : field,
+      calm: calm,
+    );
+  }
 }
 
 Future<TestGesture> _turn(WidgetTester tester, double way) async {
@@ -95,5 +106,63 @@ void main() {
     expect(node.value, '10 reps');
     expect(node.decreasedValue, '9 reps');
     semantics.dispose();
+  });
+
+  testWidgets('weight added to the body has a plus', (tester) async {
+    await pumpZ(
+      tester,
+      SizedBox(
+        width: 180,
+        child: NumberField(
+          value: 12.5,
+          grid: const StepGrid(2.5),
+          min: 0,
+          max: 100,
+          unit: 'kg',
+          equipment: Equipment.bodyweight,
+          label: 'Weight',
+          height: 72,
+          onChanged: (_) {},
+          onOpen: () {},
+        ),
+      ),
+    );
+
+    expect(find.text('+12.5'), findsOneWidget);
+  });
+
+  testWidgets('its arrows open the wheel, which stays', (tester) async {
+    final field = _Field();
+    await field.pump(tester, hosted: true);
+    final at = tester.getRect(find.byType(NumberField)).centerRight;
+
+    await tester.tapAt(at - const Offset(24, 0));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 2));
+
+    expect(find.byType(NumberWheel), findsOneWidget);
+    expect(field.opened, 0);
+  });
+
+  testWidgets('a long press does nothing', (tester) async {
+    final field = _Field();
+    await field.pump(tester, hosted: true);
+
+    await tester.longPress(find.byType(NumberField));
+    await tester.pumpAndSettle();
+
+    expect((field.opened, field.value), (0, 8));
+    expect(find.byType(NumberWheel), findsNothing);
+  });
+
+  testWidgets('the unit stays beside the number in a narrow field', (
+    tester,
+  ) async {
+    await _Field().pump(tester, width: 117);
+
+    final number = tester.getRect(find.text('8'));
+    final unit = tester.getRect(find.text('reps'));
+    expect(unit.center.dy, moreOrLessEquals(number.center.dy, epsilon: 4));
+    expect(unit.left, greaterThan(number.right));
   });
 }

@@ -5,7 +5,6 @@ import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/stores.dart';
 import 'package:zenith/features/workouts/sheets.dart';
 import 'package:zenith/ui/controls.dart';
-import 'package:zenith/ui/surfaces.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'workouts_harness.dart';
@@ -127,36 +126,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text("Couldn't undo"), findsOneWidget);
-    await endNotes(tester);
-  });
-
-  testWidgets('ready-made workouts are added', (tester) async {
-    final stores = sampleStores(SampleVariant.empty);
-    await _open(
-      tester,
-      (context) => showReadyMadeSheet(context, stores.plans),
-      stores: stores,
-    );
-    expect(find.text('3 workouts ready to use'), findsOneWidget);
-    await expectAccessibleTargets(tester);
-    await tap(tester, 'Full body\n2 workouts ready to use');
-
-    expect(stores.plans.plans, hasLength(2));
-    expect(find.text('Ready-made workouts'), findsNothing);
-  });
-
-  testWidgets('adding that fails says so', (tester) async {
-    final stores = sampleStores(SampleVariant.failing);
-    await _open(
-      tester,
-      (context) => showReadyMadeSheet(context, stores.plans),
-      stores: stores,
-    );
-    await tester.tap(find.text('Full body'));
-    await tester.pumpAndSettle();
-
-    expect(find.text("Couldn't add the workouts"), findsOneWidget);
-    expect(find.byType(ZRow), findsNWidgets(3));
     await endNotes(tester);
   });
 

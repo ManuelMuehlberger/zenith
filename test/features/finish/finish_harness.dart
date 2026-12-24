@@ -128,6 +128,35 @@ Future<void> Function(SampleStores) heavier(Map<String, double> kg) =>
       }
     };
 
+/// Pull-ups with 12.5 kg added, heavier than the 10 kg of a workout before.
+Future<void> weightedPullUps(SampleStores stores) async {
+  final data = (stores.session as SampleSessionStore).data;
+  final pullUp = stores.exercises.all.firstWhere((e) => e.name == 'Pull-up');
+  final old = data.history.first;
+  data.addWorkout(
+    PastWorkout(
+      id: 'pulls',
+      name: old.name,
+      style: old.style,
+      color: old.color,
+      startedAt: DateTime(2026, 12, 2, 7),
+      minutes: 30,
+      exercises: [
+        PastExercise(
+          id: 'pulls-1',
+          exercise: pullUp,
+          sets: const [SetEntry.strength(reps: 8, kg: 10)],
+        ),
+      ],
+    ),
+  );
+  await stores.session.addExercise(pullUp);
+  await stores.session.logSet(
+    stores.session.current!.exercises.last.id,
+    const SetEntry.strength(reps: 8, kg: 12.5),
+  );
+}
+
 /// A workout of nothing but ten minutes on the rowing machine.
 Future<void> cardioOnly(SampleStores stores) async {
   await stores.session.startEmpty();

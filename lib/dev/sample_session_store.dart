@@ -25,7 +25,19 @@ class SampleSessionStore extends SampleStore implements SessionStore {
   }
 
   @override
-  CardioClock? get cardio => data.cardio;
+  CardioClock? get cardio => data.clocks.values
+      .map((clock) => cardioOf(clock.exerciseId))
+      .nonNulls
+      .where((clock) => clock.runningSince != null)
+      .firstOrNull;
+
+  @override
+  CardioClock? cardioOf(String exerciseId) {
+    final exercises = data.running?.exercises ?? const <SessionExercise>[];
+    return exercises.any((e) => e.id == exerciseId)
+        ? data.clocks[exerciseId]
+        : null;
+  }
 
   @override
   Future<void> start(WorkoutPlan plan) async {
@@ -79,7 +91,8 @@ class SampleSessionStore extends SampleStore implements SessionStore {
     data
       ..running = workout
       ..rest = null
-      ..cardio = null
+      ..clocks.clear()
+      ..drafts.clear()
       ..plates.clear()
       ..changed();
   }
@@ -110,7 +123,7 @@ class SampleSessionStore extends SampleStore implements SessionStore {
         (data.profile?.restTimer ?? true) &&
         exercises.any((e) => !e.isDone);
     data.rest = rests ? restFrom(now, exercise.restSeconds) : null;
-    if (data.cardio?.exerciseId == exerciseId) data.cardio = null;
+    data.clocks.remove(exerciseId);
     _update(
       exercises,
       currentId: logged.isDone ? _nextOpen(exercises, exerciseId) : exerciseId,
@@ -190,6 +203,8 @@ class SampleSessionStore extends SampleStore implements SessionStore {
     final done = old.sets.where((set) => set.logged != null).toList();
     final added = sessionExercise(data, plannedExercise(data, replacement));
     data.plates.remove(exerciseId);
+    data.clocks.remove(exerciseId);
+    data.drafts.drop(old.sets);
     _update([
       for (final exercise in data.running!.exercises)
         if (exercise.id != exerciseId)
@@ -205,6 +220,7 @@ class SampleSessionStore extends SampleStore implements SessionStore {
   Future<Undo> removeExercise(String exerciseId) async {
     data.command();
     final before = data.running!;
+    data.drafts.drop(_exercise(exerciseId).sets);
     final left = [
       for (final exercise in before.exercises)
         if (exercise.id != exerciseId) exercise,
@@ -261,6 +277,13 @@ class SampleSessionStore extends SampleStore implements SessionStore {
   }
 
   @override
+  SetEntry? draftOf(SessionSet set) => data.drafts.of(set);
+
+  @override
+  void keepDraft(SessionSet set, SetEntry? entry) =>
+      data.drafts.keep(set, entry);
+
+  @override
   void extendRest([int seconds = 30]) {
     data.command();
     final running = rest;
@@ -284,10 +307,12 @@ class SampleSessionStore extends SampleStore implements SessionStore {
   @override
   Future<void> startCardio(String exerciseId) async {
     data.command();
-    final clock = data.cardio;
-    data.cardio = CardioClock(
+    final old = data.clocks[exerciseId];
+    if (old?.runningSince != null) return;
+    _pauseClocks();
+    data.clocks[exerciseId] = CardioClock(
       exerciseId: exerciseId,
-      elapsed: clock?.exerciseId == exerciseId ? clock!.elapsed : Duration.zero,
+      elapsed: old?.elapsed ?? Duration.zero,
       runningSince: data.now(),
     );
     data.changed();
@@ -296,14 +321,14 @@ class SampleSessionStore extends SampleStore implements SessionStore {
   @override
   Future<void> pauseCardio() async {
     data.command();
-    final clock = data.cardio;
-    final since = clock?.runningSince;
-    if (clock == null || since == null) return;
-    data.cardio = CardioClock(
-      exerciseId: clock.exerciseId,
-      elapsed: clock.elapsed + data.now().difference(since),
-    );
+    if (cardio == null) return;
+    _pauseClocks();
     data.changed();
+  }
+
+  void _pauseClocks() {
+    final time = data.now();
+    data.clocks.updateAll((_, clock) => clock.pausedAt(time));
   }
 
   @override
@@ -367,7 +392,8 @@ class SampleSessionStore extends SampleStore implements SessionStore {
     data
       ..running = null
       ..rest = null
-      ..cardio = null
+      ..clocks.clear()
+      ..drafts.clear()
       ..plates.clear()
       ..changed();
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/features/running/card_shell.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/minimise_drag.dart';
 import 'package:zenith/dev/sample_stores.dart';
@@ -214,7 +215,46 @@ void main() {
 
     await tester.tap(find.bySemanticsLabel('Lateral raise'));
     await tester.pump();
+    // The row under the card gives up the focus, which takes a frame.
+    await tester.pump();
 
     expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('a low window moves the card up while a sheet is open', (
+    tester,
+  ) async {
+    await Running.pump(tester, size: const Size(320, 568));
+    final card = find.byType(CardShell);
+    final before = tester.getTopLeft(card).dy;
+
+    await tester.tap(find.bySemanticsLabel('Weight'));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(card).dy, lessThan(before));
+
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(card).dy, before);
+  });
+
+  testWidgets('the row under the card takes no focus', (tester) async {
+    final page = await Running.pump(tester);
+    final row = find.byKey(ValueKey((page.named('Overhead press').id, false)));
+
+    final nodes = tester.widgetList<Focus>(
+      find.descendant(of: row, matching: find.byType(Focus)),
+    );
+    expect(nodes, isNotEmpty);
+    for (var i = 0; i < 40; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final focused = FocusManager.instance.primaryFocus!.context!;
+      var inside = false;
+      focused.visitAncestorElements((element) {
+        inside = element == tester.element(row);
+        return !inside;
+      });
+      expect(inside, isFalse);
+    }
   });
 }

@@ -335,9 +335,9 @@ Test: all 49 cases of `covers.json`, including the ghost cover. Animation: skip 
 **Owns:** `lib/ui/training.dart` (may be split into several files that it exports). **Rules:** UN2, UN3, AX3, MO4, chapter 9.1.
 **References:** `workout` with all states, `workout-cardio`, `finish--edit-time`, `body-weight`, `home`.
 
-1. `NumberWheel`: values of the prototype, 48 px per step, flick with friction, snaps, ends at the minimum. Must feel right at 120 Hz. This is the most used control of the app.
-2. `BarbellPicker` and `BarbellView` with plate sizes of `base()` in `workout.html`. A plate drops in from outside.
-3. `ZRuler`, `TickDial`, `ExerciseRail`.
+1. The number fields of a set: values of the prototype, 48 px per step, flick with friction, snaps, ends at the minimum. Must feel right at 120 Hz. This is the most used control of the app.
+2. The weight pickers and `BarbellView` with plate sizes of `base()` in `workout.html`. A plate drops in from outside.
+3. `ZRuler`, `TickDial`.
 
 Test: dragging by 1, 2.4 and 10 steps, a flick past the minimum, a tap on the neighbours, screen reader up and down. Plates for 20, 22.5, 62.5, 137.5 and 260 kg, for 45 and 135 lb, for 21 kg.
 

@@ -82,6 +82,18 @@ class CardioClock {
 
   /// Null while paused.
   final DateTime? runningSince;
+
+  /// This clock stopped at [now]. A paused one stays as it is.
+  CardioClock pausedAt(DateTime now) {
+    final since = runningSince;
+    if (since == null) return this;
+    final ran = now.difference(since);
+    return CardioClock(
+      exerciseId: exerciseId,
+      // The clock of the device can move back.
+      elapsed: elapsed + (ran.isNegative ? Duration.zero : ran),
+    );
+  }
 }
 
 class FinishDetails {

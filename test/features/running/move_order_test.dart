@@ -33,7 +33,7 @@ void main() {
     expect(order.held, isFalse);
     expect(order.to, 3);
     expect(order.topOf(2), 304);
-    order.stored();
+    order.stored(order.to);
     expect(order.topOf(3), 304);
   });
 
@@ -46,5 +46,18 @@ void main() {
 
     order.scroll(300, 1);
     expect(order.topOf(4), add - 5);
+  });
+
+  test('the moved row lies where the store put it', () {
+    final order = MoveOrder(
+      from: 3,
+      rowTop: 204,
+      rowSlot: 68,
+      count: 5,
+      lowest: 1,
+    )..stored(2);
+
+    expect((order.from, order.to), (2, 2));
+    expect(order.topOf(2), 136);
   });
 }

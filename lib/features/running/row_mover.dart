@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,6 +21,7 @@ class RowMover {
     required this.onChanged,
   }) {
     _scroller = vsync.createTicker(_autoScroll);
+    controller.session.addListener(_follow);
   }
   final RunningController controller;
   final WindowMotion motion;
@@ -37,12 +39,17 @@ class RowMover {
   var height = 0.0;
 
   late final Ticker _scroller;
+
+  /// The moved exercise, and the order when it was picked up.
+  String? _moving;
+  var _before = <String>[];
   Timer? _drop;
   var _way = 0.0;
   var _calm = false;
   var _disposed = false;
 
   List<SessionExercise> get _exercises => controller.workout!.exercises;
+  List<String> get _ids => [for (final e in _exercises) e.id];
 
   /// The first place an unfinished exercise can go to.
   int get _lowest => _exercises.indexWhere((e) => !e.isDone);
@@ -57,6 +64,8 @@ class RowMover {
   }) {
     if (move != null) return;
     unawaited(HapticFeedback.mediumImpact());
+    _moving = exerciseId;
+    _before = _ids;
     move = MoveOrder(
       from: _exercises.indexWhere((e) => e.id == exerciseId),
       rowTop: rowTop,
@@ -108,15 +117,20 @@ class RowMover {
   /// The row lies in its place: the store takes the order and the card opens.
   Future<void> _settle(MoveOrder move) async {
     if (move.to != move.from) {
-      await controller.move(
-        _exercises[move.from].id,
-        _place(move.from, move.to),
-      );
+      await controller.move(_moving!, _place(move.from, move.to));
       if (_disposed) return;
       // A move that failed leaves the order as it was.
-      move.stored();
+      move.stored(_ids.indexOf(_moving!));
     }
     _fold(0);
+  }
+
+  /// The store can put the rows in another order than they were dropped in,
+  /// with finished ones first. The moved row is then found by its id.
+  void _follow() {
+    final move = this.move;
+    if (move == null || move.held || controller.workout == null) return;
+    if (!listEquals(_ids, _before)) move.stored(_ids.indexOf(_moving!));
   }
 
   void _fold(double to) {
@@ -160,6 +174,7 @@ class RowMover {
 
   void dispose() {
     _disposed = true;
+    controller.session.removeListener(_follow);
     _drop?.cancel();
     _scroller.dispose();
     moved.dispose();

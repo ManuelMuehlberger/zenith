@@ -67,6 +67,13 @@ void main() {
       Muscle.chest,
     ]);
     expect(exercises.alternativesFor('treadmill'), isEmpty);
+    // The other press is in the workout, so the cable is what is left.
+    expect(
+      exercises
+          .alternativesFor('overhead-press', without: {'lateral-raise'})
+          .map((e) => e.name),
+      ['Face pull'],
+    );
     expect(exercises.all.first.name, 'Barbell row');
   });
 

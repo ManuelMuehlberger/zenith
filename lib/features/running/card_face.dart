@@ -97,13 +97,16 @@ class FaceView extends StatelessWidget {
     children: [
       SizedBox(height: face.head, child: face.title),
       Expanded(
-        child: SingleChildScrollView(
-          controller: scroll,
-          physics: const NeverScrollableScrollPhysics(),
-          child: SizedBox(height: face.body, child: face.content),
+        // A padding, so that a card that is still growing does not overflow.
+        child: Padding(
+          padding: EdgeInsets.only(bottom: face.foot),
+          child: SingleChildScrollView(
+            controller: scroll,
+            physics: const NeverScrollableScrollPhysics(),
+            child: SizedBox(height: face.body, child: face.content),
+          ),
         ),
       ),
-      SizedBox(height: face.foot),
     ],
   );
 }

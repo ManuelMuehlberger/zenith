@@ -27,7 +27,6 @@ class FaceContext {
     required this.room,
     required this.pick,
     required this.onPick,
-    required this.onClosePick,
     required this.onOptions,
     required this.unfolded,
     required this.onUnfold,
@@ -41,7 +40,6 @@ class FaceContext {
   /// Null while no sheet is open.
   final ValuePick? pick;
   final ValueChanged<ValuePick> onPick;
-  final VoidCallback onClosePick;
   final ValueChanged<String> onOptions;
 
   /// The exercises whose folded sets were opened.

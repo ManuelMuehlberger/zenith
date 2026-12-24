@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/session.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
-import '../../ui/controls.dart';
 import '../../ui/press.dart';
 import 'card_face.dart';
 import 'card_sizes.dart';
@@ -25,7 +24,7 @@ CardFace breakFace(FaceContext face, SessionExercise exercise, RestTimer rest) {
       name: exercise.exercise.name,
       onOptions: () => face.onOptions(exercise.id),
     ),
-    button: BreakButtons(controller: face.controller),
+    button: _BreakButtons(controller: face.controller),
     content: Padding(
       padding: const EdgeInsets.symmetric(horizontal: cardPad),
       child: Row(
@@ -62,23 +61,15 @@ class RestClock extends StatelessWidget {
         label: 'Rest',
         value: text,
         excludeSemantics: true,
-        child: SizedBox(
-          height: 72,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: SizedBox(
-              height: 72,
-              child: FittedBox(
-                child: Text(
-                  text,
-                  textScaler: TextScaler.noScaling,
-                  style: ZText.number.copyWith(
-                    color: context.z.onNight,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            text,
+            textScaler: TextScaler.noScaling,
+            style: ZText.clock.copyWith(
+              color: context.z.onNight,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ),
@@ -104,6 +95,7 @@ class _Next extends StatelessWidget {
         final text = setText(
           face.controller.entryOf(set),
           face.controller.unit,
+          equipment: exercise.exercise.equipment,
         );
         final color = context.z.onNight;
         return ZTap(
@@ -140,36 +132,51 @@ class _Next extends StatelessWidget {
 }
 
 /// "+30 s" and "Skip".
-class BreakButtons extends StatelessWidget {
-  const BreakButtons({required this.controller, super.key});
+class _BreakButtons extends StatelessWidget {
+  const _BreakButtons({required this.controller});
   final RunningController controller;
 
   @override
-  Widget build(BuildContext context) => Row(
-    spacing: 8,
-    children: [
-      Expanded(
-        child: _GlassButton(
-          '+30 s',
-          onPressed: () => unawaited(controller.extendRest()),
+  Widget build(BuildContext context) {
+    final z = context.z;
+    return Row(
+      spacing: 8,
+      children: [
+        Expanded(
+          child: _RestButton(
+            '+30 s',
+            // White that lets the filling through.
+            color: z.onNight.withValues(alpha: 0.16),
+            ink: z.onNight,
+            onPressed: () =>
+                controller.press(() => unawaited(controller.extendRest())),
+          ),
         ),
-      ),
-      Expanded(
-        child: ZButton(
-          'Skip',
-          kind: ZButtonKind.second,
-          onColor: true,
-          onPressed: () => unawaited(controller.skipRest()),
+        Expanded(
+          child: _RestButton(
+            'Skip',
+            color: z.card,
+            ink: z.ink,
+            onPressed: () =>
+                controller.press(() => unawaited(controller.skipRest())),
+          ),
         ),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 }
 
-/// The quiet button on the orange filling, white that lets it through.
-class _GlassButton extends StatelessWidget {
-  const _GlassButton(this.label, {required this.onPressed});
+/// A button on the orange filling.
+class _RestButton extends StatelessWidget {
+  const _RestButton(
+    this.label, {
+    required this.color,
+    required this.ink,
+    required this.onPressed,
+  });
   final String label;
+  final Color color;
+  final Color ink;
   final VoidCallback onPressed;
 
   static const _corner = ZSize.button / 2;
@@ -184,10 +191,10 @@ class _GlassButton extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: ZSize.button),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: context.z.onNight.withValues(alpha: 0.16),
+        color: color,
         borderRadius: const BorderRadius.all(Radius.circular(_corner)),
       ),
-      child: Text(label, style: ZText.label.copyWith(color: context.z.onNight)),
+      child: Text(label, style: ZText.label.copyWith(color: ink)),
     ),
   );
 }

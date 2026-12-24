@@ -61,6 +61,15 @@ Future<void> _weight(WidgetTester tester) async {
   await _tap(tester, 'Weight');
 }
 
+Future<void> _wheel(WidgetTester tester) async {
+  await _noRest(tester);
+  await tester.pumpAndSettle();
+  // The arrows stand at the right end of the field.
+  final field = tester.getRect(find.bySemanticsLabel('Weight'));
+  await tester.tapAt(field.centerRight - const Offset(24, 0));
+  await tester.pumpAndSettle();
+}
+
 Future<void> _weightBarbell(WidgetTester tester) =>
     _picker(tester, 'Overhead press', 100);
 Future<void> _weightMachine(WidgetTester tester) =>
@@ -138,6 +147,7 @@ const runningScenes = <Scene>[
   Scene('workout-start', page: _page, variant: _running, act: _start),
   Scene('workout-rest', page: _page, variant: _running, act: _rest),
   Scene('workout-weight', page: _page, variant: _running, act: _weight),
+  Scene('workout-wheel', page: _page, variant: _running, act: _wheel),
   Scene(
     'workout-weight-barbell',
     page: _page,
@@ -149,6 +159,8 @@ const runningScenes = <Scene>[
     page: _page,
     variant: _running,
     act: _weightMachine,
+    // The stack has more plates than any phone is high.
+    grows: false,
   ),
   Scene(
     'workout-weight-dumbbell',

@@ -35,6 +35,8 @@ class SetFields extends StatelessWidget {
       builder: (context, _) {
         final entry = controller.entryOf(set);
         return Padding(
+          // Another set gets new fields, so that no open wheel stays on it.
+          key: ValueKey(set.id),
           padding: const EdgeInsets.symmetric(horizontal: cardPad),
           child: Row(
             spacing: 8,
@@ -47,6 +49,7 @@ class SetFields extends StatelessWidget {
                   min: 0,
                   max: heaviestShown,
                   unit: unit.name,
+                  equipment: exercise.exercise.equipment,
                   label: 'Weight',
                   height: height,
                   open: face.picks(set, ValueKind.weight),

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,6 +8,7 @@ import '../../theme/zenith_tokens.dart';
 import 'card_face.dart';
 import 'card_shell.dart';
 import 'card_sizes.dart';
+import 'close_layer.dart';
 import 'face_context.dart';
 import 'move_order.dart';
 import 'row_mover.dart';
@@ -19,6 +22,10 @@ import 'workout_row.dart';
 
 /// Between the card and the bottom of the window.
 const _below = 8.0;
+
+/// The room a sheet wants below the card. A low window moves the card up over
+/// the row above it to give that room.
+const _sheetRoom = 300.0;
 
 /// The window: one card that stands still, with the exercises rolling through
 /// it, the one before it as a row above and the following ones below.
@@ -36,6 +43,7 @@ class WorkoutWindow extends StatefulWidget {
     required this.onOptions,
     required this.onAdd,
     required this.onFinish,
+    this.sheet,
     super.key,
   });
   final RunningController controller;
@@ -55,6 +63,10 @@ class WorkoutWindow extends StatefulWidget {
   final VoidCallback onAdd;
   final VoidCallback onFinish;
 
+  /// The sheet of a value. It gets the room below the card. Everything else,
+  /// the header too, lies behind a barrier that calls [onClosePick].
+  final Widget? sheet;
+
   @override
   State<WorkoutWindow> createState() => _WorkoutWindowState();
 }
@@ -62,6 +74,7 @@ class WorkoutWindow extends StatefulWidget {
 class _WorkoutWindowState extends State<WorkoutWindow>
     with SingleTickerProviderStateMixin {
   final _unfolded = <String>{};
+  final _window = LayerLink();
   final _scrolls = <ScrollController>[];
 
   /// What the scroll position of each card was last set for.
@@ -123,30 +136,69 @@ class _WorkoutWindowState extends State<WorkoutWindow>
       _height = _mover.height = box.maxHeight;
       final rowSlot = rowSlotHeight(context, _exercises);
       final faces = _faces(context, width, rowSlot);
-      _shape = WindowShape(
-        cards: [
-          for (final (i, face) in faces.indexed)
-            face.height.clamp(0, _room(i, rowSlot)),
-        ],
+      final cards = [
+        for (final (i, face) in faces.indexed)
+          face.height.clamp(0.0, _room(i, rowSlot)).toDouble(),
+      ];
+      final addSlot = _addSlot(context);
+      WindowShape shape({double lift = 0}) => WindowShape(
+        cards: cards,
         rowSlot: rowSlot,
-        addSlot: _addSlot(context),
+        addSlot: addSlot,
         coverSpace: widget.titles.coverSpace,
+        lift: lift,
       );
+      _shape = shape(lift: _liftFor(shape()));
       _followHeight();
       _revealAfterFrame(faces);
-      return WindowGestures(
-        motion: _motion,
-        first: widget.first,
-        last: _last,
-        contentAt: _contentAt,
-        onRoll: () {
-          if (widget.pick != null) widget.onClosePick();
-        },
-        enabled: _move == null,
-        child: _stack(context, faces, width),
+      return CloseLayerPortal(
+        open: widget.sheet != null,
+        onClose: widget.onClosePick,
+        builder: (context) => _sheetBelow(width),
+        child: CompositedTransformTarget(
+          link: _window,
+          child: WindowGestures(
+            motion: _motion,
+            first: widget.first,
+            last: _last,
+            contentAt: _contentAt,
+            enabled: _move == null,
+            child: _stack(context, faces, width),
+          ),
+        ),
       );
     },
   );
+
+  /// How far the card moves up while a sheet is open.
+  double _liftFor(WindowShape shape) {
+    if (widget.sheet == null) return 0;
+    final places = WindowPlaces.at(shape, _motion.aim.toDouble());
+    final missing = _sheetRoom - (_height - places.cardTop - places.cardHeight);
+    return missing.clamp(0, max(0, places.cardTop - firstTop)).toDouble();
+  }
+
+  /// The sheet in the room below the card.
+  Widget _sheetBelow(double width) {
+    final places = WindowPlaces.at(_shape, _motion.aim.toDouble());
+    final below = _height - places.cardTop - places.cardHeight;
+    return Positioned(
+      left: 0,
+      top: 0,
+      width: width,
+      height: below.clamp(0, _height),
+      child: CompositedTransformFollower(
+        link: _window,
+        showWhenUnlinked: false,
+        targetAnchor: Alignment.bottomCenter,
+        followerAnchor: Alignment.bottomCenter,
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: widget.sheet ?? const SizedBox.shrink(),
+        ),
+      ),
+    );
+  }
 
   double _addSlot(BuildContext context) =>
       (MediaQuery.textScalerOf(context).scale(17) * 1.25 + 24).clamp(
@@ -171,7 +223,6 @@ class _WorkoutWindowState extends State<WorkoutWindow>
         room: _room(_shown, rowSlot),
         pick: widget.pick,
         onPick: widget.onPick,
-        onClosePick: widget.onClosePick,
         onOptions: widget.onOptions,
         unfolded: _unfolded,
         onUnfold: (id) => setState(() => _unfolded.add(id)),
@@ -242,7 +293,6 @@ class _WorkoutWindowState extends State<WorkoutWindow>
               if (rows.isNotEmpty)
                 _placed(places, rows.length, add, moving: false),
               const _Fade(),
-              if (widget.pick != null) _barrier(),
               _card(places, faces, current, fill),
               if (_move case final move?)
                 if (move.from < rows.length)
@@ -291,14 +341,17 @@ class _WorkoutWindowState extends State<WorkoutWindow>
           sortKey: OrdinalSortKey(i * 2),
           child: ExcludeSemantics(
             excluding: covered,
-            child: IgnorePointer(
-              ignoring: covered,
-              child: Visibility(
-                visible: !hidden,
-                maintainSize: true,
-                maintainAnimation: true,
-                maintainState: true,
-                child: row,
+            child: ExcludeFocus(
+              excluding: covered,
+              child: IgnorePointer(
+                ignoring: covered,
+                child: Visibility(
+                  visible: !hidden,
+                  maintainSize: true,
+                  maintainAnimation: true,
+                  maintainState: true,
+                  child: row,
+                ),
               ),
             ),
           ),
@@ -325,13 +378,6 @@ class _WorkoutWindowState extends State<WorkoutWindow>
               ),
       ),
   ];
-
-  /// Closes the sheet with a tap beside the card.
-  Widget _barrier() => GestureDetector(
-    behavior: HitTestBehavior.opaque,
-    onTap: widget.onClosePick,
-    excludeFromSemantics: true,
-  );
 
   Widget _currentRow() {
     final shown = _shown;
@@ -390,7 +436,6 @@ class _WorkoutWindowState extends State<WorkoutWindow>
   /// Rolls the exercise [index] into the card.
   void _go(int index) {
     if (_move != null) return;
-    widget.onClosePick();
     _motion.glideTo(index + 1);
   }
 
@@ -411,7 +456,6 @@ class _WorkoutWindowState extends State<WorkoutWindow>
   void _lift(String exerciseId, double globalY) {
     if (_move != null) return;
     final places = WindowPlaces.at(_shape, _motion.position.value);
-    widget.onClosePick();
     _mover.lift(
       exerciseId,
       rowTop: places.rows[_indexOf(exerciseId)],

@@ -55,7 +55,12 @@ double rowSlotHeight(BuildContext context, List<SessionExercise> exercises) {
 String amountText(SessionExercise exercise, WeightUnit unit) {
   final sets = [for (final set in exercise.sets) set.logged ?? set.planned];
   final logged = exercise.sets.any((set) => set.logged != null);
-  return setsText(sets, unit, planned: !logged);
+  return setsText(
+    sets,
+    unit,
+    planned: !logged,
+    equipment: exercise.exercise.equipment,
+  );
 }
 
 /// An exercise above or below the card.
