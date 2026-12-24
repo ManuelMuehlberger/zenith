@@ -88,16 +88,23 @@ class _ProfilePageState extends State<ProfilePage> {
           value: countText(profile.weeklyGoal, 'workout'),
           onTap: () => showGoalSheet(context, controller),
         ),
-        _row(
-          'Rest between sets',
-          value: clockText(Duration(seconds: profile.restSeconds)),
-          onTap: () => showRestSheet(context, controller),
-        ),
         SwitchRow(
-          title: 'Vibrate when rest ends',
-          value: profile.vibrate,
-          onChanged: (on) => controller.apply((p) => p.copyWith(vibrate: on)),
+          title: 'Rest timer',
+          value: profile.restTimer,
+          onChanged: (on) => controller.apply((p) => p.copyWith(restTimer: on)),
         ),
+        if (profile.restTimer) ...[
+          _row(
+            'Rest between sets',
+            value: clockText(Duration(seconds: profile.restSeconds)),
+            onTap: () => showRestSheet(context, controller),
+          ),
+          SwitchRow(
+            title: 'Vibrate when rest ends',
+            value: profile.vibrate,
+            onChanged: (on) => controller.apply((p) => p.copyWith(vibrate: on)),
+          ),
+        ],
         _row(
           'Achievements',
           onTap: () => unawaited(Routes.achievements(context)),
@@ -121,6 +128,10 @@ class _ProfilePageState extends State<ProfilePage> {
           'Weight unit',
           value: profile.unit.name,
           onTap: () => showUnitSheet(context, _controller!),
+        ),
+        _row(
+          'Plates',
+          onTap: () => unawaited(Routes.plates(context)),
           divider: false,
         ),
       ],

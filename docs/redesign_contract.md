@@ -1377,6 +1377,7 @@ abstract final class Routes {
   static Future<void> pastWorkout(BuildContext context, String id) => _todo();
   static Future<void> achievements(BuildContext context) => _todo();
   static Future<void> profile(BuildContext context) => _todo();
+  static Future<void> plates(BuildContext context) => _todo();
 
   /// Closes every page and selects the Home tab.
   static void home(BuildContext context) => throw UnimplementedError();
@@ -2087,9 +2088,8 @@ class NumberWheel extends StatelessWidget {
   final String label;
 }
 
-/// The bar with its plates and the row of plates to add. A tap on a plate adds
-/// one per side, a tap on the bar takes the outer pair off. It belongs in a
-/// sheet: the dark band of the bar reaches 20 beyond both sides.
+/// The barbell picker of `ZWeightPicker` on its own, in the colours of the app
+/// and with every plate size.
 class BarbellPicker extends StatelessWidget {
   const BarbellPicker({
     required this.kg,
@@ -2480,6 +2480,23 @@ class ZWeightPicker extends StatelessWidget {
     this.platesOff = const [],     // in the shown unit
     this.plates,                   // List<double>?, as tapped
     this.onPlates,                 // ValueChanged<List<double>>?
+    super.key,
+  });
+}
+
+// lib/ui/training.dart also exports
+/// The plate sizes of [unit], heaviest first.
+List<double> plateSizes(WeightUnit unit);
+
+/// A plate seen from the front with its number. With [off] only its dashed
+/// outline is left. Silent.
+class PlateFace extends StatelessWidget {
+  const PlateFace({
+    required this.weight,
+    required this.unit,
+    this.colours = PlateColours.zenith,
+    this.size = 54,
+    this.off = false,
     super.key,
   });
 }

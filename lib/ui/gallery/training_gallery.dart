@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/exercise.dart';
 import '../../domain/profile.dart';
 import '../../theme/zenith_tokens.dart';
 import '../training.dart';
@@ -17,12 +18,95 @@ class _TrainingGalleryState extends State<TrainingGallery> {
   var _reps = 8.0;
   var _bar = 62.5;
   var _body = 78.4;
+  var _stack = 45.0;
+  var _dumbbell = 22.0;
+  var _sled = 140.0;
+  var _added = 12.5;
+  var _takesPlates = false;
+  List<double>? _plates;
   var _minutes = 48.0;
 
   static String _whole(double value) => value.toStringAsFixed(0);
   static String _plain(double value) => value == value.roundToDouble()
       ? value.toStringAsFixed(0)
       : value.toString();
+
+  /// As in the weight sheet.
+  Widget _sheet(BuildContext context, Widget picker) => Container(
+    color: context.z.card,
+    padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+    child: picker,
+  );
+
+  List<Widget> _pickers(BuildContext context) => [
+    _sheet(
+      context,
+      ZWeightPicker(
+        equipment: Equipment.barbell,
+        kg: _bar,
+        unit: WeightUnit.kg,
+        plates: _plates,
+        onPlates: (plates) => _plates = plates,
+        onChanged: (value) => setState(() => _bar = value),
+      ),
+    ),
+    _sheet(
+      context,
+      ZWeightPicker(
+        equipment: Equipment.machine,
+        kg: _stack,
+        unit: WeightUnit.kg,
+        onLoadsPlates: (on) => setState(() => _takesPlates = on),
+        loadsPlates: _takesPlates,
+        onChanged: (value) => setState(() => _stack = value),
+      ),
+    ),
+    _sheet(
+      context,
+      ZWeightPicker(
+        equipment: Equipment.dumbbell,
+        kg: _dumbbell,
+        unit: WeightUnit.kg,
+        onChanged: (value) => setState(() => _dumbbell = value),
+      ),
+    ),
+    _sheet(
+      context,
+      ZWeightPicker(
+        equipment: Equipment.machine,
+        kg: _sled,
+        unit: WeightUnit.kg,
+        loadsPlates: true,
+        colours: PlateColours.competition,
+        onChanged: (value) => setState(() => _sled = value),
+      ),
+    ),
+    _sheet(
+      context,
+      ZWeightPicker(
+        equipment: Equipment.bodyweight,
+        kg: _added,
+        unit: WeightUnit.kg,
+        onChanged: (value) => setState(() => _added = value),
+      ),
+    ),
+    _sheet(
+      context,
+      Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          for (final size in plateSizes(WeightUnit.lb))
+            PlateFace(
+              weight: size,
+              unit: WeightUnit.lb,
+              colours: PlateColours.iron,
+              size: 42,
+              off: size == 35,
+            ),
+        ],
+      ),
+    ),
+  ];
 
   Widget _wheels(BuildContext context) => Container(
     color: context.z.training,
@@ -104,16 +188,7 @@ class _TrainingGalleryState extends State<TrainingGallery> {
     spacing: 10,
     children: [
       _wheels(context),
-      // As in the weight sheet.
-      Container(
-        color: context.z.card,
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
-        child: BarbellPicker(
-          kg: _bar,
-          unit: WeightUnit.kg,
-          onChanged: (value) => setState(() => _bar = value),
-        ),
-      ),
+      ..._pickers(context),
       // As on the first cards of Home.
       ColoredBox(
         color: context.z.accent,
