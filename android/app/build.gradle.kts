@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.example.workout_tracker"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = "28.2.13676358"
 
     compileOptions {
@@ -19,7 +19,8 @@ android {
         applicationId = "com.example.workout_tracker"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // Live Updates came with Android 16.
+        minSdk = 36
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
@@ -42,4 +43,10 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+    // Android's own classes only throw in tests outside a device.
+    testImplementation("org.json:json:20250517")
 }

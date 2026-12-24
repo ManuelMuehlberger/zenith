@@ -1,5 +1,72 @@
 package com.example.workout_tracker
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity()
+private const val NOTIFICATION_REQUEST = 7201
+
+class MainActivity : FlutterActivity() {
+    private var live: LiveBridge? = null
+    private var permission: MethodChannel.Result? = null
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        live = LiveBridge(flutterEngine.dartExecutor.binaryMessenger, applicationContext, ::askPermission)
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        live?.close()
+        live = null
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Turning the phone or coming back from the recents repeats the intent.
+        if (savedInstanceState == null) follow(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        follow(intent)
+    }
+
+    /** A card that was swiped away comes back with the app. */
+    override fun onResume() {
+        super.onResume()
+        val state = LiveStore.get(this) ?: return
+        if (state.isDismissed) LiveStore.change(this, state.dismissed(false))
+    }
+
+    private fun follow(intent: Intent) {
+        if (intent.action != OPEN_LIVE_TARGET) return
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        intent.data?.schemeSpecificPart?.let { live?.opened(it) }
+    }
+
+    private fun askPermission(result: MethodChannel.Result) {
+        val name = Manifest.permission.POST_NOTIFICATIONS
+        if (checkSelfPermission(name) == PackageManager.PERMISSION_GRANTED) return result.success(true)
+        permission?.success(false)
+        permission = result
+        requestPermissions(arrayOf(name), NOTIFICATION_REQUEST)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != NOTIFICATION_REQUEST) return
+        val isGranted = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
+        permission?.success(isGranted)
+        permission = null
+        if (isGranted) LiveService.update(this)
+    }
+
+    companion object {
+        const val OPEN_LIVE_TARGET = "com.example.workout_tracker.OPEN_LIVE_TARGET"
+    }
+}
