@@ -134,7 +134,7 @@ void _showFolders(BuildContext page, PlanController controller) => unawaited(
                       : null,
                   onTap: () {
                     Navigator.of(sheet).pop();
-                    controller.setFolder(id);
+                    unawaited(controller.setFolder(id));
                   },
                 ),
               ),
@@ -174,7 +174,12 @@ void _showNewFolder(BuildContext page, PlanController controller) {
       title: 'New folder',
       builder: (_) => Padding(
         padding: const EdgeInsets.only(bottom: 14),
-        child: ZTextField(label: 'Folder name', hint: 'Name', controller: name),
+        child: ZTextField(
+          label: 'Folder name',
+          hint: 'Name',
+          controller: name,
+          bold: true,
+        ),
       ),
       bottom: (sheet) => ListenableBuilder(
         listenable: name,

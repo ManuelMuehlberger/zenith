@@ -47,6 +47,10 @@ class Plans extends ChangeNotifier implements PlanStore {
   }
 
   @override
+  WorkoutPlan draftPlan({String? folderId}) =>
+      sample.draftPlan(folderId: folderId);
+
+  @override
   List<WorkoutPlan> get plans => sample.plans;
 
   @override

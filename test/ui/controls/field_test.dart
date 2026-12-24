@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/controls.dart';
 import 'package:zenith/ui/icons.dart';
 
@@ -8,6 +9,24 @@ import '../../helpers/redesign_checks.dart';
 Finder _semantics(String label) => find.bySemanticsLabel(label);
 
 void main() {
+  testWidgets('a bold field writes in the text of a row title', (tester) async {
+    for (final bold in [false, true]) {
+      await pumpZ(
+        tester,
+        ZTextField(
+          label: 'Name',
+          controller: TextEditingController(),
+          bold: bold,
+        ),
+      );
+
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).style!.fontVariations,
+        (bold ? ZText.name : ZText.body).fontVariations,
+      );
+    }
+  });
+
   testWidgets('a field is read with its label and shows its hint', (
     tester,
   ) async {

@@ -20,6 +20,7 @@ class RealStores extends AppStores {
     this._insights,
     StoredBackupStore backup,
     Clock now,
+    DebugStore? debug,
   ) : super(
         profile: _profile,
         exercises: _exercises,
@@ -29,6 +30,7 @@ class RealStores extends AppStores {
         insights: _insights,
         backup: backup,
         now: now,
+        debug: debug,
       );
 
   final StoredProfileStore _profile;
@@ -63,6 +65,7 @@ RealStores realStores({
   Clock now = DateTime.now,
   ExportImportService? backupService,
   void Function()? onReloadFailed,
+  DebugStore Function(Future<void> Function() reload)? debug,
 }) {
   final profile = StoredProfileStore(now: now);
   final exercises = StoredExerciseStore();
@@ -73,6 +76,15 @@ RealStores realStores({
     profile: profile,
   );
   late final RealStores stores;
+  Future<void> reload() async {
+    try {
+      await stores.load();
+    } catch (_) {
+      onReloadFailed?.call();
+      rethrow;
+    }
+  }
+
   return stores = RealStores._(
     profile,
     exercises,
@@ -93,15 +105,9 @@ RealStores realStores({
     StoredBackupStore(
       service: backupService,
       // Pages must not show what was read before the restore, or nothing.
-      reload: () async {
-        try {
-          await stores.load();
-        } catch (_) {
-          onReloadFailed?.call();
-          rethrow;
-        }
-      },
+      reload: reload,
     ),
     now,
+    debug?.call(reload),
   );
 }

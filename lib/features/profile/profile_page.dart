@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
@@ -10,6 +11,7 @@ import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/surfaces.dart';
 import 'backup_actions.dart';
+import 'debug_section.dart';
 import 'edit_profile_sheet.dart';
 import 'profile_controller.dart';
 import 'profile_head.dart';
@@ -157,6 +159,9 @@ class _ProfilePageState extends State<ProfilePage> {
         style: ZText.small.copyWith(color: context.z.inkSoft),
       ),
     ),
+    // Release builds drop the section with this condition.
+    if (kDebugMode)
+      if (_stores!.debug case final debug?) DebugSection(debug),
   ];
 
   @override

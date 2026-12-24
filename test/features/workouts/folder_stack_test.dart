@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
+import 'package:zenith/features/plan/plan_page.dart';
 import 'package:zenith/features/workouts/folder_stack.dart';
 import 'package:zenith/features/workouts/workout_card.dart';
 import 'package:zenith/features/workouts/workouts_selection.dart';
@@ -55,6 +56,17 @@ void main() {
     expect(edits, ['folder']);
     await tap(tester, 'Close Travel');
     expect(control('Edit folder Travel'), findsNothing);
+  });
+
+  testWidgets('open, it starts a new workout inside', (tester) async {
+    await pumpZ(tester, _folder(0), stores: sampleStores());
+    expect(control('New workout in Travel'), findsNothing);
+    await tap(tester, 'Travel, Empty');
+    await expectAccessibleTargets(tester);
+
+    await tap(tester, 'New workout in Travel');
+
+    expect(tester.widget<PlanPage>(find.byType(PlanPage)).folderId, 'f');
   });
 
   testWidgets('closed, ten workouts show four edges', (tester) async {

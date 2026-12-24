@@ -15,6 +15,7 @@ import 'figure_step.dart';
 import 'first_start_save.dart';
 import 'goal_step.dart';
 import 'plan_step.dart';
+import 'retry_sheet.dart';
 import 'step_frame.dart';
 import 'weight_step.dart';
 import 'welcome_step.dart';
@@ -93,24 +94,36 @@ class _FirstStartPageState extends State<FirstStartPage> {
   Future<void> _finish() async {
     if (_busy) return;
     _busy = true;
-    // The app leaves this page as soon as the profile is saved. A note about
-    // what failed after that needs a context which stays.
+    // The app leaves this page as soon as the profile is saved. What failed
+    // after that needs a context which stays.
     final route = ModalRoute.of(context)?.subtreeContext ?? context;
+    final stores = AppScope.of(context);
+    final bodyWeight = _weighed ? _kg : null;
+    final plan = _plan;
     final failed = await saveFirstStart(
-      AppScope.of(context),
+      stores,
       profile: Profile(
         name: _name.text.trim(),
         figure: _figure!,
         unit: _unit,
         weeklyGoal: _goal,
       ),
-      bodyWeight: _weighed ? _kg : null,
-      plan: _plan,
+      bodyWeight: bodyWeight,
+      plan: plan,
     );
-    if (failed == null) return;
-    // Only a failed profile can be tried again from here.
-    if (failed == FirstStartPart.profile) _busy = false;
-    if (route.mounted) showZNote(route, failed.problem);
+    if (failed.isEmpty || !route.mounted) return;
+    if (failed.first == FirstStartPart.profile) {
+      _busy = false;
+      showZNote(route, failed.first.problem);
+    } else {
+      showRetrySheet(
+        route,
+        stores,
+        failed: failed,
+        bodyWeight: bodyWeight,
+        plan: plan,
+      );
+    }
   }
 
   @override
@@ -149,6 +162,7 @@ class _FirstStartPageState extends State<FirstStartPage> {
       title: 'How do you want to start?',
       bottom: ZButton('Continue', onPressed: () => unawaited(_finish())),
       child: PlanStep(
+        next: AppScope.of(context).plans.draftPlan(),
         selected: _plan,
         onSelected: (plan) => setState(() => _plan = plan),
       ),
