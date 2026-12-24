@@ -9,6 +9,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:zenith/app/app_scope.dart';
 import 'package:zenith/app/app_shell.dart';
 import 'package:zenith/app/app_start.dart';
+import 'package:zenith/app/zenith_app.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/stores.dart';
 import 'package:zenith/features/first_start/first_start_page.dart';
@@ -73,6 +74,14 @@ Future<void> _start(
       restoreBackup: () => restoreDatabaseFile(service: backupService),
     ),
   );
+  // The start looks after several files, each of which takes a round.
+  for (
+    var round = 0;
+    round < 20 && !tester.any(find.byType(ZenithApp));
+    round++
+  ) {
+    await _settle(tester);
+  }
   await _settle(tester);
 }
 

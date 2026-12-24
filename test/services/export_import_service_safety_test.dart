@@ -309,6 +309,25 @@ void main() {
     expect(File('$staged-journal').existsSync(), isFalse);
   });
 
+  test('after a restore the kept copy is one of the restored data', () async {
+    final live = await DatabaseHelper().databasePath;
+    // Of the data before the restore.
+    File('$live.good').writeAsStringSync('older');
+    final path = await backupOfLiveDatabase(
+      (db) => db.insert('UserData', {
+        'id': 'me',
+        'name': 'Sam',
+        'createdAt': '2026-01-01',
+      }),
+    );
+
+    await serviceFor(path).importData();
+
+    final db = await openDatabase('$live.good', singleInstance: false);
+    expect((await db.query('UserData')).single['name'], 'Sam');
+    await db.close();
+  });
+
   test('a valid backup replaces the data and leaves no extra files', () async {
     final path = await backupOfLiveDatabase((db) async {
       await db.delete('Workout');

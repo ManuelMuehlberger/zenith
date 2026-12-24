@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:zenith/services/backup_pictures.dart';
 import 'package:zenith/services/database_helper.dart';
+import 'package:zenith/services/database_safety.dart';
 import 'package:zenith/services/exercise_service.dart';
 import 'package:zenith/services/user_service.dart';
 import 'package:zenith/services/workout_service.dart';
@@ -66,6 +67,7 @@ class ExportImportService {
   final Directory Function() _tempDirectoryProvider;
   final DateTime Function() _nowProvider;
   final Future<void> Function() _reloadServices;
+  final RestoreStep? _onStep;
 
   ExportImportService._internal(
     this._databaseHelper, {
@@ -74,7 +76,9 @@ class ExportImportService {
     Directory Function()? tempDirectoryProvider,
     DateTime Function()? nowProvider,
     Future<void> Function()? reloadServices,
-  }) : _reloadServices = reloadServices ?? _defaultReloadServices,
+    RestoreStep? onStep,
+  }) : _onStep = onStep,
+       _reloadServices = reloadServices ?? _defaultReloadServices,
        _shareFiles = shareFiles ?? _defaultShareFiles,
        _pickFile = pickFile ?? _defaultPickFile,
        _tempDirectoryProvider = tempDirectoryProvider ?? _defaultTempDirectory,
@@ -93,6 +97,7 @@ class ExportImportService {
     Directory Function()? tempDirectoryProvider,
     DateTime Function()? nowProvider,
     Future<void> Function()? reloadServices,
+    RestoreStep? onStep,
   }) {
     return ExportImportService._internal(
       databaseHelper,
@@ -101,6 +106,7 @@ class ExportImportService {
       tempDirectoryProvider: tempDirectoryProvider,
       nowProvider: nowProvider,
       reloadServices: reloadServices,
+      onStep: onStep,
     );
   }
 
@@ -150,7 +156,7 @@ class ExportImportService {
           XFile(exportPath),
         ], subject: 'Zenith Workout Tracker Backup');
       } finally {
-        await _deleteIfExists(exportPath);
+        await DatabaseFiles.deleteIfExists(exportPath);
       }
 
       _logger.info('Database export completed');
@@ -217,7 +223,7 @@ class ExportImportService {
     final copies = await copy();
     if (copies.length == 1 || await _mergeSidecars(target)) return [target];
     // The attempt may have changed or removed the copies.
-    await _deleteSidecars(target);
+    await DatabaseFiles.deleteSidecars(target);
     return copy();
   }
 
@@ -271,19 +277,27 @@ class ExportImportService {
 
       final pickedFile = File(picked.path!);
       final dbPath = await _databaseHelper.databasePath;
+      final files = DatabaseFiles(dbPath);
+      // A restore before this one may have been cut off.
+      if (await files.hasLeftovers) {
+        await _databaseHelper.close();
+        await files.recover();
+      }
       // All checks run on a copy next to the database, never on the picked
       // file: opening a damaged database can delete it on Android.
-      final staged = File('$dbPath.import');
+      final staged = File(files.staged);
       try {
         // SQLite would apply the journal of an interrupted restore to the copy.
-        await _deleteSidecars(staged.path);
+        await DatabaseFiles.deleteSidecars(staged.path);
         await pickedFile.copy(staged.path);
+        _onStep?.call();
         await _verifyBackup(staged.path);
-        await _replaceData(staged, dbPath);
+        await _replaceData(staged, files);
       } finally {
-        await _deleteIfExists(staged.path);
-        await _deleteSidecars(staged.path);
+        await DatabaseFiles.deleteIfExists(staged.path);
+        await DatabaseFiles.deleteSidecars(staged.path);
       }
+      await files.replaceLastGood();
 
       await _reloadAfterImport();
       _logger.info('Database import completed successfully');
@@ -294,21 +308,31 @@ class ExportImportService {
     }
   }
 
-  /// Puts the verified backup and its pictures in the place of the data.
-  Future<void> _replaceData(File staged, String dbPath) async {
-    final pictures = await BackupPictures.open();
+  /// Puts the verified backup and its pictures in the place of the data. A
+  /// marker is there while files change, so that a killed app can take it back.
+  Future<void> _replaceData(File staged, DatabaseFiles files) async {
+    final pictures = await BackupPictures.open(onStep: _onStep);
     try {
       await pictures.unpack(staged.path);
-      final replaced = await pictures.imagesIn(dbPath);
+      final replaced = await pictures.imagesIn(files.path);
+      // A leftover here would pass for the data this restore replaces.
+      await DatabaseFiles.deleteIfExists(files.backup);
+      await DatabaseFiles.deleteSidecars(files.backup);
+      await File(files.marker).create();
+      _onStep?.call();
       try {
         // Before the database, so that restored data never lacks them.
         await pictures.place();
-        await _replaceDatabase(staged, dbPath);
+        await _replaceDatabase(staged, files);
       } catch (_) {
         await pictures.undo();
+        // With something left to bring back, the next start does it.
+        if (pictures.isWhole && !await File(files.backup).exists()) {
+          await DatabaseFiles.deleteIfExists(files.marker);
+        }
         rethrow;
       }
-      await pictures.removeReplaced(replaced, dbPath);
+      await pictures.removeReplaced(replaced, files.path);
     } finally {
       await pictures.discard();
     }
@@ -373,37 +397,46 @@ class ExportImportService {
 
   /// Moves [staged] over the live database, restoring the old one if the new
   /// one cannot be opened and upgraded.
-  Future<void> _replaceDatabase(File staged, String dbPath) async {
-    final backupPath = '$dbPath.backup';
+  Future<void> _replaceDatabase(File staged, DatabaseFiles files) async {
+    final dbPath = files.path;
+    final backupPath = files.backup;
     await _databaseHelper.close();
     try {
       final live = File(dbPath);
       final hadDatabase = await live.exists();
       if (hadDatabase) {
-        await live.copy(backupPath);
+        // Under its own name only once it is whole.
+        await (await live.copy('$backupPath.part')).rename(backupPath);
+        _onStep?.call();
       }
 
       try {
         // The latest changes of the old database can be in these files.
-        await _deleteSidecars(backupPath);
-        await _moveSidecars(dbPath, backupPath);
-        await _deleteSidecars(dbPath);
+        await DatabaseFiles.moveSidecars(dbPath, backupPath);
+        _onStep?.call();
+        await DatabaseFiles.deleteSidecars(dbPath);
         await staged.rename(dbPath);
+        _onStep?.call();
         await _databaseHelper.database;
+        _onStep?.call();
+        await DatabaseFiles.deleteIfExists(files.marker);
+        _onStep?.call();
       } catch (e) {
         _logger.severe('Imported database is unusable, restoring: $e');
-        await _deleteSidecars(dbPath);
+        await DatabaseFiles.deleteSidecars(dbPath);
         if (hadDatabase) {
           await File(backupPath).rename(dbPath);
+          _onStep?.call();
         }
-        await _moveSidecars(backupPath, dbPath);
+        await DatabaseFiles.moveSidecars(backupPath, dbPath);
         rethrow;
       }
       // Only now is the old copy redundant. After a failed restore it is the
       // only one left, so it stays on disk.
       try {
-        await _deleteIfExists(backupPath);
-        await _deleteSidecars(backupPath);
+        await DatabaseFiles.deleteIfExists(backupPath);
+        _onStep?.call();
+        await DatabaseFiles.deleteSidecars(backupPath);
       } catch (e) {
         _logger.warning('Failed to delete the old database: $e');
       }
@@ -415,26 +448,6 @@ class ExportImportService {
       } catch (e) {
         _logger.warning('The database cannot be opened: $e');
       }
-    }
-  }
-
-  Future<void> _moveSidecars(String from, String to) async {
-    for (final suffix in ['-journal', '-wal']) {
-      final file = File('$from$suffix');
-      if (await file.exists()) await file.rename('$to$suffix');
-    }
-  }
-
-  Future<void> _deleteSidecars(String dbPath) async {
-    for (final suffix in ['-journal', '-wal', '-shm']) {
-      await _deleteIfExists('$dbPath$suffix');
-    }
-  }
-
-  Future<void> _deleteIfExists(String path) async {
-    final file = File(path);
-    if (await file.exists()) {
-      await file.delete();
     }
   }
 

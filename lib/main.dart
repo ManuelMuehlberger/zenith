@@ -34,6 +34,7 @@ Future<OpenedApp> openZenith(
   ExportImportService? backupService,
 }) async {
   await AppStartupService.instance.initializeNotifications();
+  await AppStartupService.instance.prepareData();
   final stores = realStores(
     now: now,
     backupService: backupService,

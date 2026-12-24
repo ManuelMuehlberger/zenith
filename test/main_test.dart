@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/data/backup_store.dart';
+import 'package:zenith/domain/muscle.dart';
+import 'package:zenith/domain/profile.dart';
 import 'package:zenith/domain/stores.dart';
 import 'package:zenith/main.dart';
 import 'package:zenith/services/database_helper.dart';
@@ -61,6 +63,28 @@ void main() {
     final app = await openZenith(() {});
     addTearDown(app.dispose);
     expect(app.stores.plans.folders.single.name, 'Travel');
+  });
+
+  test('a start brings back data that is gone', () async {
+    final first = await openZenith(() {});
+    await first.stores.profile.save(
+      const Profile(
+        name: 'Sam',
+        figure: FigureShape.female,
+        unit: WeightUnit.kg,
+        weeklyGoal: 3,
+      ),
+    );
+    first.dispose();
+    (await openZenith(() {})).dispose();
+    // Android deletes a database in which a query meets damage.
+    await DatabaseHelper().close();
+    File(await DatabaseHelper().databasePath).deleteSync();
+
+    final app = await openZenith(() {});
+    addTearDown(app.dispose);
+
+    expect(app.stores.profile.profile?.name, 'Sam');
   });
 
   test('a start on unreadable data fails', () async {

@@ -9,6 +9,7 @@ import 'package:zenith/services/backup_pictures.dart';
 import 'package:zenith/services/database_helper.dart';
 import 'package:zenith/services/export_import_service.dart';
 
+import '../helpers/pictures.dart';
 import '../helpers/test_database.dart';
 import '../helpers/version18.dart';
 
@@ -116,9 +117,12 @@ void main() {
 
   void expectNothingLeft() => expect(
     [
-      for (final file in Directory(documents).listSync())
-        file.uri.pathSegments.lastWhere((part) => part.isNotEmpty),
-    ]..remove('exercise_pictures'),
+        for (final file in Directory(documents).listSync())
+          file.uri.pathSegments.lastWhere((part) => part.isNotEmpty),
+      ]
+      ..remove('exercise_pictures')
+      // The copy of the restored data.
+      ..remove('workout_tracker.db.good'),
     ['workout_tracker.db'],
   );
 
@@ -168,6 +172,25 @@ void main() {
     // The space of the pictures is given back.
     expect(File(live).lengthSync(), lessThan(large.length));
     expectNothingLeft();
+  });
+
+  test('no picture of a backup says where it was taken', () async {
+    // Stored by an earlier version, or in a backup that one wrote.
+    picture('old.jpg', jpegWithPlace());
+    await own('old', 'old.jpg');
+
+    await service.exportData();
+
+    final database = await openDatabase(backup, singleInstance: false);
+    final packed = await database.query(BackupPictures.table);
+    expect(tellsThePlace(packed.single['data']! as Uint8List), isFalse);
+    await database.update(BackupPictures.table, {'data': jpegWithPlace()});
+    await database.close();
+    await clearData();
+
+    await service.importData();
+
+    expect(tellsThePlace(bytesOf('old.jpg')), isFalse);
   });
 
   test('older paths and lists are found again under a name', () async {
