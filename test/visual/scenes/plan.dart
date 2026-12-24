@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/features/plan/plan_page.dart';
 
+import '../../helpers/cover_picture.dart';
 import '../scene.dart';
 
 Widget _plan() => const PlanPage(planId: 'push-day');
@@ -54,6 +57,37 @@ Future<void> _leaving(WidgetTester tester) async {
   await _tap(tester, 'Back');
 }
 
+/// A drawn landscape stands for a picture of one's own.
+Future<String?> _drawn() async {
+  final path = '${Directory.systemTemp.path}/cover_scene.bmp';
+  writeCoverPicture(path, width: 640, height: 480);
+  return path;
+}
+
+Widget _pictured() => const PlanPage(planId: 'push-day', pickImage: _drawn);
+
+/// The file is read outside the clock of the test.
+Future<void> _read(WidgetTester tester) async {
+  for (var round = 0; round < 5; round++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pumpAndSettle();
+  }
+}
+
+Future<void> _ownPictureSheet(WidgetTester tester) async {
+  await _cover(tester);
+  await _tap(tester, 'Your own picture');
+  await _read(tester);
+}
+
+Future<void> _ownPicture(WidgetTester tester) async {
+  await _ownPictureSheet(tester);
+  await _tap(tester, 'Done');
+  await _read(tester);
+}
+
 const planScenes = <Scene>[
   Scene('plan', page: _plan),
   Scene('plan-changed', page: _plan, act: _changed),
@@ -63,6 +97,8 @@ const planScenes = <Scene>[
   Scene('plan-sets', page: _plan, act: _sets),
   Scene('plan-sets--each-set', page: _plan, act: _eachSet),
   Scene('plan-cover', page: _plan, act: _cover),
+  Scene('plan-cover--own-picture', page: _pictured, act: _ownPictureSheet),
+  Scene('plan--own-picture', page: _pictured, act: _ownPicture),
   Scene('plan-cover--bloom-peach', page: _plan, act: _bloom),
   Scene('plan-cover--horizon-night', page: _plan, act: _horizon),
   Scene('plan-cover--rings-steel', page: _plan, act: _rings),

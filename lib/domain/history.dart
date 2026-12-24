@@ -27,12 +27,14 @@ class PastWorkout {
     this.planId,
     this.mood,
     this.note = '',
+    this.coverImage,
   });
   final String id;
   final String? planId;
   final String name;
   final CoverStyle style;
   final CoverColor color;
+  final String? coverImage;
   final DateTime startedAt;
   final int minutes;
   final List<PastExercise> exercises;

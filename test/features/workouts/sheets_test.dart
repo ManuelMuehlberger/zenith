@@ -174,6 +174,12 @@ void main() {
 
 /// A store whose removal cannot be taken back.
 class _NoUndo implements PlanStore {
+  @override
+  String? get coverFolder => null;
+
+  @override
+  Future<String> keepCoverPicture(String path) => throw UnimplementedError();
+
   _NoUndo(this.inner);
   final PlanStore inner;
 

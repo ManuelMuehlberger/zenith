@@ -121,4 +121,40 @@ void main() {
       (CoverFamily.arms, 2, 7),
     );
   });
+
+  test('an own picture goes along with every kind of workout', () {
+    const image = 'cover_a.jpg';
+    expect(
+      [
+        const WorkoutPlan(
+          id: 'p',
+          name: 'P',
+          style: CoverStyle.rings,
+          color: CoverColor.steel,
+          coverImage: image,
+        ).cover.image,
+        PastWorkout(
+          id: 'w',
+          name: 'P',
+          style: CoverStyle.rings,
+          color: CoverColor.steel,
+          coverImage: image,
+          startedAt: start,
+          minutes: 1,
+          exercises: const [],
+        ).cover.image,
+        RunningWorkout(
+          id: 'r',
+          name: 'P',
+          style: CoverStyle.rings,
+          color: CoverColor.steel,
+          coverImage: image,
+          startedAt: start,
+          exercises: const [],
+          currentExerciseId: null,
+        ).cover.image,
+      ],
+      [image, image, image],
+    );
+  });
 }

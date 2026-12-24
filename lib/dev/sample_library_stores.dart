@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 
 import '../data/exercise_search.dart';
@@ -148,6 +150,7 @@ class SampleExerciseStore extends SampleStore implements ExerciseStore {
         name: running.name,
         style: running.style,
         color: running.color,
+        coverImage: running.coverImage,
         startedAt: running.startedAt,
         currentExerciseId: running.currentExerciseId,
         lastLoggedAt: running.lastLoggedAt,
@@ -199,6 +202,18 @@ class SampleExerciseStore extends SampleStore implements ExerciseStore {
 // policy: allow-public-api one of the sample stores.
 class SamplePlanStore extends SampleStore implements PlanStore {
   SamplePlanStore(super.data);
+
+  /// The folder of the last picture, as samples keep none of their own.
+  @override
+  String? coverFolder;
+
+  @override
+  Future<String> keepCoverPicture(String path) async {
+    data.command();
+    final file = File(path);
+    coverFolder = file.parent.path;
+    return file.uri.pathSegments.last;
+  }
 
   @override
   List<WorkoutPlan> get plans =>
@@ -355,6 +370,7 @@ class SamplePlanStore extends SampleStore implements PlanStore {
         name: plan.name,
         style: plan.style,
         color: plan.color,
+        coverImage: plan.coverImage,
         exercises: plan.exercises,
         folderId: folderId,
       );
@@ -443,6 +459,7 @@ class SampleHistoryStore extends SampleStore implements HistoryStore {
         name: workout.name,
         style: workout.style,
         color: workout.color,
+        coverImage: workout.coverImage,
         startedAt: workout.startedAt,
         minutes: workout.minutes,
         exercises: workout.exercises,
@@ -463,6 +480,7 @@ class SampleHistoryStore extends SampleStore implements HistoryStore {
         name: workout.name,
         style: workout.style,
         color: workout.color,
+        coverImage: workout.coverImage,
         startedAt: workout.startedAt,
         minutes: minutes,
         exercises: workout.exercises,
@@ -521,6 +539,7 @@ WorkoutPlan copyPlan(
   name: name ?? plan.name,
   style: plan.style,
   color: plan.color,
+  coverImage: plan.coverImage,
   exercises: List.unmodifiable(exercises ?? plan.exercises),
   folderId: plan.folderId,
   lastDone: lastDone ?? plan.lastDone,
@@ -536,6 +555,7 @@ PastWorkout copyPastWorkout(
   name: workout.name,
   style: workout.style,
   color: workout.color,
+  coverImage: workout.coverImage,
   startedAt: workout.startedAt,
   minutes: workout.minutes,
   exercises: List.unmodifiable(exercises),

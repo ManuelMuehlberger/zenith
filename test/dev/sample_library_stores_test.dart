@@ -203,4 +203,12 @@ void main() {
     await stores.plans.dropUnsaved();
     expect(stores.plans.unsaved, isNull);
   });
+
+  test('a cover picture is named and its folder known', () async {
+    expect(stores.plans.coverFolder, isNull);
+
+    final name = await stores.plans.keepCoverPicture('/pictures/a.jpg');
+
+    expect((name, stores.plans.coverFolder), ('a.jpg', '/pictures'));
+  });
 }

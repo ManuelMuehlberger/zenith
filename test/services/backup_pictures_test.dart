@@ -174,6 +174,36 @@ void main() {
     expectNothingLeft();
   });
 
+  test('cover pictures of workouts, past ones and drafts come along', () async {
+    for (final name in ['plan', 'past', 'draft', 'unused']) {
+      picture('cover_$name.jpg', [name.length]);
+    }
+    final db = await DatabaseHelper().database;
+    await db.insert('WorkoutTemplate', {
+      'id': 't',
+      'name': 'Push',
+      'coverImage': 'cover_plan.jpg',
+    });
+    await db.insert('Workout', {
+      'id': 'w',
+      'name': 'Push',
+      'status': 2,
+      'coverImage': 'cover_past.jpg',
+    });
+    await db.insert('PlanDraft', {
+      'planId': 't',
+      'content': '{"coverImage":"cover_draft.jpg"}',
+      'changedAt': '2026-01-01',
+    });
+    await service.exportData();
+    folder().deleteSync(recursive: true);
+
+    expect(await service.importData(), isTrue);
+
+    expect(names(), ['cover_draft.jpg', 'cover_past.jpg', 'cover_plan.jpg']);
+    expect(bytesOf('cover_plan.jpg'), [4]);
+  });
+
   test('no picture of a backup says where it was taken', () async {
     // Stored by an earlier version, or in a backup that one wrote.
     picture('old.jpg', jpegWithPlace());

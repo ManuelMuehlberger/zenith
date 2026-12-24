@@ -157,6 +157,26 @@ void main() {
     expect(session.current!.planId, past.planId);
   });
 
+  test('an own picture stays with the workout that was done', () async {
+    final plan = push();
+    await session.start(
+      WorkoutPlan(
+        id: plan.id,
+        name: plan.name,
+        style: plan.style,
+        color: plan.color,
+        coverImage: 'cover_a.jpg',
+        exercises: plan.exercises,
+      ),
+    );
+    await session.logSet(exercise(0).id, exercise(0).sets.first.planned);
+    final saved = await session.finish(const FinishDetails(minutes: 5));
+    await session.repeat(saved);
+
+    expect(saved.coverImage, 'cover_a.jpg');
+    expect(session.current!.coverImage, 'cover_a.jpg');
+  });
+
   test('preview and finish save what was logged', () async {
     await session.start(push());
     await session.logSet(

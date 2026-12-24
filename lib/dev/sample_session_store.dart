@@ -58,6 +58,7 @@ class SampleSessionStore extends SampleStore implements SessionStore {
       name: workout.name,
       style: workout.style,
       color: workout.color,
+      coverImage: workout.coverImage,
       exercises: [
         for (final exercise in workout.exercises)
           PlannedExercise(
@@ -315,6 +316,7 @@ class SampleSessionStore extends SampleStore implements SessionStore {
       name: workout.name,
       style: workout.style,
       color: workout.color,
+      coverImage: workout.coverImage,
       startedAt: workout.startedAt,
       minutes: minutes ?? (ran / 60).ceil().clamp(1, 300),
       exercises: List.unmodifiable([
@@ -341,6 +343,7 @@ class SampleSessionStore extends SampleStore implements SessionStore {
       name: done.name,
       style: done.style,
       color: done.color,
+      coverImage: done.coverImage,
       startedAt: done.startedAt,
       minutes: done.minutes,
       exercises: done.exercises,
@@ -400,6 +403,7 @@ class SampleSessionStore extends SampleStore implements SessionStore {
       name: workout.name,
       style: workout.style,
       color: workout.color,
+      coverImage: workout.coverImage,
       startedAt: workout.startedAt,
       exercises: List.unmodifiable(exercises),
       currentExerciseId: exists ? wanted : exercises.firstOrNull?.id,
@@ -463,6 +467,7 @@ RunningWorkout sessionFromPlan(
     name: plan.name.isEmpty ? 'Workout' : plan.name,
     style: style ?? plan.style,
     color: plan.color,
+    coverImage: plan.coverImage,
     startedAt: startedAt,
     exercises: List.unmodifiable(exercises),
     currentExerciseId: (open.firstOrNull ?? exercises.lastOrNull)?.id,

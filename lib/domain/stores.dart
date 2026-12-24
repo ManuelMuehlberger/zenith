@@ -51,6 +51,12 @@ abstract interface class PlanStore implements Listenable {
   /// Default sets, reps, rest and the last best weight for a new exercise.
   PlannedExercise plannedFor(ExerciseInfo exercise);
   Future<void> savePlan(WorkoutPlan plan);
+
+  /// Where the own cover pictures lie, null when there are none.
+  String? get coverFolder;
+
+  /// Keeps a copy of the picture at [path] for a cover and returns its name.
+  Future<String> keepCoverPicture(String path);
   Future<WorkoutPlan> duplicatePlan(String id);
   Future<Undo> deletePlan(String id);
   Future<void> addStarter(StarterPlan starter);

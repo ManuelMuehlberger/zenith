@@ -52,6 +52,25 @@ void main() {
     expect(await keep('e.WEBP', [0x52, 0x49]), endsWith('.webp'));
   });
 
+  test('only covers that nothing shows are removed', () async {
+    final used = await pictures.keep(
+      picked('a.jpg').path,
+      prefix: ExercisePictures.coverPrefix,
+    );
+    final unused = await pictures.keep(
+      picked('b.jpg').path,
+      prefix: ExercisePictures.coverPrefix,
+    );
+    final exercise = await pictures.keep(picked('c.jpg').path);
+
+    await pictures.removeUnusedCovers({used});
+
+    expect(kept(used).existsSync(), isTrue);
+    expect(kept(unused).existsSync(), isFalse);
+    expect(kept(exercise).existsSync(), isTrue);
+    expect(pictures.directory, kept(used).parent.path);
+  });
+
   test('a copy that fails throws and leaves nothing', () async {
     await expectLater(
       pictures.keep('${temp.path}/gone.png'),

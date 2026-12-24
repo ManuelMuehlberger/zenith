@@ -28,15 +28,15 @@ class AppStartupService {
   final void Function() _initializeNotificationCallback;
 
   /// Looks after the stored files before the database is opened: finishes a
-  /// restore that was cut off, keeps a copy of good data and cleans pictures of
-  /// earlier versions. Throws only if a cut off restore cannot be taken back.
+  /// restore that was cut off, keeps a copy of good data, cleans pictures of
+  /// earlier versions and removes cover pictures nothing shows. Throws only if a cut off restore cannot be taken back.
   Future<void> prepareData() async {
     final database = DatabaseHelper();
     // A start after a failed read finds it open.
     await database.close();
     final files = DatabaseFiles(await database.databasePath);
     if (await files.hasLeftovers) await files.recover();
-    await files.protect();
+    final isGood = await files.protect();
     try {
       final pictures = ExercisePictures();
       await pictures.open();
@@ -45,6 +45,11 @@ class AppStartupService {
           ? const <String>[]
           : await (await BackupPictures.open()).imagesIn(files.path);
       if (images != null) await pictures.cleanStored(images);
+      // An empty or unreadable database says nothing about what is used, and
+      // a set aside one can still name pictures.
+      if (images != null && isGood && !await File(files.backup).exists()) {
+        await pictures.removeUnusedCovers(images.toSet());
+      }
     } catch (error, stackTrace) {
       _logger.warning('Failed to clean the pictures', error, stackTrace);
     }

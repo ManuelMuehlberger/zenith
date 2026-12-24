@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
+import '../../app/pick_picture.dart';
 import '../../app/routes.dart';
 import '../../app/start_workout.dart';
 import '../../domain/profile.dart';
@@ -24,9 +25,17 @@ import 'unsaved_sheets.dart';
 /// One workout, to change or with [planId] null to create, then in the folder
 /// [folderId].
 class PlanPage extends StatefulWidget {
-  const PlanPage({this.planId, this.folderId, super.key});
+  const PlanPage({
+    this.planId,
+    this.folderId,
+    this.pickImage = _pickCover,
+    super.key,
+  });
   final String? planId;
   final String? folderId;
+  final PickImage pickImage;
+
+  static Future<String?> _pickCover() => pickFromLibrary(longestSide: 1024);
 
   @override
   State<PlanPage> createState() => _PlanPageState();
@@ -56,6 +65,7 @@ class _PlanPageState extends State<PlanPage> {
       exercises: stores.exercises,
       planId: widget.planId,
       folderId: widget.folderId,
+      pickImage: widget.pickImage,
       onWriteFailed: () => _note("Couldn't save the workout"),
     );
     WidgetsBinding.instance.addPostFrameCallback((_) => _otherUnsaved());

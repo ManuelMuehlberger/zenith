@@ -38,6 +38,51 @@ void main() {
       expect(tellsThePlace(picture.readAsBytesSync()), isFalse);
     });
 
+    test('removes covers that no workout or draft shows', () async {
+      final documents = (await getApplicationDocumentsDirectory()).path;
+      File cover(String name) =>
+          File('$documents/${ExercisePictures.folder}/$name')
+            ..createSync(recursive: true);
+      final db = await DatabaseHelper().database;
+      await db.insert('WorkoutTemplate', {
+        'id': 't',
+        'name': 'Push',
+        'coverImage': 'cover_plan.jpg',
+      });
+      await db.insert('Workout', {
+        'id': 'w',
+        'name': 'Push',
+        'status': 2,
+        'coverImage': 'cover_past.jpg',
+      });
+      await db.insert('PlanDraft', {
+        'planId': 't',
+        'content': '{"coverImage":"cover_draft.jpg"}',
+        'changedAt': '2026-01-01',
+      });
+      final kept = [
+        for (final name in ['plan', 'past', 'draft']) cover('cover_$name.jpg'),
+        cover('exercise.jpg'),
+      ];
+      final unused = cover('cover_unused.jpg');
+
+      // Without a profile the data may be gone, so nothing is removed.
+      await AppStartupService.instance.prepareData();
+      expect(unused.existsSync(), isTrue);
+
+      await (await DatabaseHelper().database).insert('UserData', {
+        'id': 'me',
+        'name': 'Sam',
+        'createdAt': '2026-01-01',
+      });
+      await AppStartupService.instance.prepareData();
+
+      expect(unused.existsSync(), isFalse);
+      expect([
+        for (final file in kept) file.existsSync(),
+      ], everyElement(isTrue));
+    });
+
     test('prepares notifications, also when they are unavailable', () async {
       var callbacks = 0;
       final service = AppStartupService(

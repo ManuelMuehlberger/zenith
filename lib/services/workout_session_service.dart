@@ -329,6 +329,7 @@ class WorkoutSessionService extends ChangeNotifier {
             notes: template.notes,
             coverStyle: template.coverStyle,
             coverColor: template.coverColor,
+            coverImage: template.coverImage,
             status: WorkoutStatus.inProgress,
             templateId: template.id,
             startedAt: clock(),

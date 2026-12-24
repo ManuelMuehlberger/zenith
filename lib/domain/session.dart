@@ -46,12 +46,14 @@ class RunningWorkout {
     required this.currentExerciseId,
     this.planId,
     this.lastLoggedAt,
+    this.coverImage,
   });
   final String id;
   final String? planId;
   final String name;
   final CoverStyle style;
   final CoverColor color;
+  final String? coverImage;
   final DateTime startedAt;
   final List<SessionExercise> exercises;
 

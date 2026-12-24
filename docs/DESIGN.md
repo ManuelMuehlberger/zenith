@@ -255,6 +255,7 @@ A cover is the picture of a workout, drawn from its exercises and sets. It is us
 - **CV3** No exercises: the ghost cover at 38% opacity.
 - **CV4** New workouts rotate: style mosaic, horizon, rings, bloom; colour orange, peach, steel, night, white. Workout number n takes entry n of both lists, starting again at the end.
 - **CV5** A finished workout keeps the style, colour and sets it was done with. Changing the plan later does not change its history.
+- **CV6** A workout can have an own picture as its cover, for this workout only. It takes the place of the drawn style everywhere the cover appears, cropped to a square from the middle, with the same corners, hairline and shadow. The colour stays and colours the card. While the cover is built up, the picture is uncovered from the bottom to the top, set by set, and the rest shows at 25% opacity. A finished workout keeps its picture (CV5), and a copy of a workout has it too. A missing or broken file shows the drawn style. Pictures are shrunk to 1024 on the longest side and stored without place or other metadata, and backups hold them.
 
 ### 7.3 Volume
 
@@ -434,7 +435,7 @@ Pictures: `plan`, `plan-new`, `plan-sets`, `plan-cover`, `plan-changed`, `plan-c
 - Switching from "Each set" to "Same sets" takes over the first set.
 - **Order:** drag by the handle. With a screen reader: "Move up", "Move down". The dragged row follows the finger and settles into its place, rows that change places slide there (250 ms). With reduced motion only the dragged row moves with the finger.
 - **New exercise:** 3 sets of 10, the rest from Profile, the best weight of last time, or 0. Cardio: 10 min.
-- **Cover sheet:** four styles, five colours, visible at once behind the sheet.
+- **Cover sheet:** four styles, five colours, visible at once behind the sheet. Below them one row for an own picture (CV6): "Your own picture" with an icon opens the photo library. With a picture it shows a thumbnail of 48, "Change" and "Remove", and no style is marked. A tap on a style, or "Remove", brings back a drawn cover. If a picture cannot be taken: "Couldn't use this picture".
 - **Menu:** cover, folder, duplicate ("Push day copy"), delete.
 - Changing a plan while it is running does not change the running workout.
 

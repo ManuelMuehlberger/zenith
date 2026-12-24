@@ -10,7 +10,7 @@ import 'package:uuid/uuid.dart';
 import '../data/exercise_pictures.dart';
 import '../data/picture_metadata.dart';
 
-/// The pictures of own exercises inside a backup file. They are in a table that
+/// The pictures of own exercises and covers inside a backup file. They are in a table that
 /// only a backup has, cut into rows that Android can still read. One object
 /// serves one backup or one restore.
 // policy: allow-public-api the picture part of saving and restoring.
@@ -114,6 +114,11 @@ class BackupPictures {
           );
         }
       }
+      for (final name in await _coversIn(database)) {
+        final file = _pictures.shown(name);
+        if (file == null || packed.contains(name)) continue;
+        if (await _packFile(database, name, file)) packed.add(name);
+      }
       return packed.length;
     } finally {
       await database.close();
@@ -175,6 +180,7 @@ class BackupPictures {
       final used = {
         for (final row in await database.rawQuery('SELECT image FROM Exercise'))
           row['image'],
+        ...await _coversIn(database),
       };
       final names = await database.rawQuery('SELECT DISTINCT name FROM $table');
       for (final row in names) {
@@ -276,6 +282,32 @@ class BackupPictures {
     }
   }
 
+  static final _draftCover = RegExp('"coverImage":"([^"]+)"');
+
+  /// The cover pictures of workouts, past workouts and unsaved changes.
+  /// Older data has none.
+  static Future<List<String>> _coversIn(DatabaseExecutor database) async {
+    final names = <String>[];
+    for (final table in ['WorkoutTemplate', 'Workout']) {
+      final columns = await database.rawQuery('PRAGMA table_info($table)');
+      if (!columns.any((column) => column['name'] == 'coverImage')) continue;
+      final rows = await database.rawQuery(
+        'SELECT coverImage FROM $table WHERE coverImage IS NOT NULL',
+      );
+      names.addAll([for (final row in rows) row['coverImage']! as String]);
+    }
+    final drafts = await database.rawQuery(
+      "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'PlanDraft'",
+    );
+    if (drafts.isNotEmpty) {
+      for (final row in await database.query('PlanDraft')) {
+        final found = _draftCover.firstMatch(row['content']! as String);
+        if (found != null) names.add(found[1]!);
+      }
+    }
+    return names;
+  }
+
   /// The pictures named by the database at [path], or null if it cannot be
   /// read. It is only read.
   Future<List<String>?> imagesIn(String path) async {
@@ -289,7 +321,10 @@ class BackupPictures {
       final rows = await database.rawQuery(
         "SELECT image FROM Exercise WHERE image <> ''",
       );
-      return [for (final row in rows) row['image']! as String];
+      return [
+        for (final row in rows) row['image']! as String,
+        ...await _coversIn(database),
+      ];
     } catch (error, stackTrace) {
       _logger.warning('Could not read the pictures', error, stackTrace);
       return null;

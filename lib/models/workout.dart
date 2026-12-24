@@ -16,6 +16,7 @@ class Workout {
   final int? orderIndex;
   final String? coverStyle;
   final String? coverColor;
+  final String? coverImage;
   final List<WorkoutExercise> exercises;
 
   // New fields for sessions and history
@@ -36,6 +37,7 @@ class Workout {
     this.orderIndex,
     this.coverStyle,
     this.coverColor,
+    this.coverImage,
     List<WorkoutExercise> exercises = const [],
     this.status = WorkoutStatus.template,
     this.templateId,
@@ -58,6 +60,7 @@ class Workout {
       orderIndex: _readNullableInt(map, 'orderIndex'),
       coverStyle: _readNullableString(map, 'coverStyle'),
       coverColor: _readNullableString(map, 'coverColor'),
+      coverImage: _readNullableString(map, 'coverImage'),
       status: _readWorkoutStatus(map['status']),
       templateId: _readNullableString(map, 'templateId'),
       startedAt: _readNullableDateTime(map, 'startedAt'),
@@ -85,6 +88,7 @@ class Workout {
       // Left out when unknown, so that writing never erases a stored cover.
       'coverStyle': ?coverStyle,
       'coverColor': ?coverColor,
+      'coverImage': ?coverImage,
     };
   }
 
@@ -98,6 +102,7 @@ class Workout {
     Object? orderIndex = _undefined,
     String? coverStyle,
     String? coverColor,
+    String? coverImage,
     List<WorkoutExercise>? exercises,
     WorkoutStatus? status,
     Object? templateId = _undefined,
@@ -122,6 +127,7 @@ class Workout {
           : orderIndex as int?,
       coverStyle: coverStyle ?? this.coverStyle,
       coverColor: coverColor ?? this.coverColor,
+      coverImage: coverImage ?? this.coverImage,
       exercises: exercises ?? this.exercises,
       status: status ?? this.status,
       templateId: templateId == _undefined

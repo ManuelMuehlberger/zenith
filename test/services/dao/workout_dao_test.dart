@@ -28,6 +28,7 @@ void main() {
         mood: 4,
         coverStyle: 'rings',
         coverColor: 'night',
+        coverImage: 'cover_a.jpg',
       ),
     );
   });

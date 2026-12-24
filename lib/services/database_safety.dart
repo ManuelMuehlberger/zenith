@@ -115,15 +115,18 @@ class DatabaseFiles {
 
   /// Keeps one copy of data that passed the check. It takes the place of a
   /// database that is gone, as Android deletes a file in which a query meets
-  /// damage, or that was started empty afterwards. Never fails.
-  Future<void> protect() async {
+  /// damage, or that was started empty afterwards. Returns whether the data
+  /// that was there passed the check. Never fails.
+  Future<bool> protect() async {
     try {
       final state = await inspect(path, keepAs: lastGood);
       final isGone =
           state == DatabaseState.missing ||
           (state == DatabaseState.empty &&
               await inspect(lastGood) == DatabaseState.good);
-      if (!isGone || !await File(lastGood).exists()) return;
+      if (!isGone || !await File(lastGood).exists()) {
+        return state == DatabaseState.good;
+      }
       _logger.severe('The data is gone, using the copy of an earlier start');
       final copy = await File(lastGood).copy('$path.check');
       await deleteSidecars(path);
@@ -131,6 +134,7 @@ class DatabaseFiles {
     } catch (error, stackTrace) {
       _logger.severe('Failed to protect the database', error, stackTrace);
     }
+    return false;
   }
 
   /// After a restore the copy of the replaced data must not come back.

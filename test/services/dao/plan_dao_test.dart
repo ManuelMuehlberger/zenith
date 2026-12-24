@@ -39,6 +39,26 @@ void main() {
     expect(await countRows('WorkoutSet'), 2);
   });
 
+  test('a cover picture goes only when the cover is given', () async {
+    WorkoutTemplate template({String? style, String? image}) => WorkoutTemplate(
+      id: 'p',
+      name: 'Push',
+      coverStyle: style,
+      coverImage: image,
+    );
+    Future<String?> stored() async =>
+        (await PlanDao().readAll()).single.template.coverImage;
+    Future<void> save(WorkoutTemplate template) =>
+        PlanDao().save([(template: template, exercises: const [])]);
+
+    await save(template(style: 'rings', image: 'cover_a.jpg'));
+    await save(template());
+    expect(await stored(), 'cover_a.jpg');
+
+    await save(template(style: 'rings'));
+    expect(await stored(), isNull);
+  });
+
   test('several plans are saved together or not at all', () async {
     await failWritesTo('WorkoutSet');
 

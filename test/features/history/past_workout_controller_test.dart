@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/plan.dart';
+import 'package:zenith/domain/session.dart';
 
 import 'history_harness.dart';
 
@@ -23,6 +24,31 @@ void main() {
     expect(await controller.flush(), isTrue);
     expect(stored(stores, id).exercises.first.sets.single.kg, 70);
     expect(controller.summary, isNotNull);
+  });
+
+  test('a corrected workout keeps its own picture', () async {
+    final stores = sampleStores();
+    final plan = stores.plans.plans.first;
+    await stores.session.start(
+      WorkoutPlan(
+        id: plan.id,
+        name: plan.name,
+        style: plan.style,
+        color: plan.color,
+        coverImage: 'cover_a.jpg',
+        exercises: plan.exercises,
+      ),
+    );
+    final running = stores.session.current!.exercises.first;
+    await stores.session.logSet(running.id, running.sets.first.planned);
+    final done = await stores.session.finish(const FinishDetails(minutes: 5));
+    final controller = controllerOf(stores, done.id);
+    addTearDown(controller.dispose);
+
+    controller.setSets(controller.workout!.exercises.first.id, [_heavier]);
+
+    expect(controller.workout!.coverImage, 'cover_a.jpg');
+    expect(await controller.flush(), isTrue);
   });
 
   test('keeps the last of quick corrections', () async {

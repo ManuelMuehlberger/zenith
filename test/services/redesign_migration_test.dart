@@ -189,6 +189,15 @@ void main() {
 
   Future<String> livePath() => DatabaseHelper().databasePath;
 
+  test('a new and an upgraded database hold cover pictures', () async {
+    final db = await DatabaseHelper().database;
+
+    for (final table in ['WorkoutTemplate', 'Workout']) {
+      final columns = await db.rawQuery('PRAGMA table_info($table)');
+      expect(columns.map((c) => c['name']), contains('coverImage'));
+    }
+  });
+
   group('folders', () {
     setUp(() async => createVersion18(await livePath(), _fillFolders));
 
@@ -386,6 +395,7 @@ void main() {
       'platesOffKg',
       'platesOffLb',
       'loadsPlates',
+      'coverImage',
     };
 
     Map<String, Object?> kept(Map<String, Object?> row) => {

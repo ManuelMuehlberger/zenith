@@ -108,6 +108,14 @@ void main() {
       expect(notifications.calls, isEmpty);
     });
 
+    test('keeps the own cover picture of its template', () async {
+      final template = twoExercises().copyWith(coverImage: 'cover_a.jpg');
+
+      final session = await service.startWorkout(template);
+
+      expect(session.coverImage, 'cover_a.jpg');
+    });
+
     test('replaces a workout in which nothing was completed', () async {
       await service.startWorkout(twoExercises());
 

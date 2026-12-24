@@ -22,6 +22,12 @@ WorkoutPlan _renamed(WorkoutPlan plan, {String? id, String? folderId}) =>
 
 /// Keeps unsaved changes, but cannot save a workout.
 class _NoSaving extends ChangeNotifier implements PlanStore {
+  @override
+  String? get coverFolder => null;
+
+  @override
+  Future<String> keepCoverPicture(String path) => throw UnimplementedError();
+
   _NoSaving(this.inner);
   final PlanStore inner;
 

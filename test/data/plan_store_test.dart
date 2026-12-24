@@ -1,9 +1,13 @@
-import 'package:zenith/services/dao/plan_draft_dao.dart';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/services/dao/plan_draft_dao.dart';
 import 'package:zenith/domain/cover.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
+import 'package:zenith/domain/session.dart';
 
+import '../helpers/cover_picture.dart';
 import '../helpers/test_database.dart';
 import 'store_fixtures.dart';
 
@@ -189,6 +193,55 @@ void main() {
     expect(await allRows(), before);
     expect(stores.plans.plans.single.folderId, folder.id);
     expect(stores.plans.folders, hasLength(1));
+  });
+
+  WorkoutPlan pictured(WorkoutPlan plan, String? image) => WorkoutPlan(
+    id: plan.id,
+    name: plan.name,
+    style: plan.style,
+    color: plan.color,
+    coverImage: image,
+    exercises: plan.exercises,
+  );
+
+  test('an own cover picture is kept, copied and taken away', () async {
+    final stores = await openStores();
+    final plan = await savedPlan(stores, 'Push');
+    final picked = '${stores.plans.coverFolder}-picked.bmp';
+    writeCoverPicture(picked);
+    addTearDown(File(picked).deleteSync);
+
+    final name = await stores.plans.keepCoverPicture(picked);
+    await stores.plans.savePlan(pictured(plan, name));
+
+    expect(name, startsWith('cover_'));
+    expect(File('${stores.plans.coverFolder}/$name').existsSync(), isTrue);
+    expect((await restart()).plans.plans.single.coverImage, name);
+    await stores.plans.keepUnsaved(pictured(plan, name));
+    expect((await restart()).plans.unsaved!.coverImage, name);
+    final copy = await stores.plans.duplicatePlan(plan.id);
+    expect(copy.coverImage, name);
+
+    await stores.plans.savePlan(pictured(plan, null));
+    final plans = (await restart()).plans.plans;
+    expect(plans.map((p) => p.coverImage), [null, name]);
+  });
+
+  test('a past workout keeps the picture it was done with', () async {
+    final stores = await openStores();
+    final plan = await savedPlan(stores, 'Push');
+    await stores.plans.savePlan(pictured(plan, 'cover_first.jpg'));
+    await stores.session.start(stores.plans.plans.single);
+    expect(stores.session.current!.coverImage, 'cover_first.jpg');
+    final running = stores.session.current!.exercises.first;
+    await stores.session.logSet(running.id, running.sets.first.planned);
+    await stores.session.finish(const FinishDetails(minutes: 30));
+
+    await stores.plans.savePlan(pictured(plan, 'cover_second.jpg'));
+    await stores.plans.deletePlan(plan.id);
+
+    final past = (await restart()).history.workouts.single;
+    expect(past.coverImage, 'cover_first.jpg');
   });
 
   test('unsaved changes survive the end of the app, one at most', () async {

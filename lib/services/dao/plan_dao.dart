@@ -97,6 +97,8 @@ class PlanDao {
           ])
             // A cover that is not given stays as stored.
             if (map.containsKey(column)) column: map[column],
+          // Who says how the cover looks also says whether it has a picture.
+          if (template.coverStyle != null) 'coverImage': template.coverImage,
         },
         where: 'id = ?',
         whereArgs: [template.id],

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/cover.dart';
@@ -274,6 +276,27 @@ void main() {
     await undo();
     expect(controller.plan.id, 'push-day');
     expect(stores.plans.plans, hasLength(count));
+  });
+
+  test('a copy keeps the own picture, saved or not', () async {
+    final folder = Directory.systemTemp.createTempSync('zenith_cover');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final stores = sampleStores();
+    final controller = PlanController(
+      store: stores.plans,
+      exercises: stores.exercises,
+      planId: 'push-day',
+      pickImage: () async => '${folder.path}/cover_a.jpg',
+    );
+    addTearDown(controller.dispose);
+
+    expect(await controller.choosePicture(), isTrue);
+    expect(controller.changed, isTrue);
+    await controller.duplicate();
+
+    expect(controller.plan.name, 'Push day copy');
+    expect(controller.plan.coverImage, 'cover_a.jpg');
+    expect(pushDayOf(stores).coverImage, isNull);
   });
 
   test('duplicates what is on the page', () async {

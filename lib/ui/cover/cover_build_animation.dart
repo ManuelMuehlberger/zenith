@@ -8,6 +8,7 @@ import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../cover.dart';
 import 'cover_painting.dart';
+import 'cover_photo.dart';
 
 /// Before the first set appears, in milliseconds.
 const _lead = 420.0;
@@ -139,6 +140,14 @@ class _CoverBuildAnimationState extends State<CoverBuildAnimation>
         ),
       );
     }
+    return CoverPhotoBuilder(
+      path: CoverFolder.pathOf(context, widget.spec.image),
+      pixels: (_startSize * MediaQuery.devicePixelRatioOf(context)).ceil(),
+      builder: (context, photo, isMissing) => _animated(photo, isMissing),
+    );
+  }
+
+  Widget _animated(ui.Image? photo, bool isMissing) {
     return Semantics(
       button: true,
       label: 'Skip animation',
@@ -153,7 +162,9 @@ class _CoverBuildAnimationState extends State<CoverBuildAnimation>
             animation: _controller,
             cover: PreparedCover.of(widget.spec),
             color: widget.spec.color,
-            mosaic: widget.spec.style == CoverStyle.mosaic,
+            mosaic: isMissing && widget.spec.style == CoverStyle.mosaic,
+            hasPhoto: !isMissing,
+            photo: photo,
             sets: _sets,
             target: widget.target,
             card: widget.card,
@@ -170,6 +181,8 @@ class _BuildPainter extends CustomPainter {
     required this.cover,
     required this.color,
     required this.mosaic,
+    required this.hasPhoto,
+    required this.photo,
     required this.sets,
     required this.target,
     required this.card,
@@ -178,6 +191,10 @@ class _BuildPainter extends CustomPainter {
   final PreparedCover cover;
   final CoverColor color;
   final bool mosaic;
+
+  /// An own picture takes the place of the drawn style.
+  final bool hasPhoto;
+  final ui.Image? photo;
   final int sets;
   final Rect target;
   final Rect? card;
@@ -221,12 +238,29 @@ class _BuildPainter extends CustomPainter {
       corner,
       // The empty places of a mosaic show while it is built. The other styles
       // are drawn for their own ground and would not be seen on any other.
-      background: mosaic && moved == 0
+      background: hasPhoto
+          ? _look.background
+          : mosaic && moved == 0
           ? Color.alphaBlend(CoverPalette.emptyPlace, _look.background)
           : cover.art.background,
-      ghost: cover.art.ghost,
-      content: (canvas) => _paintSteps(canvas, time),
+      ghost: !hasPhoto && cover.art.ghost,
+      content: (canvas) {
+        if (!hasPhoto) return _paintSteps(canvas, time);
+        if (photo case final photo?) {
+          paintCoverPhoto(canvas, photo, shown: _uncovered(time));
+        }
+      },
     );
+  }
+
+  /// The part of an own picture that the sets up to [time] have uncovered.
+  double _uncovered(double time) {
+    if (cover.art.ghost) return 1;
+    var shown = 0.0;
+    for (var set = 0; set < sets; set++) {
+      shown += ((time - _lead - set * _gap(sets)) / _pop).clamp(0.0, 1.0);
+    }
+    return shown / sets;
   }
 
   /// The colour of the card over the whole screen, which makes way for the
@@ -284,5 +318,9 @@ class _BuildPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BuildPainter old) =>
-      old.cover.key != cover.key || old.target != target || old.card != card;
+      old.cover.key != cover.key ||
+      old.photo != photo ||
+      old.hasPhoto != hasPhoto ||
+      old.target != target ||
+      old.card != card;
 }

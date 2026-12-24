@@ -17,6 +17,12 @@ const _menu = 'Cover, folder and more';
 
 /// Deletes, but cannot take it back.
 class _NoWayBack implements PlanStore {
+  @override
+  String? get coverFolder => null;
+
+  @override
+  Future<String> keepCoverPicture(String path) => throw UnimplementedError();
+
   _NoWayBack(this.inner);
   final PlanStore inner;
 

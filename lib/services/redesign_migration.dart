@@ -47,7 +47,8 @@ class RedesignMigration {
   }
 
   /// The version 22 upgrade, also for a new database once it has its
-  /// exercises: rest timer and plate settings, and unsaved workout changes.
+  /// exercises: rest timer and plate settings, cover pictures and unsaved
+  /// workout changes.
   static Future<void> addRunningColumns(DatabaseExecutor db) async {
     for (final definition in [
       'restTimer INTEGER NOT NULL DEFAULT 1',
@@ -56,6 +57,9 @@ class RedesignMigration {
       "platesOffLb TEXT NOT NULL DEFAULT ''",
     ]) {
       await _addColumn(db, 'UserData', definition);
+    }
+    for (final table in ['WorkoutTemplate', 'Workout']) {
+      await _addColumn(db, table, 'coverImage TEXT');
     }
     final added = await _addColumn(
       db,

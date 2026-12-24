@@ -46,11 +46,15 @@ class WorkoutPlan {
     this.exercises = const [],
     this.folderId,
     this.lastDone,
+    this.coverImage,
   });
   final String id;
   final String name;
   final CoverStyle style;
   final CoverColor color;
+
+  /// The name of the own picture used as cover, else [style] is drawn.
+  final String? coverImage;
   final List<PlannedExercise> exercises;
   final String? folderId;
   final DateTime? lastDone;

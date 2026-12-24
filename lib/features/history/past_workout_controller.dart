@@ -76,6 +76,7 @@ class PastWorkoutController extends ChangeNotifier {
           name: stored.name,
           style: stored.style,
           color: stored.color,
+          coverImage: stored.coverImage,
           startedAt: stored.startedAt,
           minutes: stored.minutes,
           mood: _feeling == null ? stored.mood : _feeling!.mood,

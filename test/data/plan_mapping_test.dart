@@ -84,6 +84,7 @@ void main() {
       name: '',
       style: CoverStyle.bloom,
       color: CoverColor.night,
+      coverImage: 'cover_a.jpg',
       folderId: 'f',
       exercises: [
         PlannedExercise(
@@ -97,6 +98,15 @@ void main() {
     final content = draftContentOf(changed);
 
     final read = draftPlanOf(content, infoOf: (_) => bench);
+    expect(read.coverImage, 'cover_a.jpg');
+    expect(
+      storedPlanOf(
+        changed,
+        stored: null,
+        defaultRestSeconds: 120,
+      ).template.coverImage,
+      'cover_a.jpg',
+    );
 
     expect(draftContentOf(read), content);
     expect((read.exercises.single.sets.single.kg, read.folderId), (62.5, 'f'));

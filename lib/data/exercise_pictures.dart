@@ -8,7 +8,8 @@ import 'package:uuid/uuid.dart';
 
 import 'picture_metadata.dart';
 
-/// The pictures of own exercises. The database keeps only the file name,
+/// The pictures of own exercises and of covers. The database keeps only the
+/// file name,
 /// because an update on iPhone moves the documents folder. Older data can hold
 /// an absolute path or a JSON list, those files are read but never deleted.
 // policy: allow-public-api used by the exercise store.
@@ -18,6 +19,10 @@ class ExercisePictures {
   /// Is there once the pictures stored by earlier versions are cleaned.
   static const cleanedMark = 'exercise_pictures.cleaned';
 
+  /// Starts the name of a cover picture. Only such files are deleted once
+  /// nothing shows them.
+  static const coverPrefix = 'cover_';
+
   /// Holds a picture while it is written over.
   static const _scratch = '.clean';
 
@@ -26,6 +31,9 @@ class ExercisePictures {
 
   Future<void> open() async =>
       _documents = (await getApplicationDocumentsDirectory()).path;
+
+  /// Where the kept pictures lie, null before [open].
+  String? get directory => _documents == null ? null : '$_documents/$folder';
 
   /// The path of the first picture of [image] that is there, else null.
   String? shown(String image) {
@@ -64,11 +72,11 @@ class ExercisePictures {
   /// Copies the picked file, which is only there for a while, and returns the
   /// name to store. What is written about the picture, such as the place,
   /// stays behind. Throws if it cannot be copied.
-  Future<String> keep(String picked) async {
+  Future<String> keep(String picked, {String prefix = ''}) async {
     final directory = Directory('${_documents!}/$folder');
     await directory.create(recursive: true);
     final content = withoutMetadata(await File(picked).readAsBytes());
-    final name = '${const Uuid().v4()}${_endingOf(picked, content)}';
+    final name = '$prefix${const Uuid().v4()}${_endingOf(picked, content)}';
     try {
       await File('${directory.path}/$name').writeAsBytes(content, flush: true);
     } catch (_) {
@@ -151,6 +159,24 @@ class ExercisePictures {
       if (!await File(path).exists()) return true;
       _logger.warning('Failed to clean a picture', error, stackTrace);
       return false;
+    }
+  }
+
+  /// Deletes the cover pictures that are not among [used]. Never fails.
+  Future<void> removeUnusedCovers(Set<String> used) async {
+    try {
+      final kept = Directory('$_documents/$folder');
+      if (!await kept.exists()) return;
+      await for (final file in kept.list()) {
+        final name = file.uri.pathSegments.last;
+        if (file is File &&
+            name.startsWith(coverPrefix) &&
+            !used.contains(name)) {
+          await _delete(name);
+        }
+      }
+    } catch (error, stackTrace) {
+      _logger.warning('Failed to remove old covers', error, stackTrace);
     }
   }
 

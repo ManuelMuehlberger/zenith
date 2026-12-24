@@ -34,6 +34,12 @@ class Saved extends ChangeNotifier implements ProfileStore {
 }
 
 class Plans extends ChangeNotifier implements PlanStore {
+  @override
+  String? get coverFolder => null;
+
+  @override
+  Future<String> keepCoverPicture(String path) => throw UnimplementedError();
+
   Plans(this.saved, this.sample);
   final Saved saved;
   final PlanStore sample;

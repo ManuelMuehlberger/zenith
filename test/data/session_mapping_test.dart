@@ -23,6 +23,7 @@ void main() {
         name: 'Cardio day',
         style: CoverStyle.bloom,
         color: CoverColor.night,
+        coverImage: 'cover_a.jpg',
         folderId: 'folder',
         exercises: [
           PlannedExercise(
@@ -37,6 +38,7 @@ void main() {
 
     expect((template.id, template.folderId), ('plan', 'folder'));
     expect((template.coverStyle, template.coverColor), ('bloom', 'night'));
+    expect(template.coverImage, 'cover_a.jpg');
     final set = template.exercises.single.sets.single;
     expect((set.targetDurationSeconds, set.targetRestSeconds), (600, 45));
     expect(set.targetDifficulty, isNull);

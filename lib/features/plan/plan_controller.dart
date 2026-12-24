@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/pick_picture.dart';
 import '../../domain/cover.dart';
 import '../../domain/exercise.dart';
 import '../../domain/plan.dart';
@@ -36,6 +37,7 @@ bool samePlan(WorkoutPlan a, WorkoutPlan b) =>
     _nameOf(a) == _nameOf(b) &&
     a.style == b.style &&
     a.color == b.color &&
+    a.coverImage == b.coverImage &&
     a.exercises.length == b.exercises.length &&
     a.exercises.indexed.every((e) {
       final other = b.exercises[e.$1];
@@ -67,6 +69,7 @@ WorkoutPlan planToSave(PlanStore store, WorkoutPlan plan) {
     name: _nameOf(plan),
     style: plan.style,
     color: plan.color,
+    coverImage: plan.coverImage,
     exercises: plan.exercises,
     folderId: folderId,
     lastDone: plan.lastDone,
@@ -82,6 +85,7 @@ class PlanController extends ChangeNotifier {
     String? planId,
     String? folderId,
     this.onWriteFailed,
+    this.pickImage,
   }) {
     _saved = planId == null ? null : storedPlan(store, planId);
     final kept = planId == null ? null : store.unsaved;
@@ -98,6 +102,9 @@ class PlanController extends ChangeNotifier {
   final PlanStore store;
   final ExerciseStore exercises;
   VoidCallback? onWriteFailed;
+
+  /// Picks an own picture for the cover.
+  final PickImage? pickImage;
   final nameField = TextEditingController();
 
   late WorkoutPlan _plan;
@@ -168,6 +175,7 @@ class PlanController extends ChangeNotifier {
     CoverColor? color,
     List<PlannedExercise>? exercises,
     String? Function()? folder,
+    String? Function()? image,
   }) {
     final plan = of ?? _plan;
     return WorkoutPlan(
@@ -175,6 +183,7 @@ class PlanController extends ChangeNotifier {
       name: name ?? plan.name,
       style: style ?? plan.style,
       color: color ?? plan.color,
+      coverImage: image == null ? plan.coverImage : image(),
       exercises: exercises == null
           ? plan.exercises
           : List.unmodifiable(exercises),
@@ -237,7 +246,25 @@ class PlanController extends ChangeNotifier {
     await _dropKept(_plan.id);
   }
 
-  void setStyle(CoverStyle style) => unawaited(_commit(_with(style: style)));
+  /// A drawn cover, also in place of an own picture.
+  void setStyle(CoverStyle style) =>
+      unawaited(_commit(_with(style: style, image: () => null)));
+
+  void removePicture() => unawaited(_commit(_with(image: () => null)));
+
+  /// Lets an own picture be picked for the cover. Nothing changes without one,
+  /// and false says that it could not be taken.
+  Future<bool> choosePicture() async {
+    try {
+      final path = await pickImage?.call();
+      if (path == null) return true;
+      final name = await store.keepCoverPicture(path);
+      await _commit(_with(image: () => name));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 
   void setColor(CoverColor color) => unawaited(_commit(_with(color: color)));
 
@@ -388,6 +415,7 @@ class PlanController extends ChangeNotifier {
     name: '$name copy',
     style: _plan.style,
     color: _plan.color,
+    coverImage: _plan.coverImage,
     folderId: _plan.folderId,
     exercises: List.unmodifiable([
       for (final planned in _plan.exercises)

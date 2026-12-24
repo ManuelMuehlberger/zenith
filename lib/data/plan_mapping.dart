@@ -49,6 +49,7 @@ WorkoutPlan planOf(
         CoverStyle.values.asNameMap()[template.coverStyle] ?? CoverStyle.mosaic,
     color:
         CoverColor.values.asNameMap()[template.coverColor] ?? CoverColor.orange,
+    coverImage: template.coverImage,
     folderId: template.folderId,
     lastDone: lastDone,
     exercises: List.unmodifiable([
@@ -159,6 +160,7 @@ StoredPlan storedPlanOf(
       folderId: plan.folderId,
       coverStyle: plan.style.name,
       coverColor: plan.color.name,
+      coverImage: plan.coverImage,
     ),
     exercises: [
       for (final (index, planned) in plan.exercises.indexed)
@@ -180,6 +182,7 @@ String draftContentOf(WorkoutPlan plan) => jsonEncode({
   'name': plan.name,
   'style': plan.style.name,
   'color': plan.color.name,
+  'coverImage': plan.coverImage,
   'folderId': plan.folderId,
   'exercises': [
     for (final planned in plan.exercises)
@@ -207,6 +210,7 @@ WorkoutPlan draftPlanOf(
     name: map['name'] as String,
     style: CoverStyle.values.byName(map['style'] as String),
     color: CoverColor.values.byName(map['color'] as String),
+    coverImage: map['coverImage'] as String?,
     folderId: map['folderId'] as String?,
     exercises: List.unmodifiable([
       for (final exercise in map['exercises'] as List)

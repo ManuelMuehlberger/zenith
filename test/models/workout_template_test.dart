@@ -298,4 +298,12 @@ void main() {
       expect(workoutTemplate.id, isNot(newId));
     });
   });
+
+  test('a cover picture is stored, kept and can be taken away', () {
+    final template = WorkoutTemplate(name: 'Push', coverImage: 'cover_a.jpg');
+
+    expect(WorkoutTemplate.fromMap(template.toMap()).coverImage, 'cover_a.jpg');
+    expect(template.copyWith(name: 'Pull').coverImage, 'cover_a.jpg');
+    expect(template.copyWith(coverImage: null).coverImage, isNull);
+  });
 }
