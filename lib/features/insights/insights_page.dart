@@ -9,10 +9,12 @@ import '../../domain/insights.dart';
 import '../../domain/stores.dart';
 import '../../ui/navigation.dart';
 import '../../ui/surfaces.dart';
+import 'all_tiles.dart';
 import 'card_entrance.dart';
 import 'empty_cards.dart';
 import 'insight_card.dart';
 import 'insights_data.dart';
+import 'strength_all_card.dart';
 import 'strength_cards.dart';
 import 'volume_cards.dart';
 import 'weight_cards.dart';
@@ -92,16 +94,20 @@ class _InsightsPageState extends State<InsightsPage> {
             Timeframe.days7 => _week(data),
             Timeframe.weeks4 => _weeks(data),
             Timeframe.months6 => _months(data),
+            Timeframe.all => _all(data),
           };
     return ZPage(
       inTab: true,
       header: ZHeader(
         title: 'Insights',
         back: false,
-        // Without a full week there is nothing to choose between.
-        trailing: !data.hasHistory || data.firstWeek
+        trailing: !data.hasHistory
             ? null
             : ZTimeframeButton(
+                // Without a full week there are no longer spans to compare.
+                choices: data.firstWeek
+                    ? const [Timeframe.days7, Timeframe.all]
+                    : Timeframe.values,
                 value: data.frame,
                 onChanged: (frame) => _app!.timeframe.value = frame,
               ),
@@ -142,6 +148,16 @@ class _InsightsPageState extends State<InsightsPage> {
     CalendarCard(data: data, onHistory: _history, onWorkout: _workout),
     TilePair(
       StrengthTile(data: data, onTap: _strength),
+      WeightTile(data: data, onTap: _weight),
+    ),
+  ];
+
+  List<Widget> _all(InsightsData data) => [
+    // Without any weights there is no strength to show.
+    if (data.strength.exercises.isNotEmpty)
+      StrengthAllCard(data: data, onTap: _strength),
+    TilePair(
+      VolumeAllTile(data: data, onTap: _volume),
       WeightTile(data: data, onTap: _weight),
     ),
   ];

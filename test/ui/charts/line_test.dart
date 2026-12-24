@@ -120,4 +120,22 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(tester.getSize(find.byType(ZLine)).height, 150 + 12 + 32.5);
   });
+
+  testWidgets('years stand below more than 18 months', (tester) async {
+    await _show(
+      tester,
+      _line([
+        StrengthPoint(date: DateTime(2023, 3), percent: 0),
+        StrengthPoint(date: DateTime(2026, 12), percent: 40),
+      ]),
+    );
+
+    // Three percent labels and the years 2024, 2025 and 2026, no months.
+    var labels = paints;
+    for (var i = 0; i < 6; i++) {
+      labels = labels..paragraph();
+    }
+    expect(_paint, labels);
+    expect(_paint, isNot(labels..paragraph()));
+  });
 }

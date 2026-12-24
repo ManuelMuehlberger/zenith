@@ -129,4 +129,25 @@ void main() {
     expect(find.text('Not yet'), findsOneWidget);
     expect(find.byType(ZBars), findsNothing);
   });
+
+  testWidgets('All names the month of the first time', (tester) async {
+    await pumpZ(
+      tester,
+      ExerciseHero(
+        report: ExerciseReport(
+          exercise: exercise('a'),
+          sessions: two,
+          gainKg: -4,
+          bestKg: 60,
+        ),
+        frame: Timeframe.all,
+        unit: WeightUnit.kg,
+        today: today,
+        selected: null,
+        onSelected: (_) {},
+      ),
+    );
+
+    expect(find.text('since November'), findsOneWidget);
+  });
 }

@@ -121,7 +121,12 @@ class ExerciseHero extends StatelessWidget {
       spacing: 3,
       children: [
         Text(text, style: ZText.label),
-        Text('in ${frame.label}', style: ZText.small),
+        Text(
+          frame == Timeframe.all
+              ? 'since ${monthTitle(dates.first, today)}'
+              : 'in ${frame.label}',
+          style: ZText.small,
+        ),
       ],
     );
   }

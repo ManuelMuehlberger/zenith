@@ -64,4 +64,16 @@ void main() {
       expect(tester.takeException(), isNull);
     }
   });
+
+  test('names years when months would pile up', () {
+    final years = _painter([
+      for (var i = 0; i < 30; i++)
+        BodyWeightEntry(date: DateTime(2024, 6 + i), kg: 70.0 + i % 3),
+    ]);
+
+    expect(years.namesYears, isTrue);
+    // The first entry and each January.
+    expect(years.monthStarts, [0, 7, 19]);
+    expect(_painter(days(500)).namesYears, isFalse);
+  });
 }

@@ -81,4 +81,18 @@ void main() {
     expect(find.text('78.4 kg'), findsOneWidget);
     expect(find.textContaining(' in '), findsNothing);
   });
+
+  testWidgets('All draws every entry and names the first year', (tester) async {
+    final data = read(Timeframe.all);
+
+    await pumpCard(tester, WeightTile(data: data, onTap: () {}));
+
+    final line = tester.widget<WeightHistoryLine>(
+      find.byType(WeightHistoryLine),
+    );
+    expect(line.values, hasLength(data.weight.entries.length));
+    expect(line.days.first, 0);
+    expect(line.first, endsWith(' kg'));
+    expect(find.textContaining('since '), findsOneWidget);
+  });
 }

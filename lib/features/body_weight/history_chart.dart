@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/periods.dart';
 import '../../domain/wording.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
@@ -107,12 +108,23 @@ class HistoryPainter extends CustomPainter {
     return [for (var value = _low.ceil(); value <= _high; value += step) value];
   }
 
-  /// The first entry of each month, three of them at most.
+  /// Longer than this, months would pile up and the years are named.
+  static const _mostMonths = 18;
+
+  bool get namesYears =>
+      monthsSpanned(data.entries.first.date, data.entries.last.date) >
+      _mostMonths;
+
+  /// The first entry of each month, or year, three of them at most.
   List<int> get monthStarts {
     final entries = data.entries;
+    final years = namesYears;
+    bool startsSpan(int i) =>
+        entries[i].date.year != entries[i - 1].date.year ||
+        (!years && entries[i].date.month != entries[i - 1].date.month);
     final starts = [
       for (var i = 0; i < entries.length; i++)
-        if (i == 0 || entries[i].date.month != entries[i - 1].date.month) i,
+        if (i == 0 || startsSpan(i)) i,
     ];
     if (starts.length <= 3) return starts;
     return [starts.first, starts[starts.length ~/ 2], starts.last];
@@ -206,7 +218,9 @@ class HistoryPainter extends CustomPainter {
       final month = data.entries[index].date;
       // The short month, as the wording writes it in a date.
       final label = _text(
-        dayText(month, DateTime(month.year, 12, 31)).split(' ').last,
+        namesYears
+            ? '${month.year}'
+            : dayText(month, DateTime(month.year, 12, 31)).split(' ').last,
       );
       final double at = (x(index, width) - 10).clamp(
         0.0,

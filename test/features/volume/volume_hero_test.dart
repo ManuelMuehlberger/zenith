@@ -89,4 +89,39 @@ void main() {
 
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('All speaks of its months', (tester) async {
+    final report = sampleStores().insights.volume(Timeframe.all);
+    Future<void> show(VolumeController controller) => pumpZ(
+      tester,
+      VolumeHero(
+        report: sampleStores().insights.volume(
+          Timeframe.all,
+          block: controller.block,
+        ),
+        frame: Timeframe.all,
+        weightUnit: WeightUnit.kg,
+        today: today,
+        controller: controller,
+      ),
+    );
+
+    await show(VolumeController());
+
+    expect(find.text('sets a week, since Aug 2026'), findsOneWidget);
+    expect(find.textContaining('Busiest month '), findsOneWidget);
+    var bars = tester.widget<ZBars>(find.byType(ZBars));
+    expect(bars.values, hasLength(report.blocks.length));
+    expect(bars.describe(0), startsWith('August 2026, '));
+    expect(bars.describe(0), endsWith(' a week'));
+
+    await show(VolumeController()..chooseBlock(1));
+    expect(find.text('sets a week, September 2026'), findsOneWidget);
+
+    // A block that is gone is no block.
+    await show(VolumeController()..chooseBlock(99));
+    bars = tester.widget<ZBars>(find.byType(ZBars));
+    expect(bars.selected, isNull);
+    expect(tester.takeException(), isNull);
+  });
 }

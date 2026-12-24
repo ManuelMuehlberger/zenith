@@ -6,6 +6,7 @@ import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/history.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/muscle.dart';
+import 'package:zenith/domain/periods.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/domain/wording.dart';
@@ -359,5 +360,76 @@ void main() {
     expect(volume.blocks[16].value, 1);
     expect(volume.blocks.last.from, DateTime(2026, 3, 26));
     expect(volume.blocks[16].to, DateTime(2026, 3, 25));
+  });
+
+  group('All', () {
+    // 12 October to 22 December are 72 days.
+    final history = [
+      _workout(DateTime(2026, 10, 12, 8), bench, sets: 6),
+      _workout(DateTime(2026, 12, 21, 8), bench),
+      _workout(DateTime(2027, 3, 1, 8), bench),
+    ];
+    final on = DateTime(2026, 12, 22);
+
+    test('divides by the real weeks since the first workout', () {
+      final all = report(Timeframe.all, history: history, on: on);
+
+      expect(all.period, PeriodUnit.month);
+      expect(all.total.value, closeTo(9 / (72 / 7), 1e-9));
+      expect(all.total.usual, isNull);
+      expect(all.total.verdict, UsualVerdict.noComparison);
+      expect(
+        all.byMuscle[Muscle.triceps]!.value,
+        closeTo(4.5 / (72 / 7), 1e-9),
+      );
+      expect(all.exercises.single.sets, closeTo(9 / (72 / 7), 1e-9));
+      expect(all.exercises.single.kg, closeTo(4500 / (72 / 7), 1e-9));
+    });
+
+    test('has a block for each period with its amount a week', () {
+      final all = report(Timeframe.all, history: history, on: on);
+
+      expect(
+        [for (final b in all.blocks) (b.from, b.to, b.inFrame)],
+        [
+          (DateTime(2026, 10, 12), DateTime(2026, 10, 31), true),
+          (DateTime(2026, 11), DateTime(2026, 11, 30), true),
+          (DateTime(2026, 12), DateTime(2026, 12, 22), true),
+        ],
+      );
+      expect(all.blocks[0].value, closeTo(6 / (20 / 7), 1e-9));
+      expect(all.blocks[1].value, 0);
+      expect(all.blocks[2].value, closeTo(3 / (22 / 7), 1e-9));
+    });
+
+    test('a chosen period is averaged on its own', () {
+      VolumeReport at(int block) =>
+          report(Timeframe.all, history: history, on: on, block: block);
+
+      expect(at(0).total.value, closeTo(6 / (20 / 7), 1e-9));
+      expect(at(0).blocks.where((b) => b.inFrame), hasLength(1));
+      expect(at(1).total.value, 0);
+      expect(at(1).exercises, isEmpty);
+      // Past the last one means the last one.
+      expect(at(9).total.value, at(2).total.value);
+    });
+
+    test('is empty without a history', () {
+      final all = report(Timeframe.all, history: const [], block: 2);
+
+      expect(all.period, isNull);
+      expect(all.blocks, isEmpty);
+      expect(all.total.value, 0);
+    });
+
+    test('one workout counts as a week', () {
+      final all = report(
+        Timeframe.all,
+        history: [history.first],
+        on: DateTime(2026, 10, 12),
+      );
+
+      expect(all.total.value, 6);
+    });
   });
 }

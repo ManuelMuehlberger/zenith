@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/calendar.dart';
 import '../../domain/insights.dart';
+import '../../domain/periods.dart';
 import '../../domain/wording.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
@@ -307,19 +308,27 @@ class _LinePainter extends CustomPainter {
     _months(canvas, width);
   }
 
+  /// Longer than this, months would pile up and the years are named.
+  static const _mostMonths = 18;
+
   void _months(Canvas canvas, double width) {
     var free = 0.0;
-    var month = DateTime(plot.first.year, plot.first.month + 1);
+    final years = monthsSpanned(plot.first, plot.last) > _mostMonths ? 12 : 1;
+    var month = years == 1
+        ? DateTime(plot.first.year, plot.first.month + 1)
+        : DateTime(plot.first.year + 1);
     for (
       ;
       !month.isAfter(plot.last);
-      month = DateTime(month.year, month.month + 1)
+      month = DateTime(month.year, month.month + years)
     ) {
       final x = plot.x(month, width);
       if (daysBetween(plot.first, month) <= 3 || x < free) continue;
       // The short month, as the wording writes it in a date.
       final label = _text(
-        dayText(month, DateTime(month.year, 12, 31)).split(' ').last,
+        years == 1
+            ? dayText(month, DateTime(month.year, 12, 31)).split(' ').last
+            : '${month.year}',
       );
       if (x + label.width <= width) {
         label.paint(canvas, Offset(x, plot.height + 12));

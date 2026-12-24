@@ -1,18 +1,22 @@
 import 'exercise.dart';
 import 'history.dart';
 import 'muscle.dart';
+import 'periods.dart';
 import 'plan.dart';
 
 enum Timeframe {
   days7('7 days', '7d', 1),
   weeks4('4 weeks', '4w', 4),
-  months6('6 months', '6m', 26);
+  months6('6 months', '6m', 26),
+
+  /// Everything since the first workout, cut into [Period]s instead of blocks.
+  all('All', 'All', 0);
 
   const Timeframe(this.label, this.short, this.blocks);
   final String label;
   final String short;
 
-  /// Rolling 7-day blocks averaged for this timeframe.
+  /// Rolling 7-day blocks averaged for this timeframe, 0 for [all].
   final int blocks;
 }
 
@@ -71,8 +75,13 @@ class VolumeReport {
     required this.blocks,
     required this.exercises,
     this.muscle,
+    this.period,
   });
   final VolumeUnit unit;
+
+  /// What each of the [blocks] is for "All": they are then months, quarters or
+  /// years with their amount a week. Null means blocks of 7 days.
+  final PeriodUnit? period;
 
   /// The filter. Null means all muscles, where each set counts once.
   final Muscle? muscle;
@@ -82,6 +91,7 @@ class VolumeReport {
   final Map<Muscle, VolumeAmount> byMuscle;
 
   /// The blocks of the graph, oldest first: 18, or all of a longer timeframe.
+  /// For "All" one for each [period] since the first workout.
   final List<VolumeBlock> blocks;
   final List<ExerciseVolume> exercises;
 }

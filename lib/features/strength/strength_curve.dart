@@ -44,6 +44,13 @@ class StrengthCurve extends StatelessWidget {
     return percentText(_one == null ? report.gainPercent : _one!.gainPercent);
   }
 
+  String get _span => switch (frame) {
+    Timeframe.all when report.together.isNotEmpty =>
+      '$_name, since ${monthTitle(report.together.first.date, today)}',
+    Timeframe.all => _name,
+    _ => '$_name, in ${frame.label}',
+  };
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -85,7 +92,7 @@ class StrengthCurve extends StatelessWidget {
                     : null,
               ),
               Text(
-                '$_name, in ${frame.label}',
+                _span,
                 style: ZText.small.copyWith(color: context.z.inkSoft),
               ),
             ],

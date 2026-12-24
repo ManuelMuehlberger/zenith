@@ -43,8 +43,11 @@ class InsightsData {
         ? 0
         : daysBetween(history.last.startedAt, today);
     final firstWeek = history.isNotEmpty && age < 7;
-    // A longer timeframe says nothing before there is a week to compare.
-    final frame = history.isEmpty || firstWeek ? Timeframe.days7 : chosen;
+    // A longer timeframe says nothing before there is a week to compare, only
+    // "All" is there from the first workout on.
+    final frame = history.isEmpty || (firstWeek && chosen != Timeframe.all)
+        ? Timeframe.days7
+        : chosen;
     final strength = stores.insights.strength(frame);
     return InsightsData._(
       today: today,
