@@ -94,15 +94,15 @@ class ExercisePictures {
 
   /// Once: cleans the pictures that earlier versions stored with everything
   /// that was written about them, those of the folder and those that [images]
-  /// shows elsewhere. A picture that cannot be cleaned is tried at the next
-  /// start. Never fails.
+  /// shows elsewhere in the storage of the app. A picture that cannot be
+  /// cleaned is tried at the next start. Never fails.
   Future<void> cleanStored(Iterable<String> images) async {
     final documents = _documents!;
     try {
       final mark = File('$documents/$cleanedMark');
       if (await mark.exists()) return;
       final directory = Directory('$documents/$folder');
-      final paths = <String>{
+      final found = <String>[
         if (await directory.exists())
           await for (final file in directory.list())
             if (file is File) file.path,
@@ -110,7 +110,16 @@ class ExercisePictures {
           for (final entry in _entries(image))
             for (final path in _placesOf(entry))
               if (await File(path).exists()) path,
-      };
+      ];
+      // The documents folder lies in the private storage of the app.
+      final storage = await Directory(documents).parent.resolveSymbolicLinks();
+      final paths = <String>{};
+      for (final path in found) {
+        final real = await File(path).resolveSymbolicLinks();
+        // Older data can name a file elsewhere, such as the original in the
+        // gallery. That is never written.
+        if (real.startsWith('$storage/')) paths.add(real);
+      }
       var all = true;
       for (final path in paths) {
         all = await _clean(path) && all;

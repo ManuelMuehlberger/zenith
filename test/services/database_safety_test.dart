@@ -276,6 +276,89 @@ void main() {
       }
     });
 
+    /// Writes [to], a journal or write-ahead log of the data that is there
+    /// now, as SQLite would apply it to whatever file stands beside it.
+    Future<void> leftover(String suffix, String to) async {
+      final other = '${sandbox.path}/other.db';
+      File(files.path).copySync(other);
+      final db = await openDatabase(other, singleInstance: false);
+      Future<void> change(DatabaseExecutor on) async {
+        await on.update('UserData', {'name': 'Stale'});
+        for (var i = 0; i < 200; i++) {
+          await on.insert('Exercise', {
+            'slug': 'stale-$i',
+            'name': 'x' * 500,
+            'primaryMuscleGroup': 'Chest',
+          });
+        }
+      }
+
+      if (suffix == '-wal') {
+        await db.rawQuery('PRAGMA journal_mode = WAL');
+        await change(db);
+        File('$other$suffix').copySync(to);
+      } else {
+        // A small cache makes the journal count while the change still runs.
+        await db.execute('PRAGMA cache_size = 1');
+        await db.transaction((txn) async {
+          await change(txn);
+          File('$other$suffix').copySync(to);
+        });
+      }
+      await db.close();
+    }
+
+    for (final suffix in ['-journal', '-wal']) {
+      test('after one that left a lone $suffix keeps the new data', () async {
+        final stale = '${sandbox.path}/stale';
+        await leftover(suffix, stale);
+        await service(picked).importData();
+        // What is left when the app ends between the two deletions, and the
+        // file went first.
+        File(stale).copySync('${files.backup}$suffix');
+
+        await service(picked, onStep: snapshot).importData();
+        final copied = killed.first;
+        expect(
+          File('${copied.path}/workout_tracker.db.import').existsSync(),
+          isTrue,
+        );
+        await reset(copied);
+        await files.recover();
+
+        expect(await state(), 'New new picture');
+        final db = await DatabaseHelper().database;
+        final check = await db.rawQuery('PRAGMA quick_check');
+        expect(check.single.values.single, 'ok');
+        expect(
+          await db.query('Exercise', where: "slug LIKE 'stale-%'"),
+          isEmpty,
+        );
+        await DatabaseHelper().close();
+        expect(File('${files.backup}$suffix').existsSync(), isFalse);
+      });
+    }
+
+    test('never leaves the changes of the old data alone', () async {
+      File('${files.path}-wal').writeAsStringSync('');
+      await service(picked, onStep: snapshot).importData();
+
+      for (final from in killed) {
+        final kept = '${from.path}/workout_tracker.db.backup';
+        for (final suffix in ['-journal', '-wal']) {
+          if (File('$kept$suffix').existsSync()) {
+            expect(
+              File(kept).existsSync() ||
+                  File(
+                    '${from.path}/workout_tracker.db.restoring',
+                  ).existsSync(),
+              isTrue,
+            );
+          }
+        }
+      }
+    });
+
     test('is taken back before the next one', () async {
       await service(picked, onStep: snapshot).importData();
       // The last state before the restore counts.
@@ -305,14 +388,21 @@ void main() {
         expect(await files.hasLeftovers, isFalse);
       });
 
-      test('gets its journal back before it was replaced', () async {
+      test('gets its changes back before it was replaced', () async {
+        // Its latest change is only in the log, which was moved away already.
+        final db = await openDatabase(files.path, singleInstance: false);
+        await db.rawQuery('PRAGMA journal_mode = WAL');
+        await db.update('UserData', {'name': 'Latest'});
         File(files.path).copySync(files.backup);
-        File(files.path).copySync(files.staged);
-        File('${files.backup}-journal').writeAsStringSync('');
+        File('${files.path}-wal').copySync('${sandbox.path}/log');
+        await db.close();
+        File(files.backup).copySync(files.path);
+        File(files.backup).copySync(files.staged);
+        File('${sandbox.path}/log').copySync('${files.backup}-wal');
 
         await files.recover();
 
-        expect(await state(), 'Old old picture');
+        expect(await state(), 'Latest old picture');
         expect(await files.hasLeftovers, isFalse);
       });
 

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:zenith/data/exercise_pictures.dart';
@@ -135,6 +136,41 @@ void main() {
       final later = store('${ExercisePictures.folder}/later.jpg');
       await pictures.cleanStored([]);
       expect(tellsThePlace(later.readAsBytesSync()), isTrue);
+    });
+
+    test('only those in the storage of the app', () async {
+      // As on a phone: the documents folder beside the cache of the app.
+      final app = Directory('${temp.path}/app');
+      final own = Directory('${app.path}/documents')
+        ..createSync(recursive: true);
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('plugins.flutter.io/path_provider'),
+            (_) async => own.path,
+          );
+      final phone = ExercisePictures();
+      await phone.open();
+      File place(String path) => File('${temp.path}/$path')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(jpegWithPlace());
+      final original = place('gallery/holiday.jpg');
+      final cached = place('app/cache/picked.jpg');
+      final link = Link('${app.path}/cache/link.jpg')
+        ..createSync(original.path);
+
+      await phone.cleanStored([
+        original.path,
+        '${own.path}/../../gallery/holiday.jpg',
+        link.path,
+        'file://${cached.path}',
+      ]);
+
+      expect(original.readAsBytesSync(), jpegWithPlace());
+      expect(tellsThePlace(cached.readAsBytesSync()), isFalse);
+      expect(
+        File('${own.path}/${ExercisePictures.cleanedMark}').existsSync(),
+        isTrue,
+      );
     });
 
     test('again at the next start if one could not be written', () async {

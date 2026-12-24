@@ -53,12 +53,26 @@ class DatabaseFiles {
     }
   }
 
-  /// Moves the changes that are not yet in the file at [from] to [to].
+  /// Moves the changes that are not yet in the file at [from] to [to], never
+  /// over changes that are there.
   static Future<void> moveSidecars(String from, String to) async {
     for (final suffix in ['-journal', '-wal']) {
       final file = File('$from$suffix');
-      if (await file.exists()) await file.rename('$to$suffix');
+      if (await file.exists() && !await File('$to$suffix').exists()) {
+        await file.rename('$to$suffix');
+      }
     }
+  }
+
+  /// The changes beside the file go first: without their file they would not
+  /// be seen, and could later be taken for those of another database.
+  static Future<void> deleteDatabaseAt(
+    String path, {
+    RestoreStep? onStep,
+  }) async {
+    await deleteSidecars(path);
+    onStep?.call();
+    await deleteIfExists(path);
   }
 
   /// Checks a copy of the database at [source], as Android deletes a damaged
@@ -151,8 +165,9 @@ class DatabaseFiles {
       await File(backup).rename(path);
       onStep?.call();
     }
-    // They may have been moved away before the database was replaced.
-    if (isCutOff || !hasLive || await File(staged).exists()) {
+    // They may have been moved away before the database was replaced. Without
+    // a marker, those of a backup that is gone belong to older data.
+    if (isCutOff || !hasLive || (hasBackup && await File(staged).exists())) {
       await moveSidecars(backup, path);
       onStep?.call();
     }
@@ -165,10 +180,7 @@ class DatabaseFiles {
         isCutOff ||
         !await File(backup).exists() ||
         await inspect(path) == DatabaseState.good;
-    if (isSpare) {
-      await deleteIfExists(backup);
-      await deleteSidecars(backup);
-    }
+    if (isSpare) await deleteDatabaseAt(backup, onStep: onStep);
     await deleteIfExists('$backup.part');
     onStep?.call();
     await deleteIfExists(staged);

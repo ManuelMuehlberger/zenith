@@ -317,8 +317,7 @@ class ExportImportService {
       await pictures.unpack(staged.path);
       final replaced = await pictures.imagesIn(files.path);
       // A leftover here would pass for the data this restore replaces.
-      await DatabaseFiles.deleteIfExists(files.backup);
-      await DatabaseFiles.deleteSidecars(files.backup);
+      await DatabaseFiles.deleteDatabaseAt(files.backup);
       await File(files.marker).create();
       _onStep?.call();
       try {
@@ -435,9 +434,8 @@ class ExportImportService {
       // Only now is the old copy redundant. After a failed restore it is the
       // only one left, so it stays on disk.
       try {
-        await DatabaseFiles.deleteIfExists(backupPath);
+        await DatabaseFiles.deleteDatabaseAt(backupPath, onStep: _onStep);
         _onStep?.call();
-        await DatabaseFiles.deleteSidecars(backupPath);
       } catch (e) {
         _logger.warning('Failed to delete the old database: $e');
       }
