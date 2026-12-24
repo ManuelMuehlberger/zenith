@@ -474,7 +474,7 @@ Pictures: `home`, `home-calendar`, `home-after-workout`, `home-no-plan`, `home-f
 
 ### 9.7 Insights
 
-Pictures: `insights-7d`, `insights-4w`, `insights-6m`, `insights-empty`, `insights-first-week`, `strength`, `exercise-progress` (from before the stairs), `volume-7d`, `volume-4w`, `body-weight`, and their states.
+Pictures: `insights-7d`, `insights-4w`, `insights-6m`, `insights-empty`, `insights-first-week`, `strength`, `exercise-progress` (from before the stairs), `volume-7d`, `volume-4w`, `body-weight`, and their states. The pictures, sheets and prototype of `exercise-progress` come from the design boards of before: for the card of an exercise the text below applies there.
 
 - The timeframes have different cards on purpose. Follow each picture.
 - **All**, from the first workout on: sun and mountain, Strength, then Volume and Body weight tiles.
