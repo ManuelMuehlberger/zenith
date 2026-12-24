@@ -58,23 +58,44 @@ void main() {
     );
   });
 
-  test('after many workouts the older ones share bars', () {
-    final sessions = [
-      for (var i = 0; i < 200; i++)
-        session(
-          const [SetEntry.strength(reps: 8, kg: 60)],
-          ago: 200 - i,
-          oneRepMaxKg: 40.0 + i,
-        ),
-    ];
+  test('charts six months, the weighted workouts only', () {
+    const sets = [SetEntry.strength(reps: 8, kg: 60)];
+    final old = session(sets, ago: 200, oneRepMaxKg: 70);
+    final bare = session(const [SetEntry.strength(reps: 9, kg: 0)], ago: 20);
+    final recent = session(sets, ago: 100, oneRepMaxKg: 76);
+    final sessions = [old, recent, bare];
+    List<ExerciseSession> charted(ExerciseMeasure measure) =>
+        measure.charted(sessions, Timeframe.days7, today);
 
-    final bars = ExerciseMeasure.weight.bars(sessions);
+    expect(charted(ExerciseMeasure.weight), [recent]);
+    expect(charted(ExerciseMeasure.reps), [recent, bare]);
+    // Nothing that recent: all of them, never an empty chart.
+    expect(ExerciseMeasure.weight.charted([old], Timeframe.weeks4, today), [
+      old,
+    ]);
+  });
 
-    expect(bars, hasLength(36));
-    // The newest 24 one by one, before them the best of each group.
-    expect(bars.sublist(12), sessions.sublist(176));
-    expect(bars[11], same(sessions[175]));
-    expect(ExerciseMeasure.weight.bars(sessions.sublist(164)), hasLength(36));
-    expect(ExerciseMeasure.weight.bars(sessions.sublist(170)), hasLength(30));
+  test('stands the stairs on the heaviest set', () {
+    final done = session(const [
+      SetEntry.strength(reps: 12, kg: 50),
+      SetEntry.strength(reps: 3, kg: 60),
+      SetEntry.strength(reps: 5, kg: 60),
+    ]);
+
+    expect(ExerciseMeasure.weight.stepOf(done), 60);
+    expect(ExerciseMeasure.weight.setOf(done).reps, 5);
+    expect(ExerciseMeasure.weight.setLabel, 'Heaviest set');
+    expect(ExerciseMeasure.reps.stepOf(done), 12);
+    expect(ExerciseMeasure.reps.setLabel, 'Best set');
+  });
+
+  test('writes the numbers on the steps', () {
+    String on(ExerciseMeasure measure, double value, WeightUnit unit) =>
+        measure.stepText(value, unit, withUnit: true);
+
+    expect(ExerciseMeasure.weight.stepText(47.5, WeightUnit.kg), '47.5');
+    expect(on(ExerciseMeasure.weight, 60, WeightUnit.lb), '132.5 lb');
+    expect(on(ExerciseMeasure.reps, 12, WeightUnit.kg), '12 reps');
+    expect(on(ExerciseMeasure.time, 90, WeightUnit.kg), '1:30');
   });
 }

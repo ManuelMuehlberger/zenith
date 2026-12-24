@@ -1,14 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/features/strength/exercise_chart.dart';
 import 'package:zenith/features/strength/exercise_progress_page.dart';
-import 'package:zenith/ui/charts.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'strength_harness.dart';
 
 const _page = ExerciseProgressPage(id: 'bench-press');
 
-ZBars _bars(WidgetTester tester) => tester.widget<ZBars>(find.byType(ZBars));
+ExerciseChart _chart(WidgetTester tester) =>
+    tester.widget<ExerciseChart>(find.byType(ExerciseChart));
 
 void main() {
   testWidgets('shows an exercise and switches to another', (tester) async {
@@ -28,21 +29,52 @@ void main() {
     tester,
   ) async {
     await pumpPage(tester, _page);
-    final chart = tester.getRect(find.byType(ZBars));
-    expect(_bars(tester).values.length, lessThanOrEqualTo(36));
+    final chart = tester.getRect(find.byType(ExerciseChart));
 
     await tester.dragFrom(
       chart.centerRight - const Offset(2, 0),
       Offset(4 - chart.width, 0),
     );
     await tester.pumpAndSettle();
-    expect(_bars(tester).selected, 0);
-    expect(find.text('Wed 19 Aug'), findsOneWidget);
+    expect(_chart(tester).selected, 0);
+    expect(find.text('Heaviest set, Wed 19 Aug'), findsOneWidget);
 
     await tapLabel(tester, 'Timeframe, now 7 days. Change it');
     await tapLabel(tester, '4 weeks');
-    expect(_bars(tester).selected, isNull);
+    expect(_chart(tester).selected, isNull);
     expect(find.text('in 4 weeks'), findsOneWidget);
+  });
+
+  testWidgets('lets the day go on a tap outside, not on a scroll', (
+    tester,
+  ) async {
+    await pumpPage(tester, _page, size: const Size(390, 700));
+    final chart = tester.getRect(find.byType(ExerciseChart));
+    await tester.tapAt(chart.centerLeft + const Offset(4, 0));
+    await tester.pumpAndSettle();
+    expect(_chart(tester).selected, 0);
+
+    await tester.dragFrom(const Offset(200, 650), const Offset(0, -40));
+    await tester.pumpAndSettle();
+    expect(_chart(tester).selected, 0);
+
+    // Beside the name in the header.
+    await tester.tapAt(const Offset(300, 34));
+    await tester.pumpAndSettle();
+    expect(_chart(tester).selected, isNull);
+  });
+
+  testWidgets('lets the day go on a second tap on it', (tester) async {
+    await pumpPage(tester, _page);
+    final chart = tester.getRect(find.byType(ExerciseChart));
+    final first = chart.centerLeft + const Offset(4, 0);
+
+    await tester.tapAt(first);
+    await tester.pumpAndSettle();
+    await tester.tapAt(first);
+    await tester.pumpAndSettle();
+
+    expect(_chart(tester).selected, isNull);
   });
 
   testWidgets('shows pounds', (tester) async {

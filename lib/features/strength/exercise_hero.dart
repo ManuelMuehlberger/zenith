@@ -4,12 +4,14 @@ import '../../domain/insights.dart';
 import '../../domain/profile.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
-import '../../ui/charts.dart';
 import '../../ui/surfaces.dart';
+import 'exercise_chart.dart';
+import 'exercise_chart_layout.dart';
 import 'exercise_measure.dart';
 import 'strength_texts.dart';
 
-/// The number of an exercise, one bar for each workout and the set behind it.
+/// The number of an exercise, its stairs and line over time and the set behind
+/// them.
 class ExerciseHero extends StatelessWidget {
   const ExerciseHero({
     required this.report,
@@ -25,45 +27,35 @@ class ExerciseHero extends StatelessWidget {
   final WeightUnit unit;
   final DateTime today;
 
-  /// The bar picked by dragging, see [ExerciseMeasure.bars].
+  /// The workout picked by dragging, see [ExerciseMeasure.charted].
   final int? selected;
   final ValueChanged<int?> onSelected;
 
-  /// The bars reach a little further out than the text.
-  static const double _chartSide = 17;
-  static const double _textInset = ZSize.cardPadding - _chartSide;
-
   ExerciseMeasure get _measure => ExerciseMeasure.of(report);
-
-  Widget _inset(Widget child) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: _textInset),
-    child: child,
-  );
 
   @override
   Widget build(BuildContext context) {
-    final sessions = report.sessions;
-    final bars = _measure.bars(sessions);
-    final shown = sessions.isEmpty
-        ? null
-        : selected != null
-        ? bars[selected!]
-        : sessions[_measure.current(sessions)];
+    final charted = _measure.charted(report.sessions, frame, today);
+    final at = charted.isEmpty ? null : selected ?? _measure.current(charted);
+    final shown = at == null ? null : charted[at];
     return ZCard(
       surface: ZSurface.orange,
-      padding: const EdgeInsets.fromLTRB(_chartSide, 20, _chartSide, 16),
+      padding: const EdgeInsets.fromLTRB(
+        ZSize.cardPadding,
+        20,
+        ZSize.cardPadding,
+        16,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _inset(_top(context, shown)),
+          _top(context, shown),
           // Never an empty chart (GR6).
           if (shown != null) ...[
-            const SizedBox(height: 18),
-            _bars(bars),
-            const SizedBox(height: 8),
-            _inset(_dates(bars)),
+            const SizedBox(height: 14),
+            _chart(charted, at!),
             const SizedBox(height: 12),
-            _inset(_set(context, shown)),
+            _set(context, shown),
           ],
         ],
       ),
@@ -92,10 +84,28 @@ class ExerciseHero extends StatelessWidget {
               context,
             ).clamp(maxScaleFactor: 1.3),
           ),
-          Text(_measure.label, style: ZText.small),
+          _legend(context),
         ],
       ),
       if (report.sessions.isNotEmpty) ?_gain(),
+    ],
+  );
+
+  /// The white mark stands for the line, which needs a weight.
+  Widget _legend(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    spacing: 7,
+    children: [
+      if (_measure == ExerciseMeasure.weight)
+        Container(
+          width: 14,
+          height: 4,
+          decoration: BoxDecoration(
+            color: context.z.onNight,
+            borderRadius: const BorderRadius.all(Radius.circular(2)),
+          ),
+        ),
+      Flexible(child: Text(_measure.label, style: ZText.small)),
     ],
   );
 
@@ -126,39 +136,34 @@ class ExerciseHero extends StatelessWidget {
     );
   }
 
-  Widget _bars(List<ExerciseSession> sessions) {
-    return ZBars(
-      values: [for (final session in sessions) _measure.valueOf(session)],
-      selected: selected,
-      highlighted: {
-        for (final (index, session) in sessions.indexed)
-          if (session.inFrame) index,
-      },
-      height: 150,
-      onOrange: true,
-      onSelected: onSelected,
-      describe: (index) {
-        final session = sessions[index];
-        final day = dayText(session.workout.startedAt, today);
-        return '$day, ${_measure.text(_measure.valueOf(session), unit)}';
-      },
-    );
-  }
-
-  Widget _dates(List<ExerciseSession> bars) {
-    final days = {
-      // A first bar can stand for a group of workouts.
-      dateText(report.sessions.first.workout.startedAt, today),
-      dateText(bars.last.workout.startedAt, today),
-    };
-    return ExcludeSemantics(
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        spacing: 12,
-        children: [for (final day in days) Text(day, style: ZText.tiny)],
-      ),
-    );
-  }
+  Widget _chart(List<ExerciseSession> charted, int at) => ExerciseChart(
+    points: [
+      for (final session in charted)
+        LiftPoint(
+          date: session.workout.startedAt,
+          step: _measure.stepOf(session),
+          line: _measure == ExerciseMeasure.weight ? session.oneRepMaxKg : null,
+          inFrame: session.inFrame,
+        ),
+    ],
+    today: today,
+    shown: at,
+    selected: selected,
+    onSelected: onSelected,
+    stepText: (step, {required long}) =>
+        _measure.stepText(step, unit, withUnit: long),
+    semanticLabel: _measure == ExerciseMeasure.weight
+        ? 'One-rep max and heaviest set'
+        : _measure.label,
+    describe: (index) {
+      final session = charted[index];
+      final day = dayText(session.workout.startedAt, today);
+      final value = _measure.text(_measure.valueOf(session), unit);
+      if (_measure != ExerciseMeasure.weight) return '$day, $value';
+      final set = setText(_measure.setOf(session), unit);
+      return '$day, $value, heaviest set $set';
+    },
+  );
 
   Widget _set(BuildContext context, ExerciseSession shown) => Container(
     padding: const EdgeInsets.only(top: 12),
@@ -170,9 +175,30 @@ class ExerciseHero extends StatelessWidget {
     child: Wrap(
       alignment: WrapAlignment.spaceBetween,
       spacing: 12,
+      runSpacing: 4,
       children: [
-        Text(dayText(shown.workout.startedAt, today), style: ZText.body),
-        Text(setText(shown.best, unit), style: ZText.label),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 7,
+          children: [
+            Container(
+              width: 12,
+              height: 12,
+              decoration: BoxDecoration(
+                color: context.z.ink,
+                borderRadius: const BorderRadius.all(Radius.circular(3)),
+              ),
+            ),
+            Flexible(
+              child: Text(
+                '${_measure.setLabel}, '
+                '${dayText(shown.workout.startedAt, today)}',
+                style: ZText.body,
+              ),
+            ),
+          ],
+        ),
+        Text(setText(_measure.setOf(shown), unit), style: ZText.label),
       ],
     ),
   );
