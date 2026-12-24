@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/calendar.dart';
 import '../../domain/insights.dart';
 import '../../domain/muscle.dart';
 import '../../domain/wording.dart';
@@ -10,6 +11,7 @@ import '../../theme/zenith_tokens.dart';
 import '../../ui/figure.dart';
 import '../../ui/surfaces.dart';
 import 'muscle_row.dart';
+import 'muscle_strip.dart';
 import 'volume_controller.dart';
 
 /// The figure beside the ten muscles.
@@ -18,6 +20,8 @@ class MuscleCard extends StatelessWidget {
     required this.sets,
     required this.shape,
     required this.controller,
+    required this.frame,
+    this.first = 0,
     super.key,
   });
 
@@ -25,6 +29,10 @@ class MuscleCard extends StatelessWidget {
   final VolumeReport sets;
   final FigureShape shape;
   final VolumeController controller;
+  final Timeframe frame;
+
+  /// The oldest block of the report that gets a field, like the bars.
+  final int first;
 
   static const double _figureWidth = 171;
   static const double _figureHeight = 372;
@@ -114,8 +122,25 @@ class MuscleCard extends StatelessWidget {
     );
   }
 
+  /// Six months and longer show how each muscle went instead of a gauge.
+  bool get _strips => daysBack(frame) >= daysBack(Timeframe.months6);
+
+  /// The most sets a week any muscle had in any block.
+  double get _most =>
+      sets.muscleBlocks.values.expand((values) => values).fold<double>(0, max);
+
+  MuscleStrip _strip(Muscle muscle, double most) {
+    final picked = controller.block;
+    return MuscleStrip(
+      values: sets.muscleBlocks[muscle]!.sublist(first),
+      max: max(1, most),
+      picked: picked == null || picked < first ? null : picked - first,
+    );
+  }
+
   Widget _rows(BuildContext context) {
     final scale = _scale;
+    final most = _strips ? _most : 0.0;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -127,12 +152,46 @@ class MuscleCard extends StatelessWidget {
             max: scale,
             selected: controller.muscle == muscle,
             onTap: () => controller.chooseRow(muscle),
+            strip: _strips ? _strip(muscle, most) : null,
           ),
-        if (Muscle.values.any((muscle) => _of(muscle).usual != null))
+        if (_strips)
+          if (most > 0) _shades(context, most) else const SizedBox.shrink()
+        else if (Muscle.values.any((muscle) => _of(muscle).usual != null))
           _key(context),
       ],
     );
   }
+
+  /// What the greys of the strips mean.
+  Widget _shades(BuildContext context, double most) => Padding(
+    padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+    child: Row(
+      spacing: 7,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 1,
+          children: [
+            for (final color in ChartPalette.heat)
+              Container(
+                width: 7,
+                height: 12,
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: const BorderRadius.all(Radius.circular(2)),
+                ),
+              ),
+          ],
+        ),
+        Flexible(
+          child: Text(
+            '0 to ${countText((most * 2).round() / 2, 'set')}',
+            style: ZText.tiny.copyWith(color: context.z.inkSoft),
+          ),
+        ),
+      ],
+    ),
+  );
 
   Widget _key(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),

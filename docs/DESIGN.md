@@ -189,7 +189,7 @@ Screens are built from these components. A screen must not draw its own button, 
 
 ### Charts
 
-- **GR1** Bars: 6 px gap, with many bars a third of the space, corner a third of the width, 3 px minimum height, one colour. The chosen span is orange, everything before is dark. On orange cards the chosen span is white.
+- **GR1** Bars: 6 px gap, with many bars a third of the space, corner a third of the width, 3 px minimum height, one colour. The chosen span is orange, everything before is dark (the volume page over six months and longer: only the newest bar). On orange cards the chosen span is white.
 - **GR2** The usual band is white behind the bars, with the key "usual 24 to 33" below.
 - **GR3** Lines: 3 px, round joints, a filled dot at the end.
 - **GR4** Dragging across bars selects one and updates number, name and date above. Every value can also be reached with screen reader swipes.
@@ -470,14 +470,14 @@ Pictures: `home`, `home-calendar`, `home-after-workout`, `home-no-plan`, `home-f
 
 ### 9.7 Insights
 
-Pictures: `insights-7d`, `insights-4w`, `insights-6m`, `insights-empty`, `insights-first-week`, `strength`, `exercise-progress`, `volume-7d`, `volume-4w`, `body-weight`, and their states.
+Pictures: `insights-7d`, `insights-4w`, `insights-6m`, `insights-empty`, `insights-first-week`, `strength`, `exercise-progress` (from before the stairs), `volume-7d`, `volume-4w`, `body-weight`, and their states.
 
 - The three timeframes have different cards on purpose. Follow each picture.
 - 7 days without a workout: "No workouts in the last 7 days" in the Workouts card, the other cards stay.
 - A number or graph on a card of a timeframe is from that timeframe. The Workouts card of 6 months counts the last 26 calendar weeks, the same as its dots, and divides by them for the average. A shorter history is divided by its own weeks, at least one.
 - **Strength:** figures, chips, curve, list. "Split" shows every exercise, the chosen one stands out. A tap on a row opens the exercise.
-- **Exercise:** the name opens "All lifts" to switch. Dragging the bars shows one day. A row opens that workout.
-- **Volume:** a tap on a muscle row filters everything and turns the figure if needed. A second tap clears it. Dragging the bars picks one block and names its dates.
+- **Exercise:** the name opens "All lifts" to switch. One orange card: dark stairs for the heaviest set of each workout over six months, or the timeframe when it is longer (all workouts when there is none in that time), the estimate as a line above them, dark before the timeframe and white in it. Without weight and for cardio there are only the stairs, of reps or time. A number stands on a step only where it touches no other number, the line or an edge. Dragging or tapping picks a workout for the whole card, a tap on it again or outside lets it go. A row of the list opens that workout.
+- **Volume:** a tap on a muscle row filters everything and turns the figure if needed. A second tap clears it. Dragging the bars picks one block and names its dates. Over six months and longer the bars and the strips begin with the first trained week (18 bars at least), only the newest bar is orange, and each muscle shows a strip in place of its gauge: one field for each bar, in four greys from nothing to the most, with "0 to 18.5 sets" below.
 - **Body weight:** ruler and buttons in steps of 0.1, in kg and in lb, 20 to 300 kg. "Save for today" replaces an entry from today. First time: starts at 70 kg. Without entries only the ruler is shown.
 
 ### 9.8 History

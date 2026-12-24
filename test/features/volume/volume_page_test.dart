@@ -101,18 +101,20 @@ void main() {
     expect(find.textContaining('usual '), findsNothing);
   });
 
-  testWidgets('draws 26 weeks of six months on a narrow phone', (tester) async {
+  testWidgets('draws the weeks since the start over six months', (
+    tester,
+  ) async {
     await pumpVolume(tester, size: const Size(360, 1700));
     await chooseTimeframe(tester, now: '7 days', next: '6 months');
 
     final bars = find.byType(ZBars);
-    expect(tester.widget<ZBars>(bars).values, hasLength(26));
+    expect(tester.widget<ZBars>(bars).values, hasLength(18));
     final chart = tester.getRect(bars);
-    await tester.tapAt(chart.centerLeft + Offset(chart.width / 52, 0));
+    await tester.tapAt(chart.centerLeft + Offset(chart.width / 36, 0));
     await tester.pumpAndSettle();
 
     expect(tester.widget<ZBars>(bars).selected, 0);
-    expect(find.text('sets, 24 to 30 Jun'), findsOneWidget);
+    expect(find.text('sets, 19 to 25 Aug'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

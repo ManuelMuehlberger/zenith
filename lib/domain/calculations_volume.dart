@@ -60,6 +60,12 @@ VolumeReport volumeReport(
           inFrame: shown.contains(age),
         ),
     ],
+    muscleBlocks: {
+      for (final group in Muscle.values)
+        group: List.unmodifiable(
+          tally.blocks[group]!.take(charted).toList().reversed,
+        ),
+    },
     exercises: tally.exercises(),
   );
 }
