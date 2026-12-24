@@ -132,9 +132,9 @@ class LiveStep {
     this.setId = '',
     this.entry = const SetEntry(),
     this.restSeconds = 0,
-    this.elapsed = Duration.zero,
     this.setsDone = 0,
     this.alert = '',
+    this.clock,
   });
   final LiveKind kind;
   final String title;
@@ -148,8 +148,9 @@ class LiveStep {
   /// The rest after this set, 0 for none.
   final int restSeconds;
 
-  /// What the cardio clock of this exercise has collected.
-  final Duration elapsed;
+  /// The cardio clock of this exercise, which also runs while another one is up.
+  /// Only on its first open set: logging that one ends the clock.
+  final CardioClock? clock;
 
   /// Sets of the workout that are logged before this one.
   final int setsDone;
@@ -167,7 +168,7 @@ class LiveStep {
     'seconds': entry.seconds,
     'level': entry.level,
     'rest': restSeconds,
-    'elapsed': elapsed.inMilliseconds,
+    'clock': clockJson(clock),
     'done': setsDone,
     'alert': alert,
     'faces': {
@@ -184,7 +185,6 @@ class LiveCard {
     required this.sets,
     required this.steps,
     this.rest,
-    this.clock,
   });
   final String workoutId;
   final DateTime startedAt;
@@ -198,16 +198,12 @@ class LiveCard {
   /// Also after it ended, until something else happens.
   final RestTimer? rest;
 
-  /// The cardio clock of the first step.
-  final CardioClock? clock;
-
   Map<String, Object?> toJson() => {
     'v': liveCardVersion,
     'workout': workoutId,
     'startedAt': startedAt.millisecondsSinceEpoch,
     'sets': sets,
     'rest': restJson(rest),
-    'clock': clockJson(clock),
     'restOver': restOverText,
     'restUntil': 'Rest until',
     'steps': [for (final step in steps) step.toJson()],
@@ -315,16 +311,13 @@ LiveCard liveCardOf(
     clockOf: clockOf,
     draftOf: draftOf,
   ).of(workout);
-  final first = steps.first;
+  final up = steps.first.kind;
   return LiveCard(
     workoutId: workout.id,
     startedAt: workout.startedAt,
     sets: [for (final exercise in workout.exercises) exercise.sets.length],
     steps: steps,
-    rest: first.kind == LiveKind.set || first.kind == LiveKind.cardio
-        ? rest
-        : null,
-    clock: first.kind == LiveKind.cardio ? clockOf(first.exerciseId) : null,
+    rest: up == LiveKind.set || up == LiveKind.cardio ? rest : null,
   );
 }
 
@@ -357,7 +350,7 @@ class _Steps {
         final isLast = done + 1 == total;
         steps.add(
           exercise.exercise.kind == ExerciseKind.cardio
-              ? _cardio(exercise, set, entry, done)
+              ? _cardio(exercise, set, entry, done, isFirst: logged == null)
               : _set(exercise, index, entry, done, isLast: isLast),
         );
         logged = entry;
@@ -475,8 +468,9 @@ class _Steps {
     SessionExercise exercise,
     SessionSet set,
     SetEntry entry,
-    int done,
-  ) {
+    int done, {
+    required bool isFirst,
+  }) {
     final minutes = entry.seconds > 0
         ? hoursText((entry.seconds / 60).round())
         : null;
@@ -523,7 +517,7 @@ class _Steps {
       exerciseId: exercise.id,
       setId: set.id,
       entry: entry,
-      elapsed: clockOf(exercise.id)?.elapsed ?? Duration.zero,
+      clock: isFirst ? clockOf(exercise.id) : null,
       setsDone: done,
       alert: [exercise.exercise.name, ?minutes].join(', '),
       faces: {

@@ -82,26 +82,46 @@ class FakePhone implements LiveActivity {
   @override
   Future<void> vibrate() async => vibrations++;
 
-  /// The steps, the rest and the clock with all taps on top of the card.
+  /// The steps with all taps on top of the card, and the rest and the clock
+  /// that count for the first one.
   ({List<_Json> steps, List<Object?>? rest, List<Object?>? clock}) get state {
     final card = this.card!;
-    var steps = (card['steps']! as List).cast<_Json>();
+    final steps = [...(card['steps']! as List).cast<_Json>()];
     var rest = card['rest'] as List<Object?>?;
-    var clock = card['clock'] as List<Object?>?;
+    final clocks = {
+      for (final step in steps) step['set']: step['clock'] as List<Object?>?,
+    };
     for (final tap in queue) {
-      final at = steps.indexWhere((step) => step['set'] == tap['set']);
+      final set = tap['set'];
+      final at = steps.indexWhere((step) => step['set'] == set);
       if (at < 0) continue;
-      rest = tap['rest'] as List<Object?>?;
-      clock = tap['clock'] as List<Object?>?;
-      if (tap['do'] == 'log' || tap['do'] == 'done') {
-        steps = [...steps]..removeAt(at);
-        final elapsed = steps.first['elapsed']! as int;
-        clock = steps.first['kind'] == 'cardio' && elapsed > 0
-            ? [elapsed, null]
-            : null;
+      final time = tap['at']! as int;
+      // Else the app went on since, and its rest counts.
+      if (at == 0 || rest == null || (rest[0]! as int) <= time) {
+        rest = tap['rest'] as List<Object?>?;
+      }
+      switch (tap['do']) {
+        case 'log' || 'done':
+          steps.removeAt(at);
+        case 'pause':
+          clocks[set] = tap['clock'] as List<Object?>?;
+        case 'start':
+          final since = clocks[set]?[1];
+          if (since != null) continue;
+          clocks.updateAll((_, clock) => _pausedAt(clock, time));
+          clocks[set] = tap['clock'] as List<Object?>?;
       }
     }
-    return (steps: steps, rest: rest, clock: clock);
+    final kind = steps.first['kind'];
+    final clock = kind == 'cardio' ? clocks[steps.first['set']] : null;
+    final canRest = kind != 'done' && kind != 'empty' && clock?[1] == null;
+    return (steps: steps, rest: canRest ? rest : null, clock: clock);
+  }
+
+  static List<Object?>? _pausedAt(List<Object?>? clock, int time) {
+    final since = clock?[1] as int?;
+    if (since == null) return clock;
+    return [(clock![0]! as int) + (time > since ? time - since : 0), null];
   }
 
   _Json get step => state.steps.first;

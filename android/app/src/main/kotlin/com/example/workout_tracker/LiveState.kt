@@ -3,9 +3,6 @@ package com.example.workout_tracker
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** The wire format of the card, see lib/domain/live_card.dart. */
-private const val VERSION = 1
-
 /**
  * For so long after a tap no other one counts, except after "+30 s": a double
  * tap must not reach the button that took the place.
@@ -14,11 +11,23 @@ private const val QUIET_MILLIS = 500L
 
 private const val EXTENSION_MILLIS = 30_000L
 
-class Rest(val start: Long, val end: Long)
+class Rest(val start: Long, val end: Long) {
+    companion object {
+        fun of(json: JSONArray?) = json?.let { Rest(it.getLong(0), it.getLong(1)) }
+    }
+}
 
 /** [since] is null while the clock is paused. */
 class Clock(val elapsed: Long, val since: Long?) {
     fun at(now: Long) = elapsed + if (since == null) 0 else now - since
+
+    /** The clock of the device can move back. */
+    fun pausedAt(now: Long) = if (since == null) this else Clock(elapsed + maxOf(0, now - since), null)
+
+    companion object {
+        fun of(json: JSONArray?) =
+            json?.let { Clock(it.getLong(0), if (it.isNull(1)) null else it.getLong(1)) }
+    }
 }
 
 /**
@@ -38,82 +47,87 @@ class LiveState private constructor(
     val isDismissed: Boolean,
 ) {
     /**
-     * Whether this version of the app wrote the card. Else, right after an
-     * update, only the taps count, until the app writes a new one.
+     * Null if another version of the app wrote the card. Right after an update
+     * only the taps count, until the app writes a new one.
      */
-    val isReadable = card.optInt("v") == VERSION
+    private val content = LiveContent.read(card)
+    val isReadable = content != null
 
-    /** The steps that are left, with the rest and the clock of the first one. */
-    val steps: List<JSONObject>
+    /** The steps that are left, with the rest and the clock that count for the first one. */
+    private val steps: List<LiveStep>
     val rest: Rest?
     val clock: Clock?
 
     init {
-        val left = if (isReadable) card.getJSONArray("steps").objects().toMutableList() else mutableListOf()
-        var rest = card.optJSONArray("rest")
-        var clock = card.optJSONArray("clock")
+        val left = content?.steps.orEmpty().toMutableList()
+        var rest = content?.rest
+        val clocks = left.associateTo(mutableMapOf()) { it.set to it.clock }
         for (tap in taps) {
-            val at = left.indexOfFirst { it.getString("set") == tap.getString("set") }
+            val set = tap.getString("set")
+            val at = left.indexOfFirst { it.set == set }
             if (at < 0) continue
-            rest = tap.optJSONArray("rest")
-            clock = tap.optJSONArray("clock")
-            if (tap.getString("do") in setOf("log", "done")) {
-                left.removeAt(at)
-                val next = left.first()
-                val elapsed = next.getLong("elapsed")
-                clock = if (next.getString("kind") == "cardio" && elapsed > 0) {
-                    JSONArray(listOf(elapsed, JSONObject.NULL))
-                } else {
-                    null
+            val time = tap.getLong("at")
+            // Else the app went on since, and its rest counts.
+            if (at == 0 || rest == null || rest.start <= time) rest = Rest.of(tap.optJSONArray("rest"))
+            when (tap.getString("do")) {
+                "log", "done" -> left.removeAt(at)
+                "pause" -> clocks[set] = Clock.of(tap.optJSONArray("clock"))
+                "start" -> if (clocks[set]?.since == null) {
+                    clocks.replaceAll { _, clock -> clock?.pausedAt(time) }
+                    clocks[set] = Clock.of(tap.optJSONArray("clock"))
                 }
             }
         }
+        val up = left.firstOrNull()
         steps = left
-        this.rest = rest?.let { Rest(it.getLong(0), it.getLong(1)) }
-        this.clock = clock?.let { Clock(it.getLong(0), if (it.isNull(1)) null else it.getLong(1)) }
+        clock = if (up?.kind == "cardio") clocks[up.set] else null
+        this.rest = rest?.takeIf { up?.kind != "done" && up?.kind != "empty" && clock?.since == null }
     }
 
+    /** These may only be asked for if [isReadable]. */
     val step get() = steps.first()
-    val kind: String get() = step.getString("kind")
-
-    /** The number of sets of each exercise. */
-    val sets get() = card.getJSONArray("sets").let { all -> List(all.length(), all::getInt) }
-    val cover get() = card.text("cover")
-    val vibrates get() = card.getBoolean("vibrate")
+    val sets get() = content!!.sets
+    val cover get() = content!!.cover
+    val vibrates get() = content!!.vibrates
 
     fun mode(now: Long) = when {
-        kind == "done" || kind == "empty" -> "work"
+        step.kind == "done" || step.kind == "empty" -> "work"
         clock?.since != null -> "run"
         rest != null -> if (now < rest.end) "rest" else "over"
         clock != null && clock.elapsed > 0 -> "pause"
         else -> "work"
     }
 
-    fun face(now: Long): JSONObject = step.getJSONObject("faces").getJSONObject(mode(now))
+    fun face(now: Long) = step.face(mode(now))
 
-    /** The card of the app, with the taps on top that it does not know yet. */
-    fun with(next: JSONObject) = copy(
-        card = next,
-        taps = taps.filter {
-            it.getString("workout") == next.getString("workout") &&
-                it.getInt("n") > next.getInt("applied")
-        },
-    )
+    /**
+     * The card of the app, with the taps on top that it does not know yet. One
+     * that cannot be read changes nothing.
+     */
+    fun with(next: JSONObject): LiveState {
+        val content = LiveContent.read(next) ?: return this
+        return copy(
+            card = next,
+            taps = taps.filter {
+                it.getString("workout") == content.workout && it.getInt("n") > content.applied
+            },
+        )
+    }
 
     /**
      * A tap on [button] of a card that shows [set]. Null if it does not count:
      * the card was behind, or it hit what a tap just before had put there.
      */
     fun tap(button: String, set: String, now: Long): LiveState? {
-        if (set.isEmpty() || set != step.getString("set")) return null
+        if (content == null || set.isEmpty() || set != step.set) return null
         if (now in quietUntil - QUIET_MILLIS until quietUntil) return null
 
-        var seconds = step.getLong("seconds")
+        var seconds = step.seconds
         var nextRest: Rest? = null
         var nextClock = clock
         when (button) {
             "log" -> {
-                nextRest = step.getLong("rest").takeIf { it > 0 }?.let { Rest(now, now + it * 1000) }
+                nextRest = step.rest.takeIf { it > 0 }?.let { Rest(now, now + it * 1000) }
                 nextClock = null
             }
             "done" -> {
@@ -129,17 +143,17 @@ class LiveState private constructor(
             "pause" -> nextClock = Clock(clock?.at(now) ?: 0, null)
             else -> return null
         }
-        val number = maxOf(card.getInt("applied"), taps.lastOrNull()?.getInt("n") ?: 0) + 1
+        val number = maxOf(content.applied, taps.lastOrNull()?.getInt("n") ?: 0) + 1
         val tap = JSONObject()
             .put("n", number)
-            .put("workout", card.getString("workout"))
+            .put("workout", content.workout)
             .put("do", button)
-            .put("exercise", step.getString("exercise"))
+            .put("exercise", step.exercise)
             .put("set", set)
-            .put("reps", step.getInt("reps"))
-            .put("kg", step.getDouble("kg"))
+            .put("reps", step.reps)
+            .put("kg", step.kg)
             .put("seconds", seconds)
-            .put("level", step.getInt("level"))
+            .put("level", step.level)
             .put("at", now)
             .put("rest", nextRest?.let { JSONArray(listOf(it.start, it.end)) } ?: JSONObject.NULL)
             .put(
@@ -184,8 +198,3 @@ class LiveState private constructor(
         }
     }
 }
-
-fun JSONArray.objects(): List<JSONObject> = List(length(), ::getJSONObject)
-
-/** Unlike optString null for null. */
-fun JSONObject.text(name: String): String? = if (isNull(name)) null else getString(name)

@@ -8,6 +8,23 @@ struct LiveCard: Decodable {
   struct Step: Decodable {
     enum Kind: String, Decodable { case set, cardio, done, empty }
 
+    /// The app writes a face for every mode that a step can have. One that is
+    /// missing all the same must not end the app.
+    struct Faces: Decodable {
+      let work: LiveFace
+      let rest, over, run, pause: LiveFace?
+
+      subscript(mode: LiveMode) -> LiveFace {
+        switch mode {
+        case .work: work
+        case .rest: rest ?? work
+        case .over: over ?? work
+        case .run: run ?? work
+        case .pause: pause ?? work
+        }
+      }
+    }
+
     let kind: Kind
     let title: String
     let exercise: String
@@ -17,16 +34,15 @@ struct LiveCard: Decodable {
     let seconds: Int
     let level: Int
     let rest: Int
-    let elapsed: Int
+    let clock: [Int?]?
     let alert: String
-    let faces: [String: LiveFace]
+    let faces: Faces
   }
 
   let v: Int
   let workout: String
   let startedAt: Int
   let rest: [Int]?
-  let clock: [Int?]?
   let restOver: String
   let restUntil: String
   let steps: [Step]
@@ -37,9 +53,16 @@ struct LiveCard: Decodable {
   /// Nil if another version of the app wrote it.
   static func read(_ json: String) -> LiveCard? {
     guard let card = try? JSONDecoder().decode(LiveCard.self, from: Data(json.utf8)),
-      card.v == version, !card.steps.isEmpty
+      card.v == version, card.isWhole
     else { return nil }
     return card
+  }
+
+  /// Sets to log, and a last step that stays when all of them are gone.
+  private var isWhole: Bool {
+    steps.last?.set == "" && steps.dropLast().allSatisfy { !$0.set.isEmpty }
+      && (rest.map { $0.count == 2 } ?? true)
+      && steps.allSatisfy { $0.clock.map { $0.count == 2 && $0[0] != nil } ?? true }
   }
 }
 
@@ -79,6 +102,21 @@ struct LiveState: Codable {
     let elapsed: Int
     let since: Int?
 
+    init(elapsed: Int, since: Int?) {
+      self.elapsed = elapsed
+      self.since = since
+    }
+
+    init?(_ values: [Int?]?) {
+      guard let values, values.count == 2, let elapsed = values[0] else { return nil }
+      self.init(elapsed: elapsed, since: values[1])
+    }
+
+    /// The clock of the device can move back.
+    func paused(at now: Int) -> Clock {
+      Clock(elapsed: elapsed + (since.map { max(0, now - $0) } ?? 0), since: nil)
+    }
+
     func at(_ now: Int) -> Int { elapsed + (since.map { now - $0 } ?? 0) }
   }
 
@@ -114,7 +152,7 @@ struct LiveState: Codable {
   /// new card.
   var now: Current? { LiveCard.read(json).map { Current($0, taps) } }
 
-  /// The step that is up, with its rest and its clock.
+  /// The step that is up, with the rest and the clock that count for it.
   struct Current {
     let card: LiveCard
     let step: LiveCard.Step
@@ -124,21 +162,30 @@ struct LiveState: Codable {
     fileprivate init(_ card: LiveCard, _ taps: [LiveTap]) {
       var steps = card.steps
       var rest = card.rest
-      var clock = card.clock
+      var clocks = steps.reduce(into: [String: Clock]()) { $0[$1.set] = Clock($1.clock) }
       for tap in taps {
         guard let at = steps.firstIndex(where: { $0.set == tap.set }) else { continue }
-        rest = tap.rest
-        clock = tap.clock
-        if tap.action == "log" || tap.action == "done" {
+        // Else the app went on since, and its rest counts.
+        if at == 0 || (rest?[0] ?? 0) <= tap.at { rest = tap.rest }
+        switch tap.action {
+        case "log", "done":
           steps.remove(at: at)
-          let next = steps[0]
-          clock = next.kind == .cardio && next.elapsed > 0 ? [next.elapsed, nil] : nil
+        case "pause":
+          clocks[tap.set] = Clock(tap.clock)
+        case "start" where clocks[tap.set]?.since == nil:
+          clocks = clocks.mapValues { $0.paused(at: tap.at) }
+          clocks[tap.set] = Clock(tap.clock)
+        default:
+          break
         }
       }
+      let step = steps[0]
+      let clock = step.kind == .cardio ? clocks[step.set] : nil
+      let canRest = step.kind != .done && step.kind != .empty && clock?.since == nil
       self.card = card
-      step = steps[0]
-      self.rest = rest.map { Rest(start: $0[0], end: $0[1]) }
-      self.clock = clock.map { Clock(elapsed: $0[0] ?? 0, since: $0[1]) }
+      self.step = step
+      self.clock = clock
+      self.rest = canRest ? rest.map { Rest(start: $0[0], end: $0[1]) } : nil
     }
 
     func mode(_ now: Int) -> LiveMode {

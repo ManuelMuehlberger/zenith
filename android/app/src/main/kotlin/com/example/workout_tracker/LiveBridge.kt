@@ -4,6 +4,8 @@ import android.content.Context
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import org.json.JSONException
+import java.io.IOException
 
 /** The other end of lib/services/live_activity_service.dart. */
 class LiveBridge(
@@ -31,7 +33,15 @@ class LiveBridge(
         if (hasAsked) channel.invokeMethod("opened", target) else this.target = target
     }
 
-    override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
+    override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) = try {
+        handle(call, result)
+    } catch (error: IOException) {
+        result.error("live", error.toString(), null)
+    } catch (error: JSONException) {
+        result.error("live", error.toString(), null)
+    }
+
+    private fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "show" -> {
                 LiveStore.show(context, call.arguments())

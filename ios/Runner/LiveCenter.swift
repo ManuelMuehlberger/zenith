@@ -108,9 +108,8 @@ extension WorkoutAttributes.ContentState {
     self.mode = mode
     title = step.title
     set = step.set
-    // The app writes a face for every mode that a step can have.
-    face = step.faces[mode.rawValue]!
-    over = isResting ? step.faces[LiveMode.over.rawValue] : nil
+    face = step.faces[mode]
+    over = isResting ? step.faces[.over] : nil
     restStart = isResting ? current.rest.map { Date(milliseconds: $0.start) } : nil
     restEnd = isResting ? current.rest.map { Date(milliseconds: $0.end) } : nil
     elapsed = Double(current.clock?.elapsed ?? 0) / 1000

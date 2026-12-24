@@ -54,6 +54,15 @@ final _ride = _plan([
   _planned('squat', [_ten]),
 ]);
 
+final _twoRides = _plan([
+  _planned('stationary-bike', const [
+    SetEntry.cardio(seconds: 600, level: 5),
+  ], kind: ExerciseKind.cardio),
+  _planned('rowing-machine', const [
+    SetEntry.cardio(seconds: 600, level: 5),
+  ], kind: ExerciseKind.cardio),
+]);
+
 /// Taps on the live card, which mostly come while the app is closed: none may
 /// be lost, counted twice or stored in another set.
 void main() {
@@ -325,6 +334,66 @@ void main() {
       expect((done.seconds, done.level), (95, 5));
       expect((store.cardio, store.rest), (null, null));
       expect(phone.step['title'], 'Squat');
+    });
+
+    test('leave the clock of another exercise running', () async {
+      await start(_ride);
+      final [bike, squat] = store.current!.exercises;
+      await store.startCardio(bike.id);
+      await store.selectExercise(squat.id);
+      await kill();
+
+      pass(200);
+      tap(LiveAction.log);
+      expect(
+        (phone.step['title'], phone.modeAt(now)),
+        ('Stationary Bike', 'run'),
+      );
+      pass(100);
+      await reopen();
+      expect(store.cardio!.elapsed, Duration.zero);
+      await kill();
+      tap(LiveAction.done);
+      await reopen();
+
+      final done = store.current!.exercises.first.sets.single.logged!;
+      expect(done.seconds, 300);
+    });
+
+    test('that start a clock stop the other one at that time', () async {
+      await start(_twoRides);
+      final [bike, row] = store.current!.exercises;
+      await store.startCardio(bike.id);
+      await store.selectExercise(row.id);
+      await kill();
+
+      pass(100);
+      tap(LiveAction.start);
+      pass(500);
+      await reopen();
+
+      expect(store.cardio!.exerciseId, row.id);
+      expect(store.cardioOf(bike.id)!.elapsed, const Duration(seconds: 100));
+    });
+
+    test('do not stop a rest that the app started later', () async {
+      await start(_push);
+      await store.logSet(store.current!.exercises.first.id, _ten);
+      await pumpEventQueue();
+      await kill();
+      pass(10);
+      tap(LiveAction.skip);
+      final skip = phone.queue;
+      phone.queue = [];
+      pass(10);
+      await reopen();
+      await store.logSet(store.current!.exercises.first.id, _eight);
+      await pumpEventQueue();
+
+      phone.queue = skip;
+      await store.catchUp();
+
+      expect(store.rest!.startedAt, now);
     });
 
     test('start no rest without the rest timer', () async {

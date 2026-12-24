@@ -287,17 +287,20 @@ void main() {
       expect(plain.entry.level, 0);
     });
 
-    test('keeps what its clock collected', () {
+    test('has its clock on the set that is logged next', () {
       const clock = CardioClock(
         exerciseId: 'row',
         elapsed: Duration(seconds: 65),
       );
+      final steps = _card([
+        _exercise('row', [_tenMinutes, _tenMinutes], kind: ExerciseKind.cardio),
+      ], clock: clock).steps;
 
-      expect(step(_tenMinutes, clock).elapsed.inSeconds, 65);
+      expect([for (final step in steps) step.clock], [clock, null, null]);
     });
   });
 
-  test('rest and clock are only on the card where they count', () {
+  test('a clock runs on while another exercise is up, a rest ends', () {
     final rest = RestTimer(
       startedAt: _time,
       endsAt: _time.add(const Duration(seconds: 90)),
@@ -311,10 +314,18 @@ void main() {
     final bench = _exercise('bench', [_bench]);
     final from = _time.millisecondsSinceEpoch;
 
-    final riding = _card([row, bench], clock: clock).toJson();
-    expect(riding['clock'], [5000, from]);
     final lifting = _card([bench, row], clock: clock, rest: rest).toJson();
-    expect(lifting['clock'], isNull);
+    expect(
+      [
+        for (final step in lifting['steps']! as List)
+          (step as Map<String, Object?>)['clock'],
+      ],
+      [
+        null,
+        [5000, from],
+        null,
+      ],
+    );
     expect(lifting['rest'], [from, from + 90000]);
     final done = _card([
       _exercise('a', [_bench], logged: 1),

@@ -253,30 +253,45 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     if (id == null || tap.workoutId != id || tap.number <= _appliedTap) return;
     final exercise = _exercise(tap.exerciseId);
     final last = _lastLoggedAt;
+    // Else the app went on since, and its rest counts.
+    final isNewest =
+        last == null ||
+        !tap.at.isBefore(last) ||
+        _liveCard()?.card.steps.first.setId == tap.setId;
     if (tap.isLog) {
       final set = exercise?.sets.where((s) => s.id == tap.setId).firstOrNull;
       if (set == null) {
         _logger.warning('The set ${tap.setId} of a tap is gone');
       } else {
         await _logTapped(exercise!, set, tap);
-        // Else the app logged this set itself, and its rest counts.
-        if (last == null || !tap.at.isBefore(last)) {
+        if (isNewest) {
           _lastLoggedAt = tap.at;
           _restore(tap.rest);
         }
       }
     } else {
-      _restore(tap.rest);
-      if (tap.clock case final clock? when exercise != null) {
-        if (clock.runningSince != null) _pauseClocks();
-        _clocks[tap.exerciseId] = clock;
-      }
+      if (isNewest) _restore(tap.rest);
+      if (exercise != null) _turnClock(tap);
     }
     // One write, so that the number always fits what is stored with it.
     await _memory(id, appliedTap: tap.number).write();
     _appliedTap = tap.number;
     if (tap.rest != null) _hasToAsk = true;
     notifyListeners();
+  }
+
+  /// Only these two taps change a clock: others can come while the clock of
+  /// another exercise runs.
+  void _turnClock(LiveTap tap) {
+    final clock = tap.clock;
+    if (clock == null) return;
+    if (tap.action == LiveAction.start) {
+      if (_clocks[tap.exerciseId]?.runningSince != null) return;
+      _pauseClocks(tap.at);
+      _clocks[tap.exerciseId] = clock;
+    } else if (tap.action == LiveAction.pause) {
+      _clocks[tap.exerciseId] = clock;
+    }
   }
 
   /// Does nothing if [set] is logged already: the app may have ended before it
@@ -599,7 +614,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     if (old?.runningSince != null) return;
     _countdown.clear();
     _lastRest = null;
-    _pauseClocks();
+    _pauseClocks(now());
     _clocks[exerciseId] = CardioClock(
       exerciseId: exerciseId,
       elapsed: old?.elapsed ?? Duration.zero,
@@ -612,15 +627,13 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   @override
   Future<void> pauseCardio() async {
     if (cardio == null) return;
-    _pauseClocks();
+    _pauseClocks(now());
     notifyListeners();
     await _remember();
   }
 
-  void _pauseClocks() {
-    final time = now();
-    _clocks.updateAll((_, clock) => clock.pausedAt(time));
-  }
+  void _pauseClocks(DateTime time) =>
+      _clocks.updateAll((_, clock) => clock.pausedAt(time));
 
   @override
   PastWorkout preview({int? minutes}) {

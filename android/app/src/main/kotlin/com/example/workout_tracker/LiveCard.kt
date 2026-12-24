@@ -9,7 +9,6 @@ import android.content.Intent
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
-import org.json.JSONObject
 
 /** The channel is silent: the end of a rest vibrates by itself, see [LiveService]. */
 private const val CHANNEL = "live_workout"
@@ -49,8 +48,8 @@ class LiveCard(private val context: Context) {
         val mode = state.mode(now)
         val face = state.face(now)
         val builder = Notification.Builder(context, CHANNEL)
-            .setContentTitle(state.step.getString("title"))
-            .setContentText(face.getString("text"))
+            .setContentTitle(state.step.title)
+            .setContentText(face.text)
             .setColor(context.getColor(R.color.zenith_training))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -72,14 +71,14 @@ class LiveCard(private val context: Context) {
                 .setUsesChronometer(true)
                 .setChronometerCountDown(mode == "rest")
         } else {
-            builder.setShowWhen(false).setShortCriticalText(face.text("chip") ?: time?.chip)
+            builder.setShowWhen(false).setShortCriticalText(face.chip ?: time?.chip)
             tile(face, mode, time)?.let(builder::setLargeIcon)
         }
         progress(state)?.let(builder::setStyle)
-        val buttons = face.getJSONArray("buttons").objects()
+        val buttons = face.buttons
         // One of them stands out: the orange one of an iPhone, else the white one.
-        val first = buttons.find { it.getString("look") == "main" }
-            ?: buttons.find { it.getString("look") == "light" }
+        val first = buttons.find { it.look == "main" }
+            ?: buttons.find { it.look == "light" }
         for (button in buttons) builder.addAction(action(state, button, isFirst = button == first))
         return builder.build()
     }
@@ -89,15 +88,14 @@ class LiveCard(private val context: Context) {
         return cover ?: if (mode == "rest" || mode == "run") pictures.stopwatch else pictures.dumbbell
     }
 
-    private fun tile(face: JSONObject, mode: String, time: Time?): Icon? {
+    private fun tile(face: LiveFace, mode: String, time: Time?): Icon? {
         val look = when (mode) {
             "rest" -> LivePictures.Look.RESTING
             "over" -> LivePictures.Look.OVER
             else -> LivePictures.Look.LIFTING
         }
-        val lines = face.getJSONArray("tile")
-        val text = if (lines.length() > 0) lines.getString(0) else time?.text ?: return null
-        return pictures.tile(look, text, if (lines.length() > 1) lines.getString(1) else null)
+        val text = face.tile.firstOrNull() ?: time?.text ?: return null
+        return pictures.tile(look, text, face.tile.getOrNull(1))
     }
 
     /** One piece for each exercise, as long as it has sets. */
@@ -109,18 +107,17 @@ class LiveCard(private val context: Context) {
             .setProgressSegments(
                 state.sets.map { Notification.ProgressStyle.Segment(it * SET_LENGTH).setColor(color) },
             )
-            .setProgress(state.step.getInt("done") * SET_LENGTH)
+            .setProgress(state.step.done * SET_LENGTH)
             .setProgressTrackerIcon(pictures.plate)
     }
 
-    private fun action(state: LiveState, button: JSONObject, isFirst: Boolean): Notification.Action {
-        val name = button.getString("do")
-        val intent = when (name) {
+    private fun action(state: LiveState, button: LiveButton, isFirst: Boolean): Notification.Action {
+        val intent = when (button.action) {
             "finish" -> open("finish")
             "add" -> open("addExercise")
-            else -> service(name, state.step.getString("set"))
+            else -> service(button.action, state.step.set)
         }
-        val builder = Notification.Action.Builder(null as Icon?, button.getString("label"), intent)
+        val builder = Notification.Action.Builder(null as Icon?, button.label, intent)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
             builder.setStyleHint(Notification.Action.STYLE_TEXT_ONLY)
             if (isFirst) builder.setEmphasisHint(Notification.Action.EMPHASIS_PRIMARY)
@@ -170,7 +167,7 @@ private class Time(val zero: Long, val text: String, val chip: String, val isCou
                 val text = clock((end - now + 999) / 1000)
                 return Time(end, text, text, isCounting = true)
             }
-            if (state.kind != "cardio") return null
+            if (state.step.kind != "cardio") return null
             val elapsed = state.clock?.at(now) ?: 0
             val text = clock(elapsed / 1000)
             // Under seven characters a chip is always shown whole.
