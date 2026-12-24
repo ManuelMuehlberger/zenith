@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app/app_start.dart';
 import 'data/backup_store.dart';
 import 'data/real_stores.dart';
+import 'dev/debug_data.dart'; // policy: allow-boundary used by debug builds only
 import 'domain/stores.dart';
 import 'services/app_startup_service.dart';
 import 'services/export_import_service.dart';
@@ -39,6 +40,8 @@ Future<OpenedApp> openZenith(
     now: now,
     backupService: backupService,
     onReloadFailed: onReadFailed,
+    // Release builds drop the whole generator with this condition.
+    debug: kDebugMode ? (reload) => DebugData(reload: reload, now: now) : null,
   );
   try {
     await stores.load();

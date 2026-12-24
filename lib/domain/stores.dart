@@ -154,6 +154,17 @@ abstract interface class BackupStore {
   Future<BackupResult> restore();
 }
 
+/// What only a debug build can do with the data.
+abstract interface class DebugStore {
+  /// Adds two years of made up training, which ends yesterday. Nothing that is
+  /// there is changed.
+  Future<void> generateHistory();
+
+  /// Deletes everything the app has stored. Throws StateError while a workout
+  /// is running.
+  Future<void> clearAll();
+}
+
 /// Lets tests and samples decide what today is.
 typedef Clock = DateTime Function();
 
@@ -167,6 +178,7 @@ class AppStores {
     required this.insights,
     required this.backup,
     this.now = DateTime.now,
+    this.debug,
   });
   final ProfileStore profile;
   final ExerciseStore exercises;
@@ -176,4 +188,7 @@ class AppStores {
   final InsightsReader insights;
   final BackupStore backup;
   final Clock now;
+
+  /// Null outside debug builds.
+  final DebugStore? debug;
 }

@@ -32,6 +32,8 @@ void main() {
     expect(app.stores.profile.profile, isNull);
     expect(app.stores.exercises.all, hasLength(310));
     expect(app.stores.plans.plans, isEmpty);
+    // Tests run as a debug build.
+    expect(app.stores.debug, isNotNull);
   });
 
   test('a restore replaces a damaged file, and the app starts', () async {

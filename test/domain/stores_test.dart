@@ -15,6 +15,7 @@ void main() {
     );
 
     expect(stores.now().year, greaterThan(2000));
+    expect(stores.debug, isNull);
     expect(BackupResult.values, hasLength(5));
     expect(stores.session, isA<SessionStore>());
     expect(stores.plans, isA<PlanStore>());
