@@ -68,7 +68,7 @@ Future<OpenWorkoutChoice?> askAboutAbandoned(
   DateTime now,
 ) {
   final last = workout.lastLoggedAt ?? workout.startedAt;
-  final time = '${last.hour}:${'${last.minute}'.padLeft(2, '0')}';
+  final time = timeOfDayText(last);
   return _ask(
     context,
     workout,

@@ -2,30 +2,6 @@ import '../../domain/calendar.dart';
 import '../../domain/muscle.dart';
 import '../../domain/wording.dart';
 
-const _months = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-const _weekdays = [
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-  'Sunday',
-];
-
 /// Muscles that are one thing and take "is".
 const _single = {Muscle.chest, Muscle.back, Muscle.core};
 
@@ -45,12 +21,6 @@ const _properNames = {
   'Zottman',
 };
 
-String monthName(DateTime date) => _months[date.month - 1];
-
-/// `Wednesday 2 December`
-String longDayText(DateTime date) =>
-    '${_weekdays[date.weekday - 1]} ${date.day} ${monthName(date)}';
-
 /// Why the first card is first, two muscles at most (SU3).
 String restedText(List<Muscle> muscles) {
   final names = [
@@ -66,7 +36,7 @@ String lastTrainedText(DateTime done, DateTime today) {
   final days = daysBetween(done, today);
   if (days <= 0) return 'Trained today';
   if (days == 1) return 'Last trained yesterday';
-  if (days < 7) return 'Last trained on ${_weekdays[done.weekday - 1]}';
+  if (days < 7) return 'Last trained on ${weekdayName(done)}';
   return 'Last trained ${countText(days ~/ 7, 'week')} ago';
 }
 

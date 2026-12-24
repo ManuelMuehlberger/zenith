@@ -64,13 +64,5 @@ class VolumeTexts {
 }
 
 /// `16 to 22 Dec`, `30 Nov to 6 Dec`. The year only for past years.
-String weekText(VolumeBlock week, DateTime today) {
-  // Seen from a later year the wording leaves the weekday out.
-  List<String> parts(DateTime day) =>
-      dayText(day, DateTime(day.year + 1, 6)).split(' ');
-  final from = parts(week.from);
-  final to = parts(week.to);
-  final year = week.to.year < today.year ? ' ${week.to.year}' : '';
-  final start = from[1] == to[1] ? from[0] : '${from[0]} ${from[1]}';
-  return '$start to ${to[0]} ${to[1]}$year';
-}
+String weekText(VolumeBlock week, DateTime today) =>
+    dateSpanText(week.from, week.to, today);

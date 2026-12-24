@@ -1,3 +1,4 @@
+import 'calendar.dart';
 import 'exercise.dart';
 import 'insights.dart';
 import 'plan.dart';
@@ -27,6 +28,30 @@ const _months = [
   'Oct',
   'Nov',
   'Dec',
+];
+
+const _weekdayNames = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
+const _monthNames = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
 ];
 
 /// `3,834` or `12.5`: at most two decimals, no trailing zeros.
@@ -143,6 +168,76 @@ String dayText(DateTime day, DateTime today) {
   final date = '${day.day} ${_months[day.month - 1]}';
   if (day.year < today.year) return '$date ${day.year}';
   return '${_weekdays[day.weekday - 1]} $date';
+}
+
+/// The year only for past years, as everywhere.
+String _year(DateTime day, DateTime today) =>
+    day.year < today.year ? ' ${day.year}' : '';
+
+/// `Monday`
+String weekdayName(DateTime day) => _weekdayNames[day.weekday - 1];
+
+/// `December`
+String monthName(DateTime day) => _monthNames[day.month - 1];
+
+/// `December`, or `December 2025`.
+String monthTitle(DateTime month, DateTime today) =>
+    '${monthName(month)}${_year(month, today)}';
+
+/// `9 Dec`: always a date, also for today and yesterday.
+String dateText(DateTime day, DateTime today) =>
+    '${day.day} ${_months[day.month - 1]}${_year(day, today)}';
+
+/// `20 December`
+String monthDayText(DateTime day, DateTime today) =>
+    '${day.day} ${monthTitle(day, today)}';
+
+/// `Wed 2 December`, what a day of a calendar is called.
+String calendarDayText(DateTime day, DateTime today) =>
+    '${_weekdays[day.weekday - 1]} ${monthDayText(day, today)}';
+
+/// `Wednesday 16 December`
+String longDayText(DateTime day, DateTime today) =>
+    '${weekdayName(day)} ${monthDayText(day, today)}';
+
+/// `7 to 13 Dec`, `30 Nov to 6 Dec`.
+String dateSpanText(DateTime from, DateTime to, DateTime today) {
+  final start = from.year != to.year
+      ? dateText(from, today)
+      : from.month != to.month
+      ? '${from.day} ${_months[from.month - 1]}'
+      : '${from.day}';
+  return '$start to ${dateText(to, today)}';
+}
+
+/// `14:20`
+String timeOfDayText(DateTime time) =>
+    '${'${time.hour}'.padLeft(2, '0')}:${'${time.minute}'.padLeft(2, '0')}';
+
+/// What a change over [frame] is measured in. Six months name the month the
+/// data starts in, unless it reaches back further than that.
+String changeSpanText(Timeframe frame, DateTime? from, DateTime today) {
+  if (frame != Timeframe.months6 ||
+      from == null ||
+      daysBetween(from, today) >= daysBack(frame)) {
+    return 'in ${frame.label}';
+  }
+  return 'since ${monthName(from)}';
+}
+
+/// `+0.3 kg in 7 days`, with a real minus.
+String weightChangeText(double changeKg, WeightUnit unit, String span) {
+  final amount = bodyWeightText(changeKg.abs(), unit, withUnit: false);
+  if (double.parse(amount) == 0) return 'Same $span';
+  return '${_sign(changeKg)}$amount ${unit.name} $span';
+}
+
+/// `+13%`, `−4%`, `Same`, or `Not yet` without a gain. Never `+0%` (GR6).
+String percentText(double? percent) {
+  if (percent == null) return notYetText;
+  final whole = percent.round();
+  if (whole == 0) return 'Same';
+  return '${whole > 0 ? '+' : ''}${numberText(whole)}%';
 }
 
 /// `1:12`

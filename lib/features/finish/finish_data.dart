@@ -9,30 +9,6 @@ import '../../domain/wording.dart';
 /// Where the body weight ruler starts when nothing was ever entered.
 const _firstBodyWeightKg = 70.0;
 
-const _weekdays = [
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-  'Sunday',
-];
-const _months = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-
 /// What the finish page shows, read once when it opens. Saving changes the
 /// stores while the page is still on screen, and it must not change with them.
 class FinishData {
@@ -83,18 +59,13 @@ class FinishData {
   final double startKg;
 
   /// `Tuesday 22 December`
-  String get date {
-    final day = workout.startedAt;
-    return '${_weekdays[day.weekday - 1]} ${day.day} ${_months[day.month - 1]}';
-  }
+  String get date => longDayText(workout.startedAt, workout.startedAt);
 
   /// `Change since 16 Dec`, or null without an earlier workout of this plan.
   String? get since {
     final day = summary.comparedWith;
     if (day == null || isFirst) return null;
-    final month = _months[day.month - 1].substring(0, 3);
-    final year = day.year < workout.startedAt.year ? ' ${day.year}' : '';
-    return 'Change since ${day.day} $month$year';
+    return 'Change since ${dateText(day, workout.startedAt)}';
   }
 
   /// The weight lifted by the first [sets] sets, as a number of [unit]. Null

@@ -5,7 +5,6 @@ import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/surfaces.dart';
 import 'calendar_days.dart';
-import 'home_words.dart';
 
 /// This month, while there is nothing older to show.
 class MonthCard extends StatelessWidget {

@@ -336,4 +336,68 @@ void main() {
     expect(partText(1, 3), '1 of 3 sets');
     expect(partText(0, 1), '0 of 1 set');
   });
+
+  test('writes days and months, with the year for past years', () {
+    final today = DateTime(2027, 1, 5);
+    final past = DateTime(2026, 12, 2);
+    expect(weekdayName(past), 'Wednesday');
+    expect(monthName(past), 'December');
+    expect(monthTitle(DateTime(2027), today), 'January');
+    expect(monthTitle(past, today), 'December 2026');
+    expect(dateText(today, today), '5 Jan');
+    expect(dateText(past, today), '2 Dec 2026');
+    expect(monthDayText(past, today), '2 December 2026');
+    expect(calendarDayText(past, today), 'Wed 2 December 2026');
+    expect(longDayText(DateTime(2027, 1, 4), today), 'Monday 4 January');
+    expect(timeOfDayText(DateTime(2027, 1, 4, 7, 5)), '07:05');
+  });
+
+  test('writes a span of days within and across months and years', () {
+    final today = DateTime(2026, 12, 22);
+    String span(DateTime from, DateTime to) => dateSpanText(from, to, today);
+    expect(span(DateTime(2026, 12, 7), DateTime(2026, 12, 13)), '7 to 13 Dec');
+    expect(
+      span(DateTime(2026, 11, 30), DateTime(2026, 12, 6)),
+      '30 Nov to 6 Dec',
+    );
+    expect(
+      span(DateTime(2025, 12, 3), DateTime(2025, 12, 9)),
+      '3 to 9 Dec 2025',
+    );
+    expect(
+      span(DateTime(2025, 12, 29), DateTime(2026, 1, 4)),
+      '29 Dec 2025 to 4 Jan',
+    );
+  });
+
+  test('never writes +0%', () {
+    expect(percentText(null), 'Not yet');
+    expect(percentText(0.3), 'Same');
+    expect(percentText(-0.3), 'Same');
+    expect(percentText(13.2), '+13%');
+    expect(percentText(-4), '−4%');
+  });
+
+  test('names the month only for six months that start inside them', () {
+    final today = DateTime(2026, 12, 22);
+    final august = DateTime(2026, 8, 17);
+    String span(Timeframe frame, DateTime? from) =>
+        changeSpanText(frame, from, today);
+
+    expect(span(Timeframe.days7, august), 'in 7 days');
+    expect(span(Timeframe.weeks4, august), 'in 4 weeks');
+    expect(span(Timeframe.months6, august), 'since August');
+    expect(span(Timeframe.months6, DateTime(2025)), 'in 6 months');
+    expect(span(Timeframe.months6, null), 'in 6 months');
+  });
+
+  test('writes the change of the body weight', () {
+    String change(double kg, [WeightUnit unit = WeightUnit.kg]) =>
+        weightChangeText(kg, unit, 'in 7 days');
+
+    expect(change(0.3), '+0.3 kg in 7 days');
+    expect(change(-1), '−1.0 kg in 7 days');
+    expect(change(0.01), 'Same in 7 days');
+    expect(change(1, WeightUnit.lb), '+2.2 lb in 7 days');
+  });
 }

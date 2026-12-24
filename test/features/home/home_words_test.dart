@@ -23,9 +23,4 @@ void main() {
     expect(ago(7), 'Last trained 1 week ago');
     expect(ago(15), 'Last trained 2 weeks ago');
   });
-
-  test('days and months are written out', () {
-    expect(longDayText(DateTime(2026, 12, 2)), 'Wednesday 2 December');
-    expect(monthName(DateTime(2027)), 'January');
-  });
 }

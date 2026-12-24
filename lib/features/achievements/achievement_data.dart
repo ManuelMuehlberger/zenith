@@ -5,30 +5,6 @@ import '../../domain/stores.dart';
 import '../../domain/wording.dart';
 import '../../ui/charts.dart';
 
-const _weekdays = [
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-  'Sunday',
-];
-const _months = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-
 /// The names of the weekly milestones.
 const _numbers = {3: 'Three', 7: 'Seven'};
 
@@ -107,8 +83,8 @@ Award _record(NewBest best, WeightUnit unit, DateTime today) {
   final day = switch (age) {
     0 => 'Today',
     1 => 'Yesterday',
-    < 7 => _weekdays[best.date.weekday - 1],
-    _ => _longDay(best.date, today),
+    < 7 => weekdayName(best.date),
+    _ => longDayText(best.date, today),
   };
   // Weight added to an exercise that was always done without (ST7).
   final before = best.previousKg == 0
@@ -155,20 +131,8 @@ Award _milestone(
     title: title,
     caption: reached == null
         ? '${numberText(milestone.current)} of ${numberText(milestone.target)}'
-        : _shortDay(reached, today),
-    when: reached == null ? '' : _longDay(reached, today),
+        : dateText(reached, today),
+    when: reached == null ? '' : longDayText(reached, today),
     progress: reached == null ? milestone.current / milestone.target : null,
   );
 }
-
-String _year(DateTime day, DateTime today) =>
-    day.year < today.year ? ' ${day.year}' : '';
-
-/// `20 Dec`, under a medal.
-String _shortDay(DateTime day, DateTime today) =>
-    '${day.day} ${_months[day.month - 1].substring(0, 3)}${_year(day, today)}';
-
-/// `Sunday 20 December`, in the sheet.
-String _longDay(DateTime day, DateTime today) =>
-    '${_weekdays[day.weekday - 1]} ${day.day} ${_months[day.month - 1]}'
-    '${_year(day, today)}';

@@ -12,7 +12,6 @@ import '../../ui/cover.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
-import 'home_words.dart';
 import 'open_calendar.dart';
 
 /// Three months as dots and the last workout. It opens in place to the

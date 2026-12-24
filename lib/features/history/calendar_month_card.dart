@@ -10,7 +10,6 @@ import '../../ui/charts.dart';
 import '../../ui/cover.dart';
 import '../../ui/surfaces.dart';
 import 'history_data.dart';
-import 'history_texts.dart';
 import 'month_title.dart';
 import 'workout_row.dart';
 

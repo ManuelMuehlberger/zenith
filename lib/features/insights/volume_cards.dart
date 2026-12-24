@@ -78,7 +78,7 @@ class VolumeWeeksCard extends StatelessWidget {
     final blocks = _blocks;
     String amount(int i) => numberText((blocks[i].value * 2).round() / 2);
     String day(int i) =>
-        i == blocks.length - 1 ? 'Today' : shortDateText(blocks[i].to);
+        i == blocks.length - 1 ? 'Today' : dateText(blocks[i].to, data.today);
     return ZBars(
       values: [for (final block in blocks) block.value],
       // Only the running week is orange, as in the design.
@@ -203,6 +203,6 @@ class VolumeMonthsCard extends StatelessWidget {
     highlighted: {blocks.length - 1},
     height: 96,
     describe: (i) =>
-        '${shortDateText(blocks[i].to)}, ${countText(blocks[i].value, 'set')}',
+        '${dateText(blocks[i].to, data.today)}, ${countText(blocks[i].value, 'set')}',
   );
 }

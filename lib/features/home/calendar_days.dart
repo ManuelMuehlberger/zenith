@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/cover_spec.dart';
 import '../../domain/history.dart';
+import '../../domain/wording.dart';
 import '../../ui/charts.dart';
 import '../../ui/cover.dart';
-import 'home_words.dart';
 
 /// Covers in the calendar.
 const _coverSize = 42.0;
@@ -68,7 +68,7 @@ class MonthDays extends StatelessWidget {
     final names = [for (final w in workouts.reversed) w.name].join(', ');
     return ZCalendarDay(
       date: date,
-      label: '${isToday ? 'Today' : longDayText(date)}, $names',
+      label: '${isToday ? 'Today' : longDayText(date, today)}, $names',
       cover: WorkoutCover(workouts.first.cover, size: _coverSize, ring: true),
     );
   }

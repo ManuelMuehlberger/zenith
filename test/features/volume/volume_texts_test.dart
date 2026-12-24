@@ -100,5 +100,10 @@ void main() {
       weekText(_week(DateTime(2025, 12, 3), DateTime(2025, 12, 9)), now),
       '3 to 9 Dec 2025',
     );
+    // Only the older end needs its year.
+    expect(
+      weekText(_week(DateTime(2025, 12, 29), DateTime(2026, 1, 4)), now),
+      '29 Dec 2025 to 4 Jan',
+    );
   });
 }
