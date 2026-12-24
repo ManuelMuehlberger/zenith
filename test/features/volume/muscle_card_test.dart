@@ -95,4 +95,18 @@ void main() {
     expect(find.byType(MuscleStrip), findsNothing);
     expect(find.byType(UsualGauge), findsNWidgets(10));
   });
+
+  testWidgets('shows a field for each month with All', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _pump(tester, frame: Timeframe.all);
+
+    final strip = tester.widget<MuscleStrip>(find.byType(MuscleStrip).first);
+    expect(strip.values, hasLength(5));
+    expect(strip.unit, 'month');
+    expect(
+      find.bySemanticsLabel(RegExp(r'^Chest, .* trained in 5 of 5 months$')),
+      findsOneWidget,
+    );
+    semantics.dispose();
+  });
 }

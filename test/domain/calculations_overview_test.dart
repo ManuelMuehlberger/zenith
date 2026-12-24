@@ -278,4 +278,19 @@ void main() {
       expect(suggestions.first.restedMuscles, isEmpty);
     });
   });
+
+  test('All measures the body weight from the first entry', () {
+    final report = bodyWeightReport(
+      [
+        BodyWeightEntry(date: DateTime(2024, 3, 1), kg: 70),
+        BodyWeightEntry(date: DateTime(2025, 3, 1), kg: 76),
+        BodyWeightEntry(date: DateTime(2026, 12, 20), kg: 78),
+      ],
+      today: DateTime(2026, 12, 22),
+      frame: Timeframe.all,
+    );
+
+    expect(report.changeKg, 8);
+    expect(report.changeSince, DateTime(2024, 3, 1));
+  });
 }

@@ -102,4 +102,14 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('1.5 sets, 12,500 kg'), findsOneWidget);
   });
+
+  testWidgets('All is an average a week', (tester) async {
+    await _pump(tester, frame: Timeframe.all);
+    expect(find.text('a week'), findsOneWidget);
+    expect(find.text('Not trained yet'), findsOneWidget);
+
+    await _pump(tester, frame: Timeframe.all, oneWeek: true);
+    expect(find.text('a week'), findsOneWidget);
+    expect(find.text('Not trained in this time'), findsOneWidget);
+  });
 }

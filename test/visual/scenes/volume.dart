@@ -29,6 +29,11 @@ Future<void> _months(WidgetTester tester) async {
       Timeframe.months6;
 }
 
+Future<void> _all(WidgetTester tester) async {
+  AppState.of(tester.element(find.byType(VolumePage))).timeframe.value =
+      Timeframe.all;
+}
+
 const volumeScenes = <Scene>[
   Scene('volume-7d', page: _page),
   Scene('volume-7d--back', page: _page, act: _back),
@@ -36,4 +41,5 @@ const volumeScenes = <Scene>[
   Scene('volume-7d--kg', page: _page, act: _kg),
   Scene('volume-4w', page: _page, act: _weeks),
   Scene('volume-6m', page: _page, act: _months),
+  Scene('volume-all', page: _page, act: _all),
 ];

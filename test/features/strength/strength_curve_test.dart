@@ -111,4 +111,17 @@ void main() {
     expect(find.byType(ZLine), findsOneWidget);
     expect(find.textContaining('%'), findsNothing);
   });
+
+  testWidgets('All is named by where it began', (tester) async {
+    await _pump(
+      tester,
+      exercises: [
+        strength('a', ago: const [400, 2]),
+      ],
+      frame: Timeframe.all,
+    );
+
+    expect(find.text('All exercises, since November 2025'), findsOneWidget);
+    expect(_line(tester).highlightFrom.isBefore(DateTime(2000)), isTrue);
+  });
 }

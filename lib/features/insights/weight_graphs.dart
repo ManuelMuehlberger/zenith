@@ -191,3 +191,125 @@ class _WeightLinePainter extends CustomPainter {
   bool shouldRepaint(_WeightLinePainter old) =>
       !listEquals(values, old.values) || colors != old.colors;
 }
+
+/// The line of the body weight tile for "All", over the time of the entries,
+/// with the first weight below it. More than [mostDots] entries have no dots
+/// but the first and the last one.
+class WeightHistoryLine extends StatelessWidget {
+  const WeightHistoryLine({
+    required this.days,
+    required this.values,
+    required this.first,
+    super.key,
+  });
+
+  /// Days since the first entry, one for each value.
+  final List<int> days;
+  final List<double> values;
+
+  /// The first weight as text.
+  final String first;
+
+  static const mostDots = 40;
+
+  @override
+  Widget build(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    return ExcludeSemantics(
+      child: RepaintBoundary(
+        child: CustomPaint(
+          size: Size(double.infinity, 60 + scaler.scale(13) * 16 / 13),
+          painter: WeightHistoryPainter(
+            days: days,
+            values: values,
+            first: first,
+            colors: context.z,
+            scaler: scaler,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Public so that tests can ask where things are.
+// policy: allow-public-api its tests read the geometry.
+class WeightHistoryPainter extends CustomPainter {
+  WeightHistoryPainter({
+    required this.days,
+    required this.values,
+    required this.first,
+    required this.colors,
+    required this.scaler,
+  });
+  final List<int> days;
+  final List<double> values;
+  final String first;
+  final ZColors colors;
+  final TextScaler scaler;
+
+  List<Offset> points(double width) {
+    final low = values.reduce(min);
+    final range = values.reduce(max) - low;
+    final span = days.last - days.first;
+    // Room for the dots at both ends.
+    final wide = width - 10;
+    return [
+      for (var i = 0; i < values.length; i++)
+        Offset(
+          span == 0 ? 4 + wide : 4 + wide * (days[i] - days.first) / span,
+          range == 0 ? 27 : 48 - (values[i] - low) / range * 42,
+        ),
+    ];
+  }
+
+  bool get hasDots => values.length <= WeightHistoryLine.mostDots;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (values.isEmpty) return;
+    final at = points(size.width);
+    final path = Path()..moveTo(at.first.dx, at.first.dy);
+    for (final point in at.skip(1)) {
+      path.lineTo(point.dx, point.dy);
+    }
+    final dot = Paint()..color = ChartPalette.bar;
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.5
+        ..strokeJoin = StrokeJoin.round
+        ..strokeCap = StrokeCap.round
+        ..color = ChartPalette.bar,
+    );
+    if (hasDots) {
+      for (var i = 1; i < at.length - 1; i++) {
+        canvas.drawCircle(at[i], 2.6, dot);
+      }
+    }
+    canvas
+      ..drawCircle(at.first, 4, dot)
+      ..drawCircle(at.last, 6, Paint()..color = colors.accent);
+    final label = TextPainter(
+      text: TextSpan(
+        text: first,
+        style: ZText.tiny.copyWith(color: colors.onSteelSoft, height: 16 / 13),
+      ),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+    )..layout();
+    // Below the first dot, also where the line starts high.
+    label
+      ..paint(canvas, Offset(0, at.first.dy + 7))
+      ..dispose();
+  }
+
+  @override
+  bool shouldRepaint(WeightHistoryPainter old) =>
+      !listEquals(days, old.days) ||
+      !listEquals(values, old.values) ||
+      first != old.first ||
+      colors != old.colors ||
+      scaler != old.scaler;
+}

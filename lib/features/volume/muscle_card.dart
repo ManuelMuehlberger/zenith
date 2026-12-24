@@ -131,10 +131,14 @@ class MuscleCard extends StatelessWidget {
 
   MuscleStrip _strip(Muscle muscle, double most) {
     final picked = controller.block;
+    final values = sets.muscleBlocks[muscle]!;
+    // After a change of the history there can be fewer blocks than before.
+    final shown = picked != null && picked >= first && picked < values.length;
     return MuscleStrip(
-      values: sets.muscleBlocks[muscle]!.sublist(first),
+      values: values.sublist(first),
       max: max(1, most),
-      picked: picked == null || picked < first ? null : picked - first,
+      picked: shown ? picked - first : null,
+      unit: sets.period?.name ?? 'week',
     );
   }
 

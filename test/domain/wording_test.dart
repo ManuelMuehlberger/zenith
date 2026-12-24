@@ -5,6 +5,7 @@ import 'package:zenith/domain/history.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
+import 'package:zenith/domain/periods.dart';
 import 'package:zenith/domain/wording.dart';
 
 const kg = WeightUnit.kg;
@@ -408,6 +409,9 @@ void main() {
     expect(span(Timeframe.months6, august), 'since August');
     expect(span(Timeframe.months6, DateTime(2025)), 'in 6 months');
     expect(span(Timeframe.months6, null), 'in 6 months');
+    expect(span(Timeframe.all, DateTime(2025, 4, 2)), 'since 2025');
+    expect(span(Timeframe.all, august), 'since August');
+    expect(span(Timeframe.all, null), 'since the start');
   });
 
   test('writes the change of the body weight', () {
@@ -418,5 +422,21 @@ void main() {
     expect(change(-1), '−1.0 kg in 7 days');
     expect(change(0.01), 'Same in 7 days');
     expect(change(1, WeightUnit.lb), '+2.2 lb in 7 days');
+  });
+
+  test('names a period of All', () {
+    final may = DateTime(2026, 5, 4);
+
+    expect(
+      periodText(may, DateTime(2026, 5, 31), PeriodUnit.month),
+      'May 2026',
+    );
+    expect(
+      periodText(may, DateTime(2026, 6, 30), PeriodUnit.quarter),
+      'May to Jun 2026',
+    );
+    expect(periodText(may, may, PeriodUnit.quarter), 'May 2026');
+    expect(periodText(may, may, PeriodUnit.year), '2026');
+    expect(sinceMonthText(DateTime(2025, 8, 30)), 'since Aug 2025');
   });
 }

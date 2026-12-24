@@ -17,7 +17,8 @@ final expected =
 void main() {
   final insights = SampleStores().insights;
 
-  for (final frame in Timeframe.values) {
+  // The sheet with the expected numbers has the three spans of blocks only.
+  for (final frame in Timeframe.values.where((f) => f != Timeframe.all)) {
     final numbers = expected['frames'][frame.short] as Map<String, dynamic>;
 
     test('volume of ${frame.label} is the expected one', () {

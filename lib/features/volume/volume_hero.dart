@@ -38,8 +38,14 @@ class VolumeHero extends StatelessWidget {
   VolumeTexts get _texts =>
       VolumeTexts(unit: report.unit, weightUnit: weightUnit);
 
-  String? get _week => switch (controller.block) {
-    final block? => weekText(report.blocks[block], today),
+  /// The chosen block. After a change of the history there can be fewer.
+  int? get _block => switch (controller.block) {
+    final block? when block < report.blocks.length => block,
+    _ => null,
+  };
+
+  String? get _week => switch (_block) {
+    final block? => weekText(report.blocks[block], today, report.period),
     null => null,
   };
 
@@ -109,6 +115,7 @@ class VolumeHero extends StatelessWidget {
             frame: frame,
             muscle: report.muscle,
             week: _week,
+            since: report.blocks.firstOrNull?.from,
           ),
           style: ZText.small,
         ),
@@ -124,7 +131,7 @@ class VolumeHero extends StatelessWidget {
     // Over six months and longer only the running block is orange, as on the
     // overview.
     final long = daysBack(frame) >= daysBack(Timeframe.months6);
-    final selected = controller.block;
+    final selected = _block;
     return ZBars(
       values: [for (final block in blocks) block.value],
       selected: selected == null || selected < first ? null : selected - first,
@@ -137,7 +144,9 @@ class VolumeHero extends StatelessWidget {
           controller.chooseBlock(index == null ? null : index + first),
       describe: (index) {
         final block = blocks[index];
-        return '${weekText(block, today)}, ${_texts.amount(block.value)}';
+        final each = report.period == null ? '' : ' a week';
+        return '${weekText(block, today, report.period)}, '
+            '${_texts.amount(block.value)}$each';
       },
       bleed: ZSize.cardPadding,
     );

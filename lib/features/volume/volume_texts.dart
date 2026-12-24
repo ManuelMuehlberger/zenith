@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../../domain/insights.dart';
 import '../../domain/muscle.dart';
+import '../../domain/periods.dart';
 import '../../domain/profile.dart';
 import '../../domain/wording.dart';
 
@@ -22,18 +23,26 @@ class VolumeTexts {
   String amount(double value) =>
       _weighs ? '${number(value)} ${weightUnit.name}' : countText(value, 'set');
 
-  /// `Back, sets a week, last 4 weeks`, or with [week] its dates.
+  /// `Back, sets a week, last 4 weeks`, or with [week] its dates. "All" is
+  /// named by where it started, [since].
   String caption(
     double value, {
     required Timeframe frame,
     Muscle? muscle,
     String? week,
+    DateTime? since,
   }) {
     final noun = _weighs
         ? weightUnit.name
         : (number(value) == '1' ? 'set' : 'sets');
-    final each = week == null && frame.blocks > 1 ? ' a week' : '';
-    final span = week ?? 'last ${frame.label}';
+    final all = frame == Timeframe.all;
+    // A period of "All" is an average too.
+    final each = all || (week == null && frame.blocks > 1) ? ' a week' : '';
+    final span =
+        week ??
+        (all
+            ? (since == null ? 'since the start' : sinceMonthText(since))
+            : 'last ${frame.label}');
     return '${muscle == null ? '' : '${muscle.label}, '}$noun$each, $span';
   }
 
@@ -51,6 +60,10 @@ class VolumeTexts {
       final busiest = report.blocks.map((block) => block.value).reduce(max);
       return 'Busiest week ${amount(busiest)}';
     }
+    if (report.period case final period? when !oneWeek && trained) {
+      final busiest = report.blocks.map((block) => block.value).reduce(max);
+      return 'Busiest ${period.name} ${amount(busiest)} a week';
+    }
     return verdictText(total.verdict, trained: trained);
   }
 
@@ -63,6 +76,9 @@ class VolumeTexts {
   }
 }
 
-/// `16 to 22 Dec`, `30 Nov to 6 Dec`. The year only for past years.
-String weekText(VolumeBlock week, DateTime today) =>
-    dateSpanText(week.from, week.to, today);
+/// `16 to 22 Dec`, `30 Nov to 6 Dec`. The year only for past years. A block of
+/// "All" is named by its [period].
+String weekText(VolumeBlock week, DateTime today, [PeriodUnit? period]) =>
+    period == null
+    ? dateSpanText(week.from, week.to, today)
+    : periodText(week.from, week.to, period);

@@ -11,6 +11,7 @@ class MuscleStrip extends StatelessWidget {
     required this.values,
     required this.max,
     this.picked,
+    this.unit = 'week',
     super.key,
   });
 
@@ -30,10 +31,13 @@ class MuscleStrip extends StatelessWidget {
     return ChartPalette.heat[share < 0.35 ? 1 : (share < 0.8 ? 2 : 3)];
   }
 
+  /// What one field stands for: a week, or a period of "All".
+  final String unit;
+
   /// How many of the blocks had any set, said for the strip.
   String get spoken =>
       'trained in ${values.where((value) => value > 0).length} of '
-      '${values.length} weeks';
+      '${values.length} ${unit}s';
 
   /// As high as the gauge it stands in for.
   @override

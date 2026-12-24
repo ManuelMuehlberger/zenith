@@ -25,7 +25,7 @@ void main() {
   );
 
   test('timeframes count rolling blocks of 7 days', () {
-    expect(Timeframe.values.map((frame) => frame.blocks), [1, 4, 26]);
+    expect(Timeframe.values.map((frame) => frame.blocks), [1, 4, 26, 0]);
     expect(Timeframe.weeks4.label, '4 weeks');
     expect(Timeframe.weeks4.short, '4w');
   });

@@ -30,7 +30,7 @@ Future<void> open(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('opens to the left to 248 with a slight overshoot', (
+  testWidgets('opens to the left to 304 with a slight overshoot', (
     tester,
   ) async {
     await pumpZ(tester, header((_) {}));
@@ -46,8 +46,8 @@ void main() {
     }
     await tester.pumpAndSettle();
 
-    expect(widest, inExclusiveRange(248, 262));
-    expect(tester.getRect(pill()), const Rect.fromLTWH(130, 10, 248, 48));
+    expect(widest, inExclusiveRange(304, 320));
+    expect(tester.getRect(pill()), const Rect.fromLTWH(74, 10, 304, 48));
     expect(tester.getSize(find.bySemanticsLabel('7 days')), const Size(74, 48));
     expect(
       tester.getSize(find.bySemanticsLabel('4 weeks')),
@@ -57,6 +57,7 @@ void main() {
       tester.getSize(find.bySemanticsLabel('6 months')),
       const Size(92, 48),
     );
+    expect(tester.getSize(find.bySemanticsLabel('All')), const Size(56, 48));
     await expectAccessibleTargets(tester);
   });
 
@@ -135,7 +136,7 @@ void main() {
     final veil = find.byWidgetPredicate(
       (w) => w is ColoredBox && w.color == ZColors.light.page,
     );
-    expect(tester.getRect(veil), const Rect.fromLTWH(0, 0, 154, 68));
+    expect(tester.getRect(veil), const Rect.fromLTWH(0, 0, 98, 68));
   });
 
   testWidgets('switches at once with reduced motion', (tester) async {
@@ -144,7 +145,7 @@ void main() {
     await tester.tap(find.text('7d'));
     await tester.pump();
     await tester.pump();
-    expect(tester.getSize(pill()).width, 248);
+    expect(tester.getSize(pill()).width, 304);
     expect(tester.hasRunningAnimations, isFalse);
 
     await tester.tapAt(const Offset(20, 600));
@@ -159,7 +160,30 @@ void main() {
     expect(tester.takeException(), isNull);
     final shape = tester.getRect(pill());
     expect(shape.left, greaterThanOrEqualTo(12));
-    expect(shape.width, greaterThan(248));
+    expect(shape.width, greaterThan(304));
     expect(shape.height, greaterThan(48));
+  });
+
+  testWidgets('offers only the given choices, as wide as they are', (
+    tester,
+  ) async {
+    await pumpZ(
+      tester,
+      Align(
+        alignment: Alignment.topRight,
+        child: ZTimeframeButton(
+          value: Timeframe.all,
+          choices: const [Timeframe.days7, Timeframe.all],
+          onChanged: (_) {},
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('All'));
+    await tester.pumpAndSettle();
+
+    expect(tester.getSize(pill()).width, 130);
+    expect(find.bySemanticsLabel('4 weeks'), findsNothing);
+    expect(tester.getSize(find.bySemanticsLabel('All')), const Size(56, 48));
   });
 }

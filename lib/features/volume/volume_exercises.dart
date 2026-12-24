@@ -33,7 +33,9 @@ class VolumeExercises extends StatelessWidget {
   /// "Show all" reaches this far into the padding of the card.
   static const double _inset = 8;
 
-  bool get _average => !oneWeek && frame.blocks > 1;
+  bool get _all => frame == Timeframe.all;
+
+  bool get _average => _all || (!oneWeek && frame.blocks > 1);
 
   @override
   Widget build(BuildContext context) {
@@ -146,7 +148,10 @@ class VolumeExercises extends StatelessWidget {
       alignment: Alignment.centerLeft,
       heightFactor: 1,
       child: Text(
-        'Not trained in these ${oneWeek ? Timeframe.days7.label : frame.label}',
+        _all
+            ? (oneWeek ? 'Not trained in this time' : 'Not trained yet')
+            : 'Not trained in these '
+                  '${oneWeek ? Timeframe.days7.label : frame.label}',
         style: ZText.body.copyWith(color: context.z.inkSoft),
       ),
     ),

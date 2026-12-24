@@ -131,7 +131,18 @@ class ExerciseHero extends StatelessWidget {
       spacing: 3,
       children: [
         Text(text, style: ZText.label),
-        Text('in ${frame.label}', style: ZText.small),
+        Text(
+          // The gain starts with the first workout with weight.
+          frame == Timeframe.all
+              ? sinceMonthText(
+                  report.sessions
+                      .firstWhere((s) => s.oneRepMaxKg > 0)
+                      .workout
+                      .startedAt,
+                )
+              : 'in ${frame.label}',
+          style: ZText.small,
+        ),
       ],
     );
   }

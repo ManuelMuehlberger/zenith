@@ -274,4 +274,32 @@ void main() {
     expect(exercise('bench', history: [], info: bench).sessions, isEmpty);
     expect(() => exercise('bench', history: []), throwsArgumentError);
   });
+
+  test('All compares with the very first value', () {
+    final history = [
+      _workout(1, {
+        bench: [(6, 50)],
+      }),
+      _workout(8, {
+        bench: [(6, 55)],
+      }),
+      _workout(21, {
+        bench: [(6, 60)],
+      }),
+    ];
+
+    final result = report(Timeframe.all, history: history);
+
+    expect(result.gainPercent, closeTo(20, 0.001));
+    expect(result.exercises.single.fromKg, 60);
+    expect(result.exercises.single.toKg, 72);
+    final one = exerciseReport(
+      history,
+      'bench',
+      today: today,
+      frame: Timeframe.all,
+    );
+    expect(one.gainKg, closeTo(12, 0.001));
+    expect(one.sessions.every((s) => s.inFrame), isTrue);
+  });
 }

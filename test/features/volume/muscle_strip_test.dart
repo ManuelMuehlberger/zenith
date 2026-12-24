@@ -21,6 +21,12 @@ void main() {
     expect(strip.spoken, 'trained in 2 of 4 weeks');
   });
 
+  test('counts the periods of All by their name', () {
+    const strip = MuscleStrip(values: [1, 2], max: 2, unit: 'quarter');
+
+    expect(strip.spoken, 'trained in 2 of 2 quarters');
+  });
+
   testWidgets('draws one field for each block in a narrow row', (tester) async {
     await pumpZ(
       tester,

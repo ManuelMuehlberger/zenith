@@ -1,6 +1,7 @@
 import 'calendar.dart';
 import 'exercise.dart';
 import 'insights.dart';
+import 'periods.dart';
 import 'plan.dart';
 import 'profile.dart';
 
@@ -237,13 +238,35 @@ String dateSpanText(DateTime from, DateTime to, DateTime today) {
   return '$start to ${dateText(to, today)}';
 }
 
+/// A period of "All": `May 2026`, `Jan to Mar 2026` or `2024`.
+String periodText(DateTime from, DateTime to, PeriodUnit unit) =>
+    switch (unit) {
+      PeriodUnit.month => '${monthName(from)} ${from.year}',
+      PeriodUnit.year => '${from.year}',
+      PeriodUnit.quarter when from.month == to.month =>
+        '${monthName(from)} ${from.year}',
+      PeriodUnit.quarter =>
+        '${_months[from.month - 1]} to ${_months[to.month - 1]} ${to.year}',
+    };
+
+/// `since Aug 2025`, always with the year.
+String sinceMonthText(DateTime from) =>
+    'since ${_months[from.month - 1]} ${from.year}';
+
 /// `14:20`
 String timeOfDayText(DateTime time) =>
     '${'${time.hour}'.padLeft(2, '0')}:${'${time.minute}'.padLeft(2, '0')}';
 
 /// What a change over [frame] is measured in. Six months name the month the
-/// data starts in, unless it reaches back further than that.
+/// data starts in, unless it reaches back further than that. "All" names the
+/// month the data starts in, or for past years the year.
 String changeSpanText(Timeframe frame, DateTime? from, DateTime today) {
+  if (frame == Timeframe.all) {
+    if (from == null) return 'since the start';
+    return from.year < today.year
+        ? 'since ${from.year}'
+        : 'since ${monthName(from)}';
+  }
   if (frame != Timeframe.months6 ||
       from == null ||
       daysBetween(from, today) >= daysBack(frame)) {

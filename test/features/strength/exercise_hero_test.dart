@@ -127,4 +127,27 @@ void main() {
     expect(find.text('Not yet'), findsOneWidget);
     expect(find.byType(ExerciseChart), findsNothing);
   });
+
+  testWidgets('All names the month of the first time', (tester) async {
+    await pumpZ(
+      tester,
+      ExerciseHero(
+        report: ExerciseReport(
+          exercise: exercise('a'),
+          sessions: two,
+          gainKg: -4,
+          bestKg: 60,
+        ),
+        frame: Timeframe.all,
+        unit: WeightUnit.kg,
+        today: today,
+        selected: null,
+        onSelected: (_) {},
+      ),
+    );
+
+    expect(find.text('since Nov 2026'), findsOneWidget);
+    // All of it lies in the timeframe, so the line is white from the start.
+    expect(_chart(tester).points, hasLength(2));
+  });
 }
