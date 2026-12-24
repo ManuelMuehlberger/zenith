@@ -515,6 +515,7 @@ Pictures: `running-bar`, `running-home`, `running-home-rest-over`, `running-work
 - The first card on Home belongs to the running workout: "5 of 13 sets done", "Continue workout". It lists the next three unfinished exercises with "1 of 3 sets".
 - Starting another one shows a sheet: "Push day is still open" with Continue Push day, Finish and start new, Discard and start new.
 - **App opened again** more than 60 min after the last set: the sheet in `running-resume` with Continue workout, "Finish at 14:20" (the time of the last set) and Discard workout. Below 60 min the bar is simply there. Without a logged set after 60 min, the workout is dropped silently.
+- **A set from the live card that cannot be stored** stays with the phone and is tried again. Until then the app asks and drops nothing, and says "Couldn't save the last sets". Finishing and discarding do not work either and say so.
 
 **Outside the app: the live card**
 
@@ -532,8 +533,9 @@ On an iPhone a Live Activity on the lock screen and in the Dynamic Island, on An
 | All sets done | Name of the workout, "Finish workout", which opens Finish | The same |
 | No exercises yet | "Add exercise", which opens the sheet | The same |
 
+- **A cardio clock that runs** goes on while the sets of other exercises are logged, and the card shows it when the cardio is up. Starting another one stops it.
 - **Log** stores the values that the card shows. Other values are entered in the app.
-- **Rest is over:** in the app only the buzz. Outside of it an iPhone shows the notification "Rest is over" with the next set, which goes with the next tap. It is silent when "Vibrate when rest ends" is off. Android buzzes once, if it is on.
+- **Rest is over:** in the app only the buzz. Outside of it an iPhone shows the notification "Rest is over" with the next set, which goes with the next tap. It is silent when "Vibrate when rest ends" is off. Android buzzes once, if it is on, also after the card was wiped away or the system ended the app. In that case it can come some seconds early or late.
 - **Dynamic Island:** always black. Left "Set 3", right the break in orange, "Go" when it is over, else the weight. Beside another app only the break or the number of the set in an orange circle.
 - **Dimmed screen of an iPhone:** dark, without buttons, and "Rest until 18:08" in place of the time, because it does not count there.
 - **Status bar of Android:** the time of the break, "Go", or the set.

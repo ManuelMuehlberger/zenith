@@ -849,6 +849,8 @@ abstract interface class SessionStore implements Listenable {
 
   /// Takes over what was tapped on the live card while the app was away. Await
   /// it before deciding anything about [current] when the app comes back.
+  /// Throws if something could not be stored. It is kept and tried again, and
+  /// [current] is behind until then.
   Future<void> catchUp();
 
   /// Null when no rest is running. Kept for 10 seconds after it ended.
@@ -2537,6 +2539,12 @@ Future<Uint8List?> drawLiveCover(CoverSpec spec, String? folder);
 ```
 
 **How it works.** The app writes the whole card as JSON, with every step up to the end of the workout. The phone keeps it together with the taps that the app has not stored yet, in one file that is replaced as a whole. A tap is written there first, then the card moves on to its next step, all without the app. The app takes the taps over when it starts, when it comes to the front, or at once if it runs. The number of the last tap is stored in the same write as the set, and goes back to the phone with the next card (`applied`), which forgets the tap then. So a tap is neither lost nor counted twice, wherever the app is stopped.
+
+**What cannot be stored** stays with the phone, together with the taps after it. `catchUp()` throws then, and so do `finish()` and `discard()`, because the end of a workout also ends its taps. A tap that can never be stored, because its set is gone or it cannot be read, is passed over.
+
+**Taps on top of a newer card.** The clock belongs to a set, so every step has its own (`clock`), and only "Start" and "Pause" change it. "Start" pauses the others at the time of the tap. The rest belongs to the workout: that of a tap counts unless its set is no longer up and the app has started a later one. A step without a clock can therefore never run.
+
+**The end of a rest on Android** is announced by `LiveService`. For the case that the system ends it, `RestEnd.kt` also sets an alarm. Whoever comes first notes the end in the file, so it buzzes once. The alarm is not exact, which would need a permission that the user has to give.
 
 | Place | Task |
 |---|---|
