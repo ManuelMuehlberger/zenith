@@ -86,4 +86,24 @@ void main() {
     );
     expect(find.byType(CustomPaint), findsWidgets);
   });
+
+  testWidgets('keeps stairs and line for another picked day', (tester) async {
+    LiftPainter painter() => tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((paint) => paint.painter)
+        .whereType<LiftPainter>()
+        .single;
+
+    await _pump(tester);
+    final first = painter();
+    await _pump(tester);
+    expect(painter().shouldRepaint(first), isFalse);
+    expect(painter().layout, same(first.layout));
+
+    await _pump(tester, selected: 1);
+    expect(painter().shouldRepaint(first), isTrue);
+    expect(painter().layout.sameGround(first.layout), isTrue);
+    await _pump(tester, textScale: 2);
+    expect(painter().layout.sameGround(first.layout), isFalse);
+  });
 }

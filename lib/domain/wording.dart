@@ -277,7 +277,8 @@ String progressText(
     unit,
     equipment: row.exercise.equipment,
   ),
-  ProgressMeasure.reps => countText(entry.value, 'rep'),
+  // Only a line of weights has gaps, so there is a number.
+  ProgressMeasure.reps => countText(entry.value!, 'rep'),
   ProgressMeasure.time => setsText([
     for (final set in entry.sets)
       SetEntry.cardio(
@@ -304,6 +305,12 @@ String changeSpanText(Timeframe frame, DateTime? from, DateTime today) {
   }
   return 'since ${monthName(from)}';
 }
+
+/// `Change since 16 Dec`, or without one day for all changes
+/// `Change since last time`.
+// policy: allow-public-api header of the past workout and of Finish
+String changeSinceText(DateTime? day, DateTime today) =>
+    'Change since ${day == null ? 'last time' : dateText(day, today)}';
 
 /// `+0.3 kg in 7 days`, with a real minus.
 String weightChangeText(double changeKg, WeightUnit unit, String span) {

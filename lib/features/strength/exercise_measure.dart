@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../../domain/calculations_strength.dart';
 import '../../domain/calendar.dart';
 import '../../domain/exercise.dart';
 import '../../domain/insights.dart';
@@ -18,8 +19,16 @@ enum ExerciseMeasure {
   const ExerciseMeasure(this.label);
   final String label;
 
-  static ExerciseMeasure of(ExerciseReport report) {
-    if (report.bestKg != null) return weight;
+  /// By the workouts of the chart, see [followsWeight].
+  static ExerciseMeasure of(
+    ExerciseReport report,
+    Timeframe frame,
+    DateTime today,
+  ) {
+    final shown = _recent(report.sessions, frame, today);
+    if (followsWeight(shown.map((session) => session.oneRepMaxKg > 0))) {
+      return weight;
+    }
     return report.exercise.kind == ExerciseKind.cardio ? time : reps;
   }
 
@@ -41,6 +50,20 @@ enum ExerciseMeasure {
   static int _window(Timeframe frame) =>
       max(daysBack(frame), daysBack(Timeframe.months6));
 
+  /// The workouts of that time, or all of them without any in it.
+  static List<ExerciseSession> _recent(
+    List<ExerciseSession> sessions,
+    Timeframe frame,
+    DateTime today,
+  ) {
+    final recent = [
+      for (final session in sessions)
+        if (daysBetween(session.workout.startedAt, today) < _window(frame))
+          session,
+    ];
+    return recent.isEmpty ? sessions : recent;
+  }
+
   /// The workouts in the chart, oldest first. An exercise that was not done in
   /// that time shows all of them, so that the chart is never empty (GR6).
   List<ExerciseSession> charted(
@@ -48,15 +71,13 @@ enum ExerciseMeasure {
     Timeframe frame,
     DateTime today,
   ) {
-    final counted = this == weight
-        ? sessions.where((session) => session.oneRepMaxKg > 0).toList()
-        : sessions;
-    final recent = [
-      for (final session in counted)
-        if (daysBetween(session.workout.startedAt, today) < _window(frame))
-          session,
-    ];
-    return recent.isEmpty ? counted : recent;
+    return _recent(
+      this == weight
+          ? sessions.where((session) => session.oneRepMaxKg > 0).toList()
+          : sessions,
+      frame,
+      today,
+    );
   }
 
   /// The height of the stairs: the heaviest weight in kg, the most reps in one
@@ -69,19 +90,29 @@ enum ExerciseMeasure {
   /// The set under the chart. With weight it is the heaviest one, with the most
   /// reps among equals.
   SetEntry setOf(ExerciseSession session) {
-    if (this != weight) return session.best;
-    return session.sets.reduce(
-      (a, b) => b.kg > a.kg || (b.kg == a.kg && b.reps > a.reps) ? b : a,
-    );
+    return switch (this) {
+      time => session.best,
+      weight => session.sets.reduce(
+        (a, b) => b.kg > a.kg || (b.kg == a.kg && b.reps > a.reps) ? b : a,
+      ),
+      reps => session.sets.reduce(
+        (a, b) => b.reps > a.reps || (b.reps == a.reps && b.kg > a.kg) ? b : a,
+      ),
+    };
   }
 
   /// What the set under the chart is called.
   String get setLabel => this == weight ? 'Heaviest set' : 'Best set';
 
   /// A number on a step, with [unit] spelled out on the chosen one.
-  String stepText(double value, WeightUnit unit, {bool withUnit = false}) {
+  String stepText(
+    double value,
+    WeightUnit unit, {
+    bool withUnit = false,
+    Equipment? equipment,
+  }) {
     final text = switch (this) {
-      weight => numberText(shownWeight(value, unit)),
+      weight => loadText(shownWeight(value, unit), equipment),
       reps => numberText(value),
       time => clockText(Duration(seconds: value.round())),
     };
@@ -94,10 +125,14 @@ enum ExerciseMeasure {
   }
 
   /// The workout the big number stands for: the latest estimate, or the best
-  /// count or time.
+  /// count or time. Where some had weight and it is followed by its reps, the
+  /// latest one.
   int current(List<ExerciseSession> sessions) {
     if (this == weight) {
       return sessions.lastIndexWhere((session) => session.oneRepMaxKg > 0);
+    }
+    if (this == reps && sessions.any((session) => session.oneRepMaxKg > 0)) {
+      return sessions.length - 1;
     }
     var best = 0;
     for (final (index, session) in sessions.indexed) {
@@ -114,7 +149,11 @@ String repsOnlyText(List<SetEntry> sets, WeightUnit unit) => setsText([
 ], unit);
 
 /// The heaviest weight of a workout, empty without any.
-String topWeightText(List<SetEntry> sets, WeightUnit unit) {
+String topWeightText(
+  List<SetEntry> sets,
+  WeightUnit unit, {
+  Equipment? equipment,
+}) {
   final top = sets.map((set) => set.kg).fold<double>(0, max);
-  return top > 0 ? weightText(top, unit) : '';
+  return top > 0 ? weightText(top, unit, equipment: equipment) : '';
 }

@@ -282,6 +282,9 @@ class WorkoutSummary {
 
   /// Includes this workout.
   final int doneThisWeek;
+
+  /// The day all [changes] are measured from. Null when they are measured from
+  /// different days, or all are a first time.
   final DateTime? comparedWith;
 }
 
@@ -415,8 +418,9 @@ class ProgressEntry {
   /// By one-rep max, without weight by reps, then by time.
   final SetEntry best;
 
-  /// What the line follows: kg of the one-rep max, reps or seconds.
-  final double value;
+  /// What the line follows: kg of the one-rep max, reps or seconds. Null where
+  /// the line follows the weight and this time had none.
+  final double? value;
 
   /// Against the time before that had this exercise.
   final ExerciseChange change;

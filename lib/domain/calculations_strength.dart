@@ -101,6 +101,17 @@ ExerciseReport exerciseReport(
   );
 }
 
+/// Whether an exercise is followed by its weight, given for the times that are
+/// shown, oldest first, whether it had any: the latest and at least half of
+/// them must. Otherwise it is followed by its reps.
+// policy: allow-public-api one rule for the exercise and the progress page
+bool followsWeight(Iterable<bool> times) {
+  final all = times.toList();
+  return all.isNotEmpty &&
+      all.last &&
+      all.where((had) => had).length * 2 >= all.length;
+}
+
 /// One exercise in one workout.
 typedef _Session = ({
   PastWorkout workout,

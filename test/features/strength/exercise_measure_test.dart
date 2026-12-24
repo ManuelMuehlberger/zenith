@@ -10,20 +10,50 @@ import 'strength_harness.dart';
 ExerciseReport _report({
   double? bestKg,
   ExerciseKind kind = ExerciseKind.strength,
+  List<ExerciseSession> sessions = const [],
 }) => ExerciseReport(
   exercise: exercise('a', kind: kind),
-  sessions: const [],
+  sessions: sessions,
   bestKg: bestKg,
 );
 
+ExerciseMeasure _of(ExerciseReport report) =>
+    ExerciseMeasure.of(report, Timeframe.months6, today);
+
 void main() {
   test('goes by weight, without it by reps, for cardio by time', () {
-    expect(ExerciseMeasure.of(_report(bestKg: 40)), ExerciseMeasure.weight);
-    expect(ExerciseMeasure.of(_report()), ExerciseMeasure.reps);
-    expect(
-      ExerciseMeasure.of(_report(kind: ExerciseKind.cardio)),
-      ExerciseMeasure.time,
+    const sets = [SetEntry.strength(reps: 8, kg: 40)];
+    final heavy = session(sets, oneRepMaxKg: 50);
+    expect(_of(_report(sessions: [heavy])), ExerciseMeasure.weight);
+    expect(_of(_report()), ExerciseMeasure.reps);
+    expect(_of(_report(kind: ExerciseKind.cardio)), ExerciseMeasure.time);
+  });
+
+  test('follows weight added only sometimes by the latest and by half', () {
+    const bare = [SetEntry.strength(reps: 9, kg: 0)];
+    const added = [SetEntry.strength(reps: 6, kg: 10)];
+    ExerciseMeasure of(List<bool> weighted) => _of(
+      _report(
+        bestKg: 10,
+        sessions: [
+          for (final (index, had) in weighted.indexed)
+            had
+                ? session(added, ago: 30 - index, oneRepMaxKg: 12)
+                : session(bare, ago: 30 - index),
+        ],
+      ),
     );
+
+    expect(of([false, true]), ExerciseMeasure.weight);
+    expect(of([true, false]), ExerciseMeasure.reps);
+    expect(of([false, false, true]), ExerciseMeasure.reps);
+    // In reps the number is that of the latest workout, not of the best.
+    final mixed = [
+      session(added, ago: 9, oneRepMaxKg: 12),
+      session(bare, ago: 5),
+      session(const [SetEntry.strength(reps: 4, kg: 0)]),
+    ];
+    expect(ExerciseMeasure.reps.current(mixed), 2);
   });
 
   test('takes the latest estimate and the best count', () {
@@ -34,7 +64,12 @@ void main() {
     ];
 
     expect(ExerciseMeasure.weight.current(sessions), 1);
-    expect(ExerciseMeasure.reps.current(sessions), 0);
+    expect(
+      ExerciseMeasure.reps.current([
+        for (final done in sessions) session(done.sets),
+      ]),
+      0,
+    );
     expect(ExerciseMeasure.reps.valueOf(sessions.first), 12);
   });
 

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/palettes.dart';
@@ -7,7 +8,7 @@ import 'exercise_chart_layout.dart';
 
 /// Stairs for the heaviest set over time and a line for the estimate above
 /// them. It stands on an orange card.
-class ExerciseChart extends StatelessWidget {
+class ExerciseChart extends StatefulWidget {
   const ExerciseChart({
     required this.points,
     required this.today,
@@ -17,6 +18,7 @@ class ExerciseChart extends StatelessWidget {
     required this.stepText,
     required this.describe,
     required this.semanticLabel,
+    this.condense = false,
     super.key,
   });
 
@@ -31,6 +33,9 @@ class ExerciseChart extends StatelessWidget {
   final String Function(double step, {required bool long}) stepText;
   final String Function(int) describe;
   final String semanticLabel;
+
+  /// Draws the best of each period where there is no room for every workout.
+  final bool condense;
 
   static const double _height = 184;
 
@@ -48,39 +53,74 @@ class ExerciseChart extends StatelessWidget {
   )..layout();
 
   @override
+  State<ExerciseChart> createState() => _ExerciseChartState();
+}
+
+class _ExerciseChartState extends State<ExerciseChart> {
+  LiftLayout? _layout;
+  (double, DateTime, TextScaler, bool, String)? _made;
+  List<LiftPoint> _points = const [];
+
+  /// The colour does not change the size.
+  Size _measure(String text, TextScaler scaler, {required bool bold}) {
+    final painter = ExerciseChart._painter(
+      TextSpan(
+        text: text,
+        style: ExerciseChart._style(context.z.ink, bold: bold),
+      ),
+      scaler,
+    );
+    final size = painter.size;
+    painter.dispose();
+    return size;
+  }
+
+  /// Worked out again only for other workouts, another width or text size; a
+  /// picked day only moves the numbers.
+  LiftLayout _lay(double width, TextScaler scaler) {
+    // The first number tells the unit and what is measured.
+    final made = (
+      width,
+      widget.today,
+      scaler,
+      widget.condense,
+      widget.stepText(widget.points.first.step, long: true),
+    );
+    final known = _layout;
+    if (known != null && made == _made && listEquals(widget.points, _points)) {
+      return _layout = known.choose(
+        widget.shown,
+        picked: widget.selected != null,
+      );
+    }
+    _made = made;
+    _points = widget.points;
+    final stepText = widget.stepText;
+    return _layout = LiftLayout(
+      points: widget.points,
+      today: widget.today,
+      size: Size(width, ExerciseChart._height),
+      shown: widget.shown,
+      picked: widget.selected != null,
+      text: stepText,
+      measure: (text, {required bold}) => _measure(text, scaler, bold: bold),
+      condense: widget.condense,
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final colors = context.z;
     final scaler = MediaQuery.textScalerOf(context);
-    Size measure(String text, {required bool bold}) {
-      final painter = _painter(
-        TextSpan(
-          text: text,
-          style: _style(colors.ink, bold: bold),
-        ),
-        scaler,
-      );
-      final size = painter.size;
-      painter.dispose();
-      return size;
-    }
-
     return LayoutBuilder(
       builder: (context, constraints) {
-        final layout = LiftLayout(
-          points: points,
-          today: today,
-          size: Size(constraints.maxWidth, _height),
-          shown: shown,
-          picked: selected != null,
-          text: stepText,
-          measure: measure,
-        );
+        final layout = _lay(constraints.maxWidth, scaler);
         return ChartScrub(
-          count: points.length,
-          selected: selected,
-          onSelected: onSelected,
-          describe: describe,
-          label: semanticLabel,
+          count: widget.points.length,
+          selected: widget.selected,
+          onSelected: widget.onSelected,
+          describe: widget.describe,
+          label: widget.semanticLabel,
           focusColor: colors.ink,
           indexAt: (dx, _) => layout.nearest(dx),
           child: RepaintBoundary(
@@ -91,7 +131,10 @@ class ExerciseChart extends StatelessWidget {
                 colors: colors,
               ),
               child: SizedBox(
-                height: _height + 6 + measure('0', bold: false).height,
+                height:
+                    ExerciseChart._height +
+                    6 +
+                    _measure('0', scaler, bold: false).height,
                 width: double.infinity,
               ),
             ),
@@ -116,12 +159,7 @@ class LiftPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final stair = Paint()..color = ChartPalette.stair;
-    final stairs = Path();
-    for (final step in layout.steps) {
-      stairs.addRect(step);
-    }
-    canvas.drawPath(stairs, stair);
+    canvas.drawPath(layout.stairs, Paint()..color = ChartPalette.stair);
     if (layout.picked) {
       canvas.drawRect(
         layout.chosenStep,
@@ -153,25 +191,18 @@ class LiftPainter extends CustomPainter {
   }
 
   void _line(Canvas canvas) {
-    void draw(int from, int to, Color color, double width) {
-      if (to <= from) return;
-      final path = Path()..moveTo(layout.at(from).dx, layout.at(from).dy);
-      for (var i = from + 1; i <= to; i++) {
-        path.lineTo(layout.at(i).dx, layout.at(i).dy);
-      }
-      canvas.drawPath(
-        path,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = width
-          ..strokeJoin = StrokeJoin.round
-          ..strokeCap = StrokeCap.round
-          ..color = color,
-      );
-    }
+    void draw(Path path, Color color, double width) => canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = width
+        ..strokeJoin = StrokeJoin.round
+        ..strokeCap = StrokeCap.round
+        ..color = color,
+    );
 
-    draw(0, layout.split, colors.ink, 3);
-    draw(layout.split, layout.points.length - 1, colors.onNight, 3.5);
+    draw(layout.darkLine, colors.ink, 3);
+    draw(layout.lightLine, colors.onNight, 3.5);
   }
 
   void _text(Canvas canvas, LiftLabel label, Color color) {
@@ -186,7 +217,11 @@ class LiftPainter extends CustomPainter {
     painter.dispose();
   }
 
-  /// The layout is new on every build, and builds only come with changes.
   @override
-  bool shouldRepaint(LiftPainter old) => true;
+  bool shouldRepaint(LiftPainter old) =>
+      !layout.sameGround(old.layout) ||
+      layout.shown != old.layout.shown ||
+      layout.picked != old.layout.picked ||
+      scaler != old.scaler ||
+      colors != old.colors;
 }

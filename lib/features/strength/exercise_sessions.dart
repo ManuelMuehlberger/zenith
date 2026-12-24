@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../domain/exercise.dart';
 import '../../domain/insights.dart';
 import '../../domain/profile.dart';
 import '../../domain/wording.dart';
@@ -17,6 +18,7 @@ class ExerciseSessions extends StatelessWidget {
     required this.sessions,
     required this.unit,
     required this.today,
+    this.equipment,
     super.key,
   });
 
@@ -24,6 +26,9 @@ class ExerciseSessions extends StatelessWidget {
   final List<ExerciseSession> sessions;
   final WeightUnit unit;
   final DateTime today;
+
+  /// Of the exercise, so that added weight is written with its `+`.
+  final Equipment? equipment;
 
   static const _shown = 8;
 
@@ -42,7 +47,7 @@ class ExerciseSessions extends StatelessWidget {
           LiftRow(
             name: dayText(session.workout.startedAt, today),
             detail: repsOnlyText(session.sets, unit),
-            value: topWeightText(session.sets, unit),
+            value: topWeightText(session.sets, unit, equipment: equipment),
             valueWidth: 78,
             line: index > 0,
             onTap: () =>

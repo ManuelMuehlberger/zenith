@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/domain/calculations_progress.dart';
+import 'package:zenith/domain/calculations_records.dart';
 import 'package:zenith/domain/cover.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/plan.dart';
@@ -179,5 +180,61 @@ void main() {
 
     expect(change.kg, 0);
     expect(change.reps, 1);
+  });
+
+  test('follows added weight only if the latest and half of all had it', () {
+    ProgressMeasure measure(List<double> kg) => _of([
+      for (final (index, added) in kg.indexed)
+        timeOf(DateTime(2026, 12, 1 + index), {
+          pullUp: lifted(added, [8]),
+        }),
+    ])!.exercises['pull']!.measure;
+
+    expect(measure([0, 10]), ProgressMeasure.weight);
+    expect(measure([10, 0]), ProgressMeasure.reps);
+    expect(measure([0, 0, 10]), ProgressMeasure.reps);
+  });
+
+  test('leaves a gap on a line of weights for a time without one', () {
+    final entries = _of([
+      for (final (index, added) in [10.0, 0.0, 10.0].indexed)
+        timeOf(DateTime(2026, 12, 1 + index), {
+          pullUp: lifted(added, [8]),
+        }),
+    ])!.exercises['pull']!.entries;
+
+    expect(entries[1]!.value, isNull);
+    expect(entries[1]!.weaker, isFalse);
+    expect(entries[2]!.weaker, isFalse);
+  });
+
+  test('says the same change as the page of the past workout', () {
+    final history = [
+      timeOf(DateTime(2026, 12, 1), {
+        bench: lifted(50, [8]),
+      }),
+      // The same workout without it, and another workout with more.
+      timeOf(DateTime(2026, 12, 8), {rower: rowed(600)}),
+      timeOf(DateTime(2026, 12, 9), {
+        bench: lifted(60, [8]),
+        pullUp: lifted(0, [5]),
+      }, plan: 'other'),
+      timeOf(DateTime(2026, 12, 15), {
+        bench: lifted(55, [8]),
+        pullUp: lifted(0, [7]),
+      }),
+    ];
+
+    final progress = _of(history)!;
+    final summary = workoutSummary(history, history.last);
+
+    for (final change in summary.changes) {
+      final there =
+          progress.exercises[change.exercise.exercise.id]!.entries.last!.change;
+      expect((there.kg, there.reps), (change.kg, change.reps));
+    }
+    // Bench against the same workout, pull up against the only other time.
+    expect(summary.changes.map((c) => c.kg), [5, 0]);
+    expect(summary.changes.map((c) => c.reps), [0, 2]);
   });
 }

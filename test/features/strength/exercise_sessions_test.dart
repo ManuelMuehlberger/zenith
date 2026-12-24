@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/history/past_workout_page.dart';
@@ -38,5 +39,22 @@ void main() {
     await tester.tap(find.text('Yesterday'));
     await tester.pumpAndSettle();
     expect(find.byType(PastWorkoutPage), findsOneWidget);
+  });
+
+  testWidgets('writes added weight with its plus', (tester) async {
+    await pumpZ(
+      tester,
+      ExerciseSessions(
+        sessions: [
+          session(const [SetEntry.strength(reps: 8, kg: 10)]),
+        ],
+        unit: WeightUnit.kg,
+        today: today,
+        equipment: Equipment.bodyweight,
+      ),
+      stores: sampleStores(),
+    );
+
+    expect(find.text('+10 kg'), findsOneWidget);
   });
 }

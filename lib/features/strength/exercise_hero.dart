@@ -15,7 +15,7 @@ import 'strength_texts.dart';
 /// The number of an exercise, its stairs and line over time and the set behind
 /// them.
 class ExerciseHero extends StatelessWidget {
-  const ExerciseHero({
+  ExerciseHero({
     required this.report,
     required this.frame,
     required this.unit,
@@ -33,7 +33,12 @@ class ExerciseHero extends StatelessWidget {
   final int? selected;
   final ValueChanged<int?> onSelected;
 
-  ExerciseMeasure get _measure => ExerciseMeasure.of(report);
+  /// Worked out once, as it goes through all workouts.
+  late final ExerciseMeasure _measure = ExerciseMeasure.of(
+    report,
+    frame,
+    today,
+  );
 
   /// The mark before the word below the number.
   static const _mark = 14.0;
@@ -61,7 +66,7 @@ class ExerciseHero extends StatelessWidget {
           // Never an empty chart (GR6).
           if (shown != null) ...[
             const SizedBox(height: 14),
-            _chart(charted, at!),
+            _chart(charted, _gaps(charted), at!),
             const SizedBox(height: 12),
             _set(context, shown),
           ],
@@ -173,7 +178,7 @@ class ExerciseHero extends StatelessWidget {
       return (notTrainedText, null);
     }
     final gain = report.gainKg;
-    if (gain == null) return null;
+    if (gain == null || _measure != ExerciseMeasure.weight) return null;
     // The difference of the whole numbers that are shown for both ends.
     final last = report.sessions.lastWhere((s) => s.oneRepMaxKg > 0);
     final whole =
@@ -196,33 +201,67 @@ class ExerciseHero extends StatelessWidget {
     );
   }
 
-  Widget _chart(List<ExerciseSession> charted, int at) => ExerciseChart(
-    points: [
-      for (final session in charted)
-        LiftPoint(
-          date: session.workout.startedAt,
-          step: _measure.stepOf(session),
-          line: _measure == ExerciseMeasure.weight ? session.oneRepMaxKg : null,
-          inFrame: session.inFrame,
+  /// For each of [charted] the day of the first workout without weight after it
+  /// and before the next one, which leaves a gap in the chart of weights.
+  List<DateTime?> _gaps(List<ExerciseSession> charted) {
+    final gaps = List<DateTime?>.filled(charted.length, null);
+    if (_measure != ExerciseMeasure.weight) return gaps;
+    var before = -1;
+    // Both are oldest first.
+    for (final session in report.sessions) {
+      final day = session.workout.startedAt;
+      while (before + 1 < charted.length &&
+          charted[before + 1].workout.startedAt.isBefore(day)) {
+        before++;
+      }
+      if (before >= 0 && session.oneRepMaxKg <= 0) gaps[before] ??= day;
+    }
+    return gaps;
+  }
+
+  Widget _chart(List<ExerciseSession> charted, List<DateTime?> gaps, int at) =>
+      ExerciseChart(
+        points: [
+          for (final (index, session) in charted.indexed)
+            LiftPoint(
+              date: session.workout.startedAt,
+              step: _measure.stepOf(session),
+              line: _measure == ExerciseMeasure.weight
+                  ? session.oneRepMaxKg
+                  : null,
+              inFrame: session.inFrame,
+              gapFrom: gaps[index],
+            ),
+        ],
+        condense: frame == Timeframe.all,
+        today: today,
+        shown: at,
+        selected: selected,
+        onSelected: onSelected,
+        stepText: (step, {required long}) => _measure.stepText(
+          step,
+          unit,
+          withUnit: long,
+          equipment: report.exercise.equipment,
         ),
-    ],
-    today: today,
-    shown: at,
-    selected: selected,
-    onSelected: onSelected,
-    stepText: (step, {required long}) =>
-        _measure.stepText(step, unit, withUnit: long),
-    semanticLabel: _measure == ExerciseMeasure.weight
-        ? 'One-rep max and heaviest set'
-        : _measure.label,
-    describe: (index) {
-      final session = charted[index];
-      final day = dayText(session.workout.startedAt, today);
-      final value = _measure.text(_measure.valueOf(session), unit);
-      if (_measure != ExerciseMeasure.weight) return '$day, $value';
-      final set = setText(_measure.setOf(session), unit);
-      return '$day, $value, heaviest set $set';
-    },
+        semanticLabel: _measure == ExerciseMeasure.weight
+            ? 'One-rep max and heaviest set'
+            : _measure.label,
+        describe: (index) {
+          final session = charted[index];
+          final day = dayText(session.workout.startedAt, today);
+          final value = _measure.text(_measure.valueOf(session), unit);
+          if (_measure != ExerciseMeasure.weight) return '$day, $value';
+          final set = _setText(session);
+          return '$day, $value, heaviest set $set';
+        },
+      );
+
+  /// Added weight keeps its `+`, as on the progress page.
+  String _setText(ExerciseSession session) => setText(
+    _measure.setOf(session),
+    unit,
+    equipment: report.exercise.equipment,
   );
 
   Widget _set(BuildContext context, ExerciseSession shown) => Container(
@@ -258,7 +297,7 @@ class ExerciseHero extends StatelessWidget {
             ),
           ],
         ),
-        Text(setText(_measure.setOf(shown), unit), style: ZText.label),
+        Text(_setText(shown), style: ZText.label),
       ],
     ),
   );

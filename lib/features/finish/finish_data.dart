@@ -61,11 +61,12 @@ class FinishData {
   /// `Tuesday 22 December`
   String get date => longDayText(workout.startedAt, workout.startedAt);
 
-  /// `Change since 16 Dec`, or null without an earlier workout of this plan.
+  /// `Change since 16 Dec`, or null without anything to compare with.
   String? get since {
-    final day = summary.comparedWith;
-    if (day == null || isFirst) return null;
-    return 'Change since ${dateText(day, workout.startedAt)}';
+    if (isFirst || summary.changes.every((change) => change.isFirstTime)) {
+      return null;
+    }
+    return changeSinceText(summary.comparedWith, workout.startedAt);
   }
 
   /// The weight lifted by the first [sets] sets, as a number of [unit]. Null

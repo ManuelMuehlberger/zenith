@@ -22,13 +22,13 @@ WorkoutProgress? progressOfWorkout(
   WorkoutPlan? plan,
   WeightUnit unit = WeightUnit.kg,
 }) {
-  final times = oldestFirst(
-    history.where(
-      (workout) =>
-          workout.planId == planId &&
-          daysBetween(workout.startedAt, today) >= 0,
-    ),
+  final all = oldestFirst(
+    history.where((workout) => daysBetween(workout.startedAt, today) >= 0),
   );
+  final times = [
+    for (final workout in all)
+      if (workout.planId == planId) workout,
+  ];
   if (times.isEmpty) return null;
   final infos = {
     for (final time in times)
@@ -42,7 +42,7 @@ WorkoutProgress? progressOfWorkout(
     times: List.unmodifiable(times),
     exercises: Map.unmodifiable({
       for (final MapEntry(key: id, value: info) in infos.entries)
-        id: _progress(info, times, unit),
+        id: _progress(info, times, all, unit),
     }),
   );
 }
@@ -50,16 +50,20 @@ WorkoutProgress? progressOfWorkout(
 ExerciseProgress _progress(
   ExerciseInfo info,
   List<PastWorkout> times,
+  List<PastWorkout> all,
   WeightUnit unit,
 ) {
   final days = [for (final time in times) setsOf(time, info.id)];
-  final measure = days.any((sets) => sets.any((set) => set.kg > 0))
+  final measure =
+      followsWeight([
+        for (final sets in days)
+          if (sets.isNotEmpty) sets.any((set) => set.kg > 0),
+      ])
       ? ProgressMeasure.weight
       : info.kind == ExerciseKind.cardio
       ? ProgressMeasure.time
       : ProgressMeasure.reps;
   final entries = <ProgressEntry?>[];
-  var before = const <SetEntry>[];
   double? previous;
   for (final (index, sets) in days.indexed) {
     if (sets.isEmpty) {
@@ -67,7 +71,15 @@ ExerciseProgress _progress(
       continue;
     }
     final best = sets.reduce((a, b) => isBetterSet(b, a) ? b : a);
-    final value = _valueOf(measure, sets, best);
+    // Without weight a time is a gap on a line of weights, not a zero.
+    final value = measure == ProgressMeasure.weight && best.kg <= 0
+        ? null
+        : _valueOf(measure, sets, best);
+    final time = times[index];
+    final before = lastTimeOf(info.id, time.planId, [
+      for (final other in all)
+        if (other.startedAt.isBefore(time.startedAt)) other,
+    ]);
     entries.add(
       ProgressEntry(
         sets: List.unmodifiable(sets),
@@ -79,15 +91,14 @@ ExerciseProgress _progress(
             exercise: info,
             sets: sets,
           ),
-          before,
+          before?.sets ?? const [],
           unit,
         ),
         // The rounding makes equal what only differs in the last digits.
-        weaker: previous != null && previous - value > 1e-6,
+        weaker: previous != null && value != null && previous - value > 1e-6,
       ),
     );
-    before = sets;
-    previous = value;
+    previous = value ?? previous;
   }
   return ExerciseProgress(
     exercise: info,

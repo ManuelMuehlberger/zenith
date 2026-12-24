@@ -151,8 +151,32 @@ void main() {
 
       expect(summary.changes.map((c) => c.kg), [5, -5]);
       expect(summary.changes.map((c) => c.previousKg), [50, 10]);
-      expect(summary.comparedWith, day(14));
+      // The two changes are measured from different days.
+      expect(summary.comparedWith, isNull);
+      expect(changeSinceText(null, day(22)), 'Change since last time');
       expect(summary.newBests, isEmpty);
+    });
+
+    test('takes the last time of the plan that had the exercise', () {
+      final history = [
+        _workout(day(8), {
+          dips: _sets(20, [5]),
+        }),
+        _workout(day(15), {
+          bench: _sets(50, [5]),
+        }),
+        _workout(day(20), {
+          dips: _sets(10, [5]),
+        }, plan: 'other'),
+      ];
+      final now = _workout(day(22), {
+        dips: _sets(25, [5]),
+      });
+
+      final summary = workoutSummary([now, ...history], now);
+
+      expect(summary.changes.single.previousKg, 20);
+      expect(summary.comparedWith, day(8));
     });
 
     test('counts weights as equal that look the same', () {

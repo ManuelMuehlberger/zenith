@@ -669,6 +669,7 @@ class WorkoutSummary {
 
   /// Includes this workout.
   final int doneThisWeek;
+  /// The day all changes are measured from, null when they differ (HI1).
   final DateTime? comparedWith;
 }
 
@@ -2564,7 +2565,8 @@ WorkoutProgress? progressOfWorkout(
 
 // lib/domain/insights.dart
 enum ProgressMeasure { weight, reps, time }
-// ProgressEntry: sets, best, value (what the line follows), change, weaker
+// ProgressEntry: sets, best, value (what the line follows, null for a time
+//                without weight on a line of weights), change, weaker
 // ExerciseProgress: exercise, measure, entries (one per time, null when not done)
 // WorkoutProgress: planId, name, cover, times (oldest first), exercises by id,
 //                  hasWeight, bars, rowsAt(index)
@@ -2572,6 +2574,17 @@ enum ProgressMeasure { weight, reps, time }
 // lib/domain/wording.dart
 String timesSinceText(int count, DateTime first, DateTime today);
 String progressText(ExerciseProgress row, ProgressEntry entry, WeightUnit unit);
+String changeSinceText(DateTime? day, DateTime today);  // null: 'last time'
+
+// Shared rules: HI1 and ST6.
+// lib/domain/calculations_records.dart
+({PastWorkout workout, List<SetEntry> sets})? lastTimeOf(
+  String exerciseId,
+  String? planId,
+  List<PastWorkout> earlier,       // oldest first
+);
+// lib/domain/calculations_strength.dart
+bool followsWeight(Iterable<bool> times);  // oldest first, had weight
 
 // lib/ui/progress_card.dart
 class ZProgressCard extends StatelessWidget {

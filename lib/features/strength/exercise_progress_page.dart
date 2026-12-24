@@ -100,6 +100,8 @@ class _ExerciseProgressPageState extends State<ExerciseProgressPage> {
     // A workout deleted elsewhere takes its step with it.
     final charted = ExerciseMeasure.of(
       report,
+      frame,
+      today,
     ).charted(report.sessions, frame, today);
     final day = (_day ?? 0) < charted.length ? _day : null;
     return ZPage(
@@ -121,7 +123,12 @@ class _ExerciseProgressPageState extends State<ExerciseProgressPage> {
           ),
         ),
         if (report.sessions.isNotEmpty)
-          ExerciseSessions(sessions: report.sessions, unit: unit, today: today),
+          ExerciseSessions(
+            sessions: report.sessions,
+            unit: unit,
+            today: today,
+            equipment: report.exercise.equipment,
+          ),
       ],
     );
   }

@@ -188,4 +188,113 @@ void main() {
       expect(months[i].rect.left - months[i - 1].rect.right, greaterThan(7));
     }
   });
+
+  test('keeps the newest step wide enough for its number', () {
+    for (final newest in [0, 1]) {
+      for (final line in [true, false]) {
+        final layout = _layout([
+          _point(180, 40, line: line ? 50 : null),
+          _point(90, 40, line: line ? 51 : null),
+          _point(newest, 45, line: line ? 57 : null),
+        ]);
+        final step = layout.steps.last;
+        final reason = 'new $newest days ago, line $line';
+
+        expect(step.width, greaterThanOrEqualTo(28), reason: reason);
+        expect(step.right, 330, reason: reason);
+        final dot = layout.at(2).dx;
+        expect(dot, inInclusiveRange(step.left, step.right), reason: reason);
+        expect(layout.labels.first.rect.left, greaterThanOrEqualTo(step.left));
+        expect(layout.nearest(329), 2, reason: reason);
+        _expectClean(layout);
+      }
+    }
+  });
+
+  test('leaves a gap where the weight was left away', () {
+    final layout = _layout([
+      LiftPoint(
+        date: today.subtract(const Duration(days: 100)),
+        step: 10,
+        line: 12,
+        inFrame: true,
+        gapFrom: today.subtract(const Duration(days: 60)),
+      ),
+      _point(20, 10, line: 12),
+      _point(0, 10, line: 13),
+    ]);
+
+    expect(layout.steps, hasLength(2));
+    expect(layout.steps.first.right, lessThan(layout.steps.last.left - 50));
+    final gap = layout.steps.first.right + 40;
+    expect(layout.darkLine.getBounds().left, lessThan(gap));
+    for (final path in [layout.darkLine, layout.lightLine]) {
+      for (final part in path.computeMetrics()) {
+        final ends = part.extractPath(0, part.length).getBounds();
+        expect(ends.left < gap && ends.right > gap, isFalse);
+      }
+    }
+  });
+
+  test('draws the best of each period where the days have no room', () {
+    // Every third day over ten years, every second time much lighter.
+    final points = [
+      for (var i = 1200; i >= 0; i--)
+        _point(i * 3, i.isEven ? 60 : 30, line: i.isEven ? 70 : 35),
+    ];
+    LiftLayout of({required bool condense}) => LiftLayout(
+      points: points,
+      today: today,
+      size: const Size(330, 184),
+      shown: points.length - 1,
+      picked: false,
+      text: (value, {required long}) => '${value.round()}',
+      measure: (text, {required bold}) => Size(text.length * 7.4, 16),
+      condense: condense,
+    );
+
+    final layout = of(condense: true);
+
+    expect(of(condense: false).condensed, isFalse);
+    expect(layout.condensed, isTrue);
+    // The line still begins at the first workout.
+    expect(layout.darkLine.getBounds().left, closeTo(layout.at(0).dx, 1));
+    // One height, as each year reaches the same best.
+    expect(layout.steps, hasLength(1));
+    // Dragging still finds single days.
+    final middle = layout.at(600).dx;
+    expect(layout.nearest(middle), closeTo(600, 3));
+    expect(layout.at(601).dy, greaterThan(layout.at(600).dy));
+    _expectClean(of(condense: false).choose(3, picked: true));
+  });
+
+  test('moves only the numbers for another workout', () {
+    final layout = _layout([_point(90, 45, line: 54), _point(0, 50, line: 62)]);
+
+    final other = layout.choose(0, picked: true);
+
+    expect(other.sameGround(layout), isTrue);
+    expect(identical(other.stairs, layout.stairs), isTrue);
+    expect(other.labels.first.text, '45 kg');
+    expect(layout.choose(1, picked: false), same(layout));
+  });
+
+  test('is white all the way where all of it is in the timeframe', () {
+    final layout = LiftLayout(
+      points: [
+        for (var i = 400; i >= 0; i--)
+          _point(i * 3, 60, line: 60 + (i % 7), inFrame: true),
+      ],
+      today: today,
+      size: const Size(330, 184),
+      shown: 400,
+      picked: false,
+      text: (value, {required long}) => '${value.round()}',
+      measure: (text, {required bold}) => Size(text.length * 7.4, 16),
+      condense: true,
+    );
+
+    expect(layout.condensed, isTrue);
+    expect(layout.darkLine.computeMetrics(), isEmpty);
+  });
 }

@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/domain/exercise.dart';
+import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
@@ -182,5 +184,47 @@ void main() {
     expect(find.text('since Nov 2026'), findsOneWidget);
     // All of it lies in the timeframe, so the line is white from the start.
     expect(_chart(tester).points, hasLength(2));
+  });
+
+  testWidgets('writes added weight with its plus', (tester) async {
+    const added = [SetEntry.strength(reps: 8, kg: 10)];
+    await pumpZ(
+      tester,
+      ExerciseHero(
+        report: ExerciseReport(
+          exercise: const ExerciseInfo(
+            id: 'pull',
+            name: 'Pull up',
+            kind: ExerciseKind.strength,
+            equipment: Equipment.bodyweight,
+            main: Muscle.back,
+          ),
+          sessions: [
+            session(added, ago: 40, oneRepMaxKg: 13),
+            session(const [SetEntry.strength(reps: 12, kg: 0)], ago: 20),
+            session(added, oneRepMaxKg: 13),
+          ],
+          bestKg: 10,
+        ),
+        frame: Timeframe.weeks4,
+        unit: WeightUnit.kg,
+        today: today,
+        selected: null,
+        onSelected: (_) {},
+      ),
+    );
+
+    expect(find.text('+10 kg × 8'), findsOneWidget);
+    final chart = _chart(tester);
+    expect(chart.stepText(10, long: true), '+10 kg');
+    expect(chart.stepText(10, long: false), '+10');
+    expect(chart.describe(1), contains('heaviest set +10 kg × 8'));
+    // The day without weight is left out, not drawn as zero.
+    expect(chart.points.map((p) => p.step), [10, 10]);
+    expect(
+      chart.points.first.gapFrom,
+      today.subtract(const Duration(days: 20)),
+    );
+    expect(chart.points.last.gapFrom, isNull);
   });
 }
