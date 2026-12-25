@@ -122,12 +122,13 @@ jobs:
       - name: Diff-aware policy gates
         run: bash scripts/ci_checks.sh gate
 
-      - name: Build Android debug APK
+      - name: Build Android release APK
         run: bash scripts/ci_checks.sh build
 
-      - name: Upload Android debug APK
+      - name: Upload Android release APK
         uses: actions/upload-artifact@v3
         with:
-          name: android-debug-apk
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          name: android-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
+          retention-days: 2

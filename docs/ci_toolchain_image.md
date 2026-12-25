@@ -37,7 +37,7 @@ Behavior:
    release, the workflow skips `actions/setup-java` and `subosito/flutter-action`.
 2. If the runner image does not provide them, the workflow falls back to those
    setup actions.
-3. The Android job uploads the generated debug APK as a workflow artifact.
+3. The Android job uploads the generated release APK for 2 days as a workflow artifact.
 
 That keeps rollout safe. The repo can land the image automation before the
 runner label is changed, and the runner can switch later without breaking CI.
@@ -96,7 +96,7 @@ The image refresh workflow validates the candidate image by running:
 6. `dart format --output=none --set-exit-if-changed lib test`
 7. `flutter analyze`
 8. A focused Flutter test slice
-9. `flutter build apk --debug`
+9. `flutter build apk --release`
 
 This is intentionally lighter than the full quality gate, but still strong
 enough to prevent obviously broken toolchain promotions.

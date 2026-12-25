@@ -57,7 +57,7 @@ git config core.hooksPath .githooks
 3. `dart format lib test`
 4. `flutter analyze`
 5. UI policy, maintainability and coverage gates (coverage runs every test)
-6. `flutter build apk --debug`
+6. `flutter build apk --release`
 
 `pre-commit` runs the quick part: 1 to 4, the UI policy and maintainability
 checks, and only the tests that the change can affect. `scripts/affected_tests.py`
