@@ -22,7 +22,8 @@ Future<void> _unit(WidgetTester tester) => _tap(tester, RegExp('^Weight unit'));
 
 Future<void> _goal(WidgetTester tester) => _tap(tester, RegExp('^Weekly goal'));
 
-Future<void> _saved(WidgetTester tester) => _tap(tester, 'Save a backup');
+Future<void> _saved(WidgetTester tester) =>
+    _tap(tester, RegExp('^Save a backup'));
 
 /// The picture has the 25 kg plate switched off.
 Future<void> _without25(WidgetTester tester) => _tap(tester, '25 kg');
