@@ -11,7 +11,7 @@ import '../../theme/palettes.dart';
 /// The design is 366 wide, everything grows and shrinks with the width.
 // policy: allow-public-api the card, its painter and their tests.
 class SunLayout {
-  SunLayout(this.report, this.width) {
+  SunLayout(this.report, this.width, {this.extra = 0}) {
     if (report.first == null) return;
     _rings();
     _ridges();
@@ -20,17 +20,26 @@ class SunLayout {
   final LifetimeReport report;
   final double width;
 
+  /// More sky above, for the words.
+  final double extra;
+
   static const designWidth = 366.0;
 
   /// The height of the sky with the mountain, in the design.
-  static const designHeight = 336.0;
+  static const designHeight = 264.0;
   static const _hill = 150.0;
+
+  /// The least height between the top and the mountain at a card's [width].
+  static double sky(double width) =>
+      (designHeight - _hill) * width / designWidth;
 
   double get scale => width / designWidth;
 
-  /// The foot of the mountain, a whole pixel, so that no seam shows against
-  /// the card below.
-  double get height => (designHeight * scale).roundToDouble();
+  /// The foot of the mountain, a whole pixel.
+  double get height => (designHeight * scale + extra).roundToDouble();
+
+  /// The middle of the sun, which rises in the bottom left corner.
+  Offset get centre => Offset(0, height);
 
   /// The radius of the white middle of the sun.
   double core = 0;
@@ -43,7 +52,7 @@ class SunLayout {
 
   double _radius = 0;
 
-  /// The sun never reaches further than this from the top right corner.
+  /// The sun never reaches further than this from its middle.
   double get radius => _radius;
 
   DateTime get _start => daysBefore(report.first!, 1);
@@ -58,10 +67,10 @@ class SunLayout {
     final first = report.first!;
     final months = (last.year - first.year) * 12 + last.month - first.month + 1;
     // Sun and hill grow with the history.
-    final inner = (34 + 46 * exp(-months / 3)) * scale;
+    final inner = (34 + 20 * exp(-months / 3)) * scale;
     final outer = min(
       inner + count * 24 * scale,
-      (125 + 175 * (1 - exp(-months / 14))) * scale,
+      (34 + 202 * (1 - 0.7 * exp(-months / 12))) * scale,
     );
     final gap = min(2.2 * scale, (outer - inner) / count * 0.24);
     final free = outer - inner - gap * count;
@@ -84,18 +93,18 @@ class SunLayout {
     _radius = outer;
   }
 
-  /// A quarter circle from straight down to straight left, shared by the sets.
+  /// A quarter circle from straight up to straight right, shared by the sets.
   /// A period without a workout is one thin line.
   void _pieces(SunRing ring, List<SunPiece> pieces, double gap) {
     const quarter = pi / 2;
     if (pieces.isEmpty) {
-      ring.arcs.add(const SunArc(quarter, quarter, SunPalette.light));
+      ring.arcs.add(const SunArc(-quarter, quarter, SunPalette.light));
       return;
     }
     // A workout without sets still has its piece.
     final total = pieces.fold(0, (sum, piece) => sum + max(1, piece.sets));
     final between = gap / ring.radius;
-    var start = quarter;
+    var start = -quarter;
     for (final (index, piece) in pieces.indexed) {
       final end = start + max(1, piece.sets) / total * quarter;
       final from = index == 0 ? start : start + between / 2;
@@ -181,16 +190,16 @@ class SunLayout {
   /// Whether [at] is on the sun and not on the mountain before it.
   bool onSun(Offset at) =>
       at.dy < edgeAt(at.dx, MountainLayer.values.length - 1) &&
-      (at - Offset(width, 0)).distance < radius + 8 * scale;
+      (at - centre).distance < radius + 8 * scale;
 
   /// Whether [at] is in the empty sky, well above the mountain.
   bool inSky(Offset at) =>
       !onSun(at) &&
-      at.dy < edgeAt(at.dx, MountainLayer.values.length - 1) - 60 * scale;
+      at.dy < edgeAt(at.dx, MountainLayer.values.length - 1) - 40 * scale;
 
   /// The period of the ring under [at].
   int ringAt(Offset at) {
-    final distance = (at - Offset(width, 0)).distance;
+    final distance = (at - centre).distance;
     final index = rings.indexWhere((ring) => distance < ring.edge);
     return index < 0 ? rings.length - 1 : index;
   }
@@ -205,7 +214,7 @@ class SunLayout {
   }
 }
 
-/// One period: a ring around the top right corner.
+/// One period: a ring around the middle of the sun.
 class SunRing {
   SunRing({
     required this.radius,

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/insights.dart';
 import '../../domain/profile.dart';
 import '../../domain/wording.dart';
-import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/press.dart';
 import 'sun_layout.dart';
@@ -13,7 +14,7 @@ import 'sun_names.dart';
 import 'sun_painter.dart';
 
 /// Everything since the first workout as one picture: a sun of all workouts
-/// and a mountain of the weight they lifted. A touch or a drag picks a month,
+/// that rises behind a mountain of the weight they lifted. A touch or a drag picks a month,
 /// quarter or year in both.
 class SunCard extends StatefulWidget {
   const SunCard({required this.report, required this.unit, super.key});
@@ -57,7 +58,7 @@ class _SunCardState extends State<SunCard> {
     if (known != null && known.width == width && scaler == _scaler) {
       return known;
     }
-    final layout = SunLayout(_report, width);
+    final layout = SunLayout(_report, width, extra: _extra(width, scaler));
     _names = layerNames(layout, scaler);
     _scaler = scaler;
     return _layout = layout;
@@ -102,97 +103,128 @@ class _SunCardState extends State<SunCard> {
   String _weight(double kg) =>
       '${numberText(weightIn(kg, widget.unit).round())} ${widget.unit.name}';
 
-  /// The big number and the line below it, of all or of one period.
-  (String, String) _words(int? index) {
-    final count = index == null
-        ? _report.workouts
-        : _report.periods[index].workouts;
-    final workouts = countText(count, 'workout');
-    final since = _report.first == null
-        ? ''
-        : 'since ${monthName(_report.first!)} ${_report.first!.year}';
-    if (index == null) {
-      return _report.weighted
-          ? (_weight(_report.kg), 'lifted in $workouts $since')
-          : (workouts, since);
-    }
-    final name = _periodName(index);
-    final into = _report.unit!.months == 3 ? ', ' : ' in ';
-    return _report.weighted
-        ? ('+${_weight(_report.periods[index].kg)}', '$workouts$into$name')
-        : (workouts, into == ', ' ? name : 'in $name');
+  /// The big number and the lines below it, of all or of one period.
+  (String, List<String>) _words(int? index) {
+    final first = _report.first;
+    final workouts = countText(
+      index == null ? _report.workouts : _report.periods[index].workouts,
+      'workout',
+    );
+    if (first == null) return (workouts, const []);
+    final when = index == null
+        ? 'since ${monthName(first)} ${first.year}'
+        : _report.unit!.months == 3
+        ? _periodName(index)
+        : 'in ${_periodName(index)}';
+    if (!_report.weighted) return (workouts, [when]);
+    return (
+      index == null
+          ? _weight(_report.kg)
+          : '+${_weight(_report.periods[index].kg)}',
+      [workouts, when],
+    );
   }
 
   @override
-  Widget build(BuildContext context) {
-    final (big, small) = _words(_picked);
-    return ClipRRect(
-      borderRadius: const BorderRadius.all(Radius.circular(ZSize.cardCorner)),
-      child: ColoredBox(
-        color: SunPalette.layers.first,
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: const BorderRadius.all(Radius.circular(ZSize.cardCorner)),
+    // Else the layers below shine through at the round corners.
+    clipBehavior: Clip.antiAliasWithSaveLayer,
+    child: LayoutBuilder(
+      builder: (context, box) {
+        final scaler = MediaQuery.textScalerOf(context);
+        final layout = _laidOut(box.maxWidth, scaler);
+        return Stack(
+          children: [
+            _picture(layout),
+            Positioned(
+              left: ZSize.cardPadding,
+              right: ZSize.cardPadding,
+              top: _top,
+              child: _numbers(scaler),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+
+  static const _top = 16.0;
+  static const _gap = 4.0;
+  static final _big = ZText.total.copyWith(
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
+
+  static TextScaler _bigScaler(TextScaler scaler) =>
+      scaler.clamp(maxScaleFactor: 1.3);
+
+  /// How much higher the card is so that the words stay above the mountain.
+  double _extra(double width, TextScaler scaler) {
+    double height(TextStyle style, TextScaler scaler) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: '0',
+          style: DefaultTextStyle.of(context).style.merge(style),
+        ),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+      )..layout();
+      final height = painter.height;
+      painter.dispose();
+      return height;
+    }
+
+    final words =
+        height(_big, _bigScaler(scaler)) + 2 * height(ZText.small, scaler);
+    return max(0, _top + words + _gap + 10 - SunLayout.sky(width));
+  }
+
+  /// Said by the picture, which is the control. Each line keeps to one line,
+  /// so that the card is as high for every period.
+  Widget _numbers(TextScaler scaler) {
+    final (big, lines) = _words(_picked);
+    Widget line(String text, TextStyle style, TextScaler scaler) => FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerRight,
+      child: Text(
+        text,
+        style: style.copyWith(color: context.z.ink),
+        textScaler: scaler,
+        maxLines: 1,
+      ),
+    );
+    return IgnorePointer(
+      child: ExcludeSemantics(
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [_picture(), _numbers(big, small)],
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            line(big, _big, _bigScaler(scaler)),
+            const SizedBox(height: _gap),
+            for (final text in lines) line(text, ZText.small, scaler),
+          ],
         ),
       ),
     );
   }
 
-  /// Said by the picture, which is the control.
-  Widget _numbers(String big, String small) => ExcludeSemantics(
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(
-        ZSize.cardPadding,
-        25,
-        ZSize.cardPadding,
-        ZSize.cardPadding,
+  Widget _picture(SunLayout layout) {
+    final drawing = RepaintBoundary(
+      child: CustomPaint(
+        size: Size(layout.width, layout.height),
+        painter: SunPainter(layout: layout, names: _names, picked: _picked),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 6,
-        children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              big,
-              style: ZText.total.copyWith(
-                color: SunPalette.light,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-              textScaler: MediaQuery.textScalerOf(
-                context,
-              ).clamp(maxScaleFactor: 1.3),
-            ),
-          ),
-          Text(small, style: ZText.small.copyWith(color: SunPalette.light)),
-        ],
-      ),
-    ),
-  );
-
-  Widget _picture() => LayoutBuilder(
-    builder: (context, box) {
-      final scaler = MediaQuery.textScalerOf(context);
-      final layout = _laidOut(box.maxWidth, scaler);
-      final drawing = RepaintBoundary(
-        child: CustomPaint(
-          size: Size(layout.width, layout.height),
-          painter: SunPainter(layout: layout, names: _names, picked: _picked),
-        ),
-      );
-      if (_report.first == null) return drawing;
-      return _control(drawing);
-    },
-  );
+    );
+    return _report.first == null ? drawing : _control(drawing);
+  }
 
   Widget _control(Widget drawing) {
     final count = _report.periods.length;
     String say(int? index) {
-      final (big, small) = _words(index);
-      return '$big $small';
+      final (big, lines) = _words(index);
+      final lifted = index == null && lines.length > 1 ? ' lifted in' : '';
+      final between = index != null && _report.unit!.months == 3 ? ', ' : ' ';
+      return '$big$lifted ${lines.join(between)}';
     }
 
     final current = _current;

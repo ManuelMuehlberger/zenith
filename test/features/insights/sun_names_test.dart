@@ -37,6 +37,16 @@ void main() {
     }
   });
 
+  test('the lowest name stays off the edge of the card', () {
+    for (final since in [DateTime(2026, 10, 10), DateTime(2025, 1, 6)]) {
+      final layout = SunLayout(lifetime(since), 366);
+      final legs = layerNames(layout, TextScaler.noScaling).first;
+
+      expect(legs.text, 'Legs');
+      expect(legs.at.dy, lessThan(layout.height - 5));
+    }
+  });
+
   test('leaves out a layer that holds nothing', () {
     final names = layerNames(
       _layout(muscles: [Muscle.quads]),
