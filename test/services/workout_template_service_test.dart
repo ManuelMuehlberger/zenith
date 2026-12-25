@@ -122,5 +122,19 @@ void main() {
       expect(folderNames(), ['Folder']);
       expect(await namesIn(folder.id), ['a']);
     });
+
+    test('keep the places the plans name when asked to', () async {
+      await service.savePlans([plan('a'), plan('b')]);
+      final first = (await service.readPlans()).first;
+
+      await service.savePlans([
+        (
+          template: first.template.copyWith(orderIndex: 9),
+          exercises: first.exercises,
+        ),
+      ], keepPlaces: true);
+
+      expect(await namesIn(null), ['b', 'a']);
+    });
   });
 }

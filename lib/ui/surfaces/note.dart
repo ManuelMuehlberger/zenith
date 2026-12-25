@@ -11,13 +11,27 @@ void showZNote(
   String text, {
   VoidCallback? onUndo,
   ZIcon? icon,
+}) => showZNoteOn(
+  Overlay.of(context, rootOverlay: true),
+  text,
+  onUndo: onUndo,
+  icon: icon,
+);
+
+/// [showZNote] for where no context inside [overlay] is at hand, such as after
+/// a page is closed or before the first one is built.
+void showZNoteOn(
+  OverlayState overlay,
+  String text, {
+  VoidCallback? onUndo,
+  ZIcon? icon,
 }) {
   _removeNote();
   final entry = OverlayEntry(
     builder: (_) => _Note(text: text, onUndo: onUndo, icon: icon),
   );
   _note = entry;
-  Overlay.of(context, rootOverlay: true).insert(entry);
+  overlay.insert(entry);
 }
 
 void _removeNote() {

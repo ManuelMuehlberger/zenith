@@ -44,19 +44,6 @@ Future<void> _horizon(WidgetTester tester) =>
 
 Future<void> _rings(WidgetTester tester) => _coverAs(tester, 'Rings', 'steel');
 
-/// A change that the page itself does not show.
-Future<void> _changed(WidgetTester tester) async {
-  await _sets(tester);
-  await _tap(tester, 'More rest');
-  await tester.tapAt(const Offset(10, 10));
-  await tester.pumpAndSettle();
-}
-
-Future<void> _leaving(WidgetTester tester) async {
-  await _changed(tester);
-  await _tap(tester, 'Back');
-}
-
 /// A drawn landscape stands for a picture of one's own.
 Future<String?> _drawn() async {
   final path = '${Directory.systemTemp.path}/cover_scene.bmp';
@@ -90,8 +77,6 @@ Future<void> _ownPicture(WidgetTester tester) async {
 
 const planScenes = <Scene>[
   Scene('plan', page: _plan),
-  Scene('plan-changed', page: _plan, act: _changed),
-  Scene('plan-changed-leaving', page: _plan, act: _leaving),
   Scene('plan-new', page: _new, variant: SampleVariant.empty),
   Scene('plan--menu', page: _plan, act: _menu),
   Scene('plan-sets', page: _plan, act: _sets),

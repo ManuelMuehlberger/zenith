@@ -53,7 +53,12 @@ class PlanCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 8,
       children: [
-        _NameField(controller.nameField, ink: look.ink, line: look.line),
+        _NameField(
+          controller.nameField,
+          focusNode: controller.nameFocus,
+          ink: look.ink,
+          line: look.line,
+        ),
         Text(_meta(plan), style: ZText.small.copyWith(color: look.sub)),
       ],
     );
@@ -107,8 +112,14 @@ class PlanCard extends StatelessWidget {
 
 /// The name, typed where it is shown, on a line in the colour of the card.
 class _NameField extends StatelessWidget {
-  const _NameField(this.controller, {required this.ink, required this.line});
+  const _NameField(
+    this.controller, {
+    required this.focusNode,
+    required this.ink,
+    required this.line,
+  });
   final TextEditingController controller;
+  final FocusNode focusNode;
   final Color ink;
   final Color line;
 
@@ -132,6 +143,7 @@ class _NameField extends StatelessWidget {
             label: 'Workout name',
             child: TextField(
               controller: controller,
+              focusNode: focusNode,
               maxLines: null,
               keyboardType: TextInputType.text,
               textInputAction: TextInputAction.done,

@@ -72,7 +72,7 @@ void main() {
     expect(exercise.sets.single.targetRestSeconds, 90);
   });
 
-  test('unsaved changes are read back as they were', () {
+  test('a new plan keeps its own picture', () {
     final bench = ExerciseInfo(
       id: 'bench-press',
       name: 'Bench press',
@@ -95,10 +95,6 @@ void main() {
         ),
       ],
     );
-    final content = draftContentOf(changed);
-
-    final read = draftPlanOf(content, infoOf: (_) => bench);
-    expect(read.coverImage, 'cover_a.jpg');
     expect(
       storedPlanOf(
         changed,
@@ -107,11 +103,20 @@ void main() {
       ).template.coverImage,
       'cover_a.jpg',
     );
+  });
 
-    expect(draftContentOf(read), content);
-    expect((read.exercises.single.sets.single.kg, read.folderId), (62.5, 'f'));
-    final unknown = draftPlanOf(content, infoOf: (_) => null);
-    expect(unknown.exercises.single.exercise.name, 'bench-press');
+  test('reads the unsaved changes of an earlier version', () {
+    const content =
+        '{"id":"p","name":"","style":"bloom","color":"night",'
+        '"coverImage":"cover_a.jpg","folderId":"f","exercises":['
+        '{"id":"e","exerciseId":"bench-press","restSeconds":45,'
+        '"sets":[[5,62.5,3,2]]}]}';
+
+    final read = draftPlanOf(content, infoOf: (_) => null);
+
+    expect((read.coverImage, read.folderId), ('cover_a.jpg', 'f'));
+    expect(read.exercises.single.sets.single.kg, 62.5);
+    expect(read.exercises.single.exercise.name, 'bench-press');
     expect(() => draftPlanOf('no', infoOf: (_) => null), throwsFormatException);
   });
 }

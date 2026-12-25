@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/services/dao/plan_draft_dao.dart';
+import 'package:zenith/services/database_helper.dart';
 
 import '../../helpers/test_database.dart';
 
@@ -8,15 +9,18 @@ void main() {
 
   final dao = PlanDraftDao();
 
-  test('one draft at most, until it is cleared', () async {
+  test('reads what an earlier version left until it is cleared', () async {
     expect(await dao.read(), isNull);
+    final db = await DatabaseHelper().database;
+    await db.insert('PlanDraft', {
+      'planId': 'a',
+      'content': 'first',
+      'changedAt': DateTime(2026).toIso8601String(),
+    });
 
-    await dao.replace('a', 'first', DateTime(2026));
-    await dao.replace('b', 'second', DateTime(2026));
-
-    expect(await dao.read(), 'second');
-    expect(await countRows('PlanDraft'), 1);
+    expect(await dao.read(), 'first');
     await dao.clear();
     expect(await dao.read(), isNull);
+    expect(await countRows('PlanDraft'), 0);
   });
 }

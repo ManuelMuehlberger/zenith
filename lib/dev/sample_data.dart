@@ -50,6 +50,8 @@ class SampleData extends ChangeNotifier {
 
   /// The cardio clock of each exercise that has one.
   final clocks = <String, CardioClock>{};
+
+  /// Changes an earlier version of the app left unsaved.
   WorkoutPlan? unsaved;
 
   /// Exercises of the running workout that were planned with different weights.

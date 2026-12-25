@@ -54,7 +54,7 @@ class SampleStores extends AppStores {
     return SampleStores._(data, variant, phone);
   }
 
-  SampleStores._(SampleData data, this.variant, SamplePhoneStore phone)
+  SampleStores._(this.data, this.variant, SamplePhoneStore phone)
     : super(
         profile: SampleProfileStore(data),
         exercises: SampleExerciseStore(data),
@@ -69,6 +69,9 @@ class SampleStores extends AppStores {
       );
 
   final SampleVariant variant;
+
+  /// What all these stores hold.
+  final SampleData data;
 }
 
 Clock _runningClock() {

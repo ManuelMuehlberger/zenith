@@ -175,30 +175,8 @@ StoredPlan storedPlanOf(
   );
 }
 
-/// How unsaved changes are stored. Exercises are stored by their id.
-// policy: allow-public-api used by the plan store.
-String draftContentOf(WorkoutPlan plan) => jsonEncode({
-  'id': plan.id,
-  'name': plan.name,
-  'style': plan.style.name,
-  'color': plan.color.name,
-  'coverImage': plan.coverImage,
-  'folderId': plan.folderId,
-  'exercises': [
-    for (final planned in plan.exercises)
-      {
-        'id': planned.id,
-        'exerciseId': planned.exercise.id,
-        'restSeconds': planned.restSeconds,
-        'sets': [
-          for (final set in planned.sets)
-            [set.reps, set.kg, set.seconds, set.level],
-        ],
-      },
-  ],
-});
-
-/// The plan of [draftContentOf]. Throws if [content] cannot be read.
+/// Reads the unsaved changes an earlier version stored, with exercises by
+/// their id. Throws if [content] cannot be read.
 // policy: allow-public-api used by the plan store.
 WorkoutPlan draftPlanOf(
   String content, {

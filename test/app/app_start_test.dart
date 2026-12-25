@@ -7,7 +7,6 @@ import 'package:zenith/app/app_start.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/stores.dart';
-import 'package:zenith/features/plan/plan_page.dart';
 import 'package:zenith/ui/surfaces.dart';
 
 import '../helpers/redesign_checks.dart';
@@ -65,18 +64,16 @@ void main() {
     );
   }
 
-  /// A plan whose changes were not saved when the app ended.
+  /// A plan whose changes an earlier version did not save.
   Future<SampleStores> withUnsaved() async {
     final stores = SampleStores();
     final plan = stores.plans.plans.first;
-    await stores.plans.keepUnsaved(
-      WorkoutPlan(
-        id: plan.id,
-        name: 'Heavy day',
-        style: plan.style,
-        color: plan.color,
-        exercises: plan.exercises,
-      ),
+    stores.data.unsaved = WorkoutPlan(
+      id: plan.id,
+      name: 'Heavy day',
+      style: plan.style,
+      color: plan.color,
+      exercises: plan.exercises,
     );
     return stores;
   }
@@ -113,24 +110,22 @@ void main() {
     tester.view.reset();
     await tester.pumpAndSettle();
     expect(find.byType(AppShell), findsOneWidget);
-    expect(find.text('Heavy day has unsaved changes'), findsOneWidget);
+    expect(find.text('Heavy day changed'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
   });
 
-  testWidgets('offers changes that were never saved and goes on with them', (
-    tester,
-  ) async {
+  testWidgets('stores changes an earlier version left unsaved', (tester) async {
     await start(tester);
     final stores = await withUnsaved();
+    final before = stores.plans.plans.first.name;
     opener.succeed(stores);
     await tester.pumpAndSettle();
 
-    expect(find.text('Heavy day has unsaved changes'), findsOneWidget);
-    await tester.tap(find.text('Keep editing'));
+    expect(find.text('Heavy day changed'), findsOneWidget);
+    expect(stores.plans.plans.first.name, 'Heavy day');
+    await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
-
-    expect(find.byType(PlanPage), findsOneWidget);
-    expect(find.text('Save changes'), findsOneWidget);
-    expect(stores.plans.unsaved?.name, 'Heavy day');
+    expect(stores.plans.plans.first.name, before);
   });
 
   testWidgets('a failed start says so and starts over', (tester) async {

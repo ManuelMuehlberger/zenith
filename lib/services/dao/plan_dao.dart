@@ -53,11 +53,12 @@ class PlanDao {
   }
 
   /// Creates or updates the plans with all their exercises, or none of them.
-  Future<void> save(List<StoredPlan> plans) async {
+  /// With [keepPlaces] each goes to the place in its folder that it names.
+  Future<void> save(List<StoredPlan> plans, {bool keepPlaces = false}) async {
     final db = await _database;
     await db.transaction((txn) async {
       for (final plan in plans) {
-        await _save(txn, plan);
+        await _save(txn, plan, keepPlace: keepPlaces);
       }
       await CoverAssignment.fillTemplates(txn);
     });
@@ -65,7 +66,11 @@ class PlanDao {
 
   /// Only name, folder and cover are written to an existing template. A plan
   /// that is new or moves goes to the end of its folder.
-  Future<void> _save(Transaction txn, StoredPlan plan) async {
+  Future<void> _save(
+    Transaction txn,
+    StoredPlan plan, {
+    required bool keepPlace,
+  }) async {
     final (:template, :exercises) = plan;
     final folderId = await _existingFolder(txn, template.folderId);
     final stored = await txn.query(
@@ -78,7 +83,9 @@ class PlanDao {
     final map = {
       ...template.toMap(),
       'folderId': folderId,
-      'orderIndex': stays
+      'orderIndex': keepPlace && template.orderIndex != null
+          ? template.orderIndex
+          : stays
           ? stored.single['orderIndex']
           : await _nextOrderIndex(txn, folderId),
     };

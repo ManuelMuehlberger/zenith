@@ -26,7 +26,7 @@ void main() {
   testWidgets('steps sets, reps, weight and rest', (tester) async {
     final stores = await pumpPlan(tester);
     await openBench(tester);
-    PlannedExercise bench() => onPage(stores).exercises.first;
+    PlannedExercise bench() => pushDayOf(stores).exercises.first;
 
     await tap(tester, 'More sets');
     await tap(tester, 'Fewer reps');
@@ -44,7 +44,7 @@ void main() {
   testWidgets('switches between the modes and back', (tester) async {
     final stores = await pumpPlan(tester);
     await openBench(tester);
-    List<SetEntry> sets() => onPage(stores).exercises.first.sets;
+    List<SetEntry> sets() => pushDayOf(stores).exercises.first.sets;
 
     await tap(tester, 'Each set');
     expect(find.text('62.5 kg'), findsNWidgets(4));
@@ -106,7 +106,7 @@ void main() {
     await pumpPlan(tester, stores: stores);
     await tester.tap(find.text(dumbbell.name));
     await tester.pumpAndSettle();
-    double kg() => onPage(stores).exercises.single.sets.first.kg;
+    double kg() => pushDayOf(stores).exercises.single.sets.first.kg;
     while (kg() > 1) {
       await tap(tester, 'Less weight');
     }
@@ -129,7 +129,7 @@ void main() {
 
     expect(find.text('135 lb'), findsOneWidget);
     expect(
-      onPage(stores).exercises.first.sets.first.kg,
+      pushDayOf(stores).exercises.first.sets.first.kg,
       closeTo(135 * 0.45359237, 1e-9),
     );
   });
@@ -138,13 +138,13 @@ void main() {
     final stores = sampleStores();
     await usePounds(stores);
     await pumpPlan(tester, stores: stores);
-    final before = onPage(stores).exercises.first.sets;
+    final before = pushDayOf(stores).exercises.first.sets;
 
     await tap(tester, 'Bench press, 4 × 8, 138 lb');
     await tap(tester, 'Each set');
     await closeSheet(tester);
 
-    expect(onPage(stores).exercises.first.sets, same(before));
+    expect(pushDayOf(stores).exercises.first.sets, same(before));
   });
 
   testWidgets('ends of the range are disabled', (tester) async {
@@ -154,7 +154,7 @@ void main() {
       await tap(tester, 'More sets');
     }
 
-    expect(onPage(stores).exercises.first.sets, hasLength(10));
+    expect(pushDayOf(stores).exercises.first.sets, hasLength(10));
   });
 
   testWidgets('an exercise without sets gets one', (tester) async {
@@ -184,7 +184,7 @@ void main() {
     await tap(tester, 'Same sets');
     await tap(tester, 'More sets');
 
-    expect(onPage(stores).exercises.single.sets.single.reps, 10);
+    expect(pushDayOf(stores).exercises.single.sets.single.reps, 10);
   });
 
   testWidgets('cardio has a time and a level', (tester) async {
@@ -199,7 +199,7 @@ void main() {
     await tap(tester, 'More time');
     await tap(tester, 'Lower level');
 
-    final set = onPage(stores).exercises.single.sets.single;
+    final set = pushDayOf(stores).exercises.single.sets.single;
     expect((set.seconds, set.level), (660, 4));
     expect(find.text('Each set'), findsNothing);
     expect(find.text('Rest'), findsNothing);
@@ -223,7 +223,7 @@ void main() {
     expect(find.text('Level'), findsNothing);
     await tap(tester, 'Less time');
 
-    final set = onPage(stores).exercises.single.sets.single;
+    final set = pushDayOf(stores).exercises.single.sets.single;
     expect((set.seconds, set.level), (540, 0));
   });
 
@@ -233,12 +233,10 @@ void main() {
 
     await tap(tester, 'Remove');
     expect(find.text('Bench press removed'), findsOneWidget);
-    expect(onPage(stores).exercises, hasLength(3));
+    expect(pushDayOf(stores).exercises, hasLength(3));
 
     await tap(tester, 'Undo');
-    // As stored again, so nothing is left to save.
-    expect(stores.plans.unsaved, isNull);
-    expect(onPage(stores).exercises.first.exercise.name, 'Bench press');
+    expect(pushDayOf(stores).exercises.first.exercise.name, 'Bench press');
     await endNotes(tester);
   });
 

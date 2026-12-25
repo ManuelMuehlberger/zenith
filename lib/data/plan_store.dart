@@ -6,6 +6,7 @@ import '../domain/cover.dart';
 import '../domain/exercise.dart';
 import '../domain/history.dart';
 import '../domain/plan.dart';
+import '../domain/plan_saving.dart';
 import '../domain/stores.dart';
 import '../models/workout_folder.dart';
 import '../services/dao/plan_dao.dart';
@@ -51,7 +52,6 @@ class StoredPlanStore extends ChangeNotifier implements PlanStore {
   final Logger _logger = Logger('StoredPlanStore');
   final SerialQueue _queue = SerialQueue();
   final PlanDraftDao _drafts = PlanDraftDao();
-  String? _draftContent;
   final ExercisePictures _pictures = ExercisePictures();
 
   List<StoredPlan> _stored = const [];
@@ -70,7 +70,6 @@ class StoredPlanStore extends ChangeNotifier implements PlanStore {
         PlanFolder(id: folder.id, name: folder.name),
     ]);
     _stored = _inListOrder(stored);
-    _draftContent = await _drafts.read();
     notifyListeners();
   }
 
@@ -82,32 +81,61 @@ class StoredPlanStore extends ChangeNotifier implements PlanStore {
       _pictures.keep(path, prefix: ExercisePictures.coverPrefix);
 
   @override
-  WorkoutPlan? get unsaved {
-    final content = _draftContent;
+  Undo? restorerOf(String id) {
+    final kept = _storedOf(id);
+    return kept == null
+        ? null
+        : () => _change(() => _service.savePlans([kept], keepPlaces: true));
+  }
+
+  @override
+  Future<TakenOver?> storeUnsaved() async {
+    final content = await _drafts.read();
     if (content == null) return null;
+    final WorkoutPlan kept;
     try {
-      return draftPlanOf(content, infoOf: exercises.infoOf);
+      kept = draftPlanOf(content, infoOf: exercises.infoOf);
     } catch (error, stackTrace) {
       // What cannot be read is left stored.
       _logger.warning('Failed to read the unsaved changes', error, stackTrace);
       return null;
     }
+    final stored = storedPlan(this, kept.id);
+    // Saved already, or a new workout with nothing in it.
+    final nothing = stored != null
+        ? samePlan(kept, stored)
+        : kept.name.trim().isEmpty &&
+              kept.exercises.isEmpty &&
+              kept.coverImage == null;
+    final back = restorerOf(kept.id);
+    if (!nothing) {
+      // Since then the workout can have moved to another folder.
+      final folder = stored == null ? kept.folderId : stored.folderId;
+      await savePlan(planToSave(this, _inFolder(kept, folder)));
+    }
+    try {
+      await _drafts.clear();
+    } catch (error, stackTrace) {
+      // At the next start they say nothing new and are dropped.
+      _logger.severe('Failed to drop the unsaved', error, stackTrace);
+    }
+    if (nothing) return null;
+    return (
+      name: nameToSave(kept),
+      isNew: back == null,
+      undo: back ?? () => deletePlan(kept.id),
+    );
   }
 
-  @override
-  Future<void> keepUnsaved(WorkoutPlan plan) => _queue.run(() async {
-    final content = draftContentOf(plan);
-    await _drafts.replace(plan.id, content, DateTime.now());
-    _draftContent = content;
-    notifyListeners();
-  });
-
-  @override
-  Future<void> dropUnsaved() => _queue.run(() async {
-    await _drafts.clear();
-    _draftContent = null;
-    notifyListeners();
-  });
+  WorkoutPlan _inFolder(WorkoutPlan plan, String? folderId) => WorkoutPlan(
+    id: plan.id,
+    name: plan.name,
+    style: plan.style,
+    color: plan.color,
+    coverImage: plan.coverImage,
+    exercises: plan.exercises,
+    folderId: folderId,
+  );
 
   /// Those without a folder first, then folder by folder.
   List<StoredPlan> _inListOrder(List<StoredPlan> stored) {

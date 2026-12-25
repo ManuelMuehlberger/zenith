@@ -39,6 +39,23 @@ void main() {
     _undone = 0;
   });
 
+  testWidgets('shows a note on an overlay without a context in it', (
+    tester,
+  ) async {
+    await pumpZ(tester, const SizedBox(key: Key('page')));
+    final overlay = Navigator.of(
+      tester.element(find.byKey(const Key('page'))),
+    ).overlay!;
+
+    showZNoteOn(overlay, 'from outside', onUndo: () => _undone++);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+
+    expect(_undone, 1);
+    expect(find.text('from outside'), findsNothing);
+  });
+
   testWidgets('a new note replaces the old one', (tester) async {
     await pumpZ(tester, _trigger());
 

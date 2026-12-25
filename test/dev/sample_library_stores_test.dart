@@ -200,15 +200,15 @@ void main() {
     );
   });
 
-  test('unsaved changes are kept until dropped', () async {
-    final plan = stores.plans.draftPlan();
-    expect(stores.plans.unsaved, isNull);
+  test('a plan is put back as it was, also after it is gone', () async {
+    final before = stores.plans.plans.first;
+    final back = stores.plans.restorerOf(before.id)!;
 
-    await stores.plans.keepUnsaved(plan);
-    expect(stores.plans.unsaved, same(plan));
+    await stores.plans.deletePlan(before.id);
+    await back();
 
-    await stores.plans.dropUnsaved();
-    expect(stores.plans.unsaved, isNull);
+    expect(stores.plans.plans.first.name, before.name);
+    expect(stores.plans.restorerOf('gone'), isNull);
   });
 
   test('a cover picture is named and its folder known', () async {

@@ -19,8 +19,9 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Chest and shoulders day');
     await tester.pumpAndSettle();
 
-    expect(onPage(stores).name, 'Chest and shoulders day');
     expect(pushDayOf(stores).name, 'Push day');
+    await stored(tester);
+    expect(pushDayOf(stores).name, 'Chest and shoulders day');
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.style!.fontSize, 22);
   });
