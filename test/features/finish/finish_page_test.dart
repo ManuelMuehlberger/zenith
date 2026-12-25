@@ -258,6 +258,31 @@ void main() {
     expect(find.byType(FinishPage), findsNothing);
   });
 
+  testWidgets('the note about the plan comes after a medal', (tester) async {
+    final page = await Finishing.pump(
+      tester,
+      prepare: (stores) async {
+        await heavier({'Bench press': 120})(stores);
+        await changedToday()(stores);
+      },
+    );
+    await page.tap('Pull-up, Added today, keep in Push day');
+
+    await tester.tap(find.text('Done'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await drawMedals(tester);
+    expect(find.byType(NewMedalView), findsOneWidget);
+    expect(find.text('Push day updated'), findsNothing);
+
+    await tester.tap(find.bySemanticsLabel('Continue'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Push day updated'), findsOneWidget);
+    expect(pushDay(page.stores).map((e) => e.$1), contains('Pull-up'));
+    await page.expireNotes();
+  });
+
   testWidgets('a great jump is announced once, also without motion', (
     tester,
   ) async {
