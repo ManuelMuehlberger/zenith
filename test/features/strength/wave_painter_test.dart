@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/insights.dart';
@@ -70,5 +71,34 @@ void main() {
         ..paragraph()
         ..paragraph(),
     );
+  });
+
+  test('draws a faint line as two paths while dragged', () {
+    final list = [
+      for (var i = 0; i < 9; i++) strength('e$i', percent: i * 5.0),
+    ];
+    final scene = WaveModel(
+      all: list,
+      span: WaveSpan(list, Timeframe.all, today),
+    ).scene;
+    final faint = scene.lines.values.where((l) => !l.ranked && l.alpha >= 0.02);
+    final canvas = TestRecordingCanvas();
+
+    WavePainter(
+      scene: scene,
+      now: 0.5,
+      details: 0,
+      dates: const [],
+      scaler: TextScaler.noScaling,
+    ).paint(canvas, const Size(366, 400));
+
+    final strokes = canvas.invocations.where(
+      (call) =>
+          call.invocation.memberName == #drawPath &&
+          (call.invocation.positionalArguments[1] as Paint).style ==
+              PaintingStyle.stroke,
+    );
+    expect(faint, isNotEmpty);
+    expect(strokes, hasLength(2 * faint.length));
   });
 }

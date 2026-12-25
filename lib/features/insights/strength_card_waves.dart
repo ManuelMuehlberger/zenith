@@ -90,15 +90,43 @@ class CardWaves {
   }
 }
 
-class StrengthCardPainter extends CustomPainter {
-  const StrengthCardPainter(this.exercises, this.today);
+/// The picture of [CardWaves], worked out only for other exercises or another
+/// day and kept apart from the repaints of the card around it.
+class CardWavesPicture extends StatefulWidget {
+  const CardWavesPicture(this.exercises, this.today, {super.key});
   final List<ExerciseStrength> exercises;
   final DateTime today;
 
   @override
+  State<CardWavesPicture> createState() => _CardWavesPictureState();
+}
+
+class _CardWavesPictureState extends State<CardWavesPicture> {
+  late CardWaves _waves = CardWaves(widget.exercises, widget.today);
+
+  @override
+  void didUpdateWidget(CardWavesPicture old) {
+    super.didUpdateWidget(old);
+    if (identical(old.exercises, widget.exercises) &&
+        DateUtils.isSameDay(old.today, widget.today)) {
+      return;
+    }
+    _waves = CardWaves(widget.exercises, widget.today);
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      RepaintBoundary(child: CustomPaint(painter: StrengthCardPainter(_waves)));
+}
+
+class StrengthCardPainter extends CustomPainter {
+  const StrengthCardPainter(this.picture);
+  final CardWaves picture;
+
+  @override
   void paint(Canvas canvas, Size size) {
     final sx = size.width / 366;
-    for (final (:color, :points) in CardWaves(exercises, today).waves) {
+    for (final (:color, :points) in picture.waves) {
       final paint = Paint()
         ..color = color
         ..strokeCap = StrokeCap.round;
@@ -115,5 +143,5 @@ class StrengthCardPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(StrengthCardPainter old) =>
-      !identical(exercises, old.exercises) || today != old.today;
+      !identical(picture, old.picture);
 }

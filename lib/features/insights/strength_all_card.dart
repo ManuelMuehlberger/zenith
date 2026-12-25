@@ -31,9 +31,10 @@ class StrengthAllCard extends StatelessWidget {
     // With large text the words get rows of their own above and below.
     final large = scaler.scale(100) >= 130;
     final waves = ExcludeSemantics(
-      child: CustomPaint(
-        size: const Size(double.infinity, _height),
-        painter: StrengthCardPainter(data.strength.exercises, data.today),
+      child: SizedBox(
+        width: double.infinity,
+        height: _height,
+        child: CardWavesPicture(data.strength.exercises, data.today),
       ),
     );
     return ZTap(

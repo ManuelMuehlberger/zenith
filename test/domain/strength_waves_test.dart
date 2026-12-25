@@ -88,6 +88,21 @@ void main() {
     expect(gains[Muscle.back], closeTo(0.4, 1e-9));
   });
 
+  test('counts all exercises of a muscle once one was trained lately', () {
+    final list = [
+      strength('a', percent: 20, ago: const [40, 2]),
+      strength('rested', percent: 40, ago: const [60, 30]),
+      strength('back', main: Muscle.back, ago: const [60, 30]),
+    ];
+    final span = _span(list, Timeframe.days7);
+
+    final gains = muscleGains(list, span);
+
+    final headline = averageGain(list.take(2), span.from, today);
+    expect(gains[Muscle.chest], closeTo(headline, 1e-9));
+    expect(gains.containsKey(Muscle.back), isFalse);
+  });
+
   test('has curves from the start to today, and their average', () {
     final a = strength('a', percent: 20);
     final b = strength('b', percent: 40);

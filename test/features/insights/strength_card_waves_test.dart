@@ -1,7 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/domain/insights.dart';
 import 'package:zenith/features/insights/strength_card_waves.dart';
 import 'package:zenith/theme/palettes.dart';
 
+import '../../helpers/redesign_checks.dart';
 import '../strength/strength_harness.dart';
 
 void main() {
@@ -29,14 +32,31 @@ void main() {
     expect(CardWaves(const [], today).waves, isEmpty);
   });
 
-  test('paints again only for other exercises or another day', () {
+  testWidgets('works the waves out once for the same exercises and day', (
+    tester,
+  ) async {
     final list = [strength('a')];
-    final painter = StrengthCardPainter(list, today);
+    CardWaves painted() => tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((paint) => paint.painter)
+        .whereType<StrengthCardPainter>()
+        .single
+        .picture;
+    Future<void> pump(List<ExerciseStrength> exercises, DateTime day) =>
+        pumpZ(tester, CardWavesPicture(exercises, day));
 
-    expect(painter.shouldRepaint(StrengthCardPainter(list, today)), isFalse);
+    await pump(list, today);
+    final first = painted();
+    await pump(list, today.add(const Duration(minutes: 1)));
+    expect(painted(), same(first));
     expect(
-      painter.shouldRepaint(StrengthCardPainter([...list], today)),
-      isTrue,
+      find.descendant(
+        of: find.byType(CardWavesPicture),
+        matching: find.byType(RepaintBoundary),
+      ),
+      findsOneWidget,
     );
+    await pump([...list], today);
+    expect(painted(), isNot(same(first)));
   });
 }

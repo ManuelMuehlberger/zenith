@@ -26,6 +26,7 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(find.byType(CardWavesPicture), findsOneWidget);
     await expectAccessibleTargets(tester);
 
     await tester.tap(find.text('Strength'));
