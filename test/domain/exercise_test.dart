@@ -32,6 +32,13 @@ void main() {
 
     expect(info('assisted-pull-up').weightHelps, isTrue);
     expect(info('band-assisted-bench-press').weightHelps, isFalse);
+    for (final id in ['pull-up', 'chin-up', 'bar-dip', 'assisted-dip']) {
+      expect(info(id).liftsBody, isTrue, reason: id);
+    }
+    // Only a part of the body, or none that is known.
+    for (final id in ['push-up', 'bench-dip', 'scap-pull-up', 'lat-pulldown']) {
+      expect(info(id).liftsBody, isFalse, reason: id);
+    }
   });
 
   test('alternatives prefer the movement, then the equipment, then use', () {

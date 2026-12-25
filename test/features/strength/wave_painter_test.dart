@@ -87,6 +87,30 @@ void main() {
     );
   });
 
+  test('the latest estimate stands above a line that falls', () {
+    WaveLine line(List<Offset> points) =>
+        WaveLine(points, const [], color: WavePalette.text, ranked: true);
+
+    // The top at 200 is left of the text, the one at 300 is below it.
+    expect(
+      WavePainter.lastBaseline(
+        line(const [
+          Offset(200, 120),
+          Offset(300, 150),
+          Offset(320, 210),
+          Offset(338, 190),
+        ]),
+      ),
+      134,
+    );
+    expect(
+      WavePainter.lastBaseline(
+        line(const [Offset(200, 120), Offset(338, 190)]),
+      ),
+      174,
+    );
+  });
+
   test('draws a faint line as two paths while dragged', () {
     final list = [
       for (var i = 0; i < 9; i++) strength('e$i', percent: i * 5.0),

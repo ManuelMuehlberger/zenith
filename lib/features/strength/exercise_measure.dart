@@ -26,7 +26,7 @@ enum ExerciseMeasure {
     DateTime today,
   ) {
     final shown = _recent(report.sessions, frame, today);
-    if (followsWeight(shown.map((session) => session.oneRepMaxKg > 0))) {
+    if (followsWeight(shown.map((session) => session.hadWeight))) {
       return weight;
     }
     return report.exercise.kind == ExerciseKind.cardio ? time : reps;
@@ -131,7 +131,7 @@ enum ExerciseMeasure {
     if (this == weight) {
       return sessions.lastIndexWhere((session) => session.oneRepMaxKg > 0);
     }
-    if (this == reps && sessions.any((session) => session.oneRepMaxKg > 0)) {
+    if (this == reps && sessions.any((session) => session.hadWeight)) {
       return sessions.length - 1;
     }
     var best = 0;

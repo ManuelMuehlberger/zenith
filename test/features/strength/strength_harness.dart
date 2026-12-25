@@ -62,6 +62,7 @@ ExerciseStrength strength(
   double? percent = 10,
   List<int> ago = const [40, 2],
   Muscle main = Muscle.chest,
+  bool withBody = false,
 }) => ExerciseStrength(
   exercise: exercise(name, main: main),
   points: [
@@ -74,6 +75,7 @@ ExerciseStrength strength(
   fromKg: 50,
   toKg: 50 * (1 + (percent ?? 0) / 100),
   gainPercent: percent,
+  withBody: withBody,
 );
 
 /// A workout of one exercise, [ago] days back.
@@ -82,6 +84,7 @@ ExerciseSession session(
   int ago = 2,
   bool inFrame = true,
   double oneRepMaxKg = 0,
+  double bodyKg = 0,
 }) => ExerciseSession(
   workout: PastWorkout(
     id: 'w$ago',
@@ -95,5 +98,6 @@ ExerciseSession session(
   sets: sets,
   best: sets.first,
   oneRepMaxKg: oneRepMaxKg,
+  bodyKg: bodyKg,
   inFrame: inFrame,
 );

@@ -1224,6 +1224,7 @@ StrengthReport strengthReport(
   required DateTime today,
   required Timeframe frame,
   Muscle? muscle,
+  List<BodyWeightEntry> bodyWeights = const [],
 }) => throw UnimplementedError();
 
 /// [exercise] describes it as it is now, and is needed when it was never done.
@@ -1233,6 +1234,7 @@ ExerciseReport exerciseReport(
   required DateTime today,
   required Timeframe frame,
   ExerciseInfo? exercise,
+  List<BodyWeightEntry> bodyWeights = const [],
 }) => throw UnimplementedError();
 
 WorkoutSummary workoutSummary(

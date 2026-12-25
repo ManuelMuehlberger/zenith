@@ -101,6 +101,12 @@ void main() {
     expect(volume.total.usual?.high, 4);
     expect(strength.gainPercent, isNull);
     expect(report.bestKg, isNull);
+    expect(
+      (report.withBody, strength.exercises.single.withBody),
+      (false, false),
+    );
+    expect(report.sessions.single.hadWeight, isFalse);
+    expect(report.sessions.single.bodyKg, 0);
   });
 
   test('reports of the overview hold their values', () {

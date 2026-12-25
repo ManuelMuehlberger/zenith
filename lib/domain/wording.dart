@@ -10,6 +10,7 @@ import 'profile.dart';
 
 const helpsText = 'Helps, counts half';
 const strengthMeasureText = 'Estimated one-rep max, from weight and reps';
+const withBodyWeightText = 'Pull-ups and dips count your body weight';
 const notYetText = 'Not yet';
 const repeatFirstText = 'Repeat an exercise first';
 

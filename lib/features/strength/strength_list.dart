@@ -54,7 +54,9 @@ class StrengthList extends StatelessWidget {
           ),
         const SizedBox(height: 12),
         Text(
-          strengthMeasureText,
+          exercises.any((e) => e.withBody)
+              ? '$strengthMeasureText. $withBodyWeightText'
+              : strengthMeasureText,
           style: ZText.tiny.copyWith(color: context.z.inkSoft),
         ),
       ],

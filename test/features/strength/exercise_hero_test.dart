@@ -186,6 +186,46 @@ void main() {
     expect(_chart(tester).points, hasLength(2));
   });
 
+  testWidgets('draws what comes on top of the body weight', (tester) async {
+    await pumpZ(
+      tester,
+      ExerciseHero(
+        report: ExerciseReport(
+          exercise: exercise('pull-up'),
+          sessions: [
+            session(
+              const [SetEntry.strength(reps: 6, kg: 0)],
+              ago: 20,
+              oneRepMaxKg: 96,
+              bodyKg: 80,
+            ),
+            session(
+              const [SetEntry.strength(reps: 6, kg: 10)],
+              oneRepMaxKg: 108,
+              bodyKg: 80,
+            ),
+          ],
+          gainKg: 12,
+          bestKg: 10,
+          withBody: true,
+        ),
+        frame: Timeframe.weeks4,
+        unit: WeightUnit.kg,
+        today: today,
+        selected: null,
+        onSelected: (_) {},
+      ),
+    );
+
+    expect(find.text('108 kg'), findsOneWidget);
+    expect(find.text('One-rep max with body weight'), findsOneWidget);
+    expect(find.text('+12 kg'), findsOneWidget);
+    final points = _chart(tester).points;
+    expect(points.map((p) => (p.step, p.line)), [(0, 16), (10, 28)]);
+    // A time without added weight is no gap any more.
+    expect(points.first.gapFrom, isNull);
+  });
+
   testWidgets('writes added weight with its plus', (tester) async {
     const added = [SetEntry.strength(reps: 8, kg: 10)];
     await pumpZ(

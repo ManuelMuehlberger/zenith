@@ -165,6 +165,12 @@ void main() {
     expect(report.gainKg, greaterThan(0));
     expect(unused.sessions, isEmpty);
     expect(unused.bestKg, isNull);
+    // Only pull-ups and dips count the body weight of the sample.
+    expect(report.withBody, isFalse);
+    expect(
+      insights.strength(Timeframe.weeks4).exercises.any((e) => e.withBody),
+      isFalse,
+    );
   });
 
   test('knows every time of a workout of the sample', () {

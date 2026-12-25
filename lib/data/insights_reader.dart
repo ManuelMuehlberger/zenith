@@ -87,6 +87,7 @@ class StoredInsightsReader extends ChangeNotifier implements InsightsReader {
       today: _today,
       frame: frame,
       muscle: muscle,
+      bodyWeights: profile.bodyWeights,
     ),
   );
 
@@ -99,6 +100,7 @@ class StoredInsightsReader extends ChangeNotifier implements InsightsReader {
       today: _today,
       frame: frame,
       exercise: exercises.infoOf(exerciseId),
+      bodyWeights: profile.bodyWeights,
     ),
   );
 

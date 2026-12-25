@@ -139,11 +139,15 @@ class ExerciseStrength {
     required this.fromKg,
     required this.toKg,
     required this.gainPercent,
+    this.withBody = false,
   });
   final ExerciseInfo exercise;
   final List<StrengthPoint> points;
   final double fromKg;
   final double toKg;
+
+  /// Whether the body weight is part of the kg.
+  final bool withBody;
 
   /// Null until the exercise was done twice.
   final double? gainPercent;
@@ -173,12 +177,21 @@ class ExerciseSession {
     required this.best,
     required this.oneRepMaxKg,
     required this.inFrame,
+    this.bodyKg = 0,
   });
   final PastWorkout workout;
   final List<SetEntry> sets;
   final SetEntry best;
+
+  /// With the body weight, where that is lifted too.
   final double oneRepMaxKg;
   final bool inFrame;
+
+  /// The body weight that the weight of the sets came on top of, else 0.
+  final double bodyKg;
+
+  /// Whether any set had weight of its own.
+  bool get hadWeight => sets.any((set) => set.kg > 0);
 }
 
 class ExerciseReport {
@@ -187,8 +200,12 @@ class ExerciseReport {
     required this.sessions,
     this.gainKg,
     this.bestKg,
+    this.withBody = false,
   });
   final ExerciseInfo exercise;
+
+  /// Whether the body weight is part of the one-rep max.
+  final bool withBody;
 
   /// Oldest first.
   final List<ExerciseSession> sessions;

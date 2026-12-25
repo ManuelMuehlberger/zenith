@@ -40,6 +40,10 @@ class ExerciseHero extends StatelessWidget {
     today,
   );
 
+  String get _label => _measure == ExerciseMeasure.weight && report.withBody
+      ? 'One-rep max with body weight'
+      : _measure.label;
+
   /// The mark before the word below the number.
   static const _mark = 14.0;
   static const _markGap = 7.0;
@@ -106,7 +110,7 @@ class ExerciseHero extends StatelessWidget {
       builder: (context, constraints) {
         final left = max(
           width(value, number, numberScaler),
-          width(_measure.label, ZText.small, scaler) + _markWidth,
+          width(_label, ZText.small, scaler) + _markWidth,
         );
         final right = gain == null
             ? 0.0
@@ -166,7 +170,7 @@ class ExerciseHero extends StatelessWidget {
             borderRadius: const BorderRadius.all(Radius.circular(2)),
           ),
         ),
-      Flexible(child: Text(_measure.label, style: ZText.small)),
+      Flexible(child: Text(_label, style: ZText.small)),
     ],
   );
 
@@ -226,8 +230,9 @@ class ExerciseHero extends StatelessWidget {
             LiftPoint(
               date: session.workout.startedAt,
               step: _measure.stepOf(session),
+              // Without the body weight, as the stairs are.
               line: _measure == ExerciseMeasure.weight
-                  ? session.oneRepMaxKg
+                  ? session.oneRepMaxKg - session.bodyKg
                   : null,
               inFrame: session.inFrame,
               gapFrom: gaps[index],
@@ -246,7 +251,7 @@ class ExerciseHero extends StatelessWidget {
         ),
         semanticLabel: _measure == ExerciseMeasure.weight
             ? 'One-rep max and heaviest set'
-            : _measure.label,
+            : _label,
         describe: (index) {
           final session = charted[index];
           final day = dayText(session.workout.startedAt, today);

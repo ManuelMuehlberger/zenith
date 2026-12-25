@@ -42,6 +42,7 @@ class SampleInsightsReader extends SampleStore implements InsightsReader {
     today: data.today,
     frame: frame,
     muscle: muscle,
+    bodyWeights: data.bodyWeights,
   );
 
   @override
@@ -51,6 +52,7 @@ class SampleInsightsReader extends SampleStore implements InsightsReader {
     today: data.today,
     frame: frame,
     exercise: data.exercises.where((e) => e.id == exerciseId).firstOrNull,
+    bodyWeights: data.bodyWeights,
   );
 
   @override
