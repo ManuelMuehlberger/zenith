@@ -60,6 +60,33 @@ void main() {
       }
     });
 
+    testWidgets('${machine.name} is drawn while plates come and go', (
+      tester,
+    ) async {
+      final scene = _scene(machine, [20, 10]);
+      final stack = scene.plates.stack;
+      for (final load in [
+        [20.0, 15.0, 10.0],
+        [20.0],
+        <double>[],
+        [5.0],
+      ]) {
+        stack.show(load);
+        for (var i = 0; stack.step(.3); i++) {
+          await pumpZ(
+            tester,
+            CustomPaint(
+              key: ValueKey((load.length, i)),
+              size: Size(280, scene.height),
+              painter: scene,
+            ),
+            size: const Size(320, 640),
+          );
+          expect(tester.takeException(), isNull);
+        }
+      }
+    });
+
     test('${machine.name}: a touch finds each plate, and nothing beside', () {
       final scene = _scene(machine, [25, 5]);
       final found = {

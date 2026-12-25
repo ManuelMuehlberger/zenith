@@ -40,18 +40,17 @@ void main() {
   test('only a loaded bar has a clip', () async {
     final numbers = SolidNumbers();
     addTearDown(numbers.dispose);
-    BarScene scene(List<double> load) => BarScene(
+    BarScene scene(PlateStack stack) => BarScene(
       SolidPlates(
-        stack: PlateStack(wide: (_) => .3, room: BarScene.room)
-          ..show(load, still: true),
+        stack: stack,
         unit: WeightUnit.kg,
         colours: PlateColours.zenith,
         numbers: numbers,
       ),
     );
-    Future<int> clips(List<double> load) async {
+    Future<int> clips(PlateStack stack) async {
       final recorder = PictureRecorder();
-      scene(load).paint(Canvas(recorder), const Size(390, BarScene.tallest));
+      scene(stack).paint(Canvas(recorder), const Size(390, BarScene.tallest));
       final image = await recorder.endRecording().toImage(390, 270);
       final data = (await image.toByteData())!.buffer.asUint8List();
       image.dispose();
@@ -64,7 +63,16 @@ void main() {
     }
 
     // Only the handle of the clip is orange: 25 kg is black.
-    expect(await clips([]), 0);
-    expect(await clips([25]), greaterThan(40));
+    final stack = PlateStack(wide: (_) => .3, room: BarScene.room);
+    expect(await clips(stack), 0);
+    stack
+      ..show([25])
+      ..step(.2)
+      ..step(.2);
+    final coming = await clips(stack);
+    while (stack.step(.2)) {}
+    final on = await clips(stack);
+    expect(on, greaterThan(40));
+    expect(coming, lessThan(on));
   });
 }

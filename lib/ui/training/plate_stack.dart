@@ -45,6 +45,11 @@ class PlateStack {
   double get end => _end;
   var _end = 0.0;
 
+  /// How far the clip is on: it comes with the first plate and leaves with the
+  /// last one.
+  double get clipped =>
+      _all.fold(0, (most, plate) => max(most, min(1, plate.size)));
+
   static const _gap = .015;
 
   /// Shows [load], at once when [still].

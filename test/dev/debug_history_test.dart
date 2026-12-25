@@ -46,6 +46,11 @@ void main() {
       hasLength(5),
     );
     expect(workouts.where((w) => w.mood != null), isNotEmpty);
+    final moods = [for (final workout in workouts) ?workout.mood];
+    expect(moods.toSet(), {1, 2, 3, 4, 5});
+    // Bad days are rare.
+    final bad = moods.where((mood) => mood == 1).length;
+    expect(bad, lessThan(moods.length * .1));
     expect(workouts.where((w) => w.notes != null), isNotEmpty);
     expect(history.weights.length, greaterThan(100));
     // Or they would go to the health app of the phone.

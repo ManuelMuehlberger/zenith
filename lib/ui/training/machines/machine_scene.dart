@@ -113,12 +113,10 @@ class MachineScene extends PickerDrawing {
   /// What stands out of the plates.
   void _restOfPeg(SolidCanvas solid, Peg peg) {
     final pose = peg.pose(motion);
-    final loaded = plates.stack.end;
-    var from = peg.start + loaded * peg.scale;
-    if (peg.clip && loaded > 0) {
-      Parts.paintClip(solid, _peg.moved(0, 0, loaded + .14));
-      from += .26;
-    }
+    final free = peg.clip
+        ? Parts.paintClip(solid, _peg, plates.stack)
+        : plates.stack.end;
+    final from = peg.start + free * peg.scale;
     solid
       ..solid(
         Parts.rod,

@@ -99,4 +99,62 @@ void main() {
     expect(await alpha([]), 0);
     expect(await alpha([25, 10]), 255);
   });
+
+  test('the ring of a plate lies on its face', () {
+    final deep = [for (final corner in Parts.hub.corners) corner.z];
+    expect(deep.reduce(min), 0);
+    expect(deep.reduce(max), lessThan(.03));
+  });
+
+  test('a plate shows its ring once the next one is gone', () async {
+    final numbers = SolidNumbers();
+    addTearDown(numbers.dispose);
+    final camera = Camera(
+      eye: const Vec(0, 0, 12),
+      target: const Vec(0, 0, 0),
+      focus: 200,
+      middle: const Offset(50, 50),
+    );
+    final plates = _plates(numbers, [25, 5]);
+    Future<int> light() async {
+      final recorder = PictureRecorder();
+      plates.paint(SolidCanvas(Canvas(recorder), camera), Pose.none);
+      final image = await recorder.endRecording().toImage(100, 100);
+      final data = (await image.toByteData())!;
+      image.dispose();
+      return data.getUint8((50 * 100 + 55) * 4);
+    }
+
+    plates.stack.show([25]);
+    while (plates.stack.all.last.size > .15) {
+      plates.stack.step(.2);
+    }
+    expect(plates.stack.all, hasLength(2));
+    // The plate is black, its ring is steel.
+    expect(await light(), greaterThan(90));
+  });
+
+  test('the clip slides off without a jump', () {
+    final solid = SolidCanvas(
+      Canvas(PictureRecorder()),
+      Camera(
+        eye: const Vec(0, 0, 12),
+        target: const Vec(0, 0, 0),
+        focus: 200,
+        middle: const Offset(50, 50),
+      ),
+    );
+    final stack = PlateStack(wide: (_) => .4, room: 3)..show([25], still: true);
+    var free = Parts.paintClip(solid, Pose.none, stack);
+    expect(free, closeTo(stack.end + .26, 1e-9));
+
+    stack.show([]);
+    while (stack.step(.2)) {
+      final next = Parts.paintClip(solid, Pose.none, stack);
+      expect(next, lessThanOrEqualTo(free));
+      expect(free - next, lessThan(.25));
+      free = next;
+    }
+    expect(free, closeTo(0, .05));
+  });
 }
