@@ -27,6 +27,7 @@ class MedalDrawing {
   final MedalLook look;
   final ui.FragmentShader _shader;
   final ui.Image _field;
+  final _slots = <String, List<ui.UniformFloatSlot>>{};
 
   /// Paints the medal into the square of [side] at the origin. A pixel of
   /// the screen is 1 / [pixelRatio] wide. A [zoom] below 1 leaves more room
@@ -66,8 +67,12 @@ class MedalDrawing {
   List<double> _rgb(Color color) => [color.r, color.g, color.b];
 
   void _set(String name, List<double> values) {
+    // Looked up once, a turning medal sets them in every frame.
+    final slots = _slots[name] ??= [
+      for (var i = 0; i < values.length; i++) _shader.getUniformFloat(name, i),
+    ];
     for (final (index, value) in values.indexed) {
-      _shader.getUniformFloat(name, index).set(value);
+      slots[index].set(value);
     }
   }
 

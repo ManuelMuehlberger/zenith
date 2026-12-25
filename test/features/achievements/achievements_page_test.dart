@@ -48,11 +48,13 @@ void main() {
     expect(find.byType(OpenMedal), findsNWidgets(2));
   });
 
-  testWidgets('with everything reached nothing is open', (tester) async {
+  testWidgets('after a long history only the next steps are open', (
+    tester,
+  ) async {
     await _pump(tester, everything());
 
-    expect(find.byType(OpenMedal), findsNothing);
-    expect(find.byType(Medal), findsNWidgets(7));
+    expect(find.byType(OpenMedal), findsNWidgets(2));
+    expect(find.byType(Medal), findsNWidgets(10));
   });
 
   testWidgets('a tap opens the medal and Done closes it', (tester) async {

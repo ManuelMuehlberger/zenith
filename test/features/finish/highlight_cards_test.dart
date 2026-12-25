@@ -23,10 +23,10 @@ void main() {
 
     expect(find.text('Bench press'), findsWidgets);
     expect(find.text('and 1 more'), findsOneWidget);
-    expect(
-      tester.widget<Medal>(find.byType(Medal)).look,
-      MedalLook.newBest('90'),
-    );
+    final look = tester.widget<Medal>(find.byType(Medal)).look;
+    expect(look.number, '90');
+    // The sample has earlier new bests of it, each with a ring.
+    expect(look.lobes, greaterThan(MedalLook.newBest('90', count: 1).lobes));
     expect(tester.takeException(), isNull);
   });
 

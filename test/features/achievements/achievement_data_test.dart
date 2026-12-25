@@ -10,7 +10,8 @@ void main() {
     final data = AchievementData.read(sampleStores());
 
     final record = data.records.first;
-    expect(record.look, MedalLook.newBest(record.value));
+    expect(record.count, greaterThan(1));
+    expect(record.look, MedalLook.newBest(record.value, count: record.count));
     for (final award in data.weeks) {
       expect(award.look, MedalLook.weeks(award.target));
       expect(award.stripes, award.target);

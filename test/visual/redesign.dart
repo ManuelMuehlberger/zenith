@@ -14,7 +14,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/zenith_app.dart';
 import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/ui/medals.dart';
 
+import '../helpers/medals.dart';
 import '../helpers/redesign_checks.dart';
 import 'compare_page.dart';
 import 'scene.dart';
@@ -91,6 +93,7 @@ Future<List<int>> _render(WidgetTester tester, Scene scene) async {
     tester.view.physicalSize = Size(scene.width, height) * 2;
     await tester.pumpAndSettle();
   }
+  if (find.byType(Medal).evaluate().isNotEmpty) await drawMedals(tester);
   late final List<int> png;
   await tester.runAsync(() async {
     final render =

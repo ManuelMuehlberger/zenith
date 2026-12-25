@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../domain/calculations_gold.dart' as gold;
 import '../domain/calculations_lifetime.dart';
 import '../domain/calculations_overview.dart';
 import '../domain/calculations_progress.dart';
@@ -139,7 +140,18 @@ class StoredInsightsReader extends ChangeNotifier implements InsightsReader {
       history.workouts,
       today: _today,
       weeklyGoal: profile.profile?.weeklyGoal ?? 3,
+      bodyWeights: profile.bodyWeights,
       unit: _unit,
+    ),
+  );
+
+  @override
+  List<GoldMoment> goldMoments() => _cached(
+    'gold',
+    () => gold.goldMoments(
+      history.workouts,
+      bodyWeights: profile.bodyWeights,
+      today: _today,
     ),
   );
 

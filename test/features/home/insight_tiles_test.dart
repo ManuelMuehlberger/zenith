@@ -12,6 +12,7 @@ import 'home_harness.dart';
 void main() {
   const volume = HomeVolume(sets: 7, byMuscle: {Muscle.chest: 7});
   const best = HomeAward(
+    count: 8,
     value: '62.5',
     unit: 'kg',
     kind: AwardKind.record,
@@ -58,7 +59,7 @@ void main() {
     );
     expect(
       tester.widget<Medal>(find.byType(Medal)).look,
-      MedalLook.newBest('62.5'),
+      MedalLook.newBest('62.5', count: 8),
     );
     await expectAccessibleTargets(tester);
   });
@@ -103,7 +104,6 @@ void main() {
       title: 'First workout',
       subtitle: 'Today',
       label: 'first',
-      first: true,
     );
     await pumpPart(tester, tiles(award: first));
     final tile = tester.getRect(find.bySemanticsLabel('first'));

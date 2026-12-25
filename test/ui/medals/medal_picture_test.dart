@@ -14,7 +14,11 @@ void main() {
     await pumpZ(
       tester,
       Image(
-        image: MedalPicture(MedalLook.newBest('70'), size: 100, pixelRatio: 1),
+        image: MedalPicture(
+          MedalLook.newBest('70', count: 13),
+          size: 100,
+          pixelRatio: 1,
+        ),
       ),
     );
     await drawMedals(tester);

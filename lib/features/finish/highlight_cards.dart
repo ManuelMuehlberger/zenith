@@ -49,7 +49,7 @@ class Highlights extends StatelessWidget {
     return _MedalTile(
       reveal: reveal,
       medal: Medal(
-        MedalLook.newBest(value),
+        MedalLook.newBest(value, count: best.count),
         size: _medalSize,
         label: '$value ${data.unit.name}',
       ),

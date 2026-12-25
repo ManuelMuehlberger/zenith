@@ -59,7 +59,7 @@ class HomeAward {
     required this.title,
     required this.subtitle,
     required this.label,
-    this.first = false,
+    this.count = 0,
   });
   final String value;
   final String unit;
@@ -70,8 +70,8 @@ class HomeAward {
   /// What the whole tile says to screen readers.
   final String label;
 
-  /// The first workout has a medal of its own.
-  final bool first;
+  /// How many new bests the exercise of a record has had.
+  final int count;
 }
 
 enum AwardKind { record, weeks, workouts }
@@ -252,6 +252,7 @@ HomeAward? _award(InsightsReader insights, DateTime today, WeightUnit unit) {
       value: number,
       unit: unit.name,
       kind: AwardKind.record,
+      count: best.count,
       title: 'New best',
       subtitle: best.exercise.name,
       label:
@@ -283,7 +284,6 @@ HomeAward? _milestone(AchievementReport report, DateTime today) {
     value: '$target',
     unit: kind == AwardKind.weeks ? 'weeks' : 'workouts',
     kind: kind,
-    first: first,
     title: title,
     subtitle: dayText(milestone.reachedOn!, today),
     label: '$title. Open achievements',

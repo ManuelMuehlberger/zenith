@@ -91,7 +91,7 @@ class MedalLook {
 
   /// A new best: one ring for each of the [count] new bests of the exercise,
   /// up to 13.
-  factory MedalLook.newBest(String weight, {int count = 13}) => MedalLook._(
+  factory MedalLook.newBest(String weight, {required int count}) => MedalLook._(
     shape: MedalShape.ripples,
     number: weight,
     numberWidth: weight.length > 2 ? .88 : .76,

@@ -27,7 +27,7 @@ void main() {
   testWidgets('every shape paints in the colours of its look', (tester) async {
     await tester.runAsync(loadZenithFonts);
     for (final look in [
-      MedalLook.newBest('70'),
+      MedalLook.newBest('70', count: 13),
       MedalLook.weeks(7),
       MedalLook.workouts(50),
       MedalLook.bodyWeight(4),

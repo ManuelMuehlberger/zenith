@@ -24,6 +24,7 @@ class Award {
     this.when = '',
     this.progress,
     this.target = 0,
+    this.count = 0,
   });
   final AwardKind kind;
   final String value;
@@ -44,9 +45,12 @@ class Award {
   /// The count a milestone is for, 0 for a record.
   final int target;
 
+  /// How many new bests the exercise of a record has had.
+  final int count;
+
   /// The medal, once it is reached.
   MedalLook get look => switch (kind) {
-    AwardKind.record => MedalLook.newBest(value),
+    AwardKind.record => MedalLook.newBest(value, count: count),
     AwardKind.weeks => MedalLook.weeks(target),
     AwardKind.workouts => MedalLook.workouts(target),
   };
@@ -112,6 +116,7 @@ Award _record(NewBest best, WeightUnit unit, DateTime today) {
     kind: AwardKind.record,
     value: weightText(best.kg, unit, withUnit: false),
     unit: unit.name,
+    count: best.count,
     caption: best.exercise.name,
     title: '${best.exercise.name}, new best',
     when: '$day$before',

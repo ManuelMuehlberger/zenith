@@ -184,7 +184,10 @@ class _AwardTile extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Medal(switch (award.kind) {
-              AwardKind.record => MedalLook.newBest(award.value),
+              AwardKind.record => MedalLook.newBest(
+                award.value,
+                count: award.count,
+              ),
               AwardKind.weeks => MedalLook.weeks(int.parse(award.value)),
               AwardKind.workouts => MedalLook.workouts(int.parse(award.value)),
             }, size: _medalSize),

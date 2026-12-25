@@ -204,7 +204,12 @@ const float METAL = 0.;
 #endif
 
 vec3 normalAt(vec3 p) {
+#if LOOK == RIPPLES
+  // Wider than a pixel of the number field, whose steps would show as stripes.
+  vec2 e = vec2(.006, -.006);
+#else
   vec2 e = vec2(.0016, -.0016);
+#endif
   return normalize(e.xyy * map(p + e.xyy).d + e.yyx * map(p + e.yyx).d +
                    e.yxy * map(p + e.yxy).d + e.xxx * map(p + e.xxx).d);
 }

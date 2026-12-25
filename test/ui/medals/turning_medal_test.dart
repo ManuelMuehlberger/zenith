@@ -32,7 +32,7 @@ void main() {
 
   testWidgets('every entrance ends at rest and stops', (tester) async {
     for (final look in [
-      MedalLook.newBest('70'),
+      MedalLook.newBest('70', count: 13),
       MedalLook.weeks(7),
       MedalLook.workouts(50),
       MedalLook.bodyWeight(4),
