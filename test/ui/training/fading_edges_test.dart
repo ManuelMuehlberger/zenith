@@ -29,4 +29,33 @@ void main() {
       expect(colours.last == card, below);
     }
   });
+
+  testWidgets('a drawing may reach over the padding at its sides', (
+    tester,
+  ) async {
+    await pumpZ(
+      tester,
+      const SizedBox(
+        width: 200,
+        height: 100,
+        child: FadingEdges(child: SizedBox.expand()),
+      ),
+    );
+    final clip = tester.widget<ClipRect>(
+      find.descendant(
+        of: find.byType(FadingEdges),
+        matching: find.byType(ClipRect),
+      ),
+    );
+
+    expect(
+      clip.clipper!.getClip(const Size(200, 100)),
+      const Rect.fromLTRB(-20, 0, 220, 100),
+    );
+    final faded = find.descendant(
+      of: find.byType(FadingEdges),
+      matching: find.byType(DecoratedBox),
+    );
+    expect(tester.getSize(faded), const Size(240, 100));
+  });
 }

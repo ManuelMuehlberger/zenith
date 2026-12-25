@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/profile.dart';
+import 'package:zenith/ui/training/choice_pill.dart';
 import 'package:zenith/ui/training/fading_edges.dart';
 import 'package:zenith/ui/training/stack_picker.dart';
 import 'package:zenith/ui/training/stack_scene.dart';
@@ -254,5 +255,19 @@ void main() {
       tester.getSize(find.byType(StackPicker)).height,
       lessThanOrEqualTo(330),
     );
+  });
+
+  testWidgets('the small weight that is on is the chosen one', (tester) async {
+    await pumpZ(tester, const _Parent(kg: 47.5));
+    List<String> chosen() => [
+      for (final pill in tester.widgetList<ChoicePill>(find.byType(ChoicePill)))
+        if (pill.chosen) pill.label,
+    ];
+
+    expect(chosen(), ['+ 2.5']);
+    await tester.tap(find.text('+ 1.25'));
+    await tester.pumpAndSettle();
+    expect(chosen(), ['+ 1.25']);
+    expect(_kg(tester), 46.25);
   });
 }

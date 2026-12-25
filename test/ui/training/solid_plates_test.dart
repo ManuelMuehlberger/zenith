@@ -1,6 +1,11 @@
+import 'dart:math';
+import 'dart:ui' show PictureRecorder;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/profile.dart';
+import 'package:zenith/ui/solid/solid_canvas.dart';
+import 'package:zenith/ui/solid/space.dart';
 import 'package:zenith/ui/training/bar_scene.dart';
 import 'package:zenith/ui/training/pin_scene.dart';
 import 'package:zenith/ui/training/plate_drawings.dart';
@@ -68,5 +73,30 @@ void main() {
         expect(tester.takeException(), isNull);
       }
     }
+  });
+
+  test('plates that point away are drawn too', () async {
+    final numbers = SolidNumbers();
+    addTearDown(numbers.dispose);
+    final camera = Camera(
+      eye: const Vec(0, 0, 12),
+      target: const Vec(0, 0, 0),
+      focus: 200,
+      middle: const Offset(50, 50),
+    );
+    Future<int> alpha(List<double> load) async {
+      final recorder = PictureRecorder();
+      _plates(
+        numbers,
+        load,
+      ).paintBehind(SolidCanvas(Canvas(recorder), camera), Pose.turnY(pi));
+      final image = await recorder.endRecording().toImage(100, 100);
+      final data = (await image.toByteData())!;
+      image.dispose();
+      return data.getUint8((50 * 100 + 70) * 4 + 3);
+    }
+
+    expect(await alpha([]), 0);
+    expect(await alpha([25, 10]), 255);
   });
 }

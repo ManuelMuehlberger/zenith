@@ -1,5 +1,9 @@
 import 'dart:math';
 import 'dart:typed_data';
+import 'dart:ui' show Offset;
+
+import 'outline.dart';
+import 'space.dart';
 
 /// The surface of a solid: points with the direction they face, joined by
 /// triangles.
@@ -21,6 +25,23 @@ class Mesh {
   /// Whether the order along the axis is not enough, as for a ring seen from
   /// the side.
   final bool tangled;
+
+  /// The corners of the block that it fits into.
+  late final List<Vec> corners = _corners();
+
+  List<Vec> _corners() {
+    final low = [double.infinity, double.infinity, double.infinity];
+    final high = [for (final value in low) -value];
+    for (var i = 0; i < points.length; i++) {
+      low[i % 3] = min(low[i % 3], points[i]);
+      high[i % 3] = max(high[i % 3], points[i]);
+    }
+    return [
+      for (final x in [low[0], high[0]])
+        for (final y in [low[1], high[1]])
+          for (final z in [low[2], high[2]]) Vec(x, y, z),
+    ];
+  }
 
   static Uint16List _turned(Uint16List of) {
     final result = Uint16List(of.length);
@@ -50,16 +71,18 @@ class Mesh {
     });
   }
 
-  /// A block with [corner] as its round corners and a small round edge.
+  /// A block with [corner] as its round corners and a small round edge. [arc]
+  /// points make a corner, [rim] points the edge.
   factory Mesh.block(
     double wide,
     double high,
     double deep, {
     double corner = .14,
     double edge = .04,
+    int arc = 5,
+    int rim = 3,
   }) {
-    const arc = 5;
-    const sides = arc * 4;
+    final sides = arc * 4;
     final around = <(double, double, double, double)>[];
     for (var i = 0; i < 4; i++) {
       final x = (i == 0 || i == 3 ? 1 : -1) * (wide / 2 - corner);
@@ -73,7 +96,10 @@ class Mesh {
     // The distance from the side, the height, and where it faces.
     final line = [
       for (final end in [-1.0, 1.0])
-        for (final t in end < 0 ? [0.0, .5, 1.0] : [1.0, .5, 0.0])
+        for (final t in [
+          for (var i = 0; i < rim; i++)
+            end < 0 ? i / (rim - 1) : 1 - i / (rim - 1),
+        ])
           (
             edge * (1 - sin(t * pi / 2)),
             end * (half - edge * (1 - cos(t * pi / 2))),
@@ -123,6 +149,127 @@ class Mesh {
       Uint16List.fromList(triangles),
       tangled: true,
     );
+  }
+
+  /// A part cut from a sheet that is [deep] thick. The corners of [outline] go
+  /// around it against the clock.
+  factory Mesh.sheet(List<Offset> outline, double deep, {double round = .06}) {
+    final edge = roundedOutline(outline, round);
+    final count = edge.length;
+    final half = deep / 2;
+    final points = <double>[];
+    final facing = <double>[];
+    for (final front in [-1.0, 1.0]) {
+      for (final point in edge) {
+        points.addAll([point.dx, point.dy, front * half]);
+        facing.addAll([0, 0, front]);
+      }
+    }
+    // The points of the side face outwards, so they are there a second time.
+    for (final front in [-1.0, 1.0]) {
+      for (var i = 0; i < count; i++) {
+        final along = edge[(i + 1) % count] - edge[(i + count - 1) % count];
+        final way = along / along.distance;
+        points.addAll([edge[i].dx, edge[i].dy, front * half]);
+        facing.addAll([way.dy, -way.dx, 0]);
+      }
+    }
+    final face = trianglesOf(edge);
+    return Mesh._(
+      Float32List.fromList(points),
+      Float32List.fromList(facing),
+      Uint16List.fromList([
+        for (var i = 0; i < face.length; i += 3) ...[
+          face[i],
+          face[i + 2],
+          face[i + 1],
+        ],
+        for (var i = 0; i < count; i++)
+          ..._joined(count * 2, i, (i + 1) % count, count),
+        for (final corner in face) corner + count,
+      ]),
+      tangled: true,
+    );
+  }
+
+  /// The same surface with no side of a triangle longer than [longest]. Large
+  /// triangles cannot be put in order with others behind and before them.
+  Mesh fine(double longest) {
+    final at = [...points];
+    final face = [...facing];
+    var all = <int>[...outwards];
+    double length(int a, int b) {
+      final x = at[a * 3] - at[b * 3];
+      final y = at[a * 3 + 1] - at[b * 3 + 1];
+      final z = at[a * 3 + 2] - at[b * 3 + 2];
+      return x * x + y * y + z * z;
+    }
+
+    for (var again = true; again;) {
+      again = false;
+      final between = <int, int>{};
+      int? half(int a, int b) {
+        if (length(a, b) <= longest * longest) return null;
+        return between[min(a, b) << 20 | max(a, b)] ??= _between(
+          at,
+          face,
+          a,
+          b,
+        );
+      }
+
+      final next = <int>[];
+      for (var i = 0; i < all.length; i += 3) {
+        final corners = all.sublist(i, i + 3);
+        final halves = [
+          for (var k = 0; k < 3; k++) half(corners[k], corners[(k + 1) % 3]),
+        ];
+        again = again || halves.any((point) => point != null);
+        next.addAll(_split(corners, halves));
+      }
+      all = next;
+    }
+    return Mesh._(
+      Float32List.fromList(at),
+      Float32List.fromList(face),
+      Uint16List.fromList(all),
+      tangled: true,
+    );
+  }
+
+  /// Adds the point halfway from [a] to [b] and gives its place.
+  static int _between(List<double> at, List<double> face, int a, int b) {
+    final facing = [
+      for (var i = 0; i < 3; i++) face[a * 3 + i] + face[b * 3 + i],
+    ];
+    final length = sqrt(facing.fold(0.0, (sum, part) => sum + part * part));
+    for (var i = 0; i < 3; i++) {
+      at.add((at[a * 3 + i] + at[b * 3 + i]) / 2);
+      face.add(length < .01 ? face[a * 3 + i] : facing[i] / length);
+    }
+    return at.length ~/ 3 - 1;
+  }
+
+  /// A triangle cut at the [halves] of its sides, where there are some.
+  static List<int> _split(List<int> corners, List<int?> halves) {
+    final cut = halves.nonNulls.length;
+    if (cut == 0) return corners;
+    if (cut == 3) {
+      final [a, b, c] = halves.nonNulls.toList();
+      return [corners[0], a, c, a, corners[1], b, c, b, corners[2], a, b, c];
+    }
+    // Turned so that the first side is cut, and the last one is not.
+    var first = 0;
+    while (halves[first] == null || halves[(first + 2) % 3] != null) {
+      first++;
+    }
+    final a = corners[first];
+    final b = corners[(first + 1) % 3];
+    final c = corners[(first + 2) % 3];
+    final half = halves[first]!;
+    final other = halves[(first + 1) % 3];
+    if (other == null) return [a, half, c, half, b, c];
+    return [half, b, other, a, half, other, a, other, c];
   }
 
   /// Joins the rings that [at] gives for each place of [line]. With [closed]
