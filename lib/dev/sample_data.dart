@@ -49,6 +49,10 @@ class SampleData extends ChangeNotifier {
   RunningWorkout? running;
   RestTimer? rest;
 
+  /// The "Keep going" and the last question of "Still training?".
+  DateTime? keptAt;
+  DateTime? askedFor;
+
   /// The cardio clock of each exercise that has one.
   final clocks = <String, CardioClock>{};
   WorkoutPlan? unsaved;

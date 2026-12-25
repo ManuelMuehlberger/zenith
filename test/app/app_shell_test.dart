@@ -18,7 +18,7 @@ import 'package:zenith/ui/surfaces.dart';
 import '../helpers/redesign_checks.dart';
 import 'running_shell_harness.dart';
 
-const _still = 'Push day is still open';
+const _still = 'Still training?';
 
 ScrollPosition _home(WidgetTester tester) => tester
     .state<ScrollableState>(
@@ -267,26 +267,37 @@ void main() {
     expect(find.byType(ZRunningBar), findsOneWidget);
   });
 
-  testWidgets('after 61 minutes it asks, and continues', (tester) async {
-    await pumpShell(tester, stores: _leftOpen(61));
+  testWidgets('asks over the workout after 60 minutes, and keeps going', (
+    tester,
+  ) async {
+    final stores = _leftOpen(60);
+    await pumpShell(tester, stores: stores);
     expect(find.text(_still), findsOneWidget);
+    expect(find.text('You logged the last set at 17:00.'), findsOneWidget);
+    expect(find.byType(RunningWorkoutPage), findsOneWidget);
+    await expectAccessibleTargets(tester);
 
-    await tester.tap(find.text('Continue workout').last);
+    await tester.tap(find.text('Keep going'));
     await tester.pumpAndSettle();
 
+    expect(find.text(_still), findsNothing);
     expect(find.byType(RunningWorkoutPage), findsOneWidget);
+    expect(stores.session.quiet!.since, stores.now());
   });
 
-  testWidgets('finishes at the time of the last set', (tester) async {
+  testWidgets('finishes with the minutes to the last set', (tester) async {
     final stores = _leftOpen(61);
     await pumpShell(tester, stores: stores);
 
-    await tester.tap(find.text('Finish at 16:59'));
+    await tester.tap(find.text('Finish with 119 minutes'));
     await tester.pumpAndSettle();
 
-    expect(stores.session.current, isNull);
-    expect(stores.history.workouts.first.minutes, 119);
-    expect(find.byType(ZRunningBar), findsNothing);
+    expect(find.byType(FinishPage), findsOneWidget);
+    expect(find.text('119'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(RunningWorkoutPage), findsOneWidget);
+    expect(stores.session.current, isNotNull);
   });
 
   testWidgets('discards after asking once more', (tester) async {
@@ -295,19 +306,37 @@ void main() {
 
     await tester.tap(find.text('Discard workout'));
     await tester.pumpAndSettle();
+    expect(find.text('Discard 5 logged sets?'), findsOneWidget);
     await tester.tap(find.text('Discard workout'));
     await tester.pumpAndSettle();
 
     expect(stores.session.current, isNull);
+    expect(find.byType(RunningWorkoutPage), findsNothing);
   });
 
-  testWidgets('a workout without a set is dropped silently', (tester) async {
-    final stores = _leftOpen(0, logged: false);
-
+  testWidgets('asks once for each quiet time', (tester) async {
+    final stores = _leftOpen(61);
     await pumpShell(tester, stores: stores);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text(_still), findsNothing);
+
+    await _reopen(tester);
+
+    expect(find.text(_still), findsNothing);
+  });
+
+  testWidgets('without a set there is nothing to finish', (tester) async {
+    final stores = _leftOpen(0, logged: false);
+    await pumpShell(tester, stores: stores);
+    expect(find.text('Nothing logged yet.'), findsOneWidget);
+    expect(find.textContaining('Finish with'), findsNothing);
+
+    await tester.tap(find.text('Discard workout'));
+    await tester.pumpAndSettle();
 
     expect(stores.session.current, isNull);
-    expect(find.text(_still), findsNothing);
+    expect(find.byType(RunningWorkoutPage), findsNothing);
   });
 
   testWidgets('asks when the app comes back, also above the workout', (
@@ -324,17 +353,22 @@ void main() {
     await _reopen(tester);
 
     expect(find.text(_still), findsOneWidget);
+    expect(find.byType(RunningWorkoutPage), findsOneWidget);
   });
 
-  testWidgets('dropping it on return closes its page', (tester) async {
+  testWidgets('does not ask on the finish page', (tester) async {
     final stores = await pumpShell(tester);
-    await openFromBar(tester);
-    age(stores, startedBefore: const Duration(minutes: 61));
+    stores.liveTarget!.value = LiveTarget.finish;
+    await tester.pumpAndSettle();
+    age(
+      stores,
+      startedBefore: const Duration(hours: 3),
+      loggedBefore: const Duration(minutes: 61),
+    );
 
     await _reopen(tester);
 
-    expect(find.byType(RunningWorkoutPage), findsNothing);
-    expect(stores.session.current, isNull);
+    expect(find.text(_still), findsNothing);
   });
 
   testWidgets('a workout that is loaded later is looked at too', (
@@ -403,16 +437,17 @@ void main() {
       expect(find.byType(RunningWorkoutPage), findsOneWidget);
     });
 
-    testWidgets('asks first when the last set is long ago', (tester) async {
+    testWidgets('asks over the workout when the last set is long ago', (
+      tester,
+    ) async {
       final stores = _leftOpen(61)..liveTarget!.value = LiveTarget.workout;
 
       await pumpShell(tester, stores: stores);
 
       expect(find.text(_still), findsOneWidget);
-      expect(find.byType(RunningWorkoutPage), findsNothing);
+      expect(find.byType(RunningWorkoutPage), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.byType(RunningWorkoutPage), findsNothing);
       expect(stores.liveTarget!.value, isNull);
     });
 
@@ -443,13 +478,13 @@ void main() {
 
       session.whenCatchingUp = null;
       await _reopen(tester);
-      expect(find.text(_still), logged ? findsOneWidget : findsNothing);
-      expect(stores.session.current, logged ? isNotNull : isNull);
+      expect(find.text(_still), findsOneWidget);
+      expect(stores.session.current, isNotNull);
       await tester.pumpWidget(const SizedBox());
     }
   });
 
-  testWidgets('says when the workout cannot be saved', (tester) async {
+  testWidgets('says when the answer cannot be saved', (tester) async {
     final stores = standing(SampleVariant.failing);
     age(
       stores,
@@ -458,10 +493,10 @@ void main() {
     );
     await pumpShell(tester, stores: stores);
 
-    await tester.tap(find.text('Finish at 16:59'));
+    await tester.tap(find.text('Keep going'));
     await tester.pumpAndSettle();
 
-    expect(find.text("Couldn't save the workout"), findsOneWidget);
+    expect(find.text("Couldn't keep the workout going"), findsOneWidget);
     expect(stores.session.current, isNotNull);
     await tester.pump(const Duration(seconds: 4));
   });

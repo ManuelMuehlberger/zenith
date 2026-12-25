@@ -6,6 +6,7 @@ import '../domain/history.dart';
 import '../domain/plan.dart';
 import '../domain/session.dart';
 import '../domain/similarity.dart';
+import '../domain/still_on.dart';
 import '../domain/stores.dart';
 import 'sample_data.dart';
 import 'sample_library_stores.dart';
@@ -22,6 +23,30 @@ class SampleSessionStore extends SampleStore implements SessionStore {
 
   @override
   Future<void> catchUp() async => whenCatchingUp?.call();
+
+  @override
+  QuietTime? get quiet {
+    final workout = data.running;
+    if (workout == null) return null;
+    final since = quietSince(
+      startedAt: workout.startedAt,
+      lastLoggedAt: workout.lastLoggedAt,
+      clockSince: cardio?.runningSince,
+      keptAt: data.keptAt,
+    );
+    return (since: since, asked: since == data.askedFor);
+  }
+
+  @override
+  Future<void> keepGoing() async {
+    data.command();
+    data
+      ..keptAt = data.now()
+      ..changed();
+  }
+
+  @override
+  Future<void> markAsked(DateTime since) async => data.askedFor = since;
 
   @override
   RestTimer? get rest {
@@ -98,6 +123,8 @@ class SampleSessionStore extends SampleStore implements SessionStore {
     data
       ..running = workout
       ..rest = null
+      ..keptAt = null
+      ..askedFor = null
       ..clocks.clear()
       ..drafts.clear()
       ..plates.clear()
@@ -402,6 +429,8 @@ class SampleSessionStore extends SampleStore implements SessionStore {
     data
       ..running = null
       ..rest = null
+      ..keptAt = null
+      ..askedFor = null
       ..clocks.clear()
       ..drafts.clear()
       ..plates.clear()

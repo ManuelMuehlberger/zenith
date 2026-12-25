@@ -50,8 +50,18 @@ abstract final class Routes {
     ),
     (route) => !toTabs || route.isFirst,
   );
-  static Future<void> finishWorkout(BuildContext context) =>
-      _push(context, const FinishPage());
+
+  /// With [minutes] the page starts with that time, else with the time from the
+  /// start to now.
+  static Future<void> finishWorkout(BuildContext context, {int? minutes}) =>
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          settings: const RouteSettings(name: finishRouteName),
+          builder: (_) => FinishPage(minutes: minutes),
+        ),
+      );
+
+  static const finishRouteName = 'finish';
 
   /// A new workout, without [planId], can start inside the folder [folderId].
   static Future<void> plan(

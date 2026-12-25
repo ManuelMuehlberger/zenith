@@ -31,7 +31,10 @@ import 'weight_card.dart';
 
 /// The end of a workout: what was done, how it felt, and "Done", which saves.
 class FinishPage extends StatefulWidget {
-  const FinishPage({super.key});
+  const FinishPage({this.minutes, super.key});
+
+  /// The time of a workout that was over before now. It can be changed here.
+  final int? minutes;
 
   @override
   State<FinishPage> createState() => _FinishPageState();
@@ -70,9 +73,11 @@ class _FinishPageState extends State<FinishPage>
   void _open() {
     _read = true;
     _stores = AppScope.of(context);
-    final data = _data = FinishData.read(_stores);
+    final data = _data = FinishData.read(_stores, minutes: widget.minutes);
     if (data == null) return;
     final draft = _draft = FinishDraft.of(_stores.session, data.workout.id);
+    // A time typed before the workout was left does not count anymore.
+    if (widget.minutes != null) draft.minutes.value = null;
     final first = !draft.opened;
     draft.opened = true;
     if (first && data.jump != null) _announce(data.jump!);

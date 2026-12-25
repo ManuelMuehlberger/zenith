@@ -4,6 +4,7 @@ import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/session.dart';
+import '../domain/still_on.dart';
 import '../domain/stores.dart';
 import '../features/home/home_page.dart';
 import '../features/insights/insights_page.dart';
@@ -14,10 +15,10 @@ import '../ui/surfaces.dart';
 import 'app_scope.dart';
 import 'app_state.dart';
 import 'live_running_bar.dart';
-import 'open_workout.dart';
 import 'routes.dart';
 import 'running_pull.dart';
 import 'running_route.dart';
+import 'still_training.dart';
 
 /// The three tabs with the running bar and the tab bar below them.
 class AppShell extends StatefulWidget {
@@ -95,7 +96,7 @@ class _AppShellState extends State<AppShell> {
       // What was logged on the lock screen counts before anything is decided.
       final isComplete = await _catchUp();
       if (!mounted) return;
-      final asked = isComplete && await _askIfAbandoned();
+      final asked = isComplete && await _askIfQuiet();
       if (!mounted) return;
       if (asked || _stores!.session.current == null) {
         _stores!.liveTarget?.value = null;
@@ -135,41 +136,14 @@ class _AppShellState extends State<AppShell> {
     if (to == LiveTarget.finish) unawaited(Routes.finishWorkout(context));
   }
 
-  /// Long after the last set the workout is not simply shown as running. False
-  /// when it is not that long ago.
-  Future<bool> _askIfAbandoned() async {
+  /// Asks once when nothing happened in the workout for long. False when there
+  /// is nothing to ask now.
+  Future<bool> _askIfQuiet() async {
     final stores = _stores!;
-    final withSets = abandonedWithSets(stores.session, stores.now());
-    if (withSets == null) return false;
-    var failure = "Couldn't discard the workout";
-    try {
-      if (!withSets) {
-        // Its page would stay behind empty.
-        if (!ModalRoute.of(context)!.isCurrent) Routes.home(context);
-        await stores.session.discard();
-        return true;
-      }
-      final choice = await askAboutAbandoned(
-        context,
-        stores.session.current!,
-        stores.now(),
-      );
-      if (!mounted || stores.session.current == null) return true;
-      switch (choice) {
-        case null:
-          break;
-        case OpenWorkoutChoice.resume:
-          unawaited(Routes.runningWorkout(context, toTabs: true));
-        case OpenWorkoutChoice.finish:
-          failure = "Couldn't save the workout";
-          await finishOpenWorkout(stores);
-        case OpenWorkoutChoice.discard:
-          await stores.session.discard();
-      }
-    } catch (error, stackTrace) {
-      _logger.severe(failure, error, stackTrace);
-      if (mounted) showZNote(context, failure);
-    }
+    final quiet = stores.session.quiet;
+    if (quiet == null || quiet.asked || isFinishing(context)) return false;
+    if (!isQuiet(quiet.since, stores.now())) return false;
+    await askStillTraining(context, stores, quiet.since);
     return true;
   }
 

@@ -9,6 +9,7 @@ import 'profile.dart';
 import 'session.dart';
 import 'set_drafts.dart';
 import 'similarity.dart';
+import 'still_on.dart';
 
 /// Takes a deletion back. Every deleting command returns one.
 typedef Undo = Future<void> Function();
@@ -86,6 +87,17 @@ abstract interface class SessionStore implements Listenable {
   /// Throws if something could not be stored. It is kept and tried again, and
   /// [current] is behind until then.
   Future<void> catchUp();
+
+  /// Since when nothing happened in the workout, see [quietSince]. Null without
+  /// a workout.
+  QuietTime? get quiet;
+
+  /// Answers "Still training?": a new quiet time starts now.
+  Future<void> keepGoing();
+
+  /// The app asked about the quiet time that started at [since]. It does not
+  /// ask about it again.
+  Future<void> markAsked(DateTime since);
 
   /// Null when no rest is running. Kept for 10 seconds after it ended.
   RestTimer? get rest;

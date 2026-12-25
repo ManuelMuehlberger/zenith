@@ -13,6 +13,7 @@ import '../domain/plan.dart';
 import '../domain/profile.dart';
 import '../domain/session.dart';
 import '../domain/set_drafts.dart';
+import '../domain/still_on.dart';
 import '../domain/stores.dart';
 import '../models/workout_set.dart';
 import '../services/exercise_switch_service.dart';
@@ -133,6 +134,8 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   /// The workout that rest, cardio clock and last set time belong to.
   String? _workoutId;
   DateTime? _lastLoggedAt;
+  DateTime? _keptAt;
+  DateTime? _askedFor;
 
   /// Unlike [rest] this stays after the end, for the live card: until the next
   /// set is logged, the rest is skipped or a cardio clock starts.
@@ -174,6 +177,32 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   String? get _currentExerciseId => _service.currentSession?.exercises
       .elementAtOrNull(_service.currentExerciseIndex)
       ?.id;
+
+  @override
+  QuietTime? get quiet {
+    final workout = current;
+    if (workout == null) return null;
+    final since = quietSince(
+      startedAt: workout.startedAt,
+      lastLoggedAt: _lastLoggedAt,
+      clockSince: cardio?.runningSince,
+      keptAt: _keptAt,
+    );
+    return (since: since, asked: since == _askedFor);
+  }
+
+  @override
+  Future<void> keepGoing() async {
+    _keptAt = now();
+    notifyListeners();
+    await _remember();
+  }
+
+  @override
+  Future<void> markAsked(DateTime since) async {
+    _askedFor = since;
+    await _remember();
+  }
 
   @override
   RestTimer? get rest => _countdown.rest;
@@ -226,6 +255,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
         clockOf: cardioOf,
         draftOf: draftOf,
         rest: _lastRest,
+        keptAt: _keptAt,
       ),
       cover: workout.cover,
       vibrate: _isVibrationOn(),
@@ -346,6 +376,8 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
         for (final clock in memory.clocks) clock.exerciseId: clock,
       });
       _appliedTap = memory.appliedTap;
+      _keptAt = memory.keptAt;
+      _askedFor = memory.askedFor;
       _restore(memory.rest);
       if (memory.currentExerciseId case final id?) {
         await _service.selectExercise(id);
@@ -715,6 +747,8 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     rest: _lastRest,
     clocks: _clocks.values.toList(),
     appliedTap: appliedTap ?? _appliedTap,
+    keptAt: _keptAt,
+    askedFor: _askedFor,
   );
 
   /// Drops everything that belongs to one workout.
@@ -725,6 +759,8 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     _clocks.clear();
     _drafts.clear();
     _lastLoggedAt = null;
+    _keptAt = null;
+    _askedFor = null;
     _workoutId = null;
     _plates.clear();
   }

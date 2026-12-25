@@ -39,7 +39,22 @@ struct LiveCard: Decodable {
     let faces: Faces
   }
 
+  /// The notification for a workout in which nothing happens, see
+  /// lib/domain/still_on.dart.
+  struct Remind: Decodable {
+    let title: String
+    /// With "{time}" where the time of the last set goes.
+    let logged: String
+    let none: String
+    let last: Int?
+    let kept: Int?
+    let quiet: Int
+    let cardio: Int
+  }
+
   let v: Int
+  /// Nil on a card of the version before.
+  let remind: Remind?
   let workout: String
   let startedAt: Int
   let rest: [Int]?
@@ -148,6 +163,33 @@ struct LiveState: Codable {
       quietUntil: quietUntil)
   }
 
+  /// When to ask whether the workout still goes on, and in what words.
+  struct Reminder {
+    let at: Int
+    let last: Int?
+    let title: String
+    private let logged: String
+    private let none: String
+
+    fileprivate init(_ words: LiveCard.Remind, since: Int, last: Int?) {
+      at = since + words.quiet
+      self.last = last
+      title = words.title
+      logged = words.logged
+      none = words.none
+    }
+
+    func text(in zone: TimeZone = .current) -> String {
+      guard let last else { return none }
+      let format = DateFormatter()
+      format.locale = Locale(identifier: "en_US_POSIX")
+      format.timeZone = zone
+      format.dateFormat = "HH:mm"
+      let time = format.string(from: Date(timeIntervalSince1970: Double(last) / 1000))
+      return logged.replacingOccurrences(of: "{time}", with: time)
+    }
+  }
+
   /// What can be shown. Nil right after an update of the app, until it writes a
   /// new card.
   var now: Current? { LiveCard.read(json).map { Current($0, taps) } }
@@ -158,11 +200,13 @@ struct LiveState: Codable {
     let step: LiveCard.Step
     let rest: Rest?
     let clock: Clock?
+    let reminder: Reminder?
 
     fileprivate init(_ card: LiveCard, _ taps: [LiveTap]) {
       var steps = card.steps
       var rest = card.rest
       var clocks = steps.reduce(into: [String: Clock]()) { $0[$1.set] = Clock($1.clock) }
+      var last = card.remind?.last
       for tap in taps {
         guard let at = steps.firstIndex(where: { $0.set == tap.set }) else { continue }
         // Else the app went on since, and its rest counts.
@@ -170,6 +214,7 @@ struct LiveState: Codable {
         switch tap.action {
         case "log", "done":
           steps.remove(at: at)
+          last = max(last ?? tap.at, tap.at)
         case "pause":
           clocks[tap.set] = Clock(tap.clock)
         case "start" where clocks[tap.set]?.since == nil:
@@ -186,6 +231,13 @@ struct LiveState: Codable {
       self.step = step
       self.clock = clock
       self.rest = canRest ? rest.map { Rest(start: $0[0], end: $0[1]) } : nil
+      // Like quietSince in lib/domain/still_on.dart.
+      let running = steps.compactMap { clocks[$0.set]?.since }.max()
+      reminder = card.remind.map { words in
+        let others = [running.map { $0 + words.cardio }, words.kept].compactMap { $0 }
+        let since = others.reduce(last ?? card.startedAt) { max($0, $1) }
+        return Reminder(words, since: since, last: last)
+      }
     }
 
     func mode(_ now: Int) -> LiveMode {

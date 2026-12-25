@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:zenith/domain/live_card.dart';
+import 'package:zenith/domain/still_on.dart';
 import 'package:zenith/services/live_activity_service.dart';
 
 typedef _Json = Map<String, Object?>;
@@ -82,15 +84,24 @@ class FakePhone implements LiveActivity {
   @override
   Future<void> vibrate() async => vibrations++;
 
-  /// The steps with all taps on top of the card, and the rest and the clock
-  /// that count for the first one.
-  ({List<_Json> steps, List<Object?>? rest, List<Object?>? clock}) get state {
+  /// The steps with all taps on top of the card, the rest and the clock that
+  /// count for the first one, and when the phone asks whether the workout still
+  /// goes on: `[time, last set or null]`.
+  ({
+    List<_Json> steps,
+    List<Object?>? rest,
+    List<Object?>? clock,
+    List<int?>? remind,
+  })
+  get state {
     final card = this.card!;
     final steps = [...(card['steps']! as List).cast<_Json>()];
     var rest = card['rest'] as List<Object?>?;
     final clocks = {
       for (final step in steps) step['set']: step['clock'] as List<Object?>?,
     };
+    final remind = card['remind'] as _Json?;
+    var last = remind?['last'] as int?;
     for (final tap in queue) {
       final set = tap['set'];
       final at = steps.indexWhere((step) => step['set'] == set);
@@ -103,6 +114,7 @@ class FakePhone implements LiveActivity {
       switch (tap['do']) {
         case 'log' || 'done':
           steps.removeAt(at);
+          if (last == null || time > last) last = time;
         case 'pause':
           clocks[set] = tap['clock'] as List<Object?>?;
         case 'start':
@@ -115,7 +127,33 @@ class FakePhone implements LiveActivity {
     final kind = steps.first['kind'];
     final clock = kind == 'cardio' ? clocks[steps.first['set']] : null;
     final canRest = kind != 'done' && kind != 'empty' && clock?[1] == null;
-    return (steps: steps, rest: canRest ? rest : null, clock: clock);
+    return (
+      steps: steps,
+      rest: canRest ? rest : null,
+      clock: clock,
+      remind: remind == null ? null : _remind(remind, steps, clocks, last),
+    );
+  }
+
+  List<int?> _remind(
+    _Json remind,
+    List<_Json> steps,
+    Map<Object?, List<Object?>?> clocks,
+    int? last,
+  ) {
+    DateTime? time(Object? millis) => millis == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(millis as int);
+    final running = [
+      for (final step in steps) ?clocks[step['set']]?[1] as int?,
+    ];
+    final since = quietSince(
+      startedAt: time(card!['startedAt'])!,
+      lastLoggedAt: time(last),
+      clockSince: running.isEmpty ? null : time(running.reduce(max)),
+      keptAt: time(remind['kept']),
+    );
+    return [since.millisecondsSinceEpoch + (remind['quiet']! as int), last];
   }
 
   static List<Object?>? _pausedAt(List<Object?>? clock, int time) {
@@ -127,7 +165,7 @@ class FakePhone implements LiveActivity {
   _Json get step => state.steps.first;
 
   String modeAt(DateTime time) {
-    final (:steps, :rest, :clock) = state;
+    final (:steps, :rest, :clock, remind: _) = state;
     final now = time.millisecondsSinceEpoch;
     final kind = steps.first['kind'];
     if (kind == 'done' || kind == 'empty') return 'work';
@@ -142,7 +180,7 @@ class FakePhone implements LiveActivity {
   /// A tap on a button that shows [set], by default the step that is up. Gives
   /// back whether it counted.
   bool tap(LiveAction action, DateTime time, {String? set, bool tell = true}) {
-    final (:steps, :rest, :clock) = state;
+    final (:steps, :rest, :clock, remind: _) = state;
     final step = steps.first;
     final now = time.millisecondsSinceEpoch;
     if ((set ?? step['set']) != step['set'] || step['set'] == '') return false;

@@ -137,7 +137,7 @@ class LiveCard(private val context: Context) {
     )
 
     /** Opens the app at a LiveTarget. */
-    private fun open(target: String): PendingIntent = PendingIntent.getActivity(
+    fun open(target: String): PendingIntent = PendingIntent.getActivity(
         context,
         0,
         Intent(context, MainActivity::class.java)
