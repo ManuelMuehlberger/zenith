@@ -5,9 +5,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
 import '../../app/app_state.dart';
+import '../../app/routes.dart';
 import '../../domain/insights.dart';
 import '../../domain/profile.dart';
 import '../../domain/stores.dart';
+import '../../theme/zenith_tokens.dart';
 import '../../ui/surfaces.dart';
 import 'exercise_header.dart';
 import 'exercise_hero.dart';
@@ -67,6 +69,20 @@ class _ExerciseProgressPageState extends State<ExerciseProgressPage> {
       _day = null;
     });
   }
+
+  /// Leads to the muscles and the steps.
+  Widget _steps(BuildContext context) => ZCard(
+    padding: const EdgeInsets.symmetric(
+      horizontal: ZSize.cardPadding,
+      vertical: 4,
+    ),
+    child: ZRow(
+      title: 'How to do it',
+      arrow: true,
+      divider: false,
+      onTap: () => unawaited(Routes.exerciseInfo(context, _id)),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -129,6 +145,8 @@ class _ExerciseProgressPageState extends State<ExerciseProgressPage> {
             today: today,
             equipment: report.exercise.equipment,
           ),
+        // A deleted exercise has no page of its own anymore.
+        if (stores.exercises.byId(_id) != null) _steps(context),
       ],
     );
   }

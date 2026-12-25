@@ -125,6 +125,11 @@ Future<void> _options(WidgetTester tester) async {
   await _tap(tester, 'Exercise options');
 }
 
+Future<void> _switchOut(WidgetTester tester) async {
+  await _options(tester);
+  await _tap(tester, 'Switch out for');
+}
+
 /// Bench and overhead press done, one set of the incline press at 18 kg.
 Future<void> _differentWeights(WidgetTester tester) async {
   await _noRest(tester);
@@ -285,6 +290,13 @@ const runningScenes = <Scene>[
   ),
   Scene('workout-moving', page: _page, variant: _running, act: _moving),
   Scene('workout--options', page: _page, variant: _running, act: _options),
+  Scene(
+    'workout--switch',
+    page: _page,
+    variant: _running,
+    act: _switchOut,
+    grows: false,
+  ),
   Scene('workout--cardio', page: _page, variant: _running, act: _cardio),
 ];
 

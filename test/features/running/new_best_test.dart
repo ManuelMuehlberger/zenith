@@ -14,7 +14,6 @@ void main() {
     tester,
   ) async {
     final page = await Running.pump(tester, prepare: startPushDay);
-    await page.tap('Bench press');
 
     await turnWeight(tester, 60);
     expect(find.text('Best 60 kg'), findsOneWidget);

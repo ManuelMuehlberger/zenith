@@ -1,8 +1,10 @@
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/domain/plate_machine.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/ui/training/bar_scene.dart';
+import 'package:zenith/ui/training/machines/machine_scene.dart';
 import 'package:zenith/ui/training/plate_face.dart';
 import 'package:zenith/ui/training/plate_picker.dart';
 import 'package:zenith/ui/training/plates.dart';
@@ -13,10 +15,18 @@ const lbInKg = 0.45359237;
 
 /// A page that keeps the weight and the tapped plates, as the workout does.
 class _Parent extends StatefulWidget {
-  const _Parent(this.rig, {required this.kg, this.off = const []});
+  const _Parent(
+    this.rig, {
+    required this.kg,
+    this.off = const [],
+    this.machine = PlateMachine.arm,
+    this.plates,
+  });
   final PlateRig rig;
   final double kg;
   final List<double> off;
+  final PlateMachine machine;
+  final List<double>? plates;
 
   @override
   State<_Parent> createState() => _ParentState();
@@ -24,13 +34,14 @@ class _Parent extends StatefulWidget {
 
 class _ParentState extends State<_Parent> {
   late double kg = widget.kg;
-  List<double>? plates;
+  late List<double>? plates = widget.plates;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.all(20),
     child: PlatePicker(
       rig: widget.rig,
+      machine: widget.machine,
       kg: kg,
       unit: WeightUnit.kg,
       off: widget.off,
@@ -47,6 +58,12 @@ BarScene _bar(WidgetTester tester) => tester
     .widgetList<CustomPaint>(find.byType(CustomPaint))
     .map((paint) => paint.painter)
     .whereType<BarScene>()
+    .single;
+
+MachineScene _machine(WidgetTester tester) => tester
+    .widgetList<CustomPaint>(find.byType(CustomPaint))
+    .map((paint) => paint.painter)
+    .whereType<MachineScene>()
     .single;
 
 Future<void> _tap(WidgetTester tester, String label) async {
@@ -128,7 +145,11 @@ void main() {
   });
 
   testWidgets('the drawings get smaller to fit', (tester) async {
-    for (final (rig, least) in [(PlateRig.bar, 302), (PlateRig.belt, 332)]) {
+    for (final (rig, least) in [
+      (PlateRig.bar, 302),
+      (PlateRig.belt, 332),
+      (PlateRig.machine, 330),
+    ]) {
       await pumpZ(tester, const SizedBox());
       await pumpZ(
         tester,
@@ -160,7 +181,7 @@ void main() {
     expect(find.text('10 and 5 on each side, bar 20 kg'), findsOneWidget);
     // A new page, so that nothing of the one before is left.
     await tester.pumpWidget(const SizedBox());
-    await pumpZ(tester, const _Parent(PlateRig.sled, kg: 0));
+    await pumpZ(tester, const _Parent(PlateRig.machine, kg: 0));
     await _tap(tester, 'Add two 15 kg plates');
     expect(_state(tester).kg, 30);
     semantics.dispose();
@@ -230,15 +251,161 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('a sled has no bar and counts both sides', (tester) async {
+  testWidgets('a machine has no bar and counts both sides', (tester) async {
     final semantics = tester.ensureSemantics();
-    await pumpZ(tester, const _Parent(PlateRig.sled, kg: 140));
+    await pumpZ(tester, const _Parent(PlateRig.machine, kg: 140));
 
     await _tap(tester, 'Add two 10 kg plates');
 
     expect(_state(tester).kg, 160);
     expect(find.textContaining('each side'), findsNothing);
     semantics.dispose();
+  });
+
+  testWidgets('one side keeps the plates and counts them once', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpZ(tester, const _Parent(PlateRig.machine, kg: 60));
+    expect(_machine(tester).bothSides, isTrue);
+
+    await _tap(tester, 'One side');
+    expect(_state(tester).kg, 30);
+    expect(_state(tester).plates, [25, 5]);
+    expect(_machine(tester).bothSides, isFalse);
+
+    await _tap(tester, 'Add a 10 kg plate');
+    expect(_state(tester).kg, 40);
+    await _tap(tester, 'Take the last plate off');
+    expect(_state(tester).plates, [25, 10]);
+    await _tap(tester, 'Both sides');
+    expect(_state(tester).kg, 70);
+    semantics.dispose();
+  });
+
+  testWidgets('a weight that no plates make stays when the side changes', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await pumpZ(tester, const _Parent(PlateRig.machine, kg: 61));
+
+    await _tap(tester, 'One side');
+
+    expect(_state(tester).kg, 61);
+    semantics.dispose();
+  });
+
+  testWidgets('the tapped plates tell that one side is loaded', (tester) async {
+    await pumpZ(
+      tester,
+      const _Parent(PlateRig.machine, kg: 40, plates: [20, 20]),
+    );
+    expect(_machine(tester).bothSides, isFalse);
+
+    await pumpZ(tester, const SizedBox());
+    await pumpZ(tester, const _Parent(PlateRig.machine, kg: 40, plates: [20]));
+    expect(_machine(tester).bothSides, isTrue);
+  });
+
+  testWidgets('a machine goes into its lock when the picker opens', (
+    tester,
+  ) async {
+    const picker = _Parent(
+      PlateRig.machine,
+      kg: 100,
+      machine: PlateMachine.hackSquat,
+    );
+    await pumpZ(tester, picker);
+    expect(_machine(tester).motion.part(0, 1), lessThan(.1));
+
+    await tester.pumpAndSettle();
+    expect(_machine(tester).motion.part(0, 1), 1);
+  });
+
+  testWidgets('with less motion it is locked from the start', (tester) async {
+    await pumpZ(
+      tester,
+      const _Parent(PlateRig.machine, kg: 100, machine: PlateMachine.legPress),
+      calm: true,
+    );
+
+    expect(_machine(tester).motion.part(0, 1), 1);
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('another machine is shown at once', (tester) async {
+    await pumpZ(
+      tester,
+      const _Parent(PlateRig.machine, kg: 60, machine: PlateMachine.smith),
+    );
+    // Its bar has two ends, so nothing asks for the side.
+    expect(find.text('One side'), findsNothing);
+    expect(find.text('25 and 5 on each side, bar not counted'), findsOneWidget);
+
+    await pumpZ(
+      tester,
+      const _Parent(PlateRig.machine, kg: 60, machine: PlateMachine.calfRaise),
+    );
+    expect(find.text('One side'), findsOneWidget);
+    expect(_machine(tester).model, modelOf(PlateMachine.calfRaise));
+  });
+
+  testWidgets('a bar on the floor counts the bar and one end', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpZ(
+      tester,
+      const _Parent(PlateRig.oneEnd, kg: 20, machine: PlateMachine.floorBar),
+    );
+    expect(find.text('No plates, bar 20 kg'), findsOneWidget);
+
+    await _tap(tester, 'Add a 20 kg plate');
+    await _tap(tester, 'Add a 5 kg plate');
+
+    expect(_state(tester).kg, 45);
+    expect(find.text('20 and 5 on the end, bar 20 kg'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('a tap takes a plate off a machine', (tester) async {
+    await pumpZ(
+      tester,
+      const _Parent(PlateRig.machine, kg: 60, machine: PlateMachine.legPress),
+    );
+    await tester.pumpAndSettle();
+    final semantics = tester.ensureSemantics();
+    await tester.pump();
+    final scene = _machine(tester);
+    final picture = tester.getRect(
+      find.bySemanticsLabel('Take the outer plates off'),
+    );
+    final inner = [
+      for (var y = 0.0; y < picture.height; y += 4)
+        for (var x = 0.0; x < picture.width; x += 4)
+          if (scene.plateAt(scene.inside(Offset(x, y), picture.size)) == 0)
+            Offset(x, y),
+    ];
+
+    await tester.tapAt(picture.topLeft + inner.first);
+    await tester.pumpAndSettle();
+
+    expect(_state(tester).plates, [5]);
+    expect(_state(tester).kg, 10);
+    semantics.dispose();
+  });
+
+  testWidgets('every machine fits 320 with large text', (tester) async {
+    for (final machine in PlateMachine.values) {
+      final rig = machine == PlateMachine.floorBar
+          ? PlateRig.oneEnd
+          : PlateRig.machine;
+      await pumpZ(tester, const SizedBox());
+      await pumpZ(
+        tester,
+        SingleChildScrollView(child: _Parent(rig, kg: 100, machine: machine)),
+        size: const Size(320, 700),
+        textScale: 2,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
   });
 
   testWidgets('a belt starts at 0 and takes single plates', (tester) async {

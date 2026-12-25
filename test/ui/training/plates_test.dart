@@ -61,10 +61,21 @@ void main() {
     expect(PlateRig.bar.total(side(10), WeightUnit.kg), 20);
   });
 
-  test('a sled counts both sides, a belt one', () {
-    expect(plateLoad(140, WeightUnit.kg, rig: PlateRig.sled), [25, 25, 20]);
+  test('a machine counts both sides, or one', () {
+    expect(plateLoad(140, WeightUnit.kg, rig: PlateRig.machine), [25, 25, 20]);
+    expect(PlateRig.machine.total([25, 25, 20], WeightUnit.kg), 140);
+    expect(plateLoad(35, WeightUnit.kg, rig: PlateRig.oneSide), [25, 10]);
+    expect(PlateRig.oneSide.total([25, 10], WeightUnit.kg), 35);
+  });
+
+  test('a bar with one end on the floor takes plates on the other', () {
+    expect(plateLoad(65, WeightUnit.kg, rig: PlateRig.oneEnd), [25, 20]);
+    expect(PlateRig.oneEnd.total([25, 20], WeightUnit.kg), 65);
+    expect(PlateRig.oneEnd.base(WeightUnit.lb), 45);
+  });
+
+  test('a belt takes single plates', () {
     expect(plateLoad(12.5, WeightUnit.kg, rig: PlateRig.belt), [10, 2.5]);
-    expect(PlateRig.sled.total([25, 25, 20], WeightUnit.kg), 140);
     expect(PlateRig.belt.total([10, 2.5], WeightUnit.kg), 12.5);
     expect(PlateRig.bar.base(WeightUnit.lb), 45);
   });
@@ -130,6 +141,6 @@ void main() {
   test('only a bar weighs something without plates', () {
     expect(PlateRig.bar.base(WeightUnit.kg), 20);
     expect(PlateRig.bar.base(WeightUnit.lb), 45);
-    expect(PlateRig.sled.base(WeightUnit.kg), 0);
+    expect(PlateRig.machine.base(WeightUnit.kg), 0);
   });
 }

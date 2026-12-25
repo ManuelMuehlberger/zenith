@@ -56,6 +56,28 @@ void main() {
     ]);
   });
 
+  testWidgets('what is in the workout is shown in a search and stays', (
+    tester,
+  ) async {
+    await pumpExercises(
+      tester,
+      const ExerciseBrowser(
+        mode: BrowserMode.swap,
+        replacing: 'squat',
+        unavailable: {'lunge'},
+      ),
+    );
+    expect(find.text('Lunge'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'lunge');
+    await tester.pumpAndSettle();
+    expect(find.text('In this workout'), findsOneWidget);
+    await tester.tap(find.text('Lunge').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Switch out for'), findsOneWidget);
+  });
+
   testWidgets('the library opens the info', (tester) async {
     await pumpExercises(
       tester,

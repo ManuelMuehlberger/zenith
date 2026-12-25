@@ -8,6 +8,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.time.ZoneOffset
 
 /** The fixture is written by test/domain/live_taps_test.dart. */
 class LiveStateTest {
@@ -35,6 +36,7 @@ class LiveStateTest {
         assertEquals(name, then.getString("step"), state.step.set)
         assertEquals(name, then.optJSONArray("rest")?.toString(), state.rest?.let { "[${it.start},${it.end}]" })
         assertEquals(name, then.optJSONArray("clock")?.toString(), state.clock?.let { "[${it.elapsed},${it.since}]" })
+        assertEquals(name, then.optJSONArray("remind")?.toString(), state.reminder?.let { "[${it.at},${it.last}]" })
     }
 
     @Test
@@ -127,6 +129,23 @@ class LiveStateTest {
         val state = played(running) { state, tap, _ -> assertNull(state.unannounced(tap.getLong("at"))) }
 
         assertNull(state.unannounced(start + 3_600_000))
+    }
+
+    @Test
+    fun `the reminder names the time of the last set`() {
+        val none = LiveState.of(card).reminder!!
+        val logged = LiveState.of(card).tap("log", "bench-1", start)!!.reminder!!
+
+        assertEquals("Push day is still running", none.title)
+        assertEquals("Nothing logged yet.", none.text(ZoneOffset.UTC))
+        // The start is 20:26 UTC.
+        assertEquals("Last set at 20:26. Finish it or keep going.", logged.text(ZoneOffset.UTC))
+        assertEquals(start + 3_600_000, logged.at)
+    }
+
+    @Test
+    fun `a card of the version before has no reminder`() {
+        assertNull(LiveState.of(changed { remove("remind") }).reminder)
     }
 
     @Test

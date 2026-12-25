@@ -8,6 +8,7 @@ import 'package:zenith/services/backup_pictures.dart';
 import 'package:zenith/services/database_helper.dart';
 import 'package:zenith/services/database_safety.dart';
 import 'package:zenith/services/exercise_service.dart';
+import 'package:zenith/services/exercise_switch_service.dart';
 import 'package:zenith/services/user_service.dart';
 import 'package:zenith/services/workout_service.dart';
 import 'package:zenith/services/workout_session_service.dart';
@@ -57,6 +58,7 @@ const Map<int, List<String>> _tablesByVersion = {
   4: ['WorkoutTemplate'],
   10: ['WorkoutAchievement'],
   22: ['PlanDraft'],
+  24: ['ExerciseSwitch'],
 };
 
 class ExportImportService {
@@ -125,6 +127,7 @@ class ExportImportService {
   static Future<void> _defaultReloadServices() async {
     await WorkoutSessionService.instance.clearActiveSession();
     await ExerciseService.instance.loadExercises();
+    await ExerciseSwitchService.instance.load();
     await WorkoutService.instance.loadData();
     await WorkoutTemplateService.instance.loadFolders();
     await UserService.instance.loadUserProfile();

@@ -29,6 +29,7 @@ class FaceContext {
     required this.pick,
     required this.onPick,
     required this.onOptions,
+    required this.onOpen,
     required this.unfolded,
     required this.onUnfold,
     this.best,
@@ -43,6 +44,9 @@ class FaceContext {
   final ValuePick? pick;
   final ValueChanged<ValuePick> onPick;
   final ValueChanged<String> onOptions;
+
+  /// Opens the page of the exercise of this id in the workout.
+  final ValueChanged<String> onOpen;
 
   /// The exercises whose folded sets were opened.
   final Set<String> unfolded;

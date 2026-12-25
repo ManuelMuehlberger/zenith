@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/plan.dart';
@@ -101,6 +102,12 @@ void main() {
     expect(session.current!.exercises, hasLength(5));
     expect(exercise(0).sets, hasLength(1));
     expect(session.current!.currentExerciseId, exercise(1).id);
+    expect(
+      (stores.session as SampleSessionStore).data.switches.map(
+        (made) => made.to,
+      ),
+      ['barbell-row', 'barbell-row'],
+    );
   });
 
   test('an exercise is added, removed and restored', () async {

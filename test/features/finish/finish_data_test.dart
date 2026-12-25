@@ -46,6 +46,15 @@ void main() {
     expect(FinishData.read(stores)!.since, 'Change since last time');
   });
 
+  test('takes the time of a workout that was over before now', () {
+    final stores = SampleStores(
+      variant: SampleVariant.running,
+      now: TestClock().call,
+    );
+
+    expect(FinishData.read(stores, minutes: 7)!.workout.minutes, 7);
+  });
+
   test('is nothing without a running workout', () {
     expect(FinishData.read(SampleStores()), isNull);
   });

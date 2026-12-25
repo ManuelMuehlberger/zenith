@@ -12,6 +12,7 @@ import '../domain/plan.dart';
 import '../domain/plan_saving.dart';
 import '../domain/profile.dart';
 import '../domain/session.dart';
+import '../domain/similarity.dart';
 import '../domain/stores.dart';
 import 'sample_data.dart';
 
@@ -93,13 +94,23 @@ class SampleExerciseStore extends SampleStore implements ExerciseStore {
   );
 
   @override
-  List<ExerciseInfo> alternativesFor(
-    String id, {
-    Set<String> without = const {},
-  }) {
+  List<ExerciseInfo> closestTo(String id) {
     final exercise = byId(id);
     if (exercise == null) return const [];
-    return closestAlternatives(exercise, all, without: without);
+    final uses = <String, ExerciseUse>{};
+    for (final workout in data.history.reversed) {
+      for (final done in {for (final e in workout.exercises) e.exercise.id}) {
+        final count = (uses[done]?.count ?? 0) + 1;
+        uses[done] = (count: count, last: workout.startedAt);
+      }
+    }
+    return rankedBySimilarity(
+      exercise,
+      all,
+      now: data.now(),
+      switches: data.switches,
+      uses: uses,
+    );
   }
 
   @override

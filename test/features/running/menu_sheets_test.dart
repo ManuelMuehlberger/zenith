@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/dev/sample_stores.dart';
 
 import 'running_harness.dart';
@@ -11,20 +13,42 @@ Future<void> _removeAll(Running page) async {
 }
 
 void main() {
-  testWidgets('swaps in the middle and keeps the logged sets', (tester) async {
+  testWidgets('switches out in the middle and keeps the logged sets', (
+    tester,
+  ) async {
     final page = await Running.pump(tester);
+    final old = page.named('Overhead press').exercise;
     final other = page.stores.exercises
-        .alternativesFor(page.named('Overhead press').exercise.id)
-        .first
-        .name;
+        .closestTo(old.id)
+        .firstWhere(
+          (e) => page.workout.exercises.every((x) => x.exercise != e),
+        );
 
     await page.tap('Exercise options');
-    await page.tap('Swap for $other');
+    await page.tap('Switch out for');
+    expect(find.text('Closest to Overhead press'), findsOneWidget);
+    await tester.tap(find.text(other.name).first);
+    await tester.pumpAndSettle();
 
     final names = [for (final e in page.workout.exercises) e.exercise.name];
-    expect(names.indexOf(other), names.indexOf('Overhead press') + 1);
+    expect(names.indexOf(other.name), names.indexOf('Overhead press') + 1);
     expect(page.logged('Overhead press'), hasLength(1));
-    expect(page.openName, other);
+    expect(page.openName, other.name);
+    final made =
+        (page.stores.session as SampleSessionStore).data.switches.single;
+    expect((made.from, made.to), (old.id, other.id));
+  });
+
+  testWidgets('leaving the picker changes nothing', (tester) async {
+    final page = await Running.pump(tester);
+    final before = [for (final e in page.workout.exercises) e.id];
+
+    await page.tap('Exercise options');
+    await page.tap('Switch out for');
+    await page.tap('Back');
+
+    expect([for (final e in page.workout.exercises) e.id], before);
+    expect((page.stores.session as SampleSessionStore).data.switches, isEmpty);
   });
 
   testWidgets('removes the only exercise, and undo brings it back', (
@@ -84,15 +108,43 @@ void main() {
     expect(page.named('Overhead press').sets, hasLength(4));
   });
 
-  testWidgets('does not offer to swap for what is in the workout already', (
+  testWidgets('offers no exercise that is in the workout already', (
     tester,
   ) async {
     final page = await Running.pump(tester);
 
     await page.tap('Exercise options');
+    await page.tap('Switch out for');
 
-    expect(find.text('Swap for Face pull'), findsOneWidget);
-    expect(find.text('Swap for Lateral raise'), findsNothing);
+    for (final exercise in page.workout.exercises) {
+      expect(find.text(exercise.exercise.name), findsNothing);
+    }
+
+    // A search finds it, and it cannot be chosen.
+    await tester.enterText(find.byType(TextField), 'Lateral raise');
+    await tester.pumpAndSettle();
+    expect(find.text('In this workout'), findsOneWidget);
+    await tester.tap(find.text('Lateral raise').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Switch out for'), findsOneWidget);
+  });
+
+  testWidgets('the options come in a fixed order', (tester) async {
+    final page = await Running.pump(tester);
+
+    await page.tap('Exercise options');
+
+    final tops = [
+      for (final text in [
+        'Do later',
+        'Switch out for',
+        'Add a set',
+        'Remove from today',
+      ])
+        tester.getTopLeft(find.text(text)).dy,
+    ];
+    expect(tops, [...tops]..sort());
+    expect(find.textContaining('Swap for'), findsNothing);
   });
 
   testWidgets('"Do later" changes places with the next one', (tester) async {
@@ -114,19 +166,5 @@ void main() {
 
     expect(find.text('Remove from today'), findsOneWidget);
     expect(find.text('Do later'), findsNothing);
-  });
-
-  testWidgets('offers no exercise that is already in the workout', (
-    tester,
-  ) async {
-    final page = await Running.pump(tester);
-
-    await page.tap('Exercise options');
-
-    final inWorkout = [for (final e in page.workout.exercises) e.exercise.name];
-    for (final name in inWorkout) {
-      expect(find.text('Swap for $name'), findsNothing);
-    }
-    expect(find.textContaining('Swap for'), findsWidgets);
   });
 }

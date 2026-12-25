@@ -16,17 +16,20 @@ String exerciseLine(ExerciseInfo exercise) {
 }
 
 /// One exercise of the list. With [added] not null it has the mark that adds
-/// it or takes it out again. [onInfo] adds the button that explains it.
+/// it or takes it out again. [onInfo] adds the button that explains it. Without
+/// [onTap] it cannot be chosen. [detail] takes the place of the second line.
 class ExerciseRow extends StatelessWidget {
   const ExerciseRow({
     required this.exercise,
     required this.onTap,
     this.added,
     this.onInfo,
+    this.detail,
     super.key,
   });
   final ExerciseInfo exercise;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+  final String? detail;
   final bool? added;
   final VoidCallback? onInfo;
 
@@ -52,8 +55,9 @@ class ExerciseRow extends StatelessWidget {
 
   Widget _main(BuildContext context) {
     final line = exerciseLine(exercise);
+    final detail = this.detail;
     return ZTap(
-      label: '${exercise.name}, $line',
+      label: '${exercise.name}, $line${detail == null ? '' : ', $detail'}',
       selected: added,
       onTap: onTap,
       corner: ZSize.iconCorner,
@@ -73,10 +77,12 @@ class ExerciseRow extends StatelessWidget {
                     exercise.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: ZText.name.copyWith(color: context.z.ink),
+                    style: ZText.name.copyWith(
+                      color: onTap == null ? context.z.inkSoft : context.z.ink,
+                    ),
                   ),
                   Text(
-                    line,
+                    detail ?? line,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: ZText.small.copyWith(color: context.z.inkSoft),

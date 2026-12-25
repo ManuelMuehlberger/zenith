@@ -11,6 +11,7 @@ import '../domain/plan.dart';
 import '../domain/profile.dart';
 import '../domain/session.dart';
 import '../domain/set_drafts.dart';
+import '../domain/similarity.dart';
 import '../domain/stores.dart';
 import '../services/bundled_exercises.dart';
 import 'sample_catalog_json.dart';
@@ -48,6 +49,10 @@ class SampleData extends ChangeNotifier {
   RunningWorkout? running;
   RestTimer? rest;
 
+  /// The "Keep going" and the last question of "Still training?".
+  DateTime? keptAt;
+  DateTime? askedFor;
+
   /// The cardio clock of each exercise that has one.
   final clocks = <String, CardioClock>{};
 
@@ -58,6 +63,9 @@ class SampleData extends ChangeNotifier {
   final ownWeights = <String>{};
   final plates = <String, List<double>>{};
   final drafts = SetDrafts();
+
+  /// The exercises that were switched out, oldest first.
+  final switches = <ExerciseSwitch>[];
   int _ids = 0;
 
   String nextId(String prefix) => '$prefix-${++_ids}';

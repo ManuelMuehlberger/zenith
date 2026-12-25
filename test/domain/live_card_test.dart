@@ -343,6 +343,17 @@ void main() {
     expect(done.rest, isNull);
   });
 
+  test('brings the notification for a workout that was left open', () {
+    final card = _card([
+      _exercise('bench', [_bench]),
+    ]);
+
+    final remind = card.toJson()['remind']! as Map;
+
+    expect(remind['title'], 'Push day is still running');
+    expect(remind['last'], isNull);
+  });
+
   group('a tap', () {
     const json = {
       'n': 3,

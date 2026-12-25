@@ -2,6 +2,7 @@ import 'exercise.dart';
 import 'plan.dart';
 import 'profile.dart';
 import 'session.dart';
+import 'still_on.dart';
 import 'wording.dart';
 
 // The live card is what a phone shows of the running workout outside the app:
@@ -185,6 +186,7 @@ class LiveCard {
     required this.sets,
     required this.steps,
     this.rest,
+    this.remind,
   });
   final String workoutId;
   final DateTime startedAt;
@@ -198,6 +200,9 @@ class LiveCard {
   /// Also after it ended, until something else happens.
   final RestTimer? rest;
 
+  /// For the notification after a long time without a set.
+  final LiveReminder? remind;
+
   Map<String, Object?> toJson() => {
     'v': liveCardVersion,
     'workout': workoutId,
@@ -206,6 +211,7 @@ class LiveCard {
     'rest': restJson(rest),
     'restOver': restOverText,
     'restUntil': 'Rest until',
+    'remind': remind?.toJson(),
     'steps': [for (final step in steps) step.toJson()],
   };
 }
@@ -304,6 +310,7 @@ LiveCard liveCardOf(
   required CardioClock? Function(String exerciseId) clockOf,
   required SetEntry? Function(SessionSet set) draftOf,
   RestTimer? rest,
+  DateTime? keptAt,
 }) {
   final steps = _Steps(
     unit: unit,
@@ -318,6 +325,11 @@ LiveCard liveCardOf(
     sets: [for (final exercise in workout.exercises) exercise.sets.length],
     steps: steps,
     rest: up == LiveKind.set || up == LiveKind.cardio ? rest : null,
+    remind: LiveReminder.of(
+      workout.name,
+      lastLoggedAt: workout.lastLoggedAt,
+      keptAt: keptAt,
+    ),
   );
 }
 

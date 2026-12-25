@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/muscle.dart';
+import 'package:zenith/services/exercise_switch_service.dart';
 import 'package:zenith/services/database_helper.dart';
 
 import '../helpers/test_database.dart';
@@ -38,7 +39,30 @@ void main() {
     expect(stores.exercises.all.first.id, 'squat');
   });
 
-  test('searches, filters and offers alternatives', () async {
+  test('the closest ones learn from habits and switches', () async {
+    final stores = await openStores();
+    final switches = ExerciseSwitchService.instance;
+    String first() => stores.exercises.closestTo('bench-press').first.id;
+    expect(first(), isNot('squat'));
+
+    for (final workout in ['a', 'b', 'c']) {
+      await switches.record(
+        workoutId: workout,
+        from: 'bench-press',
+        to: 'squat',
+        at: testTime,
+      );
+    }
+
+    expect(first(), 'squat');
+    // Also after the next start.
+    expect(
+      (await restart()).exercises.closestTo('bench-press').first.id,
+      'squat',
+    );
+  });
+
+  test('searches, filters and ranks what comes close', () async {
     final stores = await openStores();
     final found = stores.exercises.search(
       'sqaut',
@@ -51,17 +75,10 @@ void main() {
       stores.exercises.search('', cardioOnly: true).map((e) => e.kind),
       everyElement(ExerciseKind.cardio),
     );
-    final alternatives = stores.exercises.alternativesFor('bench-press');
-    expect(alternatives, hasLength(2));
-    expect(alternatives.map((e) => e.main), everyElement(Muscle.chest));
-    expect(
-      stores.exercises.alternativesFor(
-        'bench-press',
-        without: {alternatives.first.id},
-      ),
-      isNot(contains(alternatives.first)),
-    );
-    expect(stores.exercises.alternativesFor('stationary-bike'), isEmpty);
+    final closest = stores.exercises.closestTo('bench-press');
+    expect(closest, hasLength(stores.exercises.all.length - 1));
+    expect(closest.take(5).map((e) => e.main), everyElement(Muscle.chest));
+    expect(stores.exercises.closestTo('missing'), isEmpty);
     expect(stores.exercises.isNameTaken(' bench PRESS '), isTrue);
     expect(stores.exercises.byId('missing'), isNull);
   });

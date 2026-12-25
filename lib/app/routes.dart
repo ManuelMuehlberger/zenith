@@ -50,8 +50,18 @@ abstract final class Routes {
     ),
     (route) => !toTabs || route.isFirst,
   );
-  static Future<void> finishWorkout(BuildContext context) =>
-      _push(context, const FinishPage());
+
+  /// With [minutes] the page starts with that time, else with the time from the
+  /// start to now.
+  static Future<void> finishWorkout(BuildContext context, {int? minutes}) =>
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          settings: const RouteSettings(name: finishRouteName),
+          builder: (_) => FinishPage(minutes: minutes),
+        ),
+      );
+
+  static const finishRouteName = 'finish';
 
   /// A new workout, without [planId], can start inside the folder [folderId].
   static Future<void> plan(
@@ -67,6 +77,21 @@ abstract final class Routes {
   }) async =>
       await _push<List<String>>(context, ExercisePickerPage(single: single)) ??
       const [];
+
+  /// Chooses what takes the place of [replacing] in a workout, which holds
+  /// [unavailable] already. Null when closed.
+  static Future<String?> pickReplacement(
+    BuildContext context, {
+    required String replacing,
+    required Set<String> unavailable,
+  }) async => (await _push<List<String>>(
+    context,
+    ExercisePickerPage(
+      single: true,
+      replacing: replacing,
+      unavailable: unavailable,
+    ),
+  ))?.firstOrNull;
   static Future<void> exerciseLibrary(BuildContext context) =>
       _push(context, const ExerciseLibraryPage());
   static Future<void> exerciseInfo(BuildContext context, String id) =>
@@ -123,9 +148,17 @@ abstract final class Routes {
       _push(context, const PlatesPage());
 
   /// Closes every page and selects the Home tab.
-  static void home(BuildContext context) {
-    AppState.of(context).tab.value = ZTab.home;
-    Navigator.of(context).popUntil((route) => route.isFirst);
+  static void home(BuildContext context) => homeFrom(context)();
+
+  /// [home] for later, when [context] may be gone.
+  static VoidCallback homeFrom(BuildContext context) {
+    final app = AppState.of(context);
+    final navigator = Navigator.of(context);
+    return () {
+      if (!navigator.mounted) return;
+      app.tab.value = ZTab.home;
+      navigator.popUntil((route) => route.isFirst);
+    };
   }
 
   static Future<void> _fly(BuildContext context, Widget page) =>

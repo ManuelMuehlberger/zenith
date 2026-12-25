@@ -2,6 +2,7 @@ import 'package:zenith/features/running/close_layer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/exercise.dart';
+import 'package:zenith/domain/plate_machine.dart';
 import 'package:zenith/features/running/number_field.dart';
 import 'package:zenith/features/running/set_fields.dart';
 import 'package:zenith/features/running/value_panel.dart';

@@ -21,17 +21,27 @@ void main() {
     tester,
   ) async {
     var opened = 0;
+    var names = 0;
     await pumpZ(
       tester,
       ColoredBox(
         color: Colors.black,
-        child: CardTitle(name: 'Bench press', onOptions: () => opened++),
+        child: CardTitle(
+          name: 'Bench press',
+          onOptions: () => opened++,
+          onOpen: () => names++,
+        ),
       ),
     );
 
     await tester.tap(find.bySemanticsLabel('Exercise options'));
 
     expect(opened, 1);
+    expect(names, 0);
+    final name = find.bySemanticsLabel('Bench press, open exercise');
+    await tester.tap(name);
+    expect(names, 1);
+    expect(tester.getSize(name).height, greaterThanOrEqualTo(44));
     await expectAccessibleTargets(tester);
   });
 
@@ -67,6 +77,7 @@ void main() {
       CardTitle(
         name: 'Press',
         onOptions: () {},
+        onOpen: () {},
         below: const Text('Best 60 kg'),
         beside: const Text('mark'),
       ),

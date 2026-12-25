@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
 import '../../ui/icons.dart';
+import '../../ui/press.dart';
 import 'card_sizes.dart';
 
 /// What the card holds for one exercise: the name and the content, which roll
@@ -38,17 +39,20 @@ class CardFace {
   double get height => head + body + foot;
 }
 
-/// The name of an exercise with its options.
+/// The name of an exercise with its options. A tap on the name, or on what
+/// stands below it, opens the exercise.
 class CardTitle extends StatelessWidget {
   const CardTitle({
     required this.name,
     required this.onOptions,
+    required this.onOpen,
     this.below,
     this.beside,
     super.key,
   });
   final String name;
   final VoidCallback onOptions;
+  final VoidCallback onOpen;
 
   /// Under the name, and between the name and the options.
   final Widget? below;
@@ -62,13 +66,29 @@ class CardTitle extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: ZSize.touch),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [_name(context), ?below],
+            // One node for the screen reader, high enough to be tapped.
+            child: MergeSemantics(
+              child: Semantics(
+                header: true,
+                button: true,
+                onTap: onOpen,
+                child: ZPress(
+                  onTap: onOpen,
+                  onDark: true,
+                  corner: _nameCorner,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minWidth: double.infinity,
+                      minHeight: ZSize.touch,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [_name(context), ?below],
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
@@ -91,8 +111,11 @@ class CardTitle extends StatelessWidget {
     ),
   );
 
+  static const double _nameCorner = 8;
+
   Widget _name(BuildContext context) => Semantics(
-    header: true,
+    label: '$name, open exercise',
+    excludeSemantics: true,
     child: Text(
       name,
       maxLines: 2,

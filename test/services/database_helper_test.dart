@@ -679,6 +679,26 @@ void main() {
     );
   });
 
+  test('upgrading from version 23 adds the table of switches', () async {
+    final created = await openHelperDatabase();
+    await created.execute('DROP TABLE ExerciseSwitch');
+    await created.insert('Workout', {'id': 'kept', 'name': 'Kept'});
+    await created.setVersion(23);
+    await databaseHelper.close();
+
+    final upgraded = await openHelperDatabase();
+
+    expect(await upgraded.getVersion(), 24);
+    expect(await columnNames(upgraded, 'ExerciseSwitch'), [
+      'id',
+      'workoutId',
+      'fromSlug',
+      'toSlug',
+      'switchedAt',
+    ]);
+    expect(await upgraded.query('Workout'), hasLength(1));
+  });
+
   test('a fresh install has the columns of versions 22 and 23', () async {
     final db = await openHelperDatabase();
 

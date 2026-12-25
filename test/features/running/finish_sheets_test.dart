@@ -1,7 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/app/routes.dart';
+import 'package:zenith/app/running_route.dart';
+import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/features/finish/finish_page.dart';
+import 'package:zenith/features/running/running_workout_page.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'running_harness.dart';
@@ -34,6 +40,28 @@ void main() {
     await page.tap('Discard workout');
 
     expect(page.stores.session.current, isNull);
+  });
+
+  testWidgets('goes Home also when the store is slow to discard', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester);
+    (page.stores.session as SampleSessionStore).discardTakes = const Duration(
+      milliseconds: 300,
+    );
+    unawaited(
+      Routes.runningWorkout(tester.element(find.byType(RunningWorkoutPage))),
+    );
+    await tester.pumpAndSettle();
+    expect(RunningWorkoutRoute.isOpen, isTrue);
+    await page.tap('Finish');
+    await page.tap('Discard workout');
+    await page.tap('Discard workout');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+
+    expect(page.stores.session.current, isNull);
+    expect(RunningWorkoutRoute.isOpen, isFalse);
   });
 
   testWidgets('without a logged set it offers to discard or go on', (

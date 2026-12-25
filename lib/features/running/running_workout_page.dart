@@ -5,6 +5,8 @@ import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
+import '../../app/routes.dart';
+import '../../domain/exercise.dart';
 import '../../domain/session.dart';
 import '../../domain/stores.dart';
 import '../../theme/zenith_tokens.dart';
@@ -90,6 +92,27 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage>
     if (!mounted || target?.value != LiveTarget.addExercise) return;
     target!.value = null;
     showAddExerciseSheet(context, _controller!);
+  }
+
+  /// Its results, or how it is done for one that was never done. Cardio has no
+  /// page of results. An own exercise that was deleted meanwhile has neither.
+  void _openExercise(String id) {
+    final controller = _controller!;
+    final stores = controller.stores;
+    final exercise = controller.exercise(id)?.exercise;
+    if (exercise == null || stores.exercises.byId(exercise.id) == null) return;
+    final done =
+        exercise.kind != ExerciseKind.cardio &&
+        stores.history.workouts.any(
+          (workout) => workout.exercises.any(
+            (past) => past.exercise.id == exercise.id && past.sets.isNotEmpty,
+          ),
+        );
+    unawaited(
+      done
+          ? Routes.exerciseProgress(context, exercise.id)
+          : Routes.exerciseInfo(context, exercise.id),
+    );
   }
 
   void _say(String failure) {
@@ -311,6 +334,7 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage>
                 onPick: _openPick,
                 onClosePick: _closePick,
                 onOptions: (id) => showOptionsSheet(context, controller, id),
+                onOpen: _openExercise,
                 onAdd: () => showAddExerciseSheet(context, controller),
                 onFinish: () => askToFinish(context, controller),
                 sheet: pick == null

@@ -49,6 +49,10 @@ void main() {
     expect(data.nextId('a'), isNot(data.nextId('a')));
   });
 
+  test('no exercise was switched out yet', () {
+    expect(data.switches, isEmpty);
+  });
+
   test('the leg press takes plates', () {
     expect(data.exerciseNamed('Leg press').loadsPlates, isTrue);
     expect(data.exerciseNamed('Bench press').loadsPlates, isFalse);

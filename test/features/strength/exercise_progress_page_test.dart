@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/features/exercises/exercise_info_page.dart';
 import 'package:zenith/features/strength/exercise_chart.dart';
 import 'package:zenith/features/strength/exercise_progress_page.dart';
 
@@ -75,6 +76,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(_chart(tester).selected, isNull);
+  });
+
+  testWidgets('leads to the steps of the lift', (tester) async {
+    await pumpPage(tester, _page);
+
+    await tapLabel(tester, RegExp('How to do it'));
+
+    expect(find.byType(ExerciseInfoPage), findsOneWidget);
   });
 
   testWidgets('shows pounds', (tester) async {
