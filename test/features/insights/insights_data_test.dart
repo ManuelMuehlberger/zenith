@@ -8,6 +8,15 @@ import 'package:zenith/domain/profile.dart';
 import 'insights_harness.dart';
 
 void main() {
+  test('reads the rated workouts for All only', () {
+    final all = read(Timeframe.all);
+
+    expect(all.moods, isNotEmpty);
+    expect(all.moods.first.at.isBefore(all.moods.last.at), isTrue);
+    expect(all.firstWorkout!.isAfter(all.moods.first.at), isFalse);
+    expect(read(Timeframe.weeks4).moods, isEmpty);
+  });
+
   test('reads the last 7 days of the sample history', () {
     final data = read();
 

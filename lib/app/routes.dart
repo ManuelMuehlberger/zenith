@@ -10,6 +10,7 @@ import '../features/finish/finish_page.dart';
 import '../features/history/history_page.dart';
 import '../features/history/past_workout_page.dart';
 import '../features/history/workout_time_page.dart';
+import '../features/mood/mood_page.dart';
 import '../features/own_exercise/own_exercise_page.dart';
 import '../features/plan/plan_page.dart';
 import '../features/profile/plates_page.dart';
@@ -76,6 +77,8 @@ abstract final class Routes {
   }) => _push<String>(context, OwnExercisePage(name: name, editId: editId));
   static Future<void> strength(BuildContext context, {Muscle? muscle}) =>
       _push(context, StrengthPage(muscle: muscle));
+  static Future<void> mood(BuildContext context) =>
+      _push(context, const MoodPage());
   static Future<void> exerciseProgress(BuildContext context, String id) =>
       _push(context, ExerciseProgressPage(id: id));
   static Future<void> volume(BuildContext context, {Muscle? muscle}) =>

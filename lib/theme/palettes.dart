@@ -508,3 +508,27 @@ abstract final class SunPalette {
     Color(0xFF141515),
   ];
 }
+
+/// The mouths of the mood, on its orange card.
+// policy: allow-public-api redesign contract
+abstract final class MoodPalette {
+  /// From 1 (Bad) to 5 (Great).
+  static const mouths = [
+    Color(0xFF141515),
+    Color(0xFF7D1F08),
+    Color(0xFFFF9C83),
+    Color(0xFFFFD3C6),
+    Color(0xFFFFFFFF),
+  ];
+
+  /// The line through the columns.
+  static const line = Color(0xFFE5401C);
+
+  /// Behind a chosen mood. A shade lighter than [line], so that its words
+  /// keep 4.5:1.
+  static const chosen = Color(0xFFE8431F);
+
+  /// A group that is as usual, and one with too few workouts.
+  static const usual = Color(0xFFA3A7A2);
+  static const tooFew = Color(0xFFC9CCC7);
+}

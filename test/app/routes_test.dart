@@ -26,6 +26,7 @@ import '../helpers/redesign_checks.dart';
 final _routes = <(String, Future<Object?> Function(BuildContext), String?)>[
   ('No workout is running', Routes.runningWorkout, null),
   ('Strength', Routes.strength, null),
+  ('Mood', Routes.mood, null),
   ('Barbell row', (c) => Routes.exerciseProgress(c, 'barbell-row'), null),
   ('Volume', Routes.volume, null),
   ('Body weight', Routes.bodyWeight, null),

@@ -311,6 +311,16 @@ Everything in 7.3 to 7.5 is tested against [sample_history.json](design/data/sam
 - **UN5** A training weight is written rounded, in lb to the nearest 0.5 and in kg to the nearest 0.25: 60 kg is 132.5 lb. This counts everywhere: plan, running workout, notification, history, records, medals and screen readers. Changes such as "+5 lb" are the difference of the written numbers, so that no two numbers contradict each other. The stored weight is not rounded (UN1). Volume and body weight keep their own rules.
 - **UN6** A value beside the steps, such as 132.5 lb, moves to the next one in that direction: plus gives 135, minus 130. A wheel shows it in its middle until it is left, a ruler shows it between two lines.
 
+### 7.8 Mood
+
+`lib/domain/mood*.dart`. Only rated workouts count. No average and no overall verdict is ever shown.
+
+- **MD1** A change sets the last 7, 28 or 182 days against the same before. "All", or a timeframe that holds the whole history: the last 91 days from 182 days of history on, 28 from 56 on, else its half. Both sides need two moods. A difference of the means of 0.25 is "Brighter" or "Darker", else "Steady".
+- **MD2** Columns: days up to 31 days, weeks up to 190, then VO8.
+- **MD3** Darkest or brightest stretch: columns at least 0.42 from the usual, three workouts or more, under 70% of all. Biggest drop or lift: 0.7 between two columns of three workouts each, not between days. Good or great four times in a row, unless mostly inside the brightest stretch. The card names the darkest stretch if it is brighter since and the stretch ended under 200 days ago.
+- **MD4** By weekday and by time of day (before 11, before 16, later): from 20 rated workouts and 3 in a group. Named from 0.2 off the usual.
+
+
 ## 8. Motion and touch feedback
 
 | What | Duration and curve |
@@ -486,6 +496,8 @@ Pictures: `insights-7d`, `insights-4w`, `insights-6m`, `insights-empty`, `insigh
   - Below: "716,107 kg", "lifted in 244 workouts since January 2025". A touch or sideways drag picks a ring (on the sun) or a period (on the mountain), lit in both: "+18,198 kg", "6 workouts in May 2026" (quarters: "6 workouts, Jan to Mar 2026"). A second tap or the empty sky clears it. Screen readers get the totals and step through the periods.
   - **Strength:** its design for "All" is open. Until then the dark card with the curve since the first workout, "+146%" "since January 2025", "Not yet" "repeat an exercise first". Without any weight there is no card.
   - **Volume** tile: a bar a period, "24 sets", "a week, by month". **Body weight** tile: line over time with the first value, without dots beyond 40 entries.
+  - **Mood**, last: every rated workout is the mouth of its face, woven in order of time on orange. "Mood", the change (MD1) and its line or the dark stretch (MD3). No card without a mood.
+- **Mood page** (from the card): timeframe as on Strength. Orange card: headline, the mouths in columns of time with the brightest on top, higher when the column felt better, a line through them, and the five moods with their counts. A tap on a mood dims the others. A tap or sideways drag picks a column, X or a second tap clears it. White cards: "What changed" (a tap lights it up), "By weekday", "By time of day". The workouts of a pick are listed, and always under 8 rated workouts. On arrival the mouths move from the woven pattern to their places.
 - The Strength and Body weight pages offer "All" too. Beyond 18 months their axes name years.
 - 7 days without a workout: "No workouts in the last 7 days" in the Workouts card, the other cards stay.
 - **Weight lifted:** on 7 days after the workouts, on 4 weeks after the calendar, on 6 months after Volume, not on "All", and only when weight was lifted. A dark card 180 high: the title, the unit and all that was lifted as block letters. Each workout (7 days), week (4 weeks) or sixth of six months (6 months) with weight is one layer of the sides and one ripple, its size by the kg then, the newest nearest the face and reddish. The ripples give way to the letters. Large text grows the card above the picture. It opens nothing. A screen reader gets "Weight lifted, 18,340 kg".
