@@ -11,12 +11,15 @@ import 'package:zenith/features/history/history_page.dart';
 import 'package:zenith/features/history/past_workout_page.dart';
 import 'package:zenith/features/insights/insights_page.dart';
 import 'package:zenith/features/insights/mood_card.dart';
+import 'package:zenith/features/mood/mood_art.dart';
 import 'package:zenith/features/mood/mood_page.dart';
 import 'package:zenith/features/strength/strength_page.dart';
+import 'package:zenith/features/strength/waves_flight.dart';
 import 'package:zenith/features/volume/volume_page.dart';
 import 'package:zenith/ui/navigation.dart';
 import 'package:zenith/ui/surfaces.dart';
 
+import '../../helpers/mood_history.dart';
 import '../../helpers/redesign_checks.dart';
 import 'insights_harness.dart';
 
@@ -233,6 +236,76 @@ void main() {
     await opens(RegExp('^Volume'), VolumePage);
     await opens(RegExp('^Strength'), StrengthPage);
     await opens(RegExp('^Body weight'), BodyWeightPage);
+  });
+
+  testWidgets('the Strength card becomes its page and comes back', (
+    tester,
+  ) async {
+    await pumpInsights(tester);
+    appState(tester).timeframe.value = Timeframe.all;
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.bySemanticsLabel(RegExp('^Strength, ')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(WavesFlight), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.byType(StrengthPage), findsOneWidget);
+    expect(find.byType(WavesFlight), findsNothing);
+
+    // Also from the figure, which has no waves.
+    await tap(tester, 'Show muscles');
+    _back(tester);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byType(WavesFlight), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
+    expect(find.byType(StrengthPage), findsNothing);
+    expect(find.byType(StrengthAllCard), findsOneWidget);
+  });
+
+  testWidgets('a page left in another timeframe just fades', (tester) async {
+    await pumpInsights(tester);
+    appState(tester).timeframe.value = Timeframe.all;
+    await tester.pumpAndSettle();
+    await tap(tester, RegExp('^Strength, '));
+
+    appState(tester).timeframe.value = Timeframe.weeks4;
+    await tester.pumpAndSettle();
+    _back(tester);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byType(WavesFlight), findsNothing);
+    await tester.pumpAndSettle();
+    expect(find.byType(StrengthPage), findsNothing);
+  });
+
+  testWidgets('the Mood card becomes its page with all its mouths', (
+    tester,
+  ) async {
+    await pumpInsights(tester, stores: moodStores(longMoods()));
+    appState(tester).timeframe.value = Timeframe.all;
+    await tester.pumpAndSettle();
+    final flying = find.byWidgetPredicate(
+      (w) => w is CustomPaint && w.painter is MoodArtPainter,
+    );
+
+    await tester.tap(find.bySemanticsLabel(RegExp('^Mood, ')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    // The page keeps its own back until the card has landed.
+    expect(flying, findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.byType(MoodPage), findsOneWidget);
+    expect(tester.hasRunningAnimations, isFalse);
+
+    _back(tester);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(flying, findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.byType(MoodPage), findsNothing);
   });
 
   testWidgets('moves the cards in after a new timeframe only', (tester) async {

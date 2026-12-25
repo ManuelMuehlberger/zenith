@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/card_route.dart';
 import '../../domain/mood.dart';
 import '../../theme/zenith_tokens.dart';
+import '../../ui/card_flight.dart';
 import '../../ui/icons.dart';
 import '../../ui/mood_mouths.dart';
 import '../../ui/press.dart';
@@ -59,7 +61,8 @@ class _MoodHeroState extends State<MoodHero>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (ZMotion.calm(context)) {
+    // Out of their card the mouths arrive with it.
+    if (ZMotion.calm(context) || CardRoute.holds(context)) {
       _motion.value = 1;
       _arriving = false;
     } else if (_arriving && _route == null) {
@@ -138,30 +141,104 @@ class _MoodHeroState extends State<MoodHero>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    return ZCard(
-      surface: ZSurface.orange,
-      padding: EdgeInsets.zero,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          _aim(constraints.maxWidth);
-          // Built here, once for all frames of a movement.
-          final head = moodHeadline(widget.moods, widget.span, widget.view);
-          final headline = _headline(context, head);
-          final legend = _legend();
-          return AnimatedBuilder(
-            animation: _motion,
-            builder: (context, _) => Stack(
-              children: [
-                _content(context, constraints.maxWidth, head, headline, legend),
-                if (widget.view.picked)
-                  Positioned(top: 12, right: 10, child: _close(context)),
-              ],
-            ),
-          );
-        },
+    return CardLanding(
+      tag: 'mood',
+      flight: _flight,
+      child: ZCard(
+        surface: ZSurface.orange,
+        padding: EdgeInsets.zero,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            _aim(constraints.maxWidth);
+            // Built here, once for all frames of a movement.
+            final head = moodHeadline(widget.moods, widget.span, widget.view);
+            final headline = _headline(context, head);
+            final legend = _legend();
+            return AnimatedBuilder(
+              animation: _motion,
+              builder: (context, _) => Stack(
+                children: [
+                  _content(
+                    context,
+                    constraints.maxWidth,
+                    head,
+                    headline,
+                    legend,
+                  ),
+                  if (widget.view.picked)
+                    Positioned(top: 12, right: 10, child: _close(context)),
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }
+
+  /// Between the card on Insights and this one: the mouths move from the woven
+  /// pattern to where they are now.
+  Widget _flight(BuildContext context, Animation<double> at, CardFace face) {
+    final head = moodHeadline(widget.moods, widget.span, widget.view);
+    final last = CardLanding.during(at, 0.7, 1);
+    final woven = [for (final entry in widget.moods) entry.mood];
+    return ZCard(
+      surface: ZSurface.orange,
+      padding: EdgeInsets.zero,
+      child: Stack(
+        children: [
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FadeTransition(opacity: last, child: _headline(context, head)),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final width = constraints.maxWidth;
+                    final from = wovenMouths(woven, width);
+                    return AnimatedBuilder(
+                      animation: at,
+                      builder: (context, _) => CustomPaint(
+                        size: Size(width, moodArtHeight),
+                        painter: _painter(
+                          context,
+                          movedMouths(from, _to, at.value),
+                          last.value,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                FadeTransition(opacity: last, child: _legend()),
+              ],
+            ),
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: LeavingWords(at: at, child: face.words),
+          ),
+        ],
+      ),
+    );
+  }
+
+  MoodArtPainter _painter(
+    BuildContext context,
+    List<Mouth> mouths,
+    double under,
+  ) => MoodArtPainter(
+    mouths: mouths,
+    layout: _layout!,
+    span: widget.span,
+    under: under,
+    scaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
+    ink: context.z.ink,
+  );
 
   Widget _legend() => MoodLegend(
     moods: [
@@ -230,21 +307,15 @@ class _MoodHeroState extends State<MoodHero>
   ) {
     final t = _motion.value;
     final under = arriving ?? (_moves ? (t * 3 - 2).clamp(0.0, 1.0) : 1.0);
-    final layout = _layout!;
-    final painter = MoodArtPainter(
-      mouths: _current,
-      layout: layout,
-      span: widget.span,
-      under: under,
-      scaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
-      ink: context.z.ink,
-    );
     return MoodGestures(
-      layout: layout,
+      layout: _layout!,
       view: widget.view,
       enabled: widget.moods.length > 1,
       label: 'Mood over time, ${head.title}, ${head.note}',
-      child: CustomPaint(size: Size(width, moodArtHeight), painter: painter),
+      child: CustomPaint(
+        size: Size(width, moodArtHeight),
+        painter: _painter(context, _current, under),
+      ),
     );
   }
 

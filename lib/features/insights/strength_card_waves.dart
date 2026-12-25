@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/insights.dart';
 import '../../domain/strength_waves.dart';
 import '../../theme/palettes.dart';
+import '../../ui/card_flight.dart';
 
 /// The waves of the card for "All", in units of a card 366 wide and 180 high.
 /// Heavier and further apart the more was gained.
@@ -34,6 +35,7 @@ class CardWaves {
       );
       final place = chosen.length > 1 ? i / (chosen.length - 1) : 0.5;
       waves.add((
+        id: exercise.exercise.id,
         color: colors[exercise]!,
         points: [
           for (var k = 0; k <= waveSteps; k++)
@@ -45,7 +47,7 @@ class CardWaves {
 
   static const count = 12;
 
-  final waves = <({Color color, List<(Offset, double)> points})>[];
+  final waves = <CardWave>[];
 
   static double _average(List<ExerciseStrength> list, DateTime day) =>
       list.fold(0.0, (sum, e) => sum + ratioOn(e, day)) / list.length;
@@ -90,35 +92,7 @@ class CardWaves {
   }
 }
 
-/// The picture of [CardWaves], worked out only for other exercises or another
-/// day and kept apart from the repaints of the card around it.
-class CardWavesPicture extends StatefulWidget {
-  const CardWavesPicture(this.exercises, this.today, {super.key});
-  final List<ExerciseStrength> exercises;
-  final DateTime today;
-
-  @override
-  State<CardWavesPicture> createState() => _CardWavesPictureState();
-}
-
-class _CardWavesPictureState extends State<CardWavesPicture> {
-  late CardWaves _waves = CardWaves(widget.exercises, widget.today);
-
-  @override
-  void didUpdateWidget(CardWavesPicture old) {
-    super.didUpdateWidget(old);
-    if (identical(old.exercises, widget.exercises) &&
-        DateUtils.isSameDay(old.today, widget.today)) {
-      return;
-    }
-    _waves = CardWaves(widget.exercises, widget.today);
-  }
-
-  @override
-  Widget build(BuildContext context) =>
-      RepaintBoundary(child: CustomPaint(painter: StrengthCardPainter(_waves)));
-}
-
+/// The picture of [CardWaves], kept apart from the repaints of the card.
 class StrengthCardPainter extends CustomPainter {
   const StrengthCardPainter(this.picture);
   final CardWaves picture;
@@ -126,7 +100,7 @@ class StrengthCardPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final sx = size.width / 366;
-    for (final (:color, :points) in picture.waves) {
+    for (final (id: _, :color, :points) in picture.waves) {
       final paint = Paint()
         ..color = color
         ..strokeCap = StrokeCap.round;

@@ -7,6 +7,7 @@ import '../../domain/insights.dart';
 import '../../domain/muscle.dart';
 import '../../domain/strength_waves.dart';
 import '../../theme/palettes.dart';
+import '../../ui/card_flight.dart';
 import 'strength_texts.dart';
 
 /// Where things lie on the card of the page, in units of a card 366 wide. The
@@ -43,17 +44,27 @@ class WaveLine {
     required this.color,
     required this.ranked,
     this.alpha = 1,
-  });
+    double? edge,
+  }) : edge = edge ?? (ranked ? 1 : 0);
   final List<Offset> points;
   final List<double> widths;
   final Color color;
 
-  /// Whether it is a shown wave, with an edge and on top of the others.
+  /// Whether it is a shown wave, on top of the others.
   final bool ranked;
   final double alpha;
 
-  WaveLine fade(double value) =>
-      WaveLine(points, widths, color: color, ranked: ranked, alpha: value);
+  /// How much of the dark edge is there that sets it off from the others.
+  final double edge;
+
+  WaveLine fade(double value) => WaveLine(
+    points,
+    widths,
+    color: color,
+    ranked: ranked,
+    alpha: value,
+    edge: edge,
+  );
 
   static WaveLine lerp(WaveLine a, WaveLine b, double t) => WaveLine(
     [for (final (i, p) in b.points.indexed) Offset.lerp(a.points[i], p, t)!],
@@ -62,8 +73,10 @@ class WaveLine {
         a.widths[i] + (w - a.widths[i]) * t,
     ],
     color: Color.lerp(a.color, b.color, t)!,
-    ranked: t < 0.5 ? a.ranked : b.ranked,
+    // Its thickness changes along the line until it is a faint one.
+    ranked: b.ranked || a.ranked && t < 1,
     alpha: a.alpha + (b.alpha - a.alpha) * t,
+    edge: a.edge + (b.edge - a.edge) * t,
   );
 }
 
@@ -87,6 +100,22 @@ class WaveScene {
   final List<double> hill;
   final double hillAlpha;
   final List<WaveGrid> grid;
+
+  /// The waves of the card on Insights, without edges, hill and lines.
+  factory WaveScene.ofCard(List<CardWave> waves) => WaveScene(
+    lines: {
+      for (final (:id, :color, :points) in waves)
+        id: WaveLine(
+          [for (final (at, _) in points) at],
+          [for (final (_, width) in points) width],
+          color: color,
+          ranked: true,
+          edge: 0,
+        ),
+    },
+    hill: List.filled(waveSteps + 1, WaveLayout.bottom),
+    hillAlpha: 0,
+  );
 
   /// Lines of both glide, the others fade in or out where they are.
   static WaveScene lerp(WaveScene a, WaveScene b, double t) => WaveScene(

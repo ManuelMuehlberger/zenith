@@ -21,9 +21,11 @@ import '../features/strength/exercise_progress_page.dart';
 import '../features/strength/strength_page.dart';
 import '../features/volume/volume_page.dart';
 import '../theme/zenith_tokens.dart';
+import '../ui/card_flight.dart';
 import '../ui/navigation.dart';
 import 'app_scope.dart';
 import 'app_state.dart';
+import 'card_route.dart';
 import 'running_route.dart';
 
 /// The only way to open a page. A feature never imports another feature.
@@ -79,6 +81,12 @@ abstract final class Routes {
       _push(context, StrengthPage(muscle: muscle));
   static Future<void> mood(BuildContext context) =>
       _push(context, const MoodPage());
+
+  /// The same pages out of their cards on Insights, see [CardFace].
+  static Future<void> strengthCard(BuildContext context) =>
+      _fly(context, const StrengthPage());
+  static Future<void> moodCard(BuildContext context) =>
+      _fly(context, const MoodPage());
   static Future<void> exerciseProgress(BuildContext context, String id) =>
       _push(context, ExerciseProgressPage(id: id));
   static Future<void> volume(BuildContext context, {Muscle? muscle}) =>
@@ -112,6 +120,11 @@ abstract final class Routes {
     AppState.of(context).tab.value = ZTab.home;
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
+
+  static Future<void> _fly(BuildContext context, Widget page) =>
+      CardFace.flies(context)
+      ? Navigator.of(context).push(CardRoute<void>(builder: (_) => page))
+      : _push(context, page);
 
   static Future<T?> _push<T>(BuildContext context, Widget page) =>
       Navigator.of(context).push(MaterialPageRoute<T>(builder: (_) => page));
