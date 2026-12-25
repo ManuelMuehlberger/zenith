@@ -9,16 +9,10 @@ void main() {
     await pumpZ(
       tester,
       const Column(
-        children: [
-          GoalDiscs(done: 2, goal: 3),
-          Medal(value: '70', unit: 'kg', kind: MedalKind.record, size: 104),
-          UsualGauge(value: 1, max: 2),
-        ],
+        children: [GoalDiscs(done: 2, goal: 3), UsualGauge(value: 1, max: 2)],
       ),
     );
 
     expect(find.bySemanticsLabel('2 of 3 workouts this week'), findsOneWidget);
-    expect(find.bySemanticsLabel('70 kg'), findsOneWidget);
-    expect(tester.getSize(find.byType(Medal)), const Size(104, 104));
   });
 }

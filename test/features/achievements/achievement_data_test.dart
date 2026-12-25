@@ -1,10 +1,26 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/achievements/achievement_data.dart';
+import 'package:zenith/ui/medals.dart';
 
 import 'achievements_harness.dart';
 
 void main() {
+  test('each award has its medal and the ring its stripes', () {
+    final data = AchievementData.read(sampleStores());
+
+    final record = data.records.first;
+    expect(record.look, MedalLook.newBest(record.value));
+    for (final award in data.weeks) {
+      expect(award.look, MedalLook.weeks(award.target));
+      expect(award.stripes, award.target);
+    }
+    for (final award in data.workouts) {
+      expect(award.look, MedalLook.workouts(award.target));
+      expect(award.stripes, award.target > 13 ? 40 : award.target);
+    }
+  });
+
   test('takes the first record of the latest three workouts', () {
     final data = AchievementData.read(sampleStores());
 

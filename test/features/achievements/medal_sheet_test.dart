@@ -5,12 +5,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/features/achievements/achievement_data.dart';
 import 'package:zenith/features/achievements/medal_sheet.dart';
-import 'package:zenith/ui/charts.dart';
+import 'package:zenith/ui/medals.dart';
 
+import '../../helpers/medals.dart';
 import '../../helpers/redesign_checks.dart';
 
 const _award = Award(
-  kind: MedalKind.record,
+  kind: AwardKind.record,
   value: '70',
   unit: 'kg',
   caption: 'Front squat',
@@ -38,13 +39,18 @@ Future<void> _open(
   );
   await tester.tap(find.text('Open'));
   await tester.pumpAndSettle();
+  await drawMedals(tester);
+  await tester.pumpAndSettle();
 }
 
 /// The pixels of the medal.
 Future<Uint8List> _picture(WidgetTester tester) async {
   final element = tester.element(
     find
-        .descendant(of: find.byType(Medal), matching: find.byType(CustomPaint))
+        .descendant(
+          of: find.byType(TurningMedal),
+          matching: find.byType(CustomPaint),
+        )
         .last,
   );
   final bytes = await tester.runAsync(() async {
@@ -57,11 +63,13 @@ Future<Uint8List> _picture(WidgetTester tester) async {
 }
 
 void main() {
+  forgetMedalsAfterEach();
+
   testWidgets('shows the medal large with its words', (tester) async {
     await _open(tester);
 
-    final medal = tester.widget<Medal>(find.byType(Medal));
-    expect((medal.size, medal.turn, medal.turnable), (208, -28, true));
+    final medal = tester.widget<TurningMedal>(find.byType(TurningMedal));
+    expect((medal.size, medal.label), (320, '70 kg'));
     expect(find.text('Front squat, new best'), findsOneWidget);
     expect(find.text('Yesterday, up from 67.5 kg'), findsOneWidget);
     await expectAccessibleTargets(tester);
@@ -71,7 +79,7 @@ void main() {
     await _open(tester);
     final before = await _picture(tester);
 
-    await tester.drag(find.byType(Medal), const Offset(90, 0));
+    await tester.drag(find.byType(TurningMedal), const Offset(90, 0));
     await tester.pumpAndSettle();
 
     expect(listEquals(await _picture(tester), before), isFalse);
@@ -79,7 +87,8 @@ void main() {
   });
 
   testWidgets('turns by screen reader', (tester) async {
-    await _open(tester);
+    // With reduced motion a tap turns it over instead of playing again.
+    await _open(tester, calm: true);
     final semantics = tester.ensureSemantics();
     final before = await _picture(tester);
 
@@ -94,7 +103,7 @@ void main() {
     await _open(tester, calm: true);
     expect(tester.hasRunningAnimations, isFalse);
 
-    await tester.fling(find.byType(Medal), const Offset(90, 0), 2000);
+    await tester.fling(find.byType(TurningMedal), const Offset(90, 0), 2000);
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(tester.hasRunningAnimations, isFalse);

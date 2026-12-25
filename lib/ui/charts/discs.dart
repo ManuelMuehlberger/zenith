@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/wording.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
-import 'medal_face.dart';
+import 'disc_face.dart';
 
 /// One orange disc per workout this week, dashed for open ones. The disc
 /// [landing] drops in once.
@@ -42,7 +42,7 @@ class GoalDiscs extends StatelessWidget {
     child: CustomPaint(
       size: const Size.square(_size),
       painter: full
-          ? const _DiscPainter(MedalPalette.record)
+          ? const _DiscPainter(DiscPalette.face)
           : _OpenDiscPainter(context.z.dashed),
     ),
   );

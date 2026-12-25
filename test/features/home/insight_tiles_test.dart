@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/features/home/home_data.dart';
 import 'package:zenith/features/home/insight_tiles.dart';
-import 'package:zenith/ui/charts.dart';
+import 'package:zenith/ui/medals.dart';
 import 'package:zenith/ui/figure.dart';
 
 import '../../helpers/redesign_checks.dart';
@@ -56,7 +56,10 @@ void main() {
       tester.widget<BodyFigure>(find.byType(BodyFigure)).semanticLabel,
       'Chest 7 sets',
     );
-    expect(tester.widget<Medal>(find.byType(Medal)).valueSize, 28);
+    expect(
+      tester.widget<Medal>(find.byType(Medal)).look,
+      MedalLook.newBest('62.5'),
+    );
     await expectAccessibleTargets(tester);
   });
 
@@ -91,7 +94,7 @@ void main() {
       label: 'weeks',
     );
     await pumpPart(tester, tiles(award: weeks));
-    expect(tester.widget<Medal>(find.byType(Medal)).kind, MedalKind.weeks);
+    expect(tester.widget<Medal>(find.byType(Medal)).look, MedalLook.weeks(3));
 
     const first = HomeAward(
       value: '1',
@@ -104,6 +107,10 @@ void main() {
     );
     await pumpPart(tester, tiles(award: first));
     final tile = tester.getRect(find.bySemanticsLabel('first'));
-    expect(tester.getTopLeft(find.byType(Medal)).dy - tile.top, 34);
+    expect(
+      tester.widget<Medal>(find.byType(Medal)).look,
+      MedalLook.workouts(1),
+    );
+    expect(tester.getTopLeft(find.byType(Medal)).dy - tile.top, 24);
   });
 }

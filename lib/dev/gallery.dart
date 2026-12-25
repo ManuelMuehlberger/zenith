@@ -8,6 +8,7 @@ import '../ui/gallery/controls_gallery.dart';
 import '../ui/gallery/cover_gallery.dart';
 import '../ui/gallery/figure_gallery.dart';
 import '../ui/gallery/icons_gallery.dart';
+import '../ui/gallery/medals_gallery.dart';
 import '../ui/gallery/navigation_gallery.dart';
 import '../ui/gallery/surfaces_gallery.dart';
 import '../ui/gallery/training_gallery.dart';
@@ -23,6 +24,7 @@ const galleries = <String, Widget>{
   'Covers': CoverGallery(),
   'Training': TrainingGallery(),
   'Charts': ChartsGallery(),
+  'Medals': MedalsGallery(),
 };
 
 // policy: allow-public-api part of the sample app.

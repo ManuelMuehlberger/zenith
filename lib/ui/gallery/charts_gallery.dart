@@ -56,7 +56,6 @@ class _ChartsGalleryState extends State<ChartsGallery> {
       ),
       const GoalDiscs(done: 2, goal: 3),
       const GoalDiscs(done: 4, goal: 3, landing: 3),
-      _medals(),
     ],
   );
 
@@ -143,30 +142,5 @@ class _ChartsGalleryState extends State<ChartsGallery> {
       ),
     ],
     onTap: (_) {},
-  );
-
-  Widget _medals() => const Wrap(
-    spacing: 10,
-    runSpacing: 10,
-    children: [
-      Medal(value: '70', unit: 'kg', kind: MedalKind.record, size: 104),
-      Medal(value: '3', unit: 'weeks', kind: MedalKind.weeks, size: 104),
-      Medal(value: '50', unit: 'workouts', kind: MedalKind.workouts, size: 104),
-      Medal(
-        value: '100',
-        unit: 'workouts',
-        kind: MedalKind.workouts,
-        size: 104,
-        progress: 0.5,
-      ),
-      Medal(
-        value: '70',
-        unit: 'kg',
-        kind: MedalKind.record,
-        size: 208,
-        turn: -28,
-        turnable: true,
-      ),
-    ],
   );
 }

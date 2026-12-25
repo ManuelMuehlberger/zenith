@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/zenith_tokens.dart';
-import '../../ui/charts.dart';
+import '../../ui/medals.dart';
 import '../../ui/press.dart';
 import 'achievement_data.dart';
 
@@ -57,15 +57,16 @@ class MedalSection extends StatelessWidget {
       children: [
         FittedBox(
           fit: BoxFit.scaleDown,
-          child: ExcludeSemantics(
-            child: Medal(
+          child: switch (award.progress) {
+            null => Medal(award.look, size: _medalSize),
+            final progress => OpenMedal(
               value: award.value,
               unit: award.unit,
-              kind: award.kind,
+              progress: progress,
+              stripes: award.stripes,
               size: _medalSize,
-              progress: award.progress,
             ),
-          ),
+          },
         ),
         Text(
           award.caption,

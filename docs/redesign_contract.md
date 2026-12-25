@@ -2310,6 +2310,43 @@ Future<double?> showBodyWeightSheet(
 });
 ```
 
+### `lib/ui/medals.dart`
+
+One library; the parts are in `lib/ui/medals/`. A reached medal is drawn by a fragment shader, one for each `MedalShape`.
+
+```dart
+/// The numbers a medal is drawn from.
+class MedalLook {
+  factory MedalLook.newBest(String weight, {int count = 13});
+  factory MedalLook.weeks(int weeks);
+  factory MedalLook.workouts(int workouts);
+  factory MedalLook.bodyWeight(int quarters);
+  factory MedalLook.lifted(String amount, {required int step});
+}
+
+/// A still picture, kept in the image cache.
+class Medal extends StatelessWidget {
+  const Medal(this.look, {required this.size, this.label, this.shadow = true});
+}
+
+/// Live: enters, is turned by dragging, a tap plays the entrance again.
+class TurningMedal extends StatefulWidget {
+  const TurningMedal(this.look, {required this.size, required this.label, this.before});
+}
+
+/// Not reached yet: a ring of stripes.
+class OpenMedal extends StatelessWidget {
+  const OpenMedal({
+    required this.value,
+    required this.unit,
+    required this.progress,
+    required this.stripes,
+    required this.size,
+    this.label,
+  });
+}
+```
+
 ### `lib/ui/charts.dart`
 
 One library; the parts are in `lib/ui/charts/`. All are painted directly.
@@ -2467,38 +2504,6 @@ class GoalDiscs extends StatelessWidget {
   final int goal;
   final int? landing;
 }
-
-/// A flat disc. [progress] draws an open medal. [turn] is in degrees, narrows
-/// the disc and shows its edge. A [turnable] medal is turned by dragging
-/// sideways, runs on after that, and a tap shows the other side.
-class Medal extends StatelessWidget {
-  const Medal({
-    required this.value,
-    required this.unit,
-    required this.kind,
-    required this.size,
-    this.progress,
-    this.turn = 0,
-    this.turnable = false,
-    this.valueSize,
-    super.key,
-  });
-
-  /// The medal of the first workout: ink, a 1 and no unit.
-  const Medal.first({required this.size, super.key});
-  final String value;
-  final String unit;
-  final MedalKind kind;
-  final double size;
-  final double? progress;
-  final double turn;
-  final bool turnable;
-
-  /// The size of the number, where it is not the usual one for [size].
-  final double? valueSize;
-}
-
-enum MedalKind { record, weeks, workouts }
 ```
 
 ## Added on 24 December 2026

@@ -151,7 +151,7 @@ Screens are built from these components. A screen must not draw its own button, 
 - **BT3** `training`: orange, only inside a running workout.
 - **BT4** `quiet`: no fill, always below the others.
 - **BT5** A button that cannot be used yet is `line` coloured and says what is missing: "Give it a name". It never just greys out.
-- **BT6** Dashed outline means empty or not reached yet: "Add exercises", open discs. An open medal shows how far it is as a ring instead.
+- **BT6** Dashed outline means empty or not reached yet: "Add exercises", open discs. An open medal shows how far it is as a ring of stripes instead: one for each week or workout up to 13, else 40.
 - **BT7** Pressed: scale 0.95 in 120 ms. No ripple. The running bar is joined to the tab bar and does not shrink: its background darkens instead.
 - **BT8** Keyboard or switch focus: 3 px ink outline with 2 px distance, orange on dark.
 
@@ -542,7 +542,13 @@ Pictures: `profile`, `profile-edit`, `achievements`, `start-*`, and their states
 - **Profile:** a list of settings. Each opens a sheet. "Appearance" is hidden until dark mode exists.
 - **Backup:** saving opens the share sheet. Restoring says what happens before the file picker: "This replaces everything in the app." with Choose file and Cancel. Wrong files: "This is not a Zenith backup", "This backup is from a newer version". Nothing is changed then. A backup is one file and also holds the pictures of own exercises, in a table that only the backup has.
 - **Exercise list** and **Version** show information only.
-- **Achievements:** records, weeks in a row, workouts. A tap opens the medal in a sheet, where it can be turned by dragging.
+- **Achievements:** records, weeks in a row, workouts. A tap opens the medal in a sheet, where it is turned by dragging; a tap plays its entrance again.
+- **Medals** (drawn by `shaders/medal.glsl`, the number is on the medal, the unit is not):
+  - New best: an orange disc with one ripple ring for each new best, up to 13, and a black number that stands out.
+  - Weeks in a row: a flower with a petal for each week and a new row every 13 weeks, a gold middle every 52.
+  - Workouts: hills and a sun in a ring, later in the day with each milestone, a gold sun every 100.
+  - Body weight: a cut steel stone with a corner for each quarter, a new row of faces at 1 and 1.5 times.
+  - Weight lifted: a light gold ribbon wound around a ring, more windings with each milestone.
 - **First start:** welcome, name, figure, body weight (can be skipped), goal, plan. Back keeps what was entered. No question about gender, age or e-mail. "Restore a backup" on the first page skips everything else.
 - **A restored backup without a profile** keeps the welcome page, with the note "Backup restored. Now set up your profile." The first start then keeps the restored workouts and body weights.
 - **Ready-made workouts:** Push pull legs (3), Full body (2), Upper lower (2). They are normal workouts that can be changed and deleted.
@@ -598,4 +604,4 @@ On an iPhone a Live Activity on the lock screen and in the Dynamic Island, on An
 
 ## 11. Not decided yet
 
-Do not build these and do not leave visible gaps for them: dark mode, 3D medals, exercise pictures for the bundled list, moving workouts into folders by dragging.
+Do not build these and do not leave visible gaps for them: dark mode, exercise pictures for the bundled list, moving workouts into folders by dragging.

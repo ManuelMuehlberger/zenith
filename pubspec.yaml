@@ -89,6 +89,13 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  shaders:
+    - shaders/medal_ripples.frag
+    - shaders/medal_bloom.frag
+    - shaders/medal_horizon.frag
+    - shaders/medal_cut.frag
+    - shaders/medal_twist.frag
+
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/gym_exercises_complete.toml
