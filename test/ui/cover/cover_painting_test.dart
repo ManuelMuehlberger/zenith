@@ -130,4 +130,24 @@ void main() {
     }
     images.clear();
   });
+
+  testWidgets('a tinted shape is painted between its two colours', (
+    tester,
+  ) async {
+    final cover = PreparedCover.of(_spec(CoverStyle.horizon));
+    Future<Color> sun(double tint) async {
+      final recorder = ui.PictureRecorder();
+      cover.paintStep(
+        Canvas(recorder),
+        0,
+        tints: const {0: Color(0xFF00FF00)},
+        tint: tint,
+      );
+      final image = recorder.endRecording().toImageSync(100, 100);
+      return _pixel(tester, image, 26 + 3 * 7 % 48, 20);
+    }
+
+    expect(await sun(1), const Color(0xFF00FF00));
+    expect(await sun(0), isNot(const Color(0xFF00FF00)));
+  });
 }

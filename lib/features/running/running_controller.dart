@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:logging/logging.dart';
 
 import '../../domain/exercise.dart';
@@ -20,6 +21,8 @@ import '../../theme/zenith_tokens.dart';
 class RunningController extends ChangeNotifier {
   RunningController({required this.stores, required this.onError}) {
     stores.insights.addListener(_bests.clear);
+    session.addListener(_followJump);
+    _followJump();
   }
   final AppStores stores;
 
@@ -34,6 +37,12 @@ class RunningController extends ChangeNotifier {
   static final _lastLogged = Expando<LoggedSet>();
 
   Listenable get drafts => _drafts;
+
+  /// The logged set that is a great jump (CO7), if one is.
+  ({String setId, double percent})? get jump => _jump;
+  ({String setId, double percent})? _jump;
+  String? _logged;
+  var _disposed = false;
   final Logger _logger = Logger('RunningController');
   String? _correcting;
   String? _logging;
@@ -42,6 +51,47 @@ class RunningController extends ChangeNotifier {
   SessionStore get session => stores.session;
   RunningWorkout? get workout => session.current;
   WeightUnit get unit => stores.profile.profile?.unit ?? WeightUnit.kg;
+
+  /// Only when another set was logged or one was corrected. It looks through
+  /// all workouts, which can take longer than a frame has, so it waits for the
+  /// frame to be drawn.
+  void _followJump() {
+    final logged = [
+      for (final e in workout?.exercises ?? const <SessionExercise>[])
+        for (final s in e.sets)
+          if (s.logged case final set?) '${s.id} ${set.kg} ${set.reps}',
+    ].join(',');
+    if (logged == _logged) return;
+    _logged = logged;
+    SchedulerBinding.instance
+      ..addPostFrameCallback((_) => _findJump())
+      ..scheduleFrame();
+  }
+
+  void _findJump() {
+    if (_disposed) return;
+    final found = _greatJump();
+    if (found == _jump) return;
+    _jump = found;
+    notifyListeners();
+  }
+
+  ({String setId, double percent})? _greatJump() {
+    final workout = this.workout;
+    if (workout == null) return null;
+    // As if it was finished now.
+    final jump = stores.insights.jumpOf(session.preview());
+    if (jump == null) return null;
+    final sets = [
+      for (final e in workout.exercises)
+        if (e.exercise.id == jump.moment.exercise!.id)
+          for (final s in e.sets)
+            if (s.logged != null) s,
+    ];
+    if (sets.isEmpty) return null;
+    final top = sets.reduce((a, b) => b.logged!.kg > a.logged!.kg ? b : a);
+    return (setId: top.id, percent: jump.moment.gainPercent!);
+  }
 
   /// Read once for each exercise, as a turning wheel asks often.
   ExerciseBest? bestOf(String exerciseId) => _bests.containsKey(exerciseId)
@@ -262,6 +312,8 @@ class RunningController extends ChangeNotifier {
   void dispose() {
     _lock?.cancel();
     stores.insights.removeListener(_bests.clear);
+    session.removeListener(_followJump);
+    _disposed = true;
     _drafts.dispose();
     super.dispose();
   }

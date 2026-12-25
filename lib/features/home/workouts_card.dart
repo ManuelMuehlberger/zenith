@@ -12,6 +12,7 @@ import '../../ui/cover.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
+import 'home_data.dart';
 import 'open_calendar.dart';
 
 /// Three months as dots and the last workout. It opens in place to the
@@ -22,6 +23,7 @@ class WorkoutsCard extends StatefulWidget {
     required this.history,
     required this.onWorkout,
     required this.onHistory,
+    this.goldDay,
     super.key,
   });
   final DateTime today;
@@ -30,6 +32,7 @@ class WorkoutsCard extends StatefulWidget {
   final List<PastWorkout> history;
   final ValueChanged<String> onWorkout;
   final VoidCallback onHistory;
+  final GoldDay? goldDay;
 
   @override
   State<WorkoutsCard> createState() => _WorkoutsCardState();
@@ -42,12 +45,16 @@ class _WorkoutsCardState extends State<WorkoutsCard>
 
   var _open = false;
   DateTime? _month;
+  var _chosen = false;
 
   @override
   bool get wantKeepAlive => true;
 
   void _toggle() {
-    setState(() => _open = !_open);
+    setState(() {
+      _open = !_open;
+      _chosen = false;
+    });
     if (!_open) return;
     WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
   }
@@ -87,7 +94,13 @@ class _WorkoutsCardState extends State<WorkoutsCard>
       today: widget.today,
       history: widget.history,
       month: _month ?? DateTime(widget.today.year, widget.today.month),
-      onMonth: (month) => setState(() => _month = month),
+      onMonth: (month) => setState(() {
+        _month = month;
+        _chosen = false;
+      }),
+      goldDay: widget.goldDay,
+      chosen: _chosen,
+      onChoose: () => setState(() => _chosen = true),
       onClose: _toggle,
       onWorkout: widget.onWorkout,
       onHistory: widget.onHistory,
@@ -134,7 +147,11 @@ class _WorkoutsCardState extends State<WorkoutsCard>
       label:
           'Workouts from ${monthName(first)} to ${monthName(today)}. '
           'Open the calendar',
-      value: counts.join(', '),
+      value: [
+        ...counts,
+        if (widget.goldDay case final gold?)
+          '${gold.title} on ${longDayText(gold.day, today)}',
+      ].join(', '),
       onTap: _toggle,
       corner: ZSize.iconCorner,
       onDark: true,
@@ -149,7 +166,11 @@ class _WorkoutsCardState extends State<WorkoutsCard>
               spacing: 14,
               children: [
                 const Text('Workouts', style: ZText.label),
-                DotMonths(today: today, workoutDays: days),
+                DotMonths(
+                  today: today,
+                  workoutDays: days,
+                  goldDay: widget.goldDay?.day,
+                ),
               ],
             ),
           ),

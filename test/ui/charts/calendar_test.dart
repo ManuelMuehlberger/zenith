@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/charts/calendar.dart';
 
 import '../../helpers/redesign_checks.dart';
@@ -119,5 +120,34 @@ void main() {
 
   testWidgets('large text fits', (tester) async {
     await expectFitsLargeText(tester, _month(2026, 12, days: [16], today: 22));
+  });
+
+  testWidgets('a gold day has a frame around its cover', (tester) async {
+    await pumpZ(
+      tester,
+      ZCalendar(
+        from: DateTime(2026, 12),
+        to: DateTime(2026, 12, 31),
+        today: DateTime(2026, 12, 19),
+        days: [
+          ZCalendarDay(
+            date: DateTime(2026, 12, 19),
+            cover: const SizedBox.square(key: Key('cover'), dimension: 38),
+            gold: true,
+          ),
+        ],
+        onTap: (_) {},
+      ),
+    );
+
+    final frame = tester.widget<Container>(
+      find
+          .ancestor(
+            of: find.byKey(const Key('cover')),
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+    expect((frame.decoration! as BoxDecoration).gradient, ZColors.light.gold);
   });
 }

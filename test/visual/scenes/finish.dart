@@ -3,11 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/app_scope.dart';
 import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/domain/cover.dart';
 import 'package:zenith/domain/history.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/session.dart';
 import 'package:zenith/features/finish/finish_page.dart';
+import 'package:zenith/ui/cover.dart';
 
+import '../../helpers/gold.dart';
 import '../../helpers/medals.dart';
 import '../scene.dart';
 
@@ -149,9 +152,81 @@ Future<void> _done(WidgetTester tester) async {
   await drawMedals(tester);
 }
 
+/// The finish page of a great jump, opened only when the picture asks for it,
+/// so that its opening can be caught.
+class _Jump extends StatefulWidget {
+  const _Jump(this.style, this.color, {this.picture = false});
+  final CoverStyle style;
+  final CoverColor color;
+
+  /// With an own picture instead of the style.
+  final bool picture;
+
+  @override
+  State<_Jump> createState() => _JumpState();
+}
+
+class _JumpState extends State<_Jump> {
+  var _open = false;
+
+  void open() {
+    greatJump(
+      (AppScope.of(context).session as SampleSessionStore).data,
+      style: widget.style,
+      color: widget.color,
+      image: widget.picture ? 'finish.webp' : null,
+      whole: true,
+    );
+    setState(() => _open = true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_open) return const SizedBox();
+    if (!widget.picture) return const FinishPage();
+    return CoverFolder(
+      folderOf: () => 'docs/design/screens',
+      child: const FinishPage(),
+    );
+  }
+}
+
+/// To the middle of the pause in which the jump is named.
+Future<void> _named(WidgetTester tester) async {
+  tester.state<_JumpState>(find.byType(_Jump)).open();
+  await tester.pump();
+  await tester.pump();
+  // A picture is read in real time.
+  await drawMedals(tester, rounds: 6);
+  await tester.pump(const Duration(milliseconds: 2900));
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
+Scene _jump(String name, Widget Function() page) => Scene(
+  'finish-great-jump--$name',
+  page: page,
+  variant: _variant,
+  act: _named,
+  still: true,
+);
+
+Widget _rings() => const _Jump(CoverStyle.rings, CoverColor.night);
+Widget _mosaic() => const _Jump(CoverStyle.mosaic, CoverColor.night);
+Widget _horizon() => const _Jump(CoverStyle.horizon, CoverColor.orange);
+Widget _bloom() => const _Jump(CoverStyle.bloom, CoverColor.night);
+Widget _peach() => const _Jump(CoverStyle.rings, CoverColor.white);
+Widget _picture() =>
+    const _Jump(CoverStyle.rings, CoverColor.steel, picture: true);
+
 const _variant = SampleVariant.running;
 
-const finishScenes = <Scene>[
+final finishScenes = <Scene>[
+  _jump('rings', _rings),
+  _jump('mosaic', _mosaic),
+  _jump('horizon', _horizon),
+  _jump('bloom', _bloom),
+  _jump('peach', _peach),
+  _jump('picture', _picture),
   Scene('finish', page: _finish, variant: _variant),
   Scene(
     'finish--new-medal',

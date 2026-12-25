@@ -181,6 +181,10 @@ abstract interface class InsightsReader implements Listenable {
   /// Every moment that may be gold, oldest first (CO7).
   List<GoldMoment> goldMoments();
 
+  /// The great jump of a workout that is not saved yet, with its set as
+  /// indexes into it, see [greatJumpOf].
+  ({GoldMoment moment, int exercise, int set})? jumpOf(PastWorkout workout);
+
   /// Every time the workout of this plan was done, also of a deleted plan.
   /// Null if it never was.
   WorkoutProgress? workoutProgress(String planId);

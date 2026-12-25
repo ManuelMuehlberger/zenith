@@ -390,3 +390,6 @@ int plannedMinutes(WorkoutPlan plan) {
   final rounded = (seconds / 300).round() * 5;
   return rounded < 5 ? 5 : rounded;
 }
+
+/// How far a great jump is above the usual, `+9% in 6 weeks`.
+String jumpText(double percent) => '+${percent.round()}% in 6 weeks';

@@ -11,12 +11,16 @@ class GreetingHeader extends StatelessWidget {
     required this.weekText,
     required this.initial,
     required this.onProfile,
+    this.gold = false,
     super.key,
   });
   final String greeting;
   final String weekText;
   final String initial;
   final VoidCallback onProfile;
+
+  /// The circle is gold on the day of a full year (CO7).
+  final bool gold;
 
   @override
   Widget build(BuildContext context) {
@@ -59,9 +63,10 @@ class GreetingHeader extends StatelessWidget {
               padding: const EdgeInsets.all(8),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: z.card,
+                color: gold ? null : z.card,
+                gradient: gold ? z.gold : null,
                 shape: BoxShape.circle,
-                boxShadow: ZShadows.header,
+                boxShadow: gold ? ZShadows.goldCircle : ZShadows.header,
               ),
               // The circle keeps its size, so large text shrinks to fit.
               child: FittedBox(

@@ -11,6 +11,7 @@ class Scene {
     this.act,
     this.grows = true,
     this.width = 390,
+    this.still = false,
   });
 
   /// The name of the reference picture, for example `home--calendar`.
@@ -30,4 +31,7 @@ class Scene {
 
   /// The width of the phone.
   final double width;
+
+  /// Takes the picture as [act] left it, in the middle of an animation.
+  final bool still;
 }

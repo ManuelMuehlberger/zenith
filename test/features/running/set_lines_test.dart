@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/features/running/set_lines.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/icons.dart';
 
 import '../../helpers/redesign_checks.dart';
@@ -61,5 +62,35 @@ void main() {
         tester.getBottomLeft(find.textContaining('Goal')).dy,
       ),
     );
+  });
+
+  testWidgets('a gold mark glows, its note goes where there is no room', (
+    tester,
+  ) async {
+    Future<void> pump(double width) => pumpZ(
+      tester,
+      SizedBox(
+        width: width,
+        height: 48,
+        child: const SetLineRow(
+          text: '100 kg × 5',
+          label: 'Set 1',
+          note: '+9% in 6 weeks',
+          mark: SetMark(SetMarkKind.done, number: 1, gold: true),
+        ),
+      ),
+    );
+
+    await pump(360);
+    expect(find.text('+9% in 6 weeks'), findsOneWidget);
+    final mark = tester.widget<Container>(
+      find.descendant(
+        of: find.byType(SetMark),
+        matching: find.byType(Container),
+      ),
+    );
+    expect((mark.decoration! as BoxDecoration).color, ZColors.light.goldMark);
+    await pump(220);
+    expect(find.text('+9% in 6 weeks'), findsNothing);
   });
 }

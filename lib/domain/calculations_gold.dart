@@ -57,6 +57,39 @@ List<GoldMoment> goldMomentsOf(List<GoldMoment> moments, PastWorkout workout) =>
           moment,
     ];
 
+/// The great jump of [workout] as if it was saved after [history], with the set
+/// that made it: the heaviest of its exercise, as indexes into the workout.
+({GoldMoment moment, int exercise, int set})? greatJumpOf(
+  List<PastWorkout> history,
+  PastWorkout workout, {
+  required List<BodyWeightEntry> bodyWeights,
+  required DateTime today,
+}) {
+  final moments = goldMoments(
+    [...history, workout],
+    bodyWeights: bodyWeights,
+    today: today,
+  );
+  final moment = goldMomentsOf(
+    moments,
+    workout,
+  ).where((m) => m.kind == GoldKind.greatJump).firstOrNull;
+  if (moment == null) return null;
+  ({int exercise, int set})? top;
+  var kg = 0.0;
+  for (final (e, done) in workout.exercises.indexed) {
+    if (done.exercise.id != moment.exercise!.id) continue;
+    for (final (s, set) in done.sets.indexed) {
+      if (set.kg <= kg) continue;
+      kg = set.kg;
+      top = (exercise: e, set: s);
+    }
+  }
+  return top == null
+      ? null
+      : (moment: moment, exercise: top.exercise, set: top.set);
+}
+
 DateTime _dayOf(DateTime time) => DateTime(time.year, time.month, time.day);
 
 /// Every 50th workout and every 50th time of the same plan.

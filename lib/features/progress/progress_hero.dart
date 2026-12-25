@@ -32,6 +32,7 @@ class ProgressHero extends StatelessWidget {
     required this.today,
     required this.onChosen,
     required this.onPage,
+    this.milestone,
     super.key,
   });
   final WorkoutProgress progress;
@@ -43,6 +44,9 @@ class ProgressHero extends StatelessWidget {
 
   /// Moves to the earlier times with -1, to the later ones with 1.
   final ValueChanged<int> onPage;
+
+  /// `50th time`, on gold before the day (CO7).
+  final String? milestone;
 
   /// `3,760 kg`, or `13 sets` where nothing was lifted.
   String _amount(PastWorkout time) => progress.hasWeight && time.totalKg > 0
@@ -74,10 +78,13 @@ class ProgressHero extends StatelessWidget {
             ).clamp(maxScaleFactor: 1.3),
           ),
         ),
-        Text(
+        _when(
+          context,
           // The number and its unit stay on one line (TY4).
-          '$day, ${hoursText(time.minutes).replaceAll(' ', '\u00a0')}',
-          style: ZText.small.copyWith(color: look.ink),
+          Text(
+            '$day, ${hoursText(time.minutes).replaceAll(' ', '\u00a0')}',
+            style: ZText.small.copyWith(color: look.ink),
+          ),
         ),
       ],
     );
@@ -111,6 +118,38 @@ class ProgressHero extends StatelessWidget {
           const SizedBox(height: 16),
           _bars(context, color),
           _dates(context, look),
+        ],
+      ),
+    );
+  }
+
+  Widget _when(BuildContext context, Widget day) {
+    final milestone = this.milestone;
+    if (milestone == null) return day;
+    final z = context.z;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Wrap(
+        spacing: 10,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Container(
+            constraints: const BoxConstraints(minHeight: 28),
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
+            decoration: ShapeDecoration(
+              gradient: z.gold,
+              shape: const StadiumBorder(),
+            ),
+            child: Text(
+              milestone,
+              style: ZText.smallStrong.copyWith(
+                color: z.ink,
+                fontVariations: ZText.label.fontVariations,
+              ),
+            ),
+          ),
+          day,
         ],
       ),
     );

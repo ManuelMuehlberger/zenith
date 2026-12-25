@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/features/home/home_data.dart';
 import 'package:zenith/features/home/month_card.dart';
 import 'package:zenith/ui/charts.dart';
 
@@ -26,5 +27,21 @@ void main() {
     expect(find.text('1 workout'), findsOneWidget);
     expect(tester.widget<ZCalendar>(find.byType(ZCalendar)).compact, isTrue);
     await expectAccessibleTargets(tester);
+  });
+
+  testWidgets('it frames the gold day', (tester) async {
+    await pumpPart(
+      tester,
+      MonthCard(
+        today: today,
+        history: [workoutAt(today)],
+        goldDay: GoldDay(day: DateTime(2026, 12, 22), number: 50),
+        onWorkout: (_) {},
+        onHistory: () {},
+      ),
+    );
+
+    final days = tester.widget<ZCalendar>(find.byType(ZCalendar)).days;
+    expect(days.single.gold, isTrue);
   });
 }

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/features/home/calendar_days.dart';
+import 'package:zenith/features/home/home_data.dart';
 import 'package:zenith/ui/charts.dart';
 import 'package:zenith/ui/cover.dart';
 import 'package:zenith/ui/surfaces.dart';
@@ -51,5 +52,29 @@ void main() {
 
     expect(opened, ['today']);
     expect(histories, 1);
+  });
+
+  testWidgets('the gold day is chosen first, where it can be', (tester) async {
+    var chosen = 0;
+    await pumpPart(
+      tester,
+      ZCard(
+        surface: ZSurface.night,
+        child: MonthDays(
+          month: DateTime(2026, 12),
+          today: today,
+          history: history,
+          goldDay: GoldDay(day: DateTime(2026, 12, 22), number: 50),
+          onDay: () => chosen++,
+          onWorkout: (_) => fail('opened'),
+          onHistory: () {},
+        ),
+      ),
+    );
+
+    await tester.tap(find.bySemanticsLabel('Today, Push day, 50 workouts'));
+
+    expect(chosen, 1);
+    expect(tester.getSize(find.byType(WorkoutCover).last).width, 38);
   });
 }

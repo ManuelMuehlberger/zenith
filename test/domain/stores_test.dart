@@ -1,8 +1,11 @@
-import 'package:zenith/dev/sample_stores.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/dev/sample_session_store.dart';
+import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/session.dart';
 import 'package:zenith/domain/stores.dart';
+
+import '../helpers/gold.dart';
 
 void main() {
   test('the stores travel together and read the clock', () {
@@ -41,6 +44,18 @@ void main() {
     final InsightsReader insights = SampleStores().insights;
 
     expect(insights.bestOf('never'), isNull);
+  });
+
+  test('the insights tell the jump of a workout not saved yet', () {
+    final stores = SampleStores(
+      variant: SampleVariant.running,
+      now: () => DateTime(2026, 12, 22, 18),
+    );
+    greatJump((stores.session as SampleSessionStore).data);
+
+    final jump = stores.insights.jumpOf(stores.session.preview())!;
+
+    expect(jump.moment.exercise!.name, 'Front squat');
   });
 }
 

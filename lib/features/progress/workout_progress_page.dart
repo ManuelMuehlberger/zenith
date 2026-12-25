@@ -1,9 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
+import '../../domain/calculations_gold.dart';
+import '../../domain/history.dart';
 import '../../domain/insights.dart';
 import '../../domain/profile.dart';
 import '../../domain/stores.dart';
+import '../../domain/wording.dart';
 import '../../ui/surfaces.dart';
 import 'progress_axis.dart';
 import 'progress_hero.dart';
@@ -65,6 +68,7 @@ class _WorkoutProgressPageState extends State<WorkoutProgressPage> {
           chosen: chosen,
           unit: unit,
           today: today,
+          milestone: _milestone(stores, times[chosen]),
           onChosen: choose,
           onPage: (by) => _turn(progress, axis, by),
         ),
@@ -78,6 +82,15 @@ class _WorkoutProgressPageState extends State<WorkoutProgressPage> {
         ),
       ],
     );
+  }
+
+  /// `50th time`, when [time] is every 50th of this workout (CO7).
+  String? _milestone(AppStores stores, PastWorkout time) {
+    final moment = goldMomentsOf(
+      stores.insights.goldMoments(),
+      time,
+    ).where((m) => m.kind == GoldKind.planTimes).firstOrNull;
+    return moment == null ? null : '${numberText(moment.number!)}th time';
   }
 
   /// Shows the times before or after the shown ones, and chooses the newest of

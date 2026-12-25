@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/calendar.dart';
 import '../../domain/wording.dart';
+import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../press.dart';
 
@@ -12,10 +13,14 @@ class ZCalendarDay {
     required this.date,
     required this.cover,
     this.label = '',
+    this.gold = false,
   });
   final DateTime date;
   final Widget cover;
   final String label;
+
+  /// A gold frame with a soft glow around the cover (CO7).
+  final bool gold;
 }
 
 /// Weeks from Monday to Sunday with covers on the days that had a workout.
@@ -143,7 +148,10 @@ class ZCalendar extends StatelessWidget {
       corner: ZSize.iconCorner,
       onDark: onDark,
       child: Center(
-        child: date == _dayOf(today)
+        // One gold thing, so its frame takes the place of today's ring.
+        child: day.gold
+            ? _framed(context, day.cover)
+            : date == _dayOf(today)
             ? CustomPaint(
                 foregroundPainter: _TodayRing(
                   onDark ? context.z.training : context.z.card,
@@ -155,6 +163,17 @@ class ZCalendar extends StatelessWidget {
       ),
     );
   }
+
+  Widget _framed(BuildContext context, Widget cover) => Container(
+    padding: const EdgeInsets.all(3),
+    decoration: BoxDecoration(
+      gradient: context.z.gold,
+      // A cover of 38 has a corner of 9.5.
+      borderRadius: const BorderRadius.all(Radius.circular(12.5)),
+      boxShadow: ZShadows.goldGlow,
+    ),
+    child: cover,
+  );
 
   Widget _number(BuildContext context, DateTime date, Color color) {
     final isToday = date == _dayOf(today);

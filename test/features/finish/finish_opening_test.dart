@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/features/finish/finish_opening.dart';
 import 'package:zenith/ui/cover.dart';
 
+import '../../helpers/gold.dart';
 import 'finish_harness.dart';
 
 const _heavy = 'HapticFeedbackType.heavyImpact';
@@ -94,5 +96,24 @@ void main() {
     expect(sets.bottom, lessThan(568));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a great jump is named under the finished cover', (tester) async {
+    await Finishing.pump(
+      tester,
+      size: const Size(390, 844),
+      settle: false,
+      prepare: (stores) async =>
+          greatJump((stores.session as SampleSessionStore).data, whole: true),
+    );
+
+    await tester.pump(const Duration(milliseconds: 2500));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(_inOpening(find.text('Front squat')), findsOneWidget);
+    expect(_inOpening(find.text('+9% in 6 weeks')), findsOneWidget);
+
+    await tester.pumpAndSettle();
+    expect(find.byType(FinishOpening), findsNothing);
+    expect(find.byType(JumpWords), findsNothing);
   });
 }

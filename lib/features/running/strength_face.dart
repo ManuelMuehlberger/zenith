@@ -152,7 +152,14 @@ Widget _setLine(FaceContext face, SessionExercise exercise, int index) {
       label: 'Edit set $number',
       value: text,
       strong: true,
-      mark: SetMark(SetMarkKind.done, number: number),
+      mark: SetMark(
+        SetMarkKind.done,
+        number: number,
+        gold: face.controller.jump?.setId == set.id,
+      ),
+      note: face.controller.jump?.setId == set.id
+          ? jumpText(face.controller.jump!.percent)
+          : null,
       onTap: () => face.controller.correct(set),
     );
   }

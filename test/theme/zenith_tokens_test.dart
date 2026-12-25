@@ -52,4 +52,11 @@ void main() {
       expect(ZMotion.waveReturn, const Duration(milliseconds: 320));
     },
   );
+
+  test('gold is the pair of CO7', () {
+    const z = ZColors.light;
+    expect(z.goldMark, const Color(0xFFF3D48E));
+    expect(z.onGoldSoft, const Color(0xFF343737));
+    expect(z.gold.colors, const [Color(0xFFFCEFD2), Color(0xFFEED7A3)]);
+  });
 }

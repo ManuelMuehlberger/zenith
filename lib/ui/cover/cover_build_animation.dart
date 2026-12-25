@@ -7,6 +7,7 @@ import '../../domain/cover.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../cover.dart';
+import '../cover_paths.dart';
 import 'cover_painting.dart';
 import 'cover_photo.dart';
 
@@ -15,6 +16,12 @@ const _lead = 420.0;
 
 /// Between the last set and the move into the card.
 const _pause = 750.0;
+
+/// The same pause when a gold piece is named in it.
+const _goldPause = 1600.0;
+
+/// The gold frame around an own picture.
+const _goldFrame = 5.0;
 
 /// How long one tile, arc, hill or petal takes to appear.
 const _pop = 300.0;
@@ -29,7 +36,12 @@ const _startTop = 148 / 844;
 /// The time between two sets (DESIGN 9.2).
 double _gap(int sets) => (1500 / sets).clamp(55, 120).toDouble();
 
-double _shrinkStart(int sets) => _lead + sets * _gap(sets) + _pause;
+double _shrinkStart(int sets, {bool gold = false}) =>
+    _lead + sets * _gap(sets) + (gold ? _goldPause : _pause);
+
+/// The set whose piece is gold while the cover is built (CO7), both counted
+/// from 0 among the exercises with sets.
+typedef CoverGold = ({int exercise, int set});
 
 /// The finish animation. It covers the screen with the colour of the workout,
 /// builds the cover set by set and then moves it into [target]. A tap skips it,
@@ -45,6 +57,7 @@ class CoverBuildAnimation extends StatefulWidget {
     required this.onDone,
     this.card,
     this.onSet,
+    this.gold,
     super.key,
   });
   final CoverSpec spec;
@@ -57,12 +70,21 @@ class CoverBuildAnimation extends StatefulWidget {
   /// Reports how many sets are shown, for numbers that count up beside it.
   final ValueChanged<int>? onSet;
 
+  final CoverGold? gold;
+
   /// When the cover of [spec] starts to move into its card.
-  static Duration shrinkStartOf(CoverSpec spec) => Duration(
+  static Duration shrinkStartOf(CoverSpec spec, {CoverGold? gold}) => Duration(
     milliseconds: _shrinkStart(
       math.max(1, PreparedCover.of(spec).art.sets),
+      gold: gold != null,
     ).round(),
   );
+
+  /// When the cover of [spec] is complete, before the pause.
+  static Duration builtAfter(CoverSpec spec) {
+    final sets = math.max(1, PreparedCover.of(spec).art.sets);
+    return Duration(milliseconds: (_lead + sets * _gap(sets) + _pop).round());
+  }
 
   @override
   State<CoverBuildAnimation> createState() => _CoverBuildAnimationState();
@@ -74,7 +96,8 @@ class _CoverBuildAnimationState extends State<CoverBuildAnimation>
   late final _controller = AnimationController(
     vsync: this,
     duration:
-        CoverBuildAnimation.shrinkStartOf(widget.spec) + ZMotion.coverShrink,
+        CoverBuildAnimation.shrinkStartOf(widget.spec, gold: widget.gold) +
+        ZMotion.coverShrink,
   );
   var _started = false;
   var _done = false;
@@ -160,6 +183,7 @@ class _CoverBuildAnimationState extends State<CoverBuildAnimation>
           size: Size.infinite,
           painter: _BuildPainter(
             animation: _controller,
+            spec: widget.spec,
             cover: PreparedCover.of(widget.spec),
             color: widget.spec.color,
             mosaic: isMissing && widget.spec.style == CoverStyle.mosaic,
@@ -168,6 +192,9 @@ class _CoverBuildAnimationState extends State<CoverBuildAnimation>
             sets: _sets,
             target: widget.target,
             card: widget.card,
+            gold: widget.gold,
+            goldMark: context.z.goldMark,
+            goldFrame: context.z.gold,
           ),
         ),
       ),
@@ -178,6 +205,7 @@ class _CoverBuildAnimationState extends State<CoverBuildAnimation>
 class _BuildPainter extends CustomPainter {
   _BuildPainter({
     required this.animation,
+    required this.spec,
     required this.cover,
     required this.color,
     required this.mosaic,
@@ -186,8 +214,15 @@ class _BuildPainter extends CustomPainter {
     required this.sets,
     required this.target,
     required this.card,
+    required this.gold,
+    required this.goldMark,
+    required this.goldFrame,
   }) : super(repaint: animation);
+  final CoverGold? gold;
+  final Color goldMark;
+  final Gradient goldFrame;
   final AnimationController animation;
+  final CoverSpec spec;
   final PreparedCover cover;
   final CoverColor color;
   final bool mosaic;
@@ -201,12 +236,13 @@ class _BuildPainter extends CustomPainter {
 
   CoverLook get _look => CoverPalette.looks[color.index];
 
+  double _shrinkFrom() => _shrinkStart(sets, gold: gold != null);
+
   @override
   void paint(Canvas canvas, Size size) {
     final time = animation.value * animation.duration!.inMilliseconds;
-    final moved =
-        ((time - _shrinkStart(sets)) / ZMotion.coverShrink.inMilliseconds)
-            .clamp(0.0, 1.0);
+    final moved = ((time - _shrinkFrom()) / ZMotion.coverShrink.inMilliseconds)
+        .clamp(0.0, 1.0);
     final shrink = _shrinkCurve.transform(moved);
     _paintBackground(canvas, size, shrink);
     final side = math.min(
@@ -232,6 +268,9 @@ class _BuildPainter extends CustomPainter {
       shadow: true,
       ring: CoverPalette.largeHairline,
     );
+    // The gold goes while the cover moves into its card.
+    final tint = 1 - shrink;
+    if (hasPhoto) _paintFrame(canvas, rect, corner, time, tint);
     paintCoverSurface(
       canvas,
       rect,
@@ -245,12 +284,44 @@ class _BuildPainter extends CustomPainter {
           : cover.art.background,
       ghost: !hasPhoto && cover.art.ghost,
       content: (canvas) {
-        if (!hasPhoto) return _paintSteps(canvas, time);
+        if (!hasPhoto) return _paintSteps(canvas, time, tint);
         if (photo case final photo?) {
           paintCoverPhoto(canvas, photo, shown: _uncovered(time));
         }
       },
     );
+  }
+
+  /// A frame in the place of the gold piece, which a picture does not have.
+  void _paintFrame(
+    Canvas canvas,
+    Rect rect,
+    double corner,
+    double time,
+    double tint,
+  ) {
+    final gold = this.gold;
+    if (gold == null || tint == 0) return;
+    final before = cover.art.sets == 0 ? 0 : gold.set;
+    final shown = ((time - _lead - before * _gap(sets)) / _pop).clamp(0.0, 1.0);
+    final alpha = shown * tint;
+    final inner = RRect.fromRectAndRadius(rect, Radius.circular(corner));
+    final outer = inner.inflate(_goldFrame);
+    final glow = ZShadows.goldGlow.single;
+    canvas
+      ..drawRRect(
+        outer,
+        Paint()
+          ..color = goldMark.withValues(alpha: glow.color.a * alpha)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, glow.blurSigma * 2),
+      )
+      ..drawDRRect(
+        outer,
+        inner,
+        Paint()
+          ..shader = goldFrame.createShader(outer.outerRect)
+          ..color = Color.fromRGBO(0, 0, 0, alpha),
+      );
   }
 
   /// The part of an own picture that the sets up to [time] have uncovered.
@@ -283,20 +354,36 @@ class _BuildPainter extends CustomPainter {
     );
   }
 
-  void _paintSteps(Canvas canvas, double time) {
+  void _paintSteps(Canvas canvas, double time, double tint) {
+    final tints = switch (gold) {
+      (:final exercise, :final set) => goldShapes(
+        spec,
+        exercise: exercise,
+        set: set,
+        gold: goldMark,
+      ),
+      null => const <int, Color>{},
+    };
+    void paintStep(int step) =>
+        cover.paintStep(canvas, step, tints: tints, tint: tint);
     for (var step = 0; step < cover.art.steps; step++) {
       final appears = _lead + cover.art.setOfStep(step) * _gap(sets);
       final progress = cover.art.ghost ? 1.0 : (time - appears) / _pop;
       if (progress >= 1) {
-        cover.paintStep(canvas, step);
+        paintStep(step);
       } else if (progress > 0) {
-        _paintPopping(canvas, step, progress);
+        _paintPopping(canvas, step, progress, paintStep);
       }
     }
   }
 
   /// Grows from 0.3 past its size to 1.06 and settles, fading in on the way.
-  void _paintPopping(Canvas canvas, int step, double progress) {
+  void _paintPopping(
+    Canvas canvas,
+    int step,
+    double progress,
+    void Function(int step) paintStep,
+  ) {
     final growing = progress < 0.6;
     final eased = Curves.easeOut.transform(
       growing ? progress / 0.6 : (progress - 0.6) / 0.4,
@@ -312,13 +399,14 @@ class _BuildPainter extends CustomPainter {
       ..translate(center.dx, center.dy)
       ..scale(scale)
       ..translate(-center.dx, -center.dy);
-    cover.paintStep(canvas, step);
+    paintStep(step);
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(_BuildPainter old) =>
       old.cover.key != cover.key ||
+      old.gold != gold ||
       old.photo != photo ||
       old.hasPhoto != hasPhoto ||
       old.target != target ||

@@ -27,6 +27,9 @@ const _closeWorkouts = 3;
 const _closeKg = 2.5;
 const _usualWorkouts = 8;
 
+/// How long the day of every 50th workout stays gold.
+const _goldDays = 7;
+
 /// How many exercises a card lists.
 const _listed = 3;
 
@@ -89,6 +92,19 @@ class HomeAward {
   }
 }
 
+/// The day of every 50th workout while it is gold.
+class GoldDay {
+  const GoldDay({required this.day, required this.number, this.look});
+  final DateTime day;
+  final int number;
+
+  /// Its medal. Not every 50 has one.
+  final MedalLook? look;
+
+  /// `50 workouts`
+  String get title => countText(number, 'workout');
+}
+
 /// The sets of the last 7 days.
 class HomeVolume {
   const HomeVolume({required this.sets, required this.byMuscle});
@@ -115,6 +131,8 @@ class HomeData {
     required this.history,
     this.volume,
     this.award,
+    this.year,
+    this.goldDay,
   });
 
   factory HomeData.read(AppStores stores) {
@@ -126,10 +144,17 @@ class HomeData {
     final running = stores.session.current;
     final insights = stores.insights;
     final goal = countText(profile?.weeklyGoal ?? 3, 'workout');
+    final moments = insights.goldMoments();
+    final year = _year(moments, today);
     return HomeData._(
       today: today,
       firstName: (profile?.name ?? '').trim().split(RegExp(r'\s+')).first,
-      weekText: '${insights.doneThisWeek} of $goal this week',
+      weekText: year == null
+          ? '${insights.doneThisWeek} of $goal this week'
+          : _yearText(year, history.length),
+      year: year,
+      // At most one gold thing on a screen, and the year comes first.
+      goldDay: year == null ? _goldDay(stores, moments, today) : null,
       figure: profile?.figure ?? FigureShape.female,
       hasPlans: stores.plans.plans.isNotEmpty,
       deck: _deck(running, insights.suggestions(), today),
@@ -151,6 +176,10 @@ class HomeData {
   final HomeVolume? volume;
   final HomeAward? award;
 
+  /// Set on the day a full year since the first workout is over.
+  final int? year;
+  final GoldDay? goldDay;
+
   String get greeting => firstName.isEmpty ? 'Hey' : 'Hey, $firstName';
   String get initial =>
       firstName.isEmpty ? '' : firstName.characters.first.toUpperCase();
@@ -159,6 +188,34 @@ class HomeData {
   bool get hasOlderMonths =>
       history.isNotEmpty &&
       history.last.startedAt.isBefore(DateTime(today.year, today.month));
+}
+
+int? _year(List<GoldMoment> moments, DateTime today) => moments
+    .where((m) => m.kind == GoldKind.years && daysBetween(m.day, today) == 0)
+    .firstOrNull
+    ?.number;
+
+String _yearText(int year, int workouts) {
+  final years = year == 1 ? 'One year' : '$year years';
+  return '$years today, ${countText(workouts, 'workout')}';
+}
+
+/// The newest 50th workout, for a week. A day that was also a full year stays
+/// as all others.
+GoldDay? _goldDay(AppStores stores, List<GoldMoment> moments, DateTime today) {
+  final moment = moments.where((m) => m.kind == GoldKind.workouts).lastOrNull;
+  if (moment == null || daysBetween(moment.day, today) >= _goldDays) {
+    return null;
+  }
+  final isYear = moments.any(
+    (m) => m.kind == GoldKind.years && m.day == moment.day,
+  );
+  if (isYear) return null;
+  final medal = AchievementData.read(stores)
+      .reached(AwardKind.workouts)
+      .where((award) => award.value == '${moment.number}')
+      .firstOrNull;
+  return GoldDay(day: moment.day, number: moment.number!, look: medal?.look);
 }
 
 HomeVolume _volume(InsightsReader insights) {

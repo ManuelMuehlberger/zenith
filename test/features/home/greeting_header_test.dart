@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/features/home/greeting_header.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 
 import '../../helpers/redesign_checks.dart';
 
@@ -29,5 +30,23 @@ void main() {
       tester,
       header(() {}, name: 'Bartholomewmaximiliankonstantin'),
     );
+  });
+
+  testWidgets('the circle is gold on the day of a full year', (tester) async {
+    await pumpZ(
+      tester,
+      GreetingHeader(
+        greeting: 'Hey',
+        weekText: 'One year today, 151 workouts',
+        initial: 'A',
+        onProfile: () {},
+        gold: true,
+      ),
+    );
+
+    final gradients = tester
+        .widgetList<Container>(find.byType(Container))
+        .map((c) => (c.decoration as BoxDecoration?)?.gradient);
+    expect(gradients, contains(ZColors.light.gold));
   });
 }

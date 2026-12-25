@@ -41,7 +41,7 @@ import 'scenes/workouts.dart';
 
 const _only = String.fromEnvironment('ONLY');
 
-const _features = <String, List<Scene>>{
+final _features = <String, List<Scene>>{
   'achievements': achievementsScenes,
   'body_weight': bodyWeightScenes,
   'exercises': exercisesScenes,
@@ -84,9 +84,9 @@ Future<List<int>> _render(WidgetTester tester, Scene scene) async {
   );
   await tester.pumpAndSettle();
   await scene.act?.call(tester);
-  await tester.pumpAndSettle();
+  if (!scene.still) await tester.pumpAndSettle();
   // Lists only estimate their length, so grow until nothing scrolls.
-  for (var round = 0; scene.grows && round < 5; round++) {
+  for (var round = 0; scene.grows && !scene.still && round < 5; round++) {
     final hidden = _hiddenHeight(tester);
     if (hidden < 1) break;
     height += hidden.ceilToDouble();

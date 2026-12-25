@@ -137,11 +137,25 @@ class PreparedCover {
     return cover;
   }
 
-  /// The shapes of [step] on the square of 100.
-  void paintStep(Canvas canvas, int step) {
+  /// The shapes of [step] on the square of 100. Those in [tints] are that
+  /// colour, as far as [tint] is towards it.
+  void paintStep(
+    Canvas canvas,
+    int step, {
+    Map<int, Color> tints = const {},
+    double tint = 1,
+  }) {
     final end = math.min(_strokes.length, (step + 1) * art.shapesPerStep);
     for (var i = step * art.shapesPerStep; i < end; i++) {
-      canvas.drawPath(_strokes[i].path, _strokes[i].paint);
+      final stroke = _strokes[i];
+      final to = tints[i];
+      canvas.drawPath(
+        stroke.path,
+        to == null
+            ? stroke.paint
+            : (Paint.from(stroke.paint)
+                ..color = Color.lerp(stroke.paint.color, to, tint)!),
+      );
     }
   }
 

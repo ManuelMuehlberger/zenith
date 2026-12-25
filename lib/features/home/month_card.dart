@@ -5,6 +5,7 @@ import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/surfaces.dart';
 import 'calendar_days.dart';
+import 'home_data.dart';
 
 /// This month, while there is nothing older to show.
 class MonthCard extends StatelessWidget {
@@ -13,12 +14,14 @@ class MonthCard extends StatelessWidget {
     required this.history,
     required this.onWorkout,
     required this.onHistory,
+    this.goldDay,
     super.key,
   });
   final DateTime today;
   final List<PastWorkout> history;
   final ValueChanged<String> onWorkout;
   final VoidCallback onHistory;
+  final GoldDay? goldDay;
 
   @override
   Widget build(BuildContext context) {
@@ -52,6 +55,7 @@ class MonthCard extends StatelessWidget {
             month: today,
             today: today,
             history: history,
+            goldDay: goldDay,
             onWorkout: onWorkout,
             onHistory: onHistory,
           ),

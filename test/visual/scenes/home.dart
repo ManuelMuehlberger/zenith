@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/app_scope.dart';
+import 'package:zenith/dev/sample_data.dart';
 import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/cover.dart';
@@ -10,6 +11,7 @@ import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/features/home/home_page.dart';
 
+import '../../helpers/gold.dart';
 import '../scene.dart';
 
 /// The pictures show the male figure, the sample profile has the female one.
@@ -157,7 +159,31 @@ Future<void> _closeBodyWeight(WidgetTester tester) =>
 Future<void> _closeLifted(WidgetTester tester) =>
     _history(tester, _days(3), (_) => 400);
 
+/// Changes the sample data below Home.
+Future<void> _gold(
+  WidgetTester tester,
+  void Function(SampleData data) change,
+) async {
+  await _male(tester);
+  final stores = AppScope.of(tester.element(find.byType(HomePage)));
+  change((stores.session as SampleSessionStore).data);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _goldDay(WidgetTester tester) => _gold(tester, fiftyWorkouts);
+
+Future<void> _goldCalendar(WidgetTester tester) async {
+  await _goldDay(tester);
+  await _calendar(tester);
+  await tester.tap(find.bySemanticsLabel(RegExp('50 workouts')).first);
+}
+
+Future<void> _year(WidgetTester tester) => _gold(tester, yearToday);
+
 const homeScenes = <Scene>[
+  Scene('home-gold-day', act: _goldDay),
+  Scene('home-gold-calendar', act: _goldCalendar),
+  Scene('home-gold-year', act: _year),
   Scene('home-new-best', act: _newBest),
   Scene('home-new-workouts', act: _newWorkouts),
   Scene('home-new-weeks', act: _newWeeks),
