@@ -4,7 +4,7 @@ import '../../theme/palettes.dart';
 import 'sun_layout.dart';
 import 'sun_names.dart';
 
-/// The sky, the sun in its top right corner and the mountain before it. With a
+/// The sky, the sun in its bottom left corner and the mountain before it. With a
 /// [picked] period its ring and its part of the mountain are lit.
 class SunPainter extends CustomPainter {
   SunPainter({required this.layout, required this.names, this.picked});
@@ -49,7 +49,7 @@ class SunPainter extends CustomPainter {
   }
 
   void _sun(Canvas canvas) {
-    final centre = Offset(layout.width, 0);
+    final centre = layout.centre;
     canvas
       ..save()
       ..clipRect(Rect.fromLTWH(0, 0, layout.width, layout.height))

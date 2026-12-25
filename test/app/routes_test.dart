@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/app_state.dart';
+import 'package:zenith/app/card_route.dart';
 import 'package:zenith/app/routes.dart';
 import 'package:zenith/features/achievements/achievement_data.dart';
 import 'package:zenith/dev/sample_stores.dart';
@@ -222,4 +223,32 @@ void main() {
     );
     expect((page.planId, page.workoutId), ('push-day', 'w1'));
   });
+
+  for (final (title, open) in [
+    ('Strength', Routes.strengthCard),
+    ('Mood', Routes.moodCard),
+  ]) {
+    testWidgets('opens $title out of its card', (tester) async {
+      final context = await _pumpStart(tester);
+
+      unawaited(open(context));
+      await tester.pumpAndSettle();
+
+      expect(CardRoute.holds(tester.element(find.text(title))), isTrue);
+    });
+
+    testWidgets('opens $title at once with reduced motion', (tester) async {
+      await pumpZ(
+        tester,
+        const SizedBox(key: _start),
+        stores: SampleStores(),
+        calm: true,
+      );
+
+      unawaited(open(tester.element(find.byKey(_start))));
+      await tester.pumpAndSettle();
+
+      expect(CardRoute.holds(tester.element(find.text(title))), isFalse);
+    });
+  }
 }

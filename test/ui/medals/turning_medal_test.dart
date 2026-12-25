@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/ui/medals.dart';
@@ -25,6 +26,29 @@ Future<void> _show(
     calm: calm,
   );
   await drawMedals(tester);
+}
+
+/// The middle of the dark number in the drawn medal.
+Future<Offset> _numberAt(WidgetTester tester) async {
+  final boundary = tester.renderObject<RenderRepaintBoundary>(
+    find.descendant(
+      of: find.byType(TurningMedal),
+      matching: find.byType(RepaintBoundary),
+    ),
+  );
+  final image = await tester.runAsync(boundary.toImage);
+  final data = await tester.runAsync(image!.toByteData);
+  final width = image.width;
+  image.dispose();
+  var sum = Offset.zero;
+  var count = 0;
+  for (var i = 0; i < data!.lengthInBytes; i += 4) {
+    if (data.getUint8(i + 3) < 250 || data.getUint8(i) > 90) continue;
+    sum += Offset((i ~/ 4 % width).toDouble(), (i ~/ 4 ~/ width).toDouble());
+    count++;
+  }
+  expect(count, greaterThan(100));
+  return sum / count.toDouble();
 }
 
 void main() {
@@ -68,8 +92,8 @@ void main() {
     final finger = await tester.startGesture(
       tester.getCenter(find.byType(TurningMedal)),
     );
-    await finger.moveBy(const Offset(50, 200));
-    expect(_state(tester).pose.turn, closeTo(look.rest.turn + .6, 1e-9));
+    await finger.moveBy(const Offset(50, -200));
+    expect(_state(tester).pose.turn, closeTo(look.rest.turn - .6, 1e-9));
     expect(_state(tester).pose.tip, 1.3);
     await finger.up();
     await tester.pumpAndSettle();
@@ -78,6 +102,33 @@ void main() {
     expect(turns, closeTo(turns.roundToDouble(), 1e-9));
     expect(_state(tester).pose.tip, look.rest.tip);
     expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('the number goes where the finger goes', (tester) async {
+    for (final way in const [
+      Offset(30, 0),
+      Offset(-30, 0),
+      Offset(0, 25),
+      Offset(0, -25),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      await _show(tester, MedalLook.newBest('70', count: 1));
+      await tester.pumpAndSettle();
+      final before = await _numberAt(tester);
+
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byType(TurningMedal)),
+      );
+      await finger.moveBy(way);
+      await tester.pump();
+      final moved = await _numberAt(tester) - before;
+      await finger.up();
+      await tester.pumpAndSettle();
+
+      final along = (moved.dx * way.dx + moved.dy * way.dy) / way.distance;
+      // Upwards it goes least, as it already leans back at rest.
+      expect(along, greaterThan(1), reason: 'dragged by $way, went $moved');
+    }
   });
 
   testWidgets('a tap plays the entrance again', (tester) async {
@@ -99,7 +150,7 @@ void main() {
 
     await tester.fling(find.byType(TurningMedal), const Offset(90, 0), 2000);
     final left = _state(tester).pose.turn;
-    expect(left, greaterThan(look.rest.turn));
+    expect(left, lessThan(look.rest.turn));
     expect(tester.hasRunningAnimations, isFalse);
 
     await tester.tap(find.byType(TurningMedal));

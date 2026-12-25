@@ -22,7 +22,7 @@ Future<void> _show(WidgetTester tester, SunPainter painter) => pumpZ(
     child: CustomPaint(
       key: const Key('sun'),
       painter: painter,
-      size: const Size(366, 336),
+      size: const Size(366, 264),
     ),
   ),
 );
