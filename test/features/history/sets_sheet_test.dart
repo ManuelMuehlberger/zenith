@@ -53,6 +53,17 @@ void main() {
     expect(_bench(stores, id)[1].kg, 57.5);
   });
 
+  testWidgets('a screen reader hears fewer reps, but less weight', (
+    tester,
+  ) async {
+    final stores = sampleStores();
+    await _open(tester, stores, december(stores, 16).id);
+
+    expect(stepper('Fewer', 'Set 1, 8 reps'), findsOneWidget);
+    expect(stepper('Less', 'Set 1, 8 reps'), findsNothing);
+    expect(stepper('Less', 'Set 2, 60 kg'), findsOneWidget);
+  });
+
   testWidgets('a dumbbell goes through the sizes of the gym', (tester) async {
     final stores = sampleStores();
     final workout = stores.history.workouts.firstWhere(

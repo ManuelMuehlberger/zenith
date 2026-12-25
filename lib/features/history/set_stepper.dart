@@ -16,9 +16,13 @@ class SetStepper extends StatelessWidget {
     required this.width,
     required this.onLess,
     required this.onMore,
+    this.lessLabel = 'Less',
     super.key,
   });
   final String value;
+
+  /// `Fewer` for a count.
+  final String lessLabel;
 
   /// What a screen reader adds to Less and More, such as `Set 1, 8 reps`.
   final String said;
@@ -63,7 +67,7 @@ class SetStepper extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      _button(context, ZIcon.less, 'Less', onLess),
+      _button(context, ZIcon.less, lessLabel, onLess),
       ConstrainedBox(
         constraints: BoxConstraints(minWidth: width),
         child: ExcludeSemantics(

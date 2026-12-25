@@ -163,7 +163,7 @@ Screens are built from these components. A screen must not draw its own button, 
 - **CH2** Chips: a filter, one row that scrolls sideways. The selected chip scrolls into view. At most one chip row per screen.
 - **CH3** Switch: 52 × 32, black when on. The whole row toggles it.
 - **CH4** Radio mark: 24, for picking one of several rows. The whole row is the button.
-- **CH5** Stepper: minus, value, plus. Holding repeats after 400 ms, then every 80 ms. The button at the end of the range is disabled, not hidden. Minus and plus have the same grey circle, also in a row per set. A screen reader hears what they change, for example "Less weight, set 2".
+- **CH5** Stepper: minus, value, plus. Holding repeats after 400 ms, then every 80 ms. The button at the end of the range is disabled, not hidden. Minus and plus have the same grey circle, also in a row per set. A screen reader hears what they change, for example "Less weight, set 2", and for counts "Fewer": "Fewer reps, set 2", "Fewer sets".
 
 ### Page and header
 
