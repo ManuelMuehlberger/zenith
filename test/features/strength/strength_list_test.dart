@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/domain/profile.dart';
+import 'package:zenith/domain/wording.dart';
 import 'package:zenith/features/strength/lift_row.dart';
 import 'package:zenith/features/strength/strength_list.dart';
 
@@ -33,5 +34,23 @@ void main() {
 
     await tester.tap(find.text('a'));
     expect(taps, ['a']);
+    expect(find.text(strengthMeasureText), findsOneWidget);
+  });
+
+  testWidgets('says when the body weight is part of it', (tester) async {
+    await pumpZ(
+      tester,
+      StrengthList(
+        exercises: [strength('a'), strength('b', withBody: true)],
+        unit: WeightUnit.kg,
+        picked: null,
+        onTap: (_) {},
+      ),
+    );
+
+    expect(
+      find.text('$strengthMeasureText. $withBodyWeightText'),
+      findsOneWidget,
+    );
   });
 }

@@ -56,6 +56,25 @@ void main() {
     expect(ExerciseMeasure.reps.current(mixed), 2);
   });
 
+  test('the body weight alone does not make it follow the weight', () {
+    final sessions = [
+      session(
+        const [SetEntry.strength(reps: 12, kg: 0)],
+        ago: 9,
+        oneRepMaxKg: 112,
+        bodyKg: 80,
+      ),
+      session(
+        const [SetEntry.strength(reps: 9, kg: 0)],
+        oneRepMaxKg: 104,
+        bodyKg: 80,
+      ),
+    ];
+
+    expect(_of(_report(sessions: sessions)), ExerciseMeasure.reps);
+    expect(ExerciseMeasure.reps.current(sessions), 0);
+  });
+
   test('takes the latest estimate and the best count', () {
     final sessions = [
       session(const [SetEntry.strength(reps: 12, kg: 0)], oneRepMaxKg: 60),

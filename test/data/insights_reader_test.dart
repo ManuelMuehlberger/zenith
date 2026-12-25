@@ -284,6 +284,36 @@ void main() {
     expect(stores.insights.achievements().workouts.single.current, 0);
   });
 
+  test('pull-ups count the body weight once there is one', () async {
+    final stores = await openStores();
+    testTime = DateTime(2026, 12, 22, 18);
+    for (final (id, day, kg) in [('a', 15, 5.0), ('b', 22, 10.0)]) {
+      await writeWorkout(
+        stores,
+        id,
+        DateTime(2026, 12, day, 9),
+        exercises: [
+          exerciseWith([done(6, kg)], slug: 'pull-up', workoutId: id),
+        ],
+      );
+    }
+    ExerciseStrength pullUp() =>
+        stores.insights.strength(Timeframe.days7).exercises.single;
+    ExerciseReport page() =>
+        stores.insights.exercise('pull-up', Timeframe.days7);
+    expect((pullUp().withBody, pullUp().toKg), (false, 12));
+    expect(pullUp().gainPercent, closeTo(100, 0.001));
+    expect(page().withBody, isFalse);
+
+    await saveProfile(stores);
+    await stores.profile.saveBodyWeight(75);
+
+    expect((pullUp().withBody, pullUp().toKg), (true, 102));
+    expect(pullUp().gainPercent, closeTo(6.25, 0.001));
+    expect(page().sessions.last.oneRepMaxKg, 102);
+    expect(page().gainKg, closeTo(6, 0.001));
+  });
+
   test('everything lifted since the first workout is kept too', () async {
     final stores = await openStores();
     await writeWorkout(stores, 'a', DateTime(2026, 11, 3, 9));

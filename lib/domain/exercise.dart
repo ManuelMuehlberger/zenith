@@ -7,6 +7,18 @@ enum Equipment { barbell, dumbbell, machine, cable, bodyweight }
 /// On these machines the weight is help: more of it makes the exercise easier.
 const _helpedIds = {'assisted-dip', 'assisted-pull-up', 'assisted-chin-up'};
 
+/// These move the whole body, and the weight comes on top of it.
+const _wholeBodyIds = {
+  'pull-up',
+  'pull-up-with-a-neutral-grip',
+  'ring-pull-up',
+  'towel-pull-up',
+  'chest-to-bar',
+  'chin-up',
+  'bar-dip',
+  'ring-dip',
+};
+
 class ExerciseInfo {
   const ExerciseInfo({
     required this.id,
@@ -47,6 +59,10 @@ class ExerciseInfo {
   /// Whether the weight takes some of the body weight off, as on the machine
   /// for assisted pull-ups. More of it is no progress.
   bool get weightHelps => _helpedIds.contains(id);
+
+  /// Whether the body weight is part of what is lifted: pull-ups, chin-ups and
+  /// dips.
+  bool get liftsBody => weightHelps || _wholeBodyIds.contains(id);
 }
 
 /// The two of [ranked] that come closest to [exercise], to swap it for. Both

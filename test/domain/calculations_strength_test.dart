@@ -249,6 +249,94 @@ void main() {
     expect(own.bestKg, isNull);
   });
 
+  group('with a body weight', () {
+    final weights = [
+      BodyWeightEntry(date: DateTime(2026, 12, 14), kg: 70),
+      BodyWeightEntry(date: DateTime(2026, 12, 5), kg: 80),
+    ];
+    final history = [
+      _workout(1, {
+        pullUp: [(6, 0)],
+      }),
+      _workout(8, {
+        pullUp: [(3, 10), (12, 0)],
+      }),
+      _workout(21, {
+        pullUp: [(6, 20)],
+      }),
+    ];
+
+    test('pull-ups count it, also without added weight', () {
+      final strength = strengthReport(
+        history,
+        today: today,
+        frame: Timeframe.all,
+        bodyWeights: weights,
+      ).exercises.single;
+      final own = exerciseReport(
+        history,
+        'pull-up',
+        today: today,
+        frame: Timeframe.all,
+        bodyWeights: weights,
+      );
+
+      // Before the first entry that one counts, then the last one so far.
+      expect(own.sessions.map((s) => s.bodyKg), [80, 80, 70]);
+      expect(own.sessions.map((s) => s.oneRepMaxKg), [96, 112, 108]);
+      // 12 times the body beat 3 times 10 kg more.
+      expect(own.sessions[1].best.reps, 12);
+      expect(own.gainKg, closeTo(12, 0.001));
+      expect((own.bestKg, own.withBody), (20, true));
+      expect((strength.fromKg, strength.toKg), (96, 108));
+      expect(strength.gainPercent, closeTo(12.5, 0.001));
+      expect(strength.withBody, isTrue);
+    });
+
+    test('less help on an assisted machine is more strength', () {
+      final machine = _info('assisted-pull-up', main: Muscle.back);
+      final own = exerciseReport(
+        [
+          _workout(6, {
+            machine: [(6, 40)],
+          }),
+          _workout(8, {
+            machine: [(6, 30), (6, 35)],
+          }),
+          _workout(9, {
+            machine: [(6, 90)],
+          }),
+        ],
+        'assisted-pull-up',
+        today: today,
+        frame: Timeframe.all,
+        bodyWeights: weights,
+      );
+
+      expect(own.sessions.map((s) => s.oneRepMaxKg), [48, 60, 0]);
+      expect(own.sessions[1].best.kg, 30);
+      expect(own.sessions.first.bodyKg, 0);
+      expect(own.gainKg, closeTo(12, 0.001));
+    });
+
+    test('other exercises do not', () {
+      final result = exerciseReport(
+        [
+          _workout(8, {
+            bench: [(6, 50)],
+          }),
+        ],
+        'bench',
+        today: today,
+        frame: Timeframe.all,
+        bodyWeights: weights,
+      );
+
+      expect(result.sessions.single.oneRepMaxKg, 60);
+      expect((result.sessions.single.bodyKg, result.withBody), (0, false));
+    });
+  });
+
   test('one exercise has its sessions, gain and heaviest weight', () {
     final result = exercise('bench-press');
 

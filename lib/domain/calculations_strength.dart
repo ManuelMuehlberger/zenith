@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'calculations_records.dart';
 import 'calendar.dart';
 import 'exercise.dart';
@@ -14,16 +16,49 @@ export 'calculations_records.dart' show achievementReport, workoutSummary;
 /// kg × (1 + reps ÷ 30)
 double oneRepMax(SetEntry set) => set.kg * (1 + set.reps / 30);
 
+/// The body weight on a day: the last entry up to then, or the first one after
+/// it, so that a later first entry makes no jump. Null without any.
+double? Function(DateTime day) _bodyWeightOn(List<BodyWeightEntry> entries) {
+  final sorted = [...entries]..sort((a, b) => a.date.compareTo(b.date));
+  return (day) {
+    var low = 0;
+    var high = sorted.length;
+    while (low < high) {
+      final middle = (low + high) ~/ 2;
+      if (daysBetween(sorted[middle].date, day) >= 0) {
+        low = middle + 1;
+      } else {
+        high = middle;
+      }
+    }
+    return sorted.isEmpty ? null : sorted[max(0, low - 1)].kg;
+  };
+}
+
+/// What [exercise] moves with [set], ST10. [bodyKg] is null without an entry.
+SetEntry _withBody(SetEntry set, ExerciseInfo exercise, double? bodyKg) {
+  if (bodyKg == null || !exercise.liftsBody || set.reps == 0) return set;
+  return SetEntry.strength(
+    reps: set.reps,
+    kg: max(0, exercise.weightHelps ? bodyKg - set.kg : bodyKg + set.kg),
+  );
+}
+
 /// Exercises done with weight, all of them or those of one main [muscle].
 StrengthReport strengthReport(
   List<PastWorkout> history, {
   required DateTime today,
   required Timeframe frame,
   Muscle? muscle,
+  List<BodyWeightEntry> bodyWeights = const [],
 }) {
   // In the order in which the exercises were first trained.
   final weighted = [
-    for (final sessions in _sessionsByExercise(history, today).values)
+    for (final sessions in _sessionsByExercise(
+      history,
+      today,
+      bodyWeights,
+    ).values)
       if (sessions.where(_isWeighted).toList() case final list
           when list.isNotEmpty)
         list,
@@ -62,42 +97,47 @@ ExerciseReport exerciseReport(
   required DateTime today,
   required Timeframe frame,
   ExerciseInfo? exercise,
+  List<BodyWeightEntry> bodyWeights = const [],
 }) {
   final sessions =
-      _sessionsByExercise(history, today, only: exerciseId)[exerciseId] ??
+      _sessionsByExercise(
+        history,
+        today,
+        bodyWeights,
+        only: exerciseId,
+      )[exerciseId] ??
       const <_Session>[];
   final info = exercise ?? sessions.lastOrNull?.exercise;
   if (info == null) {
     throw ArgumentError.value(exerciseId, 'exerciseId', 'never done');
   }
   final weighted = sessions.where(_isWeighted).toList();
+  final heaviest = heaviestKg(sessions.expand((session) => session.sets));
   return ExerciseReport(
     exercise: info,
+    withBody: _countsBody(sessions),
     sessions: List.unmodifiable([
       for (final session in sessions)
         ExerciseSession(
           workout: session.workout,
           sets: List.unmodifiable(session.sets),
           best: session.best,
-          oneRepMaxKg: oneRepMax(session.best),
+          oneRepMaxKg: session.oneRepMaxKg,
+          bodyKg: session.exercise.weightHelps ? 0 : session.bodyKg ?? 0,
           inFrame:
               daysBetween(session.workout.startedAt, today) < daysBack(frame),
         ),
     ]),
     gainKg: weighted.length < 2
         ? null
-        : oneRepMax(weighted.last.best) -
-              oneRepMax(
-                _atStart(
-                  weighted,
-                  (session) => session.workout.startedAt,
-                  today,
-                  frame,
-                ).best,
-              ),
-    bestKg: weighted.isEmpty
-        ? null
-        : heaviestKg(weighted.expand((session) => session.sets)),
+        : weighted.last.oneRepMaxKg -
+              _atStart(
+                weighted,
+                (session) => session.workout.startedAt,
+                today,
+                frame,
+              ).oneRepMaxKg,
+    bestKg: heaviest > 0 ? heaviest : null,
   );
 }
 
@@ -112,23 +152,30 @@ bool followsWeight(Iterable<bool> times) {
       all.where((had) => had).length * 2 >= all.length;
 }
 
-/// One exercise in one workout.
+/// One exercise in one workout. [bodyKg] is null where it does not count.
 typedef _Session = ({
   PastWorkout workout,
   ExerciseInfo exercise,
   List<SetEntry> sets,
   SetEntry best,
+  double? bodyKg,
+  double oneRepMaxKg,
 });
 
-bool _isWeighted(_Session session) => session.best.kg > 0;
+bool _isWeighted(_Session session) => session.oneRepMaxKg > 0;
+
+bool _countsBody(List<_Session> sessions) =>
+    sessions.any((session) => session.bodyKg != null);
 
 /// Oldest first, up to [today].
 Map<String, List<_Session>> _sessionsByExercise(
   List<PastWorkout> history,
-  DateTime today, {
+  DateTime today,
+  List<BodyWeightEntry> bodyWeights, {
   String? only,
 }) {
   final sessions = <String, List<_Session>>{};
+  final bodyWeightOn = _bodyWeightOn(bodyWeights);
   for (final workout in oldestFirst(history)) {
     if (daysBetween(workout.startedAt, today) < 0) continue;
     final exercises = {
@@ -138,11 +185,20 @@ Map<String, List<_Session>> _sessionsByExercise(
     };
     for (final MapEntry(key: id, value: exercise) in exercises.entries) {
       final sets = setsOf(workout, id);
+      final bodyKg = exercise.liftsBody
+          ? bodyWeightOn(workout.startedAt)
+          : null;
+      SetEntry lifted(SetEntry set) => _withBody(set, exercise, bodyKg);
+      final best = sets.reduce(
+        (a, b) => isBetterSet(lifted(b), lifted(a)) ? b : a,
+      );
       sessions.putIfAbsent(id, () => []).add((
         workout: workout,
         exercise: exercise,
         sets: sets,
-        best: sets.reduce((a, b) => isBetterSet(b, a) ? b : a),
+        best: best,
+        bodyKg: bodyKg,
+        oneRepMaxKg: oneRepMax(lifted(best)),
       ));
     }
   }
@@ -177,23 +233,27 @@ ExerciseStrength _strength(
   DateTime today,
   Timeframe frame,
 ) {
-  final first = oneRepMax(sessions.first.best);
-  final from = oneRepMax(
-    _atStart(sessions, (s) => s.workout.startedAt, today, frame).best,
-  );
-  final to = oneRepMax(sessions.last.best);
+  final first = sessions.first.oneRepMaxKg;
+  final from = _atStart(
+    sessions,
+    (s) => s.workout.startedAt,
+    today,
+    frame,
+  ).oneRepMaxKg;
+  final to = sessions.last.oneRepMaxKg;
   return ExerciseStrength(
     exercise: sessions.last.exercise,
     points: List.unmodifiable([
       for (final session in sessions)
         StrengthPoint(
           date: session.workout.startedAt,
-          percent: (oneRepMax(session.best) / first - 1) * 100,
+          percent: (session.oneRepMaxKg / first - 1) * 100,
           sets: session.sets.length,
         ),
     ]),
     fromKg: from,
     toKg: to,
+    withBody: _countsBody(sessions),
     gainPercent: sessions.length < 2 ? null : (to / from - 1) * 100,
   );
 }

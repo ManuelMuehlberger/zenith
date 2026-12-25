@@ -119,11 +119,23 @@ class WavePainter extends CustomPainter {
     _text(
       canvas,
       weights.last,
-      Offset(350 * sx, line.points.last.dy - 16),
+      Offset(350 * sx, lastBaseline(line)),
       align: 1,
       bold: true,
     );
   }
+
+  /// Where the latest estimate stands: above all of the line that is below it,
+  /// as the line can fall at the end.
+  static double lastBaseline(WaveLine line) =>
+      line.points
+          .where((point) => point.dx > 350 - _lastWidth)
+          .map((point) => point.dy)
+          .fold(line.points.last.dy, math.min) -
+      16;
+
+  /// As wide as `228 kg` in the largest text it is drawn in.
+  static const _lastWidth = 72;
 
   void _dates(Canvas canvas, double sx) {
     final y = solo ? WaveLayout.soloDates : WaveLayout.dates;

@@ -250,6 +250,7 @@ void main() {
         strengthMeasureText,
         'Estimated one-rep max, from weight and reps',
       );
+      expect(withBodyWeightText, 'Pull-ups and dips count your body weight');
     });
   });
 
