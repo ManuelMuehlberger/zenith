@@ -56,3 +56,6 @@ The body weight goes both ways between Zenith and Apple Health or Health Connect
 - Pictures for the exercises of the list. Needs a source with a clear licence.
 - Another look at the design directions of the running workout.
 - Choosing the part of an own cover picture that is shown. Today it is the middle.
+- Entering a forgotten workout from the calendar.
+- Completing a past workout: add or remove an exercise, change the date, use the weight picker.
+- One answer to "am I getting stronger" across the finish page, Insights, Strength and the exercise page. Needs research first.

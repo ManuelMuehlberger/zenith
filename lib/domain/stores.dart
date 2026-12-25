@@ -250,6 +250,20 @@ abstract interface class BackupStore {
   Future<BackupResult> restore();
 }
 
+/// What belongs to this phone and not to the data. It is in no backup.
+abstract interface class PhoneStore implements Listenable {
+  /// When a backup was last saved. Null if never.
+  DateTime? get lastBackup;
+
+  /// A backup was saved now.
+  Future<void> noteBackup();
+
+  /// The timeframe the person chose for the Insights pages. Null without one.
+  Timeframe? get timeframe;
+
+  Future<void> chooseTimeframe(Timeframe frame);
+}
+
 /// What only the debug section of Profile can do with the data.
 abstract interface class DebugStore {
   /// Adds two years of made up training, which ends yesterday. Nothing that is
@@ -275,6 +289,7 @@ class AppStores {
     required this.backup,
     this.now = DateTime.now,
     this.health,
+    this.phone,
     this.debug,
     this.liveTarget,
   });
@@ -289,6 +304,9 @@ class AppStores {
 
   /// Null in samples.
   final HealthStore? health;
+
+  /// Null where nothing is kept on the phone.
+  final PhoneStore? phone;
 
   /// Null in an app without the debug section.
   final DebugStore? debug;

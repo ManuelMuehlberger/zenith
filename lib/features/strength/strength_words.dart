@@ -17,6 +17,40 @@ const _longSpan = 300;
 double _kgOn(ExerciseStrength e, DateTime today, DateTime day) =>
     e.toKg * ratioOn(e, day) / ratioOn(e, today);
 
+/// Whether every one of [exercises] is shown with the same weight on [day] as
+/// at the start, so that no percent beside them may say otherwise (HI5).
+bool _sameShown(
+  WaveModel model,
+  Iterable<ExerciseStrength> exercises,
+  DateTime day,
+  WeightUnit unit,
+) => exercises.every(
+  (e) =>
+      shownEstimate(e.fromKg, unit) ==
+      shownEstimate(
+        day == model.span.today ? e.toKg : _kgOn(e, model.span.today, day),
+        unit,
+      ),
+);
+
+/// The share of one wave on [day], for the legend and the screen reader.
+String waveShare(
+  WaveModel model,
+  ExerciseStrength e,
+  DateTime day,
+  WeightUnit unit,
+) {
+  if (!model.grown || e.points.length < 2) return startText;
+  if (_sameShown(model, [e], day, unit)) return shownChangeText(0, unit);
+  return shareText(model.gainOf(e, day));
+}
+
+/// The share of all waves together on [day].
+String overallShare(WaveModel model, DateTime day, WeightUnit unit) =>
+    _sameShown(model, model.about, day, unit)
+    ? shownChangeText(0, unit)
+    : shareText(averageGain(model.about, model.span.from, day));
+
 Headline _start(WaveModel model, WeightUnit unit) {
   final picked = model.picked;
   if (picked != null) {
@@ -49,13 +83,14 @@ Headline headlineOf(
   final picked = model.picked;
   final day = past ?? span.today;
   final trained = model.about.any((e) => span.pointsOf(e).isNotEmpty);
+  // One exercise is named in kg, several in percent (HI5).
   final value = picked != null && past != null
       ? wholeWeightText(_kgOn(picked, span.today, past), unit)
       : picked != null
-      ? shareText(model.gainOf(picked))
+      ? estimateChangeText(picked.fromKg, picked.toKg, unit)
       : !trained
       ? notTrainedText
-      : shareText(averageGain(model.about, span.from, day));
+      : overallShare(model, day, unit);
   final when = past == null
       ? (span.sinceStart
             ? 'since ${monthYearText(span.from)}'
@@ -104,24 +139,22 @@ WaveEnds? endsOf(WaveModel model, WeightUnit unit) {
   final picked = model.picked;
   if (picked == null || !model.grown) return null;
   return (
-    first: wholeWeightText(
-      _kgOn(picked, model.span.today, model.span.from),
-      unit,
-    ),
+    first: wholeWeightText(picked.fromKg, unit),
     last: wholeWeightText(picked.toKg, unit),
   );
 }
 
 /// What the picture says to a screen reader.
-String pictureText(WaveModel model) {
-  String gain(ExerciseStrength e) => !model.grown || e.points.length < 2
-      ? startText
-      : shareText(model.gainOf(e));
+String pictureText(WaveModel model, WeightUnit unit) {
+  final today = model.span.today;
+  if (model.picked case final one? when model.grown && one.points.length > 1) {
+    return '${one.exercise.name} '
+        '${spanText(one.fromKg, one.toKg, unit)}, '
+        '${estimateChangeText(one.fromKg, one.toKg, unit)}';
+  }
   return [
-    if (model.grown)
-      'All together '
-          '${shareText(averageGain(model.about, model.span.from, model.span.today))}',
+    if (model.grown) 'All together ${overallShare(model, today, unit)}',
     for (final e in model.picked != null ? [model.picked!] : model.ranked)
-      '${e.exercise.name} ${gain(e)}',
+      '${e.exercise.name} ${waveShare(model, e, today, unit)}',
   ].join(', ');
 }

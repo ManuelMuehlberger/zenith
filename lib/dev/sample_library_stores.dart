@@ -523,12 +523,14 @@ class SampleHistoryStore extends SampleStore implements HistoryStore {
 
 // policy: allow-public-api one of the sample stores.
 class SampleBackupStore implements BackupStore {
-  SampleBackupStore(this.data);
+  SampleBackupStore(this.data, [this.phone]);
   final SampleData data;
+  final PhoneStore? phone;
 
   @override
   Future<BackupResult> save() async {
     data.command();
+    await phone?.noteBackup();
     return BackupResult.done;
   }
 

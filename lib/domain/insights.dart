@@ -136,6 +136,7 @@ class ExerciseStrength {
   const ExerciseStrength({
     required this.exercise,
     required this.points,
+    required this.firstKg,
     required this.fromKg,
     required this.toKg,
     required this.gainPercent,
@@ -143,6 +144,9 @@ class ExerciseStrength {
   });
   final ExerciseInfo exercise;
   final List<StrengthPoint> points;
+
+  /// The estimate of the first workout with it.
+  final double firstKg;
   final double fromKg;
   final double toKg;
 

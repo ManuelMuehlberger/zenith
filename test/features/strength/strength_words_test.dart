@@ -47,6 +47,46 @@ void main() {
     expect(_headline(_model(picked: 'a')).note, 'a, since August 2025');
   });
 
+  test('one exercise changes by the difference of its two numbers', () {
+    for (final (percent, value) in [
+      // 50 to 80 kg.
+      (60.0, '+30 kg'),
+      // 50 to 45 kg.
+      (-10.0, '−5 kg'),
+      // 50 to 50.4 kg, both written 50.
+      (0.8, 'Same'),
+    ]) {
+      final model = _model(
+        all: [strength('a', percent: percent)],
+        picked: 'a',
+      );
+      final ends = endsOf(model, WeightUnit.kg)!;
+
+      expect(_headline(model).value, value, reason: '$percent');
+      expect(pictureText(model, WeightUnit.kg), endsWith(value));
+      expect(ends.first, '50 kg');
+    }
+    expect(
+      headlineOf(
+        _model(picked: 'a'),
+        frame: Timeframe.all,
+        unit: WeightUnit.lb,
+      ).value,
+      // 110 lb to 176 lb.
+      '+66 lb',
+    );
+  });
+
+  test('no percent says more than the two weights beside it', () {
+    final list = [strength('a', percent: 0.8)];
+    final model = _model(all: list);
+
+    expect(pictureText(model, WeightUnit.kg), 'All together Same, a Same');
+    expect(_headline(model).value, 'Same');
+    // In lb the same two weights are written 110 and 111.
+    expect(pictureText(model, WeightUnit.lb), 'All together +1%, a +1%');
+  });
+
   test('says a day or a month that was dragged to', () {
     final past = today.subtract(const Duration(days: 100));
 
@@ -66,7 +106,7 @@ void main() {
     expect(_headline(_model(all: list, picked: 'a')).value, '50 kg');
     expect(datesOf(_model(all: list)), isEmpty);
     expect(endsOf(_model(all: list, picked: 'a'), WeightUnit.kg), isNull);
-    expect(pictureText(_model(all: list)), 'a start');
+    expect(pictureText(_model(all: list), WeightUnit.kg), 'a start');
   });
 
   test('has words without weight and for a muscle without it', () {
@@ -95,6 +135,9 @@ void main() {
       first: '50 kg',
       last: '80 kg',
     ));
-    expect(pictureText(_model()), 'All together +40%, a +60%, b +20%');
+    expect(
+      pictureText(_model(), WeightUnit.kg),
+      'All together +40%, a +60%, b +20%',
+    );
   });
 }

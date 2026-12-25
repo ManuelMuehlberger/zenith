@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zenith/features/history/calendar_month_card.dart';
 import 'package:zenith/features/history/history_data.dart';
 import 'package:zenith/features/history/workout_row.dart';
@@ -46,5 +47,32 @@ void main() {
 
     expect(opened, 'early');
     expect(find.byType(WorkoutRow), findsNothing);
+  });
+
+  testWidgets('dims the days without the chosen workout', (tester) async {
+    final stores = sampleStores();
+    add(stores, id: 'early', at: DateTime(2026, 12, 16, 7, 30));
+    final month = HistoryData.read(stores).months.first;
+    Future<int> dimmed(Set<String>? only) async {
+      await pumpCard(
+        tester,
+        CalendarMonthCard(
+          month,
+          today: sampleDay,
+          onWorkout: (_) {},
+          only: only,
+        ),
+      );
+      return tester
+          .widgetList<Opacity>(find.byType(Opacity))
+          .where((o) => o.opacity == 0.2)
+          .length;
+    }
+
+    final days = {for (final w in month.workouts) w.startedAt.day}.length;
+    expect(await dimmed(null), 0);
+    // A day with a chosen workout keeps its colour, also with another one.
+    expect(await dimmed({'early'}), days - 1);
+    expect(await dimmed({}), days);
   });
 }

@@ -154,7 +154,7 @@ class _ControlsGalleryState extends State<ControlsGallery> {
     value: '$_sets',
     size: size,
     compact: compact,
-    lessLabel: 'Less sets',
+    lessLabel: 'Fewer sets',
     moreLabel: 'More sets',
     onLess: _sets <= 1 ? null : () => setState(() => _sets--),
     onMore: _sets >= 10 ? null : () => setState(() => _sets++),

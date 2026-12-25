@@ -62,6 +62,16 @@ void main() {
     expect(stores.now().isAfter(start), isTrue);
   });
 
+  test('a saved backup is noted on the sample phone', () async {
+    final now = DateTime(2026, 12, 22, 18);
+    final stores = SampleStores(now: () => now);
+    expect(stores.phone!.lastBackup, isNull);
+
+    await stores.backup.save();
+
+    expect(stores.phone!.lastBackup, now);
+  });
+
   test('a clock can be given', () {
     final time = DateTime(2026, 12, 22, 9);
 

@@ -59,12 +59,7 @@ Future<OpenWorkoutChoice?> askBeforeStarting(
           OpenWorkoutChoice.finish,
           ZButtonKind.second,
         ),
-      _button(
-        sheet,
-        'Discard and start new',
-        OpenWorkoutChoice.discard,
-        ZButtonKind.quiet,
-      ),
+      _discardButton(sheet, 'Discard and start new'),
     ]),
   );
   if (choice != OpenWorkoutChoice.discard || logged == 0) return choice;
@@ -78,17 +73,8 @@ Future<OpenWorkoutChoice?> askToDiscardSets(BuildContext context, int logged) =>
       context,
       title: 'Discard ${countText(logged, 'logged set')}?',
       builder: (sheet) => sheetButtons([
-        _button(
-          sheet,
-          'Discard workout',
-          OpenWorkoutChoice.discard,
-          ZButtonKind.main,
-        ),
-        ZButton(
-          'Keep going',
-          kind: ZButtonKind.second,
-          onPressed: () => Navigator.of(sheet).pop(),
-        ),
+        ZButton('Keep going', onPressed: () => Navigator.of(sheet).pop()),
+        _discardButton(sheet, 'Discard workout'),
       ]),
     );
 
@@ -107,4 +93,12 @@ Widget _button(
   label,
   kind: kind,
   onPressed: () => Navigator.of(sheet).pop(choice),
+);
+
+/// Discarding looks the same in every sheet (BT9).
+Widget _discardButton(BuildContext sheet, String label) => ZButton(
+  label,
+  kind: ZButtonKind.quiet,
+  danger: true,
+  onPressed: () => Navigator.of(sheet).pop(OpenWorkoutChoice.discard),
 );

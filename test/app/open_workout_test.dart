@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/open_workout.dart';
@@ -64,5 +66,23 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(await choice, OpenWorkoutChoice.discard);
+  });
+
+  testWidgets('discarding is red, also when it asks again', (tester) async {
+    final stores = standing();
+    await pumpZ(tester, const SizedBox(key: _start), stores: stores);
+    unawaited(
+      askBeforeStarting(
+        tester.element(find.byKey(_start)),
+        stores.session.current!,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expectDiscardButton(tester, 'Discard and start new');
+    await tester.tap(find.text('Discard and start new'));
+    await tester.pumpAndSettle();
+
+    expectDiscardButton(tester, 'Discard workout');
   });
 }

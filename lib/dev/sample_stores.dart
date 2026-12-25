@@ -1,11 +1,13 @@
 import 'package:flutter/foundation.dart';
 
 import '../domain/cover.dart';
+import '../domain/insights.dart';
 import '../domain/plan.dart';
 import '../domain/stores.dart';
 import 'sample_data.dart';
 import 'sample_insights.dart';
 import 'sample_library_stores.dart';
+import 'sample_phone_store.dart';
 import 'sample_session_store.dart';
 
 // policy: allow-public-api users of the stores need their exception.
@@ -47,10 +49,12 @@ class SampleStores extends AppStores {
       fails: variant == SampleVariant.failing,
     );
     _fill(data, variant);
-    return SampleStores._(data, variant);
+    // The sample phone has 7 days chosen, as most pictures are drawn.
+    final phone = SamplePhoneStore(data.now)..timeframe = Timeframe.days7;
+    return SampleStores._(data, variant, phone);
   }
 
-  SampleStores._(SampleData data, this.variant)
+  SampleStores._(SampleData data, this.variant, SamplePhoneStore phone)
     : super(
         profile: SampleProfileStore(data),
         exercises: SampleExerciseStore(data),
@@ -58,8 +62,9 @@ class SampleStores extends AppStores {
         session: SampleSessionStore(data),
         history: SampleHistoryStore(data),
         insights: SampleInsightsReader(data),
-        backup: SampleBackupStore(data),
+        backup: SampleBackupStore(data, phone),
         now: data.now,
+        phone: phone,
         liveTarget: ValueNotifier(null),
       );
 

@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'calendar.dart';
+import 'insights.dart';
 
 /// What "All" cuts the history into.
 enum PeriodUnit {
@@ -58,3 +59,21 @@ List<Period> periodsOf(DateTime first, DateTime today) {
 /// The weeks an average over [days] is divided by: the real number, at least
 /// one.
 double weeksOf(int days) => max(days, 7) / 7;
+
+/// The timeframe the Insights pages show (HD3). Without a choice it is 4 weeks
+/// once the [first] workout is 28 days old, else 7 days. In the first week only
+/// "All" can be chosen besides 7 days, so anything else shows 7 days.
+Timeframe shownTimeframe(
+  Timeframe? chosen, {
+  required DateTime? first,
+  required DateTime today,
+}) {
+  if (first == null) return Timeframe.days7;
+  final age = daysBetween(first, today);
+  if (chosen == null) {
+    return age >= daysBack(Timeframe.weeks4)
+        ? Timeframe.weeks4
+        : Timeframe.days7;
+  }
+  return age < 7 && chosen != Timeframe.all ? Timeframe.days7 : chosen;
+}

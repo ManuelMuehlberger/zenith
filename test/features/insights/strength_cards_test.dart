@@ -36,7 +36,8 @@ void main() {
     expect(find.text('since August'), findsOneWidget);
     // The month stands alone, without a year.
     expect(find.textContaining('August 2026'), findsNothing);
-    expect(find.text('Face pull +105%'), findsOneWidget);
+    // One exercise is named in kg.
+    expect(find.text('Face pull +15 kg'), findsOneWidget);
   });
 
   testWidgets('says when nothing was repeated yet', (tester) async {

@@ -9,6 +9,7 @@ import 'exercise_store.dart';
 import 'health_sync.dart';
 import 'history_store.dart';
 import 'insights_reader.dart';
+import 'phone_store.dart';
 import 'plan_store.dart';
 import 'profile_store.dart';
 import 'session_store.dart';
@@ -24,6 +25,7 @@ class RealStores extends AppStores {
     this._session,
     this._insights,
     this._health,
+    this._phone,
     StoredBackupStore backup,
     Clock now,
     DebugStore? debug,
@@ -37,6 +39,7 @@ class RealStores extends AppStores {
         insights: _insights,
         backup: backup,
         health: _health,
+        phone: _phone,
         now: now,
         debug: debug,
         liveTarget: liveTarget,
@@ -49,10 +52,12 @@ class RealStores extends AppStores {
   final RunningSessionStore _session;
   final StoredInsightsReader _insights;
   final HealthSync _health;
+  final StoredPhoneStore _phone;
 
   /// Reads everything. Throws if the data cannot be read, so that no screen
   /// takes it for gone.
   Future<void> load() async {
+    await _phone.load();
     await _exercises.load();
     await _profile.load();
     await _history.load();
@@ -62,6 +67,7 @@ class RealStores extends AppStores {
   }
 
   void dispose() {
+    _phone.dispose();
     _health.dispose();
     _insights.dispose();
     _plans.dispose();
@@ -89,6 +95,7 @@ RealStores realStores({
     history: history,
     profile: profile,
   );
+  final phone = StoredPhoneStore(now: now);
   final liveTarget = ValueNotifier<LiveTarget?>(null);
   late final RealStores stores;
   Future<void> reload() async {
@@ -122,8 +129,10 @@ RealStores realStores({
       now: now,
     ),
     HealthSync(profile: profile, bridge: healthBridge, now: now),
+    phone,
     StoredBackupStore(
       service: backupService,
+      onSaved: phone.noteBackup,
       // Pages must not show what was read before the restore, or nothing.
       reload: reload,
     ),

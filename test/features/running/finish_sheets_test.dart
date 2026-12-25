@@ -25,10 +25,12 @@ void main() {
   testWidgets('discarding logged sets asks once more', (tester) async {
     final page = await Running.pump(tester);
     await page.tap('Finish');
+    expectDiscardButton(tester, 'Discard workout');
     await page.tap('Discard workout');
 
     expect(find.text('Discard 5 logged sets?'), findsOneWidget);
     expect(page.stores.session.current, isNotNull);
+    expectDiscardButton(tester, 'Discard workout');
     await page.tap('Discard workout');
 
     expect(page.stores.session.current, isNull);
@@ -46,6 +48,7 @@ void main() {
     await page.tap('Finish');
     expect(find.text('No sets logged yet'), findsOneWidget);
     expect(find.text('Finish workout'), findsNothing);
+    expectDiscardButton(tester, 'Discard workout');
     await page.tap('Discard workout');
 
     expect(page.stores.session.current, isNull);

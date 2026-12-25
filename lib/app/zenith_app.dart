@@ -29,7 +29,7 @@ class ZenithApp extends StatefulWidget {
 }
 
 class _ZenithAppState extends State<ZenithApp> {
-  final _state = AppState();
+  late final _state = AppState(widget.stores);
 
   @override
   void initState() {

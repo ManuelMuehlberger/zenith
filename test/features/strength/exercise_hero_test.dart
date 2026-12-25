@@ -17,6 +17,7 @@ Future<void> _pump(
   double? gainKg,
   double? bestKg,
   int? selected,
+  WeightUnit unit = WeightUnit.kg,
 }) => pumpZ(
   tester,
   ExerciseHero(
@@ -27,7 +28,7 @@ Future<void> _pump(
       bestKg: bestKg,
     ),
     frame: Timeframe.weeks4,
-    unit: WeightUnit.kg,
+    unit: unit,
     today: today,
     selected: selected,
     onSelected: (_) {},
@@ -106,6 +107,26 @@ void main() {
     await _pump(tester, sessions: sessions, gainKg: 1.2, bestKg: 60);
 
     expect(find.text('+2 kg'), findsOneWidget);
+  });
+
+  testWidgets('two numbers that are written the same are no gain', (
+    tester,
+  ) async {
+    final sessions = [
+      session(_sets, ago: 40, inFrame: false, oneRepMaxKg: 100.3),
+      session(_sets, oneRepMaxKg: 100.4),
+    ];
+
+    await _pump(
+      tester,
+      sessions: sessions,
+      gainKg: 100.4 - 100.3,
+      bestKg: 60,
+      unit: WeightUnit.lb,
+    );
+
+    expect(find.text('221 lb'), findsOneWidget);
+    expect(find.text('Same'), findsOneWidget);
   });
 
   testWidgets('shows the chosen day', (tester) async {

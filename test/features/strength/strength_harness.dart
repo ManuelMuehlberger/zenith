@@ -72,6 +72,7 @@ ExerciseStrength strength(
         percent: index == 0 ? 0 : percent ?? 0,
       ),
   ],
+  firstKg: 50,
   fromKg: 50,
   toKg: 50 * (1 + (percent ?? 0) / 100),
   gainPercent: percent,

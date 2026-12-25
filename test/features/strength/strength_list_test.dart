@@ -19,6 +19,8 @@ void main() {
           strength('a', percent: 20),
           strength('b'),
           strength('c', percent: null),
+          // 50 to 50.4 kg, both written 50.
+          strength('d', percent: 0.8),
         ],
         unit: WeightUnit.kg,
         picked: 'b',
@@ -27,10 +29,14 @@ void main() {
     );
 
     expect(find.text('50 to 60 kg'), findsOneWidget);
+    expect(find.text('+10 kg'), findsOneWidget);
+    expect(find.text('50 kg'), findsNWidgets(2));
+    expect(find.text('Same'), findsOneWidget);
+    expect(find.textContaining('%'), findsNothing);
     expect(find.text('start'), findsOneWidget);
     final rows = tester.widgetList<LiftRow>(find.byType(LiftRow)).toList();
-    expect(rows.map((r) => r.highlighted), [false, true, false]);
-    expect(rows.map((r) => r.line), [false, false, false]);
+    expect(rows.map((r) => r.highlighted), [false, true, false, false]);
+    expect(rows.map((r) => r.line), [false, false, false, true]);
 
     await tester.tap(find.text('a'));
     expect(taps, ['a']);

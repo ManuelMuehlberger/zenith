@@ -116,9 +116,20 @@ Future<void> _delete(WidgetTester tester) async {
   await _tap(tester, 'Delete workout');
 }
 
+/// Only the Push day, in the calendar and in the list.
+Future<void> _one(WidgetTester tester) =>
+    _tap(tester, RegExp(r'^Push day, \d+ times'));
+
+Future<void> _oneList(WidgetTester tester) async {
+  await _list(tester);
+  await _one(tester);
+}
+
 const historyScenes = <Scene>[
   Scene('history', page: HistoryPage.new),
   Scene('history--list', page: HistoryPage.new, act: _list),
+  Scene('history--one', page: HistoryPage.new, act: _one),
+  Scene('history--list-one', page: HistoryPage.new, act: _oneList),
   Scene('history--overview', page: WorkoutTimePage.new),
   Scene('past-workout', page: _PushDay.new, act: _asDrawn),
   Scene('past-workout--one-medal', page: _oneMedal),

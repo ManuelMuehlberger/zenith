@@ -29,7 +29,7 @@ void main() {
     PlannedExercise bench() => onPage(stores).exercises.first;
 
     await tap(tester, 'More sets');
-    await tap(tester, 'Less reps');
+    await tap(tester, 'Fewer reps');
     await tap(tester, 'More weight');
     await tap(tester, 'Less rest');
 
@@ -68,7 +68,7 @@ void main() {
     await tap(tester, 'Each set');
 
     for (final label in [
-      'Less reps, set 2',
+      'Fewer reps, set 2',
       'More reps, set 2',
       'Less weight, set 2',
       'More weight, set 2',
@@ -76,6 +76,8 @@ void main() {
       expect(find.bySemanticsLabel(label), findsOneWidget);
     }
     expect(find.bySemanticsLabel('Less'), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('^Less (reps|sets)')), findsNothing);
+    expect(find.bySemanticsLabel('Fewer sets'), findsOneWidget);
   });
 
   testWidgets('opens in each set mode when the sets differ', (tester) async {

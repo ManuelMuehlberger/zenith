@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/insights.dart';
+import 'package:zenith/domain/profile.dart';
 import 'package:zenith/domain/strength_waves.dart';
 import 'package:zenith/features/strength/strength_legend.dart';
 import 'package:zenith/features/strength/wave_scene.dart';
@@ -26,6 +27,7 @@ Future<List<String>> _pump(
       child: StrengthLegend(
         model: model,
         day: today,
+        unit: WeightUnit.kg,
         onOverall: () => taps.add('overall'),
         onExercise: taps.add,
       ),

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/achievements/achievements_page.dart';
 import 'package:zenith/features/profile/debug_section.dart';
@@ -32,6 +33,29 @@ void main() {
     }
     // There is no dark mode yet.
     expect(find.text('Appearance'), findsNothing);
+  });
+
+  testWidgets('says when the last backup was saved', (tester) async {
+    final stores = sampleStores();
+    await pumpProfile(tester, stores);
+    expect(find.text('Never saved'), findsOneWidget);
+
+    await tester.tap(find.text('Save a backup'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Last one today'), findsOneWidget);
+    expect(find.text('Never saved'), findsNothing);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('says nothing about backups before the first workout', (
+    tester,
+  ) async {
+    await pumpProfile(tester, sampleStores(SampleVariant.firstDay));
+
+    expect(find.text('Never saved'), findsNothing);
+    expect(find.textContaining('Last one'), findsNothing);
   });
 
   testWidgets('has the health app only where there is one', (tester) async {

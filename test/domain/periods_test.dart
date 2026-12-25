@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/periods.dart';
 import 'package:zenith/domain/wording.dart';
 
@@ -7,6 +8,36 @@ List<String> _named(DateTime first, DateTime today) => [
 ];
 
 void main() {
+  group('the shown timeframe', () {
+    final today = DateTime(2026, 12, 29);
+    Timeframe shown(Timeframe? chosen, int? daysAgo) => shownTimeframe(
+      chosen,
+      first: daysAgo == null ? null : DateTime(2026, 12, 29 - daysAgo, 23, 30),
+      today: today,
+    );
+
+    test('without a choice is 4 weeks from 28 days of history on', () {
+      expect(shown(null, null), Timeframe.days7);
+      expect(shown(null, 0), Timeframe.days7);
+      expect(shown(null, 27), Timeframe.days7);
+      expect(shown(null, 28), Timeframe.weeks4);
+      expect(shown(null, 400), Timeframe.weeks4);
+    });
+
+    test('is the choice after the first week', () {
+      for (final frame in Timeframe.values) {
+        expect(shown(frame, 7), frame);
+      }
+    });
+
+    test('falls back to 7 days for what the first week cannot offer', () {
+      expect(shown(Timeframe.weeks4, 6), Timeframe.days7);
+      expect(shown(Timeframe.months6, 6), Timeframe.days7);
+      expect(shown(Timeframe.all, 6), Timeframe.all);
+      expect(shown(Timeframe.months6, null), Timeframe.days7);
+    });
+  });
+
   test('months up to 36, quarters up to 120, then years', () {
     expect(periodUnitFor(1), PeriodUnit.month);
     expect(periodUnitFor(36), PeriodUnit.month);
