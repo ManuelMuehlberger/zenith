@@ -4,6 +4,9 @@ enum ExerciseKind { strength, cardio }
 
 enum Equipment { barbell, dumbbell, machine, cable, bodyweight }
 
+/// On these machines the weight is help: more of it makes the exercise easier.
+const _helpedIds = {'assisted-dip', 'assisted-pull-up', 'assisted-chin-up'};
+
 class ExerciseInfo {
   const ExerciseInfo({
     required this.id,
@@ -40,6 +43,10 @@ class ExerciseInfo {
   /// Whether a machine is loaded with plates. Only used for
   /// [Equipment.machine].
   final bool loadsPlates;
+
+  /// Whether the weight takes some of the body weight off, as on the machine
+  /// for assisted pull-ups. More of it is no progress.
+  bool get weightHelps => _helpedIds.contains(id);
 }
 
 /// The two of [ranked] that come closest to [exercise], to swap it for. Both

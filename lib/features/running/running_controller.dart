@@ -120,7 +120,18 @@ class RunningController extends ChangeNotifier {
 
   /// The values [set] shows while it has the wheels.
   SetEntry entryOf(SessionSet set) =>
-      session.draftOf(set) ?? set.logged ?? set.planned;
+      session.draftOf(set) ?? set.logged ?? _startOf(set);
+
+  /// See [strengthStart]. Cardio starts as it was planned.
+  SetEntry _startOf(SessionSet set) {
+    final info = workout?.exercises
+        .where((e) => e.sets.any((s) => s.id == set.id))
+        .firstOrNull
+        ?.exercise;
+    return info == null || info.kind == ExerciseKind.cardio
+        ? set.planned
+        : strengthStart(info, set, unit);
+  }
 
   /// Like [entryOf], with the effort level that is logged, see [cardioEntry].
   SetEntry cardioEntryOf(SessionExercise exercise, SessionSet set) =>

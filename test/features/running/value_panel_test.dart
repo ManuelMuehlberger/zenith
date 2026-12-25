@@ -236,6 +236,32 @@ void main() {
     }
   }
 
+  testWidgets('the small weights of a stack are seen on 844 high', (
+    tester,
+  ) async {
+    await _openWeight(tester, 'Calf raise', size: referenceSize);
+
+    final picker = find.descendant(
+      of: find.byType(ValuePanel),
+      matching: find.byType(SingleChildScrollView),
+    );
+    expect(
+      tester.getBottomLeft(find.text('Exact')).dy,
+      lessThanOrEqualTo(tester.getBottomLeft(picker.first).dy),
+    );
+  });
+
+  testWidgets('a barbell cannot go below a light bar', (tester) async {
+    final page = await Running.pump(tester);
+    await _open(tester, 'Weight');
+
+    for (var i = 0; i < 20; i++) {
+      await page.tap('Less weight');
+    }
+
+    expect(_picker(tester).kg, 5);
+  });
+
   testWidgets('the plates switch of a machine is seen on 844 high', (
     tester,
   ) async {

@@ -110,6 +110,10 @@ class _PlatePickerState extends State<PlatePicker>
     final names = [for (final plate in load) numberText(plate)];
     final bar =
         'bar ${numberText(widget.rig.base(widget.unit))} ${widget.unit.name}';
+    final base = widget.rig.base(widget.unit);
+    if (shownWeight(widget.kg, widget.unit) < base) {
+      return 'Lighter than the ${numberText(base)} ${widget.unit.name} bar';
+    }
     if (names.isEmpty) return 'No plates, $bar';
     final last = names.removeLast();
     final listed = names.isEmpty ? last : '${names.join(', ')} and $last';
