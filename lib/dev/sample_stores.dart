@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../domain/cover.dart';
 import '../domain/insights.dart';
 import '../domain/plan.dart';
+import '../domain/plan_trace.dart';
 import '../domain/stores.dart';
 import 'sample_data.dart';
 import 'sample_insights.dart';
@@ -149,5 +150,6 @@ void startSamplePushDay(SampleData data) {
     ],
     lastLoggedAt: loggedAt,
   );
+  data.trace = PlanTrace.of(plan, data.running!.exercises);
   data.rest = restFrom(loggedAt, plan.exercises[1].restSeconds);
 }

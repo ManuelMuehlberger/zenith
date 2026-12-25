@@ -15,6 +15,7 @@ import '../../helpers/gold.dart';
 import '../../helpers/medals.dart';
 import '../../helpers/redesign_checks.dart';
 import 'finish_harness.dart';
+import 'keep_harness.dart';
 
 void main() {
   testWidgets('shows what was done', (tester) async {
@@ -257,6 +258,31 @@ void main() {
     expect(find.byType(FinishPage), findsNothing);
   });
 
+  testWidgets('the note about the plan comes after a medal', (tester) async {
+    final page = await Finishing.pump(
+      tester,
+      prepare: (stores) async {
+        await heavier({'Bench press': 120})(stores);
+        await changedToday()(stores);
+      },
+    );
+    await page.tap('Pull-up, Added today, keep in Push day');
+
+    await tester.tap(find.text('Done'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await drawMedals(tester);
+    expect(find.byType(NewMedalView), findsOneWidget);
+    expect(find.text('Push day updated'), findsNothing);
+
+    await tester.tap(find.bySemanticsLabel('Continue'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Push day updated'), findsOneWidget);
+    expect(pushDay(page.stores).map((e) => e.$1), contains('Pull-up'));
+    await page.expireNotes();
+  });
+
   testWidgets('a great jump is announced once, also without motion', (
     tester,
   ) async {
@@ -281,5 +307,51 @@ void main() {
 
     expect(said, ['Front squat, plus 9% in 6 weeks']);
     expect(find.byType(JumpWords), findsNothing);
+  });
+
+  testWidgets('Done keeps the chosen changes and leaves the workout', (
+    tester,
+  ) async {
+    final page = await Finishing.pump(tester, prepare: changedToday());
+    final before = pushDay(page.stores);
+    await page.tap('Pull-up, Added today, keep in Push day');
+    await page.tap('${before.last.$1}, Left out today, keep in Push day');
+
+    await page.tap('Done');
+
+    expect(find.byType(FinishPage), findsNothing);
+    expect(find.text('Push day updated'), findsOneWidget);
+    expect(pushDay(page.stores), [
+      ...before.take(before.length - 1),
+      ('Pull-up', 3),
+    ]);
+    final saved = page.stores.history.workouts.first;
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(pushDay(page.stores), before);
+    expect(page.stores.history.workouts.first.id, saved.id);
+  });
+
+  testWidgets('without a switch on the plan stays and nothing is said', (
+    tester,
+  ) async {
+    final page = await Finishing.pump(tester, prepare: changedToday());
+    final before = pushDay(page.stores);
+
+    await page.tap('Done');
+
+    expect(pushDay(page.stores), before);
+    expect(find.text('Push day updated'), findsNothing);
+  });
+
+  testWidgets('an empty workout offers nothing to keep', (tester) async {
+    await Finishing.pump(
+      tester,
+      variant: SampleVariant.full,
+      prepare: cardioOnly,
+    );
+
+    expect(find.textContaining('Keep this in'), findsNothing);
   });
 }

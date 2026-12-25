@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:logging/logging.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../domain/plan_trace.dart';
 import '../domain/session.dart';
 import '../domain/stores.dart';
 
@@ -120,6 +121,7 @@ class SessionMemory {
     this.appliedTap = 0,
     this.keptAt,
     this.askedFor,
+    this.trace,
   });
 
   static const String key = 'running_workout';
@@ -142,6 +144,9 @@ class SessionMemory {
   /// The start of the quiet time the app asked about.
   final DateTime? askedFor;
 
+  /// Where the exercises came from, see [PlanTrace].
+  final PlanTrace? trace;
+
   /// The cardio clock of each exercise that has one.
   final List<CardioClock> clocks;
 
@@ -156,6 +161,7 @@ class SessionMemory {
         'appliedTap': appliedTap,
         'keptAt': keptAt?.millisecondsSinceEpoch,
         'askedFor': askedFor?.millisecondsSinceEpoch,
+        if (trace case final trace?) 'trace': trace.toJson(),
         if (rest case final rest?)
           'rest': [
             rest.startedAt.millisecondsSinceEpoch,
@@ -193,6 +199,9 @@ class SessionMemory {
         appliedTap: map['appliedTap'] as int? ?? 0,
         keptAt: _time(map['keptAt']),
         askedFor: _time(map['askedFor']),
+        trace: map['trace'] == null
+            ? null
+            : PlanTrace.fromJson(map['trace'] as Map<String, dynamic>),
         rest: rest == null
             ? null
             : RestTimer(startedAt: _time(rest[0])!, endsAt: _time(rest[1])!),

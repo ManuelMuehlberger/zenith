@@ -439,7 +439,7 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
 - Moved above the current exercise, it becomes the current one. Logged sets stay with their exercise. Finished exercises stay at the top and cannot be moved.
 - **Do later** changes places with the next exercise. Not shown for the last one.
 - With a screen reader: "Move up", "Move down". With a keyboard the arrow keys.
-- The order, like every change here, counts for today only and never changes the plan.
+- The order, like every change here, counts for today. The plan changes only if the person says so on the finish page (9.2).
 
 **Cardio** in the same card: 60 lines against the planned time, orange while it fills, over it they turn white from the start. Fields for time and level (1 to 10). Start, then Pause and Done. A tap on the time stops the clock and opens the time ruler. Done logs it. An own exercise with "Log a level" switched off shows no level and is logged without one. Each cardio exercise has its own clock. It stays with its exercise when another one is looked at, and starting another one pauses it with its time.
 
@@ -451,7 +451,7 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
 
 ### 9.2 Finish
 
-Pictures: `finish`, `finish-short`, `finish-first`, and their states.
+Pictures: `finish`, `finish--keep`, `finish-short`, `finish-first`, and their states.
 
 - **Opening:** the cover builds up set by set in the middle of the screen. Starts after 420 ms, each set takes 1500 ÷ sets ms, limited to 55 to 120. Then 750 ms pause, then it shrinks into the card in 600 ms while the page appears. A tap skips it.
 - **Great jump** (CO7): the piece of its set is `goldMark` while the cover is built: rings the piece, mosaic the tile (ground ink), horizon the sun, bloom the outer petal of the exercise. On the peach ground (white workouts, all but mosaic) `#DDB26A`. An own picture gets a frame of 5 in `gold` with a soft glow. Once the cover is complete the name gives way to the exercise and "+9% in 6 weeks", centred, and the pause is 1.6 s. The gold fades while the cover shrinks. With reduced motion no gold. "Front squat, plus 9% in 6 weeks" is announced once (AX4).
@@ -462,6 +462,8 @@ Pictures: `finish`, `finish-short`, `finish-first`, and their states.
 - **A new medal** (times body weight, weight lifted, workouts but the first, weeks): Done saves and then shows it on a full dark screen, large to be turned, with its name, one line ("since August", "Romanian deadlift, 80 kg") and "Continue" to Home. Of several only the rarest, as on Achievements. Back does the same as Continue. If saving fails there is no such screen.
 - Mood and note are optional. Tapping the chosen face again removes it.
 - Body weight can be added for today. If there is one today it is shown and can be changed.
+- **Keep this in Push day?** is a card above "How was it?", only if the plan still exists and something was arranged differently: a set added ("5 sets, was 4"), an exercise added ("Added today"), removed ("Left out today") or switched ("Instead of Bench press"). Sets not logged, other weights or reps and another order are no change. An added set or exercise counts once it is logged. One row per change with a switch, all off. Over four, "3 more" opens the rest in place. Read out as "Bench press, 5 sets, was 4, keep in Push day" (`lib/domain/plan_changes.dart`). An empty workout, or a repeated one without a plan, has no card.
+- **Keeping:** Done saves the workout and then changes the plan by the switches that are on: more sets like the last planned one, an added exercise at its place of today with the usual sets and weight, a removed one taken out, a switched one in the old place with sets and rest kept and the weight of last time. Name, cover, folder and order stay. What no longer fits a plan changed meanwhile is left out. Home then shows "Push day updated" with Undo, which brings back the plan only, after the screen of a medal if there is one.
 - **Back** returns to the running workout, nothing is lost. **Done** saves and opens Home.
 - If the app is closed here, the workout is still running, see 9.10.
 

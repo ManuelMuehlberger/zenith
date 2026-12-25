@@ -8,6 +8,7 @@ import '../domain/history.dart';
 import '../domain/insights.dart';
 import '../domain/muscle.dart';
 import '../domain/plan.dart';
+import '../domain/plan_trace.dart';
 import '../domain/profile.dart';
 import '../domain/session.dart';
 import '../domain/set_drafts.dart';
@@ -47,6 +48,9 @@ class SampleData extends ChangeNotifier {
   /// Oldest first.
   final bodyWeights = <BodyWeightEntry>[];
   RunningWorkout? running;
+
+  /// What [running] keeps of its plan.
+  PlanTrace? trace;
   RestTimer? rest;
 
   /// The "Keep going" and the last question of "Still training?".

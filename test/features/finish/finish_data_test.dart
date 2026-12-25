@@ -3,6 +3,7 @@ import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/plan.dart';
+import 'package:zenith/domain/plan_changes.dart';
 import 'package:zenith/features/finish/finish_data.dart';
 
 import '../../helpers/gold.dart';
@@ -95,5 +96,23 @@ void main() {
 
     expect((jump.exercise, jump.piece), ('Front squat', (exercise: 0, set: 0)));
     expect(jump.percent.round(), 9);
+  });
+
+  test('offers what was changed about a plan that is still there', () async {
+    final stores = SampleStores(
+      variant: SampleVariant.running,
+      now: TestClock().call,
+    );
+    expect(FinishData.read(stores)!.keep, isNull);
+
+    await stores.session.removeExercise(
+      stores.session.current!.exercises.last.id,
+    );
+    final keep = FinishData.read(stores)!.keep!;
+    expect((keep.planId, keep.name), ('push-day', 'Push day'));
+    expect(keep.changes.single.kind, PlanChangeKind.removed);
+
+    await stores.plans.deletePlan('push-day');
+    expect(FinishData.read(stores)!.keep, isNull);
   });
 }

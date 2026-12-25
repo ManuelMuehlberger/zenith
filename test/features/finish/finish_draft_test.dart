@@ -20,4 +20,11 @@ void main() {
     draft.minutes.value = 50;
     expect(draft.details(48).minutes, 50);
   });
+
+  test('nothing is kept in the plan to start with', () {
+    final draft = FinishDraft.of(SampleStores().session, 'a');
+
+    expect(draft.kept.value, isEmpty);
+    expect(draft.allChanges, isFalse);
+  });
 }

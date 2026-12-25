@@ -27,6 +27,12 @@ class FinishDraft {
   final bodyWeightKg = ValueNotifier<double?>(null);
   final note = TextEditingController();
 
+  /// The changes to keep in the plan, by their key. None to start with.
+  final kept = ValueNotifier<Set<String>>(const {});
+
+  /// The changes that did not fit at first were opened.
+  var allChanges = false;
+
   /// The note field was opened.
   var noting = false;
 

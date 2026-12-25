@@ -6,7 +6,7 @@ For the cards of Home and the running bar `home-cards` and `running-bar` count, 
 
 | Folder | What | Use it for |
 |---|---|---|
-| [screens](screens) | 104 pictures, 390 wide at double resolution, full scroll height | How it has to look |
+| [screens](screens) | 107 pictures, 390 wide at double resolution, full scroll height | How it has to look |
 | [measurements](measurements) | One text sheet per picture | Exact positions, sizes, colours, texts, labels |
 | [prototypes](prototypes) | 67 clickable pages | How it behaves |
 | [data](data) | Figure, icons, covers, sample history, expected results | Assets and tests |

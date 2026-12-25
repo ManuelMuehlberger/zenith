@@ -12,6 +12,10 @@ void main() {
       ..loadHistory(),
   );
 
+  test('no plan is kept while nothing runs', () {
+    expect((data.running, data.trace), (null, null));
+  });
+
   test('slugs as in the database', () {
     expect(slug('Bench press'), 'bench-press');
     expect(slug('Pull-up'), 'pull-up');

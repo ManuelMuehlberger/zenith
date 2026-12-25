@@ -5,6 +5,7 @@ import 'history.dart';
 import 'insights.dart';
 import 'muscle.dart';
 import 'plan.dart';
+import 'plan_trace.dart';
 import 'profile.dart';
 import 'session.dart';
 import 'set_drafts.dart';
@@ -91,6 +92,10 @@ enum LiveTarget { workout, finish, addExercise }
 
 abstract interface class SessionStore implements Listenable {
   RunningWorkout? get current;
+
+  /// What the running workout keeps of the plan it was started from. Null
+  /// without a plan, and for a workout an earlier version started.
+  PlanTrace? get trace;
 
   /// Takes over what was tapped on the live card while the app was away. Await
   /// it before deciding anything about [current] when the app comes back.

@@ -10,6 +10,7 @@ import '../domain/exercise.dart';
 import '../domain/history.dart';
 import '../domain/live_card.dart';
 import '../domain/plan.dart';
+import '../domain/plan_trace.dart';
 import '../domain/profile.dart';
 import '../domain/session.dart';
 import '../domain/set_drafts.dart';
@@ -54,7 +55,9 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     Listenable? settings,
     Listenable? exerciseEdits,
     Future<void> Function(double kg)? saveBodyWeight,
-  }) : _service = service ?? WorkoutSessionService.instance,
+    WorkoutPlan? Function(String id)? planOf,
+  }) : _planOf = planOf,
+       _service = service ?? WorkoutSessionService.instance,
        _live = live ?? LiveActivityService.instance,
        _drawCover = drawCover,
        _isForeground = isForeground ?? _isAppInFront,
@@ -118,6 +121,9 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   /// an entry.
   final Future<void> Function(double kg)? _saveBodyWeight;
 
+  /// The stored plan a repeated workout belongs to.
+  final WorkoutPlan? Function(String id)? _planOf;
+
   late final RestCountdown _countdown = RestCountdown(
     now: now,
     onChanged: notifyListeners,
@@ -140,6 +146,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   /// Unlike [rest] this stays after the end, for the live card: until the next
   /// set is logged, the rest is skipped or a cardio clock starts.
   RestTimer? _lastRest;
+  PlanTrace? _trace;
 
   /// The number of the last tap on the live card that is stored.
   var _appliedTap = 0;
@@ -177,6 +184,9 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   String? get _currentExerciseId => _service.currentSession?.exercises
       .elementAtOrNull(_service.currentExerciseIndex)
       ?.id;
+
+  @override
+  PlanTrace? get trace => current == null ? null : _trace;
 
   @override
   QuietTime? get quiet {
@@ -378,6 +388,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
       _appliedTap = memory.appliedTap;
       _keptAt = memory.keptAt;
       _askedFor = memory.askedFor;
+      _trace = memory.trace;
       _restore(memory.rest);
       if (memory.currentExerciseId case final id?) {
         await _service.selectExercise(id);
@@ -393,9 +404,11 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   }
 
   @override
-  Future<void> start(WorkoutPlan plan) => _start({
-    for (final e in plan.exercises) e.exercise.id,
-  }, () => _service.startWorkout(templateOfPlan(plan), onlyIfIdle: true));
+  Future<void> start(WorkoutPlan plan) => _start(
+    {for (final e in plan.exercises) e.exercise.id},
+    () => _service.startWorkout(templateOfPlan(plan), onlyIfIdle: true),
+    from: plan,
+  );
 
   @override
   Future<void> startEmpty() => _start(
@@ -410,16 +423,19 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
       workout,
       restSecondsFor: (slug) => rests[slug] ?? _defaultRestSeconds(),
     );
-    await _start({
-      for (final e in workout.exercises) e.exercise.id,
-    }, () => _service.startWorkout(template, onlyIfIdle: true));
+    await _start(
+      {for (final e in workout.exercises) e.exercise.id},
+      () => _service.startWorkout(template, onlyIfIdle: true),
+      from: _planOf?.call(template.id),
+    );
   }
 
   /// "Last time" is read first, so that it is there from the first build.
   Future<void> _start(
     Set<String> slugs,
-    Future<Object> Function() startSession,
-  ) => _together(() async {
+    Future<Object> Function() startSession, {
+    WorkoutPlan? from,
+  }) => _together(() async {
     if (_service.hasActiveSession) {
       throw StateError('Another workout is running.');
     }
@@ -427,6 +443,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     await startSession();
     _forget();
     _workoutId = _service.currentSession?.id;
+    if (from != null) _trace = PlanTrace.of(from, current!.exercises);
     await _remember();
     notifyListeners();
   });
@@ -558,6 +575,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     _plates.remove(exerciseId);
     _clocks.remove(exerciseId);
     _drafts.drop(old.sets);
+    final before = {for (final e in current!.exercises) e.id};
     await _service.swapExercise(exerciseId, replacement.id, (replaced) {
       if (!sameKind) {
         return isCardio
@@ -580,6 +598,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
           ),
       ];
     });
+    _noteOrigin(old, before);
     await _attempt(
       'note the switch',
       () => _switches.record(
@@ -591,6 +610,18 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
       ),
     );
     await _remember();
+  }
+
+  /// The exercise that was not there [before] the switch takes the place of
+  /// [old].
+  void _noteOrigin(SessionExercise old, Set<String> before) {
+    final added = current?.exercises.where((e) => !before.contains(e.id));
+    if (added == null || added.isEmpty) return;
+    _trace = _trace?.switched(
+      old.id,
+      added.first.id,
+      oldStays: old.sets.any((set) => set.logged != null),
+    );
   }
 
   @override
@@ -749,6 +780,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     appliedTap: appliedTap ?? _appliedTap,
     keptAt: _keptAt,
     askedFor: _askedFor,
+    trace: _trace,
   );
 
   /// Drops everything that belongs to one workout.
@@ -761,6 +793,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     _lastLoggedAt = null;
     _keptAt = null;
     _askedFor = null;
+    _trace = null;
     _workoutId = null;
     _plates.clear();
   }

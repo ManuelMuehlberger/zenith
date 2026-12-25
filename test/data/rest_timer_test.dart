@@ -2,6 +2,7 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zenith/data/rest_timer.dart';
+import 'package:zenith/domain/plan_trace.dart';
 import 'package:zenith/domain/session.dart';
 
 void main() {
@@ -134,6 +135,11 @@ void main() {
         appliedTap: 7,
         keptAt: time,
         askedFor: time,
+        trace: const PlanTrace(
+          plan: [(plannedId: 'p', slug: 'bench', sets: 4)],
+          holders: {'e': 'p'},
+          left: {'o': 'p'},
+        ),
       ).write();
 
       final read = (await SessionMemory.read())!;
@@ -147,6 +153,9 @@ void main() {
       expect(read.clocks.first.runningSince, time);
       expect(read.appliedTap, 7);
       expect((read.keptAt, read.askedFor), (time, time));
+      expect(read.trace!.plan.single.sets, 4);
+      expect(read.trace!.holders, {'e': 'p'});
+      expect(read.trace!.left, {'o': 'p'});
     });
 
     test('reads the one clock of an older version', () async {
@@ -161,6 +170,7 @@ void main() {
 
       expect((clock.exerciseId, clock.elapsed.inSeconds), ('c', 7));
       expect(memory.appliedTap, 0);
+      expect(memory.trace, isNull);
     });
 
     test('is nothing when it cannot be read', () async {
