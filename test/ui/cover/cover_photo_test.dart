@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -38,16 +39,6 @@ void main() {
     child: CoverFolder(folderOf: () => folder.path, child: cover),
   );
 
-  /// Files are read outside the clock of the test.
-  Future<void> loaded(WidgetTester tester) async {
-    for (var round = 0; round < 5; round++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump();
-    }
-  }
-
   /// The colour of what is shown, [x] and [y] from 0 to 1.
   Future<Color> colorAt(WidgetTester tester, double x, double y) async {
     final render = tester.renderObject<RenderRepaintBoundary>(
@@ -72,18 +63,35 @@ void main() {
     return color;
   }
 
-  void expectNear(Color actual, Color expected) {
-    expect(actual.r, closeTo(expected.r, 0.04));
-    expect(actual.g, closeTo(expected.g, 0.04));
-    expect(actual.b, closeTo(expected.b, 0.04));
+  bool near(Color a, Color b) =>
+      (a.r - b.r).abs() < 0.04 &&
+      (a.g - b.g).abs() < 0.04 &&
+      (a.b - b.b).abs() < 0.04;
+
+  /// Files are read outside the clock of the test, which takes a while on a
+  /// busy computer. Waits for the colour, ten seconds at most.
+  Future<void> expectColorAt(
+    WidgetTester tester,
+    double x,
+    double y,
+    Color expected,
+  ) async {
+    var color = await colorAt(tester, x, y);
+    for (var round = 0; round < 500 && !near(color, expected); round++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+      color = await colorAt(tester, x, y);
+    }
+    expect(near(color, expected), isTrue, reason: '$color, not $expected');
   }
 
   testWidgets('shows the middle of the own picture', (tester) async {
     await pumpZ(tester, boundary(const WorkoutCover(_spec, size: 100)));
-    await loaded(tester);
 
-    expectNear(await colorAt(tester, 0.2, 0.2), _blue);
-    expectNear(await colorAt(tester, 0.2, 0.9), _green);
+    await expectColorAt(tester, 0.2, 0.2, _blue);
+    await expectColorAt(tester, 0.2, 0.9, _green);
   });
 
   testWidgets('is uncovered from the bottom, set by set', (tester) async {
@@ -91,12 +99,13 @@ void main() {
       tester,
       boundary(const WorkoutCover(_spec, size: 100, visibleSets: 1)),
     );
-    await loaded(tester);
 
-    expectNear(await colorAt(tester, 0.2, 0.9), _green);
+    await expectColorAt(tester, 0.2, 0.9, _green);
     final ground = CoverPalette.looks[CoverColor.night.index].background;
-    expectNear(
-      await colorAt(tester, 0.2, 0.2),
+    await expectColorAt(
+      tester,
+      0.2,
+      0.2,
       Color.alphaBlend(_blue.withValues(alpha: 0.25), ground),
     );
   });
@@ -104,7 +113,7 @@ void main() {
   testWidgets('draws the style for a file that is missing or broken', (
     tester,
   ) async {
-    Future<Color> center(String? image) async {
+    Future<void> show(String? image) async {
       await pumpZ(
         tester,
         boundary(
@@ -119,15 +128,18 @@ void main() {
           ),
         ),
       );
-      await loaded(tester);
-      return colorAt(tester, 0.5, 0.2);
     }
 
     File('${folder.path}/cover_broken.bmp').writeAsStringSync('no picture');
-    final drawn = await center(null);
+    await show(null);
+    final drawn = await colorAt(tester, 0.5, 0.2);
 
-    expect(await center('cover_gone.bmp'), drawn);
-    expect(await center('cover_broken.bmp'), drawn);
+    for (final image in ['cover_gone.bmp', 'cover_broken.bmp']) {
+      await show(image);
+      // Nothing is drawn while the file is read.
+      expect(near(await colorAt(tester, 0.5, 0.2), drawn), isFalse);
+      await expectColorAt(tester, 0.5, 0.2, drawn);
+    }
   });
 
   testWidgets('decodes no more than is shown', (tester) async {
@@ -140,10 +152,11 @@ void main() {
           '${folder.path}/big.bmp',
           pixels: pixels,
         ).resolve(ImageConfiguration.empty);
-        final read = stream.completer!;
-        final listener = ImageStreamListener((info, _) => image = info.image);
-        read.addListener(listener);
-        await Future<void>.delayed(const Duration(milliseconds: 100));
+        final read = Completer<ui.Image>();
+        stream.addListener(
+          ImageStreamListener((info, _) => read.complete(info.image)),
+        );
+        image = await read.future;
       });
       return (image.width, image.height);
     }

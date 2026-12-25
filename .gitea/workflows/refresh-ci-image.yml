@@ -8,6 +8,7 @@ on:
       - .ci/toolchain-image/**
       - .gitea/workflows/refresh-ci-image.yml
       - scripts/resolve_flutter_stable.py
+      - scripts/ci_image_smoke_test.sh
       - .flutter-version
   schedule:
     - cron: '17 4 * * *'
