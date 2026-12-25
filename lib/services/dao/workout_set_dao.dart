@@ -39,9 +39,4 @@ class WorkoutSetDao extends BaseDao<WorkoutSet> {
     workoutExerciseIds,
     orderBy: 'setIndex ASC',
   );
-
-  /// Update workout set
-  Future<int> updateWorkoutSet(WorkoutSet workoutSet) async {
-    return await update(workoutSet);
-  }
 }

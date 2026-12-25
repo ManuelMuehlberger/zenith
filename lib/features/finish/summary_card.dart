@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/amounts.dart';
+import '../../ui/text_scale.dart';
 
 /// The name and the date. The opening shows the same widget in the middle of
 /// the screen and moves it here.
@@ -99,8 +100,7 @@ class SummaryStats extends StatelessWidget {
       if (lifted case final lifted?) stat(lifted, '$unit lifted'),
     ];
     // Large text does not fit three columns.
-    final wraps =
-        !inColumns && MediaQuery.textScalerOf(context).scale(100) >= 130;
+    final wraps = !inColumns && hasLargeText(context);
     return Container(
       padding: const EdgeInsets.only(top: 14),
       decoration: BoxDecoration(

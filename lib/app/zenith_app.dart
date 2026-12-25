@@ -50,7 +50,7 @@ class _ZenithAppState extends State<ZenithApp> {
           theme: zenithTheme(),
           debugShowCheckedModeBanner: false,
           builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-            value: SystemUiOverlayStyle.dark,
+            value: zenithBars,
             child: child!,
           ),
           home:

@@ -7,6 +7,7 @@ import '../../app/routes.dart';
 import '../../domain/stores.dart';
 import '../../ui/controls.dart';
 import '../../ui/surfaces.dart';
+import '../../ui/text_scale.dart';
 import 'calendar_month_card.dart';
 import 'history_data.dart';
 import 'list_month_card.dart';
@@ -81,7 +82,7 @@ class _HistoryPageState extends State<HistoryPage> {
   Widget build(BuildContext context) {
     final data = _data ??= HistoryData.read(_stores!);
     // Beside the title large text has no room.
-    final below = MediaQuery.textScalerOf(context).scale(100) >= 130;
+    final below = hasLargeText(context);
     return ZPage(
       header: ZHeader(
         title: 'History',

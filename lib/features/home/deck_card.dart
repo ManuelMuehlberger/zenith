@@ -10,6 +10,7 @@ import '../../ui/cover.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
+import '../../ui/text_scale.dart';
 import 'home_data.dart';
 
 /// A workout to start or continue. A tap on the card opens it.
@@ -72,7 +73,7 @@ class DeckCard extends StatelessWidget {
       style: ZText.name,
     );
     // From 130% text on, beside each other leaves too little of the name (TY7).
-    final below = MediaQuery.textScalerOf(context).scale(100) >= 130;
+    final below = hasLargeText(context);
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 36),
       child: below

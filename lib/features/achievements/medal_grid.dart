@@ -4,6 +4,7 @@ import '../../theme/zenith_tokens.dart';
 import '../../ui/awards.dart';
 import '../../ui/medals.dart';
 import '../../ui/press.dart';
+import '../../ui/text_scale.dart';
 
 const _medalSize = 100.0;
 const _columnGap = 8.0;
@@ -16,8 +17,7 @@ class MedalGrid extends StatelessWidget {
   final ValueChanged<Award> onOpen;
 
   /// Large text needs wider columns for the names (TY7).
-  static bool _large(BuildContext context) =>
-      MediaQuery.textScalerOf(context).scale(100) >= 130;
+  static bool _large(BuildContext context) => hasLargeText(context);
 
   static int _columns(BuildContext context) => _large(context) ? 2 : 3;
 

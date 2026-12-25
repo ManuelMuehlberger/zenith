@@ -5,6 +5,7 @@ import '../../theme/zenith_tokens.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
+import '../../ui/text_scale.dart';
 
 /// One tile for each equipment there is to choose.
 class EquipmentPicker extends StatelessWidget {
@@ -38,7 +39,7 @@ class EquipmentPicker extends StatelessWidget {
 
   /// All in one row, two to a row for large text.
   Widget _tiles(BuildContext context, BoxConstraints constraints) {
-    final large = MediaQuery.textScalerOf(context).scale(100) >= 130;
+    final large = hasLargeText(context);
     final columns = large ? 2 : choices.length;
     final width = (constraints.maxWidth - _gap * (columns - 1)) / columns;
     return Wrap(

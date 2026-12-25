@@ -12,6 +12,7 @@ import '../../ui/charts/scrub.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
+import '../../ui/text_scale.dart';
 import 'progress_axis.dart';
 import 'progress_line.dart';
 
@@ -125,7 +126,7 @@ class _Row extends StatelessWidget {
     final value = progressText(row, entry, unit);
     final change = changeText(entry.change, unit);
     // With large text the value moves below the name (TY7).
-    final stacked = MediaQuery.textScalerOf(context).scale(100) >= 130;
+    final stacked = hasLargeText(context);
     final name = Text(
       row.exercise.name,
       maxLines: 2,

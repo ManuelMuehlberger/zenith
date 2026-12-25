@@ -32,7 +32,7 @@ void main() {
     final set = set_('a', 0);
     await dao.insert(set);
 
-    await dao.updateWorkoutSet(set.copyWith(actualWeight: null));
+    await dao.update(set.copyWith(actualWeight: null));
 
     final stored = (await dao.getById(set.id))!;
     expect((stored.actualReps, stored.actualWeight), (6, null));

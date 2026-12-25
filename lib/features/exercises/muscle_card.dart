@@ -6,6 +6,7 @@ import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/figure.dart';
 import '../../ui/surfaces.dart';
+import '../../ui/text_scale.dart';
 
 /// The main and helping muscles in words and on both sides of the figure.
 class MuscleCard extends StatelessWidget {
@@ -28,7 +29,7 @@ class MuscleCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Large words need the whole width (TY7).
-    final stacked = MediaQuery.textScalerOf(context).scale(100) >= 130;
+    final stacked = hasLargeText(context);
     return ZCard(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       child: stacked

@@ -11,6 +11,7 @@ import '../../ui/controls.dart';
 import '../../ui/cover.dart';
 import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
+import '../../ui/text_scale.dart';
 import 'card_texts.dart';
 import 'pile.dart';
 import 'slip.dart';
@@ -24,10 +25,6 @@ typedef CardContext = ({
   ValueChanged<WorkoutPlan> onStart,
   ValueChanged<WorkoutPlan> onEdit,
 });
-
-/// From this text size on, things that stand side by side go below each other.
-bool largeText(BuildContext context) =>
-    MediaQuery.textScalerOf(context).scale(100) >= 130;
 
 /// One workout of the stack: cover, name and day, and when open its exercises
 /// with "Start workout" and "Edit".
@@ -151,7 +148,7 @@ class _Head extends StatelessWidget {
     final day = plan.lastDone == null
         ? null
         : dayText(plan.lastDone!, card.cards.today);
-    final stacked = largeText(context);
+    final stacked = hasLargeText(context);
     final name = Text(
       plan.name,
       maxLines: 2,
@@ -244,7 +241,7 @@ class _Body extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
-            child: largeText(context)
+            child: hasLargeText(context)
                 ? Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     spacing: 8,
@@ -280,7 +277,7 @@ class _ExerciseLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (:sets, :weight) = exerciseColumns(planned.sets, unit);
-    final stacked = largeText(context) || sets.length > _beside;
+    final stacked = hasLargeText(context) || sets.length > _beside;
     final name = Text(
       planned.exercise.name,
       maxLines: 2,

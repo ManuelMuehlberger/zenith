@@ -6,6 +6,7 @@ import '../../ui/awards.dart';
 import '../../ui/charts.dart';
 import '../../ui/medals.dart';
 import '../../ui/surfaces.dart';
+import '../../ui/text_scale.dart';
 import 'finish_data.dart';
 import 'reveal.dart';
 
@@ -78,7 +79,7 @@ class Highlights extends StatelessWidget {
     if (medal == null) return week;
     final first = Rise(reveal: reveal, child: medal);
     // Large text stacks the tiles (TY7).
-    if (MediaQuery.textScalerOf(context).scale(100) >= 130) {
+    if (hasLargeText(context)) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: ZSize.gap,
@@ -240,7 +241,7 @@ class WeekCard extends StatelessWidget {
         Text(line, style: ZText.small),
       ],
     );
-    final stacked = MediaQuery.textScalerOf(context).scale(100) >= 130;
+    final stacked = hasLargeText(context);
     return MergeSemantics(
       child: ZCard(
         padding: const EdgeInsets.symmetric(horizontal: 18),

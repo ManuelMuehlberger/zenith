@@ -5,6 +5,7 @@ import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/card_flight.dart';
 import '../../ui/press.dart';
+import '../../ui/text_scale.dart';
 import 'insight_card.dart';
 import 'insights_data.dart';
 import 'strength_card_waves.dart';
@@ -51,7 +52,7 @@ class _StrengthAllCardState extends State<StrengthAllCard> {
         ? 'repeat an exercise'
         : _since(data.strength.together.first.date);
     // With large text the words get rows of their own above and below.
-    final large = MediaQuery.textScalerOf(context).scale(100) >= 130;
+    final large = hasLargeText(context);
     final waves = RepaintBoundary(
       child: CustomPaint(
         size: const Size(double.infinity, StrengthAllCard._height),
