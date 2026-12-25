@@ -23,7 +23,7 @@ This repo now includes a dedicated CI toolchain image pipeline that:
 - `.gitea/workflows/refresh-ci-image.yml`: builds, validates, and promotes the
   CI image.
 - `.gitea/workflows/quality-gate.yml`: detects whether the runner already has a
-  prebuilt toolchain and only falls back to setup actions when it does not.
+  prebuilt toolchain and only sets them up when it does not.
 
 ## What Changes In Main CI
 
@@ -34,9 +34,9 @@ The main quality gate currently has:
 Behavior:
 
 1. If the runner image already contains Java 21 and the pinned Flutter
-   release, the workflow skips `actions/setup-java` and `subosito/flutter-action`.
-2. If the runner image does not provide them, the workflow falls back to those
-   setup actions.
+   release, the workflow skips the setup steps for them.
+2. If the runner image does not provide them, the workflow installs Java from the
+   Ubuntu packages and Flutter from the official release archive.
    Java 21 is the minimum: the lint of a release build crashes on Java 17.
 3. The Android job uploads the generated release APK for 2 days as a workflow artifact.
 

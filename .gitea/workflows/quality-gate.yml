@@ -74,10 +74,16 @@ jobs:
 
       - name: Set up Java
         if: steps.detect_java.outputs.satisfied != 'true'
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The same package as in the CI image.
+          apt-get update
+          apt-get install -y --no-install-recommends openjdk-21-jdk
+          java_home="/usr/lib/jvm/java-21-openjdk-$(dpkg --print-architecture)"
+          "${java_home}/bin/java" -version
+          echo "JAVA_HOME=${java_home}" >> "$GITHUB_ENV"
+          echo "${java_home}/bin" >> "$GITHUB_PATH"
 
       - name: Set up Flutter
         if: steps.detect_flutter.outputs.satisfied != 'true'
