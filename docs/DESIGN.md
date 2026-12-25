@@ -41,6 +41,9 @@ Values live in `ZColors` in `lib/theme/zenith_tokens.dart` and nowhere else.
 | `onPeachSoft` | `#434646` | Second text on `peach` |
 | `steel` | 160° `#E9EBE8` → `#B9BEBA` | Body weight topic, awards |
 | `onSteelSoft` | `#343737` | Second text on `steel` |
+| `gold` | 160° `#FCEFD2` → `#EED7A3` | Very rare accent, as an area. Last resort, see CO7 |
+| `onGoldSoft` | `#343737` | Second text on `gold` |
+| `goldMark` | `#F3D48E` | Very rare accent, as a small mark on `night`, `accent` and dark covers. See CO7 |
 | `night` | `#262929` → `#131414` at 70% | Strength topic, calendar on Home |
 | `onNight`, `onNightSoft` | `#FFFFFF`, `#ADB1AD` | Text on dark surfaces |
 | `training`, `trainingRaised` | `#141515`, `#2C2E2E` | Open exercise in a running workout, its number fields |
@@ -59,6 +62,11 @@ Values live in `ZColors` in `lib/theme/zenith_tokens.dart` and nowhere else.
 - **CO4** Topic colours are fixed: Volume peach, Strength night, Body weight steel, Workouts white, one exercise orange. The first card of a page has the colour of the card that opened it.
 - **CO5** "Selected" is ink on light surfaces and white on dark ones. Orange does not mean "selected", except for the current number in the reps sheet.
 - **CO6** Colour is never the only signal. A tone, a mark or a word goes with it.
+- **CO7** Gold is a very rare accent and the last resort. It is for moments that happen about once a month at most, such as every 50 workouts, every full year since the first workout, every 50th time of the same workout or a great jump in an exercise. It does not stand for one topic.
+  - A great jump is measured per exercise: the best estimated one-rep max, divided by the average body weight of the last 28 days (without a body weight, the plain value). It is compared with the average of the last 6 weeks and the average of the last 3 months, whichever is higher. It counts when the weight is the heaviest ever in that exercise and the value is at least 6% above that average, at least twice the usual gain of the last 6 months, and at least 5% of the body weight in kg. It needs 4 workouts with the exercise in the last 6 weeks, 6 in the last 3 months and 8 earlier comparisons. Never within 3 months after a gap of more than 21 days in the exercise, and at most once in 8 weeks in the whole app.
+  - At most one gold thing on a screen, and a small one. Afterwards the place goes back to its normal colour. Only medals keep their gold, so only the Achievements page may show several.
+  - Never when another colour would do, never for buttons, text, icons, switches or selection, never to fill a chart, a cover or a topic, never for weekly goals or normal new bests, never as a line or mark on `page` or `card`.
+  - A new place for gold needs a decision by the user first. When in doubt, no gold.
 
 **Palettes for drawings** (covers, figure, plates, medals) live in `lib/theme/palettes.dart`:
 

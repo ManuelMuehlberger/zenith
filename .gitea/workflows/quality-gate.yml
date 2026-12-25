@@ -36,6 +36,7 @@ jobs:
       - name: Fetch remote refs
         run: git fetch --no-tags origin '+refs/heads/*:refs/remotes/origin/*'
 
+      # The lint of a release build calls methods that only exist from Java 21 on.
       - name: Detect Preinstalled Java
         id: detect_java
         shell: bash
@@ -47,7 +48,7 @@ jobs:
           fi
 
           major_version="$(java -version 2>&1 | sed -n 's/.*version "\([0-9][0-9]*\).*/\1/p' | head -n1)"
-          if [ "$major_version" = "17" ]; then
+          if [ "$major_version" = "21" ]; then
             echo "satisfied=true" >> "$GITHUB_OUTPUT"
           else
             echo "satisfied=false" >> "$GITHUB_OUTPUT"
@@ -73,11 +74,16 @@ jobs:
 
       - name: Set up Java
         if: steps.detect_java.outputs.satisfied != 'true'
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-          cache: gradle
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The same package as in the CI image.
+          apt-get update
+          apt-get install -y --no-install-recommends openjdk-21-jdk
+          java_home="/usr/lib/jvm/java-21-openjdk-$(dpkg --print-architecture)"
+          "${java_home}/bin/java" -version
+          echo "JAVA_HOME=${java_home}" >> "$GITHUB_ENV"
+          echo "${java_home}/bin" >> "$GITHUB_PATH"
 
       - name: Set up Flutter
         if: steps.detect_flutter.outputs.satisfied != 'true'
@@ -122,12 +128,35 @@ jobs:
       - name: Diff-aware policy gates
         run: bash scripts/ci_checks.sh gate
 
-      - name: Build Android debug APK
+      - name: Prepare Android signing key
+        id: signing_key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          FROM_FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+        run: bash scripts/ci_signing_key.sh prepare
+
+      # Both are empty for a pull request from a fork, which signs with the debug key.
+      - name: Build Android release APK
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ steps.signing_key.outputs.path }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: bash scripts/ci_checks.sh build
 
-      - name: Upload Android debug APK
+      - name: Remove Android signing key
+        if: always()
+        env:
+          KEYSTORE_PATH: ${{ steps.signing_key.outputs.path }}
+        run: bash scripts/ci_signing_key.sh remove "$KEYSTORE_PATH"
+
+      - name: Verify APK signature
+        if: steps.signing_key.outputs.path != ''
+        run: bash scripts/ci_signing_key.sh verify build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Upload Android release APK
         uses: actions/upload-artifact@v3
         with:
-          name: android-debug-apk
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          name: android-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
+          retention-days: 2

@@ -4,6 +4,11 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// The permanent release key. CI passes both variables, a local build neither.
+val releaseKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH").orEmpty()
+val releaseKeystorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD").orEmpty()
+val hasReleaseKey = releaseKeystorePath.isNotEmpty() || releaseKeystorePassword.isNotEmpty()
+
 android {
     namespace = "com.example.workout_tracker"
     compileSdk = 37
@@ -26,11 +31,28 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                // Never fall back to the debug key when a key was meant to be used.
+                require(releaseKeystorePath.isNotEmpty() && releaseKeystorePassword.isNotEmpty()) {
+                    "Set both ANDROID_KEYSTORE_PATH and ANDROID_KEYSTORE_PASSWORD, or neither."
+                }
+                val keystore = file(releaseKeystorePath)
+                require(keystore.isFile) { "ANDROID_KEYSTORE_PATH names no file: $keystore" }
+                storeFile = keystore
+                storeType = "pkcs12"
+                storePassword = releaseKeystorePassword
+                keyAlias = "zenith"
+                keyPassword = releaseKeystorePassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Without the key, the debug key, so `flutter run --release` works.
+            signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
         }
     }
 }
