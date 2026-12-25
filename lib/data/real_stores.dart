@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../domain/cover.dart';
+import '../domain/plan_saving.dart';
 import '../domain/stores.dart';
 import '../services/export_import_service.dart';
 import '../services/health_bridge.dart';
@@ -117,6 +118,7 @@ RealStores realStores({
       exerciseEdits: exercises.edits,
       saveBodyWeight: profile.saveBodyWeight,
       liveTarget: liveTarget,
+      planOf: (id) => storedPlan(plans, id),
       drawCover: drawCover == null
           ? null
           : (cover) => drawCover(cover, plans.coverFolder),

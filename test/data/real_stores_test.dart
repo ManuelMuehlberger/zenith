@@ -2,8 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/data/real_stores.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/plan.dart';
+import 'package:zenith/domain/plan_changes.dart';
 import 'package:zenith/domain/session.dart';
 import 'package:zenith/domain/stores.dart';
+import 'package:zenith/services/exercise_switch_service.dart';
 import 'package:zenith/services/export_import_service.dart';
 import 'package:zenith/services/workout_session_service.dart';
 
@@ -43,6 +45,71 @@ void main() {
 
     expect(await countRows('WeightEntry'), 1);
     expect(stores.insights.bodyWeight(Timeframe.days7).latestKg, 79);
+  });
+
+  test('keeping a switch changes the plan, undo only that', () async {
+    final stores = await openStores();
+    await saveProfile(stores);
+    final plan = await savedPlan(
+      stores,
+      'Push',
+      slugs: ['bench-press', 'overhead-press'],
+    );
+    await stores.session.start(plan);
+    final [bench, press] = stores.session.current!.exercises;
+    await stores.session.swapExercise(bench.id, bundled(stores, 'leg-press'));
+    final switched = stores.session.current!.exercises.first;
+    await stores.session.logSet(
+      switched.id,
+      const SetEntry.strength(reps: 6, kg: 140),
+    );
+    await stores.session.removeExercise(press.id);
+    await stores.session.addExercise(bundled(stores, 'squat'));
+    await stores.session.logSet(
+      stores.session.current!.exercises.last.id,
+      const SetEntry.strength(reps: 5, kg: 90),
+    );
+    final changes = planChanges(
+      stores.session.trace!,
+      stores.session.current!.exercises,
+      plan,
+    );
+    await stores.session.finish(const FinishDetails(minutes: 30));
+
+    List<String> workouts() => [
+      for (final e in stores.plans.plans.single.exercises)
+        '${e.exercise.id} ${e.sets.length} x ${e.sets.first.kg}',
+    ];
+    final before = workouts();
+    final back = stores.plans.restorerOf(plan.id)!;
+    await stores.plans.savePlan(
+      withChanges(plan, changes, plannedFor: stores.plans.plannedFor),
+    );
+
+    // Each with the weight of today.
+    expect(workouts(), ['leg-press 3 x 140.0', 'squat 3 x 90.0']);
+    await ExerciseSwitchService.instance.load();
+    final learned = ExerciseSwitchService.instance.switches.length;
+
+    await back();
+
+    expect(workouts(), before);
+    expect(stores.history.workouts, hasLength(1));
+    await ExerciseSwitchService.instance.load();
+    expect(ExerciseSwitchService.instance.switches, hasLength(learned));
+    expect(learned, 1);
+  });
+
+  test('a repeated workout knows its plan', () async {
+    final stores = await openStores();
+    await saveProfile(stores);
+    final plan = await savedPlan(stores, 'Push');
+    await finishWorkout(stores, plan);
+
+    await stores.session.repeat(stores.history.workouts.single);
+
+    expect(stores.session.trace!.holders.values, [plan.exercises.single.id]);
+    await stores.session.discard();
   });
 
   test('the last backup is there after the next start', () async {

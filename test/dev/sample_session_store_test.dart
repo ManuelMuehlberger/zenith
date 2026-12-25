@@ -295,4 +295,22 @@ void main() {
 
     expect(session.draftOf(set), isNull);
   });
+
+  test('knows where the exercises came from, also after a switch', () async {
+    final stores = SampleStores();
+    final session = stores.session;
+    final plan = stores.plans.plans.first;
+    await session.start(plan);
+    final first = session.current!.exercises.first;
+    expect(session.trace!.holders[first.id], plan.exercises.first.id);
+
+    await session.swapExercise(first.id, stores.exercises.byId('front-squat')!);
+    final switched = session.current!.exercises.first;
+    expect(session.trace!.holders[switched.id], plan.exercises.first.id);
+
+    await session.discard();
+    expect(session.trace, isNull);
+    await session.startEmpty();
+    expect(session.trace, isNull);
+  });
 }

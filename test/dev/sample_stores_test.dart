@@ -153,6 +153,15 @@ void main() {
     );
   });
 
+  test('the running Push day knows its plan', () {
+    final stores = SampleStores(variant: SampleVariant.running);
+
+    expect(
+      stores.session.trace!.holders,
+      hasLength(stores.session.current!.exercises.length),
+    );
+  });
+
   test('finishing the running Push day gives the numbers of finish', () async {
     final stores = SampleStores(variant: SampleVariant.running);
     final session = stores.session;

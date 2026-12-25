@@ -8,6 +8,7 @@ import 'package:zenith/data/session_store.dart';
 import 'package:zenith/domain/cover.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/plan.dart';
+import 'package:zenith/domain/plan_changes.dart';
 import 'package:zenith/domain/session.dart';
 import 'package:zenith/services/dao/workout_dao.dart';
 import 'package:zenith/services/workout_service.dart';
@@ -66,7 +67,10 @@ void main() {
   late ValueNotifier<bool> restTimer;
   final stores = <RunningSessionStore>[];
 
-  RunningSessionStore newStore({Future<void> Function(double)? saveWeight}) {
+  RunningSessionStore newStore({
+    Future<void> Function(double)? saveWeight,
+    WorkoutPlan? Function(String id)? planOf,
+  }) {
     final created = RunningSessionStore(
       now: () => now,
       live: phone,
@@ -76,6 +80,7 @@ void main() {
       isRestTimerOn: () => restTimer.value,
       settings: restTimer,
       saveBodyWeight: saveWeight,
+      planOf: planOf,
     );
     stores.add(created);
     return created;
@@ -618,6 +623,66 @@ void main() {
 
       expect(exercise(2).sets.single.planned.seconds, 600);
       expect(store.current!.currentExerciseId, exercise(0).id);
+    });
+  });
+
+  group('what was changed today', () {
+    List<String> changes([RunningSessionStore? of]) => [
+      for (final change in planChanges(
+        (of ?? store).trace!,
+        (of ?? store).current!.exercises,
+        _push,
+      ))
+        '${change.kind.name} ${change.exercise.id}',
+    ];
+
+    test('is told from the plan it was started from', () async {
+      await store.start(_push);
+      expect(changes(), isEmpty);
+
+      final [bench, squat] = store.current!.exercises;
+      await store.swapExercise(bench.id, _deadlift);
+      await store.removeExercise(squat.id);
+
+      expect(changes(), ['switched deadlift', 'removed squat']);
+    });
+
+    test('survives the end of the app', () async {
+      await store.start(_push);
+      final bench = store.current!.exercises.first;
+      await store.logSet(bench.id, _ten);
+      await store.swapExercise(bench.id, _deadlift);
+      await store.logSet(store.current!.exercises[1].id, _ten);
+
+      final next = newStore();
+      await next.load();
+
+      expect(changes(next), ['switched deadlift']);
+    });
+
+    test('a repeated workout is compared with its plan', () async {
+      await store.start(_push);
+      await store.logSet(store.current!.exercises.first.id, _ten);
+      final done = await store.finish(const FinishDetails(minutes: 10));
+
+      store = newStore(planOf: (id) => id == _push.id ? _push : null);
+      await store.load();
+      await store.repeat(done);
+
+      expect(changes(), ['removed squat']);
+    });
+
+    test('there is none without a plan, or once the workout is gone', () async {
+      await store.startEmpty();
+      expect(store.trace, isNull);
+      await store.discard();
+
+      await store.start(_push);
+      expect(store.trace, isNotNull);
+      await store.discard();
+      expect(store.trace, isNull);
+      await store.startEmpty();
+      expect(store.trace, isNull);
     });
   });
 

@@ -56,6 +56,15 @@ void main() {
     expect(stores.plans.restorerOf('gone'), isNull);
   });
 
+  test('only a running workout says where it came from', () async {
+    final SessionStore session = SampleStores().session;
+    expect(session.trace, isNull);
+
+    await session.start(SampleStores().plans.plans.first);
+
+    expect(session.trace!.plan, isNotEmpty);
+  });
+
   test('the reader of insights knows the best of an exercise', () {
     final InsightsReader insights = SampleStores().insights;
 

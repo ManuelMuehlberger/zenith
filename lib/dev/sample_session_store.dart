@@ -4,6 +4,7 @@ import '../domain/cover.dart';
 import '../domain/exercise.dart';
 import '../domain/history.dart';
 import '../domain/plan.dart';
+import '../domain/plan_trace.dart';
 import '../domain/session.dart';
 import '../domain/similarity.dart';
 import '../domain/still_on.dart';
@@ -17,6 +18,9 @@ class SampleSessionStore extends SampleStore implements SessionStore {
 
   @override
   RunningWorkout? get current => data.running;
+
+  @override
+  PlanTrace? get trace => data.running == null ? null : data.trace;
 
   /// What the live card brings with [catchUp]. Throws like a failed write.
   void Function()? whenCatchingUp;
@@ -74,7 +78,7 @@ class SampleSessionStore extends SampleStore implements SessionStore {
   @override
   Future<void> start(WorkoutPlan plan) async {
     data.command();
-    _begin(sessionFromPlan(data, plan, startedAt: data.now()));
+    _begin(sessionFromPlan(data, plan, startedAt: data.now()), from: plan);
   }
 
   @override
@@ -113,15 +117,19 @@ class SampleSessionStore extends SampleStore implements SessionStore {
           ),
       ],
     );
-    _begin(sessionFromPlan(data, plan, startedAt: data.now()));
+    _begin(
+      sessionFromPlan(data, plan, startedAt: data.now()),
+      from: data.plans.where((p) => p.id == workout.planId).firstOrNull,
+    );
   }
 
-  void _begin(RunningWorkout workout) {
+  void _begin(RunningWorkout workout, {WorkoutPlan? from}) {
     if (data.running != null) {
       throw StateError('Another workout is running');
     }
     data
       ..running = workout
+      ..trace = from == null ? null : PlanTrace.of(from, workout.exercises)
       ..rest = null
       ..keptAt = null
       ..askedFor = null
@@ -242,6 +250,11 @@ class SampleSessionStore extends SampleStore implements SessionStore {
     data.plates.remove(exerciseId);
     data.clocks.remove(exerciseId);
     data.drafts.drop(old.sets);
+    data.trace = data.trace?.switched(
+      old.id,
+      added.id,
+      oldStays: done.isNotEmpty,
+    );
     _update([
       for (final exercise in data.running!.exercises)
         if (exercise.id != exerciseId)
@@ -432,6 +445,7 @@ class SampleSessionStore extends SampleStore implements SessionStore {
   void _end() {
     data
       ..running = null
+      ..trace = null
       ..rest = null
       ..keptAt = null
       ..askedFor = null
