@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/muscle.dart';
-import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/strength/strength_glow.dart';
 import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/figure.dart';

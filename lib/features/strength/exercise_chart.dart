@@ -119,7 +119,10 @@ class _ExerciseChartState extends State<ExerciseChart> {
           count: widget.points.length,
           selected: widget.selected,
           onSelected: widget.onSelected,
-          describe: widget.describe,
+          describe: (index) => switch (layout.breakAfter(index)) {
+            final rest? => '${widget.describe(index)}, then $rest',
+            null => widget.describe(index),
+          },
           label: widget.semanticLabel,
           focusColor: colors.ink,
           indexAt: (dx, _) => layout.nearest(dx),
@@ -166,6 +169,9 @@ class LiftPainter extends CustomPainter {
         Paint()..color = ChartPalette.stairChosen,
       );
     }
+    for (final fold in layout.folds) {
+      _fold(canvas, fold);
+    }
     if (layout.hasLine) _line(canvas);
     final dot = layout.at(layout.shown);
     if (layout.cursor case final x?) {
@@ -187,6 +193,56 @@ class LiftPainter extends CustomPainter {
     }
     for (final month in layout.months) {
       _text(canvas, month, colors.ink);
+    }
+  }
+
+  static const _pleats = 4;
+
+  /// How far a pleat goes in at its inner edge.
+  static const _pleatDepth = 8.0;
+  static const _stripeGap = 6.0;
+
+  /// Stripes that turn at each pleat, every second pleat in the shade.
+  void _fold(Canvas canvas, LiftFold fold) {
+    final (:rect, :from, :to, after: _, text: _) = fold;
+    final wide = rect.width / _pleats;
+    final stripe = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..color = ChartPalette.stair;
+    Offset edge(int pleat, {required bool top}) {
+      final inner = pleat.isOdd ? _pleatDepth : 0.0;
+      final y = top
+          ? from + (to - from) * pleat / _pleats + inner
+          : rect.bottom - inner;
+      return Offset(rect.left + pleat * wide, y);
+    }
+
+    for (var pleat = 0; pleat < _pleats; pleat++) {
+      final (a, b) = (edge(pleat, top: true), edge(pleat + 1, top: true));
+      final path = Path()
+        ..addPolygon([
+          a,
+          b,
+          edge(pleat + 1, top: false),
+          edge(pleat, top: false),
+        ], true);
+      canvas
+        ..save()
+        ..clipPath(path);
+      if (pleat.isOdd) {
+        canvas.drawPath(path, Paint()..color = ChartPalette.foldShade);
+      }
+      final rise = pleat.isOdd ? wide : -wide;
+      final start = pleat.isOdd ? -wide : 0.0;
+      for (var y = rect.bottom + wide; y > rect.top - wide; y -= _stripeGap) {
+        canvas.drawLine(
+          Offset(a.dx - 1, y + start - rise / wide),
+          Offset(b.dx + 1, y + start + rise + rise / wide),
+          stripe,
+        );
+      }
+      canvas.restore();
     }
   }
 

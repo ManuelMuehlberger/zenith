@@ -27,4 +27,15 @@ void main() {
     expect(shortMonthText(DateTime(2025, 1, 5)), 'Jan 2025');
     expect(monthYearText(DateTime(2025, 1, 5)), 'January 2025');
   });
+
+  test('says how long an exercise was left out', () {
+    String text(int days) =>
+        breakText(DateTime(2023), DateTime(2023, 1, 1 + days));
+
+    expect(text(42), '6 weeks off');
+    expect(text(59), '8 weeks off');
+    expect(text(61), '2 months off');
+    expect(text(365), '12 months off');
+    expect(text(800), '2 years off');
+  });
 }
