@@ -300,7 +300,12 @@ A cover is the picture of a workout, drawn from its exercises and sets. It is us
 
 - **HI1** Change since last time compares, exercise by exercise, with the latest earlier time of the same workout (plan) that had the exercise, and only if there is none with the latest earlier time in any workout. "First time" only when there is none at all. The past workout, Finish and the page of every time use this one rule. The header names the day, "Change since 9 Dec", when all rows compare with that day, else "Change since last time". First the weight of the heaviest set, equal when it is written the same (UN5); a change of weight is the difference of the two written numbers. If that is equal, the total reps, of as many sets as were done now. For cardio, the time.
 - **HI2** "This week" is Monday to Sunday. "Last 7 days" is rolling. Never mix them up.
-- **HI3** Weeks in a row counts calendar weeks that reached the weekly goal. The running week counts once reached and does not break the row before it is over. Milestones: 3 and 7 weeks. Workouts: 1, 10, 50, 100, 200. Of each kind, all reached ones are shown and the next open one.
+- **HI3** Achievements are five kinds, all worked out from the history, nothing stored. Of each kind all reached ones are shown and, except of new bests, the next open one.
+  - New bests (ST7), each with how many its exercise has had so far (the medal has a ring for each), and the number of all.
+  - Weeks in a row: calendar weeks that reached the weekly goal. The running week counts once reached and does not break the row before it is over. 3, 7, 13, 26, 39, 52, then every 26.
+  - Workouts: 1, 10, 25, 50, 100, then every 100.
+  - Times the body weight, in quarters from 0.5: the heaviest set of a barbell or dumbbell exercise against the latest body weight of that day or the 14 days before; without one the workout does not count. Of several quarters first reached on one day only the highest is listed. The open one names the heaviest such exercise and the kg needed, or asks for a body weight when the latest is older than 14 days.
+  - Weight lifted in all: 10, 50, 100, 250, 500, 1,000 t, then every 1,000 t.
 - **HI4** Workouts per week: number of workouts divided by the weeks since the first one, one decimal.
 
 Everything in 7.3 to 7.5 is tested against [sample_history.json](design/data/sample_history.json) and [expected_insights.json](design/data/expected_insights.json). "Today" there is Tuesday, 22 December 2026.

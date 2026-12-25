@@ -1,3 +1,4 @@
+import '../domain/calculations_gold.dart' as gold;
 import '../domain/calculations_lifetime.dart';
 import '../domain/calculations_overview.dart';
 import '../domain/calculations_progress.dart';
@@ -78,7 +79,15 @@ class SampleInsightsReader extends SampleStore implements InsightsReader {
     data.history,
     today: data.today,
     weeklyGoal: data.profile?.weeklyGoal ?? 3,
+    bodyWeights: data.bodyWeights,
     unit: _unit,
+  );
+
+  @override
+  List<GoldMoment> goldMoments() => gold.goldMoments(
+    data.history,
+    bodyWeights: data.bodyWeights,
+    today: data.today,
   );
 
   @override
