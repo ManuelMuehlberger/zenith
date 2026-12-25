@@ -83,7 +83,8 @@ class MoodArtPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round
-        ..strokeWidth = span.unit == MoodUnit.month ? 8 : 5
+        // No thicker with many columns, or it hides the mouths on it.
+        ..strokeWidth = 5
         ..color = MoodPalette.line.withValues(alpha: under),
     );
   }

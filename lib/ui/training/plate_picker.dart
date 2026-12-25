@@ -226,7 +226,9 @@ class _PlatePickerState extends State<PlatePicker>
   double get _height {
     final below = _asksForSides ? ZSize.touch : 20;
     final room = widget.room - 14 - 54 - 14 - below;
-    if (_model case final model?) return room.clamp(200, model.high);
+    // A machine is still clear when it is small. It stands below a switch and
+    // often below a long name.
+    if (_model case final model?) return room.clamp(150, model.high);
     return _lying
         ? room.clamp(230, PinScene.tallest)
         : room.clamp(200, BarScene.tallest);

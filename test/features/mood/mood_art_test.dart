@@ -55,7 +55,7 @@ void main() {
       expect(
         find.byKey(const Key('art')),
         paints
-          ..path(color: MoodPalette.line)
+          ..path(color: MoodPalette.line, strokeWidth: 5)
           ..paragraph()
           ..paragraph(),
       );

@@ -148,7 +148,7 @@ void main() {
     for (final (rig, least) in [
       (PlateRig.bar, 302),
       (PlateRig.belt, 332),
-      (PlateRig.machine, 330),
+      (PlateRig.machine, 280),
     ]) {
       await pumpZ(tester, const SizedBox());
       await pumpZ(
