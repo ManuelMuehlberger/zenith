@@ -51,8 +51,9 @@ class WeightEntryDao extends BaseDao<WeightEntry> {
     }
   }
 
-  /// Makes [entry] the only one of its local day and returns all entries of the
-  /// user, oldest first. An entry of that day keeps its id.
+  /// Makes [entry] the only one of its local day that was entered in Zenith, and
+  /// returns all entries of the user, oldest first. An entry of that day keeps
+  /// its id.
   Future<List<WeightEntry>> replaceDay(
     UserDataId userDataId,
     WeightEntry entry,
@@ -68,7 +69,7 @@ class WeightEntryDao extends BaseDao<WeightEntry> {
       final entries = [for (final row in rows) fromMap(row)];
       final sameDay = [
         for (final old in entries)
-          if (_dayOf(old.timestamp) == day) old,
+          if (!old.isFromHealth && _dayOf(old.timestamp) == day) old,
       ];
       for (final old in sameDay) {
         await txn.delete(tableName, where: 'id = ?', whereArgs: [old.id]);
@@ -85,6 +86,30 @@ class WeightEntryDao extends BaseDao<WeightEntry> {
         saved,
       ]..sort((a, b) => a.timestamp.compareTo(b.timestamp));
     });
+  }
+
+  /// Stores the weights [found] in the health app, removes the ones with the ids
+  /// [gone], and returns all entries of the user, oldest first.
+  Future<List<WeightEntry>> keepHealthWeights(
+    UserDataId userDataId,
+    List<WeightEntry> found, {
+    Iterable<String> gone = const [],
+  }) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      final batch = txn.batch();
+      for (final id in gone) {
+        batch.delete(tableName, where: 'id = ?', whereArgs: [id]);
+      }
+      for (final entry in found) {
+        batch.insert(tableName, {
+          ...toMap(entry),
+          'userDataId': userDataId,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+      await batch.commit(noResult: true);
+    });
+    return getWeightEntriesByUserId(userDataId);
   }
 
   DateTime _dayOf(DateTime time) {

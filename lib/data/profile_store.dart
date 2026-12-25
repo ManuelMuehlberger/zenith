@@ -23,6 +23,7 @@ class StoredProfileStore extends ChangeNotifier implements ProfileStore {
   UserData? _mapped;
   Profile? _profile;
   List<BodyWeightEntry> _bodyWeights = const [];
+  List<WeightEntry> _ownWeights = const [];
 
   /// Changes with every change of the profile or the body weight.
   UserData? get data => _service.currentProfile;
@@ -35,11 +36,17 @@ class StoredProfileStore extends ChangeNotifier implements ProfileStore {
     return _profile;
   }
 
-  /// One entry per day, oldest first. Older app versions could store more; the
-  /// last one of a day counts.
+  /// One entry per day, oldest first. What was entered in Zenith counts before
+  /// what came from the health app, and of several the last one of the day.
   List<BodyWeightEntry> get bodyWeights {
     _map();
     return _bodyWeights;
+  }
+
+  /// The entry of each day that was entered in Zenith, oldest first.
+  List<WeightEntry> get ownWeights {
+    _map();
+    return _ownWeights;
   }
 
   void _map() {
@@ -47,18 +54,25 @@ class StoredProfileStore extends ChangeNotifier implements ProfileStore {
     if (identical(data, _mapped)) return;
     _mapped = data;
     _profile = data == null ? null : _profileOf(data);
-    final byDay = <DateTime, double>{};
     final history = [...?data?.weightHistory]
       ..sort((a, b) => a.timestamp.compareTo(b.timestamp));
-    for (final entry in history) {
-      final time = entry.timestamp.toLocal();
-      byDay[DateTime(time.year, time.month, time.day)] = entry.value;
-    }
+    final own = _byDay(history.where((entry) => !entry.isFromHealth));
+    final byDay = {
+      ..._byDay(history.where((entry) => entry.isFromHealth)),
+      ...own,
+    };
+    final days = [...byDay.keys]..sort();
+    _ownWeights = List.unmodifiable(own.values);
     _bodyWeights = List.unmodifiable([
-      for (final MapEntry(:key, :value) in byDay.entries)
-        BodyWeightEntry(date: key, kg: value),
+      for (final day in days) BodyWeightEntry(date: day, kg: byDay[day]!.value),
     ]);
   }
+
+  static Map<DateTime, WeightEntry> _byDay(Iterable<WeightEntry> entries) => {
+    for (final entry in entries)
+      if (entry.timestamp.toLocal() case final time)
+        DateTime(time.year, time.month, time.day): entry,
+  };
 
   Profile _profileOf(UserData data) => Profile(
     name: data.name,
@@ -108,6 +122,13 @@ class StoredProfileStore extends ChangeNotifier implements ProfileStore {
   @override
   Future<void> saveBodyWeight(double kg) =>
       _queue.run(() => _service.saveDailyWeight(kg, now()));
+
+  /// Stores what was [found] in the health app and removes the entries with the
+  /// ids [gone].
+  Future<void> keepHealthWeights(
+    List<WeightEntry> found, {
+    Iterable<String> gone = const [],
+  }) => _queue.run(() => _service.keepHealthWeights(found, gone: gone));
 
   @override
   void dispose() {

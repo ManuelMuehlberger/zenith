@@ -15,6 +15,7 @@ import UserNotifications
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     LiveBridge.shared.connect(engineBridge.applicationRegistrar.messenger())
+    HealthBridge.shared.connect(engineBridge.applicationRegistrar.messenger())
   }
 
   /// In front, the app itself shows that the rest is over, and vibrates.

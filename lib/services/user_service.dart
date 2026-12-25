@@ -54,7 +54,7 @@ class UserService with ChangeNotifier {
   }
 
   /// Stores the body weight of the day of [timestamp]. It replaces what was
-  /// entered on that day.
+  /// entered on that day, but not what came from the health app.
   Future<void> saveDailyWeight(double value, DateTime timestamp) async {
     final profile = _currentProfile;
     if (profile == null) {
@@ -63,6 +63,24 @@ class UserService with ChangeNotifier {
     final history = await _weightEntryDao.replaceDay(
       profile.id,
       WeightEntry(timestamp: timestamp, value: value),
+    );
+    _currentProfile = profile.copyWith(weightHistory: history);
+    notifyListeners();
+  }
+
+  /// Stores what was read from the health app of the phone.
+  Future<void> keepHealthWeights(
+    List<WeightEntry> found, {
+    Iterable<String> gone = const [],
+  }) async {
+    final profile = _currentProfile;
+    if (profile == null) {
+      throw StateError('No user profile loaded');
+    }
+    final history = await _weightEntryDao.keepHealthWeights(
+      profile.id,
+      found,
+      gone: gone,
     );
     _currentProfile = profile.copyWith(weightHistory: history);
     notifyListeners();

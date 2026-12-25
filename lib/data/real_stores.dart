@@ -3,8 +3,10 @@ import 'package:flutter/foundation.dart';
 import '../domain/cover.dart';
 import '../domain/stores.dart';
 import '../services/export_import_service.dart';
+import '../services/health_bridge.dart';
 import 'backup_store.dart';
 import 'exercise_store.dart';
+import 'health_sync.dart';
 import 'history_store.dart';
 import 'insights_reader.dart';
 import 'plan_store.dart';
@@ -21,6 +23,7 @@ class RealStores extends AppStores {
     this._plans,
     this._session,
     this._insights,
+    this._health,
     StoredBackupStore backup,
     Clock now,
     DebugStore? debug,
@@ -33,6 +36,7 @@ class RealStores extends AppStores {
         history: _history,
         insights: _insights,
         backup: backup,
+        health: _health,
         now: now,
         debug: debug,
         liveTarget: liveTarget,
@@ -44,6 +48,7 @@ class RealStores extends AppStores {
   final StoredPlanStore _plans;
   final RunningSessionStore _session;
   final StoredInsightsReader _insights;
+  final HealthSync _health;
 
   /// Reads everything. Throws if the data cannot be read, so that no screen
   /// takes it for gone.
@@ -53,9 +58,11 @@ class RealStores extends AppStores {
     await _history.load();
     await _plans.load();
     await _session.load();
+    await _health.load();
   }
 
   void dispose() {
+    _health.dispose();
     _insights.dispose();
     _plans.dispose();
     _history.dispose();
@@ -72,6 +79,7 @@ RealStores realStores({
   void Function()? onReloadFailed,
   Future<Uint8List?> Function(CoverSpec cover, String? folder)? drawCover,
   DebugStore Function(Future<void> Function() reload)? debug,
+  HealthBridge healthBridge = const HealthBridgeService(),
 }) {
   final profile = StoredProfileStore(now: now);
   final exercises = StoredExerciseStore();
@@ -113,6 +121,7 @@ RealStores realStores({
       exercises: exercises,
       now: now,
     ),
+    HealthSync(profile: profile, bridge: healthBridge, now: now),
     StoredBackupStore(
       service: backupService,
       // Pages must not show what was read before the restore, or nothing.

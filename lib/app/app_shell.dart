@@ -44,7 +44,13 @@ class _AppShellState extends State<AppShell> {
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onResume: _lookAtOpenWorkout);
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        _lookAtOpenWorkout();
+        // A scale may have written a weight meanwhile.
+        unawaited(_stores!.health?.sync());
+      },
+    );
   }
 
   @override
