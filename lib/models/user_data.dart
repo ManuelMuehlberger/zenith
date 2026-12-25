@@ -11,6 +11,29 @@ class WeightEntry {
   WeightEntry({String? id, required this.timestamp, required this.value})
     : id = id ?? const Uuid().v4();
 
+  /// One that another app put into the health app of the phone, where it has
+  /// the id [healthId].
+  WeightEntry.fromHealth(
+    String healthId, {
+    required this.timestamp,
+    required this.value,
+  }) : id = '$_healthPrefix$healthId';
+
+  /// Made up by the debug section of Profile.
+  WeightEntry.madeUp({required this.timestamp, required this.value})
+    : id = '$_madeUpPrefix${const Uuid().v4()}';
+
+  static const _healthPrefix = 'health:';
+  static const _madeUpPrefix = 'debug:';
+
+  /// The id of the entry for the weight [healthId] of the health app.
+  static String idFromHealth(String healthId) => '$_healthPrefix$healthId';
+
+  bool get isFromHealth => id.startsWith(_healthPrefix);
+
+  /// These never leave Zenith.
+  bool get isMadeUp => id.startsWith(_madeUpPrefix);
+
   Map<String, dynamic> toMap() {
     return {'id': id, 'timestamp': timestamp.toIso8601String(), 'value': value};
   }

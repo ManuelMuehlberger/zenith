@@ -335,7 +335,7 @@ class _Builder {
   /// About every fifth day, from 84 kg slowly down to 79.
   List<WeightEntry> _weights() => [
     for (var ago = _length * 7; ago > 0; ago -= 4 + random.nextInt(3))
-      WeightEntry(
+      WeightEntry.madeUp(
         timestamp: day(ago, 7, 30),
         value:
             ((79 + 5 * ago / (_length * 7) + random.nextDouble() - 0.5) * 10)

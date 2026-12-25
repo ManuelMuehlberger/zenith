@@ -565,6 +565,15 @@ Pictures: `profile`, `profile-edit`, `achievements`, `start-*`, and their states
 - **Plates** (picture `profile-plates`): a page with the colours Zenith, Competition and Iron, and a switch for each plate size of the chosen unit, all on at first except 15 kg. The last one cannot be switched off. In all colours the number stands on the button of every plate.
 - **Profile:** a list of settings. Each opens a sheet. "Appearance" is hidden until dark mode exists.
 - **Backup:** saving opens the share sheet. Restoring says what happens before the file picker: "This replaces everything in the app." with Choose file and Cancel. Wrong files: "This is not a Zenith backup", "This backup is from a newer version". Nothing is changed then. A backup is one file and also holds the pictures of own exercises, in a table that only the backup has.
+- **Health app:** "Apple Health" or "Health Connect" is the first row of "Your data", with "On" or "Off", and is off at first. It is hidden on a phone without one and before iOS 15.4. The sheet says what goes where or what is not allowed, and has one button to switch both directions on.
+  - Only the body weight is read and written. New weights are read when the app starts and when it comes to the front, not in the background. One entered in Zenith is written at once.
+  - One weight a day is shown. The one entered in Zenith counts, otherwise the last one of the day. Entries of other apps are never changed.
+  - Changed or deleted in the health app, a weight of another app changes here too. One that was entered in Zenith stays here, also when it was deleted there.
+  - Weights from before are written only with the switch "Also add your 12 weights from before", which is off.
+  - Switched off, everything read so far stays. The switch belongs to the phone and is in no backup.
+  - Only what this phone has read before can count as deleted. Weights from a backup of another phone stay.
+  - Weights below 20 or above 300 kg, and those dated more than a day ahead, are left out. Made up weights of the debug section are never written.
+  - An iPhone does not tell that reading was refused. So as long as no weight came from there, the sheet says where to allow it.
 - **Exercise list** and **Version** show information only.
 - **Achievements:** on top the medal reached last (on one day: body weight, weight lifted, workouts, weeks, new best; on the day of the first workout that one), large on peach, steel or `gold` as its kind is. Below a card each for New bests (the latest three exercises), Workouts, Weeks in a row, Times your body weight and Weight lifted (the last two reached and the next open one). "All 12" opens every one of a kind, newest first. Three in a row, two from 130% text on. Without a current body weight the open step has the button "Add body weight". A tap opens the medal in a sheet, where it is turned by dragging; a tap plays its entrance again. In lb the weight lifted is written in pounds, on the medal in thousands ("110k").
 - **Medals** (drawn by `shaders/medal.glsl`, the number is on the medal, the unit is not):

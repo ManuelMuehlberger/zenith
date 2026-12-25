@@ -133,6 +133,26 @@ void main() {
     expect(await countRows('WeightEntry'), 2);
   });
 
+  test('weights of the health app need a profile and are told', () async {
+    final entry = WeightEntry.fromHealth(
+      'A',
+      timestamp: DateTime(2026, 6, 2),
+      value: 82,
+    );
+    await expectLater(service.keepHealthWeights([entry]), throwsStateError);
+
+    await service.saveUserProfile(user(weights: [weight(1, 80)]));
+    var told = 0;
+    void tell() => told++;
+    service.addListener(tell);
+    addTearDown(() => service.removeListener(tell));
+    await service.keepHealthWeights([entry]);
+    expect(weights(), [80.0, 82.0]);
+    expect(told, 1);
+    await service.keepHealthWeights([], gone: [entry.id]);
+    expect(weights(), [80.0]);
+  });
+
   test('reloading throws where loading keeps the old profile', () async {
     await service.saveUserProfile(user());
     await dropTable('WeightEntry');

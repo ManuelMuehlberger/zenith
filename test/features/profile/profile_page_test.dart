@@ -34,6 +34,32 @@ void main() {
     expect(find.text('Appearance'), findsNothing);
   });
 
+  testWidgets('has the health app only where there is one', (tester) async {
+    final health = TestHealthStore()..isAvailable = false;
+    await pumpProfile(
+      tester,
+      storesWith(health: health),
+      const Size(390, 1200),
+    );
+    expect(find.text('Apple Health'), findsNothing);
+
+    health.change(() => health.isAvailable = true);
+    await tester.pumpAndSettle();
+    expect(find.text('Off'), findsOneWidget);
+    expect(find.textContaining('Only your body weight'), findsNothing);
+
+    health.change(() => health.isOn = true);
+    await tester.pumpAndSettle();
+    expect(find.text('On'), findsOneWidget);
+    expect(
+      find.text(
+        'Your data stays on this phone. Only your body weight is shared with '
+        'Apple Health. No ads, no tracking.',
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('has no debug section without a debug store', (tester) async {
     await pumpProfile(tester);
 

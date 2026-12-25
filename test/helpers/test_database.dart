@@ -56,6 +56,13 @@ Future<void> failWritesTo(String table, {String operation = 'INSERT'}) async {
   ''');
 }
 
+/// Ends [failWritesTo].
+Future<void> dropTrigger(String table) async =>
+    (await DatabaseHelper().database).execute('DROP TRIGGER fail_$table');
+
+Future<void> emptyTable(String table) async =>
+    (await DatabaseHelper().database).delete(table);
+
 /// An exercise with one set per entry of [sets]. It belongs to a template
 /// unless [workoutId] is given.
 WorkoutExercise exerciseWith(

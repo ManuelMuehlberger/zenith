@@ -117,6 +117,13 @@ void main() {
     expect(debug.exercises.all, isNotEmpty);
   });
 
+  test('starts without a health app', () async {
+    final stores = await openStores();
+
+    expect(stores.health!.isAvailable, isFalse);
+    expect(stores.health!.isOn, isFalse);
+  });
+
   test('a start on unreadable data fails', () async {
     final stores = await openStores();
     await dropTable('WorkoutTemplate');

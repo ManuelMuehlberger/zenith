@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/app_shell.dart';
 import 'package:zenith/app/routes.dart';
+import 'package:zenith/data/health_memory.dart';
 import 'package:zenith/data/real_stores.dart';
 import 'package:zenith/dev/debug_data.dart';
 import 'package:zenith/domain/plan.dart';
@@ -119,6 +120,7 @@ void main() {
       ..createSync(recursive: true);
     File('${pictures.path}/own.jpg').writeAsBytesSync([1]);
     expect(File(files.lastGood).existsSync(), isTrue);
+    await HealthMemory(since: _now).save();
 
     await stores.debug!.clearAll();
 
@@ -130,6 +132,7 @@ void main() {
     expect(File(files.lastGood).existsSync(), isFalse);
     expect(await files.hasLeftovers, isFalse);
     expect(pictures.existsSync(), isFalse);
+    expect(await HealthMemory.read(), isNull);
     // The next start must not bring it back.
     await AppStartupService().prepareData();
     await stores.load();

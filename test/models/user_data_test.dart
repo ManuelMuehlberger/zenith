@@ -14,6 +14,19 @@ void main() {
       expect(fromMap.value, entry.value);
     });
 
+    test('knows by its id where it came from', () {
+      final time = DateTime(2023);
+      final own = WeightEntry(timestamp: time, value: 80);
+      final read = WeightEntry.fromHealth('A1', timestamp: time, value: 80);
+      final madeUp = WeightEntry.madeUp(timestamp: time, value: 80);
+
+      expect((own.isFromHealth, own.isMadeUp), (false, false));
+      expect((read.isFromHealth, read.isMadeUp), (true, false));
+      expect((madeUp.isFromHealth, madeUp.isMadeUp), (false, true));
+      expect(read.id, WeightEntry.idFromHealth('A1'));
+      expect(WeightEntry.fromMap(read.toMap()).isFromHealth, isTrue);
+    });
+
     test('fromMap handles missing values', () {
       final map = <String, dynamic>{};
       final entry = WeightEntry.fromMap(map);

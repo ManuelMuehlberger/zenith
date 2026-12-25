@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/data/profile_store.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/domain/profile.dart';
@@ -92,6 +93,27 @@ void main() {
 
     expect(stores.insights.bodyWeight(Timeframe.days7).latestKg, 81);
     expect(stores.insights.bodyWeight(Timeframe.days7).entries, hasLength(1));
+  });
+
+  test('the own weight of a day counts before one of a scale', () async {
+    final stores = await openStores();
+    await saveProfile(stores);
+    testTime = DateTime(2026, 12, 2, 8);
+    await stores.profile.saveBodyWeight(80);
+    final store = stores.profile as StoredProfileStore;
+    WeightEntry read(String id, DateTime time, double kg) =>
+        WeightEntry.fromHealth(id, timestamp: time, value: kg);
+
+    await store.keepHealthWeights([
+      read('A', DateTime(2026, 12, 2, 20), 85),
+      read('B', DateTime(2026, 12, 1, 7), 81),
+    ]);
+
+    // The days are in order, wherever their weights came from.
+    expect([for (final e in store.bodyWeights) e.kg], [81, 80]);
+    expect([for (final e in store.ownWeights) e.value], [80]);
+    await store.keepHealthWeights([], gone: [WeightEntry.idFromHealth('B')]);
+    expect([for (final e in store.bodyWeights) e.kg], [80]);
   });
 
   test('a refused write leaves the profile and weight as before', () async {

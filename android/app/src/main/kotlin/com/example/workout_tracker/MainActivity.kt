@@ -9,19 +9,25 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 private const val NOTIFICATION_REQUEST = 7201
+private const val HEALTH_REQUEST = 7202
 
 class MainActivity : FlutterActivity() {
     private var live: LiveBridge? = null
     private var permission: MethodChannel.Result? = null
+    private var health: HealthBridge? = null
+    private var onHealthAnswer: (() -> Unit)? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         live = LiveBridge(flutterEngine.dartExecutor.binaryMessenger, applicationContext, ::askPermission)
+        health = HealthBridge(flutterEngine.dartExecutor.binaryMessenger, this, ::askHealth)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         live?.close()
         live = null
+        health?.close()
+        health = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
@@ -50,8 +56,18 @@ class MainActivity : FlutterActivity() {
         requestPermissions(arrayOf(name), NOTIFICATION_REQUEST)
     }
 
+    private fun askHealth(permissions: Array<String>, answer: () -> Unit) {
+        onHealthAnswer?.invoke()
+        onHealthAnswer = answer
+        requestPermissions(permissions, HEALTH_REQUEST)
+    }
+
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == HEALTH_REQUEST) {
+            onHealthAnswer?.invoke()
+            onHealthAnswer = null
+        }
         if (requestCode != NOTIFICATION_REQUEST) return
         val isGranted = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
         permission?.success(isGranted)

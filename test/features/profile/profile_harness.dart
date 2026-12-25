@@ -68,8 +68,64 @@ class TestBackupStore implements BackupStore {
   }
 }
 
-/// The sample stores with another profile or backup store.
-AppStores storesWith({ProfileStore? profile, BackupStore? backup}) {
+class TestHealthStore extends ChangeNotifier implements HealthStore {
+  TestHealthStore({this.name = 'Apple Health'});
+
+  @override
+  final String name;
+  @override
+  var isAvailable = true;
+  @override
+  var isOn = false;
+  @override
+  HealthIssue? issue;
+  @override
+  var ownWeights = 0;
+  @override
+  var hasRead = false;
+
+  /// What the person allows.
+  var allows = true;
+
+  /// The answers of [turnOn] so far: whether older weights go along.
+  final asked = <bool>[];
+
+  /// While set, the system is still asking.
+  Completer<void>? gate;
+  var opened = 0;
+
+  void change(void Function() change) {
+    change();
+    notifyListeners();
+  }
+
+  @override
+  Future<bool> turnOn({required bool withOlder}) async {
+    asked.add(withOlder);
+    await gate?.future;
+    change(() {
+      isOn = allows;
+      issue = allows ? null : HealthIssue.refused;
+    });
+    return allows;
+  }
+
+  @override
+  Future<void> turnOff() async => change(() => isOn = false);
+
+  @override
+  Future<void> sync() async {}
+
+  @override
+  Future<bool> openSettings() async => ++opened > 0;
+}
+
+/// The sample stores with another profile, backup or health store.
+AppStores storesWith({
+  ProfileStore? profile,
+  BackupStore? backup,
+  HealthStore? health,
+}) {
   final sample = sampleStores();
   return AppStores(
     profile: profile ?? sample.profile,
@@ -79,6 +135,7 @@ AppStores storesWith({ProfileStore? profile, BackupStore? backup}) {
     history: sample.history,
     insights: sample.insights,
     backup: backup ?? sample.backup,
+    health: health,
     now: sample.now,
   );
 }

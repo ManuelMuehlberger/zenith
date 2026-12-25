@@ -54,6 +54,16 @@ SampleStores _leftOpen(int minutes, {bool logged = true}) {
   return stores;
 }
 
+class _Health extends ChangeNotifier implements HealthStore {
+  var syncs = 0;
+
+  @override
+  Future<void> sync() async => syncs++;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
   testWidgets('a pull on the bar opens the running workout', (tester) async {
     await pumpShell(tester);
@@ -63,6 +73,28 @@ void main() {
 
     expect(find.byType(RunningWorkoutPage), findsOneWidget);
     expect(pageTop(tester), 0);
+  });
+
+  testWidgets('coming back reads the health app', (tester) async {
+    final sample = SampleStores();
+    final health = _Health();
+    final stores = AppStores(
+      profile: sample.profile,
+      exercises: sample.exercises,
+      plans: sample.plans,
+      session: sample.session,
+      history: sample.history,
+      insights: sample.insights,
+      backup: sample.backup,
+      now: sample.now,
+      health: health,
+    );
+    await pumpZ(tester, const AppShell(), stores: stores);
+    expect(health.syncs, 0);
+
+    await _reopen(tester);
+
+    expect(health.syncs, 1);
   });
 
   testWidgets('the tabs switch pages', (tester) async {
