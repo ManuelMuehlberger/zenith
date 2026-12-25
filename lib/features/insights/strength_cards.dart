@@ -93,7 +93,16 @@ class StrengthMonthsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gain = data.strength.gainPercent;
-    final biggest = data.strength.exercises.firstOrNull;
+    // The largest share whose weight is also higher as it is shown. A loss is
+    // no gain to name.
+    final biggest = data.strength.exercises
+        .where(
+          (e) =>
+              e.gainPercent != null &&
+              shownEstimate(e.toKg, data.unit) >
+                  shownEstimate(e.fromKg, data.unit),
+        )
+        .firstOrNull;
     return InsightCard(
       surface: ZSurface.night,
       onTap: onTap,
@@ -121,10 +130,9 @@ class StrengthMonthsCard extends StatelessWidget {
             const SizedBox(height: 16),
           ],
           ValueWithNote(percentText(gain), _note(data)),
-          // A loss is no gain to name.
-          if (gain != null && (biggest?.gainPercent ?? 0).round() > 0) ...[
+          if (gain != null && biggest != null) ...[
             const SizedBox(height: 12),
-            _biggest(context, biggest!),
+            _biggest(context, biggest),
           ],
         ],
       ),
@@ -145,7 +153,8 @@ class StrengthMonthsCard extends StatelessWidget {
           style: ZText.small.copyWith(color: context.z.onNightSoft),
         ),
         Text(
-          '${best.exercise.name} ${percentText(best.gainPercent)}',
+          '${best.exercise.name} '
+          '${estimateChangeText(best.fromKg, best.toKg, data.unit)}',
           style: ZText.smallStrong,
         ),
       ],

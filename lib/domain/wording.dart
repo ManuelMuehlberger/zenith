@@ -90,6 +90,23 @@ double shownWeight(double kg, WeightUnit unit) {
 double shownWeightChange(double fromKg, double toKg, WeightUnit unit) =>
     shownWeight(toKg, unit) - shownWeight(fromKg, unit);
 
+/// An estimate as it is shown: a whole number of [unit].
+int shownEstimate(double kg, WeightUnit unit) => weightIn(kg, unit).round();
+
+/// The [change] between two shown numbers of one exercise: `+2 kg`, `−2 kg`,
+/// or `Same` when both are written the same. Never a percent (HI5).
+String shownChangeText(num change, WeightUnit unit) => change == 0
+    ? 'Same'
+    : '${_sign(change)}${numberText(change.abs())} ${unit.name}';
+
+/// How the estimate of one exercise changed, as the difference of the two
+/// numbers that are shown for it (HI5).
+String estimateChangeText(double fromKg, double toKg, WeightUnit unit) =>
+    shownChangeText(
+      shownEstimate(toKg, unit) - shownEstimate(fromKg, unit),
+      unit,
+    );
+
 /// A shown weight, `62.5`. On a bodyweight exercise it is `+12.5`, because it
 /// comes on top of the body.
 String loadText(double shown, Equipment? equipment) {
@@ -364,9 +381,7 @@ String changeText(ExerciseChange change, WeightUnit unit) {
     change.previousKg + change.kg,
     unit,
   );
-  if (weight != 0) {
-    return '${_sign(weight)}${numberText(weight.abs())} ${unit.name}';
-  }
+  if (weight != 0) return shownChangeText(weight, unit);
   if (change.reps != 0) {
     return '${_sign(change.reps)}${countText(change.reps.abs(), 'rep')}';
   }

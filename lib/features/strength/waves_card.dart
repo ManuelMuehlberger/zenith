@@ -192,6 +192,7 @@ class _WavesCardState extends State<WavesCard> {
   Widget _legend(WaveModel model) => StrengthLegend(
     model: model,
     day: _past(model) ?? model.span.today,
+    unit: widget.unit,
     onOverall: widget.controller.toggleOverall,
     onExercise: widget.controller.toggleExercise,
   );
@@ -295,7 +296,7 @@ class _WavesCardState extends State<WavesCard> {
                 : null,
             dates: datesOf(model),
             ends: endsOf(model, widget.unit),
-            label: pictureText(model),
+            label: pictureText(model, widget.unit),
             value: (now) => now > 0.995
                 ? 'Today'
                 : dayText(model.span.dayAt(now), model.span.today),

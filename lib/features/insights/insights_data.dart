@@ -176,6 +176,10 @@ Gain? _topGain(AppStores stores, StrengthReport report, DateTime today) {
   var best = 0.0;
   for (final line in report.exercises) {
     if (daysBetween(line.points.last.date, today) >= 7) continue;
+    // Not named as a step forward while its own numbers went down (HI5).
+    if (shownEstimate(line.toKg, unit) < shownEstimate(line.fromKg, unit)) {
+      continue;
+    }
     final sessions = stores.insights
         .exercise(line.exercise.id, Timeframe.days7)
         .sessions;

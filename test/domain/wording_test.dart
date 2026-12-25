@@ -283,6 +283,33 @@ void main() {
     });
   });
 
+  group('a change between two estimates', () {
+    test('is the difference of the two shown numbers', () {
+      // 101.4 to 101.4 is nothing, though the estimate rose.
+      expect(estimateChangeText(100.6, 101.4, WeightUnit.kg), 'Same');
+      // 13 to 12 kg, never a percent.
+      expect(estimateChangeText(12.6, 12.4, WeightUnit.kg), '−1 kg');
+      expect(estimateChangeText(101.49, 101.5, WeightUnit.kg), '+1 kg');
+      expect(estimateChangeText(101, 103, WeightUnit.kg), '+2 kg');
+      expect(estimateChangeText(1000, 2100, WeightUnit.kg), '+1,100 kg');
+    });
+
+    test('is in the shown unit', () {
+      // 222.7 lb and 224.4 lb are written 223 and 224.
+      expect(estimateChangeText(101, 101.8, WeightUnit.lb), '+1 lb');
+      // 221.1 and 221.4 lb are both written 221.
+      expect(estimateChangeText(100.3, 100.4, WeightUnit.lb), 'Same');
+      expect(estimateChangeText(103, 101, WeightUnit.lb), '−4 lb');
+      expect(shownEstimate(101, WeightUnit.lb), 223);
+    });
+
+    test('is written like every other change', () {
+      expect(shownChangeText(2.5, WeightUnit.kg), '+2.5 kg');
+      expect(shownChangeText(-2.5, WeightUnit.lb), '−2.5 lb');
+      expect(shownChangeText(0, WeightUnit.kg), 'Same');
+    });
+  });
+
   group('change', () {
     test('weight up and down', () {
       expect(changeText(change(weight: 2.5), kg), '+2.5 kg');

@@ -9,7 +9,7 @@ import 'lift_row.dart';
 import 'strength_texts.dart';
 
 /// Every exercise with its estimate from the start of the timeframe to today
-/// and its gain. A tap shows its wave.
+/// and how much it changed. A tap shows its wave.
 class StrengthList extends StatelessWidget {
   const StrengthList({
     required this.exercises,
@@ -42,7 +42,7 @@ class StrengthList extends StatelessWidget {
             detail: spanText(e.fromKg, e.toKg, unit),
             value: e.gainPercent == null
                 ? startText
-                : percentText(e.gainPercent),
+                : estimateChangeText(e.fromKg, e.toKg, unit),
             arrow: false,
             highlighted: e.exercise.id == picked,
             // No line at the peach of the chosen row.

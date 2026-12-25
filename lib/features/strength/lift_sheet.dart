@@ -94,7 +94,7 @@ class _Lift extends StatelessWidget {
   Widget build(BuildContext context) {
     // Since the first workout, whatever the timeframe is.
     final gain = strength.points.length > 1
-        ? percentText(strength.points.last.percent)
+        ? estimateChangeText(strength.firstKg, strength.toKg, unit)
         : '';
     final weight = wholeWeightText(strength.toKg, unit);
     // With large text the numbers move below the name (TY7).
