@@ -2,30 +2,31 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/features/achievements/achievement_data.dart';
 import 'package:zenith/features/achievements/medal_section.dart';
-import 'package:zenith/ui/charts.dart';
+import 'package:zenith/ui/medals.dart';
 
 import '../../helpers/redesign_checks.dart';
 
 const _reached = Award(
-  kind: MedalKind.record,
+  kind: AwardKind.record,
   value: '60',
   unit: 'kg',
   caption: 'Incline dumbbell press with a long name',
   title: 'Incline dumbbell press, new best',
 );
 const _open = Award(
-  kind: MedalKind.weeks,
+  kind: AwardKind.weeks,
   value: '7',
   unit: 'weeks',
   caption: '3 of 7',
   title: 'Seven weeks in a row',
   progress: 3 / 7,
+  target: 7,
 );
 
 Widget _section(ValueChanged<Award> onOpen) => SingleChildScrollView(
   child: MedalSection(
     title: 'Records',
-    awards: const [_reached, _open, _reached, _reached],
+    awards: const [_reached, _reached, _reached, _open],
     onOpen: onOpen,
   ),
 );
@@ -41,6 +42,7 @@ void main() {
     ];
     expect(tops.toSet().length, lessThanOrEqualTo(2));
     await tester.tap(find.byType(Medal).first);
+    expect(tester.widget<OpenMedal>(find.byType(OpenMedal)).stripes, 7);
     await tester.tap(find.text('3 of 7'));
     expect(opened, [_reached]);
     await expectAccessibleTargets(tester);

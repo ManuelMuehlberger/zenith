@@ -126,6 +126,7 @@ void main() {
       kg: 62.5,
       previousKg: 60,
       date: date,
+      count: 1,
     );
     final summary = WorkoutSummary(
       workout: workout,
@@ -145,7 +146,11 @@ void main() {
       records: [best],
       weeksInARow: [Milestone(target: 3, current: 1)],
       workouts: [],
+      newBestCount: 1,
+      timesBodyWeight: [BodyWeightMilestone(factor: 0.5)],
+      weightLifted: [],
     );
+    final gold = GoldMoment(kind: GoldKind.years, day: date, number: 1);
 
     expect(weight.changeKg, isNull);
     expect(time.averageByName.values.single, 52);
@@ -153,6 +158,8 @@ void main() {
     expect(summary.changes.single.previousKg, 60);
     expect(suggestion.restedMuscles, isEmpty);
     expect(achievements.weeksInARow.single.reachedOn, isNull);
+    expect(achievements.timesBodyWeight.single.needsBodyWeight, isFalse);
+    expect(gold.workoutId, isNull);
   });
 
   test('the bars of a workout are kg, without any weight sets', () {

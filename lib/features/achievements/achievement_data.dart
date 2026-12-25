@@ -3,7 +3,11 @@ import '../../domain/insights.dart';
 import '../../domain/profile.dart';
 import '../../domain/stores.dart';
 import '../../domain/wording.dart';
-import '../../ui/charts.dart';
+import '../../ui/medals.dart';
+
+/// What a medal is for.
+// policy: allow-public-api what the page and its sheet show.
+enum AwardKind { record, weeks, workouts }
 
 /// The names of the weekly milestones.
 const _numbers = {3: 'Three', 7: 'Seven'};
@@ -19,8 +23,10 @@ class Award {
     required this.title,
     this.when = '',
     this.progress,
+    this.target = 0,
+    this.count = 0,
   });
-  final MedalKind kind;
+  final AwardKind kind;
   final String value;
   final String unit;
 
@@ -36,10 +42,26 @@ class Award {
   /// How far an open medal is, 0 to 1. Null once it is reached.
   final double? progress;
 
+  /// The count a milestone is for, 0 for a record.
+  final int target;
+
+  /// How many new bests the exercise of a record has had.
+  final int count;
+
+  /// The medal, once it is reached.
+  MedalLook get look => switch (kind) {
+    AwardKind.record => MedalLook.newBest(value, count: count),
+    AwardKind.weeks => MedalLook.weeks(target),
+    AwardKind.workouts => MedalLook.workouts(target),
+  };
+
+  /// The stripes of an open ring: one for each step, 40 for a long way.
+  int get stripes => target <= 13 ? target : 40;
+
   /// What a screen reader says for the medal.
   String get label => progress == null
-      ? '$title, ${kind == MedalKind.record ? '$value $unit' : caption}'
-      : '$value $unit${kind == MedalKind.weeks ? ' in a row' : ''}, $caption';
+      ? '$title, ${kind == AwardKind.record ? '$value $unit' : caption}'
+      : '$value $unit${kind == AwardKind.weeks ? ' in a row' : ''}, $caption';
 }
 
 /// Records, weeks in a row and workouts, read once for each change.
@@ -91,9 +113,10 @@ Award _record(NewBest best, WeightUnit unit, DateTime today) {
       ? ''
       : ', up from ${weightText(best.previousKg, unit)}';
   return Award(
-    kind: MedalKind.record,
+    kind: AwardKind.record,
     value: weightText(best.kg, unit, withUnit: false),
     unit: unit.name,
+    count: best.count,
     caption: best.exercise.name,
     title: '${best.exercise.name}, new best',
     when: '$day$before',
@@ -103,7 +126,7 @@ Award _record(NewBest best, WeightUnit unit, DateTime today) {
 Award _weeks(Milestone row, DateTime today) => _milestone(
   row,
   today,
-  kind: MedalKind.weeks,
+  kind: AwardKind.weeks,
   unit: 'weeks',
   title: '${_numbers[row.target] ?? row.target} weeks in a row',
 );
@@ -111,7 +134,7 @@ Award _weeks(Milestone row, DateTime today) => _milestone(
 Award _workouts(Milestone done, DateTime today) => _milestone(
   done,
   today,
-  kind: MedalKind.workouts,
+  kind: AwardKind.workouts,
   unit: done.target == 1 ? 'workout' : 'workouts',
   title: done.target == 1 ? 'First workout' : countText(done.target, 'workout'),
 );
@@ -119,7 +142,7 @@ Award _workouts(Milestone done, DateTime today) => _milestone(
 Award _milestone(
   Milestone milestone,
   DateTime today, {
-  required MedalKind kind,
+  required AwardKind kind,
   required String unit,
   required String title,
 }) {
@@ -127,6 +150,7 @@ Award _milestone(
   return Award(
     kind: kind,
     value: numberText(milestone.target),
+    target: milestone.target,
     unit: unit,
     title: title,
     caption: reached == null

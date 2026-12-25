@@ -145,9 +145,12 @@ void main() {
     final report = insights.achievements();
 
     expect(report.records, isNotEmpty);
-    expect(report.workouts.map((m) => m.target), [1, 10, 50, 100]);
+    expect(report.workouts.map((m) => m.target), [1, 10, 25, 50, 100]);
     expect(report.workouts.last.reachedOn, isNull);
     expect(report.weeksInARow.first.reachedOn, isNotNull);
+    expect(report.timesBodyWeight.length, greaterThan(1));
+    expect(report.weightLifted.last.reachedOn, isNull);
+    expect(insights.goldMoments().map((m) => m.kind), isNotEmpty);
   });
 
   test('an exercise has its sessions, gain and best', () {

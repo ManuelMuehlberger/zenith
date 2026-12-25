@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/achievements/achievements_page.dart';
-import 'package:zenith/ui/charts.dart';
+import 'package:zenith/ui/medals.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'achievements_harness.dart';
@@ -25,7 +25,7 @@ void main() {
     expect(find.text('Records'), findsNothing);
     expect(find.text('0 of 3'), findsOneWidget);
     expect(find.text('0 of 1'), findsOneWidget);
-    expect(find.byType(Medal), findsNWidgets(2));
+    expect(find.byType(OpenMedal), findsNWidgets(2));
   });
 
   testWidgets('shows the sample records, weeks and workouts', (tester) async {
@@ -44,15 +44,17 @@ void main() {
     await _pump(tester, oneRecord());
 
     expect(find.text('Bench press'), findsOneWidget);
-    expect(find.byType(Medal), findsNWidgets(4));
+    expect(find.byType(Medal), findsNWidgets(2));
+    expect(find.byType(OpenMedal), findsNWidgets(2));
   });
 
-  testWidgets('with everything reached nothing is open', (tester) async {
+  testWidgets('after a long history only the next steps are open', (
+    tester,
+  ) async {
     await _pump(tester, everything());
 
-    final medals = tester.widgetList<Medal>(find.byType(Medal));
-    expect(medals.where((medal) => medal.progress != null), isEmpty);
-    expect(medals, hasLength(7));
+    expect(find.byType(OpenMedal), findsNWidgets(2));
+    expect(find.byType(Medal), findsNWidgets(10));
   });
 
   testWidgets('a tap opens the medal and Done closes it', (tester) async {

@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'calculations_milestones.dart';
 import 'calendar.dart';
 import 'exercise.dart';
 import 'history.dart';
@@ -10,8 +11,10 @@ import 'wording.dart';
 
 // Changes, new bests and achievements. Pure functions, no clock and no store.
 
-const _weekTargets = [3, 7];
-const _workoutTargets = [1, 10, 50, 100, 200];
+const _weekTargets = [3, 7, 13, 26, 39, 52];
+const _weekStep = 26;
+const _workoutTargets = [1, 10, 25, 50, 100];
+const _workoutStep = 100;
 
 /// Smaller differences in kg come from converting units and are no change.
 const _sameKg = 0.005;
@@ -153,6 +156,7 @@ class _Records {
   _Records(this.unit);
   final WeightUnit unit;
   final Map<String, double> _heaviest = {};
+  final Map<String, int> _counts = {};
 
   /// The new bests of [workout], in the order of its exercises.
   List<NewBest> add(PastWorkout workout) {
@@ -174,6 +178,7 @@ class _Records {
             kg: kg,
             previousKg: before,
             date: workout.startedAt,
+            count: _counts.update(id, (n) => n + 1, ifAbsent: () => 1),
           ),
         );
       }
@@ -188,33 +193,37 @@ AchievementReport achievementReport(
   List<PastWorkout> history, {
   required DateTime today,
   required int weeklyGoal,
+  required List<BodyWeightEntry> bodyWeights,
   WeightUnit unit = WeightUnit.kg,
 }) {
   final past = oldestFirst(
     history.where((workout) => daysBetween(workout.startedAt, today) >= 0),
   );
+  final records = _Records(unit);
+  final bests = past.map(records.add).toList();
   final (row, rowReachedOn) = _weekRows(past, today, weeklyGoal);
   final count = past.length;
   return AchievementReport(
-    records: List.unmodifiable(_newestRecords(past, unit)),
-    weeksInARow: _milestones(
-      _weekTargets,
+    records: List.unmodifiable(_newestRecords(bests)),
+    newBestCount: bests.fold(0, (sum, ofWorkout) => sum + ofWorkout.length),
+    weeksInARow: milestonesOf(
+      targetsFrom(_weekTargets, _weekStep),
       row,
       (target) => rowReachedOn[target],
     ),
-    workouts: _milestones(
-      _workoutTargets,
+    workouts: milestonesOf(
+      targetsFrom(_workoutTargets, _workoutStep),
       count,
       (target) => count < target ? null : past[target - 1].startedAt,
     ),
+    timesBodyWeight: bodyWeightMilestones(past, bodyWeights, today: today),
+    weightLifted: weightLiftedMilestones(past),
   );
 }
 
 /// The newest record of each exercise. The newest workout comes first, inside
 /// it the order of its exercises.
-Iterable<NewBest> _newestRecords(List<PastWorkout> past, WeightUnit unit) {
-  final records = _Records(unit);
-  final bests = past.map(records.add).toList();
+Iterable<NewBest> _newestRecords(List<List<NewBest>> bests) {
   final newest = <String, NewBest>{};
   for (final best in bests.reversed.expand((ofWorkout) => ofWorkout)) {
     newest.putIfAbsent(best.exercise.id, () => best);
@@ -252,21 +261,4 @@ Iterable<NewBest> _newestRecords(List<PastWorkout> past, WeightUnit unit) {
     }
   }
   return (row, reachedOn);
-}
-
-/// All reached targets and the next open one.
-List<Milestone> _milestones(
-  List<int> targets,
-  int current,
-  DateTime? Function(int target) reachedOn,
-) {
-  final milestones = <Milestone>[];
-  for (final target in targets) {
-    final date = reachedOn(target);
-    milestones.add(
-      Milestone(target: target, current: current, reachedOn: date),
-    );
-    if (date == null) break;
-  }
-  return List.unmodifiable(milestones);
 }

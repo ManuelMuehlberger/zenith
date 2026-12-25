@@ -3,9 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/muscle.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
-import '../../ui/charts.dart';
 import '../../ui/figure.dart';
 import '../../ui/icons.dart';
+import '../../ui/medals.dart';
 import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
 import 'equal_height.dart';
@@ -182,22 +182,15 @@ class _AwardTile extends StatelessWidget {
         child: Align(
           alignment: Alignment.topCenter,
           child: Padding(
-            // The smaller first medal hangs lower, in the middle of the space.
-            padding: EdgeInsets.only(top: award.first ? 20 : 10),
-            child: award.first
-                ? const Medal.first(size: 96)
-                : Medal(
-                    value: award.value,
-                    unit: award.unit,
-                    kind: switch (award.kind) {
-                      AwardKind.record => MedalKind.record,
-                      AwardKind.weeks => MedalKind.weeks,
-                      AwardKind.workouts => MedalKind.workouts,
-                    },
-                    size: _medalSize,
-                    // Long numbers are drawn smaller.
-                    valueSize: award.value.length > 3 ? 28 : 36,
-                  ),
+            padding: const EdgeInsets.only(top: 10),
+            child: Medal(switch (award.kind) {
+              AwardKind.record => MedalLook.newBest(
+                award.value,
+                count: award.count,
+              ),
+              AwardKind.weeks => MedalLook.weeks(int.parse(award.value)),
+              AwardKind.workouts => MedalLook.workouts(int.parse(award.value)),
+            }, size: _medalSize),
           ),
         ),
       ),

@@ -97,6 +97,8 @@ class FakeInsights implements InsightsReader {
 
   @override
   AchievementReport achievements() => real.achievements();
+  @override
+  List<GoldMoment> goldMoments() => real.goldMoments();
 
   @override
   WorkoutProgress? workoutProgress(String planId) =>

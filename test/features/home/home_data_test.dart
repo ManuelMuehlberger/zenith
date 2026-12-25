@@ -23,6 +23,10 @@ void main() {
     expect(data.volume?.sets, 39);
     expect(data.volume?.muscleText, contains('Chest'));
     expect(data.award?.title, 'New best');
+    // Every new best of the front squat so far, for the rings of its medal.
+    final record = sample().insights.achievements().records.first;
+    expect(data.award?.count, record.count);
+    expect(record.count, greaterThan(1));
     expect(data.award?.label, 'New best, front squat 70 kg. Open achievements');
     expect(data.hasOlderMonths, isTrue);
   });

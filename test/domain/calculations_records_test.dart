@@ -87,7 +87,12 @@ void main() {
     List<PastWorkout> history, {
     DateTime? on,
     int goal = 3,
-  }) => achievementReport(history, today: on ?? today, weeklyGoal: goal);
+  }) => achievementReport(
+    history,
+    today: on ?? today,
+    weeklyGoal: goal,
+    bodyWeights: const [],
+  );
 
   /// [count] workouts from the Monday [monday] on.
   List<PastWorkout> week(DateTime monday, [int count = 3]) => [
@@ -200,6 +205,7 @@ void main() {
           [...history, now],
           today: day(22),
           weeklyGoal: 3,
+          bodyWeights: const [],
           unit: WeightUnit.lb,
         ).records,
         isEmpty,
@@ -306,6 +312,7 @@ void main() {
         [
           (1, 51, 8, 19),
           (10, 51, 9, 9),
+          (25, 51, 10, 14),
           (50, 51, 12, 19),
           (100, 51, null, null),
         ],
@@ -371,6 +378,41 @@ void main() {
       expect(report.weeksInARow.map((m) => (m.target, m.current)), [(3, 0)]);
       expect(report.workouts.map((m) => (m.target, m.reachedOn)), [(1, null)]);
     });
+  });
+
+  test('counts the new bests of each exercise and of all', () {
+    final history = [
+      for (final (i, kg) in <double>[50, 55, 55, 60].indexed)
+        _workout(day(1 + i), {
+          bench: _sets(kg, [5]),
+          dips: _sets(kg, [5]),
+        }),
+    ];
+
+    final report = achievements(history);
+
+    expect(report.records.map((b) => b.count), [2, 2]);
+    expect(report.newBestCount, 4);
+    expect(workoutSummary(history, history[1]).newBests.first.count, 1);
+    expect(achievements(history.sublist(0, 3)).newBestCount, 2);
+  });
+
+  test('goes on with the targets without end', () {
+    final history = [
+      for (var i = 0; i < 210; i++)
+        _workout(DateTime(2025, 1, 6 + i * 7, 18), {
+          bench: _sets(50, [8]),
+        }),
+    ];
+
+    final report = achievements(history, on: history.last.startedAt, goal: 1);
+
+    expect(report.weeksInARow.map((m) => m.target), [
+      3, 7, 13, 26, 39, 52, 78, 104, 130, 156, 182, 208, 234, //
+    ]);
+    expect(report.workouts.map((m) => m.target), [
+      1, 10, 25, 50, 100, 200, 300, //
+    ]);
   });
 
   test('a change against nothing is the first time', () {

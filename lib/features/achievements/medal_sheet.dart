@@ -1,17 +1,15 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/zenith_tokens.dart';
-import '../../ui/charts.dart';
 import '../../ui/controls.dart';
+import '../../ui/medals.dart';
 import '../../ui/surfaces.dart';
 import 'achievement_data.dart';
 
-const _medalSize = 208.0;
-
-/// Room around the medal while it turns.
-const _stage = 296.0;
+const _medalSize = 320.0;
 
 /// A reached medal, large, to be turned.
 // policy: allow-public-api opened by the achievements page.
@@ -30,16 +28,12 @@ void showMedalSheet(BuildContext context, Award award) => unawaited(
             style: ZText.small.copyWith(color: sheet.z.inkSoft),
           ),
         ),
-        SizedBox(
-          height: _stage,
-          child: Center(
-            child: Medal(
-              value: award.value,
-              unit: award.unit,
-              kind: award.kind,
-              size: _medalSize,
-              turn: -28,
-              turnable: true,
+        LayoutBuilder(
+          builder: (context, box) => Center(
+            child: TurningMedal(
+              award.look,
+              size: math.min(_medalSize, box.maxWidth),
+              label: '${award.value} ${award.unit}',
             ),
           ),
         ),

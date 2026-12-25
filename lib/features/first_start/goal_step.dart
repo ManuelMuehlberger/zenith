@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
-import '../../ui/charts/medal_face.dart';
+import '../../ui/charts/disc_face.dart';
 import '../../ui/press.dart';
 
 const _most = 7;
@@ -107,7 +107,7 @@ class _Disc extends CustomPainter {
         rect.width / 2,
         shadow.toPaint(),
       );
-      paintDisc(canvas, rect, MedalPalette.record);
+      paintDisc(canvas, rect, DiscPalette.face);
       return;
     }
     final ring = rect.deflate(1);
