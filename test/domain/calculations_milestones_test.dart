@@ -69,6 +69,18 @@ void main() {
       expect((late.needsBodyWeight, late.neededKg), (true, null));
     });
 
+    test('with a first body weight the next step is above the lifts', () {
+      final steps = times(
+        [
+          workout(day(2), {bench: sets(100)}),
+        ],
+        [body(18)],
+      );
+
+      expect(steps.single.reachedOn, isNull);
+      expect((steps.single.factor, steps.single.neededKg), (1.5, 120));
+    });
+
     test('counts free weights with at least one rep only', () {
       final steps = times(
         [

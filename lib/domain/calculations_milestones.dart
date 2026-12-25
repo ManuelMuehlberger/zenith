@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'calendar.dart';
 import 'exercise.dart';
 import 'history.dart';
@@ -102,7 +104,12 @@ List<BodyWeightMilestone> bodyWeightMilestones(
       .where((entry) => daysBetween(entry.date, today) >= 0)
       .lastOrNull;
   final body = _current(latest, today);
-  final factor = (quarters + 1) / 4;
+  // Weights from days without a body weight reached nothing, but the next step
+  // still lies above them.
+  final lifted = body == null || heaviest == null
+      ? 0
+      : (heaviest.kg * 4 / body + _rounding).floor();
+  final factor = (max(quarters, lifted) + 1) / 4;
   milestones.add(
     BodyWeightMilestone(
       factor: factor,
