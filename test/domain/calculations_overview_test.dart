@@ -13,8 +13,14 @@ void main() {
   final sample = SampleHistory.load();
   final today = sample.today;
 
-  /// The three workouts of the sample, each as it was done last.
-  WorkoutPlan planOf(String name, {String? folderId, DateTime? lastDone}) {
+  /// The three workouts of the sample, each as it was done last. Any other one
+  /// has a single exercise without muscles, or none when [isEmpty].
+  WorkoutPlan planOf(
+    String name, {
+    String? folderId,
+    DateTime? lastDone,
+    bool isEmpty = false,
+  }) {
     final done = sample.workouts.where((w) => w.name == name).lastOrNull;
     return WorkoutPlan(
       id: slug(name),
@@ -30,6 +36,18 @@ void main() {
             exercise: exercise.exercise,
             sets: exercise.sets,
             restSeconds: 120,
+          ),
+        if (done == null && !isEmpty)
+          const PlannedExercise(
+            id: 'walk',
+            exercise: ExerciseInfo(
+              id: 'walk',
+              name: 'Walk',
+              kind: ExerciseKind.cardio,
+              equipment: Equipment.machine,
+            ),
+            sets: [],
+            restSeconds: 0,
           ),
       ],
     );
@@ -181,6 +199,17 @@ void main() {
 
       expect(names(suggestions), ['New one', 'New two', 'Push day']);
       expect(suggestions.first.restedMuscles, isEmpty);
+    });
+
+    test('one without exercises only comes when all are without', () {
+      final empty = planOf('Only a name', isEmpty: true);
+      final other = planOf('Another name', isEmpty: true);
+
+      expect(names(suggest([empty, planOf('Push day')])), ['Push day']);
+      expect(names(suggest([empty, planOf('In a folder', folderId: 'f')])), [
+        'In a folder',
+      ]);
+      expect(names(suggest([empty, other])), ['Only a name', 'Another name']);
     });
 
     test('folder workouts need to be done in the last 30 days', () {
