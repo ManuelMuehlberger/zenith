@@ -14,6 +14,7 @@ import 'face_context.dart';
 import 'finish_sheets.dart';
 import 'keep_awake.dart';
 import 'menu_sheets.dart';
+import 'new_best.dart';
 import 'progress_line.dart';
 import 'running_controller.dart';
 import 'running_header.dart';
@@ -23,16 +24,24 @@ import 'window_motion.dart';
 import 'workout_window.dart';
 
 /// What the window has to follow when the store changes it.
-typedef _Seen = ({List<String> ids, String? current, int logged, bool done});
+typedef _Seen = ({
+  List<String> ids,
+  String? current,
+  Set<String> logged,
+  bool done,
+});
 
 _Seen _seenOf(RunningWorkout workout) {
   final sets = [for (final exercise in workout.exercises) ...exercise.sets];
-  final logged = sets.where((set) => set.logged != null).length;
+  final logged = {
+    for (final set in sets)
+      if (set.logged != null) set.id,
+  };
   return (
     ids: [for (final exercise in workout.exercises) exercise.id],
     current: workout.currentExerciseId,
     logged: logged,
-    done: sets.isNotEmpty && logged == sets.length,
+    done: sets.isNotEmpty && logged.length == sets.length,
   );
 }
 
@@ -95,7 +104,7 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage>
       this,
       position: seen.done
           ? seen.ids.length + 1
-          : seen.logged == 0 && at <= 0
+          : seen.logged.isEmpty && at <= 0
           ? 0
           : at + 1,
       onSettled: _select,
@@ -127,7 +136,8 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage>
     final current = _indexOf(seen, seen.current) + 1;
     final next = seen.done ? seen.ids.length + 1 : current;
     final last = seen.done ? seen.ids.length + 1 : seen.ids.length;
-    if (seen.logged > before.logged) {
+    if (seen.logged.length > before.logged.length) {
+      _noteLogged(before, seen);
       _closePick();
       motion.glideTo(next);
     } else if (!listEquals(before.ids, seen.ids)) {
@@ -139,6 +149,33 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage>
       motion.jumpTo(current);
     }
   }
+
+  /// Logging keeps the exercises, so an undone removal does not count.
+  void _noteLogged(_Seen before, _Seen seen) {
+    final added = seen.logged.difference(before.logged);
+    if (added.length == 1 && listEquals(before.ids, seen.ids)) {
+      _controller!.noteLogged(added.first);
+    }
+  }
+
+  /// A new best is said once with its break (AX4).
+  void _announceBest(RestTimer? rest) {
+    final best = breakBest(_controller!, rest);
+    if (best == null || best.logged.announced) return;
+    best.logged.announced = true;
+    final text = 'New best, ${best.weight}';
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _announce(text);
+    });
+  }
+
+  void _announce(String text) => unawaited(
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      text,
+      TextDirection.ltr,
+    ),
+  );
 
   void _openPick(ValuePick pick) {
     setState(() => _pick = pick);
@@ -171,13 +208,7 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage>
   void _restOver() {
     if (!mounted) return;
     setState(() {});
-    unawaited(
-      SemanticsService.sendAnnouncement(
-        View.of(context),
-        'Rest is over',
-        TextDirection.ltr,
-      ),
-    );
+    _announce('Rest is over');
   }
 
   void _release() {
@@ -252,9 +283,11 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage>
     final motion = _motion!;
     final titles = TitleSizes(context, height: height);
     // The large cover comes out as long as no set is logged.
-    final first = _seen!.logged == 0 && titles.cover > 0 ? 0 : 1;
+    final first = _seen!.logged.isEmpty && titles.cover > 0 ? 0 : 1;
     if (motion.aim < first) motion.jumpTo(first);
     final pick = _pick;
+    final rest = _resting();
+    _announceBest(rest);
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -273,7 +306,7 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage>
                 workout: workout,
                 titles: titles,
                 first: first,
-                rest: _resting(),
+                rest: rest,
                 pick: pick,
                 onPick: _openPick,
                 onClosePick: _closePick,

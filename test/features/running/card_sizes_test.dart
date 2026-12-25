@@ -1,3 +1,4 @@
+import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/features/running/card_sizes.dart';
@@ -49,5 +50,18 @@ void main() {
     expect((await _sizes(tester)).stacksGoal(goal, last), isFalse);
     expect((await _sizes(tester, width: 288)).stacksGoal(goal, last), isTrue);
     expect((await _sizes(tester, width: 288)).stacksGoal(goal, null), isFalse);
+  });
+
+  testWidgets('the line about the best and the medal have their room', (
+    tester,
+  ) async {
+    final sizes = await _sizes(tester);
+
+    expect(sizes.title('Press', best: true), greaterThanOrEqualTo(44));
+    expect(sizes.fitsSmallMedal('Press'), isTrue);
+    const words = [('New best', ZText.title)];
+    expect(sizes.medalPart(words, whole: '60 kg', room: 400)!.size, 176);
+    expect(sizes.medalPart(words, whole: '60 kg', room: 150)!.size, 118);
+    expect(sizes.medalPart(words, whole: '60 kg', room: 120), isNull);
   });
 }

@@ -1,3 +1,5 @@
+import '../../helpers/medals.dart';
+import 'new_best_harness.dart';
 import 'package:zenith/features/running/close_layer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -66,5 +68,16 @@ void main() {
           .first,
     );
     expect(_painter(tester).dim.corners, drawn.borderRadius);
+  });
+
+  testWidgets('with a new best the filling covers only the time', (
+    tester,
+  ) async {
+    await logBench(tester);
+
+    final card = tester.getRect(find.bySemanticsLabel('Current exercise'));
+    final fill = tester.getRect(find.byType(RestFill));
+    expect(fill.height, lessThan(card.height / 2));
+    expect(fill.bottom, closeTo(card.bottom, 1));
   });
 }

@@ -379,4 +379,10 @@ void main() {
     // As it was last done.
     expect(kept.name, 'b');
   });
+
+  test('has no best for an exercise that was never done', () async {
+    final stores = await openStores();
+
+    expect(stores.insights.bestOf('never'), isNull);
+  });
 }

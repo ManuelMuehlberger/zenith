@@ -174,6 +174,10 @@ abstract interface class InsightsReader implements Listenable {
   List<WorkoutSuggestion> suggestions();
   AchievementReport achievements();
 
+  /// The heaviest weight of an exercise in saved workouts. Null when it was
+  /// never done.
+  ExerciseBest? bestOf(String exerciseId);
+
   /// Every moment that may be gold, oldest first (CO7).
   List<GoldMoment> goldMoments();
 

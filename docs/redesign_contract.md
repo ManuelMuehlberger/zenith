@@ -647,6 +647,21 @@ class ExerciseChange {
   final bool isFirstTime;
 }
 
+class ExerciseBest {
+  const ExerciseBest({
+    required this.kg,
+    required this.date,
+    required this.count,
+  });
+  final double kg;
+
+  /// The day it was first reached.
+  final DateTime date;
+
+  /// How many new bests the exercise has had.
+  final int count;
+}
+
 class NewBest {
   const NewBest({
     required this.exercise,
@@ -1019,6 +1034,10 @@ abstract interface class InsightsReader implements Listenable {
   WorkoutSummary summary(PastWorkout workout);
   List<WorkoutSuggestion> suggestions();
   AchievementReport achievements();
+
+  /// The heaviest weight of an exercise in saved workouts. Null when it was
+  /// never done.
+  ExerciseBest? bestOf(String exerciseId);
 
   /// Every moment that may be gold, oldest first (CO7).
   List<GoldMoment> goldMoments();
@@ -2443,7 +2462,13 @@ class Medal extends StatelessWidget {
 
 /// Live: enters, is turned by dragging, a tap plays the entrance again.
 class TurningMedal extends StatefulWidget {
-  const TurningMedal(this.look, {required this.size, required this.label, this.before});
+  const TurningMedal(
+    this.look, {
+    required this.size,
+    required this.label,
+    this.before,
+    this.entrance = true,
+  });
 }
 
 /// Not reached yet: a ring of stripes.

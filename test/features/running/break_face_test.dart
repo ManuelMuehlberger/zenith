@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/features/running/number_field.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/features/running/break_face.dart';
+import 'package:zenith/features/running/card_shell.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 
 import '../../helpers/redesign_checks.dart';
@@ -101,5 +102,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('+12.5 kg × 10'), findsOneWidget);
+  });
+
+  testWidgets('without a new best the filling covers the card', (tester) async {
+    await Running.pump(tester, resting: true);
+
+    final card = tester.getRect(find.bySemanticsLabel('Current exercise'));
+    final fill = tester.getRect(find.byType(RestFill));
+    expect(fill.height, closeTo(card.height, 1));
   });
 }

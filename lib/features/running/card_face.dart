@@ -17,6 +17,7 @@ class CardFace {
     required this.content,
     this.button,
     this.reveal = 0,
+    this.fill,
   });
 
   /// Heights of the three parts.
@@ -28,6 +29,9 @@ class CardFace {
   final Widget content;
   final Widget? button;
 
+  /// How high the filling of a break is, from the bottom. Null fills the card.
+  final double? fill;
+
   /// Where the content must be visible when it does not fit and is scrolled.
   final double reveal;
 
@@ -36,9 +40,19 @@ class CardFace {
 
 /// The name of an exercise with its options.
 class CardTitle extends StatelessWidget {
-  const CardTitle({required this.name, required this.onOptions, super.key});
+  const CardTitle({
+    required this.name,
+    required this.onOptions,
+    this.below,
+    this.beside,
+    super.key,
+  });
   final String name;
   final VoidCallback onOptions;
+
+  /// Under the name, and between the name and the options.
+  final Widget? below;
+  final Widget? beside;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -48,23 +62,17 @@ class CardTitle extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Semantics(
-              header: true,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: ZSize.touch),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  heightFactor: 1,
-                  child: Text(
-                    name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: ZText.heading.copyWith(color: context.z.onNight),
-                  ),
-                ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: ZSize.touch),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [_name(context), ?below],
               ),
             ),
           ),
+          ?beside,
           SizedBox(
             height: ZSize.touch,
             child: OverflowBox(
@@ -80,6 +88,16 @@ class CardTitle extends StatelessWidget {
           ),
         ],
       ),
+    ),
+  );
+
+  Widget _name(BuildContext context) => Semantics(
+    header: true,
+    child: Text(
+      name,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: ZText.heading.copyWith(color: context.z.onNight),
     ),
   );
 }

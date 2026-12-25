@@ -1,3 +1,4 @@
+import 'new_best_harness.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
@@ -130,5 +131,16 @@ void main() {
     await page.tap('10 reps');
 
     expect(find.text('Log set 2'), findsOneWidget);
+  });
+
+  testWidgets('a long name with a best fits 200% text', (tester) async {
+    await Running.pump(
+      tester,
+      size: const Size(360, 800),
+      textScale: 2,
+      prepare: startPushDay,
+    );
+
+    expect(tester.takeException(), isNull);
   });
 }
