@@ -101,4 +101,20 @@ void main() {
       }
     }
   });
+
+  testWidgets('the switch takes some room from the stack', (tester) async {
+    await pumpZ(
+      tester,
+      ZWeightPicker(
+        equipment: Equipment.machine,
+        kg: 60,
+        unit: WeightUnit.kg,
+        onChanged: (_) {},
+        onLoadsPlates: (_) {},
+        room: 400,
+      ),
+    );
+
+    expect(tester.widget<StackPicker>(find.byType(StackPicker)).room, 329);
+  });
 }

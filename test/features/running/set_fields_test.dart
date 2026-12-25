@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/features/running/number_field.dart';
 import 'package:zenith/features/running/number_wheel.dart';
 
 import 'running_harness.dart';
@@ -74,5 +75,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(NumberWheel), findsNothing);
+  });
+
+  testWidgets('the weight of a barbell cannot be turned to 0', (tester) async {
+    await Running.pump(tester);
+
+    final weight = tester.widget<NumberField>(find.byType(NumberField).first);
+    expect(weight.min, 5);
   });
 }

@@ -26,6 +26,7 @@ class ZWeightPicker extends StatelessWidget {
     this.platesOff = const [],
     this.plates,
     this.onPlates,
+    this.room = double.infinity,
     super.key,
   });
   final Equipment equipment;
@@ -47,6 +48,9 @@ class ZWeightPicker extends StatelessWidget {
   final List<double>? plates;
   final ValueChanged<List<double>>? onPlates;
 
+  /// The height there is. A weight stack gets shorter to fit in.
+  final double room;
+
   Widget _plates(PlateRig rig) => PlatePicker(
     rig: rig,
     kg: kg,
@@ -58,6 +62,9 @@ class ZWeightPicker extends StatelessWidget {
     onPlates: onPlates,
   );
 
+  bool get _asksForPlates =>
+      equipment == Equipment.machine && onLoadsPlates != null;
+
   Widget get _picker => switch (equipment) {
     Equipment.barbell => _plates(PlateRig.bar),
     Equipment.bodyweight => _plates(PlateRig.belt),
@@ -67,6 +74,7 @@ class ZWeightPicker extends StatelessWidget {
       kg: kg,
       unit: unit,
       onChanged: onChanged,
+      room: room - (_asksForPlates ? ZSize.button + 15 : 0),
     ),
     Equipment.dumbbell => DumbbellPicker(
       kg: kg,
@@ -77,14 +85,13 @@ class ZWeightPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final change = onLoadsPlates;
-    if (equipment != Equipment.machine || change == null) return _picker;
+    if (!_asksForPlates) return _picker;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Above the picker, so that it is seen without scrolling.
-        _TakesPlates(value: loadsPlates, onChanged: change),
+        _TakesPlates(value: loadsPlates, onChanged: onLoadsPlates!),
         const SizedBox(height: 14),
         _picker,
       ],

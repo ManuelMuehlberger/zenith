@@ -1,6 +1,9 @@
 import 'cover.dart';
 import 'exercise.dart';
 import 'plan.dart';
+import 'profile.dart';
+import 'weight_step.dart';
+import 'wording.dart';
 
 class SessionSet {
   const SessionSet({
@@ -55,6 +58,18 @@ SetEntry cardioEntry(ExerciseInfo exercise, SessionSet set, SetEntry entry) {
     seconds: entry.seconds,
     level: last > 0 ? last : _defaultLevel,
   );
+}
+
+/// What a strength [set] starts with. Where no weight was planned it is that of
+/// the last time, and a barbell without one starts with the empty bar.
+SetEntry strengthStart(ExerciseInfo exercise, SessionSet set, WeightUnit unit) {
+  final planned = set.planned;
+  if (planned.kg > 0) return planned;
+  final last = set.last?.kg ?? 0;
+  final bar = exercise.equipment == Equipment.barbell
+      ? barWeight(unit) / weightIn(1, unit)
+      : 0.0;
+  return SetEntry.strength(reps: planned.reps, kg: last > 0 ? last : bar);
 }
 
 class RunningWorkout {

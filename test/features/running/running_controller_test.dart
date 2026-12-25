@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/plan.dart';
+import 'package:zenith/domain/session.dart';
 import 'package:zenith/features/running/running_controller.dart';
 
 import '../../helpers/gold.dart';
@@ -180,5 +182,23 @@ void main() {
     );
     await tester.pump();
     expect(told, before);
+  });
+
+  test('a set without a planned weight starts with a weight', () async {
+    start(SampleVariant.running);
+    await controller.stores.session.addExercise(
+      controller.stores.exercises.all.firstWhere(
+        (e) =>
+            e.equipment == Equipment.barbell &&
+            controller.workout!.exercises.every((o) => o.exercise.id != e.id),
+      ),
+    );
+    final set = controller.workout!.exercises.last.sets.first;
+
+    expect(controller.entryOf(set).kg, greaterThanOrEqualTo(20));
+    expect(
+      controller.entryOf(const SessionSet(id: 'gone', planned: SetEntry())).kg,
+      0,
+    );
   });
 }

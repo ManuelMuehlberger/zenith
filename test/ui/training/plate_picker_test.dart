@@ -150,9 +150,15 @@ void main() {
   }
 
   testWidgets('the empty bar says so', (tester) async {
-    await pumpZ(tester, const _Parent(PlateRig.bar, kg: 10));
+    await pumpZ(tester, const _Parent(PlateRig.bar, kg: 20));
 
     expect(find.text('No plates, bar 20 kg'), findsOneWidget);
+  });
+
+  testWidgets('a lighter bar is not called 20 kg', (tester) async {
+    await pumpZ(tester, const _Parent(PlateRig.bar, kg: 10));
+
+    expect(find.text('Lighter than the 20 kg bar'), findsOneWidget);
   });
 
   testWidgets('a plate that is switched off is not offered', (tester) async {

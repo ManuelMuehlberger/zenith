@@ -385,10 +385,11 @@ class _Steps {
         ),
       );
     }
-    if (before == null) return draftOf(set) ?? set.planned;
+    final start = strengthStart(exercise.exercise, set, unit);
+    if (before == null) return draftOf(set) ?? start;
     return exercise.takesOverWeight
         ? SetEntry.strength(reps: set.planned.reps, kg: before.kg)
-        : set.planned;
+        : start;
   }
 
   LiveStep _set(

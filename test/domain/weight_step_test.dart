@@ -89,4 +89,12 @@ void main() {
       25,
     ]);
   });
+
+  test('a barbell weighs at least as much as a light bar', () {
+    expect(leastWeight(Equipment.barbell, WeightUnit.kg), 5);
+    expect(leastWeight(Equipment.barbell, WeightUnit.lb), 10);
+    expect(leastWeight(Equipment.dumbbell, WeightUnit.kg), 0);
+    expect(barWeight(WeightUnit.kg), 20);
+    expect(barWeight(WeightUnit.lb), 45);
+  });
 }

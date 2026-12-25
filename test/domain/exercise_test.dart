@@ -22,6 +22,18 @@ void main() {
     expect(draft.kind, ExerciseKind.strength);
   });
 
+  test('the weight of an assisted pull-up helps', () {
+    ExerciseInfo info(String id) => ExerciseInfo(
+      id: id,
+      name: id,
+      kind: ExerciseKind.strength,
+      equipment: Equipment.machine,
+    );
+
+    expect(info('assisted-pull-up').weightHelps, isTrue);
+    expect(info('band-assisted-bench-press').weightHelps, isFalse);
+  });
+
   test('alternatives prefer the movement, then the equipment, then use', () {
     ExerciseInfo info(
       String id,

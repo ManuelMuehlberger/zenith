@@ -108,13 +108,23 @@ void main() {
     test('without a weight shows the reps', () {
       const bare = SetEntry.strength(reps: 8, kg: 0);
       final step = _card([
-        _exercise('push-up', [bare]),
+        _exercise('push-up', [bare], equipment: Equipment.bodyweight),
       ]).steps.first;
       final face = step.faces[LiveMode.work]!;
 
       expect((face.big, face.short), ('8 reps', '8 reps'));
       expect(face.tile, ['8 reps']);
       expect(step.alert, 'The push-up, set 1 of 1, 8 reps');
+    });
+
+    test('of a barbell without a weight starts with the empty bar', () {
+      const bare = SetEntry.strength(reps: 8, kg: 0);
+      final steps = _card([
+        _exercise('bench', [bare, bare], takesOverWeight: false),
+      ]).steps;
+
+      expect(steps.first.faces[LiveMode.work]!.big, '20 kg × 8');
+      expect(steps.take(2).map((step) => step.entry.kg), [20, 20]);
     });
 
     test('in lb is rounded to what can be loaded', () {

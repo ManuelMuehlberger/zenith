@@ -126,4 +126,10 @@ void main() {
       [0, 1, 3, 4, 5, 6],
     );
   });
+
+  test('only a bar weighs something without plates', () {
+    expect(PlateRig.bar.base(WeightUnit.kg), 20);
+    expect(PlateRig.bar.base(WeightUnit.lb), 45);
+    expect(PlateRig.sled.base(WeightUnit.kg), 0);
+  });
 }

@@ -153,6 +153,7 @@ Iterable<List<_Day>> _daysByExercise(List<PastWorkout> past) {
   for (final workout in past) {
     final date = _dayOf(workout.startedAt);
     for (final done in workout.exercises) {
+      if (done.exercise.weightHelps) continue;
       for (final set in done.sets) {
         if (set.kg <= 0) continue;
         final day = exercises
