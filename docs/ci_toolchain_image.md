@@ -116,6 +116,45 @@ Create these repo secrets:
 The credentials must be able to push container images to the configured
 repository.
 
+## Android Signing Key
+
+The quality gate signs the release APK with a permanent key: a PKCS12 keystore
+with the alias `zenith`, whose password also protects the key. It lives in two
+repo secrets:
+
+1. `ANDROID_KEYSTORE_BASE64`: the keystore file, base64 encoded
+2. `ANDROID_KEYSTORE_PASSWORD`
+
+`scripts/ci_signing_key.sh` writes the keystore outside the checkout just before
+the build, removes it afterwards, and then compares the certificate of the APK
+with the SHA-256 fingerprint in `android/signing-certificate.sha256`. A missing
+secret fails the job. Only a pull request from a fork, which gets no secrets,
+is built with a throwaway debug key instead. The image refresh workflow only
+smoke-tests and uses no key.
+
+To build with the permanent key locally, set `ANDROID_KEYSTORE_PATH` to the
+absolute path of the keystore and `ANDROID_KEYSTORE_PASSWORD` to its password.
+With neither set, the debug key is used.
+
+### Restore
+
+The secrets cannot be read back, so keep a copy of the keystore and its password
+outside Gitea, for example in a password manager. To set the secrets again,
+enter the output of `base64 -i zenith-release.p12` and the password under
+Settings, Actions, Secrets of the repository.
+
+### Replace
+
+Android installs an update only if it is signed with the same key. After a
+change of key, every phone has to uninstall the app once, which deletes its
+data, so export a backup first. Replace the key only if it is lost or leaked:
+
+1. `keytool -genkeypair -storetype PKCS12 -keystore zenith-release.p12 -alias zenith -keyalg RSA -keysize 4096 -validity 14600 -dname CN=Zenith`
+2. Set both secrets as above.
+3. Put the new fingerprint into `android/signing-certificate.sha256`, in lower
+   case without colons:
+   `keytool -list -v -keystore zenith-release.p12 | sed -n 's/.*SHA256: //p' | tr -d : | tr A-F a-f`
+
 ## Runner Configuration
 
 Two runner labels are involved.

@@ -122,8 +122,30 @@ jobs:
       - name: Diff-aware policy gates
         run: bash scripts/ci_checks.sh gate
 
+      - name: Prepare Android signing key
+        id: signing_key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          FROM_FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+        run: bash scripts/ci_signing_key.sh prepare
+
+      # Both are empty for a pull request from a fork, which signs with the debug key.
       - name: Build Android release APK
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ steps.signing_key.outputs.path }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: bash scripts/ci_checks.sh build
+
+      - name: Remove Android signing key
+        if: always()
+        env:
+          KEYSTORE_PATH: ${{ steps.signing_key.outputs.path }}
+        run: bash scripts/ci_signing_key.sh remove "$KEYSTORE_PATH"
+
+      - name: Verify APK signature
+        if: steps.signing_key.outputs.path != ''
+        run: bash scripts/ci_signing_key.sh verify build/app/outputs/flutter-apk/app-release.apk
 
       - name: Upload Android release APK
         uses: actions/upload-artifact@v3

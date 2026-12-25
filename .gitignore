@@ -44,3 +44,12 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Signing keys and their passwords, see docs/ci_toolchain_image.md
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.password
+key.properties
+zenith-signing/
