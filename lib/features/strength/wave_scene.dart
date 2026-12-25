@@ -43,6 +43,7 @@ class WaveLine {
     required this.color,
     required this.ranked,
     this.alpha = 1,
+    this.rests = const {},
   });
   final List<Offset> points;
   final List<double> widths;
@@ -52,8 +53,17 @@ class WaveLine {
   final bool ranked;
   final double alpha;
 
-  WaveLine fade(double value) =>
-      WaveLine(points, widths, color: color, ranked: ranked, alpha: value);
+  /// The steps in a long time without the exercise, which are only dotted.
+  final Set<int> rests;
+
+  WaveLine fade(double value) => WaveLine(
+    points,
+    widths,
+    color: color,
+    ranked: ranked,
+    alpha: value,
+    rests: rests,
+  );
 
   static WaveLine lerp(WaveLine a, WaveLine b, double t) => WaveLine(
     [for (final (i, p) in b.points.indexed) Offset.lerp(a.points[i], p, t)!],
@@ -64,6 +74,7 @@ class WaveLine {
     color: Color.lerp(a.color, b.color, t)!,
     ranked: t < 0.5 ? a.ranked : b.ranked,
     alpha: a.alpha + (b.alpha - a.alpha) * t,
+    rests: b.rests,
   );
 }
 
@@ -247,6 +258,7 @@ class WaveModel {
       [for (final v in curve) 2 + 7 * (v - low) / room],
       color: WavePalette.ranked.first,
       ranked: true,
+      rests: restSteps(e, span),
     );
   }
 

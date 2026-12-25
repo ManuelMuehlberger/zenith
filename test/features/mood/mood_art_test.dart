@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/insights.dart';
@@ -59,5 +60,38 @@ void main() {
           ..paragraph(),
       );
     }
+  });
+
+  test('stops the line at a long time without a mood', () {
+    final all = moodList([
+      for (var ago = 700; ago >= 400; ago -= 7) (ago, 3),
+      for (var ago = 200; ago >= 0; ago -= 7) (ago, 3),
+    ]);
+    final span = moodSpan(
+      Timeframe.all,
+      all,
+      first: all.first.at,
+      today: moodToday,
+    );
+    final layout = floatLayout(span, all, 366);
+    final canvas = TestRecordingCanvas();
+
+    MoodArtPainter(
+      mouths: const [],
+      layout: layout,
+      span: span,
+      under: 1,
+      scaler: TextScaler.noScaling,
+      ink: const Color(0xFF141515),
+    ).paint(canvas, const Size(366, moodArtHeight));
+
+    final line =
+        canvas.invocations
+                .firstWhere((call) => call.invocation.memberName == #drawPath)
+                .invocation
+                .positionalArguments
+                .first
+            as Path;
+    expect(line.computeMetrics(), hasLength(2));
   });
 }

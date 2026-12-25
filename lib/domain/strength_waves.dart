@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'breaks.dart';
 import 'calendar.dart';
 import 'insights.dart';
 import 'muscle.dart';
@@ -212,6 +213,23 @@ List<double> waveCurve(ExerciseStrength exercise, WaveSpan span) {
         return x + (y - x) * ((day - a) / (b - a)).clamp(0.0, 1.0);
       }(),
   ]);
+}
+
+/// The steps of its curve that lie in a long time without the exercise. The
+/// steps closest to a workout do not.
+Set<int> restSteps(ExerciseStrength exercise, WaveSpan span) {
+  int step(DateTime day) =>
+      (daysBetween(span.from, day) / span.days * waveSteps).round();
+  final dates = [for (final point in exercise.points) point.date];
+  return {
+    for (final rest in breaksIn(dates, span.today))
+      for (
+        var k = math.max(0, step(rest.from) + 1);
+        k <= waveSteps && (k < step(rest.to) || rest.after == dates.length - 1);
+        k++
+      )
+        k,
+  };
 }
 
 /// The gain of the average of [curves] at each step. It is the average of the

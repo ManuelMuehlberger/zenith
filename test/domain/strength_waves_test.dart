@@ -129,4 +129,22 @@ void main() {
     expect(growthOf(const [1, 1.5])(0), 0);
     expect(growthOf(const [1, 1.5])(1), lessThan(1));
   });
+
+  test('rests in a long time without the exercise', () {
+    Set<int> rests(List<int> ago, [Timeframe frame = Timeframe.all]) {
+      final e = strength('a', ago: ago);
+      return restSteps(e, _span([e], frame));
+    }
+
+    // One step is five days here.
+    final before = [for (var ago = 420; ago >= 315; ago -= 7) ago];
+    expect(rests([...before, 105, 98]), {
+      for (var step = 22; step < 63; step++) step,
+      // And from the last one up to today.
+      for (var step = 65; step <= waveSteps; step++) step,
+    });
+    expect(rests([for (var ago = 420; ago >= 0; ago -= 7) ago]), isEmpty);
+    // It began before the timeframe.
+    expect(rests(before, Timeframe.weeks4), hasLength(waveSteps + 1));
+  });
 }

@@ -1,3 +1,4 @@
+import '../../domain/breaks.dart';
 import '../../domain/calendar.dart';
 import '../../domain/insights.dart';
 import '../../domain/profile.dart';
@@ -52,6 +53,11 @@ class WeightData {
   late final List<double> values = [
     for (final entry in entries) shown(entry.kg),
   ];
+
+  /// The long times without an entry.
+  late final List<TimeBreak> breaks = breaksIn([
+    for (final entry in entries) entry.date,
+  ], today);
 
   /// All before the latest one, for the dots of the ruler.
   late final List<double> earlier = values.isEmpty

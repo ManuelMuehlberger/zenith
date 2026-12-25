@@ -150,6 +150,19 @@ void main() {
                 ChartPalette.foldShade.toARGB32(),
       ),
     );
+    // Its stripes are as dark as the stairs.
+    expect(
+      tester.renderObject(chart),
+      paints..something(
+        (method, arguments) =>
+            method == #drawLine &&
+            (arguments[2] as Paint).color.toARGB32() ==
+                ChartPalette.stair.toARGB32() &&
+            layout.folds.single.rect
+                .inflate(12)
+                .contains(arguments[0] as Offset),
+      ),
+    );
     semantics.dispose();
   });
 }

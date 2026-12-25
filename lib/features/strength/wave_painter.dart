@@ -210,8 +210,23 @@ class WavePainter extends CustomPainter {
       }
     }
     final (color, far) = (on(line.color), on(WavePalette.faint));
-    for (var k = 1; k < line.points.length; k++) {
+    bool rests(int k) => line.rests.contains(k);
+    for (var k = 0; k < line.points.length; k++) {
       final past = later(k);
+      if (line.rests.isNotEmpty) {
+        final alone =
+            !rests(k) &&
+            (k == 0 || rests(k - 1)) &&
+            (k == waveSteps || rests(k + 1));
+        if (alone || (rests(k) && k.isOdd)) {
+          canvas.drawCircle(
+            _at(line, k, sx),
+            alone ? math.max(3, line.widths[k] / 2) : 1.4,
+            Paint()..color = past ? far : color,
+          );
+        }
+      }
+      if (k == 0 || rests(k) || rests(k - 1)) continue;
       canvas.drawLine(
         _at(line, k - 1, sx),
         _at(line, k, sx),

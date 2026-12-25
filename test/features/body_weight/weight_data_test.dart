@@ -94,4 +94,18 @@ void main() {
 
     expect(data.entries[data.firstRecent].date, DateTime(2026, 12, 15));
   });
+
+  test('knows the long times without an entry, also up to today', () {
+    final breaks = _data([
+      _on(2026, 1, 5, 78),
+      _on(2026, 1, 12, 78),
+      _on(2026, 1, 19, 78),
+      _on(2026, 7, 6, 77),
+      _on(2026, 7, 13, 77),
+    ]).breaks;
+
+    expect([for (final rest in breaks) rest.after], [2, 4]);
+    expect([for (final rest in breaks) rest.length], ['6 months', '5 months']);
+    expect(_data(const []).breaks, isEmpty);
+  });
 }

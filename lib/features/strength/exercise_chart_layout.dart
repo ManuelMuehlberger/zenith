@@ -3,10 +3,11 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
+import '../../domain/breaks.dart';
 import '../../domain/calendar.dart';
 import '../../domain/periods.dart';
 import '../../domain/wording.dart';
-import 'strength_texts.dart';
+import '../../ui/charts/fold.dart';
 
 /// One workout of the chart.
 @immutable
@@ -259,7 +260,7 @@ class _Geometry {
   final folds = <LiftFold>[];
 
   /// The times that are folded, oldest first.
-  final _breaks = <_Break>[];
+  final _breaks = <TimeBreak>[];
 
   /// What lies between them. The one before a break has its index.
   final _runs = <_Run>[];
@@ -325,7 +326,7 @@ class _Geometry {
   }
 
   /// The break right after a drawn workout or period.
-  _Break? _breakAfter(int index) =>
+  TimeBreak? _breakAfter(int index) =>
       _breaks.where((rest) => drawnOfPoint[rest.after] == index).firstOrNull;
 
   bool _sameStep(int a, int b) =>
@@ -336,11 +337,12 @@ class _Geometry {
   /// Folds every break that would take more room than its fold. That makes the
   /// rest wider, and so maybe another break too.
   void _fold() {
-    final all = _allBreaks();
+    final all = breaksIn([for (final point in points) point.date], today)
+      ..removeWhere((rest) => points[rest.after].gapFrom != null);
     while (true) {
       _scale();
       final wide = all
-          .where((rest) => rest.days * _dayWidth > _widestFold)
+          .where((rest) => rest.days * _dayWidth > foldWidth)
           .toList();
       if (wide.isEmpty) return;
       all.removeWhere(wide.contains);
@@ -349,28 +351,6 @@ class _Geometry {
         ..sort((a, b) => a.after - b.after);
     }
   }
-
-  /// Six weeks are a break, unless the exercise is always done that rarely.
-  /// Half a year is one in any case.
-  List<_Break> _allBreaks() {
-    final gaps = [
-      for (var i = 1; i < points.length; i++)
-        daysBetween(points[i - 1].date, points[i].date),
-    ]..sort();
-    final usual = gaps.isEmpty ? 0 : gaps[gaps.length ~/ 2];
-    final least = min(182, max(42, 4 * usual));
-    return [
-      for (var i = 0; i < points.length; i++)
-        if (points[i].gapFrom == null)
-          _Break(
-            after: i,
-            from: points[i].date,
-            to: i + 1 < points.length ? points[i + 1].date : today,
-          ),
-    ].where((rest) => rest.days >= least).toList();
-  }
-
-  static const _widestFold = 46.0;
 
   /// The stairs reach this far below a fold, so that the workout just before it
   /// is seen.
@@ -381,7 +361,7 @@ class _Geometry {
   void _scale() {
     _foldWidth = _breaks.isEmpty
         ? 0
-        : min(_widestFold, size.width * 0.45 / _breaks.length);
+        : min(foldWidth, size.width * 0.45 / _breaks.length);
     _runs
       ..clear()
       ..addAll([
@@ -465,7 +445,7 @@ class _Geometry {
         from: before.top,
         to: next,
         after: rest.after,
-        text: breakText(rest.from, rest.to),
+        text: '${rest.length} off',
       ));
     }
   }
@@ -800,19 +780,6 @@ class _Geometry {
       }
     }
   }
-}
-
-/// The time between two workouts, or since the latest one.
-class _Break {
-  _Break({required this.after, required this.from, required this.to});
-
-  /// The workout before it.
-  final int after;
-  final DateTime from;
-  final DateTime to;
-  late final int days = daysBetween(from, to);
-
-  bool holds(DateTime day) => day.isAfter(from) && day.isBefore(to);
 }
 
 /// A time with workouts, between two breaks.
