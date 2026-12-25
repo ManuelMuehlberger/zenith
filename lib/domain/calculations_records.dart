@@ -65,6 +65,24 @@ List<SetEntry> setsOf(PastWorkout workout, String exerciseId) => [
       find((_) => true);
 }
 
+/// The rule of a new best (ST7): heavier than [before], also as it is written
+/// (UN5), or "up from" would name the same. The first time is none.
+bool isNewBest(double kg, double? before, WeightUnit unit) =>
+    before != null &&
+    kg > before + _sameKg &&
+    shownWeightChange(before, kg, unit) > 0;
+
+/// The heaviest weight of an exercise in [history]. Null when never done.
+ExerciseBest? exerciseBest(
+  List<PastWorkout> history,
+  String exerciseId, {
+  WeightUnit unit = WeightUnit.kg,
+}) {
+  final records = _Records(unit);
+  oldestFirst(history).forEach(records.add);
+  return records.bestOf(exerciseId);
+}
+
 /// Rules HI1, HI2 and ST7. [history] may already contain [workout]. The new
 /// bests come with the largest gain first. Weights count as equal when they
 /// look the same in [unit] (UN5). The milestones are those of the history up to
@@ -189,6 +207,15 @@ class _Records {
   final Map<String, double> _heaviest = {};
   final Map<String, int> _counts = {};
 
+  /// When the heaviest weight was first reached.
+  final Map<String, DateTime> _days = {};
+
+  ExerciseBest? bestOf(String id) {
+    final kg = _heaviest[id];
+    if (kg == null) return null;
+    return ExerciseBest(kg: kg, date: _days[id]!, count: _counts[id] ?? 0);
+  }
+
   /// The new bests of [workout], in the order of its exercises.
   List<NewBest> add(PastWorkout workout) {
     final bests = <NewBest>[];
@@ -199,15 +226,14 @@ class _Records {
     for (final MapEntry(key: id, value: exercise) in exercises.entries) {
       final kg = heaviestKg(setsOf(workout, id));
       final before = _heaviest[id];
-      // Also heavier as it is written, or "up from" would name the same.
-      if (before != null &&
-          kg > before + _sameKg &&
-          shownWeightChange(before, kg, unit) > 0) {
+      final isBest = isNewBest(kg, before, unit);
+      if (before == null || isBest) _days[id] = workout.startedAt;
+      if (isBest) {
         bests.add(
           NewBest(
             exercise: exercise,
             kg: kg,
-            previousKg: before,
+            previousKg: before!,
             date: workout.startedAt,
             count: _counts.update(id, (n) => n + 1, ifAbsent: () => 1),
           ),

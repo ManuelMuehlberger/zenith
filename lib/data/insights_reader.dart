@@ -4,6 +4,7 @@ import '../domain/calculations_gold.dart' as gold;
 import '../domain/calculations_lifetime.dart';
 import '../domain/calculations_overview.dart';
 import '../domain/calculations_progress.dart';
+import '../domain/calculations_records.dart';
 import '../domain/calculations_strength.dart';
 import '../domain/calculations_volume.dart';
 import '../domain/calendar.dart';
@@ -138,6 +139,14 @@ class StoredInsightsReader extends ChangeNotifier implements InsightsReader {
       workoutSuggestions(plans.plans, history.workouts, today: _today),
     ),
   );
+
+  @override
+  ExerciseBest? bestOf(String exerciseId) =>
+      // Null cannot be cached, so it is wrapped.
+      _cached(
+        ('best', exerciseId),
+        () => (best: exerciseBest(history.workouts, exerciseId, unit: _unit)),
+      ).best;
 
   @override
   AchievementReport achievements() => _cached(

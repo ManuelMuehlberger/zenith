@@ -109,6 +109,29 @@ void main() {
     expect(find.bySemanticsLabel('Back'), findsNothing);
   });
 
+  testWidgets('its first child can take the room that is left', (tester) async {
+    Future<void> show(double first) => pumpZ(
+      tester,
+      ZPage(
+        header: const ZHeader(title: 'Filled'),
+        fills: true,
+        children: [
+          SizedBox(key: const Key('first'), height: first),
+          const SizedBox(key: Key('last'), height: 100),
+        ],
+      ),
+    );
+
+    await show(50);
+    expect(tester.getRect(find.byKey(const Key('last'))).bottom, 844 - 20);
+    expect(tester.getTopLeft(find.byKey(const Key('first'))).dy, 68);
+
+    await show(2000);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.byKey(const Key('last'))).bottom, 844 - 20);
+  });
+
   testWidgets('targets are large enough and named', (tester) async {
     await pumpZ(tester, _page(tap: () {}));
 

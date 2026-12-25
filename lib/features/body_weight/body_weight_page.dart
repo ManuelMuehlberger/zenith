@@ -12,7 +12,7 @@ import 'entry_card.dart';
 import 'history_card.dart';
 import 'weight_data.dart';
 
-/// Today's body weight on a ruler, and how it went.
+/// How the body weight went, and today's on a ruler.
 class BodyWeightPage extends StatefulWidget {
   const BodyWeightPage({super.key});
 
@@ -102,6 +102,11 @@ class _BodyWeightPageState extends State<BodyWeightPage> {
   @override
   Widget build(BuildContext context) {
     final data = _read;
+    final entry = EntryCard(
+      data: data,
+      turned: _turned,
+      onSave: () => unawaited(_save()),
+    );
     return ZPage(
       header: ZHeader(
         title: 'Body weight',
@@ -110,13 +115,16 @@ class _BodyWeightPageState extends State<BodyWeightPage> {
           onChanged: (frame) => _app!.timeframe.value = frame,
         ),
       ),
+      // The graph takes the room above the ruler. Without one the ruler stays at
+      // the top.
+      fills: data.entries.isNotEmpty,
       children: [
-        EntryCard(
-          data: data,
-          turned: _turned,
-          onSave: () => unawaited(_save()),
-        ),
-        if (data.entries.isNotEmpty) HistoryCard(data: data),
+        if (data.entries.isNotEmpty) ...[
+          HistoryCard(data: data),
+          // A note stays above it, so that the button can be tapped again.
+          ZNoteFloor(child: entry),
+        ] else
+          entry,
       ],
     );
   }

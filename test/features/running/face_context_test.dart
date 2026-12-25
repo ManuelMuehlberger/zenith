@@ -1,3 +1,4 @@
+import 'package:zenith/features/running/best_views.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/features/running/number_field.dart';
 
@@ -23,5 +24,11 @@ void main() {
         .widgetList<NumberField>(find.byType(NumberField))
         .map((field) => (field.label, field.open));
     expect(open, [('Weight', false), ('Reps', true)]);
+  });
+
+  testWidgets('a break without a new set has no medal', (tester) async {
+    await Running.pump(tester, resting: true);
+
+    expect(find.byType(BreakMedal), findsNothing);
   });
 }

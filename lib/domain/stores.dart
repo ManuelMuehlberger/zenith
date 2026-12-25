@@ -174,6 +174,10 @@ abstract interface class InsightsReader implements Listenable {
   List<WorkoutSuggestion> suggestions();
   AchievementReport achievements();
 
+  /// The heaviest weight of an exercise in saved workouts. Null when it was
+  /// never done.
+  ExerciseBest? bestOf(String exerciseId);
+
   /// Every moment that may be gold, oldest first (CO7).
   List<GoldMoment> goldMoments();
 
@@ -192,7 +196,7 @@ abstract interface class BackupStore {
   Future<BackupResult> restore();
 }
 
-/// What only a debug build can do with the data.
+/// What only the debug section of Profile can do with the data.
 abstract interface class DebugStore {
   /// Adds two years of made up training, which ends yesterday. Nothing that is
   /// there is changed.
@@ -228,7 +232,7 @@ class AppStores {
   final BackupStore backup;
   final Clock now;
 
-  /// Null outside debug builds.
+  /// Null in an app without the debug section.
   final DebugStore? debug;
 
   /// Where the app was opened from the live card. Whoever goes there sets it

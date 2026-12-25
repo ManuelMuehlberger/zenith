@@ -647,6 +647,21 @@ class ExerciseChange {
   final bool isFirstTime;
 }
 
+class ExerciseBest {
+  const ExerciseBest({
+    required this.kg,
+    required this.date,
+    required this.count,
+  });
+  final double kg;
+
+  /// The day it was first reached.
+  final DateTime date;
+
+  /// How many new bests the exercise has had.
+  final int count;
+}
+
 class NewBest {
   const NewBest({
     required this.exercise,
@@ -1032,6 +1047,10 @@ abstract interface class InsightsReader implements Listenable {
   List<WorkoutSuggestion> suggestions();
   AchievementReport achievements();
 
+  /// The heaviest weight of an exercise in saved workouts. Null when it was
+  /// never done.
+  ExerciseBest? bestOf(String exerciseId);
+
   /// Every moment that may be gold, oldest first (CO7).
   List<GoldMoment> goldMoments();
 
@@ -1050,7 +1069,7 @@ abstract interface class BackupStore {
   Future<BackupResult> restore();
 }
 
-/// What only a debug build can do with the data.
+/// What only the debug section of Profile can do with the data.
 abstract interface class DebugStore {
   Future<void> generateHistory();
   Future<void> clearAll();
@@ -1081,7 +1100,7 @@ class AppStores {
   final BackupStore backup;
   final Clock now;
 
-  /// Null outside debug builds.
+  /// Null in an app without the debug section.
   final DebugStore? debug;
 
   /// Where the app was opened from the live card. Whoever goes there sets it
@@ -2460,7 +2479,13 @@ class Medal extends StatelessWidget {
 
 /// Live: enters, is turned by dragging, a tap plays the entrance again.
 class TurningMedal extends StatefulWidget {
-  const TurningMedal(this.look, {required this.size, required this.label, this.before});
+  const TurningMedal(
+    this.look, {
+    required this.size,
+    required this.label,
+    this.before,
+    this.entrance = true,
+  });
 }
 
 /// Not reached yet: a ring of stripes.

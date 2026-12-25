@@ -141,4 +141,13 @@ void main() {
     expect(presses, 2);
     stores.session.skipRest();
   });
+
+  test('reads the best of an exercise once', () {
+    start(SampleVariant.running);
+    final id = stores.session.current!.exercises.first.exercise.id;
+
+    expect(controller.bestOf(id), same(controller.bestOf(id)));
+    controller.noteLogged('a');
+    expect(controller.lastLogged!.setId, 'a');
+  });
 }

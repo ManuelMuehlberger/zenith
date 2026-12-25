@@ -183,4 +183,13 @@ void main() {
       isNotEmpty,
     );
   });
+
+  test('the best of an exercise is from the saved workouts', () {
+    final id = SampleStores().exercises.all
+        .firstWhere((e) => e.name == 'Bench press')
+        .id;
+
+    expect(insights.bestOf(id)!.kg, greaterThan(0));
+    expect(insights.bestOf('never'), isNull);
+  });
 }

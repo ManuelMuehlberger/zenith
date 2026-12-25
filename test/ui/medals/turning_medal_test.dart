@@ -175,4 +175,17 @@ void main() {
 
     expect(find.byType(FlatMedal), findsOneWidget);
   });
+
+  testWidgets('without its entrance it is at rest at once', (tester) async {
+    final look = MedalLook.newBest('70', count: 2);
+    await pumpZ(
+      tester,
+      TurningMedal(look, size: 176, label: 'New best', entrance: false),
+    );
+    await drawMedals(tester);
+
+    final state = tester.state<TurningMedalState>(find.byType(TurningMedal));
+    expect(state.pose.tip, look.rest.tip);
+    expect(tester.hasRunningAnimations, isFalse);
+  });
 }

@@ -95,7 +95,15 @@ class CardShell extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            ?fill,
+            if (fill case final fill?)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: faces[shown].fill == null ? 0 : null,
+                bottom: 0,
+                height: faces[shown].fill,
+                child: fill,
+              ),
             for (var i = 0; i < faces.length; i++)
               if (places.showsFace(i)) _face(i),
             if (button != null)

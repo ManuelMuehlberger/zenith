@@ -1,3 +1,4 @@
+import 'package:zenith/dev/sample_stores.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/session.dart';
@@ -34,6 +35,12 @@ void main() {
       isA<List<ExerciseInfo> Function(String, {Set<String> without})>(),
     );
     expect(stores.plans, isA<PlanStore>());
+  });
+
+  test('the reader of insights knows the best of an exercise', () {
+    final InsightsReader insights = SampleStores().insights;
+
+    expect(insights.bestOf('never'), isNull);
   });
 }
 

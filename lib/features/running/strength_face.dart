@@ -8,6 +8,7 @@ import '../../domain/session.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
+import 'best_views.dart';
 import 'card_face.dart';
 import 'card_lines.dart';
 import 'card_sizes.dart';
@@ -15,10 +16,29 @@ import 'face_context.dart';
 import 'set_fields.dart';
 import 'set_lines.dart';
 
-CardTitle _title(FaceContext face, SessionExercise exercise) => CardTitle(
-  name: exercise.exercise.name,
-  onOptions: () => face.onOptions(exercise.id),
-);
+/// The name with what is known about the best of the exercise.
+CardTitle _title(FaceContext face, SessionExercise exercise, SessionSet? set) {
+  final name = exercise.exercise.name;
+  final best =
+      set != null && face.controller.bestOf(exercise.exercise.id) != null;
+  return CardTitle(
+    name: name,
+    onOptions: () => face.onOptions(exercise.id),
+    below: best
+        ? BestLine(controller: face.controller, exercise: exercise, set: set)
+        : null,
+    beside: best && face.sizes.fitsSmallMedal(name)
+        ? BestMedal(controller: face.controller, exercise: exercise, set: set)
+        : null,
+  );
+}
+
+/// The height of the name and what stands with it.
+double _titleHeight(FaceContext face, SessionExercise exercise) =>
+    face.sizes.title(
+      exercise.exercise.name,
+      best: face.controller.bestOf(exercise.exercise.id) != null,
+    );
 
 /// Logs the open set, or saves the one that is corrected.
 ZButton _button(FaceContext face, SessionExercise exercise, SessionSet set) {
@@ -41,7 +61,7 @@ ZButton _button(FaceContext face, SessionExercise exercise, SessionSet set) {
 CardFace setsFace(FaceContext face, SessionExercise exercise) {
   final sizes = face.sizes;
   final set = face.activeSet(exercise);
-  final head = cardTopPad + sizes.title(exercise.exercise.name) + 8;
+  final head = cardTopPad + _titleHeight(face, exercise) + 8;
   final foot = set == null ? cardPad : sizes.foot;
   final unit = face.controller.unit;
   final equipment = exercise.exercise.equipment;
@@ -68,7 +88,7 @@ CardFace setsFace(FaceContext face, SessionExercise exercise) {
     body: set == null ? 0 : activeHeight + (lines.length - 1) * lineHeight,
     foot: foot,
     reveal: at * lineHeight + activeHeight,
-    title: _title(face, exercise),
+    title: _title(face, exercise, set),
     button: set == null ? null : _button(face, exercise, set),
     content: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -189,12 +209,11 @@ class _ActiveSet extends StatelessWidget {
 /// While a sheet is open: the name and the fields, so that the card and the
 /// sheet both fit. Nothing else can be used then.
 CardFace pickFace(FaceContext face, SessionExercise exercise, SessionSet set) {
-  final sizes = face.sizes;
   return CardFace(
-    head: cardTopPad + sizes.title(exercise.exercise.name) + 14,
+    head: cardTopPad + _titleHeight(face, exercise) + 14,
     body: smallFieldHeight,
     foot: cardPad,
-    title: _title(face, exercise),
+    title: _title(face, exercise, set),
     content: SetFields(
       face: face,
       exercise: exercise,

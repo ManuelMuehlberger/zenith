@@ -206,4 +206,10 @@ void main() {
     expect(none.weightLifted, isEmpty);
     expect(none.first, isNull);
   });
+
+  test('a best has its day and count', () {
+    final best = ExerciseBest(kg: 60, date: DateTime(2026, 12, 9), count: 2);
+
+    expect((best.kg, best.date.day, best.count), (60, 9, 2));
+  });
 }

@@ -14,7 +14,7 @@ import '../services/workout_service.dart';
 import '../services/workout_session_service.dart';
 import 'debug_history.dart';
 
-/// Test data in the real database of a debug build.
+/// Test data in the real database.
 // policy: allow-public-api the DebugStore of the real app.
 class DebugData implements DebugStore {
   DebugData({required this.reload, this.now = DateTime.now});

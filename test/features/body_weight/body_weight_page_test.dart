@@ -6,7 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/body_weight/body_weight_page.dart';
+import 'package:zenith/features/body_weight/entry_card.dart';
 import 'package:zenith/features/body_weight/history_card.dart';
+import 'package:zenith/features/body_weight/history_chart.dart';
 import 'package:zenith/ui/training.dart';
 
 import '../../helpers/redesign_checks.dart';
@@ -28,6 +30,20 @@ void main() {
     expect(find.text('+0.7 kg in 4 weeks'), findsOneWidget);
     expect(find.text('20 December'), findsOneWidget);
     expect(find.text('Save for today'), findsOneWidget);
+  });
+
+  testWidgets('the graph takes the room above the ruler', (tester) async {
+    await pumpBook(tester, _page, size: const Size(390, 844));
+    final graph = tester.getSize(find.byType(HistoryChart)).height;
+    final entry = tester.getRect(find.byType(EntryCard));
+
+    expect(graph, greaterThan(250));
+    expect(entry.bottom, 844 - 20);
+    expect(tester.getRect(find.byType(HistoryCard)).bottom, entry.top - 10);
+
+    // Without that room it keeps its least height, and the page scrolls.
+    await pumpBook(tester, _page, size: const Size(390, 500));
+    expect(tester.getSize(find.byType(HistoryChart)).height, 146);
   });
 
   testWidgets('starts at 70 kg with the ruler alone', (tester) async {
@@ -92,6 +108,11 @@ void main() {
 
     expect(find.text("Couldn't save the body weight"), findsOneWidget);
     expect(onRuler('78.5 kg'), findsOneWidget);
+    // The note leaves the button free for another try.
+    expect(
+      tester.getRect(find.text("Couldn't save the body weight")).bottom,
+      lessThan(tester.getRect(find.byType(EntryCard)).top),
+    );
 
     book.fails = false;
     await tapLabel(tester, 'Save for today');
@@ -177,7 +198,7 @@ void main() {
       size: const Size(390, 500),
     );
 
-    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
@@ -213,7 +234,7 @@ void main() {
         textScale: 2,
       );
       expect(tester.takeException(), isNull);
-      await tester.drag(find.byType(ListView), const Offset(0, -700));
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -700));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });

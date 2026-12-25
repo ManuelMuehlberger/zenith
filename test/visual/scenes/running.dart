@@ -2,10 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/app_scope.dart';
 import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/stores.dart';
 import 'package:zenith/features/running/number_field.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
 
+import '../../helpers/medals.dart';
 import '../scene.dart';
 
 Widget _page() => const RunningWorkoutPage();
@@ -153,7 +155,69 @@ Future<void> _cardio(WidgetTester tester) async {
   await session.selectExercise(session.current!.exercises.last.id);
 }
 
+/// Push day as it is started, with a new best of bench press on the wheel.
+Future<void> _newBest(WidgetTester tester) async {
+  await _start(tester);
+  await _tap(tester, 'Bench press');
+  tester
+      .widget<NumberField>(
+        find.byWidgetPredicate((w) => w is NumberField && w.label == 'Weight'),
+      )
+      .onChanged(62.5);
+  await tester.pumpAndSettle();
+  await drawMedals(tester);
+}
+
+/// The break after that set.
+Future<void> _restNewBest(WidgetTester tester) async {
+  await _newBest(tester);
+  await _tap(tester, 'Log set 1');
+  await drawMedals(tester);
+  await tester.pumpAndSettle();
+}
+
+/// The break after a new best that was the last set of the exercise.
+Future<void> _restNewBestNext(WidgetTester tester) async {
+  await _newBest(tester);
+  final session = _stores(tester).session;
+  for (var i = 0; i < 3; i++) {
+    final bench = session.current!.exercises.first;
+    await session.logSet(bench.id, const SetEntry.strength(reps: 8, kg: 60));
+    session.skipRest();
+    await tester.pumpAndSettle();
+  }
+  tester
+      .widget<NumberField>(
+        find.byWidgetPredicate((w) => w is NumberField && w.label == 'Weight'),
+      )
+      .onChanged(62.5);
+  await tester.pumpAndSettle();
+  await _tap(tester, 'Log set 4');
+  await drawMedals(tester);
+  await tester.pumpAndSettle();
+}
+
 const runningScenes = <Scene>[
+  Scene('workout-new-best', page: _page, variant: _running, act: _newBest),
+  Scene(
+    'workout-rest-new-best',
+    page: _page,
+    variant: _running,
+    act: _restNewBest,
+  ),
+  Scene(
+    'workout-rest-new-best-next',
+    page: _page,
+    variant: _running,
+    act: _restNewBestNext,
+  ),
+  Scene(
+    'workout-rest-new-best-320',
+    page: _page,
+    variant: _running,
+    act: _restNewBest,
+    width: 320,
+  ),
   Scene('workout', page: _page, variant: _running, act: _noRest),
   Scene('workout-start', page: _page, variant: _running, act: _start),
   Scene('workout-rest', page: _page, variant: _running, act: _rest),

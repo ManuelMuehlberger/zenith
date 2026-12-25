@@ -7,6 +7,7 @@ import '../domain/cover.dart';
 import '../theme/palettes.dart';
 import '../theme/zenith_tokens.dart';
 import 'controls.dart';
+import 'filled_column.dart';
 import 'icons.dart';
 import 'press.dart';
 
@@ -23,6 +24,7 @@ class ZPage extends StatelessWidget {
     this.bottom,
     this.controller,
     this.inTab = false,
+    this.fills = false,
     super.key,
   }) : _inOneCard = false;
 
@@ -32,6 +34,7 @@ class ZPage extends StatelessWidget {
     : bottom = null,
       controller = null,
       inTab = false,
+      fills = false,
       _inOneCard = true;
 
   final Widget header;
@@ -42,6 +45,10 @@ class ZPage extends StatelessWidget {
   /// The page of a tab, which ends closer above the bar below it.
   final bool inTab;
   final bool _inOneCard;
+
+  /// Whether the first child takes the room that the others leave, so that the
+  /// last one stands at the bottom, where a thumb reaches it.
+  final bool fills;
 
   Widget _centred(Widget child) => Align(
     alignment: Alignment.topCenter,
@@ -83,11 +90,32 @@ class ZPage extends StatelessWidget {
     },
   );
 
+  Widget _filled(EdgeInsets padding) => LayoutBuilder(
+    builder: (context, box) => SingleChildScrollView(
+      controller: controller,
+      padding: padding,
+      child: _centred(
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: math.max(0, box.maxHeight - padding.vertical),
+          ),
+          child: FilledColumn(gap: ZSize.gap, children: children),
+        ),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final safeBottom = MediaQuery.paddingOf(context).bottom;
     // Room below the last card.
     final end = inTab ? 16.0 : 20.0;
+    final padding = EdgeInsets.fromLTRB(
+      ZSize.margin,
+      0,
+      ZSize.margin,
+      bottom == null ? end + safeBottom : end,
+    );
     return Scaffold(
       backgroundColor: context.z.page,
       body: SafeArea(
@@ -98,15 +126,12 @@ class ZPage extends StatelessWidget {
             _centred(header),
             Expanded(
               child: _inOneCard
-                  ? _card(context, end + safeBottom)
+                  ? _card(context, padding.bottom)
+                  : fills
+                  ? _filled(padding)
                   : ListView.separated(
                       controller: controller,
-                      padding: EdgeInsets.fromLTRB(
-                        ZSize.margin,
-                        0,
-                        ZSize.margin,
-                        bottom == null ? end + safeBottom : end,
-                      ),
+                      padding: padding,
                       itemCount: children.length,
                       separatorBuilder: (_, _) =>
                           const SizedBox(height: ZSize.gap),

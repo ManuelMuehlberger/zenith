@@ -2,6 +2,7 @@ import '../domain/calculations_gold.dart' as gold;
 import '../domain/calculations_lifetime.dart';
 import '../domain/calculations_overview.dart';
 import '../domain/calculations_progress.dart';
+import '../domain/calculations_records.dart';
 import '../domain/calculations_strength.dart';
 import '../domain/calculations_volume.dart';
 import '../domain/calendar.dart';
@@ -78,6 +79,10 @@ class SampleInsightsReader extends SampleStore implements InsightsReader {
     data.history,
     today: data.today,
   );
+
+  @override
+  ExerciseBest? bestOf(String exerciseId) =>
+      exerciseBest(data.history, exerciseId, unit: _unit);
 
   @override
   AchievementReport achievements() => achievementReport(

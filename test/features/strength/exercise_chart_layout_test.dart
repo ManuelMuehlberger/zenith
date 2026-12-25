@@ -168,7 +168,10 @@ void main() {
 
   test('names the months that fit, over years every third or the years', () {
     List<String> months(int days) => [
-      for (final month in _layout([_point(days, 40), _point(0, 50)]).months)
+      for (final month in _layout([
+        for (var ago = days; ago > 0; ago -= 60) _point(ago, 40),
+        _point(0, 50),
+      ]).months)
         month.text,
     ];
 
@@ -178,7 +181,10 @@ void main() {
   });
 
   test('names every second year or fewer where the years would touch', () {
-    final months = _layout([_point(3640, 40), _point(0, 50)]).months;
+    final months = _layout([
+      for (var ago = 3640; ago > 0; ago -= 60) _point(ago, 40),
+      _point(0, 50),
+    ]).months;
 
     expect(
       [for (final month in months) month.text],
@@ -296,5 +302,113 @@ void main() {
 
     expect(layout.condensed, isTrue);
     expect(layout.darkLine.computeMetrics(), isEmpty);
+  });
+
+  group('a long time without the exercise', () {
+    List<LiftPoint> weekly(int from, int to, double kg) => [
+      for (var ago = from; ago >= to; ago -= 7) _point(ago, kg, line: kg * 1.2),
+    ];
+
+    test('is folded between two workouts', () {
+      final points = [...weekly(700, 420, 60), ...weekly(200, 4, 70)];
+      final layout = _layout(points);
+      final fold = layout.folds.single;
+      final before = points.indexWhere((p) => p.step == 70) - 1;
+
+      expect(fold.after, before);
+      expect(fold.text, '7 months off');
+      expect(layout.breakAfter(before), '7 months off');
+      expect(layout.breakAfter(before - 1), isNull);
+      expect(fold.rect.width, closeTo(43, 0.01));
+      expect(layout.steps.first.right, fold.rect.left);
+      expect(layout.steps.last.left, closeTo(fold.rect.right, 0.01));
+      expect(fold.from, layout.steps.first.top);
+      expect(fold.to, layout.steps.last.top);
+      // The line stops before it and starts again after it.
+      for (final path in [layout.darkLine, layout.lightLine]) {
+        for (final part in path.computeMetrics()) {
+          final ends = part.extractPath(0, part.length).getBounds();
+          expect(
+            ends.left < fold.rect.left && ends.right > fold.rect.right,
+            isFalse,
+          );
+        }
+      }
+      // Its length stands below it, clear of the months.
+      final label = layout.months.singleWhere((month) => month.bold);
+      expect(label.text, fold.text);
+      for (final month in layout.months.where((month) => !month.bold)) {
+        expect(month.rect.overlaps(label.rect), isFalse);
+      }
+      _expectClean(layout);
+    });
+
+    test('is folded at the end, up to today', () {
+      final layout = _layout(weekly(700, 365, 60));
+
+      expect(layout.folds.single.text, '12 months off');
+      expect(layout.folds.single.rect.right, 330);
+      expect(layout.folds.single.to, layout.steps.last.top);
+      expect(layout.at(layout.points.length - 1).dx, lessThan(330 - 40));
+    });
+
+    test('is folded after a single workout', () {
+      final layout = _layout([_point(400, 60, line: 70)]);
+
+      expect(layout.steps.single.width, closeTo(330 - 46 + 3, 0.01));
+      expect(layout.folds.single.rect.right, 330);
+    });
+
+    test('leaves room for the workouts around it', () {
+      final layout = _layout([
+        _point(1500, 50),
+        ...weekly(1100, 700, 60),
+        _point(300, 70),
+        _point(0, 80),
+      ]);
+
+      expect(layout.folds, hasLength(3));
+      for (final step in layout.steps) {
+        expect(step.width, greaterThanOrEqualTo(27.9));
+      }
+      expect(layout.steps.last.right, closeTo(330, 0.01));
+    });
+
+    test('is none where the exercise is always done that rarely', () {
+      expect(
+        _layout([
+          for (var ago = 600; ago >= 0; ago -= 60) _point(ago, 60),
+        ]).folds,
+        isEmpty,
+      );
+      expect(_layout([_point(60, 60), _point(0, 60)]).folds, isEmpty);
+    });
+
+    test('is not folded where that saves no room', () {
+      expect(
+        _layout([...weekly(3000, 400, 60), ...weekly(350, 0, 60)]).folds,
+        isEmpty,
+      );
+    });
+
+    test('keeps to the edges with many of them and any width', () {
+      for (final width in [220.0, 330.0]) {
+        final layout = _layout(
+          [
+            for (var i = 3; i >= 0; i--)
+              ...weekly(i * 800 + 60, i * 800 + 2, 63.0 - i),
+          ],
+          width: width,
+          scale: 2,
+        );
+        expect(layout.folds, hasLength(3));
+        expect(layout.steps.last.right, closeTo(width, 0.01));
+        for (final month in layout.months) {
+          expect(month.rect.left, greaterThanOrEqualTo(0));
+          expect(month.rect.right, lessThanOrEqualTo(width));
+        }
+        _expectClean(layout);
+      }
+    });
   });
 }

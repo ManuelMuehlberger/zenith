@@ -6,6 +6,7 @@ import 'package:flutter/painting.dart';
 import '../../domain/calendar.dart';
 import '../../domain/periods.dart';
 import '../../domain/wording.dart';
+import 'strength_texts.dart';
 
 /// One workout of the chart.
 @immutable
@@ -44,6 +45,17 @@ class LiftPoint {
 
 /// A number on a step, or a month under the chart.
 typedef LiftLabel = ({String text, Rect rect, bool bold});
+
+/// A long time without the exercise, folded into a narrow strip between two
+/// workouts, or after the latest one. Its upper edge falls or rises from the
+/// step before it, the top of [rect] or [from], to the next one.
+typedef LiftFold = ({
+  Rect rect,
+  double from,
+  double to,
+  int after,
+  String text,
+});
 
 /// Where the stairs, the line and the numbers of an exercise are. [points] are
 /// oldest first and not empty.
@@ -110,6 +122,15 @@ class LiftLayout {
   bool get condensed => _geometry.condensed;
   bool get hasLine => _geometry.hasLine;
   int get split => _geometry.split;
+
+  /// The long times without the exercise, left to right.
+  List<LiftFold> get folds => _geometry.folds;
+
+  /// Its text when there is one after the workout [index].
+  String? breakAfter(int index) => folds
+      .where((fold) => fold.after == index)
+      .map((fold) => fold.text)
+      .firstOrNull;
 
   /// The stairs and the two parts of the line, dark before the timeframe.
   Path get stairs => _geometry.stairs;
@@ -191,9 +212,10 @@ class _Geometry {
           condense && points.length * LiftLayout.roomPerPoint > size.width {
     _drawPoints();
     _range();
-    _scale();
+    _fold();
     _stairs();
     _line();
+    _placeFolds();
     _placeMonths();
   }
 
@@ -234,9 +256,18 @@ class _Geometry {
     return path;
   }();
 
+  final folds = <LiftFold>[];
+
+  /// The times that are folded, oldest first.
+  final _breaks = <_Break>[];
+
+  /// What lies between them. The one before a break has its index.
+  final _runs = <_Run>[];
+  late double _foldWidth;
+
   late final double _low;
   late final double _high;
-  late final double _dayWidth;
+  late double _dayWidth;
   late final int _span = daysBetween(points.first.date, today);
 
   bool get hasLine => points.length > 1 && points.first.line != null;
@@ -293,34 +324,151 @@ class _Geometry {
     _low = min(least * 0.55, fits);
   }
 
+  /// The break right after a drawn workout or period.
+  _Break? _breakAfter(int index) =>
+      _breaks.where((rest) => drawnOfPoint[rest.after] == index).firstOrNull;
+
   bool _sameStep(int a, int b) =>
       drawn[a].gapFrom == null &&
+      _breakAfter(a) == null &&
       text(drawn[a].step, long: false) == text(drawn[b].step, long: false);
+
+  /// Folds every break that would take more room than its fold. That makes the
+  /// rest wider, and so maybe another break too.
+  void _fold() {
+    final all = _allBreaks();
+    while (true) {
+      _scale();
+      final wide = all
+          .where((rest) => rest.days * _dayWidth > _widestFold)
+          .toList();
+      if (wide.isEmpty) return;
+      all.removeWhere(wide.contains);
+      _breaks
+        ..addAll(wide)
+        ..sort((a, b) => a.after - b.after);
+    }
+  }
+
+  /// Six weeks are a break, unless the exercise is always done that rarely.
+  /// Half a year is one in any case.
+  List<_Break> _allBreaks() {
+    final gaps = [
+      for (var i = 1; i < points.length; i++)
+        daysBetween(points[i - 1].date, points[i].date),
+    ]..sort();
+    final usual = gaps.isEmpty ? 0 : gaps[gaps.length ~/ 2];
+    final least = min(182, max(42, 4 * usual));
+    return [
+      for (var i = 0; i < points.length; i++)
+        if (points[i].gapFrom == null)
+          _Break(
+            after: i,
+            from: points[i].date,
+            to: i + 1 < points.length ? points[i + 1].date : today,
+          ),
+    ].where((rest) => rest.days >= least).toList();
+  }
+
+  static const _widestFold = 46.0;
+
+  /// The stairs reach this far below a fold, so that the workout just before it
+  /// is seen.
+  static const _beforeFold = 3.0;
+
+  /// Shares the width between the folds and the times between them, by their
+  /// days, but each is wide enough for a number.
+  void _scale() {
+    _foldWidth = _breaks.isEmpty
+        ? 0
+        : min(_widestFold, size.width * 0.45 / _breaks.length);
+    _runs
+      ..clear()
+      ..addAll([
+        for (var i = 0; i <= _breaks.length; i++)
+          if (i == 0 || _breaks[i - 1].after + 1 < points.length)
+            _Run(
+              i == 0 ? points.first.date : _breaks[i - 1].to,
+              i < _breaks.length ? _breaks[i].from : today,
+            ),
+      ]);
+    final width = size.width - _foldWidth * _breaks.length;
+    final least = min(LiftLayout.newestStep, width / _runs.length);
+    final open = [..._runs];
+    var left = width;
+    while (true) {
+      final days = open.fold(0, (sum, run) => sum + run.days);
+      _dayWidth = days > 0 ? left / days : 0;
+      final narrow = open.where((run) => run.days * _dayWidth < least).toList();
+      if (narrow.isEmpty || narrow.length == open.length) break;
+      for (final run in narrow) {
+        run.width = least;
+        left -= least;
+      }
+      open.removeWhere(narrow.contains);
+    }
+    for (final run in open) {
+      run.width = _dayWidth > 0 ? run.days * _dayWidth : left / open.length;
+    }
+    var at = 0.0;
+    for (final run in _runs) {
+      run.left = at;
+      at += run.width + _foldWidth;
+    }
+    _widenNewest(_runs.last);
+  }
 
   /// The time ends at today, or further right where the newest step would be
   /// too narrow to see it: often it is from today.
-  void _scale() {
-    if (_span <= 0) {
-      _dayWidth = 0;
-      return;
-    }
+  void _widenNewest(_Run run) {
     var newest = drawn.length - 1;
     while (newest > 0 && _sameStep(newest - 1, newest)) {
       newest--;
     }
-    final days = daysBetween(points.first.date, drawn[newest].date);
+    final days = daysBetween(run.from, drawn[newest].date);
+    if (days <= 0) return;
     final number = measure(text(drawn.last.step, long: false), bold: true);
     final room = min(
-      size.width / 2,
+      run.width / 2,
       max(LiftLayout.newestStep, number.width + 12),
     );
-    _dayWidth = days > 0
-        ? min(size.width / _span, (size.width - room) / days)
-        : size.width / _span;
+    run.dayWidth = min(run.dayWidth, (run.width - room) / days);
   }
 
-  double _timeX(DateTime date) =>
-      _dayWidth * daysBetween(points.first.date, date);
+  double _timeX(DateTime date) {
+    final index = max(
+      0,
+      _runs.lastIndexWhere((run) => !run.from.isAfter(date)),
+    );
+    final run = _runs[index];
+    if (!date.isAfter(run.to) || index >= _breaks.length) {
+      return run.left + daysBetween(run.from, date) * run.dayWidth;
+    }
+    final rest = _breaks[index];
+    final share = daysBetween(rest.from, date) / rest.days;
+    return run.left + run.width + _foldWidth * min(1, share);
+  }
+
+  void _placeFolds() {
+    for (final (index, rest) in _breaks.indexed) {
+      final before = steps[stepOfPoint[rest.after]];
+      final next = rest.after + 1 < points.length
+          ? steps[stepOfPoint[rest.after + 1]].top
+          : before.top;
+      folds.add((
+        rect: Rect.fromLTRB(
+          before.right,
+          min(before.top, next),
+          _runs[index].left + _runs[index].width + _foldWidth,
+          size.height,
+        ),
+        from: before.top,
+        to: next,
+        after: rest.after,
+        text: breakText(rest.from, rest.to),
+      ));
+    }
+  }
 
   /// Where a workout is across the chart. Workouts of one day alone are spread
   /// over the whole width.
@@ -349,7 +497,9 @@ class _Geometry {
       final left = steps[stepOfPoint[index]].left + LiftLayout.dotRadius;
       return max(own, min(left, _inside(size.width)));
     }
-    final next = index + 1 < points.length
+    final next = _breaks.any((rest) => rest.after == index)
+        ? steps[stepOfPoint[index]].right
+        : index + 1 < points.length
         ? x(index + 1)
         : steps.isEmpty
         ? size.width
@@ -376,11 +526,19 @@ class _Geometry {
       final next = last ? start(_firstOfStep[index + 1]) : size.width;
       final gap =
           drawn[(last ? _firstOfStep[index + 1] : drawn.length) - 1].gapFrom;
+      final left = index == 0 ? 0.0 : start(first);
+      final rest = _breakAfter(
+        (last ? _firstOfStep[index + 1] : drawn.length) - 1,
+      );
       steps.add(
         Rect.fromLTRB(
-          index == 0 ? 0 : start(first),
+          left,
           _y(drawn[first].step),
-          gap == null ? next : min(next, _timeX(gap)),
+          rest != null
+              ? _runs[_breaks.indexOf(rest)].right + _beforeFold
+              : gap == null
+              ? next
+              : min(next, _timeX(gap)),
           size.height,
         ),
       );
@@ -396,7 +554,9 @@ class _Geometry {
             ? Offset(_inside(_timeX(lineDays[i])), _y(drawn[i].line!))
             : at(i),
       );
-      _joined.add(i > 0 && drawn[i - 1].gapFrom == null);
+      _joined.add(
+        i > 0 && drawn[i - 1].gapFrom == null && _breakAfter(i - 1) == null,
+      );
     }
     // It begins at the first and ends at the latest workout, also where those
     // were not the best of their periods.
@@ -557,6 +717,33 @@ class _Geometry {
   /// Every month if they fit, over a year every third or sixth, over two years
   /// only the years, over many years every second or fifth of them.
   void _placeMonths() {
+    final rests = _breakLabels();
+    bool free(LiftLabel month) =>
+        rests.every((rest) => !rest.rect.inflate(8).overlaps(month.rect));
+    _monthsBetween(free);
+    months.addAll(rests);
+  }
+
+  /// How long each break was, below its fold, the longest first.
+  List<LiftLabel> _breakLabels() {
+    final labels = <LiftLabel>[];
+    final byLength = [...folds.indexed]
+      ..sort((a, b) => _breaks[b.$1].days - _breaks[a.$1].days);
+    for (final (_, fold) in byLength) {
+      final box = measure(fold.text, bold: true);
+      final double left = (fold.rect.center.dx - box.width / 2).clamp(
+        0.0,
+        max(0.0, size.width - box.width),
+      );
+      final rect = Offset(left, size.height + 6) & box;
+      if (labels.every((other) => !other.rect.inflate(8).overlaps(rect))) {
+        labels.add((text: fold.text, rect: rect, bold: true));
+      }
+    }
+    return labels;
+  }
+
+  void _monthsBetween(bool Function(LiftLabel) isFree) {
     final days = daysBetween(points.first.date, today);
     for (final every in [
       if (days <= 366) ...[1, 2],
@@ -565,9 +752,13 @@ class _Geometry {
     ]) {
       months
         ..clear()
-        ..addAll(_monthsEvery(every));
+        ..addAll(_monthsEvery(every).where(isFree));
       // A few days can be without the start of a month.
-      if (months.isEmpty) return months.add(_monthOfFirst());
+      if (months.isEmpty) {
+        final first = _monthOfFirst();
+        if (isFree(first)) months.add(first);
+        return;
+      }
       var free = double.negativeInfinity;
       final fits = months.every((month) {
         final clear = month.rect.left >= free;
@@ -600,6 +791,7 @@ class _Geometry {
       // Counted over the years, so that two years and more stay even.
       if ((month.year * 12 + month.month - 1) % every != 0) continue;
       if (daysBetween(first, month) <= 3) continue;
+      if (_breaks.any((rest) => rest.holds(month))) continue;
       final name = every >= 12 ? '${month.year}' : _monthName(month);
       final box = measure(name, bold: false);
       final rect = Offset(_timeX(month), size.height + 6) & box;
@@ -608,4 +800,36 @@ class _Geometry {
       }
     }
   }
+}
+
+/// The time between two workouts, or since the latest one.
+class _Break {
+  _Break({required this.after, required this.from, required this.to});
+
+  /// The workout before it.
+  final int after;
+  final DateTime from;
+  final DateTime to;
+  late final int days = daysBetween(from, to);
+
+  bool holds(DateTime day) => day.isAfter(from) && day.isBefore(to);
+}
+
+/// A time with workouts, between two breaks.
+class _Run {
+  _Run(this.from, this.to);
+  final DateTime from;
+  final DateTime to;
+  late final int days = daysBetween(from, to);
+  double left = 0;
+  double get right => left + width;
+
+  double _width = 0;
+  double get width => _width;
+  set width(double value) {
+    _width = value;
+    dayWidth = days > 0 ? value / days : 0;
+  }
+
+  double dayWidth = 0;
 }

@@ -23,6 +23,17 @@ const markGap = 14.0;
 /// The room for the dots of the exercise options beside the name.
 const _options = 34.0;
 
+/// The still medal of a new best beside the name, and the room before it.
+const smallMedal = 48.0;
+const _medalGap = 8.0;
+
+/// The turning medal of the break: its sizes, the room beside its words and
+/// around the whole part.
+const _medal = 176.0;
+const _leastMedal = 96.0;
+const medalTextGap = 12.0;
+const _medalPad = 32.0;
+
 /// Measures what the card needs, so that it grows with the text.
 class CardSizes {
   CardSizes(BuildContext context, {required this.cardWidth})
@@ -50,11 +61,55 @@ class CardSizes {
   /// The height of one line of [style].
   double line(TextStyle style) => _measure('0', style).height;
 
-  /// The name of the exercise, two lines at most, beside the options.
-  double title(String name) => max(
-    ZSize.touch,
-    _measure(name, ZText.heading, width: _inner - _options, lines: 2).height,
-  );
+  /// The name of the exercise, two lines at most, beside the options. With
+  /// [best] the line about the best stands below it and the small medal beside
+  /// it. The room is kept while the wheel turns, so that the card stays still.
+  double title(String name, {bool best = false}) {
+    final medal = best && fitsSmallMedal(name) ? smallMedal + _medalGap : 0.0;
+    final text = _measure(
+      name,
+      ZText.heading,
+      width: _inner - _options - medal,
+      lines: 2,
+    );
+    return max(ZSize.touch, text.height + (best ? line(ZText.small) : 0));
+  }
+
+  /// Not where it would break a word of the name.
+  bool fitsSmallMedal(String name) =>
+      _longestWord(name, ZText.heading) <=
+      _inner - _options - smallMedal - _medalGap;
+
+  double _longestWord(String text, TextStyle style) => text
+      .split(' ')
+      .fold(0, (widest, word) => max(widest, _measure(word, style).width));
+
+  /// The turning medal beside [words] in at most [room]: its side and the
+  /// height of the part. [whole] must not wrap. Null when it does not fit, also
+  /// not smaller.
+  ({double size, double height})? medalPart(
+    List<(String, TextStyle)> words, {
+    required String whole,
+    required double room,
+  }) {
+    final least = words.fold(
+      _measure(whole, ZText.label).width,
+      (widest, word) => max(widest, _longestWord(word.$1, word.$2)),
+    );
+    final size = [
+      _medal,
+      _inner - medalTextGap - least,
+      room - _medalPad,
+    ].reduce(min);
+    if (size < _leastMedal) return null;
+    final width = _inner - medalTextGap - size;
+    final text = words.fold(
+      10.0,
+      (sum, word) => sum + _measure(word.$1, word.$2, width: width).height,
+    );
+    if (text + _medalPad > room) return null;
+    return (size: size, height: max(size, text) + _medalPad);
+  }
 
   double get button => max(ZSize.button, line(ZText.label) + 16);
 

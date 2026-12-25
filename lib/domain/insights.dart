@@ -279,6 +279,22 @@ class NewBest {
   final int count;
 }
 
+/// The heaviest weight of an exercise in the saved workouts.
+class ExerciseBest {
+  const ExerciseBest({
+    required this.kg,
+    required this.date,
+    required this.count,
+  });
+  final double kg;
+
+  /// The day it was first reached.
+  final DateTime date;
+
+  /// How many new bests the exercise has had.
+  final int count;
+}
+
 class WorkoutSummary {
   const WorkoutSummary({
     required this.workout,
