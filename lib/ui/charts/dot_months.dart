@@ -10,9 +10,17 @@ import '../../theme/zenith_tokens.dart';
 /// Screen readers also get the count: the number of entries of [workoutDays] in
 /// the month, so two workouts of one day count twice when their times differ.
 class DotMonths extends StatelessWidget {
-  const DotMonths({required this.today, required this.workoutDays, super.key});
+  const DotMonths({
+    required this.today,
+    required this.workoutDays,
+    this.goldDay,
+    super.key,
+  });
   final DateTime today;
   final Set<DateTime> workoutDays;
+
+  /// A trained day that glows gold (CO7).
+  final DateTime? goldDay;
 
   List<DateTime> get _months => [
     for (var back = 2; back >= 0; back--)
@@ -66,6 +74,11 @@ class DotMonths extends StatelessWidget {
           child: CustomPaint(
             painter: _DotsPainter(
               accent: z.accent,
+              gold: z.goldMark,
+              goldDay:
+                  goldDay?.year == month.year && goldDay?.month == month.month
+                  ? goldDay?.day
+                  : null,
               month: month,
               today: DateTime(today.year, today.month, today.day),
               trained: {
@@ -88,11 +101,15 @@ class _DotsPainter extends CustomPainter {
     required this.today,
     required this.trained,
     required this.accent,
+    required this.gold,
+    required this.goldDay,
   });
   final DateTime month;
   final DateTime today;
   final Set<int> trained;
   final Color accent;
+  final Color gold;
+  final int? goldDay;
 
   /// A soft round light, as far out as a shadow of this blur and spread.
   void _light(
@@ -121,7 +138,11 @@ class _DotsPainter extends CustomPainter {
       final slot = lead + day - 1;
       final at = Offset((slot % 7 + 0.5) * cell, (slot ~/ 7 + 0.5) * 15);
       final age = daysBetween(DateTime(month.year, month.month, day), today);
-      if (age == 0) {
+      if (day == goldDay) {
+        _light(canvas, at, gold.withValues(alpha: 0.45), 14, 5);
+        _light(canvas, at, gold.withValues(alpha: 0.85), 4, 1.5);
+        _dot(canvas, at, 5.5, gold);
+      } else if (age == 0) {
         _light(canvas, at, ChartPalette.todayHalo, 18, 6);
         _light(canvas, at, ChartPalette.todayGlow, 5, 1);
         _dot(canvas, at, 4, accent);
@@ -145,5 +166,7 @@ class _DotsPainter extends CustomPainter {
       month != old.month ||
       today != old.today ||
       accent != old.accent ||
+      gold != old.gold ||
+      goldDay != old.goldDay ||
       !setEquals(trained, old.trained);
 }

@@ -5,9 +5,13 @@ import '../../domain/insights.dart';
 import '../../domain/profile.dart';
 import '../../domain/stores.dart';
 import '../../domain/wording.dart';
+import '../../ui/cover.dart';
 
 /// Where the body weight ruler starts when nothing was ever entered.
 const _firstBodyWeightKg = 70.0;
+
+/// A great jump and the piece of the cover that is its set.
+typedef FinishJump = ({CoverGold piece, String exercise, double percent});
 
 /// What the finish page shows, read once when it opens. Saving changes the
 /// stores while the page is still on screen, and it must not change with them.
@@ -20,6 +24,7 @@ class FinishData {
     required this.weeklyGoal,
     required this.todayKg,
     required this.startKg,
+    this.jump,
   }) : cover = workout.cover;
 
   /// Null while no workout is running.
@@ -42,6 +47,17 @@ class FinishData {
       weeklyGoal: stores.profile.profile?.weeklyGoal ?? 3,
       todayKg: isToday ? latest.kg : null,
       startKg: latest?.kg ?? _firstBodyWeightKg,
+      jump: _jumpOf(stores, workout),
+    );
+  }
+
+  static FinishJump? _jumpOf(AppStores stores, PastWorkout workout) {
+    final found = stores.insights.jumpOf(workout);
+    if (found == null) return null;
+    return (
+      piece: (exercise: found.exercise, set: found.set),
+      exercise: found.moment.exercise!.name,
+      percent: found.moment.gainPercent!,
     );
   }
 
@@ -57,6 +73,9 @@ class FinishData {
   /// The body weight already stored for today.
   final double? todayKg;
   final double startKg;
+
+  /// The great jump of this workout (CO7).
+  final FinishJump? jump;
 
   /// `Tuesday 22 December`
   String get date => longDayText(workout.startedAt, workout.startedAt);

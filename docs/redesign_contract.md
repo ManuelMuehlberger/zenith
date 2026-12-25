@@ -1054,6 +1054,10 @@ abstract interface class InsightsReader implements Listenable {
   /// Every moment that may be gold, oldest first (CO7).
   List<GoldMoment> goldMoments();
 
+  /// The great jump of a workout that is not saved yet, with its set as
+  /// indexes into it.
+  ({GoldMoment moment, int exercise, int set})? jumpOf(PastWorkout workout);
+
   /// Every time the workout of this plan was done, also of a deleted plan.
   /// Null if it never was.
   WorkoutProgress? workoutProgress(String planId);
@@ -1232,6 +1236,15 @@ List<GoldMoment> goldMoments(
   required DateTime today,
 });
 List<GoldMoment> goldMomentsOf(List<GoldMoment> moments, PastWorkout workout);
+
+/// The great jump of [workout] as if it was saved after [history], with the set
+/// that made it as indexes into the workout.
+({GoldMoment moment, int exercise, int set})? greatJumpOf(
+  List<PastWorkout> history,
+  PastWorkout workout, {
+  required List<BodyWeightEntry> bodyWeights,
+  required DateTime today,
+});
 ```
 
 ### `lib/domain/calculations_overview.dart`
@@ -2319,6 +2332,7 @@ class CoverBuildAnimation extends StatefulWidget {
     required this.onDone,
     this.card,
     this.onSet,
+    this.gold,
     super.key,
   });
   final CoverSpec spec;
@@ -2331,9 +2345,18 @@ class CoverBuildAnimation extends StatefulWidget {
   /// Reports how many sets are shown.
   final ValueChanged<int>? onSet;
 
-  /// When the cover starts to move into its card.
-  static Duration shrinkStartOf(CoverSpec spec);
+  /// The set whose piece is gold while the cover is built (CO7).
+  final CoverGold? gold;
+
+  /// When the cover starts to move into its card, later with a [gold] piece.
+  static Duration shrinkStartOf(CoverSpec spec, {CoverGold? gold});
+
+  /// When the cover is complete.
+  static Duration builtAfter(CoverSpec spec);
 }
+
+/// Both counted from 0 among the exercises with sets.
+typedef CoverGold = ({int exercise, int set});
 ```
 
 ### `lib/ui/training.dart`
@@ -2631,10 +2654,14 @@ class ZCalendarDay {
     required this.date,
     required this.cover,
     this.label = '',
+    this.gold = false,
   });
   final DateTime date;
   final Widget cover;
   final String label;
+
+  /// A gold frame around the cover (CO7).
+  final bool gold;
 }
 
 /// Weekday names and weeks from Monday to Sunday, with covers on the days that

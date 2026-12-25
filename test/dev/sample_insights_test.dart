@@ -2,11 +2,14 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zenith/domain/wording.dart';
-import 'package:zenith/domain/profile.dart';
+import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/muscle.dart';
+import 'package:zenith/domain/profile.dart';
+import 'package:zenith/domain/wording.dart';
+
+import '../helpers/gold.dart';
 
 final expected =
     jsonDecode(
@@ -191,5 +194,17 @@ void main() {
 
     expect(insights.bestOf(id)!.kg, greaterThan(0));
     expect(insights.bestOf('never'), isNull);
+  });
+
+  test('finds the great jump of the running workout', () {
+    final stores = SampleStores(
+      variant: SampleVariant.running,
+      now: () => DateTime(2026, 12, 22, 18),
+    );
+    greatJump((stores.session as SampleSessionStore).data);
+
+    final jump = stores.insights.jumpOf(stores.session.preview())!;
+
+    expect(jump.moment.exercise!.name, 'Front squat');
   });
 }

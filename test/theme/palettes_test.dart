@@ -151,4 +151,10 @@ void main() {
       }
     }
   });
+
+  test('gold on peach is deeper, and its glow is soft', () {
+    expect(CoverPalette.goldOnPeach, const Color(0xFFDDB26A));
+    expect(ZShadows.goldGlow.single.color.a, lessThan(1));
+    expect(ZShadows.goldCircle.single.offset, const Offset(0, 2));
+  });
 }

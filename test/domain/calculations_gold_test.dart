@@ -1,8 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/dev/sample_session_store.dart';
+import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/calculations_gold.dart';
 import 'package:zenith/domain/history.dart';
 import 'package:zenith/domain/insights.dart';
 
+import '../helpers/gold.dart';
 import '../helpers/sample_history.dart';
 import '../helpers/workouts.dart';
 
@@ -142,5 +145,34 @@ void main() {
         [('Face pull', DateTime(2026, 12, 4), 25)],
       );
     });
+  });
+
+  test('the great jump of a running workout names its heaviest set', () {
+    final stores = SampleStores(
+      variant: SampleVariant.running,
+      now: () => DateTime(2026, 12, 22, 18),
+    );
+    final data = (stores.session as SampleSessionStore).data;
+    greatJump(data, logged: 2);
+
+    final jump = greatJumpOf(
+      data.history,
+      stores.session.preview(),
+      bodyWeights: const [],
+      today: data.today,
+    )!;
+
+    expect((jump.exercise, jump.set), (0, 0));
+    expect(jump.moment.gainPercent!.round(), 9);
+    greatJump(data, logged: 0, whole: true);
+    expect(
+      greatJumpOf(
+        data.history,
+        stores.session.preview(),
+        bodyWeights: const [],
+        today: data.today,
+      ),
+      isNull,
+    );
   });
 }

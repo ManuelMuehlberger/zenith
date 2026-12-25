@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/app_scope.dart';
+import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/stores.dart';
@@ -8,6 +9,7 @@ import 'package:zenith/features/running/number_field.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
 
 import '../../helpers/medals.dart';
+import '../../helpers/gold.dart';
 import '../scene.dart';
 
 Widget _page() => const RunningWorkoutPage();
@@ -197,7 +199,14 @@ Future<void> _restNewBestNext(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _greatJump(WidgetTester tester) async {
+  final session = _stores(tester).session as SampleSessionStore;
+  greatJump(session.data);
+  await tester.pumpAndSettle();
+}
+
 const runningScenes = <Scene>[
+  Scene('workout-great-jump', page: _page, variant: _running, act: _greatJump),
   Scene('workout-new-best', page: _page, variant: _running, act: _newBest),
   Scene(
     'workout-rest-new-best',

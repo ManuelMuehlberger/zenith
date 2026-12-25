@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +9,7 @@ import '../../app/app_scope.dart';
 import '../../app/routes.dart';
 import '../../domain/history.dart';
 import '../../domain/stores.dart';
+import '../../domain/wording.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/amounts.dart';
@@ -73,6 +75,7 @@ class _FinishPageState extends State<FinishPage>
     final draft = _draft = FinishDraft.of(_stores.session, data.workout.id);
     final first = !draft.opened;
     draft.opened = true;
+    if (first && data.jump != null) _announce(data.jump!);
     _opening = first && !ZMotion.calm(context);
     if (_opening) {
       _disc.value = DiscPhase.waiting;
@@ -81,6 +84,17 @@ class _FinishPageState extends State<FinishPage>
       if (first) unawaited(HapticFeedback.heavyImpact());
     }
   }
+
+  void _announce(FinishJump jump) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final gain = jumpText(jump.percent).replaceFirst('+', 'plus ');
+        SemanticsService.sendAnnouncement(
+          View.of(context),
+          '${jump.exercise}, $gain',
+          Directionality.of(context),
+        );
+      });
 
   void _followDisc() {
     if (_disc.value == DiscPhase.landed) return;
@@ -286,6 +300,14 @@ class _FinishPageState extends State<FinishPage>
     final large = ZText.number.copyWith(height: ZText.title.height);
     return FinishOpening(
       spec: data.cover,
+      gold: data.jump?.piece,
+      jump: data.jump == null
+          ? null
+          : JumpWords(
+              exercise: data.jump!.exercise,
+              gain: jumpText(data.jump!.percent),
+              look: _look(data),
+            ),
       sets: total,
       keys: _keys,
       title: (shrink) => SummaryTitle(

@@ -32,9 +32,15 @@ class FinishOpening extends StatefulWidget {
     required this.stats,
     required this.onReveal,
     required this.onDone,
+    this.gold,
+    this.jump,
     super.key,
   });
   final CoverSpec spec;
+  final CoverGold? gold;
+
+  /// Takes the place of the name once the cover is complete.
+  final Widget? jump;
   final int sets;
   final OpeningKeys keys;
 
@@ -59,7 +65,11 @@ class _FinishOpeningState extends State<FinishOpening>
   /// The same curve as the cover takes.
   static const _curve = Cubic(.2, .8, .2, 1);
 
-  late final _start = CoverBuildAnimation.shrinkStartOf(widget.spec);
+  late final _start = CoverBuildAnimation.shrinkStartOf(
+    widget.spec,
+    gold: widget.gold,
+  );
+  late final _built = CoverBuildAnimation.builtAfter(widget.spec);
   late final _time = AnimationController(
     vsync: this,
     duration: _start + ZMotion.coverShrink,
@@ -67,6 +77,7 @@ class _FinishOpeningState extends State<FinishOpening>
 
   final _shrink = ValueNotifier(0.0);
   final _shown = ValueNotifier(0);
+  final _naming = ValueNotifier(false);
   _Targets? _targets;
   Size? _screen;
   var _revealed = false;
@@ -76,6 +87,10 @@ class _FinishOpeningState extends State<FinishOpening>
         _time.value * _time.duration!.inMicroseconds - _start.inMicroseconds;
     final moved = gone / ZMotion.coverShrink.inMicroseconds;
     _shrink.value = _curve.transform(moved.clamp(0.0, 1.0));
+    _naming.value =
+        widget.jump != null &&
+        moved < 0 &&
+        _time.value * _time.duration!.inMicroseconds >= _built.inMicroseconds;
     if (moved >= 0 && !_revealed) {
       _revealed = true;
       widget.onReveal();
@@ -137,6 +152,7 @@ class _FinishOpeningState extends State<FinishOpening>
     _time.dispose();
     _shrink.dispose();
     _shown.dispose();
+    _naming.dispose();
     super.dispose();
   }
 
@@ -163,6 +179,7 @@ class _FinishOpeningState extends State<FinishOpening>
             spec: widget.spec,
             target: targets.cover,
             card: targets.card,
+            gold: widget.gold,
             onSet: _count,
             onDone: _done,
           ),
@@ -178,9 +195,17 @@ class _FinishOpeningState extends State<FinishOpening>
     children: [
       LayoutId(
         id: _Part.title,
-        child: ValueListenableBuilder(
-          valueListenable: _shrink,
-          builder: (context, shrink, _) => widget.title(shrink),
+        child: ListenableBuilder(
+          listenable: Listenable.merge([_shrink, _naming]),
+          builder: (context, _) => AnimatedSwitcher(
+            duration: ZMotion.note,
+            // As wide as the box, so that the name stays at its left.
+            layoutBuilder: (current, previous) => Stack(
+              fit: StackFit.passthrough,
+              children: [...previous, ?current],
+            ),
+            child: _naming.value ? widget.jump! : widget.title(_shrink.value),
+          ),
         ),
       ),
       LayoutId(
@@ -192,6 +217,47 @@ class _FinishOpeningState extends State<FinishOpening>
         ),
       ),
     ],
+  );
+}
+
+/// The exercise of a great jump and how far it went, centred under the cover.
+class JumpWords extends StatelessWidget {
+  // policy: allow-public-api built by the page, shown by the opening
+  const JumpWords({
+    required this.exercise,
+    required this.gain,
+    required this.look,
+    super.key,
+  });
+  final String exercise;
+  final String gain;
+  final CoverLook look;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    // The box of the name reaches 20 further right than the cover.
+    padding: const EdgeInsets.only(right: 20),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 6,
+      children: [
+        Text(
+          exercise,
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: ZText.title.copyWith(color: look.ink),
+          textScaler: MediaQuery.textScalerOf(
+            context,
+          ).clamp(maxScaleFactor: 1.3),
+        ),
+        Text(
+          gain,
+          textAlign: TextAlign.center,
+          style: ZText.small.copyWith(color: look.sub),
+        ),
+      ],
+    ),
   );
 }
 

@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/features/finish/finish_data.dart';
 
+import '../../helpers/gold.dart';
 import 'finish_harness.dart';
 
 void main() {
@@ -71,5 +73,18 @@ void main() {
     );
 
     expect(FinishData.read(stores)!.liftedAfter(1), isNull);
+  });
+
+  test('names the great jump and its piece of the cover', () {
+    final stores = SampleStores(
+      variant: SampleVariant.running,
+      now: TestClock().call,
+    );
+    greatJump((stores.session as SampleSessionStore).data, whole: true);
+
+    final jump = FinishData.read(stores)!.jump!;
+
+    expect((jump.exercise, jump.piece), ('Front squat', (exercise: 0, set: 0)));
+    expect(jump.percent.round(), 9);
   });
 }

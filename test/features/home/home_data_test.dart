@@ -1,14 +1,17 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/dev/sample_data.dart';
+import 'package:zenith/dev/sample_library_stores.dart';
+import 'package:zenith/dev/sample_session_store.dart';
+import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/cover.dart';
 import 'package:zenith/domain/exercise.dart';
-import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/history.dart';
-import 'package:zenith/dev/sample_library_stores.dart';
-import 'package:zenith/ui/medals.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/home/home_data.dart';
+import 'package:zenith/ui/medals.dart';
 
+import '../../helpers/gold.dart';
 import 'home_harness.dart';
 
 /// One bench press set a workout, on those days of December.
@@ -192,5 +195,30 @@ void main() {
     final award = awardOf(stores)!;
 
     expect((award.title, award.subtitle), ('1 workout to go', '9 tonnes'));
+  });
+
+  test('the 50th workout is gold for a week, a full year instead of it', () {
+    HomeData read(void Function(SampleData data) change) {
+      final stores = SampleStores(now: () => DateTime(2026, 12, 22, 18));
+      change((stores.session as SampleSessionStore).data);
+      return HomeData.read(stores);
+    }
+
+    final gold = read(fiftyWorkouts).goldDay!;
+    expect((gold.day, gold.title), (fiftiethDay, '50 workouts'));
+    expect(gold.look, isNotNull);
+    expect(
+      read((d) => fiftyWorkouts(d, day: DateTime(2026, 12, 15))).goldDay,
+      isNull,
+    );
+
+    final year = read(yearToday);
+    expect(year.year, 1);
+    expect(year.weekText, startsWith('One year today, '));
+    expect(year.goldDay, isNull);
+    expect(
+      read((d) => yearToday(d, years: 2)).weekText,
+      startsWith('2 years today, '),
+    );
   });
 }

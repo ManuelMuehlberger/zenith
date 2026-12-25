@@ -48,8 +48,10 @@ class _RenderRow extends RenderBox
     }
     var x = 0.0;
     for (var child = firstChild; child != null; child = childAfter(child)) {
+      // Not a tight height: then a child that changes would keep its old one
+      // instead of asking the row to measure again.
       child.layout(
-        BoxConstraints.tightFor(width: width, height: height),
+        BoxConstraints(minWidth: width, maxWidth: width, minHeight: height),
         parentUsesSize: true,
       );
       (child.parentData! as _Place).offset = Offset(x, 0);

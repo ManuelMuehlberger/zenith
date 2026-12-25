@@ -1,7 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/features/running/running_controller.dart';
+
+import '../../helpers/gold.dart';
 
 void main() {
   late SampleStores stores;
@@ -149,5 +152,33 @@ void main() {
     expect(controller.bestOf(id), same(controller.bestOf(id)));
     controller.noteLogged('a');
     expect(controller.lastLogged!.setId, 'a');
+  });
+
+  testWidgets('finds the great jump after a set, not on a turn', (
+    tester,
+  ) async {
+    start(SampleVariant.running);
+    greatJump((stores.session as SampleSessionStore).data, logged: 0);
+    var told = 0;
+    controller.addListener(() => told++);
+    await tester.pump();
+    expect(controller.jump, isNull);
+
+    final squat = controller.workout!.exercises.first;
+    await stores.session.logSet(
+      squat.id,
+      const SetEntry.strength(reps: 5, kg: 100),
+    );
+    expect(controller.jump, isNull, reason: 'not before the frame');
+    await tester.pump();
+
+    expect(controller.jump!.setId, squat.sets.first.id);
+    final before = told;
+    controller.change(
+      controller.workout!.exercises.first.sets[1],
+      const SetEntry.strength(reps: 5, kg: 105),
+    );
+    await tester.pump();
+    expect(told, before);
   });
 }

@@ -101,6 +101,15 @@ class SampleInsightsReader extends SampleStore implements InsightsReader {
   );
 
   @override
+  ({GoldMoment moment, int exercise, int set})? jumpOf(PastWorkout workout) =>
+      gold.greatJumpOf(
+        data.history,
+        workout,
+        bodyWeights: data.bodyWeights,
+        today: data.today,
+      );
+
+  @override
   WorkoutProgress? workoutProgress(String planId) => progressOfWorkout(
     data.history,
     planId,

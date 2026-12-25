@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
@@ -20,6 +21,7 @@ import 'package:zenith/features/volume/volume_page.dart';
 import 'package:zenith/ui/first_workout.dart';
 import 'package:zenith/ui/surfaces.dart';
 
+import '../../helpers/gold.dart';
 import '../../helpers/redesign_checks.dart';
 import 'home_harness.dart';
 
@@ -190,6 +192,27 @@ void main() {
 
     expect(find.text("Couldn't start the workout"), findsOneWidget);
     await tester.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets('the gold day is named in the open calendar once chosen', (
+    tester,
+  ) async {
+    final stores = sample();
+    fiftyWorkouts((stores.session as SampleSessionStore).data);
+    await pumpHome(tester, stores);
+    Future<void> tap(Pattern label) async {
+      await tester.tap(find.bySemanticsLabel(label).first);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(RegExp('Open the calendar'));
+    expect(find.bySemanticsLabel(RegExp('^All workouts')), findsOneWidget);
+    await tap(RegExp(r'50 workouts$'));
+
+    expect(find.text('50 workouts'), findsOneWidget);
+    expect(find.text('Saturday 19 December'), findsOneWidget);
+    await tap(RegExp('^November'));
+    expect(find.text('50 workouts'), findsNothing);
   });
 }
 

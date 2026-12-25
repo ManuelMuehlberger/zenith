@@ -170,6 +170,16 @@ class StoredInsightsReader extends ChangeNotifier implements InsightsReader {
     ),
   );
 
+  // Not kept: the running workout is another one with every call.
+  @override
+  ({GoldMoment moment, int exercise, int set})? jumpOf(PastWorkout workout) =>
+      gold.greatJumpOf(
+        history.workouts,
+        workout,
+        bodyWeights: profile.bodyWeights,
+        today: _today,
+      );
+
   @override
   WorkoutProgress? workoutProgress(String planId) {
     // Null cannot be cached, so it is wrapped.

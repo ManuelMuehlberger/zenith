@@ -1,10 +1,14 @@
-import 'new_best_harness.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/cover.dart';
 import 'package:zenith/domain/plan.dart';
+import 'package:zenith/features/running/running_workout_page.dart';
 
+import '../../helpers/gold.dart';
+import '../../helpers/redesign_checks.dart';
+import 'new_best_harness.dart';
 import 'running_harness.dart';
 
 /// A press planned with two different weights.
@@ -142,5 +146,17 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the set of a great jump says how far it went', (tester) async {
+    final stores = SampleStores(
+      variant: SampleVariant.running,
+      now: () => DateTime(2026, 12, 22, 18),
+    );
+    greatJump((stores.session as SampleSessionStore).data);
+    await pumpZ(tester, const RunningWorkoutPage(), stores: stores);
+    await tester.pumpAndSettle();
+
+    expect(find.text('+9% in 6 weeks'), findsOneWidget);
   });
 }

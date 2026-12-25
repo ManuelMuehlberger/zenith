@@ -4,6 +4,7 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/domain/cover.dart';
+import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/cover_paths.dart';
 
 const _families = {
@@ -157,5 +158,32 @@ void main() {
 
     expect(art.shapes.single.ringRadius, isNotNull);
     expect(art.background, const Color(0xFF141515));
+  });
+
+  test('one piece of each style is gold', () {
+    const mark = Color(0xFFF3D48E);
+    Map<int, Color> gold(CoverStyle style, CoverColor color) => goldShapes(
+      CoverSpec(
+        style: style,
+        color: color,
+        exercises: const [
+          CoverExercise(family: CoverFamily.legs, sets: 3, firstReps: 5),
+          CoverExercise(family: CoverFamily.back, sets: 2, firstReps: 8),
+        ],
+      ),
+      exercise: 1,
+      set: 1,
+      gold: mark,
+    );
+
+    expect(gold(CoverStyle.rings, CoverColor.night), {4: mark});
+    expect(gold(CoverStyle.mosaic, CoverColor.white), {
+      8: CoverPalette.goldTile,
+      9: mark,
+    });
+    expect(gold(CoverStyle.horizon, CoverColor.orange), {0: mark});
+    expect(gold(CoverStyle.bloom, CoverColor.white), {
+      1: CoverPalette.goldOnPeach,
+    });
   });
 }

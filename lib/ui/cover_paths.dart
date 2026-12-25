@@ -116,6 +116,36 @@ CoverArt coverArt(CoverSpec spec) {
   );
 }
 
+/// The shapes that are gold for set [set] of exercise [exercise], both counted
+/// from 0 among those with sets (CO7): the piece of the set, its tile and the
+/// shape on it, the sun or the petal of the exercise.
+// policy: allow-public-api part of the cover component.
+Map<int, Color> goldShapes(
+  CoverSpec spec, {
+  required int exercise,
+  required int set,
+  required Color gold,
+}) {
+  final rows = [
+    for (final e in spec.exercises)
+      if (e.sets > 0) e,
+  ];
+  if (exercise >= rows.length) return const {};
+  final piece = rows.take(exercise).fold(set, (sum, e) => sum + e.sets);
+  final onPeach = spec.color == CoverColor.white
+      ? CoverPalette.goldOnPeach
+      : gold;
+  return switch (spec.style) {
+    CoverStyle.mosaic => {
+      2 * piece: CoverPalette.goldTile,
+      2 * piece + 1: gold,
+    },
+    CoverStyle.rings => {piece: onPeach},
+    CoverStyle.horizon => {0: onPeach},
+    CoverStyle.bloom => {exercise: onPeach},
+  };
+}
+
 String _f(num value) => value.toStringAsFixed(2);
 
 /// The colour of exercise [k]. The first entry is the background.

@@ -69,4 +69,25 @@ void main() {
   testWidgets('large text fits', (tester) async {
     await expectFitsLargeText(tester, _months({DateTime(2026, 12, 1)}));
   });
+
+  testWidgets('the gold day is a larger gold dot', (tester) async {
+    await pumpZ(
+      tester,
+      SizedBox(
+        width: 330,
+        child: DotMonths(
+          today: _today,
+          workoutDays: {DateTime(2026, 12)},
+          goldDay: DateTime(2026, 12),
+        ),
+      ),
+    );
+
+    expect(
+      _december,
+      paints..something(
+        (method, arguments) => method == #drawCircle && arguments[1] == 5.5,
+      ),
+    );
+  });
 }

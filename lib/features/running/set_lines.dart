@@ -11,9 +11,17 @@ enum SetMarkKind { done, active, open }
 
 /// The circle with the number of a set, or the check of a logged one.
 class SetMark extends StatelessWidget {
-  const SetMark(this.kind, {required this.number, super.key});
+  const SetMark(
+    this.kind, {
+    required this.number,
+    this.gold = false,
+    super.key,
+  });
   final SetMarkKind kind;
   final int number;
+
+  /// The check of the set that is a great jump (CO7).
+  final bool gold;
 
   @override
   Widget build(BuildContext context) {
@@ -24,8 +32,9 @@ class SetMark extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
+        boxShadow: gold ? ZShadows.goldGlow : null,
         color: switch (kind) {
-          SetMarkKind.done => z.grabber,
+          SetMarkKind.done => gold ? z.goldMark : z.grabber,
           SetMarkKind.active => z.accent,
           SetMarkKind.open => null,
         },
@@ -61,6 +70,7 @@ class SetLineRow extends StatelessWidget {
     this.strong = false,
     this.onTap,
     this.value,
+    this.note,
     super.key,
   });
   final String text;
@@ -74,28 +84,18 @@ class SetLineRow extends StatelessWidget {
   final bool strong;
   final VoidCallback? onTap;
 
+  /// Small at the right end, left out where it does not fit.
+  final String? note;
+
   @override
   Widget build(BuildContext context) {
-    final z = context.z;
     final row = Padding(
       padding: const EdgeInsets.symmetric(horizontal: cardPad),
       child: Row(
         spacing: markGap,
         children: [
           mark ?? const SizedBox(width: markSize),
-          Expanded(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                text,
-                style: (strong ? ZText.name : ZText.body).copyWith(
-                  color: strong ? z.onNight : z.onNightSoft,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ),
-          ),
+          Expanded(child: _words(context)),
         ],
       ),
     );
@@ -109,12 +109,56 @@ class SetLineRow extends StatelessWidget {
     }
     return ZTap(
       label: label,
-      value: value,
+      value: note == null ? value : '$value, $note',
       onDark: true,
       corner: ZSize.iconCorner,
       onTap: onTap,
       child: SizedBox.expand(child: row),
     );
+  }
+
+  Widget _words(BuildContext context) {
+    final z = context.z;
+    final style = (strong ? ZText.name : ZText.body).copyWith(
+      color: strong ? z.onNight : z.onNightSoft,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final main = FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Text(text, style: style),
+    );
+    final note = this.note;
+    if (note == null) return main;
+    final soft = ZText.small.copyWith(color: z.onNightSoft);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final needed =
+            _widthOf(context, text, style) + _widthOf(context, note, soft);
+        if (needed + markGap > box.maxWidth) return main;
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(text, style: style),
+            Text(note, style: soft),
+          ],
+        );
+      },
+    );
+  }
+
+  double _widthOf(BuildContext context, String words, TextStyle style) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: words,
+        style: DefaultTextStyle.of(context).style.merge(style),
+      ),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
   }
 }
 

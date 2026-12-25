@@ -67,6 +67,7 @@ Values live in `ZColors` in `lib/theme/zenith_tokens.dart` and nowhere else.
   - At most one gold thing on a screen, and a small one. Afterwards the place goes back to its normal colour. Only medals keep their gold, so only the Achievements page may show several.
   - Never when another colour would do, never for buttons, text, icons, switches or selection, never to fill a chart, a cover or a topic, never for weekly goals or normal new bests, never as a line or mark on `page` or `card`.
   - A new place for gold needs a decision by the user first. When in doubt, no gold.
+  - The places so far: the day of every 50th workout on Home (7 days), the circle with the initial on the day of a full year, the set of a great jump in a running workout, its piece of the cover in the opening of Finish, and "50th time" on the page of a workout.
 
 **Palettes for drawings** (covers, figure, plates, medals) live in `lib/theme/palettes.dart`:
 
@@ -136,7 +137,7 @@ Archivo, one variable font, bundled with the app. "Wide" is width 118 at weight 
 | Cover | corner is a quarter of the width, 24 at most. Sizes 48 in rows, 56 on Home, 116 on the workout page |
 
 - **SZ1** Every touch target is at least 44 × 44. The visible shape may be smaller, the target may not.
-- **SZ2** Depth comes from colour. Only these cast a shadow: header circles (`0 2 10`, ink 8%), the note (`0 8 24`, ink 30%), covers at 116 (`0 8 18`, ink 24%), the cover on the page of every time (`0 4 10`, ink 20%), stacked workout cards and folder pockets (as measured), medals, the card of the open exercise, a row that is being moved, the running bar with its tab bar, plates and plate buttons.
+- **SZ2** Depth comes from colour. Only these cast a shadow: header circles (`0 2 10`, ink 8%), the note (`0 8 24`, ink 30%), covers at 116 (`0 8 18`, ink 24%), the cover on the page of every time (`0 4 10`, ink 20%), stacked workout cards and folder pockets (as measured), medals, the card of the open exercise, a row that is being moved, the running bar with its tab bar, plates and plate buttons. The gold circle on Home and gold marks and frames glow softly (CO7).
 - **SZ3** Content is at most 480 wide and centred on wider screens. The layout must work from 320 on.
 - **SZ4** The last card can always be scrolled fully above the tab bar, the running bar and a fixed bottom button.
 
@@ -395,6 +396,7 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
 - **Best:** below the name of a strength exercise, small and soft, "Best 60 kg" from the saved and the logged sets. While the weight on the wheel is a new best (ST7, and above every set logged before it) it says "New best" in `peach`, and a small still medal without a number (48) stands left of the options. Without a best before and with reps only, nothing. The medal is left out where it would break a word of the name.
 - **Correct a set:** a tap on a logged set opens its fields, the button says "Save set 1". No break starts.
 - When everything is logged, the card says "All sets done" with Finish workout as its button.
+- **Great jump** (CO7): the check of its set is `goldMark` with a soft glow, and "+9% in 6 weeks" stands small and soft at the right of its line, left out where it does not fit. Worked out as if the workout was finished, after each logged or corrected set.
 
 **Break**
 
@@ -443,6 +445,7 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
 Pictures: `finish`, `finish-short`, `finish-first`, and their states.
 
 - **Opening:** the cover builds up set by set in the middle of the screen. Starts after 420 ms, each set takes 1500 ÷ sets ms, limited to 55 to 120. Then 750 ms pause, then it shrinks into the card in 600 ms while the page appears. A tap skips it.
+- **Great jump** (CO7): the piece of its set is `goldMark` while the cover is built: rings the piece, mosaic the tile (ground ink), horizon the sun, bloom the outer petal of the exercise. On the peach ground (white workouts, all but mosaic) `#DDB26A`. An own picture gets a frame of 5 in `gold` with a soft glow. Once the cover is complete the name gives way to the exercise and "+9% in 6 weeks", centred, and the pause is 1.6 s. The gold fades while the cover shrinks. With reduced motion no gold. "Front squat, plus 9% in 6 weeks" is announced once (AX4).
 - Minutes can be changed (1 to 300). They start as the time from start to now, rounded up.
 - **New best** shows the exercise with the largest gain in percent and "and 2 more", on the peach of its medal. Without one, "This week" takes the full width, see `finish-short`.
 - **This week:** one disc per workout, the new one drops in. Goal reached says "Weekly goal reached". Above the goal it says "4 workouts".
@@ -500,6 +503,8 @@ Pictures: `exercise-picker`, `exercise-picker-none`, `exercise-info`, `exercise-
 Pictures: `home`, `home-calendar`, `home-after-workout`, `home-no-plan`, `home-first-day`, `home-after-first`.
 
 - Greeting with first name, workouts this week against the goal, circle with the initial to Profile.
+- **A full year** since the first workout (CO7), on that day only: the circle is `gold` and the line says "One year today, 151 workouts", later "2 years today, 298 workouts".
+- **Every 50th workout** (CO7), for 7 days from its day, only the newest: in the dot months a `goldMark` dot of 11 with a glow, in the calendar a frame of 3 in `gold` around the cover of 38, instead of the ring of today. A first tap on that day in the open calendar chooses it: the row below says "50 workouts", the date and its medal (without one its cover) and opens the workout, as a second tap on the day does. A full year comes first: then, and for a 50th workout on such a day, the calendar stays as always.
 - **Cards** as suggested in 7.6, swipe sideways, next one visible at the edge. The card lists its first three exercises with sets and reps, "4 × 8", or the time for cardio, then "and 1 more, about 50 min", see `home-cards`. Reps that differ are written as "3 sets". The older pictures of Home still show a loaded bar there. The last card is "Empty workout".
 - Tap on a card opens its page, "Start workout" starts it.
 - **Volume** opens the volume page. The medal tile beside it opens achievements: heading, medal or ring, a strong and a small line. A reached medal stands on the colour of its card.
@@ -543,6 +548,7 @@ Pictures: `history`, `history--list`, `history--overview`, `past-workout`, and t
   - White card: a row per exercise of the chosen day with its best set, the change since last time (HI1), and a line over all times with gaps where it was not done. It follows the one-rep max, without weight the most reps, for cardio the time (ST6). A dot per time, hollow where weaker than the time before, an orange dot and upright line on the chosen one.
   - Tap or drag on the bars or a line chooses a time everywhere. Arrow keys and screen reader swipes too. A tap on a name opens the exercise, "Open this workout" the past workout.
   - Opens on the latest time, from a past workout on that one.
+  - When the chosen time is the 50th, 100th, ... time of this workout, "50th time" stands before its day, ink on a `gold` pill of 28 (CO7).
 - **Past workout:** results with changes, mood and note. The pencil corrects sets. The pencil beside the minutes corrects the time with the same sheet as in Finish: the start stays, and a longer workout shows its real minutes until a new time of 1 to 300 is saved. "Repeat workout" starts it again with the logged values.
   - **Medals:** an exercise with a new best or a body weight medal comes first, on a row in the colour of its medal that reaches 8 past the padding, with the medal at the right and "New best" (for a body weight medal alone its name) as an orange pill, without the change pill. Two medals of one exercise: the body weight one in front. Workouts, weeks and weight lifted are tiles above, two in a line, and open the medal as on Achievements. From three tiles and coloured rows on the rows are low and say "New best" in their second line. From 130% text on the medal stands below the text.
 - Deleting goes back to where the user came from and offers Undo there.

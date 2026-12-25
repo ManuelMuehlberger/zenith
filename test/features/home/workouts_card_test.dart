@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/features/home/home_data.dart';
 import 'package:zenith/features/home/open_calendar.dart';
 import 'package:zenith/features/home/workouts_card.dart';
 import 'package:zenith/ui/charts.dart';
@@ -119,6 +120,27 @@ void main() {
     expect(
       tester.getRect(find.byType(OpenCalendar)).bottom,
       lessThanOrEqualTo(844),
+    );
+  });
+
+  testWidgets('the closed card reads out the gold day', (tester) async {
+    await pumpZ(
+      tester,
+      WorkoutsCard(
+        today: today,
+        history: sample().history.workouts,
+        goldDay: GoldDay(day: DateTime(2026, 12, 19), number: 50),
+        onWorkout: (_) {},
+        onHistory: () {},
+      ),
+      stores: sample(),
+    );
+
+    expect(
+      tester
+          .getSemantics(find.bySemanticsLabel(RegExp('^Workouts from')))
+          .value,
+      endsWith('50 workouts on Saturday 19 December'),
     );
   });
 }

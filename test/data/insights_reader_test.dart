@@ -352,6 +352,8 @@ void main() {
     expect(stores.insights.achievements().records, isEmpty);
     final latest = stores.history.workouts.first;
     expect(stores.insights.summary(latest).newBests, isEmpty);
+    // A workout done as before is no jump.
+    expect(stores.insights.jumpOf(latest), isNull);
   });
 
   test('a summary names the milestones of its workout', () async {

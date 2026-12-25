@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/features/home/home_data.dart';
 import 'package:zenith/features/home/open_calendar.dart';
 import 'package:zenith/ui/surfaces.dart';
 
@@ -39,5 +40,34 @@ void main() {
     expect(months, [DateTime(2026, 10)]);
     expect((closed, all), (1, 1));
     await expectAccessibleTargets(tester);
+  });
+
+  testWidgets('a chosen gold day without a medal shows its cover', (
+    tester,
+  ) async {
+    final opened = <String>[];
+    await pumpPart(
+      tester,
+      ZCard(
+        surface: ZSurface.night,
+        child: OpenCalendar(
+          today: today,
+          history: [workoutAt(DateTime(2026, 12, 19, 9))],
+          month: DateTime(2026, 12),
+          goldDay: GoldDay(day: DateTime(2026, 12, 19), number: 150),
+          chosen: true,
+          onMonth: (_) {},
+          onClose: () {},
+          onWorkout: opened.add,
+          onHistory: () {},
+        ),
+      ),
+    );
+
+    await tester.tap(
+      find.bySemanticsLabel('150 workouts, Saturday 19 December'),
+    );
+
+    expect(opened, ['w']);
   });
 }

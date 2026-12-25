@@ -109,6 +109,9 @@ class FakeInsights implements InsightsReader {
   AchievementReport achievements() => real.achievements();
   @override
   List<GoldMoment> goldMoments() => real.goldMoments();
+  @override
+  ({GoldMoment moment, int exercise, int set})? jumpOf(PastWorkout workout) =>
+      real.jumpOf(workout);
 
   @override
   WorkoutProgress? workoutProgress(String planId) =>

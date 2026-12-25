@@ -300,6 +300,11 @@ abstract final class CoverPalette {
   /// Where peach hills turn over to the nearest colour.
   static const horizonMiddle = Color(0xFFD8401F);
 
+  /// The gold piece of a great jump on the peach ground, and the tile under it
+  /// in a mosaic (CO7).
+  static const goldOnPeach = Color(0xFFDDB26A);
+  static const goldTile = Color(0xFF141515);
+
   /// The ghost cover of a workout without exercises.
   static const ghostOpacity = 0.38;
 
@@ -580,6 +585,13 @@ abstract final class ZShadows {
   ];
   static const folderPocket = [
     BoxShadow(color: Color(0x2E141515), offset: Offset(0, -4), blurRadius: 14),
+  ];
+
+  /// Around a gold mark on a dark ground, and below the gold circle on Home
+  /// (CO7).
+  static const goldGlow = [BoxShadow(color: Color(0x99F3D48E), blurRadius: 10)];
+  static const goldCircle = [
+    BoxShadow(color: Color(0x47B48228), offset: Offset(0, 2), blurRadius: 10),
   ];
   static const medal = [
     BoxShadow(color: Color(0x38141515), offset: Offset(0, 8), blurRadius: 16),

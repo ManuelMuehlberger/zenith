@@ -1,11 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/cover_spec.dart';
 import '../../domain/history.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
+import '../../ui/cover.dart';
 import '../../ui/icons.dart';
+import '../../ui/medals.dart';
 import '../../ui/press.dart';
 import 'calendar_days.dart';
+import 'home_data.dart';
 
 /// The workouts card opened: one of three months with its covers.
 class OpenCalendar extends StatelessWidget {
@@ -17,6 +21,9 @@ class OpenCalendar extends StatelessWidget {
     required this.onClose,
     required this.onWorkout,
     required this.onHistory,
+    this.goldDay,
+    this.chosen = false,
+    this.onChoose,
     super.key,
   });
   final DateTime today;
@@ -28,6 +35,22 @@ class OpenCalendar extends StatelessWidget {
   final VoidCallback onClose;
   final ValueChanged<String> onWorkout;
   final VoidCallback onHistory;
+  final GoldDay? goldDay;
+
+  /// The gold day was tapped, so the row below says what it was.
+  final bool chosen;
+  final VoidCallback? onChoose;
+
+  /// The workout of the gold day, while it is chosen and its month shows.
+  PastWorkout? get _chosenWorkout {
+    final day = goldDay?.day;
+    if (!chosen || day == null || month != DateTime(day.year, day.month)) {
+      return null;
+    }
+    return history
+        .where((w) => DateUtils.isSameDay(w.startedAt, day))
+        .firstOrNull;
+  }
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -48,6 +71,8 @@ class OpenCalendar extends StatelessWidget {
             month: month,
             today: today,
             history: history,
+            goldDay: goldDay,
+            onDay: chosen ? null : onChoose,
             onWorkout: onWorkout,
             onHistory: onHistory,
           ),
@@ -55,7 +80,10 @@ class OpenCalendar extends StatelessWidget {
         const SizedBox(height: 8),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 18),
-          child: _all(context),
+          child: switch (_chosenWorkout) {
+            final workout? => _gold(context, workout),
+            null => _all(context),
+          },
         ),
       ],
     ),
@@ -114,32 +142,76 @@ class OpenCalendar extends StatelessWidget {
     );
   }
 
-  Widget _all(BuildContext context) {
-    final z = context.z;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: z.nightRaised)),
-      ),
-      child: ZTap(
-        label: 'All workouts, ${history.length}',
-        onTap: onHistory,
-        corner: ZSize.iconCorner,
-        onDark: true,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 52),
-          child: Row(
-            spacing: 8,
-            children: [
-              const Expanded(child: Text('All workouts', style: ZText.name)),
-              Text(
-                numberText(history.length),
-                style: ZText.small.copyWith(color: z.onNightSoft),
-              ),
-              ZGlyph(ZIcon.next, size: 18, color: z.onNight),
-            ],
-          ),
+  Widget _row(
+    BuildContext context, {
+    required String label,
+    required VoidCallback onTap,
+    required List<Widget> children,
+  }) => DecoratedBox(
+    decoration: BoxDecoration(
+      border: Border(top: BorderSide(color: context.z.nightRaised)),
+    ),
+    child: ZTap(
+      label: label,
+      onTap: onTap,
+      corner: ZSize.iconCorner,
+      onDark: true,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 52),
+        child: Row(
+          spacing: 8,
+          children: [
+            ...children,
+            ZGlyph(ZIcon.next, size: 18, color: context.z.onNight),
+          ],
         ),
       ),
+    ),
+  );
+
+  Widget _all(BuildContext context) => _row(
+    context,
+    label: 'All workouts, ${history.length}',
+    onTap: onHistory,
+    children: [
+      const Expanded(child: Text('All workouts', style: ZText.name)),
+      Text(
+        numberText(history.length),
+        style: ZText.small.copyWith(color: context.z.onNightSoft),
+      ),
+    ],
+  );
+
+  Widget _gold(BuildContext context, PastWorkout workout) {
+    final gold = goldDay!;
+    final day = longDayText(gold.day, today);
+    return _row(
+      context,
+      label: '${gold.title}, $day',
+      onTap: () => onWorkout(workout.id),
+      children: [
+        if (gold.look case final look?)
+          Medal(look, size: ZSize.coverInRow)
+        else
+          WorkoutCover(workout.cover, size: ZSize.coverInRow, ring: true),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(gold.title, style: ZText.name),
+                Text(
+                  day,
+                  style: ZText.small.copyWith(color: context.z.onNightSoft),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -11,6 +11,7 @@ import 'package:zenith/features/progress/progress_rows.dart';
 import 'package:zenith/features/progress/workout_progress_page.dart';
 import 'package:zenith/features/strength/exercise_progress_page.dart';
 
+import '../../helpers/gold.dart';
 import '../../helpers/progress_fixtures.dart';
 import '../../helpers/redesign_checks.dart';
 
@@ -184,5 +185,17 @@ void main() {
       );
       expect(tester.takeException(), isNull);
     }
+  });
+
+  testWidgets('the 50th time is labelled until another is chosen', (
+    tester,
+  ) async {
+    final stores = SampleStores(now: () => DateTime(2026, 12, 22, 18));
+    pushDayTimes((stores.history as SampleHistoryStore).data, 50);
+    await _pump(tester, stores: stores, plan: 'push-day');
+
+    expect(find.text('50th time'), findsOneWidget);
+    await _at(tester, 'Every time', 0.5);
+    expect(find.text('50th time'), findsNothing);
   });
 }

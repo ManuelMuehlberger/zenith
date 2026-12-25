@@ -110,6 +110,7 @@ class _HomePageState extends State<HomePage> {
         greeting: data.greeting,
         weekText: data.weekText,
         initial: data.initial,
+        gold: data.year != null,
         onProfile: () => unawaited(Routes.profile(context)),
       ),
       children: [
@@ -136,6 +137,7 @@ class _HomePageState extends State<HomePage> {
             key: const ValueKey('workouts'),
             today: data.today,
             history: data.history,
+            goldDay: data.goldDay,
             onWorkout: _openWorkout,
             onHistory: _openHistory,
           )
@@ -143,6 +145,7 @@ class _HomePageState extends State<HomePage> {
           MonthCard(
             today: data.today,
             history: data.history,
+            goldDay: data.goldDay,
             onWorkout: _openWorkout,
             onHistory: _openHistory,
           ),

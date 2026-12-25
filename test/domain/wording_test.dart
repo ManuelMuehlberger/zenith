@@ -1,13 +1,14 @@
-import '../helpers/progress_fixtures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/domain/cover.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/history.dart';
 import 'package:zenith/domain/insights.dart';
+import 'package:zenith/domain/periods.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
-import 'package:zenith/domain/periods.dart';
 import 'package:zenith/domain/wording.dart';
+
+import '../helpers/progress_fixtures.dart';
 
 const kg = WeightUnit.kg;
 const lb = WeightUnit.lb;
@@ -505,5 +506,9 @@ void main() {
       ),
       '10:24',
     );
+  });
+
+  test('a great jump is written in percent', () {
+    expect(jumpText(8.6), '+9% in 6 weeks');
   });
 }

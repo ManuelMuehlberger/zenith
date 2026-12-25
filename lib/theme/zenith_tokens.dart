@@ -19,6 +19,9 @@ class ZColors extends ThemeExtension<ZColors> {
     required this.onPeachSoft,
     required this.steel,
     required this.onSteelSoft,
+    required this.gold,
+    required this.onGoldSoft,
+    required this.goldMark,
     required this.night,
     required this.onNight,
     required this.onNightSoft,
@@ -53,6 +56,14 @@ class ZColors extends ThemeExtension<ZColors> {
       transform: _SteelAngle(),
     ),
     onSteelSoft: Color(0xFF343737),
+    gold: LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [Color(0xFFFCEFD2), Color(0xFFEED7A3)],
+      transform: _SteelAngle(),
+    ),
+    onGoldSoft: Color(0xFF343737),
+    goldMark: Color(0xFFF3D48E),
     night: LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
@@ -80,7 +91,8 @@ class ZColors extends ThemeExtension<ZColors> {
   final Color training, trainingRaised, nightRaised, noteButton, folder;
   final Color switchOff, grabber, dashed, danger, backdrop;
   final Color selected, onSelected;
-  final LinearGradient steel, night;
+  final Color goldMark, onGoldSoft;
+  final LinearGradient steel, night, gold;
 
   @override
   ZColors copyWith() => this;

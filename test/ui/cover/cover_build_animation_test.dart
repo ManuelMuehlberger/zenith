@@ -179,4 +179,36 @@ void main() {
     expect(run.done, 1);
     expect(tester.widget<WorkoutCover>(find.byType(WorkoutCover)).spec, spec);
   });
+
+  testWidgets('a gold piece pauses longer and leaves no gold behind', (
+    tester,
+  ) async {
+    final spec = _spec(CoverStyle.rings, 1);
+    const gold = (exercise: 0, set: 0);
+
+    expect(
+      CoverBuildAnimation.shrinkStartOf(spec, gold: gold),
+      const Duration(milliseconds: 420 + 120 + 1600),
+    );
+    expect(
+      CoverBuildAnimation.builtAfter(spec),
+      const Duration(milliseconds: 420 + 120 + 300),
+    );
+    var done = 0;
+    await _show(
+      tester,
+      CoverBuildAnimation(
+        spec: spec,
+        target: _target,
+        gold: gold,
+        onDone: () => done++,
+      ),
+    );
+    await _after(tester, 1500);
+    expect(done, 0);
+    await tester.pumpAndSettle();
+
+    expect(done, 1);
+    expect(find.byType(WorkoutCover), findsOneWidget);
+  });
 }

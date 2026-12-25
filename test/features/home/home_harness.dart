@@ -93,6 +93,9 @@ class CountingInsights implements InsightsReader {
   @override
   List<GoldMoment> goldMoments() => inner.goldMoments();
   @override
+  ({GoldMoment moment, int exercise, int set})? jumpOf(PastWorkout workout) =>
+      inner.jumpOf(workout);
+  @override
   StrengthReport strength(Timeframe frame, {Muscle? muscle}) =>
       inner.strength(frame, muscle: muscle);
   @override

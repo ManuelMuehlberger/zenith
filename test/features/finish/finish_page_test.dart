@@ -1,12 +1,15 @@
-import '../../helpers/medals.dart';
-import 'package:zenith/features/finish/new_medal_view.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/features/finish/finish_opening.dart';
 import 'package:zenith/features/finish/finish_page.dart';
+import 'package:zenith/features/finish/new_medal_view.dart';
 import 'package:zenith/features/finish/results_card.dart';
 
+import '../../helpers/gold.dart';
+import '../../helpers/medals.dart';
 import '../../helpers/redesign_checks.dart';
 import 'finish_harness.dart';
 
@@ -230,5 +233,31 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Continue'));
     await tester.pumpAndSettle();
     expect(find.byType(FinishPage), findsNothing);
+  });
+
+  testWidgets('a great jump is announced once, also without motion', (
+    tester,
+  ) async {
+    final said = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockDecodedMessageHandler(
+      SystemChannels.accessibility,
+      (message) async {
+        final map = message! as Map<Object?, Object?>;
+        if (map['type'] == 'announce') {
+          said.add('${(map['data']! as Map)['message']}');
+        }
+      },
+    );
+    final page = await Finishing.pump(
+      tester,
+      calm: true,
+      prepare: (stores) async =>
+          greatJump((stores.session as SampleSessionStore).data, whole: true),
+    );
+    await page.back();
+    await page.open();
+
+    expect(said, ['Front squat, plus 9% in 6 weeks']);
+    expect(find.byType(JumpWords), findsNothing);
   });
 }

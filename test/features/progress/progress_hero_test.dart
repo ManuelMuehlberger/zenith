@@ -64,4 +64,28 @@ void main() {
     // The minutes stay with their unit.
     expect(find.text('Wed 16 Dec, 1\u00a0h\u00a010\u00a0min'), findsOneWidget);
   });
+
+  testWidgets('a milestone stands on gold before the day', (tester) async {
+    final history = weekly(3);
+    final progress = progressOfWorkout(
+      history,
+      'mixed',
+      today: DateTime(2026, 12, 22),
+    )!;
+    await pumpZ(
+      tester,
+      ProgressHero(
+        progress: progress,
+        axis: ProgressAxis.around(total: 3, chosen: 2),
+        chosen: 2,
+        unit: WeightUnit.kg,
+        today: DateTime(2026, 12, 22),
+        milestone: '50th time',
+        onChosen: (_) {},
+        onPage: (_) {},
+      ),
+    );
+
+    expect(find.text('50th time'), findsOneWidget);
+  });
 }
