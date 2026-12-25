@@ -13,16 +13,18 @@ class AllMedalsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AchievementsBuilder(
-    builder: (context, data) => ZPage(
-      header: ZHeader(title: kind.title),
-      children: [
-        ZCard(
-          child: MedalGrid(
-            awards: [...data.reached(kind), ?data.next(kind)],
-            onOpen: (award) => showMedalSheet(context, award),
-          ),
-        ),
-      ],
-    ),
+    builder: (context, data) {
+      final awards = [...data.reached(kind), ?data.next(kind)];
+      return ZPage.oneCard(
+        header: ZHeader(title: kind.title),
+        children: [
+          for (final row in MedalGrid.rows(context, awards))
+            MedalGrid(
+              awards: row,
+              onOpen: (award) => showMedalSheet(context, award),
+            ),
+        ],
+      );
+    },
   );
 }

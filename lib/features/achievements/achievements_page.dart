@@ -45,16 +45,13 @@ class AchievementsPage extends StatelessWidget {
   );
 
   Widget _card(BuildContext context, AchievementData data, AwardKind kind) {
-    final next = data.next(kind);
-    final needsWeight =
-        kind == AwardKind.bodyWeight && next?.caption == 'Needs your weight';
     return KindCard(
       title: kind.title,
       awards: data.onCard(kind),
       all: data.more(kind),
       onAll: () => unawaited(Routes.allAchievements(context, kind)),
       onOpen: (award) => showMedalSheet(context, award),
-      below: needsWeight
+      below: data.next(kind)?.needsWeight ?? false
           ? ZButton(
               'Add body weight',
               kind: ZButtonKind.second,

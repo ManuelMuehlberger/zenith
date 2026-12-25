@@ -15,11 +15,21 @@ class MedalGrid extends StatelessWidget {
   final List<Award> awards;
   final ValueChanged<Award> onOpen;
 
+  /// Large text needs wider columns for the names (TY7).
+  static bool _large(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(100) >= 130;
+
+  static int _columns(BuildContext context) => _large(context) ? 2 : 3;
+
+  /// [awards] cut into rows, for a page that builds them one by one.
+  static List<List<Award>> rows(BuildContext context, List<Award> awards) => [
+    for (var i = 0; i < awards.length; i += _columns(context))
+      awards.skip(i).take(_columns(context)).toList(),
+  ];
+
   @override
   Widget build(BuildContext context) {
-    // Large text needs wider columns for the names (TY7).
-    final large = MediaQuery.textScalerOf(context).scale(100) >= 130;
-    final columns = large ? 2 : 3;
+    final columns = _columns(context);
     return LayoutBuilder(
       builder: (context, box) => Wrap(
         spacing: _columnGap,
@@ -30,7 +40,7 @@ class MedalGrid extends StatelessWidget {
               // The hair less keeps a full row despite rounding.
               width:
                   (box.maxWidth - (columns - 1) * _columnGap) / columns - 0.01,
-              child: _tile(context, award, large ? 4 : 2),
+              child: _tile(context, award, _large(context) ? 4 : 2),
             ),
         ],
       ),

@@ -24,7 +24,16 @@ class ZPage extends StatelessWidget {
     this.controller,
     this.inTab = false,
     super.key,
-  });
+  }) : _inOneCard = false;
+
+  /// All [children] are rows of one white card. For long lists: a row is built
+  /// when it scrolls in.
+  const ZPage.oneCard({required this.header, required this.children, super.key})
+    : bottom = null,
+      controller = null,
+      inTab = false,
+      _inOneCard = true;
+
   final Widget header;
   final List<Widget> children;
   final Widget? bottom;
@@ -32,6 +41,7 @@ class ZPage extends StatelessWidget {
 
   /// The page of a tab, which ends closer above the bar below it.
   final bool inTab;
+  final bool _inOneCard;
 
   Widget _centred(Widget child) => Align(
     alignment: Alignment.topCenter,
@@ -40,6 +50,37 @@ class ZPage extends StatelessWidget {
       constraints: const BoxConstraints(maxWidth: ZSize.maxContentWidth),
       child: SizedBox(width: double.infinity, child: child),
     ),
+  );
+
+  Widget _card(BuildContext context, double end) => LayoutBuilder(
+    builder: (context, box) {
+      final side = math.max(
+        ZSize.margin,
+        (box.maxWidth - ZSize.maxContentWidth) / 2,
+      );
+      return CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(side, 0, side, end),
+            sliver: DecoratedSliver(
+              decoration: BoxDecoration(
+                color: context.z.card,
+                borderRadius: BorderRadius.circular(ZSize.cardCorner),
+              ),
+              sliver: SliverPadding(
+                padding: const EdgeInsets.all(ZSize.cardPadding),
+                sliver: SliverList.separated(
+                  itemCount: children.length,
+                  separatorBuilder: (_, _) =>
+                      const SizedBox(height: ZSize.cardPadding),
+                  itemBuilder: (_, index) => children[index],
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    },
   );
 
   @override
@@ -56,18 +97,21 @@ class ZPage extends StatelessWidget {
           children: [
             _centred(header),
             Expanded(
-              child: ListView.separated(
-                controller: controller,
-                padding: EdgeInsets.fromLTRB(
-                  ZSize.margin,
-                  0,
-                  ZSize.margin,
-                  bottom == null ? end + safeBottom : end,
-                ),
-                itemCount: children.length,
-                separatorBuilder: (_, _) => const SizedBox(height: ZSize.gap),
-                itemBuilder: (_, index) => _centred(children[index]),
-              ),
+              child: _inOneCard
+                  ? _card(context, end + safeBottom)
+                  : ListView.separated(
+                      controller: controller,
+                      padding: EdgeInsets.fromLTRB(
+                        ZSize.margin,
+                        0,
+                        ZSize.margin,
+                        bottom == null ? end + safeBottom : end,
+                      ),
+                      itemCount: children.length,
+                      separatorBuilder: (_, _) =>
+                          const SizedBox(height: ZSize.gap),
+                      itemBuilder: (_, index) => _centred(children[index]),
+                    ),
             ),
             if (bottom case final bottom?)
               ZNoteFloor(

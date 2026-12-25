@@ -38,6 +38,23 @@ void main() {
     );
   });
 
+  test('on its day the first workout is the newest', () {
+    final stores = sampleStores(SampleVariant.empty);
+    stores.profile.saveBodyWeight(76.8).ignore();
+    bench(stores, sampleDay, 42.5);
+
+    final data = AchievementData.read(stores);
+    expect(data.reached(AwardKind.bodyWeight), hasLength(1));
+    expect(data.newest!.title, 'First workout');
+
+    // A later day has its own.
+    bench(stores, DateTime(2026, 12, 20, 9), 40);
+    expect(
+      AchievementData.read(stores).newest!.kind,
+      isNot(AwardKind.workouts),
+    );
+  });
+
   test('a new best says what it added and what was before', () {
     final record = AchievementData.read(oneRecord()).latest.single;
 
@@ -73,7 +90,9 @@ void main() {
     expect(data.newest, isNull);
     expect(data.onCard(AwardKind.record), isEmpty);
     expect(data.next(AwardKind.lifted)!.caption, '0 of 10');
-    expect(data.next(AwardKind.bodyWeight)!.caption, 'Needs your weight');
+    final bodyWeight = data.next(AwardKind.bodyWeight)!;
+    expect(bodyWeight.caption, 'Needs your weight');
+    expect(bodyWeight.needsWeight, isTrue);
   });
 
   test('the weeks in a row say since when and the goal', () {

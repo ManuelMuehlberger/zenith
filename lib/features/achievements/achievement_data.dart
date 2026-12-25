@@ -50,6 +50,7 @@ class Award {
     this.before,
     this.progress = 0,
     this.stripes = 24,
+    this.needsWeight = false,
   });
   final AwardKind kind;
 
@@ -87,6 +88,9 @@ class Award {
   /// How far an open medal is, 0 to 1, and the stripes of its ring.
   final double progress;
   final int stripes;
+
+  /// It stays open until there is a new body weight.
+  final bool needsWeight;
 
   bool get open => look == null;
 
@@ -140,8 +144,10 @@ class AchievementData {
     return all > shown ? all : null;
   }
 
-  /// The medal reached last, null before the first.
+  /// The medal reached last, null before the first. On the day of the first
+  /// workout it is the one for that.
   Award? get newest {
+    final workouts = reached(AwardKind.workouts);
     Award? newest;
     for (final kind in _rarestFirst) {
       final award = reached(kind).firstOrNull;
@@ -149,6 +155,10 @@ class AchievementData {
       if (newest == null || daysBetween(newest.day!, award.day!) > 0) {
         newest = award;
       }
+    }
+    final first = workouts.length == 1 ? workouts.single : null;
+    if (first != null && daysBetween(first.day!, newest!.day!) == 0) {
+      return first;
     }
     return newest;
   }
@@ -182,6 +192,11 @@ class _Reader {
   final DateTime today;
   final WeightUnit unit;
   final int goal;
+
+  /// The day of the first new best of each exercise.
+  late final _firstBests = {
+    for (final best in report.newBests) best.exercise.id: best.date,
+  };
 
   /// The day of the first workout.
   DateTime? get first => report.workouts.first.reachedOn;
@@ -246,9 +261,6 @@ class _Reader {
     String weight(double kg) => weightText(kg, unit, equipment: equipment);
     String number(double kg) =>
         weightText(kg, unit, withUnit: false).replaceAll(',', '');
-    final since = report.newBests
-        .lastWhere((other) => other.exercise.id == best.exercise.id)
-        .date;
     final change = shownWeightChange(best.previousKg, best.kg, unit);
     return Award(
       kind: AwardKind.record,
@@ -265,7 +277,7 @@ class _Reader {
       day: best.date,
       line: '${weight(best.kg)}, ${_after(best.date)}',
       about: latest.contains(best)
-          ? '${countText(best.count, 'new best')} ${_since(since)}'
+          ? '${countText(best.count, 'new best')} ${_since(_firstBests[best.exercise.id]!)}'
           : 'New best number ${best.count}',
       big: weight(best.kg),
       under: dayText(best.date, today),
@@ -392,6 +404,7 @@ class _Reader {
           : '${weightText(kg, unit, withUnit: false)} of '
                 '${weightText(needed, unit)}',
       progress: needed == null ? 0 : kg / needed,
+      needsWeight: needed == null,
     );
   }
 
