@@ -90,7 +90,7 @@ Archivo, one variable font, bundled with the app. "Wide" is width 118 at weight 
 |---|---|---|---|
 | `ZText.clock` | 72 | wide | The time of a break, which scales to its place instead of with the system text size |
 | `ZText.number` | 40 | wide | The one number a screen is about |
-| `ZText.total` | 34 | wide | The total below the sun and mountain of "All" |
+| `ZText.total` | 34 | wide | The total above the sun and mountain of "All" |
 | `ZText.lifted` | 92 | 900, width 100 | The block letters of "Weight lifted". Part of the picture: scaled to fit it, not with the system text size |
 | `ZText.title` | 28 | wide | Page title, workout name (also on the cards of Home), figures on cards |
 | `ZText.heading` | 22 | wide | Sheet title, exercise name in a header, workout name in the list, stepper value |
@@ -507,9 +507,9 @@ Pictures: `insights-7d`, `insights-4w`, `insights-6m`, `insights-empty`, `insigh
 
 - The timeframes have different cards on purpose. Follow each picture.
 - **All**, from the first workout on: sun and mountain, Strength, then Volume and Body weight tiles.
-  - **Sun:** a quarter sun in the top right corner. One ring per period (VO8), the oldest inside, its width by its share of sets; a period without a workout is a thin line. One piece per workout, from quarters on per week, with years per month. Sun and hill grow with the history. It is art and has no legend.
+  - **Sun:** a quarter sun that rises in the bottom left corner, behind the mountain. The card is 264 high at 366 wide. One ring per period (VO8), the oldest inside, its width by its share of sets; a period without a workout is a thin line. One piece per workout, from quarters on per week, with years per month. Sun and hill grow with the history. It is art and has no legend.
   - **Mountain:** total weight lifted over time, from the bottom Legs; Back; Chest, shoulders; Arms, core. The weight of a workout is split by its sets, main muscle full, helping muscle half. A name that does not fit its layer is cut to its first word or left out; if large text would lose names, all are written at normal size. Without any weight it counts workouts.
-  - Below: "716,107 kg", "lifted in 244 workouts since January 2025". A touch or sideways drag picks a ring (on the sun) or a period (on the mountain), lit in both: "+18,198 kg", "6 workouts in May 2026" (quarters: "6 workouts, Jan to Mar 2026"). A second tap or the empty sky clears it. Screen readers get the totals and step through the periods.
+  - In the sky at the top right, in ink: "716,107 kg", "244 workouts", "since January 2025", one line each, shrunk to fit. Large text makes the sky higher, so that it stays above the mountain. A touch or sideways drag picks a ring (on the sun) or a period (on the mountain), lit in both: "+18,198 kg", "6 workouts", "in May 2026" (quarters: "Jan to Mar 2026"). A second tap or the empty sky clears it. Screen readers get the totals and step through the periods.
   - **Strength:** dark card, 180 high: one wave for each of the 12 most done exercises, thicker and further apart the more it gained. "+146%" "since January 2025", before anything was repeated "Your start" "repeat an exercise". Without any weight there is no card.
   - **Volume** tile: a bar a period, "24 sets", "a week, by month". **Body weight** tile: line over time with the first value, without dots beyond 40 entries.
   - **Mood**, last: every rated workout is the mouth of its face, woven in order of time on orange. "Mood", the change (MD1) and its line or the dark stretch (MD3). No card without a mood.

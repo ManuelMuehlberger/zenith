@@ -585,8 +585,7 @@ abstract final class SunPalette {
   static const faint = Color(0xFFFFE4DB);
   static const picked = Color(0xFFFF5330);
 
-  /// Layers of the mountain, from the bottom. The lowest one goes on below the
-  /// picture, behind the numbers.
+  /// Layers of the mountain, from the bottom.
   static const layers = <Color>[
     Color(0xFF1E2020),
     Color(0xFFB92F0E),

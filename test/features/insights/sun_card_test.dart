@@ -46,10 +46,8 @@ void main() {
     await _show(tester, _months);
 
     expect(find.text('28,800 kg'), findsOneWidget);
-    expect(
-      find.text('lifted in 6 workouts since October 2026'),
-      findsOneWidget,
-    );
+    expect(find.text('6 workouts'), findsOneWidget);
+    expect(find.text('since October 2026'), findsOneWidget);
   });
 
   testWidgets('says it in lb', (tester) async {
@@ -66,7 +64,8 @@ void main() {
     await tester.pump();
     expect(_picked(tester), 2);
     expect(find.text('+4,800 kg'), findsOneWidget);
-    expect(find.text('1 workout in December 2026'), findsOneWidget);
+    expect(find.text('1 workout'), findsOneWidget);
+    expect(find.text('in December 2026'), findsOneWidget);
 
     await tester.tapAt(_at(tester, 0.98, 0.97));
     await tester.pump();
@@ -78,10 +77,11 @@ void main() {
   ) async {
     await _show(tester, _months);
 
-    await tester.tapAt(_at(tester, 0.95, 0.05));
+    await tester.tapAt(_at(tester, 0.02, 0.9));
     await tester.pump();
     expect(_picked(tester), 0);
-    expect(find.text('3 workouts in October 2026'), findsOneWidget);
+    expect(find.text('3 workouts'), findsOneWidget);
+    expect(find.text('in October 2026'), findsOneWidget);
 
     await tester.tapAt(_at(tester, 0.05, 0.1));
     await tester.pump();
@@ -166,7 +166,7 @@ void main() {
     await tester.tapAt(_at(tester, 0.98, 0.97));
     await tester.pump();
 
-    expect(find.textContaining('workouts, Oct to Dec 2026'), findsOneWidget);
+    expect(find.text('Oct to Dec 2026'), findsOneWidget);
   });
 
   testWidgets('forgets the choice with a new history', (tester) async {
@@ -180,8 +180,20 @@ void main() {
   });
 
   testWidgets('fits large text on a narrow phone', (tester) async {
-    await _show(tester, _months, textScale: 2);
+    final years = lifetime(DateTime(2025, 1, 6));
+    await _show(tester, years);
+    final plain = tester.getSize(find.byType(SunCard)).height;
+    expect(plain, 264);
+    await _show(tester, years, textScale: 2);
 
     expect(tester.takeException(), isNull);
+    // The sky grows with the words, so that the mountain stays below them.
+    final card = tester.getRect(find.byType(SunCard));
+    expect(card.height, greaterThan(plain + 30));
+    final painter = tester.widget<CustomPaint>(_picture).painter! as SunPainter;
+    expect(
+      tester.getBottomLeft(find.text('since January 2025')).dy - card.top,
+      lessThan(painter.layout.edgeAt(card.width, 3) - 5),
+    );
   });
 }

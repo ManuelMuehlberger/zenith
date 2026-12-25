@@ -13,14 +13,14 @@ void main() {
 
     // One month: a ring of 24 around the middle.
     expect(week.rings, hasLength(1));
-    expect(week.core, closeTo(34 + 46 * exp(-1 / 3) - 2.5, 1e-9));
-    expect(week.radius, closeTo(34 + 46 * exp(-1 / 3) + 24, 1e-9));
-    expect(years.radius, closeTo(125 + 175 * (1 - exp(-24 / 14)), 1e-9));
+    expect(week.core, closeTo(34 + 20 * exp(-1 / 3) - 2.5, 1e-9));
+    expect(week.radius, closeTo(34 + 20 * exp(-1 / 3) + 24, 1e-9));
+    expect(years.radius, closeTo(34 + 202 * (1 - 0.7 * exp(-24 / 12)), 1e-9));
 
     // The hill of a week is lower than that of two years.
     double top(SunLayout layout) => layout.edgeAt(366, 3);
     expect(top(week), greaterThan(top(years)));
-    expect(top(years), closeTo(336 - 150, 1));
+    expect(top(years), closeTo(264 - 150, 1));
   });
 
   test('a ring per period and a piece per workout', () {
@@ -30,8 +30,8 @@ void main() {
     expect(layout.rings, hasLength(3));
     for (final (index, ring) in layout.rings.indexed) {
       expect(ring.arcs, hasLength(report.periods[index].workouts));
-      expect(ring.arcs.first.start, pi / 2);
-      expect(ring.arcs.last.start + ring.arcs.last.sweep, closeTo(pi, 1e-9));
+      expect(ring.arcs.first.start, -pi / 2);
+      expect(ring.arcs.last.start + ring.arcs.last.sweep, closeTo(0, 1e-9));
     }
     final edges = [for (final ring in layout.rings) ring.edge];
     expect(edges, orderedEquals([...edges]..sort()));
@@ -60,23 +60,34 @@ void main() {
     final report = lifetime(DateTime(2025, 1, 6));
     final layout = SunLayout(report, 296);
 
-    expect(layout.height, (336 * 296 / 366).roundToDouble());
+    expect(layout.height, (264 * 296 / 366).roundToDouble());
     expect(
       layout.radius,
       closeTo(SunLayout(report, 366).radius * 296 / 366, 1e-9),
     );
   });
 
+  test('more sky pushes everything down', () {
+    final report = lifetime(DateTime(2025, 1, 6));
+    final plain = SunLayout(report, 366);
+    final high = SunLayout(report, 366, extra: 40);
+
+    expect(high.height, plain.height + 40);
+    expect(high.centre, plain.centre + const Offset(0, 40));
+    expect(high.edgeAt(366, 3), closeTo(plain.edgeAt(366, 3) + 40, 1e-9));
+    expect(high.radius, plain.radius);
+  });
+
   test('tells the sun, the sky and the mountain apart', () {
     final layout = SunLayout(lifetime(DateTime(2025, 1, 6)), 366);
     final count = layout.rings.length;
 
-    expect(layout.onSun(const Offset(300, 60)), isTrue);
-    expect(layout.ringAt(const Offset(360, 10)), 0);
-    expect(layout.ringAt(const Offset(366, 290)), count - 1);
-    expect(layout.inSky(const Offset(20, 40)), isTrue);
-    expect(layout.onSun(const Offset(360, 330)), isFalse);
-    expect(layout.inSky(const Offset(20, 300)), isFalse);
+    expect(layout.onSun(const Offset(60, 120)), isTrue);
+    expect(layout.ringAt(const Offset(4, 258)), 0);
+    expect(layout.ringAt(const Offset(0, 40)), count - 1);
+    expect(layout.inSky(const Offset(300, 40)), isTrue);
+    expect(layout.onSun(const Offset(360, 250)), isFalse);
+    expect(layout.inSky(const Offset(300, 200)), isFalse);
     expect(layout.periodAt(0), 0);
     expect(layout.periodAt(366), count - 1);
   });

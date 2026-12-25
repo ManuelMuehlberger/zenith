@@ -60,8 +60,8 @@ LayerName? _fit(SunLayout layout, int layer, String text, TextScaler scaler) {
   final size = scaler.scale(13);
   final right = layout.width - 12 * layout.scale;
   if (wide > right) return null;
-  // The lowest layer goes on below the picture.
-  final foot = layout.height + 12 * layout.scale;
+  // Off the edge of the card with its round corner.
+  final foot = layout.height - 5 * layout.scale;
   const samples = 8;
   final edges = [
     for (var i = 0; i <= samples; i++)
