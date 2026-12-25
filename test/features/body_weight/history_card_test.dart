@@ -79,7 +79,7 @@ void main() {
   testWidgets('has no change line with one entry', (tester) async {
     await pumpBook(tester, _page, book: WeightBook(entries: days(1)));
 
-    expect(find.text('History'), findsOneWidget);
+    expect(find.byType(HistoryChart), findsOneWidget);
     expect(find.textContaining('in 7 days'), findsNothing);
   });
 }

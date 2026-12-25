@@ -1036,7 +1036,7 @@ abstract interface class BackupStore {
   Future<BackupResult> restore();
 }
 
-/// What only a debug build can do with the data.
+/// What only the debug section of Profile can do with the data.
 abstract interface class DebugStore {
   Future<void> generateHistory();
   Future<void> clearAll();
@@ -1067,7 +1067,7 @@ class AppStores {
   final BackupStore backup;
   final Clock now;
 
-  /// Null outside debug builds.
+  /// Null in an app without the debug section.
   final DebugStore? debug;
 
   /// Where the app was opened from the live card. Whoever goes there sets it

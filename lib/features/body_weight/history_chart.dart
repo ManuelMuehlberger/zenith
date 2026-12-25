@@ -24,7 +24,11 @@ class HistoryChart extends StatelessWidget {
   final ValueChanged<int?> onSelected;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      LayoutBuilder(builder: (context, box) => _chart(context, box.minHeight));
+
+  /// As high as [least], where there is room.
+  Widget _chart(BuildContext context, double least) {
     final z = context.z;
     final scaler = MediaQuery.textScalerOf(context);
     final painter = HistoryPainter(
@@ -32,6 +36,7 @@ class HistoryChart extends StatelessWidget {
       selected: selected ?? data.values.length - 1,
       colors: z,
       scaler: scaler,
+      least: least,
     );
     return ChartScrub(
       count: data.values.length,
@@ -60,27 +65,46 @@ class HistoryPainter extends CustomPainter {
     required this.selected,
     required this.colors,
     required this.scaler,
-  }) : _low = data.values.reduce(math.min),
-       _high = data.values.reduce(math.max);
+    double least = 0,
+  }) : _plot = math.max(_leastPlot, least - _monthGap - _labelHeight(scaler)) {
+    final low = data.values.reduce(math.min);
+    final high = data.values.reduce(math.max);
+    // A high graph would make a mountain of a few hundred grams.
+    final steepest = _steepest / weightIn(1, data.unit);
+    final more = math.max(0.0, (_bottom - _top) / steepest - (high - low)) / 2;
+    _low = low - more;
+    _high = high + more;
+  }
 
   final WeightData data;
   final int selected;
   final ZColors colors;
   final TextScaler scaler;
-  final double _low;
-  final double _high;
 
-  static const _plot = 126.0;
+  /// What the lines and dots reach from and to.
+  late final double _low;
+  late final double _high;
+
+  /// The most height for one kg.
+  static const _steepest = 220.0;
+
+  /// The height of the lines and dots, with the months below it.
+  final double _plot;
+
+  static const _leastPlot = 126.0;
   static const _top = 12.0;
-  static const _bottom = 116.0;
-  static const _months = 130.0;
+  static const _monthGap = 4.0;
+  double get _bottom => _plot - 10;
+  double get _months => _plot + _monthGap;
   static const _gutter = 44.0;
 
   /// Closer together than this, dots would be one smear, and only the line and
   /// the chosen dot are drawn.
   static const _dotSpacing = 9.0;
 
-  double get height => _months + scaler.scale(13) * 16 / 13;
+  static double _labelHeight(TextScaler scaler) => scaler.scale(13) * 16 / 13;
+
+  double get height => _months + _labelHeight(scaler);
 
   /// The room for the lines and dots, left of the labels.
   double plotWidth(double width) =>
@@ -89,9 +113,8 @@ class HistoryPainter extends CustomPainter {
   double x(int index, double width) =>
       plotWidth(width) / data.values.length * (index + 0.5);
 
-  double y(double value) => _high == _low
-      ? (_top + _bottom) / 2
-      : _bottom - (value - _low) / (_high - _low) * (_bottom - _top);
+  double y(double value) =>
+      _bottom - (value - _low) / (_high - _low) * (_bottom - _top);
 
   bool hasDots(double width) =>
       plotWidth(width) / data.values.length >= _dotSpacing;
@@ -237,6 +260,7 @@ class HistoryPainter extends CustomPainter {
   @override
   bool shouldRepaint(HistoryPainter old) =>
       data != old.data ||
+      _plot != old._plot ||
       selected != old.selected ||
       colors != old.colors ||
       scaler != old.scaler;

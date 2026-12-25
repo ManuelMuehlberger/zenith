@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/features/strength/exercise_chart.dart';
 import 'package:zenith/features/strength/exercise_chart_layout.dart';
+import 'package:zenith/theme/palettes.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'strength_harness.dart';
@@ -20,12 +21,13 @@ Future<List<int?>> _pump(
   WidgetTester tester, {
   int? selected,
   double textScale = 1,
+  List<LiftPoint>? points,
 }) async {
   final picked = <int?>[];
   await pumpZ(
     tester,
     ExerciseChart(
-      points: _points,
+      points: points ?? _points,
       today: today,
       shown: selected ?? 3,
       selected: selected,
@@ -105,5 +107,49 @@ void main() {
     expect(painter().layout.sameGround(first.layout), isTrue);
     await _pump(tester, textScale: 2);
     expect(painter().layout.sameGround(first.layout), isFalse);
+  });
+
+  testWidgets('folds a long time without the exercise', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _pump(
+      tester,
+      points: [
+        for (var ago = 500; ago >= 395; ago -= 7)
+          LiftPoint(
+            date: today.subtract(Duration(days: ago)),
+            step: 40,
+            line: 50,
+            inFrame: false,
+          ),
+      ],
+      selected: 15,
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getSemantics(
+        find.bySemanticsLabel('One-rep max and heaviest set'),
+      ),
+      isSemantics(
+        value: 'workout 15, then 13 months off',
+        decreasedValue: 'workout 14',
+      ),
+    );
+    final chart = find.byWidgetPredicate(
+      (widget) => widget is CustomPaint && widget.painter is LiftPainter,
+    );
+    final layout =
+        (tester.widget<CustomPaint>(chart).painter! as LiftPainter).layout;
+    expect(layout.folds, hasLength(1));
+    expect(
+      tester.renderObject(chart),
+      paints..something(
+        (method, arguments) =>
+            method == #drawPath &&
+            (arguments[1] as Paint).color.toARGB32() ==
+                ChartPalette.foldShade.toARGB32(),
+      ),
+    );
+    semantics.dispose();
   });
 }
