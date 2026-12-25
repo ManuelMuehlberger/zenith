@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/app_state.dart';
 import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/domain/calculations_overview.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/history.dart';
 import 'package:zenith/domain/insights.dart';
@@ -34,6 +35,9 @@ class FakeInsights implements InsightsReader {
   /// The muscles with less volume than usual, instead of the real ones.
   List<Muscle>? less;
   var noBodyWeight = false;
+
+  /// The entries of the body weight, instead of the real ones.
+  List<BodyWeightEntry>? weights;
   var reads = 0;
 
   @override
@@ -71,9 +75,13 @@ class FakeInsights implements InsightsReader {
   }
 
   @override
-  BodyWeightReport bodyWeight(Timeframe frame) => noBodyWeight
-      ? const BodyWeightReport(entries: [])
-      : real.bodyWeight(frame);
+  BodyWeightReport bodyWeight(Timeframe frame) {
+    if (noBodyWeight) return const BodyWeightReport(entries: []);
+    final own = weights;
+    return own == null
+        ? real.bodyWeight(frame)
+        : bodyWeightReport(own, today: sampleDay, frame: frame);
+  }
 
   @override
   StrengthReport strength(Timeframe frame, {Muscle? muscle}) =>

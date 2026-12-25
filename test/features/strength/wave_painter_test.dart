@@ -116,6 +116,35 @@ void main() {
     expect(strokes, hasLength(2 * faint.length));
   });
 
+  test('dots the time without the exercise', () {
+    final list = [
+      strength('a', percent: 40, ago: const [420, 413, 406, 399, 14, 7, 0]),
+    ];
+    final line = WaveModel(
+      all: list,
+      span: WaveSpan(list, Timeframe.all, today),
+      picked: 'a',
+    ).scene;
+    final canvas = TestRecordingCanvas();
+
+    WavePainter(
+      scene: line,
+      now: 1,
+      details: 0,
+      dates: const [],
+      solo: true,
+      scaler: TextScaler.noScaling,
+    ).paint(canvas, const Size(366, 400));
+
+    int count(Symbol method) => canvas.invocations
+        .where((call) => call.invocation.memberName == method)
+        .length;
+    final rests = line.lines.values.single.rests;
+    expect(rests, hasLength(greaterThan(60)));
+    expect(count(#drawCircle), rests.where((step) => step.isOdd).length);
+    expect(count(#drawLine), waveSteps - rests.length - 1);
+  });
+
   test('draws the edge of a wave as strong as it is', () {
     final page = _scene();
     final card = WaveScene(

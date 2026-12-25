@@ -36,13 +36,3 @@ String shortMonthText(DateTime day) =>
 
 /// `January 2025`
 String monthYearText(DateTime day) => '${monthName(day)} ${day.year}';
-
-/// How long an exercise was left out: `6 weeks off`, `12 months off`,
-/// `3 years off`.
-String breakText(DateTime from, DateTime to) {
-  final days = daysBetween(from, to);
-  final months = (days / 30.44).round();
-  if (days < 60) return '${countText(days ~/ 7, 'week')} off';
-  if (months < 24) return '${countText(months, 'month')} off';
-  return '${countText(months ~/ 12, 'year')} off';
-}

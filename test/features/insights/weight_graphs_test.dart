@@ -31,11 +31,17 @@ void main() {
       [78.4],
       [78.4, 78.4],
     ]) {
-      await pumpCard(tester, WeightLine(values: values));
+      await pumpCard(
+        tester,
+        WeightLine(
+          days: [for (var i = 0; i < values.length; i++) i * 7],
+          values: values,
+        ),
+      );
 
       expect(_paintIn(WeightLine), paints..circle(radius: 6));
     }
-    await pumpCard(tester, const WeightLine(values: []));
+    await pumpCard(tester, const WeightLine(days: [], values: []));
 
     expect(_paintIn(WeightLine), paintsNothing);
   });
@@ -77,5 +83,44 @@ void main() {
     expect((at.first.dy, at[1].dy), (48, 6));
     expect(painter(40).hasDots, isTrue);
     expect(painter(41).hasDots, isFalse);
+  });
+
+  testWidgets('leaves a gap at a long time without an entry', (tester) async {
+    // Two entries, a break, and one more.
+    bool gap(String method, List<Object?> arguments) {
+      final path = arguments.first! as Path;
+      final parts = [
+        for (final part in path.computeMetrics())
+          part.extractPath(0, part.length).getBounds(),
+      ];
+      return parts.first.right < 30;
+    }
+
+    await pumpCard(
+      tester,
+      const WeightHistoryLine(
+        days: [0, 10, 200],
+        values: [70, 72, 71],
+        breaks: {1},
+        first: '70.0 kg',
+      ),
+    );
+    expect(
+      _paintIn(WeightHistoryLine),
+      paints..something(
+        (method, arguments) => method == #drawPath && gap('$method', arguments),
+      ),
+    );
+
+    await pumpCard(
+      tester,
+      const WeightLine(days: [0, 10, 200], values: [70, 72, 71], breaks: {1}),
+    );
+    expect(
+      _paintIn(WeightLine),
+      paints..something(
+        (method, arguments) => method == #drawPath && gap('$method', arguments),
+      ),
+    );
   });
 }

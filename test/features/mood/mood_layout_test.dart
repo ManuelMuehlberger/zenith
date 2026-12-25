@@ -49,4 +49,21 @@ void main() {
     expect(layout.near(366)!.bin.from, DateTime(2026, 12, 22));
     expect(_layout([(100, 3)], Timeframe.days7).near(10), isNull);
   });
+
+  test('a column after a long time without a mood says so', () {
+    final weekly = [for (var ago = 700; ago >= 400; ago -= 7) (ago, 3)];
+    final layout = _layout([
+      ...weekly,
+      for (var ago = 200; ago >= 0; ago -= 7) (ago, 4),
+    ]);
+
+    final after = layout.columns.where((column) => column.afterBreak);
+    expect(after.single.bin.from, DateTime(2026, 6));
+    expect(
+      _layout([
+        for (var ago = 700; ago >= 0; ago -= 7) (ago, 3),
+      ]).columns.any((column) => column.afterBreak),
+      isFalse,
+    );
+  });
 }

@@ -6,6 +6,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/breaks.dart';
 import '../../domain/calendar.dart';
 import '../../domain/mood.dart';
 import '../../ui/mood_mouths.dart';
@@ -20,11 +21,15 @@ const _away = -90.0;
 const _awayY = 246.0;
 
 class MoodColumn {
-  const MoodColumn(this.bin, this.at);
+  const MoodColumn(this.bin, this.at, {this.afterBreak = false});
   final MoodBin bin;
 
   /// The middle of the column.
   final Offset at;
+
+  /// Whether a long time without a mood, with no column of its own, lies before
+  /// it.
+  final bool afterBreak;
 }
 
 class MoodLayout {
@@ -87,11 +92,19 @@ MoodLayout floatLayout(MoodSpan span, List<MoodEntry> all, double width) {
   final size = math.min(row, mouth * 0.62);
   final (lift, middle) = _heights(bins, row);
   final columns = <MoodColumn>[];
+  final breaks = {
+    for (final rest in breaksIn([for (final e in all) e.at], span.today))
+      rest.after,
+  };
+  bool afterBreak(int c) =>
+      c > 0 &&
+      breaks.contains(bins[c - 1].entries.last) &&
+      daysBetween(bins[c - 1].to, bins[c].from) > 1;
   for (var c = 0; c < bins.length; c++) {
     final bin = bins[c];
     final x = xs[c].clamp(mouth / 2 + 3, width - mouth / 2 - 3);
     final y = middle - (bin.mean - 3) * lift;
-    columns.add(MoodColumn(bin, Offset(x, y)));
+    columns.add(MoodColumn(bin, Offset(x, y), afterBreak: afterBreak(c)));
     final places = [...bin.entries]
       ..sort((a, b) {
         final byMood = all[b].mood - all[a].mood;

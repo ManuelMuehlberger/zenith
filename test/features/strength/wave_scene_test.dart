@@ -127,6 +127,26 @@ void main() {
     expect(WaveScene.lerp(b, a, 0.5).lines['c']!.alpha, 0.5);
   });
 
+  test('only an exercise shown alone rests', () {
+    final list = [
+      strength('a', ago: const [400, 390, 0]),
+      strength('b', ago: const [400, 390, 0]),
+    ];
+    WaveScene scene(String? picked) => WaveModel(
+      all: list,
+      span: WaveSpan(list, Timeframe.all, today),
+      picked: picked,
+    ).scene;
+
+    expect(scene('a').lines['a']!.rests, isNotEmpty);
+    expect(scene('a').lines['a']!.fade(0.5).rests, isNotEmpty);
+    expect(scene(null).lines['a']!.rests, isEmpty);
+    expect(
+      WaveScene.lerp(scene(null), scene('a'), 0.5).lines['a']!.rests,
+      isNotEmpty,
+    );
+  });
+
   test('the waves of the card become those of the page', () {
     final page = _model().scene;
     final points = [
