@@ -16,6 +16,13 @@ void main() {
   const z = ZColors.light;
   final white = z.card;
 
+  test('the five mouths differ and the words on the mood card can be read', () {
+    expect(MoodPalette.mouths.toSet(), hasLength(5));
+    expect(_contrast(z.ink, z.accent), greaterThanOrEqualTo(4.5));
+    // Behind a chosen mood.
+    expect(_contrast(z.ink, MoodPalette.chosen), greaterThanOrEqualTo(4.5));
+  });
+
   /// Every text colour with every background chapter 2 of the design puts it
   /// on.
   final text = <String, (Color, List<Color>)>{

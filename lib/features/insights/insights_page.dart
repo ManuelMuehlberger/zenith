@@ -14,6 +14,7 @@ import 'card_entrance.dart';
 import 'empty_cards.dart';
 import 'insight_card.dart';
 import 'insights_data.dart';
+import 'mood_card.dart';
 import 'strength_all_card.dart';
 import 'strength_cards.dart';
 import 'sun_card.dart';
@@ -122,6 +123,7 @@ class _InsightsPageState extends State<InsightsPage> {
 
   void _volume() => unawaited(Routes.volume(context));
   void _strength() => unawaited(Routes.strength(context));
+  void _mood() => unawaited(Routes.mood(context));
   void _weight() => unawaited(Routes.bodyWeight(context));
   void _history() => unawaited(Routes.history(context));
   void _workout(String id) => unawaited(Routes.pastWorkout(context, id));
@@ -162,6 +164,13 @@ class _InsightsPageState extends State<InsightsPage> {
       VolumeAllTile(data: data, onTap: _volume),
       WeightTile(data: data, onTap: _weight),
     ),
+    if (data.moods.isNotEmpty)
+      MoodCard(
+        moods: data.moods,
+        first: data.firstWorkout!,
+        today: data.today,
+        onTap: _mood,
+      ),
   ];
 
   List<Widget> _months(InsightsData data) => [

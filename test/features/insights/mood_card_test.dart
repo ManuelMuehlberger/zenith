@@ -1,0 +1,43 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/features/insights/mood_card.dart';
+
+import '../../helpers/mood_history.dart';
+import '../../helpers/redesign_checks.dart';
+import 'insights_harness.dart';
+
+Widget _card(List<(int, int)> rated, [VoidCallback? onTap]) {
+  final moods = moodList(rated);
+  return MoodCard(
+    moods: moods,
+    first: moods.first.at,
+    today: moodToday,
+    onTap: onTap ?? () {},
+  );
+}
+
+void main() {
+  testWidgets('says what changed and opens on a tap', (tester) async {
+    var taps = 0;
+    await pumpCard(tester, _card(longMoods(), () => taps++));
+
+    expect(find.text('Mood'), findsOneWidget);
+    expect(find.text('Brighter lately'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel(RegExp('^Mood, Brighter lately, ')));
+    expect(taps, 1);
+    await expectAccessibleTargets(tester);
+  });
+
+  testWidgets('says that it is the first mood', (tester) async {
+    await pumpCard(tester, _card([(0, 4)]));
+
+    expect(find.text('Your first mood'), findsOneWidget);
+    expect(find.text('rate each workout to see patterns'), findsOneWidget);
+  });
+
+  testWidgets('fits large text on a narrow phone', (tester) async {
+    await pumpCard(tester, _card(longMoods()), textScale: 2, width: 320);
+
+    expect(tester.takeException(), isNull);
+  });
+}
