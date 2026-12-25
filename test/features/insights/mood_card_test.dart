@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/features/insights/mood_card.dart';
+import 'package:zenith/ui/card_flight.dart';
 
 import '../../helpers/mood_history.dart';
 import '../../helpers/redesign_checks.dart';
@@ -39,5 +40,21 @@ void main() {
     await pumpCard(tester, _card(longMoods()), textScale: 2, width: 320);
 
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('hands its words to the page it opens', (tester) async {
+    await pumpCard(tester, _card(longMoods()));
+    final face = tester.widget<CardFace>(find.byType(CardFace));
+    final inCard = tester.getTopLeft(find.text('Brighter lately'));
+    final card = tester.getTopLeft(find.byType(MoodCard));
+    expect(face.tag, 'mood');
+
+    await pumpCard(tester, face.words);
+
+    expect(
+      tester.getTopLeft(find.text('Brighter lately')) -
+          tester.getTopLeft(find.byWidget(face.words)),
+      inCard - card,
+    );
   });
 }

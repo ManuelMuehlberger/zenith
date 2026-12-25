@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/charts.dart';
+import '../../ui/medals.dart';
 import '../../ui/surfaces.dart';
 import 'finish_data.dart';
 import 'reveal.dart';
@@ -31,7 +32,7 @@ class Highlights extends StatelessWidget {
     if (data.isFirst) {
       return _MedalTile(
         reveal: reveal,
-        medal: const Medal.first(size: _medalSize),
+        medal: Medal(MedalLook.workouts(1), size: _medalSize),
         title: 'First workout',
         lines: const ['Well done'],
       );
@@ -48,12 +49,9 @@ class Highlights extends StatelessWidget {
     return _MedalTile(
       reveal: reveal,
       medal: Medal(
-        value: value,
-        unit: data.unit.name,
-        kind: MedalKind.record,
+        MedalLook.newBest(value, count: best.count),
         size: _medalSize,
-        // Short numbers are drawn larger.
-        valueSize: value.length > 3 ? null : 34,
+        label: '$value ${data.unit.name}',
       ),
       title: 'New best',
       lines: [

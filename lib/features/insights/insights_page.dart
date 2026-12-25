@@ -124,7 +124,8 @@ class _InsightsPageState extends State<InsightsPage> {
 
   void _volume() => unawaited(Routes.volume(context));
   void _strength() => unawaited(Routes.strength(context));
-  void _mood() => unawaited(Routes.mood(context));
+  void _strengthCard() => unawaited(Routes.strengthCard(context));
+  void _moodCard() => unawaited(Routes.moodCard(context));
   void _weight() => unawaited(Routes.bodyWeight(context));
   void _history() => unawaited(Routes.history(context));
   void _workout(String id) => unawaited(Routes.pastWorkout(context, id));
@@ -162,7 +163,7 @@ class _InsightsPageState extends State<InsightsPage> {
     SunCard(report: data.lifetime!, unit: data.unit),
     // Without any weights there is no strength to show.
     if (data.strength.exercises.isNotEmpty)
-      StrengthAllCard(data: data, onTap: _strength),
+      StrengthAllCard(data: data, onTap: _strengthCard),
     TilePair(
       VolumeAllTile(data: data, onTap: _volume),
       WeightTile(data: data, onTap: _weight),
@@ -172,7 +173,7 @@ class _InsightsPageState extends State<InsightsPage> {
         moods: data.moods,
         first: data.firstWorkout!,
         today: data.today,
-        onTap: _mood,
+        onTap: _moodCard,
       ),
   ];
 

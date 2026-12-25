@@ -174,6 +174,9 @@ abstract interface class InsightsReader implements Listenable {
   List<WorkoutSuggestion> suggestions();
   AchievementReport achievements();
 
+  /// Every moment that may be gold, oldest first (CO7).
+  List<GoldMoment> goldMoments();
+
   /// Every time the workout of this plan was done, also of a deleted plan.
   /// Null if it never was.
   WorkoutProgress? workoutProgress(String planId);

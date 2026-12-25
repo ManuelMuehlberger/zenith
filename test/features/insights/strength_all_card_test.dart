@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/insights.dart';
+import 'package:zenith/features/insights/insights_data.dart';
 import 'package:zenith/features/insights/strength_all_card.dart';
 import 'package:zenith/features/insights/strength_card_waves.dart';
 
@@ -26,11 +27,29 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.byType(CardWavesPicture), findsOneWidget);
     await expectAccessibleTargets(tester);
 
     await tester.tap(find.text('Strength'));
     expect(opened, isTrue);
+  });
+
+  testWidgets('works the waves out once for the same data', (tester) async {
+    CardWaves painted() => tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((paint) => paint.painter)
+        .whereType<StrengthCardPainter>()
+        .single
+        .picture;
+    Future<void> pump(InsightsData data) =>
+        pumpCard(tester, StrengthAllCard(data: data, onTap: () {}));
+
+    final data = read(Timeframe.all);
+    await pump(data);
+    final first = painted();
+    await pump(data);
+    expect(painted(), same(first));
+    await pump(read(Timeframe.all));
+    expect(painted(), isNot(same(first)));
   });
 
   testWidgets('is the start before an exercise was repeated', (tester) async {

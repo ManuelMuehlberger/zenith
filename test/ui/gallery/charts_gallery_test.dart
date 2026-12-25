@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/ui/charts.dart';
 import 'package:zenith/ui/gallery/charts_gallery.dart';
+import 'package:zenith/ui/medals.dart';
 
 import '../../helpers/redesign_checks.dart';
 
@@ -13,6 +14,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('leaves the medals to their own page', (tester) async {
+    await pumpZ(tester, _gallery);
+
+    expect(find.byType(Medal), findsNothing);
+    expect(find.byType(TurningMedal), findsNothing);
   });
 
   testWidgets('fits large text', (tester) async {

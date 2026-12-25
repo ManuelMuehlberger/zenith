@@ -4,6 +4,7 @@ import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/finish/highlight_cards.dart';
 import 'package:zenith/ui/charts.dart';
+import 'package:zenith/ui/medals.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'finish_harness.dart';
@@ -22,11 +23,10 @@ void main() {
 
     expect(find.text('Bench press'), findsWidgets);
     expect(find.text('and 1 more'), findsOneWidget);
-    expect(
-      tester.widgetList<Medal>(find.byType(Medal)).where((m) => m.first),
-      isEmpty,
-    );
-    expect(tester.widget<Medal>(find.byType(Medal)).value, '90');
+    final look = tester.widget<Medal>(find.byType(Medal)).look;
+    expect(look.number, '90');
+    // The sample has earlier new bests of it, each with a ring.
+    expect(look.lobes, greaterThan(MedalLook.newBest('90', count: 1).lobes));
     expect(tester.takeException(), isNull);
   });
 
@@ -37,7 +37,7 @@ void main() {
           stores.profile.save(const Profile(name: 'Alex', unit: WeightUnit.lb)),
     );
 
-    expect(tester.widget<Medal>(find.byType(Medal)).unit, 'lb');
+    expect(tester.widget<Medal>(find.byType(Medal)).label, endsWith(' lb'));
     expect(find.text('lb lifted'), findsOneWidget);
   });
 
@@ -114,6 +114,6 @@ void main() {
   testWidgets('a best with added weight has a plus', (tester) async {
     await Finishing.pump(tester, prepare: weightedPullUps);
 
-    expect(tester.widget<Medal>(find.byType(Medal)).value, '+12.5');
+    expect(tester.widget<Medal>(find.byType(Medal)).label, '+12.5 kg');
   });
 }

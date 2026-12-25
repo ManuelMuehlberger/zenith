@@ -7,6 +7,7 @@ import '../../domain/strength_waves.dart';
 import '../../domain/wording.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
+import '../../ui/card_flight.dart';
 import '../../ui/controls.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
@@ -15,6 +16,7 @@ import 'strength_glow.dart';
 import 'strength_legend.dart';
 import 'strength_words.dart';
 import 'wave_scene.dart';
+import 'waves_flight.dart';
 import 'waves_graph.dart';
 
 /// The one dark card of the strength page: the gain, the waves or the figure,
@@ -81,36 +83,118 @@ class _WavesCardState extends State<WavesCard> {
   @override
   Widget build(BuildContext context) {
     final model = _current;
-    return ClipRRect(
-      borderRadius: const BorderRadius.all(Radius.circular(ZSize.cardCorner)),
-      child: ColoredBox(
-        color: WavePalette.ground,
-        child: DefaultTextStyle.merge(
-          style: ZText.body.copyWith(color: WavePalette.text),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _head(context, model),
-              // Without any weight the card is only its words.
-              if (model.all.isEmpty)
-                const SizedBox(height: 18)
-              else ...[
-                AnimatedSwitcher(
-                  duration: ZMotion.calm(context)
-                      ? Duration.zero
-                      : ZMotion.waveTurn,
-                  child: widget.controller.figure
-                      ? _figure(model)
-                      : _waves(model),
-                ),
-                _chips(model),
-              ],
+    return CardLanding(
+      tag: 'strength',
+      flight: _flight,
+      child: _card(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _head(context, model),
+            // Without any weight the card is only its words.
+            if (model.all.isEmpty)
+              const SizedBox(height: 18)
+            else ...[
+              AnimatedSwitcher(
+                duration: ZMotion.calm(context)
+                    ? Duration.zero
+                    : ZMotion.waveTurn,
+                child: widget.controller.figure
+                    ? _figure(model)
+                    : _waves(model),
+              ),
+              _chips(model),
             ],
-          ),
+          ],
         ),
       ),
     );
   }
+
+  Widget _card(Widget child) => ClipRRect(
+    borderRadius: const BorderRadius.all(Radius.circular(ZSize.cardCorner)),
+    child: ColoredBox(
+      color: WavePalette.ground,
+      child: DefaultTextStyle.merge(
+        style: ZText.body.copyWith(color: WavePalette.text),
+        child: child,
+      ),
+    ),
+  );
+
+  /// Between the card on Insights and this one: the waves of the one become
+  /// those of the other, the words of the one give way to those of the other.
+  Widget _flight(BuildContext context, Animation<double> at, CardFace face) {
+    final model = _current;
+    final figure = widget.controller.figure;
+    final last = CardLanding.during(at, 0.85, 1);
+    return _card(
+      Stack(
+        children: [
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FadeTransition(
+                  opacity: CardLanding.during(at, 0.5, 1),
+                  child: _head(context, model),
+                ),
+                Stack(
+                  children: [
+                    // The figure has no waves to go to, so they give way.
+                    FadeTransition(
+                      opacity: figure
+                          ? ReverseAnimation(CardLanding.during(at, 0.4, 0.8))
+                          : const AlwaysStoppedAnimation(1),
+                      child: WavesFlight(
+                        at: at,
+                        from: WaveScene.ofCard(face.waves),
+                        model: model,
+                        dates: datesOf(model),
+                        ends: endsOf(model, widget.unit),
+                      ),
+                    ),
+                    FadeTransition(
+                      opacity: last,
+                      child: figure ? _figure(model) : _below(model),
+                    ),
+                  ],
+                ),
+                FadeTransition(opacity: last, child: _chips(model)),
+              ],
+            ),
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: LeavingWords(at: at, child: face.words),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The legend where it lies below the waves, which [_flight] draws itself.
+  Widget _below(WaveModel model) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: WavesCard._bodyHeight),
+    child: model.picked != null
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(top: WaveLayout.graphHeight),
+            child: _legend(model),
+          ),
+  );
+
+  Widget _legend(WaveModel model) => StrengthLegend(
+    model: model,
+    day: _past(model) ?? model.span.today,
+    onOverall: widget.controller.toggleOverall,
+    onExercise: widget.controller.toggleExercise,
+  );
 
   Widget _head(BuildContext context, WaveModel model) {
     final headline = headlineOf(
@@ -217,13 +301,7 @@ class _WavesCardState extends State<WavesCard> {
                 : dayText(model.span.dayAt(now), model.span.today),
             onTapAt: (at) => _tap(model, at),
           ),
-          if (!solo)
-            StrengthLegend(
-              model: model,
-              day: _past(model) ?? model.span.today,
-              onOverall: widget.controller.toggleOverall,
-              onExercise: widget.controller.toggleExercise,
-            ),
+          if (!solo) _legend(model),
         ],
       ),
     );

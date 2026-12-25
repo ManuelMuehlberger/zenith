@@ -63,7 +63,7 @@ Values live in `ZColors` in `lib/theme/zenith_tokens.dart` and nowhere else.
 - **CO5** "Selected" is ink on light surfaces and white on dark ones. Orange does not mean "selected", except for the current number in the reps sheet.
 - **CO6** Colour is never the only signal. A tone, a mark or a word goes with it.
 - **CO7** Gold is a very rare accent and the last resort. It is for moments that happen about once a month at most, such as every 50 workouts, every full year since the first workout, every 50th time of the same workout or a great jump in an exercise. It does not stand for one topic.
-  - A great jump is measured per exercise: the best estimated one-rep max, divided by the average body weight of the last 28 days (without a body weight, the plain value). It is compared with the average of the last 6 weeks and the average of the last 3 months, whichever is higher. It counts when the weight is the heaviest ever in that exercise and the value is at least 6% above that average, at least twice the usual gain of the last 6 months, and at least 5% of the body weight in kg. It needs 4 workouts with the exercise in the last 6 weeks, 6 in the last 3 months and 8 earlier comparisons. Never within 3 months after a gap of more than 21 days in the exercise, and at most once in 8 weeks in the whole app.
+  - A great jump is measured per exercise: the best estimated one-rep max, divided by the average body weight of the last 28 days (without a body weight, the plain value). It is compared with the average of the last 6 weeks and the average of the last 3 months, whichever is higher. It counts when the weight is the heaviest ever in that exercise and the value is at least 6% above that average, at least twice the usual gain of the last 6 months, and at least 5% of the body weight in kg. It needs 4 workouts with the exercise in the last 6 weeks, 6 in the last 3 months and 8 earlier comparisons. Never within 3 months after a gap of more than 21 days in the exercise, and at most once in 8 weeks in the whole app. Here a single rep counts as the weight itself and reps count up to 12. Without a body weight, 75 kg stands in for the 5%.
   - At most one gold thing on a screen, and a small one. Afterwards the place goes back to its normal colour. Only medals keep their gold, so only the Achievements page may show several.
   - Never when another colour would do, never for buttons, text, icons, switches or selection, never to fill a chart, a cover or a topic, never for weekly goals or normal new bests, never as a line or mark on `page` or `card`.
   - A new place for gold needs a decision by the user first. When in doubt, no gold.
@@ -90,7 +90,7 @@ Archivo, one variable font, bundled with the app. "Wide" is width 118 at weight 
 |---|---|---|---|
 | `ZText.clock` | 72 | wide | The time of a break, which scales to its place instead of with the system text size |
 | `ZText.number` | 40 | wide | The one number a screen is about |
-| `ZText.total` | 34 | wide | The total below the sun and mountain of "All" |
+| `ZText.total` | 34 | wide | The total above the sun and mountain of "All" |
 | `ZText.lifted` | 92 | 900, width 100 | The block letters of "Weight lifted". Part of the picture: scaled to fit it, not with the system text size |
 | `ZText.title` | 28 | wide | Page title, workout name (also on the cards of Home), figures on cards |
 | `ZText.heading` | 22 | wide | Sheet title, exercise name in a header, workout name in the list, stepper value |
@@ -151,7 +151,7 @@ Screens are built from these components. A screen must not draw its own button, 
 - **BT3** `training`: orange, only inside a running workout.
 - **BT4** `quiet`: no fill, always below the others.
 - **BT5** A button that cannot be used yet is `line` coloured and says what is missing: "Give it a name". It never just greys out.
-- **BT6** Dashed outline means empty or not reached yet: "Add exercises", open discs. An open medal shows how far it is as a ring instead.
+- **BT6** Dashed outline means empty or not reached yet: "Add exercises", open discs. An open medal shows how far it is as a ring of stripes instead: one for each week or workout up to 13, else 40.
 - **BT7** Pressed: scale 0.95 in 120 ms. No ripple. The running bar is joined to the tab bar and does not shrink: its background darkens instead.
 - **BT8** Keyboard or switch focus: 3 px ink outline with 2 px distance, orange on dark.
 
@@ -301,7 +301,12 @@ A cover is the picture of a workout, drawn from its exercises and sets. It is us
 
 - **HI1** Change since last time compares, exercise by exercise, with the latest earlier time of the same workout (plan) that had the exercise, and only if there is none with the latest earlier time in any workout. "First time" only when there is none at all. The past workout, Finish and the page of every time use this one rule. The header names the day, "Change since 9 Dec", when all rows compare with that day, else "Change since last time". First the weight of the heaviest set, equal when it is written the same (UN5); a change of weight is the difference of the two written numbers. If that is equal, the total reps, of as many sets as were done now. For cardio, the time.
 - **HI2** "This week" is Monday to Sunday. "Last 7 days" is rolling. Never mix them up.
-- **HI3** Weeks in a row counts calendar weeks that reached the weekly goal. The running week counts once reached and does not break the row before it is over. Milestones: 3 and 7 weeks. Workouts: 1, 10, 50, 100, 200. Of each kind, all reached ones are shown and the next open one.
+- **HI3** Achievements are five kinds, all worked out from the history, nothing stored. Of each kind all reached ones are shown and, except of new bests, the next open one.
+  - New bests (ST7), each with how many its exercise has had so far (the medal has a ring for each), and the number of all.
+  - Weeks in a row: calendar weeks that reached the weekly goal. The running week counts once reached and does not break the row before it is over. 3, 7, 13, 26, 39, 52, then every 26.
+  - Workouts: 1, 10, 25, 50, 100, then every 100.
+  - Times the body weight, in quarters from 0.5: the heaviest set of a barbell or dumbbell exercise against the latest body weight of that day or the 14 days before; without one the workout does not count. Of several quarters first reached on one day only the highest is listed. The open one lies above the heaviest such set so far, names its exercise and the kg needed, or asks for a body weight when the latest is older than 14 days.
+  - Weight lifted in all: 10, 50, 100, 250, 500, 1,000 t, then every 1,000 t.
 - **HI4** Workouts per week: number of workouts divided by the weeks since the first one, one decimal.
 
 Everything in 7.3 to 7.5 is tested against [sample_history.json](design/data/sample_history.json) and [expected_insights.json](design/data/expected_insights.json). "Today" there is Tuesday, 22 December 2026.
@@ -337,6 +342,7 @@ Everything in 7.3 to 7.5 is tested against [sample_history.json](design/data/sam
 | What | Duration and curve |
 |---|---|
 | Page opens | 240 ms ease-out, from 28 px to the right, fading in. Back uses the platform gesture |
+| Strength and Mood on "All" become their page | 620 ms, back 460 ms: the card flies and grows, its waves or mouths move to their places on the page, its words fade out in the first third, the page around it fades in, what is below the card comes last. Not with large text (from 130%), then as any page. A swipe back moves the page as usual |
 | Sheet opens | 250 ms ease-out, from below |
 | Note | 220 ms ease-out |
 | Timeframe circle | 320 ms with slight overshoot |
@@ -502,13 +508,13 @@ Pictures: `insights-7d`, `insights-4w`, `insights-6m`, `insights-empty`, `insigh
 
 - The timeframes have different cards on purpose. Follow each picture.
 - **All**, from the first workout on: sun and mountain, Strength, then Volume and Body weight tiles.
-  - **Sun:** a quarter sun in the top right corner. One ring per period (VO8), the oldest inside, its width by its share of sets; a period without a workout is a thin line. One piece per workout, from quarters on per week, with years per month. Sun and hill grow with the history. It is art and has no legend.
+  - **Sun:** a quarter sun that rises in the bottom left corner, behind the mountain. The card is 264 high at 366 wide. One ring per period (VO8), the oldest inside, its width by its share of sets; a period without a workout is a thin line. One piece per workout, from quarters on per week, with years per month. Sun and hill grow with the history. It is art and has no legend.
   - **Mountain:** total weight lifted over time, from the bottom Legs; Back; Chest, shoulders; Arms, core. The weight of a workout is split by its sets, main muscle full, helping muscle half. A name that does not fit its layer is cut to its first word or left out; if large text would lose names, all are written at normal size. Without any weight it counts workouts.
-  - Below: "716,107 kg", "lifted in 244 workouts since January 2025". A touch or sideways drag picks a ring (on the sun) or a period (on the mountain), lit in both: "+18,198 kg", "6 workouts in May 2026" (quarters: "6 workouts, Jan to Mar 2026"). A second tap or the empty sky clears it. Screen readers get the totals and step through the periods.
+  - In the sky at the top right, in ink: "716,107 kg", "244 workouts", "since January 2025", one line each, shrunk to fit. Large text makes the sky higher, so that it stays above the mountain. A touch or sideways drag picks a ring (on the sun) or a period (on the mountain), lit in both: "+18,198 kg", "6 workouts", "in May 2026" (quarters: "Jan to Mar 2026"). A second tap or the empty sky clears it. Screen readers get the totals and step through the periods.
   - **Strength:** dark card, 180 high: one wave for each of the 12 most done exercises, thicker and further apart the more it gained. "+146%" "since January 2025", before anything was repeated "Your start" "repeat an exercise". Without any weight there is no card.
   - **Volume** tile: a bar a period, "24 sets", "a week, by month". **Body weight** tile: line over time with the first value, without dots beyond 40 entries. The line of 6 months is over time too. Both leave a gap at a break (GR7).
   - **Mood**, last: every rated workout is the mouth of its face, woven in order of time on orange. "Mood", the change (MD1) and its line or the dark stretch (MD3). No card without a mood.
-- **Mood page** (from the card): timeframe as on Strength. Orange card: headline, the mouths in columns of time with the brightest on top, higher when the column felt better, a line through them that stops at a break without a column (GR7), and the five moods with their counts. A tap on a mood dims the others. A tap or sideways drag picks a column, X or a second tap clears it. White cards: "What changed" (a tap lights it up), "By weekday", "By time of day". The workouts of a pick are listed, and always under 8 rated workouts. On arrival the mouths move from the woven pattern to their places.
+- **Mood page** (from the card): timeframe as on Strength. Orange card: headline, the mouths in columns of time with the brightest on top, higher when the column felt better, a line through them that stops at a break without a column (GR7), and the five moods with their counts. A tap on a mood dims the others. A tap or sideways drag picks a column, X or a second tap clears it. White cards: "What changed" (a tap lights it up), "By weekday", "By time of day". The workouts of a pick are listed, and always under 8 rated workouts. The mouths move from the woven pattern to their places, with the card as it opens (chapter 8).
 - The Strength and Body weight pages offer "All" too. Beyond 18 months their axes name years.
 - 7 days without a workout: "No workouts in the last 7 days" in the Workouts card, the other cards stay.
 - **Weight lifted:** on 7 days after the workouts, on 4 weeks after the calendar, on 6 months after Volume, not on "All", and only when weight was lifted. A dark card 180 high: the title, the unit and all that was lifted as block letters. Each workout (7 days), week (4 weeks) or sixth of six months (6 months) with weight is one layer of the sides and one ripple, its size by the kg then, the newest nearest the face and reddish. The ripples give way to the letters. Large text grows the card above the picture. It opens nothing. A screen reader gets "Weight lifted, 18,340 kg".
@@ -543,7 +549,13 @@ Pictures: `profile`, `profile-edit`, `achievements`, `start-*`, and their states
 - **Profile:** a list of settings. Each opens a sheet. "Appearance" is hidden until dark mode exists.
 - **Backup:** saving opens the share sheet. Restoring says what happens before the file picker: "This replaces everything in the app." with Choose file and Cancel. Wrong files: "This is not a Zenith backup", "This backup is from a newer version". Nothing is changed then. A backup is one file and also holds the pictures of own exercises, in a table that only the backup has.
 - **Exercise list** and **Version** show information only.
-- **Achievements:** records, weeks in a row, workouts. A tap opens the medal in a sheet, where it can be turned by dragging.
+- **Achievements:** records, weeks in a row, workouts. A tap opens the medal in a sheet, where it is turned by dragging; a tap plays its entrance again.
+- **Medals** (drawn by `shaders/medal.glsl`, the number is on the medal, the unit is not):
+  - New best: an orange disc with one ripple ring for each new best, up to 13, and a black number that stands out.
+  - Weeks in a row: a flower with a petal for each week and a new row every 13 weeks, a gold middle every 52.
+  - Workouts: hills and a sun in a ring, later in the day with each milestone, a gold sun every 100.
+  - Body weight: a cut steel stone with a corner for each quarter, a new row of faces at 1 and 1.5 times.
+  - Weight lifted: a light gold ribbon wound around a ring, more windings with each milestone.
 - **First start:** welcome, name, figure, body weight (can be skipped), goal, plan. Back keeps what was entered. No question about gender, age or e-mail. "Restore a backup" on the first page skips everything else.
 - **A restored backup without a profile** keeps the welcome page, with the note "Backup restored. Now set up your profile." The first start then keeps the restored workouts and body weights.
 - **Ready-made workouts:** Push pull legs (3), Full body (2), Upper lower (2). They are normal workouts that can be changed and deleted.
@@ -599,4 +611,4 @@ On an iPhone a Live Activity on the lock screen and in the Dynamic Island, on An
 
 ## 11. Not decided yet
 
-Do not build these and do not leave visible gaps for them: dark mode, 3D medals, exercise pictures for the bundled list, moving workouts into folders by dragging.
+Do not build these and do not leave visible gaps for them: dark mode, exercise pictures for the bundled list, moving workouts into folders by dragging.

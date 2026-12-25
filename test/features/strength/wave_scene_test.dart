@@ -146,4 +146,34 @@ void main() {
       isNotEmpty,
     );
   });
+
+  test('the waves of the card become those of the page', () {
+    final page = _model().scene;
+    final points = [
+      for (var k = 0; k <= waveSteps; k++) (const Offset(1, 20), 2.0),
+    ];
+    final card = WaveScene.ofCard([
+      (id: 'a', color: WavePalette.text, points: points),
+      (id: 'gone', color: WavePalette.text, points: points),
+    ]);
+    expect(card.hillAlpha, 0);
+    expect(card.lines['a']!.edge, 0);
+
+    final half = WaveScene.lerp(card, page, 0.5);
+    expect(half.lines['a']!.edge, 0.5);
+    expect(
+      half.lines['a']!.points.last,
+      Offset.lerp(const Offset(1, 20), page.lines['a']!.points.last, 0.5),
+    );
+    expect(half.lines['gone']!.alpha, 0.5);
+  });
+
+  test('a wave keeps its changing thickness until it is a faint line', () {
+    final from = _model().scene.lines['a']!;
+    final to = _model(overallOnly: true).scene.lines['a']!;
+
+    expect(to.ranked, isFalse);
+    expect(WaveLine.lerp(from, to, 0.9).ranked, isTrue);
+    expect(WaveLine.lerp(from, to, 1).ranked, isFalse);
+  });
 }

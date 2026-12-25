@@ -26,6 +26,20 @@ Future<void> _pump(WidgetTester tester, WavePainter painter) => pumpZ(
   ),
 );
 
+/// The strengths of the lines in the colour of the card. The painter uses one
+/// paint for all lines, so that they have to be read while it draws.
+class _EdgeCanvas extends TestRecordingCanvas {
+  final edges = <double>{};
+
+  @override
+  void drawLine(Offset from, Offset to, Paint paint) {
+    final color = paint.color;
+    if (color.toARGB32() | 0xFF000000 == WavePalette.ground.toARGB32()) {
+      edges.add(color.a);
+    }
+  }
+}
+
 void main() {
   testWidgets('draws a white line at a day in the past', (tester) async {
     await _pump(
@@ -129,5 +143,39 @@ void main() {
     expect(rests, hasLength(greaterThan(60)));
     expect(count(#drawCircle), rests.where((step) => step.isOdd).length);
     expect(count(#drawLine), waveSteps - rests.length - 1);
+  });
+
+  test('draws the edge of a wave as strong as it is', () {
+    final page = _scene();
+    final card = WaveScene(
+      lines: {
+        for (final MapEntry(:key, value: line) in page.lines.entries)
+          key: WaveLine(
+            line.points,
+            line.widths,
+            color: line.color,
+            ranked: true,
+            edge: 0,
+          ),
+      },
+      hill: page.hill,
+      hillAlpha: 0,
+    );
+
+    Set<double> edges(double at) {
+      final canvas = _EdgeCanvas();
+      WavePainter(
+        scene: WaveScene.lerp(card, page, at),
+        now: 1,
+        details: 0,
+        dates: const [],
+        scaler: TextScaler.noScaling,
+      ).paint(canvas, const Size(366, 400));
+      return canvas.edges;
+    }
+
+    expect(edges(0), isEmpty);
+    expect(edges(0.5).single, closeTo(0.5, 0.01));
+    expect(edges(1), {1.0});
   });
 }

@@ -198,14 +198,16 @@ class WavePainter extends CustomPainter {
       return;
     }
     // An edge of the card's colour sets a shown wave off from the others.
-    if (line.ranked && !solo) {
+    if (line.edge > 0 && !solo) {
       for (var k = 1; k < line.points.length && !later(k); k++) {
         canvas.drawLine(
           _at(line, k - 1, sx),
           _at(line, k, sx),
           paint
             ..strokeWidth = line.widths[k] + 3
-            ..color = WavePalette.ground.withValues(alpha: line.alpha),
+            ..color = WavePalette.ground.withValues(
+              alpha: line.alpha * line.edge,
+            ),
         );
       }
     }

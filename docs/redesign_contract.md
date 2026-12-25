@@ -653,11 +653,15 @@ class NewBest {
     required this.kg,
     required this.previousKg,
     required this.date,
+    required this.count,
   });
   final ExerciseInfo exercise;
   final double kg;
   final double previousKg;
   final DateTime date;
+
+  /// How many new bests the exercise has had, this one included.
+  final int count;
 }
 
 class WorkoutSummary {
@@ -702,12 +706,81 @@ class AchievementReport {
     required this.records,
     required this.weeksInARow,
     required this.workouts,
+    required this.newBestCount,
+    required this.timesBodyWeight,
+    required this.weightLifted,
   });
 
   /// The newest record of each exercise, newest first.
   final List<NewBest> records;
+
+  /// All new bests ever.
+  final int newBestCount;
+
+  /// Each list has all reached ones and the next open one.
   final List<Milestone> weeksInARow;
   final List<Milestone> workouts;
+  final List<BodyWeightMilestone> timesBodyWeight;
+
+  /// Target and current amount are in kg.
+  final List<Milestone> weightLifted;
+}
+
+/// A free weight lifted [factor] times the body weight.
+class BodyWeightMilestone {
+  const BodyWeightMilestone({
+    required this.factor,
+    this.reachedOn,
+    this.exercise,
+    this.kg,
+    this.neededKg,
+    this.needsBodyWeight = false,
+  });
+
+  /// In quarters from 0.5 up.
+  final double factor;
+  final DateTime? reachedOn;
+
+  /// The exercise that reached it, of an open one the closest: the heaviest
+  /// free weight so far. Null without any.
+  final ExerciseInfo? exercise;
+  final double? kg;
+
+  /// Only of the open one, with a current body weight.
+  final double? neededKg;
+
+  /// Only of the open one: the latest body weight is missing or too old.
+  final bool needsBodyWeight;
+}
+
+/// The moments that may be gold (CO7).
+enum GoldKind { workouts, years, planTimes, greatJump }
+
+class GoldMoment {
+  const GoldMoment({
+    required this.kind,
+    required this.day,
+    this.number,
+    this.workoutId,
+    this.planId,
+    this.exercise,
+    this.gainPercent,
+  });
+  final GoldKind kind;
+
+  /// Without a time of day.
+  final DateTime day;
+
+  /// The number of the workout, of the year or of the time of the plan.
+  final int? number;
+
+  /// Null for a year, which belongs to a day.
+  final String? workoutId;
+  final String? planId;
+
+  /// Of a great jump, with its [gainPercent].
+  final ExerciseInfo? exercise;
+  final double? gainPercent;
 }
 ```
 
@@ -945,6 +1018,9 @@ abstract interface class InsightsReader implements Listenable {
   List<WorkoutSuggestion> suggestions();
   AchievementReport achievements();
 
+  /// Every moment that may be gold, oldest first (CO7).
+  List<GoldMoment> goldMoments();
+
   /// Every time the workout of this plan was done, also of a deleted plan.
   /// Null if it never was.
   WorkoutProgress? workoutProgress(String planId);
@@ -1088,7 +1164,36 @@ AchievementReport achievementReport(
   List<PastWorkout> history, {
   required DateTime today,
   required int weeklyGoal,
+  required List<BodyWeightEntry> bodyWeights,
 }) => throw UnimplementedError();
+```
+
+### `lib/domain/calculations_milestones.dart`
+
+```dart
+Iterable<int> targetsFrom(List<int> first, int step);
+List<Milestone> milestonesOf(
+  Iterable<int> targets,
+  int current,
+  DateTime? Function(int target) reachedOn,
+);
+List<Milestone> weightLiftedMilestones(List<PastWorkout> past);
+List<BodyWeightMilestone> bodyWeightMilestones(
+  List<PastWorkout> past,
+  List<BodyWeightEntry> bodyWeights, {
+  required DateTime today,
+});
+```
+
+### `lib/domain/calculations_gold.dart`
+
+```dart
+List<GoldMoment> goldMoments(
+  List<PastWorkout> history, {
+  required List<BodyWeightEntry> bodyWeights,
+  required DateTime today,
+});
+List<GoldMoment> goldMomentsOf(List<GoldMoment> moments, PastWorkout workout);
 ```
 
 ### `lib/domain/calculations_overview.dart`
@@ -2310,6 +2415,43 @@ Future<double?> showBodyWeightSheet(
 });
 ```
 
+### `lib/ui/medals.dart`
+
+One library; the parts are in `lib/ui/medals/`. A reached medal is drawn by a fragment shader, one for each `MedalShape`.
+
+```dart
+/// The numbers a medal is drawn from.
+class MedalLook {
+  factory MedalLook.newBest(String weight, {required int count});
+  factory MedalLook.weeks(int weeks);
+  factory MedalLook.workouts(int workouts);
+  factory MedalLook.bodyWeight(int quarters);
+  factory MedalLook.lifted(String amount, {required int step});
+}
+
+/// A still picture, kept in the image cache.
+class Medal extends StatelessWidget {
+  const Medal(this.look, {required this.size, this.label, this.shadow = true});
+}
+
+/// Live: enters, is turned by dragging, a tap plays the entrance again.
+class TurningMedal extends StatefulWidget {
+  const TurningMedal(this.look, {required this.size, required this.label, this.before});
+}
+
+/// Not reached yet: a ring of stripes.
+class OpenMedal extends StatelessWidget {
+  const OpenMedal({
+    required this.value,
+    required this.unit,
+    required this.progress,
+    required this.stripes,
+    required this.size,
+    this.label,
+  });
+}
+```
+
 ### `lib/ui/charts.dart`
 
 One library; the parts are in `lib/ui/charts/`. All are painted directly.
@@ -2467,38 +2609,6 @@ class GoalDiscs extends StatelessWidget {
   final int goal;
   final int? landing;
 }
-
-/// A flat disc. [progress] draws an open medal. [turn] is in degrees, narrows
-/// the disc and shows its edge. A [turnable] medal is turned by dragging
-/// sideways, runs on after that, and a tap shows the other side.
-class Medal extends StatelessWidget {
-  const Medal({
-    required this.value,
-    required this.unit,
-    required this.kind,
-    required this.size,
-    this.progress,
-    this.turn = 0,
-    this.turnable = false,
-    this.valueSize,
-    super.key,
-  });
-
-  /// The medal of the first workout: ink, a 1 and no unit.
-  const Medal.first({required this.size, super.key});
-  final String value;
-  final String unit;
-  final MedalKind kind;
-  final double size;
-  final double? progress;
-  final double turn;
-  final bool turnable;
-
-  /// The size of the number, where it is not the usual one for [size].
-  final double? valueSize;
-}
-
-enum MedalKind { record, weeks, workouts }
 ```
 
 ## Added on 24 December 2026

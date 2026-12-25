@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/data/real_stores.dart';
+import 'package:zenith/domain/calculations_gold.dart';
 import 'package:zenith/domain/calculations_overview.dart';
 import 'package:zenith/domain/calculations_strength.dart';
 import 'package:zenith/domain/calculations_volume.dart';
@@ -136,6 +137,16 @@ Object _achievements(AchievementReport r) => [
   for (final b in r.records) [b.exercise.name, b.kg, b.previousKg, b.date],
   for (final m in [...r.weeksInARow, ...r.workouts])
     [m.target, m.current, m.reachedOn],
+  r.newBestCount,
+  for (final b in r.records) b.count,
+  for (final m in r.weightLifted) [m.target, m.current, m.reachedOn],
+  for (final m in r.timesBodyWeight)
+    [m.factor, m.reachedOn, m.exercise?.name, m.kg, m.neededKg],
+];
+
+Object _gold(List<GoldMoment> moments) => [
+  for (final m in moments)
+    [m.kind, m.day, m.number, m.exercise?.name, m.gainPercent?.round()],
 ];
 
 void main() {
@@ -221,9 +232,19 @@ void main() {
     expect(
       _achievements(insights.achievements()),
       _achievements(
-        achievementReport(history, today: today, weeklyGoal: sample.weeklyGoal),
+        achievementReport(
+          history,
+          today: today,
+          weeklyGoal: sample.weeklyGoal,
+          bodyWeights: sample.bodyWeight,
+        ),
       ),
     );
+    expect(
+      _gold(insights.goldMoments()),
+      _gold(goldMoments(history, bodyWeights: sample.bodyWeight, today: today)),
+    );
+    expect(insights.goldMoments(), same(insights.goldMoments()));
     expect(
       [
         for (final s in insights.suggestions())
