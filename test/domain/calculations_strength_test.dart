@@ -192,7 +192,8 @@ void main() {
     );
   });
 
-  test('the curves together keep the last value of each exercise', () {
+  test('the curves together keep the last value of each exercise, and a new '
+      'one does not make the line jump', () {
     final history = [
       _workout(1, {
         bench: [(6, 50)],
@@ -208,7 +209,22 @@ void main() {
     final together = report(Timeframe.days7, history: history).together;
 
     expect(together.map((p) => p.date.day), [1, 8, 15]);
-    expect(together.map((p) => p.percent.round()), [0, 20, 10]);
+    expect(together.map((p) => p.percent.round()), [0, 10, 10]);
+  });
+
+  test('each point knows the sets of its workout', () {
+    final history = [
+      _workout(1, {
+        bench: [(6, 50), (6, 50)],
+      }),
+    ];
+
+    final points = report(
+      Timeframe.days7,
+      history: history,
+    ).exercises.single.points;
+
+    expect(points.single.sets, 2);
   });
 
   test('sets without weight are left out of strength', () {

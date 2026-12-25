@@ -1,39 +1,36 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/features/strength/strength_controller.dart';
 
-import 'strength_harness.dart';
-
-StrengthReport _report(List<String> names) => StrengthReport(
-  exercises: [for (final name in names) strength(name)],
-  together: const [],
-  musclesWithData: const {},
-);
-
 void main() {
   test('filters by a muscle and clears it with a second tap', () {
-    final controller = StrengthController(muscle: Muscle.back);
-    expect(controller.muscle, Muscle.back);
+    final controller = StrengthController(muscle: Muscle.back)
+      ..toggleExercise('a')
+      ..toggleMuscle(Muscle.back);
+    expect((controller.muscle, controller.picked), (null, null));
 
-    controller.toggleMuscle(Muscle.back);
-    expect(controller.muscle, isNull);
     controller.toggleMuscle(Muscle.quads);
     expect(controller.muscle, Muscle.quads);
-    controller.showMuscle(null);
-    expect(controller.muscle, isNull);
   });
 
-  test('lets the first exercise stand out until one is chosen', () {
-    final controller = StrengthController()..showSplit(true);
-    final report = _report(['a', 'b']);
+  test('shows one exercise, only the average, or the figure', () {
+    var told = 0;
+    final controller = StrengthController()..addListener(() => told++);
 
-    expect(controller.split, isTrue);
-    expect(controller.chosenOf(report)?.exercise.id, 'a');
-    controller.choose('b');
-    expect(controller.chosenOf(report)?.exercise.id, 'b');
-    controller.showMuscle(Muscle.chest);
-    expect(controller.chosenOf(report)?.exercise.id, 'a');
-    expect(controller.chosenOf(_report([])), isNull);
+    controller.toggleFigure();
+    expect(controller.figure, isTrue);
+    controller.toggleExercise('a');
+    expect((controller.picked, controller.figure), ('a', false));
+    controller.toggleOverall();
+    expect((controller.picked, controller.overallOnly), (null, true));
+    controller.toggleExercise('a');
+    expect(controller.overallOnly, isFalse);
+    controller.toggleExercise('a');
+    expect(controller.picked, isNull);
+    controller
+      ..toggleExercise('b')
+      ..close();
+    expect(controller.picked, isNull);
+    expect(told, 7);
   });
 }

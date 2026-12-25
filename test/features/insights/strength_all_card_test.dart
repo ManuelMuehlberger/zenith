@@ -1,12 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/features/insights/strength_all_card.dart';
-import 'package:zenith/ui/charts.dart';
+import 'package:zenith/features/insights/strength_card_waves.dart';
 
+import '../../helpers/redesign_checks.dart';
 import 'insights_harness.dart';
 
 void main() {
-  testWidgets('shows the gain and the curve since the first workout', (
+  testWidgets('shows the gain over its waves and opens on a tap', (
     tester,
   ) async {
     final data = read(Timeframe.all);
@@ -17,15 +19,21 @@ void main() {
     );
 
     expect(find.text('since August 2026'), findsOneWidget);
-    expect(find.text('Biggest gain'), findsOneWidget);
-    final line = tester.widget<ZLine>(find.byType(ZLine));
-    expect(line.points, data.strength.together);
+    expect(tester.getSize(find.byType(StrengthAllCard)).height, 180);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is StrengthCardPainter,
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(CardWavesPicture), findsOneWidget);
+    await expectAccessibleTargets(tester);
 
     await tester.tap(find.text('Strength'));
     expect(opened, isTrue);
   });
 
-  testWidgets('has no gain before an exercise was repeated', (tester) async {
+  testWidgets('is the start before an exercise was repeated', (tester) async {
     await pumpCard(
       tester,
       StrengthAllCard(
@@ -34,8 +42,22 @@ void main() {
       ),
     );
 
-    expect(find.text('Not yet'), findsOneWidget);
-    expect(find.text('repeat an exercise first'), findsOneWidget);
-    expect(find.byType(ZLine), findsNothing);
+    expect(find.text('Your start'), findsOneWidget);
+    expect(find.text('repeat an exercise'), findsOneWidget);
+  });
+
+  testWidgets('grows with large text instead of hiding words', (tester) async {
+    await pumpCard(
+      tester,
+      StrengthAllCard(data: read(Timeframe.all), onTap: () {}),
+      textScale: 2,
+      width: 320,
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getSize(find.byType(StrengthAllCard)).height,
+      greaterThan(180),
+    );
   });
 }

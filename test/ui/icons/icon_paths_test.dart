@@ -193,4 +193,9 @@ void main() {
       expect(find.bySemanticsLabel(label), findsOneWidget);
     }
   });
+
+  test('has the figure and the waves of the strength card', () {
+    expect(icons.keys, containsAll(['figure', 'waves']));
+    expect(ZIcon.values, containsAll([ZIcon.figure, ZIcon.waves]));
+  });
 }

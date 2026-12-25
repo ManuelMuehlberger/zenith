@@ -77,6 +77,7 @@ Values live in `ZColors` in `lib/theme/zenith_tokens.dart` and nowhere else.
 | Figure, uncoloured parts | Body `#E3E5E1`, detail `#D3D6D1`, hair `#A9ADA8`, ponytail `#979C96`. On dark `#353838`, `#414545`, `#5E6262`, `#6F7474` |
 | Sun and mountain | Sky `#FFD3C6`, sun `#FFFFFF`, pieces `#FFE4DB` to `#FFFFFF`, picked ring `#FF5330`. Layers from the bottom `#1E2020`, `#B92F0E`, `#FF5330`, `#FF9F87` with white names on the lower two and ink on the upper two |
 | Plates, kg | 25 `#1E2020`, 20 `#FF5330`, 15 `#B92F0E`, 10 `#FFB9A6`, 5 `#7F8683`, 2.5 `#F6F7F5`, 1.25 `#4B5A58`. Competition has its own, with 15 `#F2C230` |
+| Weight lifted | `LiftedPalette`: water `#151616`, ripples `#262929`, the newest `#4A271D`, letters white with sides `#43170D` to `#FF5330` |
 | Plate text | Ink on 10 and 2.5, and on 15 in Competition, white on all others |
 | Running workout | Filling of a break `#B3380F`. Open part of the current exercise in the progress line `#FFB9A6` |
 | Covers | Tables `COVER`, `TILE`, `SHAPE` and `LOOK` in [plan.html](design/prototypes/plan.html), see 7.2 |
@@ -90,6 +91,7 @@ Archivo, one variable font, bundled with the app. "Wide" is width 118 at weight 
 | `ZText.clock` | 72 | wide | The time of a break, which scales to its place instead of with the system text size |
 | `ZText.number` | 40 | wide | The one number a screen is about |
 | `ZText.total` | 34 | wide | The total below the sun and mountain of "All" |
+| `ZText.lifted` | 92 | 900, width 100 | The block letters of "Weight lifted". Part of the picture: scaled to fit it, not with the system text size |
 | `ZText.title` | 28 | wide | Page title, workout name (also on the cards of Home), figures on cards |
 | `ZText.heading` | 22 | wide | Sheet title, exercise name in a header, workout name in the list, stepper value |
 | `ZText.label` | 17 | 750 | Card title, button, value in a row |
@@ -286,11 +288,13 @@ A cover is the picture of a workout, drawn from its exercises and sets. It is us
 
 - **ST1** Estimated one-rep max: weight × (1 + reps ÷ 30). The best set of an exercise in a workout counts.
 - **ST2** The gain in a timeframe compares the last value with the last one at or before its start. If there is none, with the first value.
-- **ST3** The curve of an exercise is its gain in percent since its first workout. "Together" is the average of all curves on each day, where each exercise keeps its last value and joins on its first day. Its gain in a timeframe is (100 + end) ÷ (100 + start) − 1, not the difference of the two.
+- **ST3** The curve of an exercise is its gain in percent since its first workout. "Overall" is the average of all exercises (of a muscle) on each day, each as its value against its first workout, unchanged before it, so that a new exercise makes no step. Its gain in a timeframe is (100 + end) ÷ (100 + start) − 1, not the difference of the two.
 - **ST4** An exercise belongs to its main muscle only. A chip appears only for muscles that have data.
-- **ST5** The top of the axis is the maximum rounded up to 20%, at least 20%.
+- **ST5** The axis of the waves has lines at round percents (5, 10, 25 or 50 by the largest gain or loss), up to the highest wave. The axis of other strength lines is the maximum rounded up to 20%, at least 20%.
 - **ST6** Exercises done without weight are left out of strength. Their own page shows "Most reps" instead of the one-rep max. Where weight was added only sometimes, that page and the page of every time follow the weight only if the latest time and at least half of the times shown had weight, else the reps with all times in it. A time without weight is then a gap, never 0 and not weaker. Added weight is written "+10 kg".
 - **ST7** New best: the heaviest completed set is heavier than in every earlier workout, also as it is written (UN5). The first time an exercise is done is not a new best. Adding weight to an exercise that was always done without is one, shown without the weight before.
+- **ST8** The waves of the page: for each muscle the exercise done most often in the timeframe (ties by sets), five at most, filled up with the next most done when fewer than three. With a muscle, its own, five at most. Only exercises done twice, once anything was. Without a muscle all others are faint lines. All share one scale.
+- **ST9** A wave is sampled along the timeframe and smoothed, and the hill is the average of those very curves.
 
 ### 7.5 Changes and history
 
@@ -316,6 +320,16 @@ Everything in 7.3 to 7.5 is tested against [sample_history.json](design/data/sam
 - **UN4** Bodyweight exercises start at 0 kg, so weight can be added. At 0 the text leaves the weight out.
 - **UN5** A training weight is written rounded, in lb to the nearest 0.5 and in kg to the nearest 0.25: 60 kg is 132.5 lb. This counts everywhere: plan, running workout, notification, history, records, medals and screen readers. Changes such as "+5 lb" are the difference of the written numbers, so that no two numbers contradict each other. The stored weight is not rounded (UN1). Volume and body weight keep their own rules.
 - **UN6** A value beside the steps, such as 132.5 lb, moves to the next one in that direction: plus gives 135, minus 130. A wheel shows it in its middle until it is left, a ruler shows it between two lines.
+
+### 7.8 Mood
+
+`lib/domain/mood*.dart`. Only rated workouts count. No average and no overall verdict is ever shown.
+
+- **MD1** A change sets the last 7, 28 or 182 days against the same before. "All", or a timeframe that holds the whole history: the last 91 days from 182 days of history on, 28 from 56 on, else its half. Both sides need two moods. A difference of the means of 0.25 is "Brighter" or "Darker", else "Steady".
+- **MD2** Columns: days up to 31 days, weeks up to 190, then VO8.
+- **MD3** Darkest or brightest stretch: columns at least 0.42 from the usual, three workouts or more, under 70% of all. Biggest drop or lift: 0.7 between two columns of three workouts each, not between days. Good or great four times in a row, unless mostly inside the brightest stretch. The card names the darkest stretch if it is brighter since and the stretch ended under 200 days ago.
+- **MD4** By weekday and by time of day (before 11, before 16, later): from 20 rated workouts and 3 in a group. Named from 0.2 off the usual.
+
 
 ## 8. Motion and touch feedback
 
@@ -490,12 +504,15 @@ Pictures: `insights-7d`, `insights-4w`, `insights-6m`, `insights-empty`, `insigh
   - **Sun:** a quarter sun in the top right corner. One ring per period (VO8), the oldest inside, its width by its share of sets; a period without a workout is a thin line. One piece per workout, from quarters on per week, with years per month. Sun and hill grow with the history. It is art and has no legend.
   - **Mountain:** total weight lifted over time, from the bottom Legs; Back; Chest, shoulders; Arms, core. The weight of a workout is split by its sets, main muscle full, helping muscle half. A name that does not fit its layer is cut to its first word or left out; if large text would lose names, all are written at normal size. Without any weight it counts workouts.
   - Below: "716,107 kg", "lifted in 244 workouts since January 2025". A touch or sideways drag picks a ring (on the sun) or a period (on the mountain), lit in both: "+18,198 kg", "6 workouts in May 2026" (quarters: "6 workouts, Jan to Mar 2026"). A second tap or the empty sky clears it. Screen readers get the totals and step through the periods.
-  - **Strength:** its design for "All" is open. Until then the dark card with the curve since the first workout, "+146%" "since January 2025", "Not yet" "repeat an exercise first". Without any weight there is no card.
+  - **Strength:** dark card, 180 high: one wave for each of the 12 most done exercises, thicker and further apart the more it gained. "+146%" "since January 2025", before anything was repeated "Your start" "repeat an exercise". Without any weight there is no card.
   - **Volume** tile: a bar a period, "24 sets", "a week, by month". **Body weight** tile: line over time with the first value, without dots beyond 40 entries.
+  - **Mood**, last: every rated workout is the mouth of its face, woven in order of time on orange. "Mood", the change (MD1) and its line or the dark stretch (MD3). No card without a mood.
+- **Mood page** (from the card): timeframe as on Strength. Orange card: headline, the mouths in columns of time with the brightest on top, higher when the column felt better, a line through them, and the five moods with their counts. A tap on a mood dims the others. A tap or sideways drag picks a column, X or a second tap clears it. White cards: "What changed" (a tap lights it up), "By weekday", "By time of day". The workouts of a pick are listed, and always under 8 rated workouts. On arrival the mouths move from the woven pattern to their places.
 - The Strength and Body weight pages offer "All" too. Beyond 18 months their axes name years.
 - 7 days without a workout: "No workouts in the last 7 days" in the Workouts card, the other cards stay.
+- **Weight lifted:** on 7 days after the workouts, on 4 weeks after the calendar, on 6 months after Volume, not on "All", and only when weight was lifted. A dark card 180 high: the title, the unit and all that was lifted as block letters. Each workout (7 days), week (4 weeks) or sixth of six months (6 months) with weight is one layer of the sides and one ripple, its size by the kg then, the newest nearest the face and reddish. The ripples give way to the letters. Large text grows the card above the picture. It opens nothing. A screen reader gets "Weight lifted, 18,340 kg".
 - A number or graph on a card of a timeframe is from that timeframe. The Workouts card of 6 months counts the last 26 calendar weeks, the same as its dots, and divides by them for the average. A shorter history is divided by its own weeks, at least one.
-- **Strength:** figures, chips, curve, list. "Split" shows every exercise, the chosen one stands out. A tap on a row opens the exercise.
+- **Strength:** one dark card, 560 high, then the list, for all four timeframes. Gain and "stronger in 7 days" or "stronger since January 2025", with a muscle "Chest, since …". The waves (ST8, ST9) with the hill behind them, lines at round percents, dates below, legend with "Overall" first in two columns, muscle chips. A tap on Overall fades the waves, a second one brings them back. A tap on a wave, name or row shows that exercise alone with its first and latest estimate, X or a tap brings all back, and "Open exercise" stands below the card. Dragging sideways goes back in time and returns when let go. A round button switches to the figure, where a muscle is brighter the more it gained, with a scale below, and a tap picks its chip. Changes glide over 480 ms, the views cross-fade over 360. The list shows every exercise with its estimates and gain. Before anything was repeated: "Your start". Without any weight only the words.
 - **Exercise:** the name opens "All lifts" to switch. One orange card: dark stairs for the heaviest set of each workout over six months, or the timeframe when it is longer (all workouts when there is none in that time), the estimate as a line above them, dark before the timeframe and white in it. Without weight and for cardio there are only the stairs, of reps or time. A number stands on a step only where it touches no other number, the line or an edge. Dragging or tapping picks a workout for the whole card, a tap on it again or outside lets it go. A row of the list opens that workout. The newest step is at least 28 wide, also for a workout of today. With "All", where a workout has less than 3 across, stairs and line show the best of each month, quarter or year (VO8); dragging still picks days.
 - **Volume:** a tap on a muscle row filters everything and turns the figure if needed. A second tap clears it. Dragging the bars picks one block and names its dates. Over six months the bars and the strips begin with the first trained week (18 bars at least). The card of 6 months on Insights shows the same weeks. With All there is one bar and one field for each month, quarter or year since the first workout. In both only the newest bar is orange, and each muscle shows a strip in place of its gauge: one field for each bar, in four greys from nothing to the most, with "0 to 18.5 sets" below.
 - **Body weight:** ruler and buttons in steps of 0.1, in kg and in lb, 20 to 300 kg. "Save for today" replaces an entry from today. First time: starts at 70 kg. Without entries only the ruler is shown.
@@ -581,4 +598,4 @@ On an iPhone a Live Activity on the lock screen and in the Dynamic Island, on An
 
 ## 11. Not decided yet
 
-Do not build these and do not leave visible gaps for them: dark mode, 3D medals, exercise pictures for the bundled list, moving workouts into folders by dragging, the Strength card made for "All".
+Do not build these and do not leave visible gaps for them: dark mode, 3D medals, exercise pictures for the bundled list, moving workouts into folders by dragging.

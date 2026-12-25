@@ -7,7 +7,7 @@ import '../../helpers/redesign_checks.dart';
 
 Future<void> _pump(
   WidgetTester tester, {
-  bool? chosen,
+  bool? highlighted,
   bool arrow = true,
   VoidCallback? onTap,
   double textScale = 1,
@@ -18,7 +18,7 @@ Future<void> _pump(
     name: name,
     detail: '26 to 30 kg',
     value: '+17%',
-    chosen: chosen,
+    highlighted: highlighted,
     arrow: arrow,
     onTap: onTap ?? () {},
   ),
@@ -39,14 +39,14 @@ void main() {
     await expectAccessibleTargets(tester);
   });
 
-  testWidgets('keeps the values in line without an arrow', (tester) async {
+  testWidgets('uses the room of the arrow without one', (tester) async {
     await _pump(tester);
-    final left = tester.getTopLeft(find.text('+17%'));
+    final left = tester.getTopLeft(find.text('+17%')).dx;
 
-    await _pump(tester, arrow: false, chosen: false);
+    await _pump(tester, arrow: false, highlighted: true);
 
     expect(find.byType(ZGlyph), findsNothing);
-    expect(tester.getTopLeft(find.text('+17%')), left);
+    expect(tester.getTopLeft(find.text('+17%')).dx, greaterThan(left));
   });
 
   testWidgets('moves the numbers below the name with large text', (
@@ -55,7 +55,7 @@ void main() {
     await _pump(
       tester,
       textScale: 2,
-      chosen: true,
+      highlighted: true,
       name: 'Single arm cable lateral raise with a very long name',
     );
 

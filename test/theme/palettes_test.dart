@@ -16,6 +16,13 @@ void main() {
   const z = ZColors.light;
   final white = z.card;
 
+  test('the five mouths differ and the words on the mood card can be read', () {
+    expect(MoodPalette.mouths.toSet(), hasLength(5));
+    expect(_contrast(z.ink, z.accent), greaterThanOrEqualTo(4.5));
+    // Behind a chosen mood.
+    expect(_contrast(z.ink, MoodPalette.chosen), greaterThanOrEqualTo(4.5));
+  });
+
   /// Every text colour with every background chapter 2 of the design puts it
   /// on.
   final text = <String, (Color, List<Color>)>{
@@ -122,5 +129,11 @@ void main() {
       _contrast(white, RunningPalette.restFill),
       greaterThanOrEqualTo(4.5),
     );
+  });
+
+  test('gives each of five waves a colour of its own on their ground', () {
+    expect(WavePalette.ranked.toSet(), hasLength(5));
+    expect(WavePalette.ranked, isNot(contains(WavePalette.ground)));
+    expect(WavePalette.hill, hasLength(WavePalette.hillPast.length));
   });
 }

@@ -181,4 +181,11 @@ void main() {
     expect(of(0).bars, [2]);
     expect(of(10).rowsAt(0).single.exercise, bench);
   });
+
+  test('a point of strength knows its sets, none unless told', () {
+    final date = DateTime(2026, 12, 1);
+
+    expect(StrengthPoint(date: date, percent: 0).sets, 0);
+    expect(StrengthPoint(date: date, percent: 0, sets: 3).sets, 3);
+  });
 }

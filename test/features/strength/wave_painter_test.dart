@@ -1,0 +1,104 @@
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/domain/insights.dart';
+import 'package:zenith/domain/strength_waves.dart';
+import 'package:zenith/features/strength/wave_painter.dart';
+import 'package:zenith/features/strength/wave_scene.dart';
+import 'package:zenith/theme/palettes.dart';
+
+import '../../helpers/redesign_checks.dart';
+import 'strength_harness.dart';
+
+WaveScene _scene({String? picked}) {
+  final list = [strength('a', percent: 40), strength('b')];
+  return WaveModel(
+    all: list,
+    span: WaveSpan(list, Timeframe.all, today),
+    picked: picked,
+  ).scene;
+}
+
+Future<void> _pump(WidgetTester tester, WavePainter painter) => pumpZ(
+  tester,
+  RepaintBoundary(
+    child: CustomPaint(size: const Size(366, 400), painter: painter),
+  ),
+);
+
+void main() {
+  testWidgets('draws a white line at a day in the past', (tester) async {
+    await _pump(
+      tester,
+      WavePainter(
+        scene: _scene(),
+        now: 0.5,
+        details: 1,
+        dates: const [(x: 348, text: 'Today', align: 1)],
+        scaler: TextScaler.noScaling,
+      ),
+    );
+
+    expect(
+      find.byType(CustomPaint).last,
+      paints..something((method, arguments) {
+        if (method != #drawLine) return false;
+        final paint = arguments[2] as Paint;
+        return paint.color == WavePalette.text &&
+            (arguments[0] as Offset).dx == 183;
+      }),
+    );
+  });
+
+  testWidgets('names both ends of an exercise shown alone', (tester) async {
+    await _pump(
+      tester,
+      WavePainter(
+        scene: _scene(picked: 'a'),
+        now: 1,
+        details: 1,
+        dates: const [],
+        ends: (first: '50 kg', last: '70 kg'),
+        solo: true,
+        scaler: TextScaler.noScaling,
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(
+      find.byType(CustomPaint).last,
+      paints
+        ..paragraph()
+        ..paragraph(),
+    );
+  });
+
+  test('draws a faint line as two paths while dragged', () {
+    final list = [
+      for (var i = 0; i < 9; i++) strength('e$i', percent: i * 5.0),
+    ];
+    final scene = WaveModel(
+      all: list,
+      span: WaveSpan(list, Timeframe.all, today),
+    ).scene;
+    final faint = scene.lines.values.where((l) => !l.ranked && l.alpha >= 0.02);
+    final canvas = TestRecordingCanvas();
+
+    WavePainter(
+      scene: scene,
+      now: 0.5,
+      details: 0,
+      dates: const [],
+      scaler: TextScaler.noScaling,
+    ).paint(canvas, const Size(366, 400));
+
+    final strokes = canvas.invocations.where(
+      (call) =>
+          call.invocation.memberName == #drawPath &&
+          (call.invocation.positionalArguments[1] as Paint).style ==
+              PaintingStyle.stroke,
+    );
+    expect(faint, isNotEmpty);
+    expect(strokes, hasLength(2 * faint.length));
+  });
+}

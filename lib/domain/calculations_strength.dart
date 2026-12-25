@@ -189,6 +189,7 @@ ExerciseStrength _strength(
         StrengthPoint(
           date: session.workout.startedAt,
           percent: (oneRepMax(session.best) / first - 1) * 100,
+          sets: session.sets.length,
         ),
     ]),
     fromKg: from,
@@ -206,7 +207,8 @@ int _largestGainFirst(ExerciseStrength a, ExerciseStrength b) {
 }
 
 /// One point for each day with a workout: the average of all curves, each with
-/// its last value, from its first day on (ST3).
+/// its last value and 0 before its first day, so that no new exercise makes the
+/// line jump (ST3).
 List<StrengthPoint> _together(List<List<StrengthPoint>> curves) {
   final steps = [
     for (final (curve, points) in curves.indexed)
@@ -224,7 +226,7 @@ List<StrengthPoint> _together(List<List<StrengthPoint>> curves) {
     together.add(
       StrengthPoint(
         date: DateTime(date.year, date.month, date.day),
-        percent: sum / latest.length,
+        percent: sum / curves.length,
       ),
     );
   }

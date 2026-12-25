@@ -19,4 +19,12 @@ void main() {
     expect(trainedIn(dates, Timeframe.days7, today), isFalse);
     expect(trainedIn(dates, Timeframe.weeks4, today), isTrue);
   });
+
+  test('writes shares and dates for the waves', () {
+    expect(shareText(0.124), '+12%');
+    expect(shareText(0.001), 'Same');
+    expect(shortDayText(DateTime(2026, 12, 5)), '5 Dec');
+    expect(shortMonthText(DateTime(2025, 1, 5)), 'Jan 2025');
+    expect(monthYearText(DateTime(2025, 1, 5)), 'January 2025');
+  });
 }

@@ -1,0 +1,37 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/domain/profile.dart';
+import 'package:zenith/features/strength/lift_row.dart';
+import 'package:zenith/features/strength/strength_list.dart';
+
+import '../../helpers/redesign_checks.dart';
+import 'strength_harness.dart';
+
+void main() {
+  testWidgets('lists estimates and gains and marks the chosen one', (
+    tester,
+  ) async {
+    final taps = <String>[];
+    await pumpZ(
+      tester,
+      StrengthList(
+        exercises: [
+          strength('a', percent: 20),
+          strength('b'),
+          strength('c', percent: null),
+        ],
+        unit: WeightUnit.kg,
+        picked: 'b',
+        onTap: taps.add,
+      ),
+    );
+
+    expect(find.text('50 to 60 kg'), findsOneWidget);
+    expect(find.text('start'), findsOneWidget);
+    final rows = tester.widgetList<LiftRow>(find.byType(LiftRow)).toList();
+    expect(rows.map((r) => r.highlighted), [false, true, false]);
+    expect(rows.map((r) => r.line), [false, false, false]);
+
+    await tester.tap(find.text('a'));
+    expect(taps, ['a']);
+  });
+}

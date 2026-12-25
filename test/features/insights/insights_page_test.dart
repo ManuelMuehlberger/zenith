@@ -10,6 +10,8 @@ import 'package:zenith/features/body_weight/body_weight_page.dart';
 import 'package:zenith/features/history/history_page.dart';
 import 'package:zenith/features/history/past_workout_page.dart';
 import 'package:zenith/features/insights/insights_page.dart';
+import 'package:zenith/features/insights/mood_card.dart';
+import 'package:zenith/features/mood/mood_page.dart';
 import 'package:zenith/features/strength/strength_page.dart';
 import 'package:zenith/features/volume/volume_page.dart';
 import 'package:zenith/ui/navigation.dart';
@@ -193,6 +195,28 @@ void main() {
     expect(find.text('0 workouts'), findsOneWidget);
   });
 
+  testWidgets('ends All with the mood, which opens its page', (tester) async {
+    await pumpInsights(
+      tester,
+      frame: Timeframe.all,
+      size: const Size(390, 2400),
+    );
+
+    await tap(tester, RegExp('^Mood, '));
+
+    expect(find.byType(MoodPage), findsOneWidget);
+  });
+
+  testWidgets('has no mood card without moods', (tester) async {
+    await pumpInsights(
+      tester,
+      stores: await oneWorkout(),
+      frame: Timeframe.all,
+    );
+
+    expect(find.byType(MoodCard), findsNothing);
+  });
+
   testWidgets('opens the page of each card', (tester) async {
     await pumpInsights(tester);
 
@@ -248,7 +272,7 @@ void main() {
 
     expect(appState(tester).timeframe.value, Timeframe.all);
     expect(find.byType(StrengthAllCard), findsOneWidget);
-    expect(find.text('Not yet'), findsOneWidget);
+    expect(find.text('Your start'), findsOneWidget);
   });
 
   testWidgets('All without any weights has no Strength card', (tester) async {

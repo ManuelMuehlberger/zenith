@@ -3,6 +3,7 @@ import 'dart:math';
 import '../../domain/calendar.dart';
 import '../../domain/history.dart';
 import '../../domain/insights.dart';
+import '../../domain/mood.dart';
 import '../../domain/muscle.dart';
 import '../../domain/profile.dart';
 import '../../domain/stores.dart';
@@ -33,6 +34,8 @@ class InsightsData {
     required this.topGain,
     required this.dots,
     this.lifetime,
+    this.moods = const [],
+    this.firstWorkout,
   });
 
   factory InsightsData.read(AppStores stores, Timeframe chosen) {
@@ -69,6 +72,8 @@ class InsightsData {
           : null,
       dots: _weeks(frame == Timeframe.months6 ? history : const [], today),
       lifetime: frame == Timeframe.all ? stores.insights.lifetime() : null,
+      moods: frame == Timeframe.all ? moodEntries(history) : const [],
+      firstWorkout: history.lastOrNull?.startedAt,
     );
   }
 
@@ -92,6 +97,12 @@ class InsightsData {
 
   /// Only read for "All".
   final LifetimeReport? lifetime;
+
+  /// The rated workouts, oldest first. Only read for "All".
+  final List<MoodEntry> moods;
+
+  /// Null without a workout.
+  final DateTime? firstWorkout;
 
   int get minutes => workouts.fold(0, (sum, w) => sum + w.minutes);
 

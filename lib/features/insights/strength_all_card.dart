@@ -1,20 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/wording.dart';
+import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
-import '../../ui/charts.dart';
-import '../../ui/surfaces.dart';
+import '../../ui/press.dart';
 import 'insight_card.dart';
 import 'insights_data.dart';
+import 'strength_card_waves.dart';
 
-/// Strength for "All": the gain and the curve since the first workout. Its
-/// design is still open, so it has a file of its own.
+/// Strength for "All": one wave for each of the most done exercises, thicker
+/// the more it has gained, and the gain since the first workout.
 class StrengthAllCard extends StatelessWidget {
   const StrengthAllCard({required this.data, required this.onTap, super.key});
   final InsightsData data;
   final VoidCallback onTap;
 
-  static const _side = ZSize.cardPadding;
+  static const _height = 180.0;
 
   /// With the year, as below the sun of the same page.
   String _since(DateTime first) => 'since ${monthName(first)} ${first.year}';
@@ -22,67 +23,87 @@ class StrengthAllCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gain = data.strength.gainPercent;
-    final biggest = data.strength.exercises.firstOrNull;
-    return InsightCard(
-      surface: ZSurface.night,
+    final value = gain == null ? 'Your start' : percentText(gain);
+    final note = gain == null
+        ? 'repeat an exercise'
+        : _since(data.strength.together.first.date);
+    final scaler = MediaQuery.textScalerOf(context);
+    // With large text the words get rows of their own above and below.
+    final large = scaler.scale(100) >= 130;
+    final waves = ExcludeSemantics(
+      child: SizedBox(
+        width: double.infinity,
+        height: _height,
+        child: CardWavesPicture(data.strength.exercises, data.today),
+      ),
+    );
+    return ZTap(
+      label: 'Strength, $value $note',
       onTap: onTap,
-      padding: const EdgeInsets.fromLTRB(_side, 16, _side, 18),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const CardTitle('Strength'),
-          const SizedBox(height: 16),
-          if (gain != null) ...[_curve(), const SizedBox(height: 16)],
-          ValueWithNote(
-            percentText(gain),
-            gain == null
-                ? 'repeat an exercise first'
-                : _since(data.strength.together.first.date),
+      corner: ZSize.cardCorner,
+      onDark: true,
+      child: ClipRRect(
+        borderRadius: const BorderRadius.all(Radius.circular(ZSize.cardCorner)),
+        child: ColoredBox(
+          color: WavePalette.ground,
+          child: DefaultTextStyle.merge(
+            style: ZText.body.copyWith(color: WavePalette.text),
+            child: large
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [_title(), waves, _words(context, value, note)],
+                  )
+                : SizedBox(
+                    height: _height,
+                    child: Stack(
+                      children: [
+                        Positioned.fill(child: waves),
+                        Positioned(top: 0, left: 0, right: 0, child: _title()),
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          child: _words(context, value, note),
+                        ),
+                      ],
+                    ),
+                  ),
           ),
-          // A loss is no gain to name.
-          if (gain != null && (biggest?.gainPercent ?? 0).round() > 0) ...[
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.only(top: 12),
-              decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: context.z.nightRaised)),
-              ),
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                spacing: 12,
-                children: [
-                  Text(
-                    'Biggest gain',
-                    style: ZText.small.copyWith(color: context.z.onNightSoft),
-                  ),
-                  Text(
-                    '${biggest!.exercise.name} '
-                    '${percentText(biggest.gainPercent)}',
-                    style: ZText.smallStrong,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }
 
-  /// The card says its value, so the line is only a picture.
-  Widget _curve() => Padding(
-    padding: const EdgeInsets.only(right: _side),
-    child: ExcludeSemantics(
-      child: ZLine(
-        points: data.strength.together,
-        highlightFrom: data.today,
-        height: 92,
-        axes: false,
-        onDark: true,
-        until: data.today,
-        semanticLabel: 'Strength',
-      ),
+  /// The arrow stands on a disc, so that no wave crosses it.
+  Widget _title() => const Padding(
+    padding: EdgeInsets.fromLTRB(18, 10, 7, 0),
+    child: Row(
+      children: [
+        Expanded(child: CardTitle('Strength')),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: WavePalette.ground,
+            shape: BoxShape.circle,
+          ),
+          child: SizedBox.square(
+            dimension: 30,
+            child: Center(child: CardArrow(WavePalette.text)),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _words(BuildContext context, String value, String note) => Padding(
+    padding: const EdgeInsets.fromLTRB(18, 0, 12, 14),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      spacing: 6,
+      children: [
+        BigValue(value),
+        Text(note, style: ZText.small.copyWith(height: 1.2)),
+      ],
     ),
   );
 }

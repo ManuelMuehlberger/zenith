@@ -421,6 +421,41 @@ abstract final class ChartPalette {
   static const lastTime = Color(0xFFD5D8D4);
 }
 
+/// The card "Weight lifted": the water, its ripples and the sides of the
+/// letters.
+// policy: allow-public-api the card "Weight lifted".
+abstract final class LiftedPalette {
+  static const water = Color(0xFF151616);
+  static const ripple = Color(0xFF262929);
+  static const newest = Color(0xFF4A271D);
+
+  /// The same beside the letters, where they are lit.
+  static const rippleLit = Color(0xFF353A3A);
+  static const newestLit = Color(0xFF7A3623);
+  static const face = Color(0xFFFFFFFF);
+
+  /// Where the soft edge of the light is taken from, only its alpha counts.
+  static const mask = Color(0xFFFFFFFF);
+
+  /// The layers of the sides, from the oldest part to the newest one.
+  static const sides = [
+    Color(0xFF43170D),
+    Color(0xFF5F1E0E),
+    Color(0xFF842810),
+    Color(0xFFAA3313),
+    Color(0xFFD54420),
+    Color(0xFFFF5330),
+  ];
+
+  /// With fewer than five parts the tones are further apart.
+  static const fewSides = [
+    Color(0xFF5A1C0E),
+    Color(0xFF8A2810),
+    Color(0xFFC23A17),
+    Color(0xFFFF5330),
+  ];
+}
+
 /// The only shadows of the app (SZ2).
 // policy: allow-public-api redesign contract
 abstract final class ZShadows {
@@ -472,4 +507,87 @@ abstract final class SunPalette {
     Color(0xFF141515),
     Color(0xFF141515),
   ];
+}
+
+/// The mouths of the mood, on its orange card.
+// policy: allow-public-api redesign contract
+abstract final class MoodPalette {
+  /// From 1 (Bad) to 5 (Great).
+  static const mouths = [
+    Color(0xFF141515),
+    Color(0xFF7D1F08),
+    Color(0xFFFF9C83),
+    Color(0xFFFFD3C6),
+    Color(0xFFFFFFFF),
+  ];
+
+  /// The line through the columns.
+  static const line = Color(0xFFE5401C);
+
+  /// Behind a chosen mood. A shade lighter than [line], so that its words
+  /// keep 4.5:1.
+  static const chosen = Color(0xFFE8431F);
+
+  /// A group that is as usual, and one with too few workouts.
+  static const usual = Color(0xFFA3A7A2);
+  static const tooFew = Color(0xFFC9CCC7);
+}
+
+/// The waves of strength and the hill behind them, on a flat dark card.
+// policy: allow-public-api the strength card and page
+abstract final class WavePalette {
+  /// The card, and the edge that sets one wave off from the next.
+  static const ground = Color(0xFF151616);
+
+  /// Exercises that are not one of the shown waves, and all after the chosen
+  /// day.
+  static const faint = Color(0xFF343737);
+
+  /// The waves of the page by the place in the order of their gains.
+  static const ranked = [
+    Color(0xFFFF5330),
+    Color(0xFFFFFFFF),
+    Color(0xFFC73E1A),
+    Color(0xFFFFC4B2),
+    Color(0xFF9A9E99),
+  ];
+
+  /// The waves of the card that are not among the ranked ones.
+  static const others = [
+    Color(0xFFF59C83),
+    Color(0xFFFFFFFF),
+    Color(0xFFFF5330),
+    Color(0xFFFFD3C6),
+    Color(0xFFC73E1A),
+  ];
+
+  /// The layers of the hill from its edge down, and after the chosen day.
+  static const hill = [
+    Color(0xFF8A2C15),
+    Color(0xFF6B2411),
+    Color(0xFF4E1C0E),
+    Color(0xFF38150C),
+    Color(0xFF251210),
+  ];
+  static const hillPast = [
+    Color(0xFF262828),
+    Color(0xFF232525),
+    Color(0xFF202222),
+    Color(0xFF1D1F1F),
+    Color(0xFF1A1C1C),
+  ];
+
+  /// The mark of "Overall".
+  static const overall = Color(0xFFA8371B);
+
+  static const grid = Color(0xFF2C2E2E);
+  static const startLine = Color(0xFF4A4D4D);
+  static const label = Color(0xFFADB1AD);
+  static const text = Color(0xFFFFFFFF);
+
+  /// The chosen "Overall".
+  static const chosen = Color(0xFF343737);
+
+  /// A muscle from the least to the most gained.
+  static const glow = [Color(0xFF8A2E18), Color(0xFFE2482A), Color(0xFFFFA58E)];
 }

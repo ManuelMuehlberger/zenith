@@ -43,4 +43,13 @@ void main() {
   test('a moved list folds a little slower than a sheet opens', () {
     expect(ZMotion.fold, const Duration(milliseconds: 280));
   });
+
+  test(
+    'the waves change slower than a page and come back a little quicker',
+    () {
+      expect(ZMotion.waveTurn, const Duration(milliseconds: 360));
+      expect(ZMotion.waveMorph, const Duration(milliseconds: 480));
+      expect(ZMotion.waveReturn, const Duration(milliseconds: 320));
+    },
+  );
 }

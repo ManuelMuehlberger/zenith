@@ -327,4 +327,34 @@ void main() {
     await pumpZ(tester, FigureTurnButton(side: FigureSide.back, onTap: () {}));
     expect(find.bySemanticsLabel('Show the front'), findsOneWidget);
   });
+
+  testWidgets('takes colours and words of its own for a muscle', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    const own = Color(0xFF123456);
+    await pumpZ(
+      tester,
+      SizedBox(
+        width: 180,
+        height: 392,
+        child: BodyFigure(
+          shape: FigureShape.male,
+          side: FigureSide.front,
+          tones: const {},
+          fills: const {Muscle.chest: own},
+          values: const {Muscle.chest: '+12%'},
+          onTap: (_) {},
+          semanticLabel: 'Front',
+        ),
+      ),
+    );
+
+    expect(_drawing, _fills(own));
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Chest')),
+      isSemantics(value: '+12%'),
+    );
+    semantics.dispose();
+  });
 }

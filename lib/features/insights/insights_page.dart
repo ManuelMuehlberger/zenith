@@ -14,11 +14,13 @@ import 'card_entrance.dart';
 import 'empty_cards.dart';
 import 'insight_card.dart';
 import 'insights_data.dart';
+import 'mood_card.dart';
 import 'strength_all_card.dart';
 import 'strength_cards.dart';
 import 'sun_card.dart';
 import 'volume_cards.dart';
 import 'weight_cards.dart';
+import 'weight_lifted_card.dart';
 import 'workout_cards.dart';
 
 /// The third tab: workouts, volume, strength and body weight at a glance.
@@ -122,6 +124,7 @@ class _InsightsPageState extends State<InsightsPage> {
 
   void _volume() => unawaited(Routes.volume(context));
   void _strength() => unawaited(Routes.strength(context));
+  void _mood() => unawaited(Routes.mood(context));
   void _weight() => unawaited(Routes.bodyWeight(context));
   void _history() => unawaited(Routes.history(context));
   void _workout(String id) => unawaited(Routes.pastWorkout(context, id));
@@ -134,6 +137,7 @@ class _InsightsPageState extends State<InsightsPage> {
 
   List<Widget> _week(InsightsData data) => [
     WeekWorkoutsCard(data: data, onHistory: _history, onWorkout: _workout),
+    ?WeightLiftedCard.of(data),
     TilePair(
       VolumeTile(data: data, onTap: _volume),
       StrengthTile(data: data, onTap: _strength),
@@ -147,6 +151,7 @@ class _InsightsPageState extends State<InsightsPage> {
   List<Widget> _weeks(InsightsData data) => [
     VolumeWeeksCard(data: data, onTap: _volume),
     CalendarCard(data: data, onHistory: _history, onWorkout: _workout),
+    ?WeightLiftedCard.of(data),
     TilePair(
       StrengthTile(data: data, onTap: _strength),
       WeightTile(data: data, onTap: _weight),
@@ -162,11 +167,19 @@ class _InsightsPageState extends State<InsightsPage> {
       VolumeAllTile(data: data, onTap: _volume),
       WeightTile(data: data, onTap: _weight),
     ),
+    if (data.moods.isNotEmpty)
+      MoodCard(
+        moods: data.moods,
+        first: data.firstWorkout!,
+        today: data.today,
+        onTap: _mood,
+      ),
   ];
 
   List<Widget> _months(InsightsData data) => [
     StrengthMonthsCard(data: data, onTap: _strength),
     VolumeMonthsCard(data: data, onTap: _volume),
+    ?WeightLiftedCard.of(data),
     TilePair(
       WorkoutsTile(data: data, onTap: _history),
       WeightTile(data: data, onTap: _weight),
