@@ -85,6 +85,43 @@ void main() {
     expect(painter(41).hasDots, isFalse);
   });
 
+  test('keeps the first weight below the line', () {
+    double top(List<double> values) {
+      final painter = WeightHistoryPainter(
+        days: const [0, 10, 20, 100],
+        values: values,
+        first: '84.0 kg',
+        colors: ZColors.light,
+        scaler: TextScaler.noScaling,
+      );
+      // Points at 4, 24, 44 and 204, the weight ends at 42 + 2.
+      return painter.labelTop(painter.points(210), 42);
+    }
+
+    // A rising line leaves it at the first dot.
+    expect(top([70, 71, 72, 84]), 48 + 7);
+    // A falling line pushes it down, but only as far as they share the width.
+    expect(top([84, 80, 77, 70]), closeTo(6 + 21 + 7, 0.01));
+    // Also a part of the line that only starts above it.
+    expect(top([84, 84, 84, 70]), closeTo(6 + 7, 0.01));
+
+    double steep({Set<int> breaks = const {}}) {
+      final painter = WeightHistoryPainter(
+        days: const [0, 100],
+        values: const [84, 70],
+        breaks: breaks,
+        first: '84.0 kg',
+        colors: ZColors.light,
+        scaler: TextScaler.noScaling,
+      );
+      return painter.labelTop(painter.points(210), 102);
+    }
+
+    expect(steep(), closeTo(6 + 21 + 7, 0.01));
+    // Nothing is drawn in a gap.
+    expect(steep(breaks: {0}), 6 + 7);
+  });
+
   testWidgets('leaves a gap at a long time without an entry', (tester) async {
     // Two entries, a break, and one more.
     bool gap(String method, List<Object?> arguments) {
