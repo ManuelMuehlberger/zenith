@@ -211,10 +211,12 @@ class TurningMedalState extends State<TurningMedal>
     if (event.pointer != _pointer) return;
     final delta = event.delta;
     _way += delta.dx.abs() + delta.dy.abs();
-    _last = delta.dx * _perPoint;
+    // The front goes with the finger: it goes left as the turn grows and up as
+    // the tip grows.
+    _last = -delta.dx * _perPoint;
     _pose.value = pose.turned(
       turn: pose.turn + _last,
-      tip: (pose.tip + delta.dy * _perPoint).clamp(_lowestTip, _highestTip),
+      tip: (pose.tip - delta.dy * _perPoint).clamp(_lowestTip, _highestTip),
     );
   }
 
