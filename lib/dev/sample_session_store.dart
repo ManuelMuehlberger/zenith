@@ -423,7 +423,11 @@ class SampleSessionStore extends SampleStore implements SessionStore {
   Future<void> discard() async {
     data.command();
     _end();
+    if (discardTakes case final wait?) await Future<void>.delayed(wait);
   }
+
+  /// How long the store is still busy once the discarded workout is gone.
+  Duration? discardTakes;
 
   void _end() {
     data

@@ -148,9 +148,17 @@ abstract final class Routes {
       _push(context, const PlatesPage());
 
   /// Closes every page and selects the Home tab.
-  static void home(BuildContext context) {
-    AppState.of(context).tab.value = ZTab.home;
-    Navigator.of(context).popUntil((route) => route.isFirst);
+  static void home(BuildContext context) => homeFrom(context)();
+
+  /// [home] for later, when [context] may be gone.
+  static VoidCallback homeFrom(BuildContext context) {
+    final app = AppState.of(context);
+    final navigator = Navigator.of(context);
+    return () {
+      if (!navigator.mounted) return;
+      app.tab.value = ZTab.home;
+      navigator.popUntil((route) => route.isFirst);
+    };
   }
 
   static Future<void> _fly(BuildContext context, Widget page) =>
