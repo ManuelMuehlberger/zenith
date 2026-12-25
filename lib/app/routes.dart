@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/muscle.dart';
+import '../features/achievements/achievement_data.dart';
 import '../features/achievements/achievements_page.dart';
+import '../features/achievements/all_medals_page.dart';
 import '../features/body_weight/body_weight_page.dart';
 import '../features/exercises/exercise_info_page.dart';
 import '../features/exercises/exercise_library_page.dart';
@@ -101,6 +103,11 @@ abstract final class Routes {
       _push(context, WorkoutProgressPage(planId: planId, workoutId: workoutId));
   static Future<void> achievements(BuildContext context) =>
       _push(context, const AchievementsPage());
+
+  /// Every reached medal of one [kind].
+  static Future<void> allAchievements(BuildContext context, AwardKind kind) =>
+      _push(context, AllMedalsPage(kind: kind));
+
   static Future<void> profile(BuildContext context) =>
       _push(context, const ProfilePage());
 

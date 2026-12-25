@@ -9,6 +9,19 @@ import '../../theme/palettes.dart';
 // policy: allow-public-api part of the medal component.
 enum MedalShape { ripples, bloom, horizon, cut, twist }
 
+/// The colour of the card below a medal.
+// policy: allow-public-api part of the medal component.
+enum MedalGround {
+  peach(MedalPalette.peachGround),
+  steel(MedalPalette.steelGround),
+  gold(MedalPalette.goldGround);
+
+  const MedalGround(this.colors);
+
+  /// From the top to the bottom of the card.
+  final List<Color> colors;
+}
+
 /// How a medal is held and what moves on it. The defaults are its rest.
 // policy: allow-public-api part of the medal component.
 @immutable
@@ -79,6 +92,7 @@ class MedalLook {
     required this.numberWidth,
     required this.lobes,
     required this.tones,
+    required this.ground,
     this.layers = 0,
     this.numberY = 0,
     this.zoom = 1.27,
@@ -97,6 +111,7 @@ class MedalLook {
     numberWidth: weight.length > 2 ? .88 : .76,
     lobes: count.clamp(1, 13) * 2 * math.pi / 1.95,
     tones: MedalPalette.ripples,
+    ground: MedalGround.peach,
   );
 
   /// Weeks in a row: one petal for each week, a new row every 13 weeks.
@@ -109,6 +124,7 @@ class MedalLook {
       lobes: math.min(weeks, 13).toDouble(),
       layers: rows,
       tones: MedalPalette.petals[rows - 1],
+      ground: MedalGround.steel,
       ink: weeks % 52 == 0
           ? MedalPalette.goldMiddle
           : MedalPalette.flowerMiddle,
@@ -139,6 +155,7 @@ class MedalLook {
       lobes: 0,
       layers: hills.length,
       tones: [rim, sky, ...hills],
+      ground: _workoutGround(workouts),
       sun: sun,
       numberInk: MedalPalette.paper,
       rest: const MedalPose(tip: .30, turn: -.24),
@@ -163,6 +180,7 @@ class MedalLook {
       layers: quarters < 4 ? 1 : (quarters < 6 ? 2 : 3),
       gloss: .35,
       tones: const [MedalPalette.steel],
+      ground: MedalGround.steel,
       ink: MedalPalette.steelDark,
       sun: MedalPalette.steelLight,
     );
@@ -176,6 +194,7 @@ class MedalLook {
     lobes: const [2.0, 4.0, 7.0, 11.0, 16.0, 22.0][step.clamp(0, 5)],
     gloss: .5,
     tones: MedalPalette.goldRibbon,
+    ground: MedalGround.gold,
   );
 
   final MedalShape shape;
@@ -189,10 +208,19 @@ class MedalLook {
   final int layers;
   final double gloss;
   final List<Color> tones;
+  final MedalGround ground;
   final Color ink;
   final Color sun;
   final Color numberInk;
   final MedalPose rest;
+
+  /// As the medal of the workouts is coloured: the later hundreds repeat.
+  static MedalGround _workoutGround(int workouts) {
+    final peach = workouts < 100
+        ? workouts < 25 || workouts >= 50
+        : (workouts ~/ 100 - 1) % 4 == 1;
+    return peach ? MedalGround.peach : MedalGround.steel;
+  }
 
   /// The colour that stands for the medal where it cannot be drawn.
   Color get mainTone => switch (shape) {

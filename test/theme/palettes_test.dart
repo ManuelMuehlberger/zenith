@@ -136,4 +136,19 @@ void main() {
     expect(WavePalette.ranked, isNot(contains(WavePalette.ground)));
     expect(WavePalette.hill, hasLength(WavePalette.hillPast.length));
   });
+
+  test('words on the card below a medal can be read', () {
+    for (final ground in [
+      MedalPalette.peachGround,
+      MedalPalette.steelGround,
+      MedalPalette.goldGround,
+    ]) {
+      for (final color in ground) {
+        expect(
+          _contrast(const Color(0xFF343737), color),
+          greaterThanOrEqualTo(4.5),
+        );
+      }
+    }
+  });
 }

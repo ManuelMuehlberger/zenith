@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/app_state.dart';
 import 'package:zenith/app/routes.dart';
+import 'package:zenith/features/achievements/achievement_data.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/features/exercises/exercise_info_page.dart';
@@ -33,9 +34,13 @@ final _routes = <(String, Future<Object?> Function(BuildContext), String?)>[
   ('History', Routes.history, null),
   ('Workout time', Routes.workoutTime, null),
   ('Achievements', Routes.achievements, null),
+  ('New bests', _allNewBests, null),
   ('Profile', Routes.profile, null),
   ('Plates', Routes.plates, null),
 ];
+
+Future<void> _allNewBests(BuildContext context) =>
+    Routes.allAchievements(context, AwardKind.record);
 
 const _start = Key('start');
 

@@ -704,6 +704,7 @@ class Milestone {
 class AchievementReport {
   const AchievementReport({
     required this.records,
+    required this.newBests,
     required this.weeksInARow,
     required this.workouts,
     required this.newBestCount,
@@ -714,7 +715,8 @@ class AchievementReport {
   /// The newest record of each exercise, newest first.
   final List<NewBest> records;
 
-  /// All new bests ever.
+  /// Every new best ever, newest first, and their number.
+  final List<NewBest> newBests;
   final int newBestCount;
 
   /// Each list has all reached ones and the next open one.
@@ -1563,6 +1565,8 @@ abstract final class Routes {
   static Future<void> workoutTime(BuildContext context) => _todo();
   static Future<void> pastWorkout(BuildContext context, String id) => _todo();
   static Future<void> achievements(BuildContext context) => _todo();
+  static Future<void> allAchievements(BuildContext context, AwardKind kind) =>
+      _todo();
 
   /// Every time of one workout. Opens on [workoutId], else on the latest.
   static Future<void> workoutProgress(
@@ -2420,7 +2424,10 @@ Future<double?> showBodyWeightSheet(
 One library; the parts are in `lib/ui/medals/`. A reached medal is drawn by a fragment shader, one for each `MedalShape`.
 
 ```dart
-/// The numbers a medal is drawn from.
+/// The colour of the card below a medal.
+enum MedalGround { peach, steel, gold }
+
+/// The numbers a medal is drawn from. [ground] is its card colour.
 class MedalLook {
   factory MedalLook.newBest(String weight, {required int count});
   factory MedalLook.weeks(int weeks);

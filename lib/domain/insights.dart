@@ -321,6 +321,7 @@ class Milestone {
 class AchievementReport {
   const AchievementReport({
     required this.records,
+    required this.newBests,
     required this.weeksInARow,
     required this.workouts,
     required this.newBestCount,
@@ -331,7 +332,8 @@ class AchievementReport {
   /// The newest record of each exercise, newest first.
   final List<NewBest> records;
 
-  /// All new bests ever.
+  /// Every new best ever, newest first, and their number.
+  final List<NewBest> newBests;
   final int newBestCount;
 
   /// Each list has all reached ones and the next open one.

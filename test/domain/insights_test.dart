@@ -143,6 +143,7 @@ void main() {
       ),
     );
     final achievements = AchievementReport(
+      newBests: const [],
       records: [best],
       weeksInARow: [Milestone(target: 3, current: 1)],
       workouts: [],

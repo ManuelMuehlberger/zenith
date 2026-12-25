@@ -292,6 +292,8 @@ void main() {
       final report = achievements(sample.workouts);
 
       expect(report.records, hasLength(12));
+      expect(report.newBests, hasLength(report.newBestCount));
+      expect(report.newBests.first, same(report.records.first));
       final front = report.records.first;
       expect(
         (front.exercise.name, front.kg, front.previousKg),

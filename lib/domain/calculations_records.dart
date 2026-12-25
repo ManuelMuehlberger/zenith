@@ -203,9 +203,12 @@ AchievementReport achievementReport(
   final bests = past.map(records.add).toList();
   final (row, rowReachedOn) = _weekRows(past, today, weeklyGoal);
   final count = past.length;
+  // The newest workout comes first, inside it the order of its exercises.
+  final newBests = [for (final ofWorkout in bests.reversed) ...ofWorkout];
   return AchievementReport(
-    records: List.unmodifiable(_newestRecords(bests)),
-    newBestCount: bests.fold(0, (sum, ofWorkout) => sum + ofWorkout.length),
+    records: List.unmodifiable(_newestOfEach(newBests)),
+    newBests: List.unmodifiable(newBests),
+    newBestCount: newBests.length,
     weeksInARow: milestonesOf(
       targetsFrom(_weekTargets, _weekStep),
       row,
@@ -221,11 +224,10 @@ AchievementReport achievementReport(
   );
 }
 
-/// The newest record of each exercise. The newest workout comes first, inside
-/// it the order of its exercises.
-Iterable<NewBest> _newestRecords(List<List<NewBest>> bests) {
+/// The first of each exercise in [newBests], which are newest first.
+Iterable<NewBest> _newestOfEach(List<NewBest> newBests) {
   final newest = <String, NewBest>{};
-  for (final best in bests.reversed.expand((ofWorkout) => ofWorkout)) {
+  for (final best in newBests) {
     newest.putIfAbsent(best.exercise.id, () => best);
   }
   return newest.values;

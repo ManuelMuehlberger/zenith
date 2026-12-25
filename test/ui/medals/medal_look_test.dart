@@ -72,4 +72,27 @@ void main() {
     expect((half.tip, half.turn, half.shut), (.5, 1, .5));
     expect(half.turned(turn: 3).turn, 3);
   });
+
+  test('each kind has the ground of its card', () {
+    expect(MedalLook.newBest('60', count: 1).ground, MedalGround.peach);
+    expect(MedalLook.weeks(3).ground, MedalGround.steel);
+    expect(MedalLook.bodyWeight(4).ground, MedalGround.steel);
+    expect(MedalLook.lifted('10', step: 0).ground, MedalGround.gold);
+    final workouts = [1, 10, 25, 50, 100, 200, 300, 400, 500, 600];
+    expect(
+      [for (final done in workouts) MedalLook.workouts(done).ground.name],
+      [
+        'peach',
+        'peach',
+        'steel',
+        'peach',
+        'steel',
+        'peach',
+        'steel',
+        'steel',
+        'steel',
+        'peach',
+      ],
+    );
+  });
 }

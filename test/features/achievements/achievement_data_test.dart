@@ -1,84 +1,113 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/achievements/achievement_data.dart';
-import 'package:zenith/ui/medals.dart';
 
 import 'achievements_harness.dart';
 
+Future<void> _inPounds(SampleStores stores) =>
+    stores.profile.save(const Profile(name: 'Alex', unit: WeightUnit.lb));
+
 void main() {
-  test('each award has its medal and the ring its stripes', () {
+  test('a card shows the latest new bests or the last two and the next', () {
     final data = AchievementData.read(sampleStores());
 
-    final record = data.records.first;
-    expect(record.count, greaterThan(1));
-    expect(record.look, MedalLook.newBest(record.value, count: record.count));
-    for (final award in data.weeks) {
-      expect(award.look, MedalLook.weeks(award.target));
-      expect(award.stripes, award.target);
-    }
-    for (final award in data.workouts) {
-      expect(award.look, MedalLook.workouts(award.target));
-      expect(award.stripes, award.target > 13 ? 40 : award.target);
-    }
-  });
-
-  test('takes the first record of the latest three workouts', () {
-    final data = AchievementData.read(sampleStores());
-
-    expect(data.records.map((a) => a.caption), [
+    expect(data.onCard(AwardKind.record).map((a) => a.caption), [
       'Front squat',
+      'Romanian deadlift',
       'Barbell row',
-      'Bench press',
     ]);
-    expect(data.records.map((a) => a.when), [
-      'Yesterday, up from 67.5 kg',
-      'Saturday, up from 57.5 kg',
-      'Wednesday 9 December, up from 57.5 kg',
+    expect(data.onCard(AwardKind.workouts).map((a) => a.caption), [
+      '14 Oct',
+      '19 Dec',
+      '51 of 100',
     ]);
+    expect(data.more(AwardKind.workouts), 4);
+    expect(data.more(AwardKind.weeks), isNull);
+    expect(data.reached(AwardKind.record).length, data.more(AwardKind.record));
+    expect(data.next(AwardKind.record), isNull);
   });
 
-  test('names the milestones', () {
-    final data = AchievementData.read(sampleStores());
+  test('of one day the rarest medal is the newest', () {
+    final newest = AchievementData.read(sampleStores()).newest!;
 
-    expect(data.weeks.map((a) => a.title), [
-      'Three weeks in a row',
-      'Seven weeks in a row',
-    ]);
-    expect(data.workouts.map((a) => a.title).take(2), [
-      'First workout',
-      '10 workouts',
-    ]);
-    expect(data.workouts.first.when, 'Wednesday 19 August');
-    expect(data.weeks.last.label, '7 weeks in a row, 3 of 7');
-    expect(data.workouts.last.progress, 0.51);
+    expect(newest.kind, AwardKind.bodyWeight);
+    expect(
+      (newest.title, newest.line),
+      ('Your body weight', '80 kg, yesterday'),
+    );
   });
 
-  test('weight added to a bodyweight exercise has no weight before', () {
+  test('a new best says what it added and what was before', () {
+    final record = AchievementData.read(oneRecord()).latest.single;
+
+    expect(record.big, '60 kg');
+    expect(record.gain, '+10 kg');
+    expect(record.about, '1 new best since December');
+    expect(record.before!.number, '50');
+    expect(record.label, 'Bench press, new best, 18 Dec');
+  });
+
+  test('weight added to a bodyweight exercise has no medal before', () {
     final data = AchievementData.read(oneRecord(before: 0, now: 10));
 
-    expect(data.records.single.when, 'Friday');
+    expect(data.latest.single.before, isNull);
   });
 
-  test('a past year is named', () {
+  test('only the newest of an exercise counts up to now', () {
     final stores = oneRecord();
-    bench(stores, DateTime(2025, 1, 6, 9), 40);
+    bench(stores, DateTime(2026, 12, 20, 9), 65);
 
     final data = AchievementData.read(stores);
 
-    expect(data.workouts.first.caption, '6 Jan 2025');
-    expect(data.workouts.first.when, 'Monday 6 January 2025');
-    // A record of the last days is named by its weekday alone.
-    expect(data.records.first.when, startsWith('Friday'));
+    expect(data.latest, hasLength(1));
+    expect(data.reached(AwardKind.record).map((a) => a.about), [
+      '2 new bests since December',
+      'New best number 1',
+    ]);
+  });
+
+  test('nothing reached leaves only the open ones', () {
+    final data = AchievementData.read(sampleStores(SampleVariant.empty));
+
+    expect(data.newest, isNull);
+    expect(data.onCard(AwardKind.record), isEmpty);
+    expect(data.next(AwardKind.lifted)!.caption, '0 of 10');
+    expect(data.next(AwardKind.bodyWeight)!.caption, 'Needs your weight');
+  });
+
+  test('the weeks in a row say since when and the goal', () {
+    final weeks = AchievementData.read(sampleStores()).reached(AwardKind.weeks);
+
+    expect(weeks.single.title, '3 weeks in a row');
+    expect(weeks.single.about, '3 workouts or more each week');
+    expect(weeks.single.under, '30 Nov to 20 Dec');
+  });
+
+  test('tonnes in kg, the same weights written in pounds', () async {
+    final stores = sampleStores();
+    var lifted = AchievementData.read(stores).onCard(AwardKind.lifted);
+    expect(lifted.map((a) => a.title), [
+      '50 tonnes',
+      '100 tonnes',
+      '250 tonnes',
+    ]);
+
+    await _inPounds(stores);
+    lifted = AchievementData.read(stores).onCard(AwardKind.lifted);
+
+    expect(lifted.first.title, '110,231 lb');
+    expect(lifted.first.value, '110k');
+    expect(lifted.last.caption, endsWith('of 551,156'));
   });
 
   test('shows weights in pounds', () async {
     final stores = oneRecord();
-    await stores.profile.save(const Profile(name: 'Alex', unit: WeightUnit.lb));
+    await _inPounds(stores);
 
-    final record = AchievementData.read(stores).records.single;
+    final record = AchievementData.read(stores).latest.single;
 
-    expect(record.value, '132.5');
-    expect(record.unit, 'lb');
-    expect(record.when, 'Friday, up from 110 lb');
+    expect((record.value, record.unit), ('132.5', 'lb'));
+    expect(record.gain, '+22.5 lb');
   });
 }
