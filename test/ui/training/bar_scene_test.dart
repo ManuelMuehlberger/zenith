@@ -1,3 +1,5 @@
+import 'dart:ui' show PictureRecorder;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/profile.dart';
@@ -33,5 +35,36 @@ void main() {
       );
       expect(tester.takeException(), isNull);
     }
+  });
+
+  test('only a loaded bar has a clip', () async {
+    final numbers = SolidNumbers();
+    addTearDown(numbers.dispose);
+    BarScene scene(List<double> load) => BarScene(
+      SolidPlates(
+        stack: PlateStack(wide: (_) => .3, room: BarScene.room)
+          ..show(load, still: true),
+        unit: WeightUnit.kg,
+        colours: PlateColours.zenith,
+        numbers: numbers,
+      ),
+    );
+    Future<int> clips(List<double> load) async {
+      final recorder = PictureRecorder();
+      scene(load).paint(Canvas(recorder), const Size(390, BarScene.tallest));
+      final image = await recorder.endRecording().toImage(390, 270);
+      final data = (await image.toByteData())!.buffer.asUint8List();
+      image.dispose();
+      var orange = 0;
+      for (var i = 0; i < data.length; i += 4) {
+        final (r, g, b) = (data[i], data[i + 1], data[i + 2]);
+        if (r > 180 && g < 110 && b < 90) orange++;
+      }
+      return orange;
+    }
+
+    // Only the handle of the clip is orange: 25 kg is black.
+    expect(await clips([]), 0);
+    expect(await clips([25]), greaterThan(40));
   });
 }

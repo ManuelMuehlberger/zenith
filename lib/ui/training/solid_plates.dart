@@ -72,6 +72,19 @@ abstract final class Parts {
   /// How far the face of a plate lies behind its rim.
   static double dish(int kind) => min(.07, _sizes[kind].$2 * .22);
 
+  static final _clip = Mesh.turned(const [
+    (.2, -.13, 0),
+    (.4, -.13, .04),
+    (.4, .13, .04),
+    (.2, .13, 0),
+  ], sides: 40);
+  static final _handle = Mesh.block(.22, .62, .2, corner: .07);
+
+  /// The clip that keeps the plates on a bar.
+  static void paintClip(SolidCanvas solid, Pose pose) => solid
+    ..solid(_clip, pose, dark)
+    ..solid(_handle, pose.moved(0, .5, 0), accent);
+
   /// The steel ring in the middle of a plate.
   static final hub = Mesh.turned(const [
     (.36, -.5, 0),
@@ -174,7 +187,9 @@ class SolidPlates {
       } else {
         _numbers(solid, plate.weight, kind, pose, ink);
       }
-      if (i + 1 < all.length) _shade(solid, kind, pose, all[i + 1]);
+      if (i + 1 < all.length) {
+        _shade(solid, kind, pose, all[i + 1], peg.out.length);
+      }
       if (i + 1 == all.length && !lying) {
         solid.solid(
           Parts.hub,
@@ -182,6 +197,16 @@ class SolidPlates {
           Parts.steel,
         );
       }
+    }
+  }
+
+  /// The plates on a [peg] that points away from the viewer, who sees their
+  /// backs.
+  void paintBehind(SolidCanvas solid, Pose peg) {
+    for (final plate in stack.all.toList().reversed) {
+      final kind = plateKind(plate.weight, unit);
+      final (fill, _) = plateLook(colours, plate.weight, unit);
+      solid.solid(Parts.plate(kind), _pose(plate, peg), Stuff(fill));
     }
   }
 
@@ -241,15 +266,22 @@ class SolidPlates {
     });
   }
 
-  /// The shadow of the [next] plate on the face of this one.
-  void _shade(SolidCanvas solid, int kind, Pose pose, StackedPlate next) {
+  /// The shadow of the [next] plate on the face of this one. The plates are
+  /// drawn [scale] times as large as they are.
+  void _shade(
+    SolidCanvas solid,
+    int kind,
+    Pose pose,
+    StackedPlate next,
+    double scale,
+  ) {
     final (radius, wide) = _sizes[kind];
     final face = pose.moved(0, 0, wide / 2);
     final out = face.out.unit;
     final sun = Light.sun;
     final toFace = sun.dot(out);
     if (toFace < .05) return;
-    final slide = (sun - out * toFace) * (-.13 / toFace);
+    final slide = (sun - out * toFace) * (-.13 * scale / toFace);
     final edge = plateRadius(next.weight, unit) * next.size + .03;
     final from = Pose.move(slide.x, slide.y, slide.z) * face;
     solid.canvas
@@ -257,7 +289,7 @@ class SolidPlates {
       ..clipPath(solid.camera.disc(face, radius * .98))
       ..drawPath(
         solid.camera.disc(
-          from * Pose.size(1 / max(.02, pose.out.length)),
+          from * Pose.size(scale / max(.02, pose.out.length)),
           edge,
         ),
         Paint()

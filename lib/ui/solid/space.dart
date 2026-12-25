@@ -68,6 +68,15 @@ class Pose {
   Pose moved(double x, double y, double z) =>
       Pose._(right, up, out, point(Vec(x, y, z)));
 
+  /// Whether nothing of it differs from [other].
+  bool same(Pose other) =>
+      _same(right, other.right) &&
+      _same(up, other.up) &&
+      _same(out, other.out) &&
+      _same(at, other.at);
+
+  static bool _same(Vec a, Vec b) => a.x == b.x && a.y == b.y && a.z == b.z;
+
   Vec direction(Vec of) => right * of.x + up * of.y + out * of.z;
   Vec point(Vec of) => direction(of) + at;
 }
@@ -102,6 +111,13 @@ class Camera {
       middle.dx + way.dot(right) * scale,
       middle.dy - way.dot(up) * scale,
     );
+  }
+
+  /// Where the light of a sun in the direction [sun] throws the shadow of
+  /// [point] on the floor at [floor].
+  Offset fallen(Vec point, double floor, Vec sun) {
+    final by = (point.y - floor) / sun.y;
+    return project(Vec(point.x - sun.x * by, floor, point.z - sun.z * by));
   }
 
   /// The outline of a disc in the plane z = 0 of [pose].

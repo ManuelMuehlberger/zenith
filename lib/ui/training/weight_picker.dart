@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/dumbbells.dart';
 import '../../domain/exercise.dart';
+import '../../domain/plate_machine.dart';
 import '../../domain/profile.dart';
 import '../../theme/zenith_tokens.dart';
 import '../controls.dart';
@@ -22,6 +23,7 @@ class ZWeightPicker extends StatelessWidget {
     required this.unit,
     required this.onChanged,
     this.loadsPlates = false,
+    this.machine = PlateMachine.arm,
     this.onLoadsPlates,
     this.colours = PlateColours.zenith,
     this.platesOff = const [],
@@ -39,6 +41,10 @@ class ZWeightPicker extends StatelessWidget {
 
   /// Whether a machine is loaded with plates.
   final bool loadsPlates;
+
+  /// Which machine is drawn when it takes plates. On a
+  /// [PlateMachine.floorBar] a barbell takes them on one end only.
+  final PlateMachine machine;
 
   /// Shows the switch for it.
   final ValueChanged<bool>? onLoadsPlates;
@@ -60,6 +66,7 @@ class ZWeightPicker extends StatelessWidget {
 
   Widget _plates(PlateRig rig) => PlatePicker(
     rig: rig,
+    machine: machine,
     kg: kg,
     unit: unit,
     onChanged: onChanged,
@@ -77,9 +84,12 @@ class ZWeightPicker extends StatelessWidget {
   double get _left => room - (_asksForPlates ? ZSize.button + 15 : 0);
 
   Widget get _picker => switch (equipment) {
+    Equipment.barbell when machine == PlateMachine.floorBar => _plates(
+      PlateRig.oneEnd,
+    ),
     Equipment.barbell => _plates(PlateRig.bar),
     Equipment.bodyweight => _plates(PlateRig.belt),
-    Equipment.machine when loadsPlates => _plates(PlateRig.sled),
+    Equipment.machine when loadsPlates => _plates(PlateRig.machine),
     Equipment.machine || Equipment.cable => StackPicker(
       equipment: equipment,
       kg: kg,

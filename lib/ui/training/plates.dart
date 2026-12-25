@@ -7,17 +7,24 @@ import '../../domain/weight_step.dart';
 import '../../domain/wording.dart';
 import '../../theme/palettes.dart';
 
-/// What plates hang on: the bar, a sled without a bar, or a belt with one side.
+/// What plates hang on: the bar, a machine whose own weight is not counted, a
+/// bar that takes them on one end only, or a belt.
 // policy: allow-public-api tested plate maths of the pickers
 enum PlateRig {
-  bar,
-  sled,
-  belt;
+  bar(sides: 2, hasBar: true),
+  machine(sides: 2),
 
-  int get sides => this == belt ? 1 : 2;
+  /// A machine that is loaded on one side.
+  oneSide(sides: 1),
+  oneEnd(sides: 1, hasBar: true),
+  belt(sides: 1);
+
+  const PlateRig({required this.sides, this.hasBar = false});
+  final int sides;
+  final bool hasBar;
 
   /// The weight without plates: 20 kg or 45 lb for the bar (UN3).
-  double base(WeightUnit unit) => this == bar ? barWeight(unit) : 0;
+  double base(WeightUnit unit) => hasBar ? barWeight(unit) : 0;
 
   /// The weight with [load] on each side.
   double total(List<double> load, WeightUnit unit) =>

@@ -32,4 +32,32 @@ void main() {
     final disc = camera.disc(Pose.none, 1).getBounds();
     expect(disc.width, closeTo(20, .2));
   });
+
+  test('only an equal pose is the same', () {
+    final pose = Pose.move(1, 2, 3) * Pose.turnY(.5);
+
+    expect(pose.same(Pose.move(1, 2, 3) * Pose.turnY(.5)), isTrue);
+    expect(pose.same(Pose.move(1, 2, 3)), isFalse);
+    expect(pose.same(pose.moved(0, 0, .1)), isFalse);
+  });
+
+  test('a shadow falls away from the sun', () {
+    final camera = Camera(
+      eye: const Vec(0, 5, 10),
+      target: const Vec(0, 0, 0),
+      focus: 100,
+      middle: Offset.zero,
+    );
+    const sun = Vec(-1, 1, 0);
+
+    expect(
+      camera.fallen(const Vec(0, 2, 0), 0, sun),
+      camera.project(const Vec(2, 0, 0)),
+    );
+    // On the floor it lies where the point is.
+    expect(
+      camera.fallen(const Vec(1, 0, 0), 0, sun),
+      camera.project(const Vec(1, 0, 0)),
+    );
+  });
 }

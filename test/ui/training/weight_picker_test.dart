@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/dumbbells.dart';
 import 'package:zenith/domain/exercise.dart';
+import 'package:zenith/domain/plate_machine.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/ui/training.dart';
 import 'package:zenith/ui/training/dumbbell_picker.dart';
@@ -17,6 +18,7 @@ Future<void> _show(
   WidgetTester tester,
   Equipment equipment, {
   bool loadsPlates = false,
+  PlateMachine machine = PlateMachine.arm,
   ValueChanged<bool>? onLoadsPlates,
   Size size = referenceSize,
   double textScale = 1,
@@ -30,6 +32,7 @@ Future<void> _show(
         kg: 60,
         unit: WeightUnit.kg,
         loadsPlates: loadsPlates,
+        machine: machine,
         onLoadsPlates: onLoadsPlates,
         onChanged: (_) {},
       ),
@@ -50,13 +53,29 @@ void main() {
     await _show(tester, Equipment.bodyweight);
     expect(rig(tester), PlateRig.belt);
     await _show(tester, Equipment.machine, loadsPlates: true);
-    expect(rig(tester), PlateRig.sled);
+    expect(rig(tester), PlateRig.machine);
     await _show(tester, Equipment.machine);
     expect(find.byType(StackPicker), findsOneWidget);
     await _show(tester, Equipment.cable);
     expect(find.byType(StackPicker), findsOneWidget);
     await _show(tester, Equipment.dumbbell);
     expect(find.byType(DumbbellPicker), findsOneWidget);
+  });
+
+  testWidgets('a bar on the floor takes plates on one end', (tester) async {
+    await _show(tester, Equipment.barbell, machine: PlateMachine.floorBar);
+    expect(rig(tester), PlateRig.oneEnd);
+
+    await _show(
+      tester,
+      Equipment.machine,
+      loadsPlates: true,
+      machine: PlateMachine.legPress,
+    );
+    expect(
+      tester.widget<PlatePicker>(find.byType(PlatePicker)).machine,
+      PlateMachine.legPress,
+    );
   });
 
   testWidgets('every machine has the switch, a cable has none', (tester) async {

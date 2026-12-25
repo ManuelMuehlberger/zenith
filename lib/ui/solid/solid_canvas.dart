@@ -122,11 +122,6 @@ class SolidCanvas {
     ], true);
 
   /// Where the shadow of [point] falls on the floor at [floor].
-  Offset fallen(Vec point, double floor) {
-    final sun = Light.sun;
-    final by = (point.y - floor) / sun.y;
-    return camera.project(
-      Vec(point.x - sun.x * by, floor, point.z - sun.z * by),
-    );
-  }
+  Offset fallen(Vec point, double floor) =>
+      camera.fallen(point, floor, Light.sun);
 }
