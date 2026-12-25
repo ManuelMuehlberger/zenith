@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/zenith_tokens.dart';
+import '../../ui/awards.dart';
 import '../../ui/medals.dart';
 import '../../ui/press.dart';
-import 'achievement_data.dart';
 
 const _medalSize = 100.0;
 const _columnGap = 8.0;

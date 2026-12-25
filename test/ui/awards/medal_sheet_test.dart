@@ -3,8 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zenith/features/achievements/achievement_data.dart';
-import 'package:zenith/features/achievements/medal_sheet.dart';
+import 'package:zenith/ui/awards.dart';
 import 'package:zenith/ui/medals.dart';
 
 import '../../helpers/medals.dart';

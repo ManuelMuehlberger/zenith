@@ -4,15 +4,15 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/zenith_tokens.dart';
-import '../../ui/controls.dart';
-import '../../ui/medals.dart';
-import '../../ui/surfaces.dart';
-import 'achievement_data.dart';
+import '../controls.dart';
+import '../medals.dart';
+import '../surfaces.dart';
+import 'award_data.dart';
 
 const _medalSize = 320.0;
 
 /// A reached medal, large, to be turned.
-// policy: allow-public-api opened by the achievements pages.
+// policy: allow-public-api opened by achievements and the past workout.
 void showMedalSheet(BuildContext context, Award award) => unawaited(
   showZSheet<void>(
     context,

@@ -108,7 +108,7 @@ void main() {
     await opens(find.text('Chest and shoulders are rested'), PlanPage);
     await opens(find.text('Start workout').first, RunningWorkoutPage);
     await opens(find.bySemanticsLabel(RegExp('^Volume')), VolumePage);
-    await opens(find.bySemanticsLabel(RegExp('^New best')), AchievementsPage);
+    await opens(find.bySemanticsLabel(RegExp('^New medal')), AchievementsPage);
     await opens(
       find.bySemanticsLabel('Leg day, Yesterday, 56 min'),
       PastWorkoutPage,

@@ -1,3 +1,5 @@
+import 'package:zenith/ui/awards.dart';
+import 'package:zenith/features/history/medal_rows.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/history/past_exercises_card.dart';
@@ -129,5 +131,33 @@ void main() {
     );
 
     expect(find.text('+12.5 kg × 8'), findsOneWidget);
+  });
+
+  testWidgets('exercises with a medal come first, without a change pill', (
+    tester,
+  ) async {
+    final stores = sampleStores();
+    final workout = december(stores, 21);
+    final summary = stores.insights.summary(workout);
+    await pumpCard(
+      tester,
+      PastExercisesCard(
+        workout,
+        summary: summary,
+        medals: AchievementData.reachedBy(stores, summary.milestones),
+        today: sampleDay,
+        unit: WeightUnit.kg,
+        onCorrect: (_) {},
+      ),
+    );
+
+    final rows = tester.widgetList<MedalRow>(find.byType(MedalRow));
+    expect(rows, isNotEmpty);
+    expect(rows.any((row) => row.medals.body != null), isTrue);
+    expect(
+      find.byType(ZChangePill).evaluate().length,
+      workout.exercises.length - rows.length,
+    );
+    expect(tester.takeException(), isNull);
   });
 }

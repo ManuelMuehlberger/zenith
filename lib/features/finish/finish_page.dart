@@ -6,10 +6,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
 import '../../app/routes.dart';
+import '../../domain/history.dart';
 import '../../domain/stores.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/amounts.dart';
+import '../../ui/awards.dart';
 import '../../ui/controls.dart';
 import '../../ui/cover.dart';
 import '../../ui/icons.dart';
@@ -19,6 +21,7 @@ import 'finish_draft.dart';
 import 'finish_opening.dart';
 import 'highlight_cards.dart';
 import 'mood_card.dart';
+import 'new_medal_view.dart';
 import 'results_card.dart';
 import 'reveal.dart';
 import 'summary_card.dart';
@@ -50,6 +53,9 @@ class _FinishPageState extends State<FinishPage>
   var _read = false;
   var _opening = false;
   var _saving = false;
+
+  /// The medal the saved workout reached, shown before Home.
+  Award? _reached;
 
   @override
   void didChangeDependencies() {
@@ -96,15 +102,32 @@ class _FinishPageState extends State<FinishPage>
     // Saves once, also when "Done" is tapped twice.
     if (_saving) return;
     _saving = true;
+    final PastWorkout saved;
     try {
-      await _stores.session.finish(_draft!.details(_data!.workout.minutes));
+      saved = await _stores.session.finish(
+        _draft!.details(_data!.workout.minutes),
+      );
     } catch (error, stackTrace) {
       _logger.severe("Couldn't save the workout", error, stackTrace);
       _saving = false;
       if (mounted) showZNote(context, "Couldn't save the workout");
       return;
     }
-    if (mounted) Routes.home(context);
+    if (!mounted) return;
+    final reached = _rarestOf(saved);
+    if (reached == null) return Routes.home(context);
+    setState(() => _reached = reached);
+  }
+
+  /// The rarest medal of [saved] that gets a screen of its own. New bests and
+  /// the first workout already stand on this page.
+  Award? _rarestOf(PastWorkout saved) {
+    // Asked after saving, so that a body weight entered here counts.
+    final reached = _stores.insights.summary(saved).milestones;
+    return AchievementData.reachedBy(
+      _stores,
+      reached,
+    ).where((a) => a.kind != AwardKind.workouts || a.value != '1').firstOrNull;
   }
 
   Future<void> _changeMinutes() async {
@@ -136,6 +159,12 @@ class _FinishPageState extends State<FinishPage>
 
   @override
   Widget build(BuildContext context) {
+    if (_reached case final reached?) {
+      return NewMedalView(
+        award: reached,
+        onContinue: () => Routes.home(context),
+      );
+    }
     final data = _data;
     if (data == null) {
       return ZPage(

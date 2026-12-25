@@ -440,9 +440,10 @@ Pictures: `finish`, `finish-short`, `finish-first`, and their states.
 
 - **Opening:** the cover builds up set by set in the middle of the screen. Starts after 420 ms, each set takes 1500 ÷ sets ms, limited to 55 to 120. Then 750 ms pause, then it shrinks into the card in 600 ms while the page appears. A tap skips it.
 - Minutes can be changed (1 to 300). They start as the time from start to now, rounded up.
-- **New best** shows the exercise with the largest gain in percent and "and 2 more". Without one, "This week" takes the full width, see `finish-short`.
+- **New best** shows the exercise with the largest gain in percent and "and 2 more", on the peach of its medal. Without one, "This week" takes the full width, see `finish-short`.
 - **This week:** one disc per workout, the new one drops in. Goal reached says "Weekly goal reached". Above the goal it says "4 workouts".
 - **First workout:** no comparisons, medal "First workout".
+- **A new medal** (times body weight, weight lifted, workouts but the first, weeks): Done saves and then shows it on a full dark screen, large to be turned, with its name, one line ("since August", "Romanian deadlift, 80 kg") and "Continue" to Home. Of several only the rarest, as on Achievements. Back does the same as Continue. If saving fails there is no such screen.
 - Mood and note are optional. Tapping the chosen face again removes it.
 - Body weight can be added for today. If there is one today it is shown and can be changed.
 - **Back** returns to the running workout, nothing is lost. **Done** saves and opens Home.
@@ -497,7 +498,10 @@ Pictures: `home`, `home-calendar`, `home-after-workout`, `home-no-plan`, `home-f
 - Greeting with first name, workouts this week against the goal, circle with the initial to Profile.
 - **Cards** as suggested in 7.6, swipe sideways, next one visible at the edge. The card lists its first three exercises with sets and reps, "4 × 8", or the time for cardio, then "and 1 more, about 50 min", see `home-cards`. Reps that differ are written as "3 sets". The older pictures of Home still show a loaded bar there. The last card is "Empty workout".
 - Tap on a card opens its page, "Start workout" starts it.
-- **Volume** opens the volume page, **New best** opens achievements. No new best in the last 30 days: the latest milestone. None at all: Volume takes the full width.
+- **Volume** opens the volume page. The medal tile beside it opens achievements: heading, medal or ring, a strong and a small line. A reached medal stands on the colour of its card.
+  - "New best": a new best of the last 30 days. "New medal": a milestone of the last 30 days that is newer (same day: the rarest first, as on Achievements).
+  - "Next medal", white with the ring, takes the tile when one is close, unless the newest medal is from today or yesterday. Close: workouts in the last 10% and at most 3 to go; weeks when only this week is missing; times body weight at most 2.5 kg to go with a current body weight; weight lifted when the median of the last 8 workouts reaches it. Of several the one with the most progress.
+  - Otherwise "Latest medal", the latest milestone however old. None at all: Volume takes the full width.
 - **Workouts** expands in place to the calendar with covers. A day opens that workout, two on one day open History. "All workouts" opens History.
 - In the card, open and closed, a month stands without its number of workouts, which would read like a date. Screen readers get it: "October, 12 workouts".
 
@@ -536,6 +540,7 @@ Pictures: `history`, `history--list`, `history--overview`, `past-workout`, and t
   - Tap or drag on the bars or a line chooses a time everywhere. Arrow keys and screen reader swipes too. A tap on a name opens the exercise, "Open this workout" the past workout.
   - Opens on the latest time, from a past workout on that one.
 - **Past workout:** results with changes, mood and note. The pencil corrects sets. The pencil beside the minutes corrects the time with the same sheet as in Finish: the start stays, and a longer workout shows its real minutes until a new time of 1 to 300 is saved. "Repeat workout" starts it again with the logged values.
+  - **Medals:** an exercise with a new best or a body weight medal comes first, on a row in the colour of its medal that reaches 8 past the padding, with the medal at the right and "New best" (for a body weight medal alone its name) as an orange pill, without the change pill. Two medals of one exercise: the body weight one in front. Workouts, weeks and weight lifted are tiles above, two in a line, and open the medal as on Achievements. From three tiles and coloured rows on the rows are low and say "New best" in their second line. From 130% text on the medal stands below the text.
 - Deleting goes back to where the user came from and offers Undo there.
 - Correcting or deleting updates every number in the app at once.
 

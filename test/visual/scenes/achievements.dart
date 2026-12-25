@@ -5,7 +5,7 @@ import 'package:zenith/dev/sample_library_stores.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/features/achievements/achievements_page.dart';
 import 'package:zenith/features/achievements/all_medals_page.dart';
-import 'package:zenith/features/achievements/achievement_data.dart';
+import 'package:zenith/ui/awards.dart';
 
 import '../../features/achievements/achievements_harness.dart';
 import '../../helpers/medals.dart';

@@ -116,4 +116,18 @@ void main() {
 
     expect(tester.widget<Medal>(find.byType(Medal)).label, '+12.5 kg');
   });
+
+  testWidgets('the medal stands on its colour', (tester) async {
+    await Finishing.pump(tester);
+
+    final card = tester.widget<Container>(
+      find
+          .ancestor(of: find.byType(Medal), matching: find.byType(Container))
+          .first,
+    );
+    expect(
+      (card.decoration! as BoxDecoration).gradient!.colors,
+      MedalGround.peach.colors,
+    );
+  });
 }

@@ -7,6 +7,7 @@ import 'package:zenith/features/history/history_page.dart';
 import 'package:zenith/features/history/past_workout_page.dart';
 import 'package:zenith/features/history/workout_time_page.dart';
 
+import '../../helpers/medals.dart';
 import '../scene.dart';
 
 /// The Push day of 16 December, which the pictures show.
@@ -19,6 +20,33 @@ class _PushDay extends StatelessWidget {
         .firstWhere((w) => w.startedAt.month == 12 && w.startedAt.day == 16)
         .id,
   );
+}
+
+/// The past workout of a day of December.
+class _Day extends StatelessWidget {
+  const _Day(this.day);
+  final int day;
+
+  @override
+  Widget build(BuildContext context) => PastWorkoutPage(
+    id: AppScope.of(context).history.workouts
+        .firstWhere((w) => w.startedAt.month == 12 && w.startedAt.day == day)
+        .id,
+  );
+}
+
+/// One new best.
+Widget _oneMedal() => const _Day(14);
+
+/// A new best and the body weight medal of the same exercise.
+Widget _twoMedals() => const _Day(21);
+
+/// Weeks, workouts and two new bests.
+Widget _fourMedals() => const _Day(19);
+
+Future<void> _medalTile(WidgetTester tester) async {
+  await _tap(tester, 'Medal, 50 workouts');
+  await drawMedals(tester);
 }
 
 Future<void> _tap(WidgetTester tester, Pattern label) async {
@@ -93,6 +121,15 @@ const historyScenes = <Scene>[
   Scene('history--list', page: HistoryPage.new, act: _list),
   Scene('history--overview', page: WorkoutTimePage.new),
   Scene('past-workout', page: _PushDay.new, act: _asDrawn),
+  Scene('past-workout--one-medal', page: _oneMedal),
+  Scene('past-workout--two-medals', page: _twoMedals),
+  Scene('past-workout--four-medals', page: _fourMedals),
+  Scene(
+    'past-workout--medal-sheet',
+    page: _fourMedals,
+    act: _medalTile,
+    grows: false,
+  ),
   Scene('past-workout--correct', page: _PushDay.new, act: _correct),
   Scene('past-workout--edit-time', page: _PushDay.new, act: _time),
   Scene('past-workout--mood', page: _PushDay.new, act: _mood),

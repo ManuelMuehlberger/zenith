@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zenith/features/achievements/achievement_data.dart';
+import 'package:zenith/ui/awards.dart';
 import 'package:zenith/features/achievements/all_medals_page.dart';
 import 'package:zenith/features/achievements/medal_grid.dart';
 import 'package:zenith/ui/medals.dart';

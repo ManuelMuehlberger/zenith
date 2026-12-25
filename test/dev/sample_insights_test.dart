@@ -171,4 +171,16 @@ void main() {
     expect(progress.times, hasLength(17));
     expect(insights.workoutProgress('nothing'), isNull);
   });
+
+  test('a summary counts the body weight of the sample', () {
+    final stores = SampleStores(now: () => DateTime(2026, 12, 22, 18));
+    final workout = stores.history.workouts.firstWhere(
+      (w) => w.startedAt.month == 12 && w.startedAt.day == 21,
+    );
+
+    expect(
+      stores.insights.summary(workout).milestones.timesBodyWeight,
+      isNotEmpty,
+    );
+  });
 }

@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/app_scope.dart';
 import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/domain/cover.dart';
 import 'package:zenith/domain/history.dart';
+import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/features/home/home_page.dart';
@@ -79,7 +81,92 @@ Future<void> _afterFirst(WidgetTester tester) async {
   await _trained(tester, weights: [40, 25, 12, 5], minutes: 52);
 }
 
+/// Replaces the history by one exercise on those days, to reach or nearly
+/// reach one kind of medal.
+Future<void> _history(
+  WidgetTester tester,
+  List<DateTime> days,
+  double Function(int i) kg, {
+  double? bodyWeight,
+}) async {
+  await _male(tester);
+  final stores = AppScope.of(tester.element(find.byType(HomePage)));
+  final data = (stores.session as SampleSessionStore).data;
+  final base = data.exercises.firstWhere((e) => e.id == 'bench-press');
+  data.bodyWeights.clear();
+  if (bodyWeight != null) {
+    data.bodyWeights.add(
+      BodyWeightEntry(date: DateTime(2026, 12, 15), kg: bodyWeight),
+    );
+  }
+  data
+    ..history.clear()
+    ..history.addAll([
+      for (final (i, day) in days.indexed.toList().reversed)
+        PastWorkout(
+          id: 'medal-$i',
+          name: 'Push day',
+          style: CoverStyle.mosaic,
+          color: CoverColor.orange,
+          startedAt: day,
+          minutes: 50,
+          exercises: [
+            PastExercise(
+              id: 'medal-$i-bench',
+              exercise: base,
+              sets: [SetEntry.strength(reps: 8, kg: kg(i))],
+            ),
+          ],
+        ),
+    ])
+    ..changed();
+  await tester.pumpAndSettle();
+}
+
+/// Days [apart] up to the one [ago] days before today.
+List<DateTime> _days(int count, {int ago = 3, int apart = 1}) => [
+  for (var i = count - 1; i >= 0; i--) DateTime(2026, 12, 22 - ago - i * apart),
+];
+
+/// Three workouts in each of the last [weeks] weeks before this one.
+List<DateTime> _weekDays(int weeks) => [
+  for (var week = weeks - 1; week >= 0; week--)
+    for (var day = 0; day < 3; day++) DateTime(2026, 12, 14 + day - week * 7),
+];
+
+Future<void> _newBest(WidgetTester tester) =>
+    _history(tester, _days(2, ago: 0), (i) => 60 + i * 2.5);
+Future<void> _newWorkouts(WidgetTester tester) =>
+    _history(tester, _days(10, ago: 0), (_) => 1);
+Future<void> _newWeeks(WidgetTester tester) => _history(tester, [
+  ..._weekDays(2),
+  DateTime(2026, 12, 21, 9),
+  DateTime(2026, 12, 21, 18),
+  DateTime(2026, 12, 22, 9),
+], (_) => 1);
+Future<void> _newBodyWeight(WidgetTester tester) =>
+    _history(tester, _days(2, ago: 1), (i) => i == 0 ? 20 : 80, bodyWeight: 80);
+Future<void> _newLifted(WidgetTester tester) =>
+    _history(tester, _days(3), (_) => 450);
+Future<void> _closeWorkouts(WidgetTester tester) =>
+    _history(tester, _days(23), (_) => 1);
+Future<void> _closeWeeks(WidgetTester tester) =>
+    _history(tester, _weekDays(2), (_) => 1);
+Future<void> _closeBodyWeight(WidgetTester tester) =>
+    _history(tester, _days(1), (_) => 77.5, bodyWeight: 80);
+Future<void> _closeLifted(WidgetTester tester) =>
+    _history(tester, _days(3), (_) => 400);
+
 const homeScenes = <Scene>[
+  Scene('home-new-best', act: _newBest),
+  Scene('home-new-workouts', act: _newWorkouts),
+  Scene('home-new-weeks', act: _newWeeks),
+  Scene('home-new-body-weight', act: _newBodyWeight),
+  Scene('home-new-lifted', act: _newLifted),
+  Scene('home-close-workouts', act: _closeWorkouts),
+  Scene('home-close-weeks', act: _closeWeeks),
+  Scene('home-close-body-weight', act: _closeBodyWeight),
+  Scene('home-close-lifted', act: _closeLifted),
   Scene('home', act: _male),
   Scene('home-calendar', act: _calendar),
   Scene('home-after-workout', act: _afterWorkout),

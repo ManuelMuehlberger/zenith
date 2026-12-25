@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
+import '../../ui/awards.dart';
 import '../../ui/charts.dart';
 import '../../ui/medals.dart';
 import '../../ui/surfaces.dart';
@@ -30,9 +31,11 @@ class Highlights extends StatelessWidget {
 
   Widget? _medal() {
     if (data.isFirst) {
+      final look = MedalLook.workouts(1);
       return _MedalTile(
         reveal: reveal,
-        medal: Medal(MedalLook.workouts(1), size: _medalSize),
+        ground: look.ground,
+        medal: Medal(look, size: _medalSize),
         title: 'First workout',
         lines: const ['Well done'],
       );
@@ -46,13 +49,11 @@ class Highlights extends StatelessWidget {
       withUnit: false,
       equipment: best.exercise.equipment,
     );
+    final look = MedalLook.newBest(value, count: best.count);
     return _MedalTile(
       reveal: reveal,
-      medal: Medal(
-        MedalLook.newBest(value, count: best.count),
-        size: _medalSize,
-        label: '$value ${data.unit.name}',
-      ),
+      ground: look.ground,
+      medal: Medal(look, size: _medalSize, label: '$value ${data.unit.name}'),
       title: 'New best',
       lines: [
         best.exercise.name,
@@ -99,45 +100,56 @@ class Highlights extends StatelessWidget {
 
 /// A half-width tile whose parts spread over its height.
 class _Tile extends StatelessWidget {
-  const _Tile({required this.children, this.surface = ZSurface.white});
+  const _Tile({required this.children, this.ground});
   final List<Widget> children;
-  final ZSurface surface;
+
+  /// The colour of a medal, white without one.
+  final MedalGround? ground;
 
   @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: ZCard(
-      surface: surface,
-      padding: const EdgeInsets.all(ZSize.tilePadding),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          minHeight: _tileHeight - 2 * ZSize.tilePadding,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: children,
-        ),
+  Widget build(BuildContext context) {
+    final content = ConstrainedBox(
+      constraints: const BoxConstraints(
+        minHeight: _tileHeight - 2 * ZSize.tilePadding,
       ),
-    ),
-  );
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    );
+    const padding = EdgeInsets.all(ZSize.tilePadding);
+    final ground = this.ground;
+    return MergeSemantics(
+      child: ground == null
+          ? ZCard(padding: padding, child: content)
+          : Container(
+              padding: padding,
+              decoration: medalGround(ground, ZSize.cardCorner),
+              child: content,
+            ),
+    );
+  }
 }
 
 class _MedalTile extends StatelessWidget {
   const _MedalTile({
     required this.reveal,
+    required this.ground,
     required this.medal,
     required this.title,
     required this.lines,
   });
   final Animation<double> reveal;
+  final MedalGround ground;
   final Widget medal;
   final String title;
   final List<String> lines;
 
   @override
   Widget build(BuildContext context) => _Tile(
-    surface: ZSurface.steel,
+    ground: ground,
     children: [
       Center(
         child: Stamp(reveal: reveal, child: medal),
@@ -146,13 +158,13 @@ class _MedalTile extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: ZText.label),
+          Text(title, style: ZText.label.copyWith(color: context.z.ink)),
           for (final line in lines)
             Text(
               line,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: ZText.small,
+              style: ZText.small.copyWith(color: context.z.onSteelSoft),
             ),
         ],
       ),

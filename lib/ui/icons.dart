@@ -142,9 +142,12 @@ class EquipmentGlyph extends StatelessWidget {
 
 /// Icon in a filled square, corner 12. The icon is 24 in a square of 48.
 class EquipmentIcon extends StatelessWidget {
-  const EquipmentIcon(this.equipment, {this.size = 48, super.key});
+  const EquipmentIcon(this.equipment, {this.size = 48, this.color, super.key});
   final Equipment equipment;
   final double size;
+
+  /// Of the square, the page colour where not given.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -153,7 +156,7 @@ class EquipmentIcon extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: context.z.page,
+        color: color ?? context.z.page,
         borderRadius: BorderRadius.circular(ZSize.iconCorner),
       ),
       alignment: Alignment.center,

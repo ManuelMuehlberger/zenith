@@ -8,11 +8,11 @@ import '../../app/routes.dart';
 import '../../domain/insights.dart';
 import '../../domain/profile.dart';
 import '../../ui/amounts.dart';
+import '../../ui/awards.dart';
 import '../../ui/controls.dart';
 import '../../ui/surfaces.dart';
-import 'achievement_data.dart';
+import 'achievements_builder.dart';
 import 'medal_cards.dart';
-import 'medal_sheet.dart';
 
 final _logger = Logger('AchievementsPage');
 

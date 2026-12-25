@@ -64,8 +64,13 @@ class SampleInsightsReader extends SampleStore implements InsightsReader {
       workoutTimeReport(data.history, today: data.today);
 
   @override
-  WorkoutSummary summary(PastWorkout workout) =>
-      workoutSummary(data.history, workout, unit: _unit);
+  WorkoutSummary summary(PastWorkout workout) => workoutSummary(
+    data.history,
+    workout,
+    unit: _unit,
+    weeklyGoal: data.profile?.weeklyGoal ?? 3,
+    bodyWeights: data.bodyWeights,
+  );
 
   @override
   List<WorkoutSuggestion> suggestions() => workoutSuggestions(

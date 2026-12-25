@@ -1,3 +1,4 @@
+import 'package:zenith/ui/awards.dart';
 import 'package:zenith/features/progress/workout_progress_page.dart';
 import 'dart:async';
 
@@ -6,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/app_state.dart';
 import 'package:zenith/app/card_route.dart';
 import 'package:zenith/app/routes.dart';
-import 'package:zenith/features/achievements/achievement_data.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/features/exercises/exercise_info_page.dart';
