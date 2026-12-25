@@ -2,6 +2,8 @@ import '../../domain/cover.dart';
 import '../../domain/cover_spec.dart';
 import '../../domain/history.dart';
 import '../../domain/insights.dart';
+import '../../domain/plan_changes.dart';
+import '../../domain/plan_saving.dart';
 import '../../domain/profile.dart';
 import '../../domain/stores.dart';
 import '../../domain/wording.dart';
@@ -12,6 +14,9 @@ const _firstBodyWeightKg = 70.0;
 
 /// A great jump and the piece of the cover that is its set.
 typedef FinishJump = ({CoverGold piece, String exercise, double percent});
+
+/// The plan of the workout and what was arranged differently today.
+typedef FinishKeep = ({String planId, String name, List<PlanChange> changes});
 
 /// What the finish page shows, read once when it opens. Saving changes the
 /// stores while the page is still on screen, and it must not change with them.
@@ -25,6 +30,7 @@ class FinishData {
     required this.todayKg,
     required this.startKg,
     this.jump,
+    this.keep,
   }) : cover = workout.cover;
 
   /// Null while no workout is running.
@@ -48,7 +54,21 @@ class FinishData {
       todayKg: isToday ? latest.kg : null,
       startKg: latest?.kg ?? _firstBodyWeightKg,
       jump: _jumpOf(stores, workout),
+      keep: _keepOf(stores),
     );
+  }
+
+  /// Null without a plan that still exists, and when nothing was changed.
+  static FinishKeep? _keepOf(AppStores stores) {
+    final workout = stores.session.current!;
+    final trace = stores.session.trace;
+    final id = workout.planId;
+    final plan = id == null ? null : storedPlan(stores.plans, id);
+    if (trace == null || plan == null) return null;
+    final changes = planChanges(trace, workout.exercises, plan);
+    return changes.isEmpty
+        ? null
+        : (planId: plan.id, name: nameToSave(plan), changes: changes);
   }
 
   static FinishJump? _jumpOf(AppStores stores, PastWorkout workout) {
@@ -76,6 +96,9 @@ class FinishData {
 
   /// The great jump of this workout (CO7).
   final FinishJump? jump;
+
+  /// What can be kept in the plan.
+  final FinishKeep? keep;
 
   /// `Tuesday 22 December`
   String get date => longDayText(workout.startedAt, workout.startedAt);

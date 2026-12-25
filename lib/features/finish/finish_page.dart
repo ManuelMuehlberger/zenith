@@ -22,6 +22,8 @@ import 'finish_data.dart';
 import 'finish_draft.dart';
 import 'finish_opening.dart';
 import 'highlight_cards.dart';
+import 'keep_card.dart';
+import 'keep_plan.dart';
 import 'mood_card.dart';
 import 'new_medal_view.dart';
 import 'results_card.dart';
@@ -61,6 +63,9 @@ class _FinishPageState extends State<FinishPage>
 
   /// The medal the saved workout reached, shown before Home.
   Award? _reached;
+
+  /// What became of the plan, told on Home.
+  KeptNote? _note;
 
   @override
   void didChangeDependencies() {
@@ -122,6 +127,7 @@ class _FinishPageState extends State<FinishPage>
     if (_saving) return;
     _saving = true;
     final PastWorkout saved;
+    final kept = Set.of(_draft!.kept.value);
     try {
       saved = await _stores.session.finish(
         _draft!.details(_data!.workout.minutes),
@@ -132,10 +138,19 @@ class _FinishPageState extends State<FinishPage>
       if (mounted) showZNote(context, "Couldn't save the workout");
       return;
     }
+    if (_data!.keep case final keep?) {
+      _note = await keepInPlan(_stores.plans, keep, kept);
+    }
     if (!mounted) return;
     final reached = _rarestOf(saved);
-    if (reached == null) return Routes.home(context);
+    if (reached == null) return _leave();
     setState(() => _reached = reached);
+  }
+
+  void _leave() {
+    final overlay = Overlay.of(context, rootOverlay: true);
+    Routes.home(context);
+    _note?.call(overlay);
   }
 
   /// The rarest medal of [saved] that gets a screen of its own. New bests and
@@ -179,10 +194,7 @@ class _FinishPageState extends State<FinishPage>
   @override
   Widget build(BuildContext context) {
     if (_reached case final reached?) {
-      return NewMedalView(
-        award: reached,
-        onContinue: () => Routes.home(context),
-      );
+      return NewMedalView(award: reached, onContinue: _leave);
     }
     final data = _data;
     if (data == null) {
@@ -237,6 +249,12 @@ class _FinishPageState extends State<FinishPage>
             reveal: _reveal,
             order: 2,
             child: ResultsCard(data: data),
+          ),
+        if (data.keep case final keep?)
+          Rise(
+            reveal: _reveal,
+            order: 3,
+            child: KeepCard(keep: keep, draft: draft),
           ),
         Rise(
           reveal: _reveal,

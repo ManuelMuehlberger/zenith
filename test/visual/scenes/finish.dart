@@ -1,11 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/app_scope.dart';
+import 'package:zenith/dev/sample_data.dart';
 import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/cover.dart';
 import 'package:zenith/domain/history.dart';
 import 'package:zenith/domain/plan.dart';
+import 'package:zenith/domain/plan_trace.dart';
 import 'package:zenith/domain/session.dart';
 import 'package:zenith/features/finish/finish_page.dart';
 import 'package:zenith/ui/cover.dart';
@@ -44,8 +46,17 @@ const _Sets _short = [
 
 /// Logs a Push day and only then shows the page, which reads the workout once.
 class _Finished extends StatefulWidget {
-  const _Finished(this.sets, {required this.minutes, this.weekBefore = 0});
+  const _Finished(
+    this.sets, {
+    required this.minutes,
+    this.weekBefore = 0,
+    this.changed = const {},
+  });
   final _Sets sets;
+
+  /// What was done in another place of the plan, or on top of it, by index.
+  /// With any, the page offers to keep what differs from Push day.
+  final Map<int, String> changed;
   final int minutes;
 
   /// Workouts to add to this week.
@@ -80,36 +91,81 @@ class _FinishedState extends State<_Finished> {
       );
     }
     final plan = data.plans.firstWhere((plan) => plan.id == 'push-day');
+    final running = sessionFromPlan(
+      data,
+      _with(data, plan, widget.sets),
+      startedAt: data.now().subtract(Duration(minutes: widget.minutes)),
+      logged: [
+        for (final (kg, reps) in widget.sets) [for (final r in reps) (r, kg)],
+      ],
+    );
     data
-      ..running = sessionFromPlan(
-        data,
-        _with(plan, widget.sets),
-        startedAt: data.now().subtract(Duration(minutes: widget.minutes)),
-        logged: [
-          for (final (kg, reps) in widget.sets) [for (final r in reps) (r, kg)],
-        ],
-      )
+      ..running = running
+      ..trace = widget.changed.isEmpty ? null : _trace(plan, running)
       ..rest = null;
   }
 
-  WorkoutPlan _with(WorkoutPlan plan, _Sets sets) => WorkoutPlan(
-    id: plan.id,
-    name: plan.name,
-    style: plan.style,
-    color: plan.color,
-    exercises: [
-      for (final (index, (kg, reps)) in sets.indexed)
-        PlannedExercise(
-          id: plan.exercises[index].id,
-          exercise: plan.exercises[index].exercise,
-          restSeconds: plan.exercises[index].restSeconds,
-          sets: [for (final r in reps) SetEntry.strength(reps: r, kg: kg)],
-        ),
-    ],
+  /// Each exercise stands where the one of the plan with its number stood.
+  PlanTrace _trace(WorkoutPlan plan, RunningWorkout running) => PlanTrace(
+    plan: PlanTrace.of(plan, const []).plan,
+    holders: {
+      for (final (index, exercise) in running.exercises.indexed)
+        if (index < plan.exercises.length)
+          exercise.id: plan.exercises[index].id,
+    },
   );
+
+  WorkoutPlan _with(SampleData data, WorkoutPlan plan, _Sets sets) =>
+      WorkoutPlan(
+        id: plan.id,
+        name: plan.name,
+        style: plan.style,
+        color: plan.color,
+        exercises: [
+          for (final (index, (kg, reps)) in sets.indexed)
+            PlannedExercise(
+              id: 'today-$index',
+              exercise: switch (widget.changed[index]) {
+                final name? => data.exerciseNamed(name),
+                null => plan.exercises[index].exercise,
+              },
+              restSeconds: 90,
+              sets: [for (final r in reps) SetEntry.strength(reps: r, kg: kg)],
+            ),
+        ],
+      );
 
   @override
   Widget build(BuildContext context) => const FinishPage();
+}
+
+/// A fifth set of bench press, another exercise for the incline press and the
+/// lateral raise left out, with pull-ups on top.
+Widget _keep() => const _Finished(
+  [
+    (62.5, [8, 8, 8, 7, 6]),
+    (40, [8, 8, 7]),
+    (22, [10, 9, 9]),
+  ],
+  minutes: 48,
+  changed: {2: 'Leg press'},
+);
+
+/// More changes than the card shows at once.
+Widget _keepMore() => const _Finished(
+  [
+    (62.5, [8, 8, 8, 7, 6]),
+    (40, [8, 8, 7, 6]),
+    (22, [10, 9, 9, 8]),
+    (10, [12, 12, 12, 10]),
+    (0, [8, 8]),
+  ],
+  minutes: 58,
+  changed: {4: 'Pull-up'},
+);
+
+Future<void> _keepOn(WidgetTester tester) async {
+  await _tap(tester, 'Bench press, 5 sets, was 4, keep in Push day');
 }
 
 Widget _finish() => const _Finished(_full, minutes: 48);
@@ -235,6 +291,9 @@ final finishScenes = <Scene>[
     act: _done,
     grows: false,
   ),
+  Scene('finish--keep', page: _keep, variant: _variant),
+  Scene('finish--keep-on', page: _keep, variant: _variant, act: _keepOn),
+  Scene('finish--keep-more', page: _keepMore, variant: _variant),
   Scene('finish-first', page: _firstWorkout, variant: SampleVariant.firstDay),
   Scene('finish-short', page: _shortWorkout, variant: _variant),
   Scene('finish--body-weight', page: _finish, variant: _variant, act: _weight),
