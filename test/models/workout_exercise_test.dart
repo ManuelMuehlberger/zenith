@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/models/workout_exercise.dart';
 import 'package:zenith/models/workout_set.dart';
+import 'package:zenith/domain/set_kind.dart';
 
 void main() {
   group('WorkoutExercise', () {
@@ -144,5 +145,33 @@ void main() {
       expect(ramp.isPlannedUniform, isFalse);
       expect(planned(ramp), [60, 70, 80]);
     });
+  });
+
+  test('only normal sets pass a weight on or take one', () {
+    final sets = [
+      for (final (i, kind) in [
+        SetKind.warmUp,
+        SetKind.normal,
+        SetKind.normal,
+      ].indexed)
+        WorkoutSet(
+          workoutExerciseId: 'e',
+          setIndex: i,
+          targetReps: 8,
+          targetWeight: kind == SetKind.warmUp ? 20.0 : 60.0,
+          kind: kind,
+        ),
+    ];
+    final exercise = WorkoutExercise(
+      workoutId: 'w',
+      exerciseSlug: 'bench-press',
+      sets: [
+        sets[0].copyWith(actualReps: 8, actualWeight: 25.0, isCompleted: true),
+        ...sets.skip(1),
+      ],
+    );
+
+    expect(exercise.isPlannedUniform, isTrue);
+    expect(exercise.plannedWeightOf(1), 60);
   });
 }

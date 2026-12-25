@@ -47,19 +47,26 @@ class WorkoutExercise {
   // Computed properties
   int get totalSets => sets.length;
 
-  /// Whether every set was planned with the same weight.
-  bool get isPlannedUniform =>
-      sets.every((set) => set.targetWeight == sets.first.targetWeight);
+  /// Whether every normal set was planned with the same weight.
+  bool get isPlannedUniform {
+    final normal = sets.where((set) => set.kind.isMeasured);
+    return normal.every((set) => set.targetWeight == normal.first.targetWeight);
+  }
 
-  /// The weight the set at [index] plans. If all were planned the same, an open
-  /// set takes over the last weight logged before it. The targets stay as
-  /// planned, so that this is still known after a restart.
+  /// The weight the set at [index] plans. If all normal ones were planned the
+  /// same, an open one takes over the last weight logged with a normal set
+  /// before it. A warm-up or wind-down neither passes its weight on nor takes
+  /// one. The targets stay as planned, so that this is still known after a
+  /// restart.
   double? plannedWeightOf(int index) {
     final set = sets[index];
-    if (!set.isCompleted && isPlannedUniform) {
+    if (!set.isCompleted && set.kind.isMeasured && isPlannedUniform) {
       for (var i = index - 1; i >= 0; i--) {
-        if (sets[i].isCompleted && sets[i].actualWeight != null) {
-          return sets[i].actualWeight;
+        final before = sets[i];
+        if (before.kind.isMeasured &&
+            before.isCompleted &&
+            before.actualWeight != null) {
+          return before.actualWeight;
         }
       }
     }

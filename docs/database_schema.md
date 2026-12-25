@@ -92,6 +92,7 @@ erDiagram
         int actualReps
         double actualWeight
         bool isCompleted
+        String kind
     }
 
     WorkoutAchievement {
@@ -222,6 +223,7 @@ Represents a set of an exercise within a `WorkoutExercise`. Contains both target
 | `actualReps` | int | Nullable | Actual number of repetitions performed (logged during session). |
 | `actualWeight` | double | Nullable | Actual weight used (logged during session). |
 | `isCompleted` | bool | Not Null, Default: false | Flag indicating if the set has been completed. |
+| `kind` | String | Not Null, Default: 'normal' | `warmUp`, `normal` or `windDown` (DESIGN ST11). Cardio is always `normal`. Anything else is read as `normal`. |
 
 ### `WorkoutAchievement`
 Stores immutable achievement snapshots earned by a completed workout.
@@ -417,3 +419,7 @@ An app of an earlier version cannot open a version 21 database or restore a vers
 ## Version 24
 
 *   **ExerciseSwitch** is created, empty. A backup of an earlier version is upgraded in the same way when it is restored.
+
+## Version 25
+
+*   **WorkoutSet**: `kind` is added, `normal` for everything stored before. A backup of an earlier version is upgraded in the same way when it is restored.

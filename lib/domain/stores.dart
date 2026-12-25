@@ -136,6 +136,9 @@ abstract interface class SessionStore implements Listenable {
   Future<void> logSet(String exerciseId, SetEntry entry);
   Future<void> correctSet(String exerciseId, String setId, SetEntry entry);
   Future<void> addSet(String exerciseId);
+
+  /// Changes the kind of a set, logged or not. It keeps its place and values.
+  Future<void> setKind(String exerciseId, String setId, SetKind kind);
   Future<void> addExercise(ExerciseInfo exercise);
   Future<void> swapExercise(String exerciseId, ExerciseInfo replacement);
   Future<Undo> removeExercise(String exerciseId);

@@ -132,7 +132,8 @@ class StoredHistoryStore extends ChangeNotifier implements HistoryStore {
         old.reps == entry.reps &&
         old.kg == entry.kg &&
         old.seconds == entry.seconds &&
-        old.level == entry.level;
+        old.level == entry.level &&
+        old.kind == entry.kind;
     return same ? set : _logged(set, entry, isCardio: isCardio);
   }
 
@@ -143,6 +144,7 @@ class StoredHistoryStore extends ChangeNotifier implements HistoryStore {
       actualWeight: values.weight,
       actualDurationSeconds: values.durationSeconds,
       actualDifficulty: values.difficulty,
+      kind: entry.kind,
     );
   }
 

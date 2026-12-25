@@ -1038,4 +1038,56 @@ void main() {
     expect(watching.current!.exercises.first.exercise.loadsPlates, isTrue);
     await ExerciseService.instance.setLoadsPlates('bench-press', false);
   });
+
+  group('kinds of sets', () {
+    const warmUp = SetEntry.strength(reps: 10, kg: 20, kind: SetKind.warmUp);
+
+    setUp(
+      () => store.start(
+        _plan([
+          _planned(_bench, [warmUp, _eight, _eight]),
+        ]),
+      ),
+    );
+
+    test('a warm-up passes no weight on and takes none', () async {
+      await log(0, const SetEntry.strength(reps: 10, kg: 25));
+      expect(plannedKg(0), [20, 60, 60]);
+
+      await log(0, const SetEntry.strength(reps: 8, kg: 70));
+      // The logged set keeps what was planned for it.
+      expect(plannedKg(0), [20, 60, 70]);
+    });
+
+    test('a new kind is stored at once and moves nothing', () async {
+      final id = exercise(0).sets[1].id;
+
+      await store.setKind(exercise(0).id, id, SetKind.windDown);
+
+      expect(exercise(0).sets[1].id, id);
+      expect(exercise(0).sets[1].kind, SetKind.windDown);
+      expect(plannedKg(0), [20, 60, 60]);
+      expect(await countRows('WorkoutSet', "kind = 'windDown'"), 1);
+      await reopen();
+      expect(
+        [for (final set in exercise(0).sets) set.kind],
+        [SetKind.warmUp, SetKind.windDown, SetKind.normal],
+      );
+    });
+
+    test('an added set is a normal one, before a wind-down', () async {
+      await store.setKind(
+        exercise(0).id,
+        exercise(0).sets.last.id,
+        SetKind.windDown,
+      );
+
+      await store.addSet(exercise(0).id);
+
+      expect(
+        [for (final set in exercise(0).sets) set.kind],
+        [SetKind.warmUp, SetKind.normal, SetKind.normal, SetKind.windDown],
+      );
+    });
+  });
 }

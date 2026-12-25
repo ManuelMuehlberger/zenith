@@ -37,4 +37,11 @@ void main() {
     expect(storedPlan(store, 'push-day')!.name, 'Push day');
     expect(storedPlan(store, 'gone'), isNull);
   });
+
+  test('another kind of set is a change of the plan', () {
+    const set = SetEntry.strength(reps: 8, kg: 40);
+
+    expect(sameSets([set], [set.copyWith(kind: SetKind.windDown)]), isFalse);
+    expect(sameSets([set], [set.copyWith()]), isTrue);
+  });
 }

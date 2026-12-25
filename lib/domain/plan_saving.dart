@@ -17,7 +17,8 @@ bool sameSets(List<SetEntry> a, List<SetEntry> b) =>
       return e.$2.reps == other.reps &&
           e.$2.kg == other.kg &&
           e.$2.seconds == other.seconds &&
-          e.$2.level == other.level;
+          e.$2.level == other.level &&
+          e.$2.kind == other.kind;
     });
 
 /// Whether [a] and [b] say the same about the name, the cover and the

@@ -388,7 +388,7 @@ void main() {
       'colorValue',
     };
 
-    // What versions 22 and 23 add is not compared.
+    // What versions 22, 23 and 25 add is not compared.
     const added = {
       'restTimer',
       'plateColours',
@@ -398,6 +398,7 @@ void main() {
       'dumbbellsLb',
       'loadsPlates',
       'coverImage',
+      'kind',
     };
 
     Map<String, Object?> kept(Map<String, Object?> row) => {

@@ -54,14 +54,15 @@ CoverFamily coverFamilyOf(ExerciseInfo exercise) =>
         Muscle.core || null => CoverFamily.core,
       };
 
-/// An exercise without sets has no part in the picture. Timed sets count their
-/// seconds as reps.
+/// An exercise without sets has no part in the picture, and warm-ups are none
+/// here. Timed sets count their seconds as reps.
 CoverExercise? _shape(ExerciseInfo exercise, List<SetEntry> sets) {
-  final first = sets.firstOrNull;
-  if (first == null) return null;
+  final counted = countedSets(sets);
+  if (counted.isEmpty) return null;
+  final first = shownSets(counted).first;
   return CoverExercise(
     family: coverFamilyOf(exercise),
-    sets: sets.length,
+    sets: counted.length,
     firstReps: first.reps > 0 ? first.reps : first.seconds,
   );
 }

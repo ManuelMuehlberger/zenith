@@ -198,14 +198,17 @@ class SampleSessionStore extends SampleStore implements SessionStore {
     SetEntry entry,
   ) {
     final takesOver =
+        exercise.sets[index].kind.isMeasured &&
         !data.ownWeights.contains(exercise.id) &&
-        !exercise.sets.skip(index + 1).any((set) => set.logged != null);
+        !exercise.sets
+            .skip(index + 1)
+            .any((set) => set.logged != null && set.kind.isMeasured);
     return [
       for (final (i, set) in exercise.sets.indexed)
         if (i == index)
-          _copySet(set, logged: entry)
-        else if (i > index && takesOver)
-          _copySet(set, planned: _withWeight(set.planned, entry))
+          _copySet(set, logged: entry.copyWith(kind: set.kind))
+        else if (i > index && takesOver && set.kind.isMeasured)
+          _copySet(set, planned: set.planned.copyWith(kg: entry.kg))
         else
           set,
     ];
@@ -215,15 +218,45 @@ class SampleSessionStore extends SampleStore implements SessionStore {
   Future<void> addSet(String exerciseId) async {
     data.command();
     final exercise = _exercise(exerciseId);
-    final before = exercise.sets.lastOrNull;
-    final history = data.lastSets(exercise.exercise.id);
-    final number = exercise.sets.length;
+    final before =
+        exercise.sets.where((set) => set.kind.isMeasured).lastOrNull ??
+        exercise.sets.lastOrNull;
+    final place = placeOfNewSet(exercise.kinds);
+    final kinds = [...exercise.kinds]..insert(place, SetKind.normal);
+    final planned = before?.logged ?? before?.planned ?? const SetEntry();
     final set = SessionSet(
       id: data.nextId('set'),
-      planned: before?.logged ?? before?.planned ?? const SetEntry(),
-      last: number < history.length ? history[number] : null,
+      planned: planned.copyWith(kind: SetKind.normal),
+      last: sameSetOf(data.lastSets(exercise.exercise.id), kinds, place),
     );
-    _update(_replaced(_copyExercise(exercise, [...exercise.sets, set])));
+    _update(
+      _replaced(
+        _copyExercise(exercise, [...exercise.sets]..insert(place, set)),
+      ),
+    );
+  }
+
+  @override
+  Future<void> setKind(String exerciseId, String setId, SetKind kind) async {
+    data.command();
+    final exercise = _exercise(exerciseId);
+    final kinds = [
+      for (final set in exercise.sets) set.id == setId ? kind : set.kind,
+    ];
+    final history = data.lastSets(exercise.exercise.id);
+    _update(
+      _replaced(
+        _copyExercise(exercise, [
+          for (final (index, set) in exercise.sets.indexed)
+            SessionSet(
+              id: set.id,
+              planned: set.planned.copyWith(kind: kinds[index]),
+              logged: set.logged?.copyWith(kind: kinds[index]),
+              last: sameSetOf(history, kinds, index),
+            ),
+        ]),
+      ),
+    );
   }
 
   @override
@@ -507,9 +540,11 @@ RestTimer restFrom(DateTime start, int seconds) => RestTimer(
 SessionExercise sessionExercise(SampleData data, PlannedExercise planned) {
   final last = data.lastSets(planned.exercise.id);
   final id = data.nextId('exercise');
-  if (planned.sets.any((set) => set.kg != planned.sets.first.kg)) {
+  final normal = measuredSets(planned.sets);
+  if (normal.any((set) => set.kg != normal.first.kg)) {
     data.ownWeights.add(id);
   }
+  final kinds = [for (final set in planned.sets) set.kind];
   return SessionExercise(
     id: id,
     exercise: planned.exercise,
@@ -519,7 +554,7 @@ SessionExercise sessionExercise(SampleData data, PlannedExercise planned) {
         SessionSet(
           id: data.nextId('set'),
           planned: set,
-          last: index < last.length ? last[index] : null,
+          last: sameSetOf(last, kinds, index),
         ),
     ]),
   );
@@ -569,6 +604,7 @@ SessionExercise _withLogged(
             logged: SetEntry.strength(
               reps: logged[index].$1,
               kg: logged[index].$2,
+              kind: set.kind,
             ),
           )
         : set,
@@ -591,11 +627,3 @@ SessionSet _copySet(SessionSet set, {SetEntry? planned, SetEntry? logged}) =>
       logged: logged ?? set.logged,
       last: set.last,
     );
-
-/// An open set takes over the weight and keeps its own reps.
-SetEntry _withWeight(SetEntry planned, SetEntry logged) => SetEntry(
-  reps: planned.reps,
-  kg: logged.kg,
-  seconds: planned.seconds,
-  level: planned.level,
-);

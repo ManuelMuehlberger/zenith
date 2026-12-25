@@ -194,7 +194,8 @@ class _Tally {
     final block = _blockOf(workout.startedAt, days);
     if (block < 0 || block >= counted) return;
     for (final done in workout.exercises) {
-      if (done.exercise.kind == ExerciseKind.cardio || done.sets.isEmpty) {
+      if (done.exercise.kind == ExerciseKind.cardio ||
+          countedSets(done.sets).isEmpty) {
         continue;
       }
       _addAmounts(done, block);
@@ -204,8 +205,8 @@ class _Tally {
 
   void _addAmounts(PastExercise done, int block) {
     final amount = unit == VolumeUnit.sets
-        ? done.sets.length.toDouble()
-        : _kilograms(done.sets);
+        ? countedSets(done.sets).length.toDouble()
+        : _kilograms(countedSets(done.sets));
     for (final MapEntry(key: group, value: amounts) in blocks.entries) {
       amounts[block] += amount * muscleShare(done.exercise, group);
     }
@@ -219,8 +220,8 @@ class _Tally {
     );
     tally
       ..seen(block, start)
-      ..sets += done.sets.length
-      ..kg += _kilograms(done.sets);
+      ..sets += countedSets(done.sets).length
+      ..kg += _kilograms(countedSets(done.sets));
   }
 
   double _kilograms(List<SetEntry> sets) =>

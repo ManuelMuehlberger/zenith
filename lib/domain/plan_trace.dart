@@ -13,6 +13,7 @@ class PlanTrace {
     required this.plan,
     this.holders = const {},
     this.left = const {},
+    this.others = const {},
   });
 
   /// The plan of a workout that has just been started with [exercises]. A
@@ -38,8 +39,20 @@ class PlanTrace {
             ),
       ],
       holders: holders,
+      others: {
+        for (final planned in plan.exercises)
+          if (matched.contains(planned.id) &&
+              planned.sets.any((set) => set.kind != SetKind.normal))
+            planned.id: (
+              warmUps: _count(planned, SetKind.warmUp),
+              windDowns: _count(planned, SetKind.windDown),
+            ),
+      },
     );
   }
+
+  static int _count(PlannedExercise planned, SetKind kind) =>
+      planned.sets.where((set) => set.kind == kind).length;
 
   factory PlanTrace.fromJson(Map<String, dynamic> json) => PlanTrace(
     plan: [
@@ -52,6 +65,14 @@ class PlanTrace {
     ],
     holders: Map<String, String>.from(json['holders'] as Map),
     left: Map<String, String>.from(json['left'] as Map),
+    // A workout started by an earlier version had normal sets only.
+    others: {
+      for (final entry in (json['others'] as Map? ?? const {}).entries)
+        entry.key as String: (
+          warmUps: (entry.value as List<dynamic>)[0] as int,
+          windDowns: (entry.value as List<dynamic>)[1] as int,
+        ),
+    },
   );
 
   final List<StartedExercise> plan;
@@ -60,6 +81,10 @@ class PlanTrace {
   /// place it stands. Ids stay here when an exercise is removed, so that an
   /// undone removal finds its place again.
   final Map<String, String> holders;
+
+  /// How many of the sets of a planned exercise were warm-ups and wind-downs,
+  /// by its id. Without an entry all were normal.
+  final Map<String, ({int warmUps, int windDowns})> others;
 
   /// The same for exercises that were switched out after some sets, which stay
   /// in the workout next to their replacement.
@@ -74,6 +99,7 @@ class PlanTrace {
       plan: plan,
       holders: {...holders, newId: origin}..remove(oldId),
       left: {...left, if (oldStays) oldId: origin},
+      others: others,
     );
   }
 
@@ -83,5 +109,9 @@ class PlanTrace {
     ],
     'holders': holders,
     'left': left,
+    'others': {
+      for (final MapEntry(:key, :value) in others.entries)
+        key: [value.warmUps, value.windDowns],
+    },
   };
 }

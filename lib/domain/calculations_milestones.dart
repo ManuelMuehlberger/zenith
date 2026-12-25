@@ -4,6 +4,7 @@ import 'calendar.dart';
 import 'exercise.dart';
 import 'history.dart';
 import 'insights.dart';
+import 'set_kind.dart';
 
 // The milestones of the achievements. Pure functions, no clock and no store.
 // [past] is always oldest first and reaches up to today.
@@ -147,7 +148,7 @@ Iterable<_Lift> _liftsByDay(List<PastWorkout> past) {
     final day = DateTime(start.year, start.month, start.day);
     for (final done in workout.exercises) {
       if (!_isFreeWeight(done.exercise)) continue;
-      for (final set in done.sets) {
+      for (final set in measuredSets(done.sets)) {
         if (set.reps < 1 || set.kg <= (days[day]?.kg ?? 0)) continue;
         days[day] = (date: start, kg: set.kg, exercise: done.exercise);
       }

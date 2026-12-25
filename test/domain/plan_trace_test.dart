@@ -92,4 +92,36 @@ void main() {
     expect(read.holders, trace.holders);
     expect(read.left, trace.left);
   });
+
+  test('keeps how many sets were warm-ups and wind-downs', () {
+    const set = SetEntry.strength(reps: 8, kg: 40);
+    final plan = WorkoutPlan(
+      id: 'push',
+      name: 'Push day',
+      style: CoverStyle.rings,
+      color: CoverColor.steel,
+      exercises: [
+        PlannedExercise(
+          id: 'p1',
+          exercise: _exercise('bench'),
+          restSeconds: 90,
+          sets: [
+            set.copyWith(kind: SetKind.warmUp),
+            set,
+            set.copyWith(kind: SetKind.windDown),
+          ],
+        ),
+      ],
+    );
+    final trace = PlanTrace.of(plan, [_done('a', 'bench')]);
+
+    final read = PlanTrace.fromJson(trace.toJson());
+
+    expect(read.others, {'p1': (warmUps: 1, windDowns: 1)});
+    // Stored by an earlier version.
+    expect(
+      PlanTrace.fromJson(trace.toJson()..remove('others')).others,
+      isEmpty,
+    );
+  });
 }

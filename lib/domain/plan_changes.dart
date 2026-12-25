@@ -19,6 +19,8 @@ class PlanChange {
     this.replaced,
     this.sets,
     this.was,
+    this.warmUps = const [],
+    this.windDowns = const [],
     this.after = const [],
     this.before = const [],
   });
@@ -37,10 +39,14 @@ class PlanChange {
   /// What [exercise] was done instead of.
   final ExerciseInfo? replaced;
 
-  /// How many sets the plan would get, and how many it has. Null when the
-  /// number stays.
+  /// How many normal sets the plan would get, and how many it has. Null when
+  /// the number stays.
   final int? sets;
   final int? was;
+
+  /// The warm-ups and wind-downs the plan would get on top, as logged today.
+  final List<SetEntry> warmUps;
+  final List<SetEntry> windDowns;
 
   /// The neighbours of an added exercise, the nearest first: ids of planned
   /// exercises, and of other added ones as [token] has them.
@@ -56,8 +62,11 @@ class PlanChange {
 
 String _addedToken(String sessionId) => 'added:$sessionId';
 
-int _logged(SessionExercise? exercise) =>
-    exercise?.sets.where((set) => set.logged != null).length ?? 0;
+/// The logged sets of [exercises].
+List<SetEntry> _logged(Iterable<SessionExercise> exercises) => [
+  for (final exercise in exercises)
+    for (final set in exercise.sets) ?set.logged,
+];
 
 /// What the workout [today] changes about [plan], which it was started from as
 /// [trace] says. Sets that were not logged, other weights and reps and another
@@ -122,23 +131,24 @@ class _Comparison {
       final planned = _plannedOf(started);
       final holder = _holder[started.plannedId];
       final parts = _parts[started.plannedId] ?? const [];
-      final done = parts.fold(0, (sum, part) => sum + _logged(part));
+      final done = _logged(parts).length;
       if (holder == null) {
         if (parts.isEmpty && planned != null) removed.add(_removed(planned));
       } else if (holder.exercise.id == started.slug) {
         final change = planned == null
             ? null
-            : _setsOf(started, planned, holder, done + _logged(holder));
+            : _setsOf(started, planned, holder, _logged([...parts, holder]));
         if (change != null) found[holder.id] = change;
       } else if (done >= started.sets) {
         // Everything planned was done before, so this one came on top.
         extra.add(holder);
-      } else if (planned != null && (parts.isEmpty || _logged(holder) > 0)) {
+      } else if (planned != null &&
+          (parts.isEmpty || _logged([holder]).isNotEmpty)) {
         found[holder.id] = _switched(
           started,
           planned,
           holder,
-          done + _logged(holder),
+          _logged([...parts, holder]),
         );
       }
     }
@@ -156,41 +166,73 @@ class _Comparison {
       .where((p) => p.id == started.plannedId && p.exercise.id == started.slug)
       .firstOrNull;
 
-  /// Whether [count] sets are more than planned then and now.
-  bool _isMore(StartedExercise started, PlannedExercise planned, int count) =>
-      count > max(started.sets, planned.sets.length);
+  /// What of [done] is more of each kind than was planned then and is now: the
+  /// number of normal sets, and the further warm-ups and wind-downs.
+  ({int? sets, int was, List<SetEntry> warmUps, List<SetEntry> windDowns})
+  _more(StartedExercise started, PlannedExercise planned, List<SetEntry> done) {
+    final others =
+        trace.others[started.plannedId] ?? (warmUps: 0, windDowns: 0);
+    final atStart = {
+      SetKind.warmUp: others.warmUps,
+      SetKind.normal: started.sets - others.warmUps - others.windDowns,
+      SetKind.windDown: others.windDowns,
+    };
+    int most(SetKind kind) => max(
+      atStart[kind]!,
+      planned.sets.where((set) => set.kind == kind).length,
+    );
+    List<SetEntry> of(SetKind kind) => [
+      for (final set in done)
+        if (set.kind == kind) set,
+    ];
+    final normal = of(SetKind.normal).length;
+    return (
+      sets: normal > most(SetKind.normal) ? normal : null,
+      was: measuredSets(planned.sets).length,
+      warmUps: of(SetKind.warmUp).skip(most(SetKind.warmUp)).toList(),
+      windDowns: of(SetKind.windDown).skip(most(SetKind.windDown)).toList(),
+    );
+  }
 
   PlanChange? _setsOf(
     StartedExercise started,
     PlannedExercise planned,
     SessionExercise holder,
-    int count,
-  ) => _isMore(started, planned, count)
-      ? PlanChange(
-          kind: PlanChangeKind.sets,
-          exercise: holder.exercise,
-          plannedId: planned.id,
-          sets: count,
-          was: planned.sets.length,
-        )
-      : null;
+    List<SetEntry> done,
+  ) {
+    final more = _more(started, planned, done);
+    if (more.sets == null && more.warmUps.isEmpty && more.windDowns.isEmpty) {
+      return null;
+    }
+    return PlanChange(
+      kind: PlanChangeKind.sets,
+      exercise: holder.exercise,
+      plannedId: planned.id,
+      sets: more.sets,
+      was: more.sets == null ? null : more.was,
+      warmUps: more.warmUps,
+      windDowns: more.windDowns,
+    );
+  }
 
   PlanChange _switched(
     StartedExercise started,
     PlannedExercise planned,
     SessionExercise holder,
-    int count,
+    List<SetEntry> done,
   ) {
-    final more =
-        holder.exercise.kind == planned.exercise.kind &&
-        _isMore(started, planned, count);
+    final more = holder.exercise.kind == planned.exercise.kind
+        ? _more(started, planned, done)
+        : null;
     return PlanChange(
       kind: PlanChangeKind.switched,
       exercise: holder.exercise,
       replaced: planned.exercise,
       plannedId: planned.id,
-      sets: more ? count : null,
-      was: more ? planned.sets.length : null,
+      sets: more?.sets,
+      was: more?.sets == null ? null : more!.was,
+      warmUps: more?.warmUps ?? const [],
+      windDowns: more?.windDowns ?? const [],
     );
   }
 
@@ -216,7 +258,7 @@ class _Comparison {
     final meanwhile = _addedMeanwhile();
     final added = <PlanChange>[];
     for (final (index, exercise) in today.indexed) {
-      if (!ids.contains(exercise.id) || _logged(exercise) == 0) continue;
+      if (!ids.contains(exercise.id) || _logged([exercise]).isEmpty) continue;
       final slug = exercise.exercise.id;
       if ((meanwhile[slug] ?? 0) > 0) {
         meanwhile[slug] = meanwhile[slug]! - 1;
@@ -277,7 +319,7 @@ WorkoutPlan withChanges(
     entries[index] = (
       token: change.plannedId!,
       planned: change.kind == PlanChangeKind.sets
-          ? _withSets(planned, change.sets!)
+          ? _withSets(planned, change)
           : _switchedTo(planned, change, plannedFor(change.exercise)),
     );
   }
@@ -301,21 +343,31 @@ WorkoutPlan withChanges(
   );
 }
 
-/// New sets are like the last planned one.
-PlannedExercise _withSets(PlannedExercise planned, int count) =>
+PlannedExercise _withSets(PlannedExercise planned, PlanChange change) =>
     PlannedExercise(
       id: planned.id,
       exercise: planned.exercise,
       restSeconds: planned.restSeconds,
-      sets: _extended(planned.sets, count),
+      sets: _extended(planned.sets, change),
     );
 
-List<SetEntry> _extended(List<SetEntry> sets, int count) => sets.isEmpty
-    ? sets
-    : List.unmodifiable([
-        ...sets,
-        for (var i = sets.length; i < count; i++) sets.last,
-      ]);
+/// [sets] with what [change] adds. New normal sets are like the last planned
+/// normal one. Further warm-ups follow the planned ones at the front, further
+/// wind-downs come at the end.
+List<SetEntry> _extended(List<SetEntry> sets, PlanChange change) {
+  if (sets.isEmpty) return sets;
+  var all = sets;
+  for (var i = measuredSets(all).length; i < (change.sets ?? 0); i++) {
+    all = withNewSet(all, fallback: sets.last);
+  }
+  final front = all.lastIndexWhere((set) => set.kind == SetKind.warmUp) + 1;
+  return List.unmodifiable([
+    ...all.take(front),
+    ...change.warmUps,
+    ...all.skip(front),
+    ...change.windDowns,
+  ]);
+}
 
 /// Like a switch during a workout: between exercises of one kind the sets, reps
 /// and rest stay and the weight is that of last time.
@@ -331,9 +383,10 @@ PlannedExercise _switchedTo(
         ? old.sets
         : [
             for (final set in old.sets)
-              SetEntry.strength(reps: set.reps, kg: kg),
+              // A warm-up or wind-down starts with its own of last time.
+              set.copyWith(kg: set.kind.isMeasured ? kg : 0),
           ];
-    sets = _extended(sets, change.sets ?? sets.length);
+    sets = _extended(sets, change);
   }
   return PlannedExercise(
     id: fresh.id,

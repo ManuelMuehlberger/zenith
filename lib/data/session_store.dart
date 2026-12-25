@@ -344,7 +344,8 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     LiveTap tap,
   ) async {
     if (set.logged == null) {
-      _drafts.drop(exercise.sets);
+      // Only a normal set passes its weight on to the others.
+      _drafts.drop(set.kind.isMeasured ? exercise.sets : [set]);
       final isCardio = exercise.exercise.kind == ExerciseKind.cardio;
       await _service.logSet(
         exercise.id,
@@ -536,6 +537,11 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   }
 
   @override
+  Future<void> setKind(String exerciseId, String setId, SetKind kind) async {
+    await _service.setKind(exerciseId, setId, kind);
+  }
+
+  @override
   Future<void> addExercise(ExerciseInfo exercise) async {
     await _readLast({exercise.id});
     final isCardio = exercise.kind == ExerciseKind.cardio;
@@ -553,10 +559,9 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     await _remember();
   }
 
-  double _bestLastKg(String slug) => (_last[slug] ?? const <SetEntry>[]).fold(
-    0,
-    (best, set) => set.kg > best ? set.kg : best,
-  );
+  double _bestLastKg(String slug) => measuredSets(
+    _last[slug] ?? const [],
+  ).fold(0, (best, set) => set.kg > best ? set.kg : best);
 
   /// The new exercise takes over the number of open sets and their reps, with
   /// its own weight of last time.
@@ -594,7 +599,13 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
           target(
             isCardio
                 ? plannedEntryOf(set)
-                : SetEntry.strength(reps: set.targetReps ?? _newReps, kg: kg),
+                // A warm-up or wind-down takes no weight: it starts with its
+                // own of last time.
+                : SetEntry.strength(
+                    reps: set.targetReps ?? _newReps,
+                    kg: set.kind.isMeasured ? kg : 0,
+                    kind: set.kind,
+                  ),
           ),
       ];
     });
