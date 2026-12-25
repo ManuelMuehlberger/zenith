@@ -12,6 +12,7 @@ import '../../ui/icons.dart';
 import '../../ui/medals.dart';
 import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
+import '../../ui/text_scale.dart';
 import 'medal_rows.dart';
 
 /// What was lifted, as it is written: a level that is not logged is hidden.
@@ -197,7 +198,7 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) {
     final exercise = done.exercise;
     // With large text the change moves below the name (TY7).
-    final stacked = MediaQuery.textScalerOf(context).scale(100) >= 130;
+    final stacked = hasLargeText(context);
     final pill = change == null
         ? null
         : ZChangePill(change!, better: change!.startsWith('+'));

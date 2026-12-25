@@ -4,6 +4,15 @@ import 'package:material_ui/material_ui.dart';
 
 import 'zenith_tokens.dart';
 
+/// Dark icons in both bars of the system, for the light pages.
+/// [SystemUiOverlayStyle.dark] has light ones in the lower bar of Android.
+// policy: allow-public-api used by the app and its start.
+const zenithBars = SystemUiOverlayStyle(
+  statusBarBrightness: Brightness.light,
+  statusBarIconBrightness: Brightness.dark,
+  systemNavigationBarIconBrightness: Brightness.dark,
+);
+
 /// The theme of the new app. Light only for now.
 // policy: allow-public-api redesign contract
 ThemeData zenithTheme() {

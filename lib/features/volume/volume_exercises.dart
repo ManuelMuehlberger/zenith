@@ -9,6 +9,7 @@ import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
 import '../../ui/surfaces.dart';
+import '../../ui/text_scale.dart';
 import 'volume_texts.dart';
 
 /// The exercises behind the numbers, all of them or those of one muscle.
@@ -110,7 +111,7 @@ class VolumeExercises extends StatelessWidget {
           ).amount(done.kg)
         : null;
     // With large text the numbers move below the name (TY7).
-    final stacked = MediaQuery.textScalerOf(context).scale(100) >= 130;
+    final stacked = hasLargeText(context);
     return ZRow(
       title: done.exercise.name,
       subtitle: done.helps ? helpsText : null,

@@ -151,13 +151,6 @@ abstract class BaseDao<T> {
     }
   }
 
-  /// Deletes all records from the table
-  Future<int> deleteAll() async {
-    final db = await database;
-    logger.warning('Deleting all records from $tableName');
-    return db.delete(tableName);
-  }
-
   /// SQLite on Android 11 and older accepts at most 999 arguments per query.
   static const int _maxArguments = 900;
 

@@ -9,6 +9,7 @@ import '../../theme/zenith_tokens.dart';
 import '../../ui/amounts.dart';
 import '../../ui/cover.dart';
 import '../../ui/surfaces.dart';
+import '../../ui/text_scale.dart';
 
 /// The columns of the design: 1, 0.8 and 1.1 of the width.
 const _columns = [10, 8, 11];
@@ -33,7 +34,7 @@ class PastHeaderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = CoverPalette.looks[workout.color.index];
     // With large text the cover moves above the name.
-    final stacked = MediaQuery.textScalerOf(context).scale(100) >= 130;
+    final stacked = hasLargeText(context);
     final title = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,

@@ -10,6 +10,7 @@ import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/figure.dart';
 import '../../ui/surfaces.dart';
+import '../../ui/text_scale.dart';
 import 'muscle_row.dart';
 import 'muscle_strip.dart';
 import 'volume_controller.dart';
@@ -56,7 +57,7 @@ class MuscleCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // From 130% text on, the figure moves above the rows (TY7).
-    final large = MediaQuery.textScalerOf(context).scale(100) >= 130;
+    final large = hasLargeText(context);
     return ZCard(
       padding: const EdgeInsets.fromLTRB(10, 14, 8, 12),
       child: LayoutBuilder(

@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
-import 'workout_card.dart';
+import '../../ui/text_scale.dart';
 
 /// "Empty workout" and "Exercises", side by side.
 class BottomTiles extends StatelessWidget {
@@ -30,7 +30,7 @@ class BottomTiles extends StatelessWidget {
       icon: const ZGlyph(ZIcon.workouts, size: 22, stroke: 2.2),
       onTap: onExercises,
     );
-    if (largeText(context)) {
+    if (hasLargeText(context)) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: ZSize.gap,

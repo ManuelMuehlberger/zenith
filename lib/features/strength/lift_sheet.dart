@@ -8,6 +8,7 @@ import '../../domain/profile.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/surfaces.dart';
+import '../../ui/text_scale.dart';
 import 'strength_texts.dart';
 
 /// The exercises in the order in which they were first trained, which stays
@@ -97,7 +98,7 @@ class _Lift extends StatelessWidget {
         : '';
     final weight = wholeWeightText(strength.toKg, unit);
     // With large text the numbers move below the name (TY7).
-    final stacked = MediaQuery.textScalerOf(context).scale(100) >= 130;
+    final stacked = hasLargeText(context);
     return ZRow(
       title: strength.exercise.name,
       value: stacked

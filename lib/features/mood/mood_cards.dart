@@ -14,6 +14,7 @@ import '../../ui/icons.dart';
 import '../../ui/mood_mouths.dart';
 import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
+import '../../ui/text_scale.dart';
 
 const _inset = 12.0;
 
@@ -69,7 +70,7 @@ class _MoodRow extends StatelessWidget {
 
   /// With large text the value moves below the name (TY7).
   Widget _words(BuildContext context) {
-    final large = MediaQuery.textScalerOf(context).scale(100) >= 130;
+    final large = hasLargeText(context);
     final names = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,

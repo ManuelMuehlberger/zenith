@@ -5,6 +5,7 @@ import '../../domain/strength_waves.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/press.dart';
+import '../../ui/text_scale.dart';
 import 'strength_texts.dart';
 import 'wave_scene.dart';
 
@@ -56,7 +57,7 @@ class StrengthLegend extends StatelessWidget {
           onTap: () => onExercise(e.exercise.id),
         ),
     ];
-    final one = MediaQuery.textScalerOf(context).scale(100) >= 130;
+    final one = hasLargeText(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 6),
       child: LayoutBuilder(

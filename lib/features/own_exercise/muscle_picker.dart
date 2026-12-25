@@ -8,6 +8,7 @@ import '../../theme/zenith_tokens.dart';
 import '../../ui/figure.dart';
 import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
+import '../../ui/text_scale.dart';
 import 'own_exercise_controller.dart';
 
 /// Which muscle a tap sets, both sides of the figure to tap on, and a hint.
@@ -40,7 +41,7 @@ class MusclePicker extends StatelessWidget {
       ),
     ];
     // Large words need the whole width (TY7).
-    final stacked = MediaQuery.textScalerOf(context).scale(100) >= 130;
+    final stacked = hasLargeText(context);
     return ZCard(
       padding: const EdgeInsets.all(14),
       child: Column(

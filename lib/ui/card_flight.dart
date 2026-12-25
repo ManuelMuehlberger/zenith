@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/zenith_tokens.dart';
+import 'text_scale.dart';
 
 /// One wave of the strength card, with its thickness at each point, in units
 /// of a card 366 wide.
@@ -27,8 +28,7 @@ class CardFace extends StatelessWidget {
   /// With less motion the page is just there. Large text lays the cards out
   /// differently, so that they would jump.
   static bool flies(BuildContext context) =>
-      !ZMotion.calm(context) &&
-      MediaQuery.textScalerOf(context).scale(100) < 130;
+      !ZMotion.calm(context) && !hasLargeText(context);
 
   @override
   Widget build(BuildContext context) => HeroMode(

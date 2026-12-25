@@ -10,6 +10,7 @@ import 'controls.dart';
 import 'filled_column.dart';
 import 'icons.dart';
 import 'press.dart';
+import 'text_scale.dart';
 
 part 'surfaces/note.dart';
 part 'surfaces/sheet.dart';
@@ -401,7 +402,7 @@ class ZRow extends StatelessWidget {
       _ => ZSize.button,
     };
     // From 130% text on, the value moves below the name (TY7).
-    final stacked = MediaQuery.textScalerOf(context).scale(100) >= 130;
+    final stacked = hasLargeText(context);
     final valueText = value == null
         ? null
         : Text(

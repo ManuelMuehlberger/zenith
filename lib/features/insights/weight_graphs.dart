@@ -300,6 +300,23 @@ class WeightHistoryPainter extends CustomPainter {
 
   bool get hasDots => values.length <= WeightHistoryLine.mostDots;
 
+  /// Where the first weight starts when it is [wide]: below the first dot and
+  /// below all of the line that is above it.
+  double labelTop(List<Offset> at, double wide) {
+    final end = wide + 2;
+    var lowest = at.first.dy;
+    for (var i = 1; i < at.length && at[i - 1].dx < end; i++) {
+      final (from, to) = (at[i - 1], at[i]);
+      if (to.dx <= end) {
+        lowest = max(lowest, to.dy);
+      } else if (!breaks.contains(i - 1)) {
+        final part = (end - from.dx) / (to.dx - from.dx);
+        lowest = max(lowest, from.dy + (to.dy - from.dy) * part);
+      }
+    }
+    return lowest + 7;
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     if (values.isEmpty) return;
@@ -332,9 +349,8 @@ class WeightHistoryPainter extends CustomPainter {
       textDirection: TextDirection.ltr,
       textScaler: scaler,
     )..layout();
-    // Below the first dot, also where the line starts high.
     label
-      ..paint(canvas, Offset(0, at.first.dy + 7))
+      ..paint(canvas, Offset(0, labelTop(at, label.width)))
       ..dispose();
   }
 

@@ -6,6 +6,7 @@ import '../../ui/awards.dart';
 import '../../ui/icons.dart';
 import '../../ui/medals.dart';
 import '../../ui/press.dart';
+import '../../ui/text_scale.dart';
 
 const _corner = 20.0;
 const _largeMedal = 92.0;
@@ -49,7 +50,7 @@ class MedalRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final front = medals.body?.look ?? medals.best!;
     // With large text the medal moves below the name (TY7).
-    final stacked = MediaQuery.textScalerOf(context).scale(100) >= 130;
+    final stacked = hasLargeText(context);
     return ZTap(
       label: 'Correct ${done.exercise.name}, $lifted',
       value: _all.join(', '),
@@ -177,7 +178,7 @@ class MedalTiles extends StatelessWidget {
 
   Widget _tile(BuildContext context, Award award) {
     final look = award.look!;
-    final stacked = MediaQuery.textScalerOf(context).scale(100) >= 130;
+    final stacked = hasLargeText(context);
     // "weeks in a row" is more than the tile holds.
     final unit = award.kind == AwardKind.weeks ? 'weeks' : award.unit;
     final words = Column(

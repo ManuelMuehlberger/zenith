@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/icons.dart';
 import '../../ui/surfaces.dart';
+import '../../ui/text_scale.dart';
 
 /// Between the parts of a card.
 const cardGap = 14.0;
@@ -122,7 +123,7 @@ class TilePair extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (MediaQuery.textScalerOf(context).scale(100) >= 130) {
+    if (hasLargeText(context)) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: ZSize.gap,

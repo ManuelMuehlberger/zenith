@@ -11,6 +11,7 @@ import '../../ui/charts.dart';
 import '../../ui/cover.dart';
 import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
+import '../../ui/text_scale.dart';
 import 'insight_card.dart';
 import 'insights_data.dart';
 import 'insights_texts.dart';
@@ -106,7 +107,7 @@ class WeekWorkoutsCard extends StatelessWidget {
 
   Widget _covers(BuildContext context, BoxConstraints box) {
     // Names need more room with large text (TY7).
-    final large = MediaQuery.textScalerOf(context).scale(100) >= 130;
+    final large = hasLargeText(context);
     final columns = large ? 2 : 4;
     final width =
         (box.maxWidth - ZSize.gap * (columns - 1)) / columns.toDouble();

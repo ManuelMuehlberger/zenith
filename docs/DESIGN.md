@@ -111,7 +111,7 @@ Archivo, one variable font, bundled with the app. "Wide" is width 118 at weight 
 **Large text.** The system text size is respected up to 200%.
 
 - **TY6** `number` and `title` grow to 130% at most, everything else to 200%.
-- **TY7** From 130% on, half-width tiles stack to full width, and a row's value moves below its name.
+- **TY7** From 130% on, half-width tiles stack to full width, and a row's value moves below its name. `hasLargeText` in `lib/ui/text_scale.dart` tells it. Do not measure a large size: Android enlarges it less than the setting, and from 100 on not at all.
 - **TY8** Heights in chapter 4 are minimums. Rows, buttons and headers grow with their text. No fixed height may cut text.
 
 ## 4. Sizes
@@ -524,7 +524,7 @@ Pictures: `insights-7d`, `insights-4w`, `insights-6m`, `insights-empty`, `insigh
   - **Mountain:** total weight lifted over time, from the bottom Legs; Back; Chest, shoulders; Arms, core. The weight of a workout is split by its sets, main muscle full, helping muscle half. A name that does not fit its layer is cut to its first word or left out; if large text would lose names, all are written at normal size. Without any weight it counts workouts.
   - In the sky at the top right, in ink: "716,107 kg", "244 workouts", "since January 2025", one line each, shrunk to fit. Large text makes the sky higher, so that it stays above the mountain. A touch or sideways drag picks a ring (on the sun) or a period (on the mountain), lit in both: "+18,198 kg", "6 workouts", "in May 2026" (quarters: "Jan to Mar 2026"). A second tap or the empty sky clears it. Screen readers get the totals and step through the periods.
   - **Strength:** dark card, 180 high: one wave for each of the 12 most done exercises, thicker and further apart the more it gained. "+146%" "since January 2025", before anything was repeated "Your start" "repeat an exercise". Without any weight there is no card.
-  - **Volume** tile: a bar a period, "24 sets", "a week, by month". **Body weight** tile: line over time with the first value, without dots beyond 40 entries. The line of 6 months is over time too. Both leave a gap at a break (GR7).
+  - **Volume** tile: a bar a period, "24 sets", "a week, by month". **Body weight** tile: line over time with the first value below it, without dots beyond 40 entries. The line of 6 months is over time too. Both leave a gap at a break (GR7).
   - **Mood**, last: every rated workout is the mouth of its face, woven in order of time on orange. "Mood", the change (MD1) and its line or the dark stretch (MD3). No card without a mood.
 - **Mood page** (from the card): timeframe as on Strength. Orange card: headline, the mouths in columns of time with the brightest on top, higher when the column felt better, a line through them that stops at a break without a column (GR7), and the five moods with their counts. A tap on a mood dims the others. A tap or sideways drag picks a column, X or a second tap clears it. White cards: "What changed" (a tap lights it up), "By weekday", "By time of day". The workouts of a pick are listed, and always under 8 rated workouts. The mouths move from the woven pattern to their places, with the card as it opens (chapter 8).
 - The Strength and Body weight pages offer "All" too. Beyond 18 months their axes name years.

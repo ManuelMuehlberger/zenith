@@ -149,7 +149,7 @@ class _ZTimeframeButtonState extends State<ZTimeframeButton>
       Offset.zero & info.childSize,
     );
     // Wider for large text, as far as the screen allows.
-    final scale = MediaQuery.textScalerOf(context).scale(100) / 100;
+    final scale = textScaleOf(context);
     final openWidth = math.min(
       widget.choices.fold(0.0, (sum, frame) => sum + _columns[frame]!) *
           math.max(1.0, scale),
