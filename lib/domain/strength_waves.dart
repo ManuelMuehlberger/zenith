@@ -151,7 +151,8 @@ double averageGain(
   return start == 0 ? 0 : end / start - 1;
 }
 
-/// The average gain of each muscle that was trained in the [span].
+/// The average gain of all exercises of each muscle, as in its headline, for
+/// the muscles trained in the [span].
 Map<Muscle, double> muscleGains(
   List<ExerciseStrength> exercises,
   WaveSpan span, [
@@ -160,12 +161,13 @@ Map<Muscle, double> muscleGains(
   final groups = <Muscle, List<ExerciseStrength>>{};
   for (final exercise in exercises) {
     final muscle = exercise.exercise.main;
-    if (muscle == null || span.pointsOf(exercise).isEmpty) continue;
+    if (muscle == null) continue;
     groups.putIfAbsent(muscle, () => []).add(exercise);
   }
   return {
     for (final muscle in Muscle.values)
-      if (groups[muscle] case final group?)
+      if (groups[muscle] case final group?
+          when group.any((e) => span.pointsOf(e).isNotEmpty))
         muscle: averageGain(group, span.from, day ?? span.today),
   };
 }

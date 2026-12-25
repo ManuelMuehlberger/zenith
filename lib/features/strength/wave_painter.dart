@@ -193,17 +193,8 @@ class WavePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
-    if (!line.ranked && !_past) {
-      final path = Path()..moveTo(_at(line, 0, sx).dx, _at(line, 0, sx).dy);
-      for (var k = 1; k < line.points.length; k++) {
-        path.lineTo(_at(line, k, sx).dx, _at(line, k, sx).dy);
-      }
-      canvas.drawPath(
-        path,
-        paint
-          ..strokeWidth = line.widths.first
-          ..color = on(line.color),
-      );
+    if (!line.ranked) {
+      _faint(canvas, line, sx, paint, on);
       return;
     }
     // An edge of the card's colour sets a shown wave off from the others.
@@ -229,6 +220,38 @@ class WavePainter extends CustomPainter {
           ..color = past ? far : color,
       );
     }
+  }
+
+  /// One path up to the chosen day and one after it.
+  void _faint(
+    Canvas canvas,
+    WaveLine line,
+    double sx,
+    Paint paint,
+    Color Function(Color) on,
+  ) {
+    var split = 0;
+    while (split < waveSteps && (split + 0.5) / waveSteps <= now) {
+      split++;
+    }
+    void draw(int from, int to, Color color, double width) {
+      if (to <= from) return;
+      final start = _at(line, from, sx);
+      final path = Path()..moveTo(start.dx, start.dy);
+      for (var k = from + 1; k <= to; k++) {
+        path.lineTo(_at(line, k, sx).dx, _at(line, k, sx).dy);
+      }
+      canvas.drawPath(
+        path,
+        paint
+          ..strokeWidth = width
+          ..color = on(color),
+      );
+    }
+
+    final width = line.widths.first;
+    draw(0, split, line.color, width);
+    draw(split, waveSteps, WavePalette.faint, math.min(2, width));
   }
 
   void _cursor(Canvas canvas, double sx) {

@@ -30,11 +30,12 @@ class StrengthPage extends StatefulWidget {
 
 class _StrengthPageState extends State<StrengthPage> {
   late final _controller = StrengthController(muscle: widget.muscle);
-  final _card = GlobalKey();
+  final _scroll = ScrollController();
 
   @override
   void dispose() {
     _controller.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -53,17 +54,17 @@ class _StrengthPageState extends State<StrengthPage> {
     );
   }
 
-  /// A row picks its wave and brings the card into view.
+  /// A row picks its wave and goes to the card at the top. The list is lazy,
+  /// so the card may not be built any more.
   void _pick(String id) {
     _controller.toggleExercise(id);
-    final card = _card.currentContext;
-    if (card == null) return;
+    if (!_scroll.hasClients) return;
+    if (ZMotion.calm(context)) {
+      _scroll.jumpTo(0);
+      return;
+    }
     unawaited(
-      Scrollable.ensureVisible(
-        card,
-        duration: ZMotion.calm(context) ? Duration.zero : ZMotion.card,
-        curve: ZMotion.settle,
-      ),
+      _scroll.animateTo(0, duration: ZMotion.card, curve: ZMotion.settle),
     );
   }
 
@@ -77,6 +78,7 @@ class _StrengthPageState extends State<StrengthPage> {
     ];
     final picked = _controller.picked;
     return ZPage(
+      controller: _scroll,
       header: ZHeader(
         title: 'Strength',
         trailing: ZTimeframeButton(
@@ -86,7 +88,6 @@ class _StrengthPageState extends State<StrengthPage> {
       ),
       children: [
         WavesCard(
-          key: _card,
           exercises: report.exercises,
           frame: timeframe.value,
           today: stores.now(),

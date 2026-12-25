@@ -54,6 +54,21 @@ void main() {
     expect(find.byType(ExerciseProgressPage), findsOneWidget);
   });
 
+  testWidgets('scrolls up to the card from a row far down', (tester) async {
+    await pumpPage(tester, const StrengthPage(), size: const Size(390, 500));
+    final list = find.byType(Scrollable).first;
+    final position = tester.state<ScrollableState>(list).position;
+    await tester.drag(list, const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    expect(find.byType(WavesGraph), findsNothing);
+
+    await tester.tap(find.byType(LiftRow).last);
+    await tester.pumpAndSettle();
+
+    expect(position.pixels, 0);
+    expect(find.byType(WavesGraph), findsOneWidget);
+  });
+
   testWidgets('brings all back with the close button or a tap', (tester) async {
     await pumpPage(tester, const StrengthPage());
     await tapLabel(tester, RegExp(r'^Bench press, \d'));
