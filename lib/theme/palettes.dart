@@ -473,3 +473,62 @@ abstract final class SunPalette {
     Color(0xFF141515),
   ];
 }
+
+/// The waves of strength and the hill behind them, on a flat dark card.
+// policy: allow-public-api the strength card and page
+abstract final class WavePalette {
+  /// The card, and the edge that sets one wave off from the next.
+  static const ground = Color(0xFF151616);
+
+  /// Exercises that are not one of the shown waves, and all after the chosen
+  /// day.
+  static const faint = Color(0xFF343737);
+
+  /// The waves of the page by the place in the order of their gains.
+  static const ranked = [
+    Color(0xFFFF5330),
+    Color(0xFFFFFFFF),
+    Color(0xFFC73E1A),
+    Color(0xFFFFC4B2),
+    Color(0xFF9A9E99),
+  ];
+
+  /// The waves of the card that are not among the ranked ones.
+  static const others = [
+    Color(0xFFF59C83),
+    Color(0xFFFFFFFF),
+    Color(0xFFFF5330),
+    Color(0xFFFFD3C6),
+    Color(0xFFC73E1A),
+  ];
+
+  /// The layers of the hill from its edge down, and after the chosen day.
+  static const hill = [
+    Color(0xFF8A2C15),
+    Color(0xFF6B2411),
+    Color(0xFF4E1C0E),
+    Color(0xFF38150C),
+    Color(0xFF251210),
+  ];
+  static const hillPast = [
+    Color(0xFF262828),
+    Color(0xFF232525),
+    Color(0xFF202222),
+    Color(0xFF1D1F1F),
+    Color(0xFF1A1C1C),
+  ];
+
+  /// The mark of "Overall".
+  static const overall = Color(0xFFA8371B);
+
+  static const grid = Color(0xFF2C2E2E);
+  static const startLine = Color(0xFF4A4D4D);
+  static const label = Color(0xFFADB1AD);
+  static const text = Color(0xFFFFFFFF);
+
+  /// The chosen "Overall".
+  static const chosen = Color(0xFF343737);
+
+  /// A muscle from the least to the most gained.
+  static const glow = [Color(0xFF8A2E18), Color(0xFFE2482A), Color(0xFFFFA58E)];
+}

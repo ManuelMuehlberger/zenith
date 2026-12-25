@@ -123,4 +123,10 @@ void main() {
       greaterThanOrEqualTo(4.5),
     );
   });
+
+  test('gives each of five waves a colour of its own on their ground', () {
+    expect(WavePalette.ranked.toSet(), hasLength(5));
+    expect(WavePalette.ranked, isNot(contains(WavePalette.ground)));
+    expect(WavePalette.hill, hasLength(WavePalette.hillPast.length));
+  });
 }
