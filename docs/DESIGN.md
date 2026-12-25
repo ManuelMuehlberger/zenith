@@ -41,6 +41,9 @@ Values live in `ZColors` in `lib/theme/zenith_tokens.dart` and nowhere else.
 | `onPeachSoft` | `#434646` | Second text on `peach` |
 | `steel` | 160° `#E9EBE8` → `#B9BEBA` | Body weight topic, awards |
 | `onSteelSoft` | `#343737` | Second text on `steel` |
+| `gold` | 160° `#FCEFD2` → `#EED7A3` | Very rare accent, as an area. Last resort, see CO7 |
+| `onGoldSoft` | `#343737` | Second text on `gold` |
+| `goldMark` | `#F3D48E` | Very rare accent, as a small mark on `night`, `accent` and dark covers. See CO7 |
 | `night` | `#262929` → `#131414` at 70% | Strength topic, calendar on Home |
 | `onNight`, `onNightSoft` | `#FFFFFF`, `#ADB1AD` | Text on dark surfaces |
 | `training`, `trainingRaised` | `#141515`, `#2C2E2E` | Open exercise in a running workout, its number fields |
@@ -59,6 +62,10 @@ Values live in `ZColors` in `lib/theme/zenith_tokens.dart` and nowhere else.
 - **CO4** Topic colours are fixed: Volume peach, Strength night, Body weight steel, Workouts white, one exercise orange. The first card of a page has the colour of the card that opened it.
 - **CO5** "Selected" is ink on light surfaces and white on dark ones. Orange does not mean "selected", except for the current number in the reps sheet.
 - **CO6** Colour is never the only signal. A tone, a mark or a word goes with it.
+- **CO7** Gold is a very rare accent and the last resort. It is for moments that happen about once a month at most, such as 100 workouts, every full year since the first workout, the 50th time of the same workout or the first 100 kg in an exercise. It does not stand for one topic.
+  - At most one gold thing on a screen, and a small one. Afterwards the place goes back to its normal colour. Only medals keep their gold, so only the Achievements page may show several.
+  - Never when another colour would do, never for buttons, text, icons, switches or selection, never to fill a chart, a cover or a topic, never for weekly goals or normal new bests, never as a line or mark on `page` or `card`.
+  - A new place for gold needs a decision by the user first. When in doubt, no gold.
 
 **Palettes for drawings** (covers, figure, plates, medals) live in `lib/theme/palettes.dart`:
 
