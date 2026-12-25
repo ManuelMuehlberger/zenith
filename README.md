@@ -57,7 +57,7 @@ git config core.hooksPath .githooks
 3. `dart format lib test`
 4. `flutter analyze`
 5. UI policy, maintainability and coverage gates (coverage runs every test)
-6. `flutter build apk --debug`
+6. `flutter build apk --release`
 
 `pre-commit` runs the quick part: 1 to 4, the UI policy and maintainability
 checks, and only the tests that the change can affect. `scripts/affected_tests.py`
@@ -134,6 +134,14 @@ Coverage gate:
 
 Theme and token definitions belong in `lib/theme/`. UI code takes colours and
 type from `context.z` and the theme.
+
+## Android Signing
+
+CI signs every release APK with one permanent key, so that each APK installs
+over the one before. The key is not in the repository. A local build uses the
+debug key, unless `ANDROID_KEYSTORE_PATH` and `ANDROID_KEYSTORE_PASSWORD` name
+the permanent one. See [docs/ci_toolchain_image.md](docs/ci_toolchain_image.md#android-signing-key)
+for how to restore or replace it.
 
 ## CI Toolchain Image
 

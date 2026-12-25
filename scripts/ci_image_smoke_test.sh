@@ -15,4 +15,4 @@ flutter test \
   test/services/insights/exercise_trend_provider_test.dart \
   test/services/insights/insights_timeframe_resolver_test.dart \
   test/services/insights/workout_trend_provider_test.dart
-flutter build apk --debug
+flutter build apk --release

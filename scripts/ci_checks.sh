@@ -72,7 +72,7 @@ run_step() {
       ;;
     build)
       acquire_heavy_lock
-      flutter build apk --debug
+      flutter build apk --release
       ;;
     *) usage ;;
   esac
