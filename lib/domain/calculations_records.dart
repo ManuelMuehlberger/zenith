@@ -65,6 +65,24 @@ List<SetEntry> setsOf(PastWorkout workout, String exerciseId) => [
       find((_) => true);
 }
 
+/// The rule of a new best (ST7): heavier than [before], also as it is written
+/// (UN5), or "up from" would name the same. The first time is none.
+bool isNewBest(double kg, double? before, WeightUnit unit) =>
+    before != null &&
+    kg > before + _sameKg &&
+    shownWeightChange(before, kg, unit) > 0;
+
+/// The heaviest weight of an exercise in [history]. Null when never done.
+ExerciseBest? exerciseBest(
+  List<PastWorkout> history,
+  String exerciseId, {
+  WeightUnit unit = WeightUnit.kg,
+}) {
+  final records = _Records(unit);
+  oldestFirst(history).forEach(records.add);
+  return records.bestOf(exerciseId);
+}
+
 /// Rules HI1, HI2 and ST7. [history] may already contain [workout]. The new
 /// bests come with the largest gain first. Weights count as equal when they
 /// look the same in [unit] (UN5).
@@ -158,6 +176,15 @@ class _Records {
   final Map<String, double> _heaviest = {};
   final Map<String, int> _counts = {};
 
+  /// When the heaviest weight was first reached.
+  final Map<String, DateTime> _days = {};
+
+  ExerciseBest? bestOf(String id) {
+    final kg = _heaviest[id];
+    if (kg == null) return null;
+    return ExerciseBest(kg: kg, date: _days[id]!, count: _counts[id] ?? 0);
+  }
+
   /// The new bests of [workout], in the order of its exercises.
   List<NewBest> add(PastWorkout workout) {
     final bests = <NewBest>[];
@@ -168,15 +195,14 @@ class _Records {
     for (final MapEntry(key: id, value: exercise) in exercises.entries) {
       final kg = heaviestKg(setsOf(workout, id));
       final before = _heaviest[id];
-      // Also heavier as it is written, or "up from" would name the same.
-      if (before != null &&
-          kg > before + _sameKg &&
-          shownWeightChange(before, kg, unit) > 0) {
+      final isBest = isNewBest(kg, before, unit);
+      if (before == null || isBest) _days[id] = workout.startedAt;
+      if (isBest) {
         bests.add(
           NewBest(
             exercise: exercise,
             kg: kg,
-            previousKg: before,
+            previousKg: before!,
             date: workout.startedAt,
             count: _counts.update(id, (n) => n + 1, ifAbsent: () => 1),
           ),
@@ -203,9 +229,12 @@ AchievementReport achievementReport(
   final bests = past.map(records.add).toList();
   final (row, rowReachedOn) = _weekRows(past, today, weeklyGoal);
   final count = past.length;
+  // The newest workout comes first, inside it the order of its exercises.
+  final newBests = [for (final ofWorkout in bests.reversed) ...ofWorkout];
   return AchievementReport(
-    records: List.unmodifiable(_newestRecords(bests)),
-    newBestCount: bests.fold(0, (sum, ofWorkout) => sum + ofWorkout.length),
+    records: List.unmodifiable(_newestOfEach(newBests)),
+    newBests: List.unmodifiable(newBests),
+    newBestCount: newBests.length,
     weeksInARow: milestonesOf(
       targetsFrom(_weekTargets, _weekStep),
       row,
@@ -221,11 +250,10 @@ AchievementReport achievementReport(
   );
 }
 
-/// The newest record of each exercise. The newest workout comes first, inside
-/// it the order of its exercises.
-Iterable<NewBest> _newestRecords(List<List<NewBest>> bests) {
+/// The first of each exercise in [newBests], which are newest first.
+Iterable<NewBest> _newestOfEach(List<NewBest> newBests) {
   final newest = <String, NewBest>{};
-  for (final best in bests.reversed.expand((ofWorkout) => ofWorkout)) {
+  for (final best in newBests) {
     newest.putIfAbsent(best.exercise.id, () => best);
   }
   return newest.values;

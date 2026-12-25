@@ -87,6 +87,8 @@ class CountingInsights implements InsightsReader {
     int? block,
   }) => inner.volume(frame, unit: unit, muscle: muscle, block: block);
   @override
+  ExerciseBest? bestOf(String exerciseId) => inner.bestOf(exerciseId);
+  @override
   AchievementReport achievements() => inner.achievements();
   @override
   List<GoldMoment> goldMoments() => inner.goldMoments();

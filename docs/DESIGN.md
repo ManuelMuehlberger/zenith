@@ -349,6 +349,7 @@ Everything in 7.3 to 7.5 is tested against [sample_history.json](design/data/sam
 | Plate or disc drops in | 350 ms `(.3,1.4,.6,1)` |
 | Folder opens | 420 ms |
 | Number wheel after a flick or tap | 200 ms, slows down |
+| "New best" below the name and its small medal | 220 ms fade |
 | Card of the open exercise changes its height, break begins or ends, cover shrinks into the header | 420 ms with slight overshoot |
 | Exercises fold into a list to be moved, and back | 280 ms, slows down |
 | Finished cover | See screen 9.2 |
@@ -390,6 +391,7 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
 - **Prefilled:** from the plan. If all sets of an exercise were planned with the same weight, the following sets take over a logged weight. If they were planned with different weights, every set keeps its own. Reps are never taken over.
 - **Rows outside the card** have the amount below the name, in the words of chapter 6: "4 × 8, 62.5 kg", "3 sets, up to 24 kg".
 - **Log set:** stores at once, starts the break, moves to the next set. After the last set of an exercise the next unfinished one rolls into the card.
+- **Best:** below the name of a strength exercise, small and soft, "Best 60 kg" from the saved and the logged sets. While the weight on the wheel is a new best (ST7, and above every set logged before it) it says "New best" in `peach`, and a small still medal without a number (48) stands left of the options. Without a best before and with reps only, nothing. The medal is left out where it would break a word of the name.
 - **Correct a set:** a tap on a logged set opens its fields, the button says "Save set 1". No break starts.
 - When everything is logged, the card says "All sets done" with Finish workout as its button.
 
@@ -397,6 +399,7 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
 
 - For half a second after a set was logged, or the clock was started, paused or resumed, the buttons of the card ignore taps, so that a double tap does not act twice.
 - Only if "Rest timer" is on in Profile. The card closes into a small break card: name, large time, which set is next, "+30 s" (white at 16%) and "Skip" (solid white). An orange filling shrinks from right to left with the time. White text on the darker orange as drawn.
+- **New best:** after logging one, the break card shows its medal above the time until this break ends: "New best", weight and reps, the gain and the day of the best before ("+2.5 kg since 9 Dec", left out after a time without weight), and beside them the turning medal (176), whose number falls onto the medal of the best before. After the last set of the exercise the exercise is named: "Bench press, 62.5 kg × 8". The filling then covers only the time and the buttons. In a low window or with large text the medal gets smaller, down to 96, then the whole part is left out. The entrance plays once. A drag on the medal turns it. "New best, 62.5 kg" is announced once (AX4). Other exercises show the plain break card. A set logged on the lock screen while the page was closed has no medal here.
 - While it runs no set can be logged. Sets are hidden, whichever exercise is in the window. The other exercises can still be looked through.
 - At zero it vibrates once if switched on and the card opens by itself. Skip opens it at once. There is no break after the last set of the workout.
 - **Switched off:** the card never closes, nothing counts down, nobody is asked about notifications, and the bar above the tabs shows the workout time.
@@ -548,7 +551,7 @@ Pictures: `profile`, `profile-edit`, `achievements`, `start-*`, and their states
 - **Profile:** a list of settings. Each opens a sheet. "Appearance" is hidden until dark mode exists.
 - **Backup:** saving opens the share sheet. Restoring says what happens before the file picker: "This replaces everything in the app." with Choose file and Cancel. Wrong files: "This is not a Zenith backup", "This backup is from a newer version". Nothing is changed then. A backup is one file and also holds the pictures of own exercises, in a table that only the backup has.
 - **Exercise list** and **Version** show information only.
-- **Achievements:** records, weeks in a row, workouts. A tap opens the medal in a sheet, where it is turned by dragging; a tap plays its entrance again.
+- **Achievements:** on top the medal reached last (on one day: body weight, weight lifted, workouts, weeks, new best; on the day of the first workout that one), large on peach, steel or `gold` as its kind is. Below a card each for New bests (the latest three exercises), Workouts, Weeks in a row, Times your body weight and Weight lifted (the last two reached and the next open one). "All 12" opens every one of a kind, newest first. Three in a row, two from 130% text on. Without a current body weight the open step has the button "Add body weight". A tap opens the medal in a sheet, where it is turned by dragging; a tap plays its entrance again. In lb the weight lifted is written in pounds, on the medal in thousands ("110k").
 - **Medals** (drawn by `shaders/medal.glsl`, the number is on the medal, the unit is not):
   - New best: an orange disc with one ripple ring for each new best, up to 13, and a black number that stands out.
   - Weeks in a row: a flower with a petal for each week and a new row every 13 weeks, a gold middle every 52.

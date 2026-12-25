@@ -57,6 +57,27 @@ void main() {
     expect(card.center.dx, 350);
   });
 
+  testWidgets('one card builds only the rows in sight', (tester) async {
+    await pumpZ(
+      tester,
+      ZPage.oneCard(
+        header: const ZHeader(title: 'Title'),
+        children: [
+          for (var i = 0; i < 100; i++)
+            SizedBox(height: 100, child: Text('row $i')),
+        ],
+      ),
+    );
+
+    expect(
+      tester.getTopLeft(find.text('row 0')).dx,
+      ZSize.margin + ZSize.cardPadding,
+    );
+    expect(find.text('row 99'), findsNothing);
+    await tester.scrollUntilVisible(find.text('row 99'), 900);
+    expect(find.text('row 0'), findsNothing);
+  });
+
   testWidgets('a tab page ends 16 below its last card, others 20', (
     tester,
   ) async {

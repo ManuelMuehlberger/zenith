@@ -143,6 +143,7 @@ void main() {
       ),
     );
     final achievements = AchievementReport(
+      newBests: const [],
       records: [best],
       weeksInARow: [Milestone(target: 3, current: 1)],
       workouts: [],
@@ -194,5 +195,11 @@ void main() {
 
     expect(StrengthPoint(date: date, percent: 0).sets, 0);
     expect(StrengthPoint(date: date, percent: 0, sets: 3).sets, 3);
+  });
+
+  test('a best has its day and count', () {
+    final best = ExerciseBest(kg: 60, date: DateTime(2026, 12, 9), count: 2);
+
+    expect((best.kg, best.date.day, best.count), (60, 9, 2));
   });
 }

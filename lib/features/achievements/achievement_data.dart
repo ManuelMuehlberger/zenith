@@ -1,3 +1,6 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/app_scope.dart';
 import '../../domain/calendar.dart';
 import '../../domain/insights.dart';
 import '../../domain/profile.dart';
@@ -5,158 +8,452 @@ import '../../domain/stores.dart';
 import '../../domain/wording.dart';
 import '../../ui/medals.dart';
 
-/// What a medal is for.
-// policy: allow-public-api what the page and its sheet show.
-enum AwardKind { record, weeks, workouts }
+/// What a medal is for, in the order of the cards.
+// policy: allow-public-api what the pages and the sheet show.
+enum AwardKind {
+  record('New bests'),
+  workouts('Workouts'),
+  weeks('Weeks in a row'),
+  bodyWeight('Times your body weight'),
+  lifted('Weight lifted');
 
-/// The names of the weekly milestones.
-const _numbers = {3: 'Three', 7: 'Seven'};
+  const AwardKind(this.title);
+  final String title;
+}
 
-/// One medal with the words around it.
-// policy: allow-public-api what the page and its sheet show.
+/// Of two medals of the same day the rarer one is the newest.
+const _rarestFirst = [
+  AwardKind.bodyWeight,
+  AwardKind.lifted,
+  AwardKind.workouts,
+  AwardKind.weeks,
+  AwardKind.record,
+];
+
+/// One medal with the words around it, reached or the next open one.
+// policy: allow-public-api what the pages and the sheet show.
 class Award {
   const Award({
     required this.kind,
-    required this.value,
-    required this.unit,
-    required this.caption,
     required this.title,
-    this.when = '',
-    this.progress,
-    this.target = 0,
-    this.count = 0,
+    required this.value,
+    required this.caption,
+    this.unit = '',
+    this.detail = '',
+    this.look,
+    this.day,
+    this.line = '',
+    this.about = '',
+    this.big = '',
+    this.under = '',
+    this.gain,
+    this.before,
+    this.progress = 0,
+    this.stripes = 24,
+    this.needsWeight = false,
   });
   final AwardKind kind;
+
+  /// The name on the top card and the heading of the sheet.
+  final String title;
+
+  /// The number on the medal or in the open ring, and what it counts.
   final String value;
   final String unit;
 
-  /// Below the medal.
+  /// Below the medal, with a second line.
   final String caption;
+  final String detail;
 
-  /// The heading of the sheet.
-  final String title;
+  /// Null while the medal is open.
+  final MedalLook? look;
+  final DateTime? day;
 
-  /// The line below that heading. Empty for an open medal.
-  final String when;
+  /// Below the name on the top card.
+  final String line;
 
-  /// How far an open medal is, 0 to 1. Null once it is reached.
-  final double? progress;
+  /// Below the heading of the sheet.
+  final String about;
 
-  /// The count a milestone is for, 0 for a record.
-  final int target;
+  /// Below the medal in the sheet, large and small.
+  final String big;
+  final String under;
 
-  /// How many new bests the exercise of a record has had.
-  final int count;
+  /// How much a new best added, `+2.5 kg`.
+  final String? gain;
 
-  /// The medal, once it is reached.
-  MedalLook get look => switch (kind) {
-    AwardKind.record => MedalLook.newBest(value, count: count),
-    AwardKind.weeks => MedalLook.weeks(target),
-    AwardKind.workouts => MedalLook.workouts(target),
-  };
+  /// The new best before this one.
+  final MedalLook? before;
 
-  /// The stripes of an open ring: one for each step, 40 for a long way.
-  int get stripes => target <= 13 ? target : 40;
+  /// How far an open medal is, 0 to 1, and the stripes of its ring.
+  final double progress;
+  final int stripes;
 
-  /// What a screen reader says for the medal.
-  String get label => progress == null
-      ? '$title, ${kind == AwardKind.record ? '$value $unit' : caption}'
-      : '$value $unit${kind == AwardKind.weeks ? ' in a row' : ''}, $caption';
+  /// It stays open until there is a new body weight.
+  final bool needsWeight;
+
+  bool get open => look == null;
+
+  /// What a screen reader says for the medal alone.
+  String get medalLabel => unit.isEmpty ? value : '$value $unit';
+
+  /// Everything a tile shows.
+  String get label => [
+    if (open) 'Next',
+    title,
+    if (kind == AwardKind.record) 'new best',
+    if (caption != title) caption,
+    if (detail.isNotEmpty) detail,
+  ].join(', ');
 }
 
-/// Records, weeks in a row and workouts, read once for each change.
-// policy: allow-public-api the data of the achievements page.
+/// All medals, worked out from one report.
+// policy: allow-public-api the data of the achievements pages.
 class AchievementData {
   const AchievementData({
-    required this.records,
-    required this.weeks,
-    required this.workouts,
-  });
+    required this.latest,
+    required Map<AwardKind, List<Award>> reached,
+    required Map<AwardKind, Award> next,
+  }) : _reached = reached,
+       _next = next;
 
-  factory AchievementData.read(AppStores stores) {
-    final report = stores.insights.achievements();
-    final today = stores.now();
-    final unit = stores.profile.profile?.unit ?? WeightUnit.kg;
+  factory AchievementData.read(AppStores stores) =>
+      _Reader(stores, stores.insights.achievements()).read();
+
+  /// The newest new best of each exercise, newest first.
+  final List<Award> latest;
+  final Map<AwardKind, List<Award>> _reached;
+  final Map<AwardKind, Award> _next;
+
+  /// Newest first.
+  List<Award> reached(AwardKind kind) => _reached[kind] ?? const [];
+
+  /// The next open medal. New bests have none.
+  Award? next(AwardKind kind) => _next[kind];
+
+  /// What the card of [kind] shows: the latest three new bests, or the last two
+  /// reached and then the open one.
+  List<Award> onCard(AwardKind kind) => kind == AwardKind.record
+      ? latest.take(3).toList()
+      : [...reached(kind).take(2).toList().reversed, ?next(kind)];
+
+  /// The number of all reached ones, when the card does not show them all.
+  int? more(AwardKind kind) {
+    final all = reached(kind).length;
+    final shown = onCard(kind).where((award) => !award.open).length;
+    return all > shown ? all : null;
+  }
+
+  /// The medal reached last, null before the first. On the day of the first
+  /// workout it is the one for that.
+  Award? get newest {
+    final workouts = reached(AwardKind.workouts);
+    Award? newest;
+    for (final kind in _rarestFirst) {
+      final award = reached(kind).firstOrNull;
+      if (award == null) continue;
+      if (newest == null || daysBetween(newest.day!, award.day!) > 0) {
+        newest = award;
+      }
+    }
+    final first = workouts.length == 1 ? workouts.single : null;
+    if (first != null && daysBetween(first.day!, newest!.day!) == 0) {
+      return first;
+    }
+    return newest;
+  }
+}
+
+/// Reads the medals again after each change.
+// policy: allow-public-api both achievements pages listen with it.
+class AchievementsBuilder extends StatelessWidget {
+  const AchievementsBuilder({required this.builder, super.key});
+  final Widget Function(BuildContext context, AchievementData data) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    final stores = AppScope.of(context);
+    return ListenableBuilder(
+      // The profile has the unit and the weekly goal.
+      listenable: Listenable.merge([stores.insights, stores.profile]),
+      builder: (context, _) => builder(context, AchievementData.read(stores)),
+    );
+  }
+}
+
+/// Puts the words around the medals of a report.
+class _Reader {
+  _Reader(AppStores stores, this.report)
+    : today = stores.now(),
+      unit = stores.profile.profile?.unit ?? WeightUnit.kg,
+      goal = stores.profile.profile?.weeklyGoal ?? 3;
+
+  final AchievementReport report;
+  final DateTime today;
+  final WeightUnit unit;
+  final int goal;
+
+  /// The day of the first new best of each exercise.
+  late final _firstBests = {
+    for (final best in report.newBests) best.exercise.id: best.date,
+  };
+
+  /// The day of the first workout.
+  DateTime? get first => report.workouts.first.reachedOn;
+
+  AchievementData read() {
+    final milestones = _milestones();
+    final newest = report.records.toSet();
+    final records = [for (final best in report.newBests) _record(best, newest)];
     return AchievementData(
-      records: [
-        for (final best in _latest(report.records)) _record(best, unit, today),
+      latest: [
+        for (final (i, best) in report.newBests.indexed)
+          if (newest.contains(best)) records[i],
       ],
-      weeks: [for (final row in report.weeksInARow) _weeks(row, today)],
-      workouts: [for (final done in report.workouts) _workouts(done, today)],
+      reached: {AwardKind.record: records, ..._reachedOf(milestones)},
+      next: _nextOf(milestones),
     );
   }
 
-  final List<Award> records;
-  final List<Award> weeks;
-  final List<Award> workouts;
-}
-
-/// The first record of each of the latest three workouts that had one.
-Iterable<NewBest> _latest(List<NewBest> records) {
-  final workouts = <DateTime, NewBest>{};
-  for (final best in records) {
-    workouts.putIfAbsent(best.date, () => best);
-  }
-  return workouts.values.take(3);
-}
-
-Award _record(NewBest best, WeightUnit unit, DateTime today) {
-  final age = daysBetween(best.date, today);
-  final day = switch (age) {
-    0 => 'Today',
-    1 => 'Yesterday',
-    < 7 => weekdayName(best.date),
-    _ => longDayText(best.date, today),
+  /// The reached ones and the next open one of each kind, lowest first.
+  Map<AwardKind, List<Award>> _milestones() => {
+    AwardKind.workouts: [for (final m in report.workouts) _workouts(m)],
+    AwardKind.weeks: [for (final m in report.weeksInARow) _weeks(m)],
+    AwardKind.bodyWeight: [
+      for (final m in report.timesBodyWeight) _bodyWeight(m),
+    ],
+    AwardKind.lifted: [
+      for (final (i, m) in report.weightLifted.indexed) _lifted(m, i),
+    ],
   };
-  // Weight added to an exercise that was always done without (ST7).
-  final before = best.previousKg == 0
-      ? ''
-      : ', up from ${weightText(best.previousKg, unit)}';
-  return Award(
-    kind: AwardKind.record,
-    value: weightText(best.kg, unit, withUnit: false),
-    unit: unit.name,
-    count: best.count,
-    caption: best.exercise.name,
-    title: '${best.exercise.name}, new best',
-    when: '$day$before',
-  );
-}
 
-Award _weeks(Milestone row, DateTime today) => _milestone(
-  row,
-  today,
-  kind: AwardKind.weeks,
-  unit: 'weeks',
-  title: '${_numbers[row.target] ?? row.target} weeks in a row',
-);
+  Map<AwardKind, List<Award>> _reachedOf(Map<AwardKind, List<Award>> all) => {
+    for (final MapEntry(:key, :value) in all.entries)
+      key: [
+        for (final award in value.reversed)
+          if (!award.open) award,
+      ],
+  };
 
-Award _workouts(Milestone done, DateTime today) => _milestone(
-  done,
-  today,
-  kind: AwardKind.workouts,
-  unit: done.target == 1 ? 'workout' : 'workouts',
-  title: done.target == 1 ? 'First workout' : countText(done.target, 'workout'),
-);
+  Map<AwardKind, Award> _nextOf(Map<AwardKind, List<Award>> all) => {
+    for (final MapEntry(:key, :value) in all.entries)
+      if (value.last.open) key: value.last,
+  };
 
-Award _milestone(
-  Milestone milestone,
-  DateTime today, {
-  required AwardKind kind,
-  required String unit,
-  required String title,
-}) {
-  final reached = milestone.reachedOn;
-  return Award(
+  /// `Today`, `Yesterday`, `19 Dec`.
+  String _date(DateTime day) =>
+      daysBetween(day, today) < 2 ? dayText(day, today) : dateText(day, today);
+
+  /// `today`, `yesterday`, `Sat 19 Dec`, to stand after a weight.
+  String _after(DateTime day) => daysBetween(day, today) < 2
+      ? dayText(day, today).toLowerCase()
+      : dayText(day, today);
+
+  /// `since August`, with the year from about a year ago on.
+  String _since(DateTime from) {
+    final months = (today.year - from.year) * 12 + today.month - from.month;
+    final year = months >= 11 ? ' ${from.year}' : '';
+    return 'since ${monthName(from)}$year';
+  }
+
+  Award _record(NewBest best, Set<NewBest> latest) {
+    final equipment = best.exercise.equipment;
+    String weight(double kg) => weightText(kg, unit, equipment: equipment);
+    String number(double kg) =>
+        weightText(kg, unit, withUnit: false).replaceAll(',', '');
+    final change = shownWeightChange(best.previousKg, best.kg, unit);
+    return Award(
+      kind: AwardKind.record,
+      title: best.exercise.name,
+      value: number(best.kg),
+      unit: unit.name,
+      caption: best.exercise.name,
+      detail: _date(best.date),
+      look: MedalLook.newBest(number(best.kg), count: best.count),
+      // Without a weight before there is nothing to change from (ST7).
+      before: best.previousKg == 0
+          ? null
+          : MedalLook.newBest(number(best.previousKg), count: best.count - 1),
+      day: best.date,
+      line: '${weight(best.kg)}, ${_after(best.date)}',
+      about: latest.contains(best)
+          ? '${countText(best.count, 'new best')} ${_since(_firstBests[best.exercise.id]!)}'
+          : 'New best number ${best.count}',
+      big: weight(best.kg),
+      under: dayText(best.date, today),
+      gain: '+${numberText(change)} ${unit.name}',
+    );
+  }
+
+  Award _workouts(Milestone m) {
+    final title = m.target == 1
+        ? 'First workout'
+        : countText(m.target, 'workout');
+    final reached = m.reachedOn;
+    if (reached == null) {
+      return _openCount(
+        AwardKind.workouts,
+        m,
+        title: title,
+        unit: 'workouts',
+        stripes: m.target <= 13 ? m.target : 24,
+      );
+    }
+    final day = dayText(reached, today);
+    final days = daysBetween(first!, reached);
+    // A rate says little about a few weeks.
+    final rate = days < 28
+        ? null
+        : '${numberText((m.target * 70 / days).round() / 10)} a week';
+    return Award(
+      kind: AwardKind.workouts,
+      title: title,
+      value: '${m.target}',
+      unit: m.target == 1 ? 'workout' : 'workouts',
+      caption: _date(reached),
+      look: MedalLook.workouts(m.target),
+      day: reached,
+      line: day,
+      about: m.target == 1 ? '' : _capital(_since(first!)),
+      big: rate ?? day,
+      under: rate == null ? '' : day,
+    );
+  }
+
+  Award _weeks(Milestone m) {
+    final title = '${m.target} weeks in a row';
+    final reached = m.reachedOn;
+    if (reached == null) {
+      return _openCount(
+        AwardKind.weeks,
+        m,
+        title: title,
+        unit: 'weeks',
+        stripes: m.target <= 52 ? m.target : 40,
+      );
+    }
+    final start = daysBefore(mondayOf(reached), 7 * (m.target - 1));
+    return Award(
+      kind: AwardKind.weeks,
+      title: title,
+      value: '${m.target}',
+      unit: 'weeks in a row',
+      caption: _date(reached),
+      look: MedalLook.weeks(m.target),
+      day: reached,
+      line: dayText(reached, today),
+      about: '${countText(goal, 'workout')} or more each week',
+      big: '${m.target} weeks',
+      under: dateSpanText(start, reached, today),
+    );
+  }
+
+  Award _openCount(
+    AwardKind kind,
+    Milestone m, {
+    required String title,
+    required String unit,
+    required int stripes,
+  }) => Award(
     kind: kind,
-    value: numberText(milestone.target),
-    target: milestone.target,
-    unit: unit,
     title: title,
-    caption: reached == null
-        ? '${numberText(milestone.current)} of ${numberText(milestone.target)}'
-        : dateText(reached, today),
-    when: reached == null ? '' : longDayText(reached, today),
-    progress: reached == null ? milestone.current / milestone.target : null,
+    value: '${m.target}',
+    unit: unit,
+    caption: '${numberText(m.current)} of ${numberText(m.target)}',
+    progress: m.current / m.target,
+    stripes: stripes,
   );
+
+  Award _bodyWeight(BodyWeightMilestone m) {
+    final quarters = (m.factor * 4).round();
+    final look = MedalLook.bodyWeight(quarters);
+    final title = switch (quarters) {
+      2 => 'Half your body weight',
+      3 => 'Three quarters of your body weight',
+      4 => 'Your body weight',
+      8 => 'Twice your body weight',
+      _ => '${numberText(m.factor)} times your body weight',
+    };
+    final reached = m.reachedOn;
+    if (reached == null) return _openBodyWeight(m, title, look.number);
+    final weight = weightText(m.kg!, unit, equipment: m.exercise!.equipment);
+    return Award(
+      kind: AwardKind.bodyWeight,
+      title: title,
+      value: look.number,
+      caption: m.exercise!.name,
+      detail: weight,
+      look: look,
+      day: reached,
+      line: '$weight, ${_after(reached)}',
+      about: m.exercise!.name,
+      big: weight,
+      under: dayText(reached, today),
+    );
+  }
+
+  Award _openBodyWeight(BodyWeightMilestone m, String title, String number) {
+    final needed = m.neededKg;
+    final kg = m.kg ?? 0;
+    return Award(
+      kind: AwardKind.bodyWeight,
+      title: title,
+      value: number,
+      caption: needed == null
+          ? 'Needs your weight'
+          : '${weightText(kg, unit, withUnit: false)} of '
+                '${weightText(needed, unit)}',
+      progress: needed == null ? 0 : kg / needed,
+      needsWeight: needed == null,
+    );
+  }
+
+  /// In kg the milestones are tonnes. In lb they are the same weights, written
+  /// in pounds like the card "Weight lifted" of Insights, short on the medal.
+  Award _lifted(Milestone m, int step) {
+    final pounds = unit == WeightUnit.lb;
+    final target = pounds
+        ? weightIn(m.target.toDouble(), unit).round()
+        : m.target ~/ 1000;
+    final amount = '${numberText(target)} ${pounds ? 'lb' : 'tonnes'}';
+    final short = pounds ? '${(target / 1000).round()}k' : '$target';
+    final words = pounds ? 'lb' : 'tonnes';
+    final reached = m.reachedOn;
+    if (reached == null) {
+      return Award(
+        kind: AwardKind.lifted,
+        title: amount,
+        value: short,
+        unit: words,
+        caption: '${_current(m.current)} of ${numberText(target)}',
+        progress: m.current / m.target,
+      );
+    }
+    final day = dayText(reached, today);
+    return Award(
+      kind: AwardKind.lifted,
+      title: amount,
+      value: short,
+      unit: words,
+      caption: _date(reached),
+      look: MedalLook.lifted(short, step: step),
+      day: reached,
+      line: day,
+      about: 'Lifted ${_since(first!)}',
+      big: day,
+    );
+  }
+
+  /// Rounded down, so that it never reads as reached.
+  String _current(int kg) {
+    if (unit == WeightUnit.lb) {
+      return numberText(weightIn(kg.toDouble(), unit).floor());
+    }
+    final tonnes = kg / 1000;
+    return numberText(
+      tonnes < 10 ? (tonnes * 10).floor() / 10 : tonnes.floor(),
+    );
+  }
+
+  String _capital(String text) => text[0].toUpperCase() + text.substring(1);
 }

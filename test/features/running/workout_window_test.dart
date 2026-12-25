@@ -1,3 +1,6 @@
+import 'package:zenith/features/running/best_views.dart';
+import '../../helpers/medals.dart';
+import 'new_best_harness.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/features/running/close_layer.dart';
 import 'package:flutter/semantics.dart';
@@ -353,5 +356,13 @@ void main() {
 
     expect(find.byType(CloseLayer), findsOne);
     expect(_backdrop, findsNothing);
+  });
+
+  testWidgets('another exercise in the break has no medal', (tester) async {
+    final page = await logBench(tester);
+
+    await page.tap('Lateral raise');
+
+    expect(find.byType(BreakMedal), findsNothing);
   });
 }

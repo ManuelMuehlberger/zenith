@@ -292,6 +292,8 @@ void main() {
       final report = achievements(sample.workouts);
 
       expect(report.records, hasLength(12));
+      expect(report.newBests, hasLength(report.newBestCount));
+      expect(report.newBests.first, same(report.records.first));
       final front = report.records.first;
       expect(
         (front.exercise.name, front.kg, front.previousKg),
@@ -421,5 +423,25 @@ void main() {
     }).exercises.single;
 
     expect(exerciseChange(done, const [], WeightUnit.kg).isFirstTime, isTrue);
+  });
+
+  test('the best is the heaviest weight and the day it was first reached', () {
+    final history = [
+      for (final (day, kg) in [(1, 60.0), (3, 62.5), (5, 62.5), (7, 50.0)])
+        _workout(DateTime(2026, 12, day), {
+          bench: _sets(kg, [8]),
+        }),
+    ];
+
+    final best = exerciseBest(history, bench.id)!;
+
+    expect((best.kg, best.date, best.count), (62.5, DateTime(2026, 12, 3), 1));
+    expect(exerciseBest(history, 'never'), isNull);
+  });
+
+  test('the first time is no new best', () {
+    expect(isNewBest(60, null, WeightUnit.kg), isFalse);
+    expect(isNewBest(60.1, 60, WeightUnit.kg), isFalse);
+    expect(isNewBest(62.5, 60, WeightUnit.kg), isTrue);
   });
 }

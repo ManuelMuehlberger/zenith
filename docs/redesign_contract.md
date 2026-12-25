@@ -647,6 +647,21 @@ class ExerciseChange {
   final bool isFirstTime;
 }
 
+class ExerciseBest {
+  const ExerciseBest({
+    required this.kg,
+    required this.date,
+    required this.count,
+  });
+  final double kg;
+
+  /// The day it was first reached.
+  final DateTime date;
+
+  /// How many new bests the exercise has had.
+  final int count;
+}
+
 class NewBest {
   const NewBest({
     required this.exercise,
@@ -704,6 +719,7 @@ class Milestone {
 class AchievementReport {
   const AchievementReport({
     required this.records,
+    required this.newBests,
     required this.weeksInARow,
     required this.workouts,
     required this.newBestCount,
@@ -714,7 +730,8 @@ class AchievementReport {
   /// The newest record of each exercise, newest first.
   final List<NewBest> records;
 
-  /// All new bests ever.
+  /// Every new best ever, newest first, and their number.
+  final List<NewBest> newBests;
   final int newBestCount;
 
   /// Each list has all reached ones and the next open one.
@@ -1017,6 +1034,10 @@ abstract interface class InsightsReader implements Listenable {
   WorkoutSummary summary(PastWorkout workout);
   List<WorkoutSuggestion> suggestions();
   AchievementReport achievements();
+
+  /// The heaviest weight of an exercise in saved workouts. Null when it was
+  /// never done.
+  ExerciseBest? bestOf(String exerciseId);
 
   /// Every moment that may be gold, oldest first (CO7).
   List<GoldMoment> goldMoments();
@@ -1563,6 +1584,8 @@ abstract final class Routes {
   static Future<void> workoutTime(BuildContext context) => _todo();
   static Future<void> pastWorkout(BuildContext context, String id) => _todo();
   static Future<void> achievements(BuildContext context) => _todo();
+  static Future<void> allAchievements(BuildContext context, AwardKind kind) =>
+      _todo();
 
   /// Every time of one workout. Opens on [workoutId], else on the latest.
   static Future<void> workoutProgress(
@@ -2420,7 +2443,10 @@ Future<double?> showBodyWeightSheet(
 One library; the parts are in `lib/ui/medals/`. A reached medal is drawn by a fragment shader, one for each `MedalShape`.
 
 ```dart
-/// The numbers a medal is drawn from.
+/// The colour of the card below a medal.
+enum MedalGround { peach, steel, gold }
+
+/// The numbers a medal is drawn from. [ground] is its card colour.
 class MedalLook {
   factory MedalLook.newBest(String weight, {required int count});
   factory MedalLook.weeks(int weeks);
@@ -2436,7 +2462,13 @@ class Medal extends StatelessWidget {
 
 /// Live: enters, is turned by dragging, a tap plays the entrance again.
 class TurningMedal extends StatefulWidget {
-  const TurningMedal(this.look, {required this.size, required this.label, this.before});
+  const TurningMedal(
+    this.look, {
+    required this.size,
+    required this.label,
+    this.before,
+    this.entrance = true,
+  });
 }
 
 /// Not reached yet: a ring of stripes.

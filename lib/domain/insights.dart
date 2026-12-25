@@ -279,6 +279,22 @@ class NewBest {
   final int count;
 }
 
+/// The heaviest weight of an exercise in the saved workouts.
+class ExerciseBest {
+  const ExerciseBest({
+    required this.kg,
+    required this.date,
+    required this.count,
+  });
+  final double kg;
+
+  /// The day it was first reached.
+  final DateTime date;
+
+  /// How many new bests the exercise has had.
+  final int count;
+}
+
 class WorkoutSummary {
   const WorkoutSummary({
     required this.workout,
@@ -321,6 +337,7 @@ class Milestone {
 class AchievementReport {
   const AchievementReport({
     required this.records,
+    required this.newBests,
     required this.weeksInARow,
     required this.workouts,
     required this.newBestCount,
@@ -331,7 +348,8 @@ class AchievementReport {
   /// The newest record of each exercise, newest first.
   final List<NewBest> records;
 
-  /// All new bests ever.
+  /// Every new best ever, newest first, and their number.
+  final List<NewBest> newBests;
   final int newBestCount;
 
   /// Each list has all reached ones and the next open one.

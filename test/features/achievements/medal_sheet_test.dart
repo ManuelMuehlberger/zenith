@@ -10,13 +10,18 @@ import 'package:zenith/ui/medals.dart';
 import '../../helpers/medals.dart';
 import '../../helpers/redesign_checks.dart';
 
-const _award = Award(
+final _award = Award(
   kind: AwardKind.record,
+  title: 'Front squat',
   value: '70',
   unit: 'kg',
   caption: 'Front squat',
-  title: 'Front squat, new best',
-  when: 'Yesterday, up from 67.5 kg',
+  look: MedalLook.newBest('70', count: 8),
+  before: MedalLook.newBest('67.5', count: 7),
+  about: '8 new bests since August',
+  big: '70 kg',
+  under: 'Yesterday',
+  gain: '+2.5 kg',
 );
 
 Future<void> _open(
@@ -70,8 +75,16 @@ void main() {
 
     final medal = tester.widget<TurningMedal>(find.byType(TurningMedal));
     expect((medal.size, medal.label), (320, '70 kg'));
-    expect(find.text('Front squat, new best'), findsOneWidget);
-    expect(find.text('Yesterday, up from 67.5 kg'), findsOneWidget);
+    for (final text in [
+      'Front squat',
+      '8 new bests since August',
+      '70 kg',
+      'Yesterday',
+      '+2.5 kg',
+    ]) {
+      expect(find.text(text), findsOneWidget);
+    }
+    expect(medal.before, _award.before);
     await expectAccessibleTargets(tester);
   });
 

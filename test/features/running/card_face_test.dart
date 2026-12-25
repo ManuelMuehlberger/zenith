@@ -58,4 +58,21 @@ void main() {
 
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('the name can have a line below and a mark beside', (
+    tester,
+  ) async {
+    await pumpZ(
+      tester,
+      CardTitle(
+        name: 'Press',
+        onOptions: () {},
+        below: const Text('Best 60 kg'),
+        beside: const Text('mark'),
+      ),
+    );
+
+    expect(find.text('Best 60 kg'), findsOneWidget);
+    expect(find.text('mark'), findsOneWidget);
+  });
 }

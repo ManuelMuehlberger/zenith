@@ -323,6 +323,11 @@ abstract final class MedalPalette {
   static const ink = Color(0xFF141515);
   static const paper = Color(0xFFFFFFFF);
 
+  /// The card below a medal, a gradient of 160 degrees. Gold is CO7's.
+  static const peachGround = [Color(0xFFFFDED3), Color(0xFFFAC0AD)];
+  static const steelGround = [Color(0xFFE8EAE8), Color(0xFFBABFBB)];
+  static const goldGround = [Color(0xFFFCEFD2), Color(0xFFEED7A3)];
+
   /// New bests: the ground between the ripples and their tops.
   static const ripples = [Color(0xFFC93A18), Color(0xFFFF5330)];
 

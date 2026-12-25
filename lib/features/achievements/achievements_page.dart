@@ -1,72 +1,81 @@
+import 'dart:async';
+
+import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
-import '../../domain/stores.dart';
+import '../../app/routes.dart';
+import '../../domain/insights.dart';
+import '../../domain/profile.dart';
+import '../../ui/amounts.dart';
+import '../../ui/controls.dart';
 import '../../ui/surfaces.dart';
 import 'achievement_data.dart';
-import 'medal_section.dart';
+import 'medal_cards.dart';
 import 'medal_sheet.dart';
 
-/// Records, weeks in a row and workouts as medals.
+final _logger = Logger('AchievementsPage');
+
+/// Where the sheet starts before the first body weight.
+const _firstBodyWeightKg = 70.0;
+
+/// The newest medal and a card for each kind.
 // policy: allow-public-api opened by its route.
-class AchievementsPage extends StatefulWidget {
+class AchievementsPage extends StatelessWidget {
   const AchievementsPage({super.key});
 
   @override
-  State<AchievementsPage> createState() => _AchievementsPageState();
-}
-
-class _AchievementsPageState extends State<AchievementsPage> {
-  AppStores? _stores;
-  Listenable? _sources;
-
-  /// Null after a change, until the next build reads it again.
-  AchievementData? _data;
-
-  void _forget() => setState(() => _data = null);
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final stores = AppScope.of(context);
-    if (stores == _stores) return;
-    _sources?.removeListener(_forget);
-    _stores = stores;
-    _data = null;
-    // The profile has the unit.
-    _sources = Listenable.merge([stores.insights, stores.profile])
-      ..addListener(_forget);
-  }
-
-  @override
-  void dispose() {
-    _sources?.removeListener(_forget);
-    super.dispose();
-  }
-
-  Widget _section(String title, List<Award> awards) => MedalSection(
-    title: title,
-    awards: awards,
-    onOpen: (award) => showMedalSheet(context, award),
+  Widget build(BuildContext context) => AchievementsBuilder(
+    builder: (context, data) {
+      final newest = data.newest;
+      return ZPage(
+        header: const ZHeader(title: 'Achievements'),
+        children: [
+          if (newest != null)
+            NewestCard(
+              award: newest,
+              onOpen: () => showMedalSheet(context, newest),
+            ),
+          for (final kind in AwardKind.values)
+            // Without a new best there is nothing to say yet.
+            if (data.onCard(kind).isNotEmpty) _card(context, data, kind),
+        ],
+      );
+    },
   );
 
-  @override
-  Widget build(BuildContext context) {
-    final data = _data ??= AchievementData.read(_stores!);
-    return ZPage(
-      header: const ZHeader(title: 'Achievements'),
-      children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SizedBox(height: 8),
-            // Without a record there is nothing to say yet.
-            if (data.records.isNotEmpty) _section('Records', data.records),
-            _section('Weeks in a row', data.weeks),
-            _section('Workouts', data.workouts),
-          ],
-        ),
-      ],
+  Widget _card(BuildContext context, AchievementData data, AwardKind kind) {
+    return KindCard(
+      title: kind.title,
+      awards: data.onCard(kind),
+      all: data.more(kind),
+      onAll: () => unawaited(Routes.allAchievements(context, kind)),
+      onOpen: (award) => showMedalSheet(context, award),
+      below: data.next(kind)?.needsWeight ?? false
+          ? ZButton(
+              'Add body weight',
+              kind: ZButtonKind.second,
+              onPressed: () => unawaited(_addBodyWeight(context)),
+            )
+          : null,
     );
+  }
+
+  Future<void> _addBodyWeight(BuildContext context) async {
+    final stores = AppScope.of(context);
+    final kg = await showBodyWeightSheet(
+      context,
+      kg:
+          stores.insights.bodyWeight(Timeframe.all).latestKg ??
+          _firstBodyWeightKg,
+      unit: stores.profile.profile?.unit ?? WeightUnit.kg,
+    );
+    if (kg == null) return;
+    try {
+      await stores.profile.saveBodyWeight(kg);
+    } catch (error, stackTrace) {
+      _logger.severe("Couldn't save the body weight", error, stackTrace);
+      if (context.mounted) showZNote(context, "Couldn't save the body weight");
+    }
   }
 }

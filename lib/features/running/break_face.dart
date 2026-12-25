@@ -6,6 +6,7 @@ import '../../domain/session.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/press.dart';
+import 'best_views.dart';
 import 'card_face.dart';
 import 'card_sizes.dart';
 import 'face_context.dart';
@@ -16,27 +17,75 @@ import 'second_ticker.dart';
 /// "Skip". No set can be logged.
 CardFace breakFace(FaceContext face, SessionExercise exercise, RestTimer rest) {
   final sizes = face.sizes;
+  final head = cardTopPad + sizes.title(exercise.exercise.name);
+  final foot = sizes.button + 30;
+  final best = face.best?.logged.shownOn == exercise.id ? face.best : null;
+  final words = best == null
+      ? null
+      : BestWords.of(best, exercise.id, face.controller);
+  final part = words == null
+      ? null
+      : sizes.medalPart(
+          words.lines,
+          whole: words.set,
+          room: face.room - head - _timeGap - sizes.clock - foot,
+        );
+  final above = part == null ? 0.0 : part.height + _timeGap;
   return CardFace(
-    head: cardTopPad + sizes.title(exercise.exercise.name),
-    body: sizes.clock,
-    foot: sizes.button + 30,
+    head: head,
+    body: above + sizes.clock,
+    foot: foot,
+    fill: part == null ? null : _timeGap + sizes.clock + foot,
     title: CardTitle(
       name: exercise.exercise.name,
       onOptions: () => face.onOptions(exercise.id),
     ),
     button: _BreakButtons(controller: face.controller),
-    content: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: cardPad),
-      child: Row(
-        spacing: 12,
-        children: [
-          Expanded(
-            child: RestClock(rest: rest, controller: face.controller),
+    content: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (part != null) ...[
+          SizedBox(
+            height: part.height,
+            child: BreakMedal(best: best!, words: words!, size: part.size),
           ),
-          if (face.controller.activeSet(exercise) case final set?)
-            _Next(face: face, exercise: exercise, set: set),
+          const SizedBox(height: _timeGap),
         ],
-      ),
+        SizedBox(
+          height: sizes.clock,
+          child: _TimeRow(face: face, exercise: exercise, rest: rest),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Between the medal and the filling with the time.
+const _timeGap = 12.0;
+
+/// The time, with what comes next beside it.
+class _TimeRow extends StatelessWidget {
+  const _TimeRow({
+    required this.face,
+    required this.exercise,
+    required this.rest,
+  });
+  final FaceContext face;
+  final SessionExercise exercise;
+  final RestTimer rest;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: cardPad),
+    child: Row(
+      spacing: 12,
+      children: [
+        Expanded(
+          child: RestClock(rest: rest, controller: face.controller),
+        ),
+        if (face.controller.activeSet(exercise) case final set?)
+          _Next(face: face, exercise: exercise, set: set),
+      ],
     ),
   );
 }

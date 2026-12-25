@@ -32,12 +32,16 @@ class TurningMedal extends StatefulWidget {
     required this.size,
     required this.label,
     this.before,
+    this.entrance = true,
     super.key,
   });
   final MedalLook look;
   final double size;
   final String label;
   final MedalLook? before;
+
+  /// False shows it at rest, where its entrance has already played.
+  final bool entrance;
 
   @override
   State<TurningMedal> createState() => TurningMedalState();
@@ -97,7 +101,7 @@ class TurningMedalState extends State<TurningMedal>
       _drop();
       _now = now;
       _before = before;
-      await _enter();
+      await _enter(still: !widget.entrance);
     } catch (_) {
       // The still picture logs why and draws the flat disc.
       if (mounted) setState(() => _failed = true);
@@ -138,7 +142,7 @@ class TurningMedalState extends State<TurningMedal>
     return mounted && run == _run;
   }
 
-  Future<void> _enter() async {
+  Future<void> _enter({bool still = false}) async {
     final run = ++_run;
     final now = _now;
     if (now == null) return;
@@ -147,7 +151,7 @@ class TurningMedalState extends State<TurningMedal>
     _move = null;
     _shown.value = now;
     _pose.value = rest;
-    if (ZMotion.calm(context)) return;
+    if (still || ZMotion.calm(context)) return;
     const soft = Curves.easeInOutCubic;
     switch (widget.look.shape) {
       case MedalShape.cut:
@@ -211,10 +215,12 @@ class TurningMedalState extends State<TurningMedal>
     if (event.pointer != _pointer) return;
     final delta = event.delta;
     _way += delta.dx.abs() + delta.dy.abs();
-    _last = delta.dx * _perPoint;
+    // The front goes with the finger: it goes left as the turn grows and up as
+    // the tip grows.
+    _last = -delta.dx * _perPoint;
     _pose.value = pose.turned(
       turn: pose.turn + _last,
-      tip: (pose.tip + delta.dy * _perPoint).clamp(_lowestTip, _highestTip),
+      tip: (pose.tip - delta.dy * _perPoint).clamp(_lowestTip, _highestTip),
     );
   }
 

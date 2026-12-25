@@ -1,3 +1,4 @@
+import 'package:zenith/features/running/running_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
@@ -265,5 +266,18 @@ void main() {
     await page.tap('Log set 2');
 
     expect(page.logged('Overhead press').last.kg, 42.5);
+  });
+
+  testWidgets('notes the set that was just logged', (tester) async {
+    final page = await Running.pump(tester);
+
+    await page.tap('Log set 2');
+
+    final set = page.named('Overhead press').sets[1];
+    expect(set.logged, isNotNull);
+    expect(
+      RunningController(stores: page.stores, onError: (_) {}).lastLogged!.setId,
+      set.id,
+    );
   });
 }

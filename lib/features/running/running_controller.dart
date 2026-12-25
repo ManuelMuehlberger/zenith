@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
 
 import '../../domain/exercise.dart';
+import '../../domain/insights.dart';
 import '../../domain/plan.dart';
 import '../../domain/profile.dart';
 import '../../domain/session.dart';
@@ -17,13 +18,20 @@ import '../../theme/zenith_tokens.dart';
 /// Notifies when another set is being corrected. [drafts] notifies when a value
 /// changes, so that a turning wheel rebuilds only what shows its number.
 class RunningController extends ChangeNotifier {
-  RunningController({required this.stores, required this.onError});
+  RunningController({required this.stores, required this.onError}) {
+    stores.insights.addListener(_bests.clear);
+  }
   final AppStores stores;
 
   /// Says what did not work (NT3).
   final ValueChanged<String> onError;
 
   final _Drafts _drafts = _Drafts();
+  final _bests = <String, ExerciseBest?>{};
+
+  /// Kept beyond the page, so that a break that is opened again still has its
+  /// medal and does not play it again.
+  static final _lastLogged = Expando<LoggedSet>();
 
   Listenable get drafts => _drafts;
   final Logger _logger = Logger('RunningController');
@@ -34,6 +42,15 @@ class RunningController extends ChangeNotifier {
   SessionStore get session => stores.session;
   RunningWorkout? get workout => session.current;
   WeightUnit get unit => stores.profile.profile?.unit ?? WeightUnit.kg;
+
+  /// Read once for each exercise, as a turning wheel asks often.
+  ExerciseBest? bestOf(String exerciseId) => _bests.containsKey(exerciseId)
+      ? _bests[exerciseId]
+      : _bests[exerciseId] = stores.insights.bestOf(exerciseId);
+
+  LoggedSet? get lastLogged => _lastLogged[session];
+
+  void noteLogged(String setId) => _lastLogged[session] = LoggedSet(setId);
 
   SessionExercise? exercise(String id) =>
       workout?.exercises.where((e) => e.id == id).firstOrNull;
@@ -244,9 +261,24 @@ class RunningController extends ChangeNotifier {
   @override
   void dispose() {
     _lock?.cancel();
+    stores.insights.removeListener(_bests.clear);
     _drafts.dispose();
     super.dispose();
   }
+}
+
+/// The set that was logged last, and the break that followed it.
+// policy: allow-public-api read by the new best of the break
+class LoggedSet {
+  LoggedSet(this.setId);
+  final String setId;
+
+  /// The start of its rest and the exercise in the window then.
+  DateTime? restStartedAt;
+  String? shownOn;
+
+  var announced = false;
+  var played = false;
 }
 
 /// Tells that an entered value changed.

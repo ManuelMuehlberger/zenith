@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/session.dart';
 import 'card_sizes.dart';
+import 'new_best.dart';
 import 'running_controller.dart';
 
 /// What a sheet of the workout page changes.
@@ -30,6 +31,7 @@ class FaceContext {
     required this.onOptions,
     required this.unfolded,
     required this.onUnfold,
+    this.best,
   });
   final RunningController controller;
   final CardSizes sizes;
@@ -45,6 +47,9 @@ class FaceContext {
   /// The exercises whose folded sets were opened.
   final Set<String> unfolded;
   final ValueChanged<String> onUnfold;
+
+  /// The new best of the running break.
+  final BreakBest? best;
 
   /// The set that has the fields: the corrected one, else the first open one,
   /// else the last one, which can then be corrected.

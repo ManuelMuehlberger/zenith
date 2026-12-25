@@ -11,6 +11,7 @@ import 'card_sizes.dart';
 import 'close_layer.dart';
 import 'face_context.dart';
 import 'move_order.dart';
+import 'new_best.dart';
 import 'row_mover.dart';
 import 'running_controller.dart';
 import 'title_overlay.dart';
@@ -235,6 +236,7 @@ class _WorkoutWindowState extends State<WorkoutWindow>
         onOptions: widget.onOptions,
         unfolded: _unfolded,
         onUnfold: (id) => setState(() => _unfolded.add(id)),
+        best: breakBest(widget.controller, widget.rest),
       ),
       _exercises,
       rest: widget.rest,

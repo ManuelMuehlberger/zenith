@@ -26,7 +26,17 @@ class ZPage extends StatelessWidget {
     this.inTab = false,
     this.fills = false,
     super.key,
-  });
+  }) : _inOneCard = false;
+
+  /// All [children] are rows of one white card. For long lists: a row is built
+  /// when it scrolls in.
+  const ZPage.oneCard({required this.header, required this.children, super.key})
+    : bottom = null,
+      controller = null,
+      inTab = false,
+      fills = false,
+      _inOneCard = true;
+
   final Widget header;
   final List<Widget> children;
   final Widget? bottom;
@@ -34,6 +44,7 @@ class ZPage extends StatelessWidget {
 
   /// The page of a tab, which ends closer above the bar below it.
   final bool inTab;
+  final bool _inOneCard;
 
   /// Whether the first child takes the room that the others leave, so that the
   /// last one stands at the bottom, where a thumb reaches it.
@@ -46,6 +57,37 @@ class ZPage extends StatelessWidget {
       constraints: const BoxConstraints(maxWidth: ZSize.maxContentWidth),
       child: SizedBox(width: double.infinity, child: child),
     ),
+  );
+
+  Widget _card(BuildContext context, double end) => LayoutBuilder(
+    builder: (context, box) {
+      final side = math.max(
+        ZSize.margin,
+        (box.maxWidth - ZSize.maxContentWidth) / 2,
+      );
+      return CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(side, 0, side, end),
+            sliver: DecoratedSliver(
+              decoration: BoxDecoration(
+                color: context.z.card,
+                borderRadius: BorderRadius.circular(ZSize.cardCorner),
+              ),
+              sliver: SliverPadding(
+                padding: const EdgeInsets.all(ZSize.cardPadding),
+                sliver: SliverList.separated(
+                  itemCount: children.length,
+                  separatorBuilder: (_, _) =>
+                      const SizedBox(height: ZSize.cardPadding),
+                  itemBuilder: (_, index) => children[index],
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    },
   );
 
   Widget _filled(EdgeInsets padding) => LayoutBuilder(
@@ -83,7 +125,9 @@ class ZPage extends StatelessWidget {
           children: [
             _centred(header),
             Expanded(
-              child: fills
+              child: _inOneCard
+                  ? _card(context, padding.bottom)
+                  : fills
                   ? _filled(padding)
                   : ListView.separated(
                       controller: controller,
