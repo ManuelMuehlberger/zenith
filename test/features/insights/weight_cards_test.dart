@@ -95,4 +95,37 @@ void main() {
     expect(line.first, endsWith(' kg'));
     expect(find.textContaining('since '), findsOneWidget);
   });
+
+  testWidgets('tells the lines where the breaks are', (tester) async {
+    final sample = sampleStores();
+    final insights = FakeInsights(sample.insights)
+      ..weights = [
+        // Three breaks, two of them within the last six months.
+        for (final ago in [600, 593, 586, 170, 163, 100, 93, 7, 0])
+          BodyWeightEntry(date: DateTime(2026, 12, 22 - ago), kg: 78),
+      ];
+    final stores = withInsights(sample, insights);
+
+    await pumpCard(
+      tester,
+      WeightTile(data: read(Timeframe.all, stores), onTap: () {}),
+    );
+    final all = tester.widget<WeightHistoryLine>(
+      find.byType(WeightHistoryLine),
+    );
+    expect(all.breaks, {2, 4, 6});
+
+    await pumpCard(
+      tester,
+      WeightTile(data: read(Timeframe.months6, stores), onTap: () {}),
+    );
+    final recent = tester.widget<WeightLine>(find.byType(WeightLine));
+    final first = 9 - recent.values.length;
+    expect(recent.days.last, greaterThanOrEqualTo(170));
+    expect(recent.breaks, {
+      for (final after in [2, 4, 6])
+        if (after >= first) after - first,
+    });
+    expect(recent.breaks, containsAll([4 - first, 6 - first]));
+  });
 }

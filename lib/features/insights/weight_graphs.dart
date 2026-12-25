@@ -137,26 +137,51 @@ class _SmallRulerPainter extends CustomPainter {
       scaler != old.scaler;
 }
 
-/// The small line of the body weight tile over 6 months, one step for each
-/// entry, from the lowest to the highest.
+/// A line through all points, but not across a break. [breaks] are the places
+/// of the points before one. A point between two breaks is only a dot.
+Path _lineThrough(List<Offset> points, Set<int> breaks) {
+  final path = Path();
+  for (final (i, at) in points.indexed) {
+    final starts = i == 0 || breaks.contains(i - 1);
+    if (starts) path.moveTo(at.dx, at.dy);
+    if (!starts || breaks.contains(i)) path.lineTo(at.dx, at.dy);
+  }
+  return path;
+}
+
+/// The small line of the body weight tile over 6 months, over the time of the
+/// entries, from the lowest to the highest.
 class WeightLine extends StatelessWidget {
-  const WeightLine({required this.values, super.key});
+  const WeightLine({
+    required this.days,
+    required this.values,
+    this.breaks = const {},
+    super.key,
+  });
+
+  /// Days since the first entry, one for each value.
+  final List<int> days;
   final List<double> values;
+
+  /// The entries with a long time without another one after them.
+  final Set<int> breaks;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: RepaintBoundary(
       child: CustomPaint(
         size: const Size(double.infinity, 62),
-        painter: _WeightLinePainter(values, context.z),
+        painter: _WeightLinePainter(days, values, breaks, context.z),
       ),
     ),
   );
 }
 
 class _WeightLinePainter extends CustomPainter {
-  _WeightLinePainter(this.values, this.colors);
+  _WeightLinePainter(this.days, this.values, this.breaks, this.colors);
+  final List<int> days;
   final List<double> values;
+  final Set<int> breaks;
   final ZColors colors;
 
   @override
@@ -166,17 +191,17 @@ class _WeightLinePainter extends CustomPainter {
     final range = values.reduce(max) - low;
     // Room for the dot at the end.
     final wide = size.width - 6;
-    Offset at(int index) => Offset(
-      values.length == 1 ? wide : wide * index / (values.length - 1),
-      range == 0 ? 32 : 58 - (values[index] - low) / range * 52,
-    );
-    final path = Path()..moveTo(at(0).dx, at(0).dy);
-    for (var i = 1; i < values.length; i++) {
-      path.lineTo(at(i).dx, at(i).dy);
-    }
+    final span = days.last - days.first;
+    final at = [
+      for (final (i, value) in values.indexed)
+        Offset(
+          span == 0 ? wide : wide * (days[i] - days.first) / span,
+          range == 0 ? 32 : 58 - (value - low) / range * 52,
+        ),
+    ];
     canvas
       ..drawPath(
-        path,
+        _lineThrough(at, breaks),
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 3
@@ -184,12 +209,15 @@ class _WeightLinePainter extends CustomPainter {
           ..strokeCap = StrokeCap.round
           ..color = ChartPalette.bar,
       )
-      ..drawCircle(at(values.length - 1), 6, Paint()..color = colors.accent);
+      ..drawCircle(at.last, 6, Paint()..color = colors.accent);
   }
 
   @override
   bool shouldRepaint(_WeightLinePainter old) =>
-      !listEquals(values, old.values) || colors != old.colors;
+      !listEquals(days, old.days) ||
+      !listEquals(values, old.values) ||
+      !setEquals(breaks, old.breaks) ||
+      colors != old.colors;
 }
 
 /// The line of the body weight tile for "All", over the time of the entries,
@@ -200,12 +228,16 @@ class WeightHistoryLine extends StatelessWidget {
     required this.days,
     required this.values,
     required this.first,
+    this.breaks = const {},
     super.key,
   });
 
   /// Days since the first entry, one for each value.
   final List<int> days;
   final List<double> values;
+
+  /// The entries with a long time without another one after them.
+  final Set<int> breaks;
 
   /// The first weight as text.
   final String first;
@@ -222,6 +254,7 @@ class WeightHistoryLine extends StatelessWidget {
           painter: WeightHistoryPainter(
             days: days,
             values: values,
+            breaks: breaks,
             first: first,
             colors: context.z,
             scaler: scaler,
@@ -241,9 +274,11 @@ class WeightHistoryPainter extends CustomPainter {
     required this.first,
     required this.colors,
     required this.scaler,
+    this.breaks = const {},
   });
   final List<int> days;
   final List<double> values;
+  final Set<int> breaks;
   final String first;
   final ZColors colors;
   final TextScaler scaler;
@@ -269,13 +304,9 @@ class WeightHistoryPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (values.isEmpty) return;
     final at = points(size.width);
-    final path = Path()..moveTo(at.first.dx, at.first.dy);
-    for (final point in at.skip(1)) {
-      path.lineTo(point.dx, point.dy);
-    }
     final dot = Paint()..color = ChartPalette.bar;
     canvas.drawPath(
-      path,
+      _lineThrough(at, breaks),
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.5
@@ -311,6 +342,7 @@ class WeightHistoryPainter extends CustomPainter {
   bool shouldRepaint(WeightHistoryPainter old) =>
       !listEquals(days, old.days) ||
       !listEquals(values, old.values) ||
+      !setEquals(breaks, old.breaks) ||
       first != old.first ||
       colors != old.colors ||
       scaler != old.scaler;

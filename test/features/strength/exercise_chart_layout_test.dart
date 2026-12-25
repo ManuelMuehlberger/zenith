@@ -411,4 +411,20 @@ void main() {
       }
     });
   });
+
+  test('has no fold where there is nothing to show', () {
+    final layout = _layout([
+      LiftPoint(
+        date: today.subtract(const Duration(days: 400)),
+        step: 10,
+        line: 12,
+        inFrame: false,
+        gapFrom: today.subtract(const Duration(days: 390)),
+      ),
+      for (var ago = 100; ago >= 0; ago -= 7) _point(ago, 10, line: 12),
+    ]);
+
+    expect(layout.folds, isEmpty);
+    expect(layout.breakAfter(0), isNull);
+  });
 }

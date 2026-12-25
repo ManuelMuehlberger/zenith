@@ -65,11 +65,15 @@ class MoodArtPainter extends CustomPainter {
   }
 
   void _line(Canvas canvas) {
-    final points = [for (final column in layout.columns) column.at];
-    if (points.length < 2) return;
-    final path = Path()..moveTo(points.first.dx, points.first.dy);
-    for (var i = 1; i < points.length; i++) {
-      final (a, b) = (points[i - 1], points[i]);
+    final columns = layout.columns;
+    if (columns.length < 2) return;
+    final path = Path()..moveTo(columns.first.at.dx, columns.first.at.dy);
+    for (var i = 1; i < columns.length; i++) {
+      final (a, b) = (columns[i - 1].at, columns[i].at);
+      if (columns[i].afterBreak) {
+        path.moveTo(b.dx, b.dy);
+        continue;
+      }
       final mid = (a.dx + b.dx) / 2;
       path.cubicTo(mid, a.dy, mid, b.dy, b.dx, b.dy);
     }

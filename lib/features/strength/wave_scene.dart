@@ -44,6 +44,7 @@ class WaveLine {
     required this.color,
     required this.ranked,
     this.alpha = 1,
+    this.rests = const {},
     double? edge,
   }) : edge = edge ?? (ranked ? 1 : 0);
   final List<Offset> points;
@@ -54,6 +55,9 @@ class WaveLine {
   final bool ranked;
   final double alpha;
 
+  /// The steps in a long time without the exercise, which are only dotted.
+  final Set<int> rests;
+
   /// How much of the dark edge is there that sets it off from the others.
   final double edge;
 
@@ -63,6 +67,7 @@ class WaveLine {
     color: color,
     ranked: ranked,
     alpha: value,
+    rests: rests,
     edge: edge,
   );
 
@@ -76,6 +81,7 @@ class WaveLine {
     // Its thickness changes along the line until it is a faint one.
     ranked: b.ranked || a.ranked && t < 1,
     alpha: a.alpha + (b.alpha - a.alpha) * t,
+    rests: b.rests,
     edge: a.edge + (b.edge - a.edge) * t,
   );
 }
@@ -276,6 +282,7 @@ class WaveModel {
       [for (final v in curve) 2 + 7 * (v - low) / room],
       color: WavePalette.ranked.first,
       ranked: true,
+      rests: restSteps(e, span),
     );
   }
 

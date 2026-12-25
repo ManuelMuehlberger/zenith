@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/breaks.dart';
 import '../../domain/calendar.dart';
 import '../../domain/insights.dart';
 import '../../domain/profile.dart';
@@ -170,24 +171,38 @@ class WeightTile extends StatelessWidget {
       : data.frame == Timeframe.months6
       ? Padding(
           padding: const EdgeInsets.symmetric(horizontal: ZSize.tilePadding),
-          child: WeightLine(
-            values: [
-              for (final entry in data.recentWeights)
-                _shown(entry.kg, data.unit),
-            ],
-          ),
+          child: _recent(),
         )
       : SmallRuler(value: _shown(latest, data.unit), earlier: _earlier(data));
+
+  /// The entries with a break after them, from the entry [first] on.
+  Set<int> _breaks(int first) => {
+    for (final rest in breaksIn([
+      for (final entry in data.weight.entries) entry.date,
+    ], data.today))
+      if (rest.after >= first) rest.after - first,
+  };
+
+  List<int> _days(List<BodyWeightEntry> entries) => [
+    for (final entry in entries) daysBetween(entries.first.date, entry.date),
+  ];
+
+  Widget _recent() {
+    final entries = data.recentWeights;
+    return WeightLine(
+      days: _days(entries),
+      values: [for (final entry in entries) _shown(entry.kg, data.unit)],
+      breaks: _breaks(data.weight.entries.length - entries.length),
+    );
+  }
 
   Widget _history() {
     final entries = data.weight.entries;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: ZSize.tilePadding),
       child: WeightHistoryLine(
-        days: [
-          for (final entry in entries)
-            daysBetween(entries.first.date, entry.date),
-        ],
+        days: _days(entries),
+        breaks: _breaks(0),
         values: [for (final entry in entries) _shown(entry.kg, data.unit)],
         first: bodyWeightText(entries.first.kg, data.unit),
       ),

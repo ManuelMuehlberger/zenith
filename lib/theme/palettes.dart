@@ -467,6 +467,11 @@ abstract final class ChartPalette {
   /// Every second pleat of a time without the exercise, on orange.
   static const foldShade = Color(0xFFB92F0E);
 
+  /// The stripes of a time without an entry on a white card, and every second
+  /// pleat of it.
+  static const foldLight = Color(0xFFDDE0DB);
+  static const foldLightShade = Color(0xFFF4F5F3);
+
   /// How much a muscle did in one week or month, from nothing to the most.
   static const heat = [
     Color(0xFFE3E5E1),

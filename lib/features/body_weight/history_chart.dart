@@ -7,11 +7,12 @@ import '../../domain/periods.dart';
 import '../../domain/wording.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
+import '../../ui/charts/fold.dart';
 import '../../ui/charts/scrub.dart';
 import 'weight_data.dart';
 
 /// All entries, evenly spaced, with those before the timeframe grey and the
-/// chosen one orange.
+/// chosen one orange. A long time without one is folded.
 class HistoryChart extends StatelessWidget {
   const HistoryChart({
     required this.data,
@@ -43,8 +44,12 @@ class HistoryChart extends StatelessWidget {
       selected: selected,
       onSelected: onSelected,
       indexAt: painter.indexAt,
-      describe: (index) =>
-          '${data.amount(data.values[index])}, ${data.dayOf(index)}',
+      describe: (index) => [
+        data.amount(data.values[index]),
+        data.dayOf(index),
+        for (final rest in data.breaks)
+          if (rest.after == index) 'then ${rest.length} without an entry',
+      ].join(', '),
       label: 'Past weights, drag to look back',
       focusColor: z.ink,
       child: RepaintBoundary(
@@ -110,20 +115,50 @@ class HistoryPainter extends CustomPainter {
   double plotWidth(double width) =>
       width - math.max(_gutter, scaler.scale(13) * 3.4);
 
+  double _foldWidth(double width) => data.breaks.isEmpty
+      ? 0
+      : math.min(foldWidth, plotWidth(width) * 0.45 / data.breaks.length);
+
+  /// The room of one entry.
+  double _slot(double width) =>
+      (plotWidth(width) - _foldWidth(width) * data.breaks.length) /
+      data.values.length;
+
   double x(int index, double width) =>
-      plotWidth(width) / data.values.length * (index + 0.5);
+      _slot(width) * (index + 0.5) +
+      _foldWidth(width) *
+          data.breaks.where((rest) => rest.after < index).length;
+
+  /// The folds, one for each break.
+  List<Rect> folds(double width) => [
+    for (final (index, rest) in data.breaks.indexed)
+      Rect.fromLTWH(
+        _slot(width) * (rest.after + 1) + _foldWidth(width) * index,
+        _foldTop,
+        _foldWidth(width),
+        _plot - 2 - _foldTop,
+      ),
+  ];
+
+  static const _foldTop = 2.0;
 
   double y(double value) =>
       _bottom - (value - _low) / (_high - _low) * (_bottom - _top);
 
-  bool hasDots(double width) =>
-      plotWidth(width) / data.values.length >= _dotSpacing;
+  bool hasDots(double width) => _slot(width) >= _dotSpacing;
 
-  int indexAt(double dx, double width) =>
-      (dx / plotWidth(width) * data.values.length).floor().clamp(
-        0,
-        data.values.length - 1,
-      );
+  /// The entry at [dx], on a fold the one closer to it.
+  int indexAt(double dx, double width) {
+    var left = dx;
+    for (final fold in folds(width)) {
+      if (dx > fold.right) {
+        left -= fold.width;
+      } else if (dx > fold.left) {
+        left -= dx - fold.left + (dx < fold.center.dx ? 0.001 : -0.001);
+      }
+    }
+    return (left / _slot(width)).floor().clamp(0, data.values.length - 1);
+  }
 
   /// Whole numbers, three lines or so.
   List<int> get gridValues {
@@ -157,6 +192,7 @@ class HistoryPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final width = size.width;
     _grid(canvas, width);
+    _folds(canvas, width);
     final chosen = Offset(x(selected, width), y(data.values[selected]));
     canvas.drawLine(
       chosen,
@@ -180,13 +216,30 @@ class HistoryPainter extends CustomPainter {
     _monthLabels(canvas, width);
   }
 
+  void _folds(Canvas canvas, double width) {
+    for (final fold in folds(width)) {
+      canvas.drawRect(fold, Paint()..color = colors.card);
+      paintFold(
+        canvas,
+        fold,
+        stripe: ChartPalette.foldLight,
+        shade: ChartPalette.foldLightShade,
+      );
+    }
+  }
+
   /// With dots they tell the timeframe apart, without them the line does.
   void _line(Canvas canvas, double width) {
     final recent = hasDots(width) ? 0 : data.firstRecent;
     Path path(int from, int to) {
       final path = Path()..moveTo(x(from, width), y(data.values[from]));
       for (var i = from + 1; i <= to; i++) {
-        path.lineTo(x(i, width), y(data.values[i]));
+        final at = Offset(x(i, width), y(data.values[i]));
+        if (data.breaks.any((rest) => rest.after == i - 1)) {
+          path.moveTo(at.dx, at.dy);
+        } else {
+          path.lineTo(at.dx, at.dy);
+        }
       }
       return path;
     }
@@ -202,7 +255,25 @@ class HistoryPainter extends CustomPainter {
       path(recent, data.values.length - 1),
       stroke..color = ChartPalette.bar,
     );
+    if (hasDots(width)) return;
+    for (final i in _alone) {
+      canvas.drawCircle(
+        Offset(x(i, width), y(data.values[i])),
+        2.5,
+        Paint()..color = i < recent ? ChartPalette.usual : ChartPalette.bar,
+      );
+    }
   }
+
+  /// The entries with a break on both sides, which no line reaches.
+  Iterable<int> get _alone => [
+    for (final rest in data.breaks)
+      if (rest.after == 0 ||
+          data.breaks.any((other) => other.after == rest.after - 1))
+        rest.after,
+    if (data.breaks.any((rest) => rest.after == data.values.length - 2))
+      data.values.length - 1,
+  ];
 
   void _dot(Canvas canvas, Offset at, Color color) {
     canvas
@@ -210,10 +281,14 @@ class HistoryPainter extends CustomPainter {
       ..drawCircle(at, 6, Paint()..color = color);
   }
 
-  TextPainter _text(String text) => TextPainter(
+  TextPainter _text(String text, {bool bold = false}) => TextPainter(
     text: TextSpan(
       text: text,
-      style: ZText.tiny.copyWith(color: colors.inkSoft, height: 16 / 13),
+      style: ZText.tiny.copyWith(
+        color: bold ? colors.ink : colors.inkSoft,
+        height: 16 / 13,
+        fontVariations: bold ? const [FontVariation('wght', 700)] : null,
+      ),
     ),
     textDirection: ui.TextDirection.ltr,
     textScaler: scaler,
@@ -235,7 +310,41 @@ class HistoryPainter extends CustomPainter {
     }
   }
 
+  /// How long the breaks were, the longest first, and where that stands.
+  List<({String text, double from, double to})> breakLabels(double width) {
+    final placed = <({String text, double from, double to})>[];
+    final order = [...data.breaks.indexed]
+      ..sort((a, b) => b.$2.days - a.$2.days);
+    for (final (index, rest) in order) {
+      for (final text in [
+        if (order.length == 1) '${rest.length} without an entry',
+        rest.length,
+      ]) {
+        final label = _text(text, bold: true);
+        final wide = label.width;
+        label.dispose();
+        if (wide > width * 0.75) continue;
+        final from = (folds(width)[index].center.dx - wide / 2).clamp(
+          0.0,
+          width - wide,
+        );
+        if (placed.any((p) => from < p.to + 8 && p.from < from + wide + 8)) {
+          continue;
+        }
+        placed.add((text: text, from: from, to: from + wide));
+        break;
+      }
+    }
+    return placed;
+  }
+
   void _monthLabels(Canvas canvas, double width) {
+    final breaks = breakLabels(width);
+    for (final (:text, :from, to: _) in breaks) {
+      _text(text, bold: true)
+        ..paint(canvas, Offset(from, _months))
+        ..dispose();
+    }
     var free = 0.0;
     for (final index in monthStarts) {
       final month = data.entries[index].date;
@@ -249,7 +358,8 @@ class HistoryPainter extends CustomPainter {
         0.0,
         math.max(0.0, width - label.width),
       );
-      if (at >= free) {
+      if (at >= free &&
+          breaks.every((b) => at + label.width + 8 < b.from || at > b.to + 8)) {
         label.paint(canvas, Offset(at, _months));
         free = at + label.width + 8;
       }
