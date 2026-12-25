@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/dev/sample_phone_store.dart';
+import 'package:zenith/domain/insights.dart';
 
 void main() {
   test('notes the day of a backup and says so', () async {
@@ -13,5 +14,14 @@ void main() {
 
     expect(store.lastBackup, now);
     expect(told, 1);
+  });
+
+  test('keeps the chosen timeframe', () async {
+    final store = SamplePhoneStore(DateTime.now);
+    expect(store.timeframe, isNull);
+
+    await store.chooseTimeframe(Timeframe.all);
+
+    expect(store.timeframe, Timeframe.all);
   });
 }

@@ -169,7 +169,7 @@ Screens are built from these components. A screen must not draw its own button, 
 
 - **HD1** Tab pages: title at 20 from the left, no back arrow. Other pages: back arrow on the left without a fill, title beside it, one circle on the right at most.
 - **HD2** No page title when the first card already shows the name (workout page, past workout, finish).
-- **HD3** The timeframe circle is always top right on Insights pages. It opens to the left into "7 days / 4 weeks / 6 months / All", 304 wide. In the first week of a history Insights offers "7 days / All". A choice, or a tap anywhere else, closes it. The chosen timeframe applies to all Insights pages and is remembered until the app closes.
+- **HD3** The timeframe circle is always top right on Insights pages. It opens to the left into "7 days / 4 weeks / 6 months / All", 304 wide. In the first week of a history Insights offers "7 days / All". A choice, or a tap anywhere else, closes it. The chosen timeframe applies to all Insights pages and is remembered on this phone over restarts. Without a choice it is 4 weeks once the first workout is 28 days old, else 7 days. A choice the first week cannot offer shows 7 days and counts again later. "Clear all" forgets it.
 - **HD4** Tabs: Home, Workouts, Insights. The selected tab has a black pill of 60 × 32 behind its icon. Tapping the current tab scrolls to the top. Pages opened from a tab cover the tab bar.
 
 ### Sheets

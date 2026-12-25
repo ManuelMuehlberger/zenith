@@ -244,6 +244,11 @@ abstract interface class PhoneStore implements Listenable {
 
   /// A backup was saved now.
   Future<void> noteBackup();
+
+  /// The timeframe the person chose for the Insights pages. Null without one.
+  Timeframe? get timeframe;
+
+  Future<void> chooseTimeframe(Timeframe frame);
 }
 
 /// What only the debug section of Profile can do with the data.

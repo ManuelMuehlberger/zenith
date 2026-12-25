@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../domain/insights.dart';
 import '../domain/stores.dart';
 
 /// The settings of a sample phone, kept as long as the app runs.
@@ -14,6 +15,15 @@ class SamplePhoneStore extends ChangeNotifier implements PhoneStore {
   @override
   Future<void> noteBackup() async {
     lastBackup = now();
+    notifyListeners();
+  }
+
+  @override
+  Timeframe? timeframe;
+
+  @override
+  Future<void> chooseTimeframe(Timeframe frame) async {
+    timeframe = frame;
     notifyListeners();
   }
 }

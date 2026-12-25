@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../domain/cover.dart';
+import '../domain/insights.dart';
 import '../domain/plan.dart';
 import '../domain/stores.dart';
 import 'sample_data.dart';
@@ -48,7 +49,9 @@ class SampleStores extends AppStores {
       fails: variant == SampleVariant.failing,
     );
     _fill(data, variant);
-    return SampleStores._(data, variant, SamplePhoneStore(data.now));
+    // The sample phone has 7 days chosen, as most pictures are drawn.
+    final phone = SamplePhoneStore(data.now)..timeframe = Timeframe.days7;
+    return SampleStores._(data, variant, phone);
   }
 
   SampleStores._(SampleData data, this.variant, SamplePhoneStore phone)
