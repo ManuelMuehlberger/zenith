@@ -14,6 +14,7 @@ erDiagram
     Workout ||--o{ WorkoutAchievement : "earns"
     WorkoutExercise ||--o{ WorkoutSet : "has"
     Exercise ||--o{ WorkoutExercise : "is used in"
+    Workout ||--o{ ExerciseSwitch : "notes"
     MuscleGroup ||--o{ Exercise : "is primary for"
     MuscleGroup ||--o{ Exercise : "is secondary for"
 
@@ -236,6 +237,19 @@ Stores immutable achievement snapshots earned by a completed workout.
 | `earnedAt` | DateTime | Not Null | Timestamp when the achievement was awarded. |
 | `metricsJson` | String | Not Null | JSON snapshot of relevant workout and comparison metrics. |
 
+### `ExerciseSwitch`
+The exercises that were switched out in workouts. The order of what replaces an exercise learns from it. It is part of the database, so backups and "Clear all" include it.
+
+| Column Name | Data Type | Constraints | Description |
+| :--- | :--- | :--- | :--- |
+| `id` | Integer | Primary Key, Autoincrement | Also the order of the switches. |
+| `workoutId` | String | Not Null | The workout it was made in (`Workout.id`, not declared as a foreign key). The rows go when that workout is discarded, and stay when a finished one is deleted. |
+| `fromSlug` | String | Not Null | The exercise that was switched out. |
+| `toSlug` | String | Not Null | The exercise that took its place. |
+| `switchedAt` | DateTime | Not Null | When. |
+
+In one workout two switches in a row are one row from the first to the last exercise, and switching back removes it. If sets of the exercise in between were logged, both switches stay.
+
 ### `Exercise`
 A catalog of available exercises.
 
@@ -399,3 +413,7 @@ An app of an earlier version cannot open a version 21 database or restore a vers
 ## Version 23
 
 *   **Profile**: `dumbbellsKg` and `dumbbellsLb` are added, empty for the usual dumbbells.
+
+## Version 24
+
+*   **ExerciseSwitch** is created, empty. A backup of an earlier version is upgraded in the same way when it is restored.

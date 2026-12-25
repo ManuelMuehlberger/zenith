@@ -8,6 +8,7 @@ import 'plan.dart';
 import 'profile.dart';
 import 'session.dart';
 import 'set_drafts.dart';
+import 'similarity.dart';
 
 /// Takes a deletion back. Every deleting command returns one.
 typedef Undo = Future<void> Function();
@@ -32,9 +33,9 @@ abstract interface class ExerciseStore implements Listenable {
     bool cardioOnly = false,
   });
 
-  /// Two exercises to swap [id] for, see [closestAlternatives]. None of
-  /// [without].
-  List<ExerciseInfo> alternativesFor(String id, {Set<String> without});
+  /// Every other exercise, the one that replaces [id] best first, see
+  /// [rankedBySimilarity].
+  List<ExerciseInfo> closestTo(String id);
   bool isNameTaken(String name);
   Future<ExerciseInfo> create(OwnExerciseDraft draft);
   Future<void> update(String id, OwnExerciseDraft draft);

@@ -370,7 +370,7 @@ Each screen lists its pictures and what they do not show. `workout--options` mea
 
 ### 9.1 Running workout
 
-Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout-different-weights`, `workout-moving`, `workout--options`, `workout--cardio`. The prototypes of the same names show the behaviour and win over the text sheets for motion.
+Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout-different-weights`, `workout-moving`, `workout--options`, `workout--switch`, `workout--cardio`. The prototypes of the same names show the behaviour and win over the text sheets for motion.
 
 **The window**
 
@@ -424,8 +424,9 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
   - *Dumbbell:* a dumbbell that rolls along a ruler and grows with the weight. The ruler stops only at the sizes of the gym (UN2), odd ones are orange. A swipe rolls it, a tap picks a size. A weight that is no size stands among them while it is chosen. Below it "For one dumbbell" and "Your dumbbells", which opens the sizes in a sheet over the workout.
   - *Bodyweight:* plates that lie on the foot of a loading pin, which hangs from a chain, from 0. The numbers are on their edges, a tap on a plate takes it off. "Your body weight is not included".
 - **Reps:** 1 to 15, a tap picks and closes. More than 15 by turning the field.
-- **Options** (three dots): swap for one of two alternatives, Add a set, Do later, Remove from today (with Undo). The alternatives train the same main muscle and are not in the workout. The same kind of movement (the helping muscles match) counts first, then the same equipment, then how often they were done.
-- **Swap** keeps logged sets under the old exercise. If there are any, the new exercise is added after it instead.
+- **Options** (three dots): Do later, Switch out for, Add a set, Remove from today (with Undo).
+- **Switch out for** opens the exercise picker for one choice: a tap on a row takes it and returns. Without search or filter the list is "Closest to Bench press": the main muscle counts by far the most, then the helping muscles, a little the equipment and how often and lately it is done, and above all what was switched out for it before (half as much after 90 days). Cardio only replaces cardio, and what shares no muscle only moves up by switches (`lib/domain/similarity.dart`). Exercises done before show "Last time 30 kg × 10" as their second line. What is in the workout is left out of this list and says "In this workout" in a search.
+- **Swap** keeps logged sets under the old exercise. If there are any, the new exercise is added after it instead. Each switch is noted: two in a row count as one, switching back counts nothing, and a discarded workout counts nothing.
 - **Add exercise:** a sheet with the five most used exercises that are not in the workout, and "All exercises" for the picker.
 
 **Order**

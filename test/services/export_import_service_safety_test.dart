@@ -173,6 +173,29 @@ void main() {
     expect(WorkoutService.instance.workouts.map((w) => w.id), ['restored']);
   });
 
+  test('a backup from before the switches can be restored', () async {
+    final db = await DatabaseHelper().database;
+    final path = await backupOfLiveDatabase((backup) async {
+      await backup.execute('DROP TABLE ExerciseSwitch');
+      await backup.setVersion(23);
+    });
+    expect(db.isOpen, isFalse);
+
+    await serviceFor(path).importData();
+
+    final restored = await DatabaseHelper().database;
+    expect(await restored.query('ExerciseSwitch'), isEmpty);
+    expect(await workoutIds(), ['existing']);
+  });
+
+  test('a new backup without its switches is refused', () async {
+    final path = await backupOfLiveDatabase(
+      (backup) => backup.execute('DROP TABLE ExerciseSwitch'),
+    );
+
+    await expectRejected(path);
+  });
+
   test('a backup can replace a live database that is damaged', () async {
     final path = await backupOfLiveDatabase((db) async {});
     File(

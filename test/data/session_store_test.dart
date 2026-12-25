@@ -1,3 +1,4 @@
+import 'package:zenith/services/exercise_switch_service.dart';
 import 'package:zenith/services/exercise_service.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter/foundation.dart';
@@ -510,6 +511,50 @@ void main() {
       expect(exercise(1).sets, hasLength(1));
       expect(store.current!.currentExerciseId, exercise(1).id);
       expect(await countRows('WorkoutSet', 'isCompleted = 1'), 2);
+    });
+
+    Future<List<(String, String)>> switched() async {
+      final switches = ExerciseSwitchService.instance;
+      await switches.load();
+      return [for (final made in switches.switches) (made.from, made.to)];
+    }
+
+    test('a switch is noted, and a second one in a row replaces it', () async {
+      await store.swapExercise(exercise(0).id, _bench);
+      expect(await switched(), [('squat', 'bench-press')]);
+
+      await store.swapExercise(exercise(0).id, _bike);
+
+      expect(await switched(), [('squat', _bike.id)]);
+    });
+
+    test('switching back counts nothing', () async {
+      final squat = exercise(0).exercise;
+      await store.swapExercise(exercise(0).id, _bench);
+
+      await store.swapExercise(exercise(0).id, squat);
+
+      expect(await switched(), isEmpty);
+    });
+
+    test('an exercise with logged sets was done, so both count', () async {
+      await store.swapExercise(exercise(0).id, _bench);
+      await log(0);
+
+      await store.swapExercise(exercise(0).id, _bike);
+
+      expect(await switched(), [
+        ('squat', 'bench-press'),
+        ('bench-press', _bike.id),
+      ]);
+    });
+
+    test('a discarded workout leaves no switch', () async {
+      await store.swapExercise(exercise(0).id, _bench);
+
+      await store.discard();
+
+      expect(await switched(), isEmpty);
     });
 
     test('swap between cardio and strength plans the usual sets', () async {

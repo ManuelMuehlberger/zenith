@@ -5,6 +5,7 @@ import '../domain/exercise.dart';
 import '../domain/history.dart';
 import '../domain/plan.dart';
 import '../domain/session.dart';
+import '../domain/similarity.dart';
 import '../domain/stores.dart';
 import 'sample_data.dart';
 import 'sample_library_stores.dart';
@@ -208,6 +209,9 @@ class SampleSessionStore extends SampleStore implements SessionStore {
     final old = _exercise(exerciseId);
     final done = old.sets.where((set) => set.logged != null).toList();
     final added = sessionExercise(data, plannedExercise(data, replacement));
+    data.switches.add(
+      ExerciseSwitch(from: old.exercise.id, to: replacement.id, at: data.now()),
+    );
     data.plates.remove(exerciseId);
     data.clocks.remove(exerciseId);
     data.drafts.drop(old.sets);

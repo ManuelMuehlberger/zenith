@@ -12,12 +12,17 @@ const MuscleChip cardioChip = (muscle: null, cardio: true);
 
 /// Search text, filters and chosen exercises of the list.
 class BrowserController extends ChangeNotifier {
-  BrowserController(this.store) {
+  /// With [replacing] an exercise is being switched out: without a search or a
+  /// filter the list starts with what replaces it best, and leaves out the
+  /// [unavailable] ones.
+  BrowserController(this.store, {this.replacing, this.unavailable = const {}}) {
     store.addListener(_reload);
     _hits = _search();
   }
 
   final ExerciseStore store;
+  final String? replacing;
+  final Set<String> unavailable;
 
   var _text = '';
   Equipment? _equipment;
@@ -36,12 +41,24 @@ class BrowserController extends ChangeNotifier {
   /// does not search them all again.
   List<ExerciseInfo> get hits => _hits;
 
-  List<ExerciseInfo> _search() => store.search(
-    _text,
-    equipment: _equipment,
-    muscle: _chip.muscle,
-    cardioOnly: _chip.cardio,
-  );
+  /// The list is in the order of what replaces [replacing] best.
+  bool get isRanked =>
+      replacing != null &&
+      _text.trim().isEmpty &&
+      _equipment == null &&
+      _chip == allChip;
+
+  List<ExerciseInfo> _search() => isRanked
+      ? [
+          for (final exercise in store.closestTo(replacing!))
+            if (!unavailable.contains(exercise.id)) exercise,
+        ]
+      : store.search(
+          _text,
+          equipment: _equipment,
+          muscle: _chip.muscle,
+          cardioOnly: _chip.cardio,
+        );
 
   void _reload() {
     _picked.removeWhere((id) => store.byId(id) == null);

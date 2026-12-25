@@ -2,10 +2,12 @@ import 'package:flutter/foundation.dart';
 
 import '../domain/exercise.dart';
 import '../domain/muscle.dart';
+import '../domain/similarity.dart';
 import '../domain/stores.dart';
 import '../models/exercise.dart';
 import '../models/workout.dart';
 import '../services/exercise_service.dart';
+import '../services/exercise_switch_service.dart';
 import '../services/workout_service.dart';
 import 'exercise_drafts.dart';
 import 'exercise_mapping.dart';
@@ -20,15 +22,21 @@ class _Edits extends ChangeNotifier {
 /// The exercises on top of [ExerciseService], most used first.
 // policy: allow-public-api the ExerciseStore of the real app.
 class StoredExerciseStore extends ChangeNotifier implements ExerciseStore {
-  StoredExerciseStore({ExerciseService? service, WorkoutService? workouts})
-    : _service = service ?? ExerciseService.instance,
-      _workouts = workouts ?? WorkoutService.instance {
+  StoredExerciseStore({
+    ExerciseService? service,
+    WorkoutService? workouts,
+    DateTime Function() now = DateTime.now,
+  }) : _service = service ?? ExerciseService.instance,
+       _workouts = workouts ?? WorkoutService.instance,
+       _now = now {
     // The order depends on how often each was done.
     _workouts.addListener(notifyListeners);
   }
 
   final ExerciseService _service;
   final WorkoutService _workouts;
+  final DateTime Function() _now;
+  final _switches = ExerciseSwitchService.instance;
   final SerialQueue _queue = SerialQueue();
   final ExercisePictures _pictures = ExercisePictures();
   var _tidied = false;
@@ -51,6 +59,7 @@ class StoredExerciseStore extends ChangeNotifier implements ExerciseStore {
   Future<void> load() async {
     await _pictures.open();
     await _service.reload();
+    await _switches.load();
     await _removeDeletedPictures();
     _changed();
   }
@@ -147,13 +156,34 @@ class StoredExerciseStore extends ChangeNotifier implements ExerciseStore {
   );
 
   @override
-  List<ExerciseInfo> alternativesFor(
-    String id, {
-    Set<String> without = const {},
-  }) {
+  List<ExerciseInfo> closestTo(String id) {
     final exercise = infoOf(id);
     if (exercise == null) return const [];
-    return closestAlternatives(exercise, all, without: without);
+    return rankedBySimilarity(
+      exercise,
+      all,
+      now: _now(),
+      switches: _switches.switches,
+      uses: _habits(_workouts.workouts),
+    );
+  }
+
+  Map<String, ExerciseUse> _habits(List<Workout> workouts) {
+    final habits = <String, ExerciseUse>{};
+    for (final workout in workouts) {
+      final at = workout.startedAt;
+      if (workout.status != WorkoutStatus.completed || at == null) continue;
+      for (final slug in {
+        for (final exercise in workout.exercises) exercise.exerciseSlug,
+      }) {
+        final old = habits[slug];
+        habits[slug] = (
+          count: (old?.count ?? 0) + 1,
+          last: old == null || at.isAfter(old.last) ? at : old.last,
+        );
+      }
+    }
+    return habits;
   }
 
   @override

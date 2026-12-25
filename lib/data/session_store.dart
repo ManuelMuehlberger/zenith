@@ -15,6 +15,7 @@ import '../domain/session.dart';
 import '../domain/set_drafts.dart';
 import '../domain/stores.dart';
 import '../models/workout_set.dart';
+import '../services/exercise_switch_service.dart';
 import '../services/live_activity_service.dart';
 import '../services/user_service.dart';
 import '../services/workout_session_service.dart';
@@ -98,6 +99,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
 
   final Logger _logger = Logger('RunningSessionStore');
   final WorkoutSessionService _service;
+  final _switches = ExerciseSwitchService.instance;
   final Clock now;
   final LiveActivity _live;
   final DrawCover? _drawCover;
@@ -512,7 +514,8 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   @override
   Future<void> swapExercise(String exerciseId, ExerciseInfo replacement) async {
     final old = _exercise(exerciseId);
-    if (old == null) return;
+    final workoutId = _service.currentSession?.id;
+    if (old == null || workoutId == null) return;
     await _readLast({replacement.id});
     final isCardio = replacement.kind == ExerciseKind.cardio;
     final sameKind = old.exercise.kind == replacement.kind;
@@ -545,6 +548,16 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
           ),
       ];
     });
+    await _attempt(
+      'note the switch',
+      () => _switches.record(
+        workoutId: workoutId,
+        from: old.exercise.id,
+        to: replacement.id,
+        at: now(),
+        hasSets: old.sets.any((set) => set.logged != null),
+      ),
+    );
     await _remember();
   }
 
@@ -681,7 +694,12 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   @override
   Future<void> discard() async {
     await catchUp();
+    final id = _service.currentSession?.id;
     await _service.clearActiveSession(deleteFromDb: true);
+    // What was switched in it did not happen.
+    if (id != null) {
+      await _attempt('forget the switches', () => _switches.forget(id));
+    }
   }
 
   Future<void> _remember() async {

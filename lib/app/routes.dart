@@ -67,6 +67,21 @@ abstract final class Routes {
   }) async =>
       await _push<List<String>>(context, ExercisePickerPage(single: single)) ??
       const [];
+
+  /// Chooses what takes the place of [replacing] in a workout, which holds
+  /// [unavailable] already. Null when closed.
+  static Future<String?> pickReplacement(
+    BuildContext context, {
+    required String replacing,
+    required Set<String> unavailable,
+  }) async => (await _push<List<String>>(
+    context,
+    ExercisePickerPage(
+      single: true,
+      replacing: replacing,
+      unavailable: unavailable,
+    ),
+  ))?.firstOrNull;
   static Future<void> exerciseLibrary(BuildContext context) =>
       _push(context, const ExerciseLibraryPage());
   static Future<void> exerciseInfo(BuildContext context, String id) =>

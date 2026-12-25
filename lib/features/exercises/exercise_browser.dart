@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
 import '../../app/routes.dart';
+import '../../domain/profile.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
@@ -21,8 +22,18 @@ enum BrowserMode { add, swap, library }
 /// Search, filters and the list of all exercises. It has its own scrolling,
 /// because hundreds of rows in one card have to be built lazily.
 class ExerciseBrowser extends StatefulWidget {
-  const ExerciseBrowser({required this.mode, super.key});
+  const ExerciseBrowser({
+    required this.mode,
+    this.replacing,
+    this.unavailable = const {},
+    super.key,
+  });
   final BrowserMode mode;
+
+  /// The exercise that is switched out in a workout, and what is in the workout
+  /// already and cannot be chosen.
+  final String? replacing;
+  final Set<String> unavailable;
 
   @override
   State<ExerciseBrowser> createState() => _ExerciseBrowserState();
@@ -39,7 +50,11 @@ class _ExerciseBrowserState extends State<ExerciseBrowser> {
     final store = AppScope.of(context).exercises;
     if (_controller?.store == store) return;
     _controller?.dispose();
-    _controller = BrowserController(store);
+    _controller = BrowserController(
+      store,
+      replacing: widget.replacing,
+      unavailable: widget.unavailable,
+    );
   }
 
   @override
@@ -108,6 +123,8 @@ class _ExerciseBrowserState extends State<ExerciseBrowser> {
               ZHeader(
                 title: switch (widget.mode) {
                   BrowserMode.add => 'Add exercises',
+                  BrowserMode.swap when widget.replacing != null =>
+                    'Switch out for',
                   BrowserMode.swap => 'Swap exercise',
                   BrowserMode.library => 'Exercises',
                 },
@@ -134,6 +151,11 @@ class _ExerciseBrowserState extends State<ExerciseBrowser> {
         controller: _scroll,
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         slivers: [
+          if (_list.isRanked && _list.hits.isNotEmpty)
+            SliverPadding(
+              padding: EdgeInsets.symmetric(horizontal: side),
+              sliver: SliverToBoxAdapter(child: _heading(context)),
+            ),
           SliverPadding(
             padding: EdgeInsets.symmetric(horizontal: side),
             sliver: DecoratedSliver(
@@ -165,13 +187,48 @@ class _ExerciseBrowserState extends State<ExerciseBrowser> {
     },
   );
 
+  Widget _heading(BuildContext context) {
+    final stores = AppScope.of(context);
+    final name = stores.exercises.byId(widget.replacing!)?.name;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(6, 2, 6, 8),
+      child: Semantics(
+        header: true,
+        child: Text('Closest to ${name ?? ''}', style: ZText.label),
+      ),
+    );
+  }
+
+  /// `Last time 30 kg × 10` for each exercise done before, when one is being
+  /// switched out.
+  Map<String, String> _lastTimes() {
+    if (widget.replacing == null) return const {};
+    final stores = AppScope.of(context);
+    final unit = stores.profile.profile?.unit ?? WeightUnit.kg;
+    final lines = <String, String>{};
+    for (final workout in stores.history.workouts) {
+      for (final done in workout.exercises) {
+        if (done.sets.isEmpty) continue;
+        final set = setText(
+          done.sets.last,
+          unit,
+          equipment: done.exercise.equipment,
+        );
+        lines.putIfAbsent(done.exercise.id, () => 'Last time $set');
+      }
+    }
+    return lines;
+  }
+
   Widget _rows() {
     final hits = _list.hits;
     final added = _list.picked.toSet();
+    final last = _lastTimes();
     return SliverList.builder(
       itemCount: hits.length,
       itemBuilder: (context, index) {
         final exercise = hits[index];
+        final taken = widget.unavailable.contains(exercise.id);
         return ExerciseRow(
           key: ValueKey(exercise.id),
           exercise: exercise,
@@ -181,7 +238,8 @@ class _ExerciseBrowserState extends State<ExerciseBrowser> {
           onInfo: widget.mode == BrowserMode.library
               ? null
               : () => unawaited(Routes.exerciseInfo(context, exercise.id)),
-          onTap: () => _open(exercise.id),
+          detail: taken ? 'In this workout' : last[exercise.id],
+          onTap: taken ? null : () => _open(exercise.id),
         );
       },
     );
