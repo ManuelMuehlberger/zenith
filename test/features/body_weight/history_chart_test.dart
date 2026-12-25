@@ -7,12 +7,17 @@ import 'package:zenith/theme/zenith_tokens.dart';
 
 import 'body_weight_harness.dart';
 
-HistoryPainter _painter(List<BodyWeightEntry> entries) => HistoryPainter(
-  data: WeightData.read(WeightBook(entries: entries).stores, Timeframe.weeks4),
-  selected: entries.length - 1,
-  colors: ZColors.light,
-  scaler: TextScaler.noScaling,
-);
+HistoryPainter _painter(List<BodyWeightEntry> entries, {double least = 0}) =>
+    HistoryPainter(
+      data: WeightData.read(
+        WeightBook(entries: entries).stores,
+        Timeframe.weeks4,
+      ),
+      selected: entries.length - 1,
+      colors: ZColors.light,
+      scaler: TextScaler.noScaling,
+      least: least,
+    );
 
 void main() {
   test('spaces the entries evenly, left of the labels', () {
@@ -30,6 +35,24 @@ void main() {
     expect(painter.y(78.4), 12);
     expect(painter.y(77.8), closeTo(116, 1e-6));
     expect(_painter(days(1)).y(78.4), 64);
+  });
+
+  test('grows with the room it gets', () {
+    final painter = _painter(days(7), least: 300);
+
+    expect(painter.height, 300);
+    // 0.6 kg are not stretched over the whole height.
+    expect(painter.y(77.8) - painter.y(78.4), closeTo(0.6 * 220, 1e-6));
+    expect(painter.y(78.4) - 12, closeTo(270 - painter.y(77.8), 1e-6));
+    expect(painter.gridValues, [78]);
+
+    final wide = _painter([
+      BodyWeightEntry(date: DateTime(2026, 11), kg: 74),
+      BodyWeightEntry(date: DateTime(2026, 12), kg: 78),
+    ], least: 300);
+    expect(wide.y(78), 12);
+    expect(wide.y(74), 270);
+    expect(painter.shouldRepaint(_painter(days(7))), isTrue);
   });
 
   test('has grid lines at whole numbers, a few of them at most', () {
