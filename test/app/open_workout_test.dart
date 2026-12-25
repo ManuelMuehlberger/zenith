@@ -108,4 +108,22 @@ void main() {
     expect(find.text('Finish at 21:05'), findsOneWidget);
     await expectAccessibleTargets(tester);
   });
+
+  testWidgets('discarding is red, also when it asks again', (tester) async {
+    final stores = standing();
+    await pumpZ(tester, const SizedBox(key: _start), stores: stores);
+    unawaited(
+      askBeforeStarting(
+        tester.element(find.byKey(_start)),
+        stores.session.current!,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expectDiscardButton(tester, 'Discard and start new');
+    await tester.tap(find.text('Discard and start new'));
+    await tester.pumpAndSettle();
+
+    expectDiscardButton(tester, 'Discard workout');
+  });
 }

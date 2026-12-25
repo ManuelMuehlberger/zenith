@@ -155,6 +155,7 @@ Screens are built from these components. A screen must not draw its own button, 
 - **BT6** Dashed outline means empty or not reached yet: "Add exercises", open discs. An open medal shows how far it is as a ring of stripes instead: one for each week or workout up to 13, else 40.
 - **BT7** Pressed: scale 0.95 in 120 ms. No ripple. The running bar is joined to the tab bar and does not shrink: its background darkens instead.
 - **BT8** Keyboard or switch focus: 3 px ink outline with 2 px distance, orange on dark.
+- **BT9** Discarding ("Discard workout", "Discard changes") is in every sheet a `quiet` button with `danger` text, below the others.
 
 ### Choices
 
