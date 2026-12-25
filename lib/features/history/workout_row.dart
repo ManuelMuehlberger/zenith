@@ -7,6 +7,7 @@ import '../../theme/zenith_tokens.dart';
 import '../../ui/cover.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
+import '../../ui/text_scale.dart';
 
 /// The face has its own width in the row, narrower than its drawing.
 const _faceSize = 28.0;
@@ -29,7 +30,7 @@ class WorkoutRow extends StatelessWidget {
     final time = hoursText(workout.minutes);
     final mood = workout.mood;
     // With large text the time moves below the name (TY7).
-    final stacked = MediaQuery.textScalerOf(context).scale(100) >= 130;
+    final stacked = hasLargeText(context);
     final soft = ZText.small.copyWith(color: context.z.inkSoft);
     return DecoratedBox(
       decoration: BoxDecoration(

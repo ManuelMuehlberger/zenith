@@ -9,6 +9,7 @@ import '../theme/palettes.dart';
 import '../theme/zenith_tokens.dart';
 import 'icons.dart';
 import 'surfaces.dart';
+import 'text_scale.dart';
 
 /// The way to every time of a workout: how often it was done and small bars of
 /// the last times. Show it only for a workout done twice or more.
@@ -41,7 +42,7 @@ class ZProgressCard extends StatelessWidget {
         ? values.length - 1
         : times.indexWhere((time) => time.id == workoutId);
     // With large text the bars move below the words (TY7).
-    final stacked = MediaQuery.textScalerOf(context).scale(100) >= 130;
+    final stacked = hasLargeText(context);
     final words = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,

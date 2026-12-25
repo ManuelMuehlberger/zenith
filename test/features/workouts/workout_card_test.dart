@@ -6,6 +6,7 @@ import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/workouts/workout_card.dart';
 import 'package:zenith/features/workouts/workouts_selection.dart';
 
+import '../../helpers/android_text_scaler.dart';
 import '../../helpers/redesign_checks.dart';
 import 'workouts_harness.dart';
 
@@ -87,6 +88,25 @@ void main() {
       tester.getTopLeft(control('Edit')).dy,
       greaterThan(tester.getTopLeft(control('Start workout')).dy),
     );
+  });
+
+  testWidgets('they do so too where Android enlarges large text less', (
+    tester,
+  ) async {
+    Future<double> below(double setting) async {
+      await pumpZ(
+        tester,
+        MediaQuery(
+          data: MediaQueryData(textScaler: AndroidTextScaler(setting)),
+          child: _card(_pushDay()),
+        ),
+      );
+      return tester.getTopLeft(find.text('4 × 8')).dy -
+          tester.getTopLeft(find.text('Bench press')).dy;
+    }
+
+    expect(await below(1), lessThan(10));
+    expect(await below(1.3), greaterThan(15));
   });
 
   testWidgets('a long list of reps goes below the name', (tester) async {

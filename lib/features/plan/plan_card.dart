@@ -11,6 +11,7 @@ import '../../ui/controls.dart';
 import '../../ui/cover.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
+import '../../ui/text_scale.dart';
 import 'plan_controller.dart';
 
 /// Above this length a name is set smaller, so that it takes fewer lines.
@@ -47,7 +48,7 @@ class PlanCard extends StatelessWidget {
     final look = CoverPalette.looks[plan.color.index];
     final dark = plan.color == CoverColor.night;
     // From 130% text on, the cover stands above the name (TY7).
-    final stacked = MediaQuery.textScalerOf(context).scale(100) >= 130;
+    final stacked = hasLargeText(context);
     final text = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 8,

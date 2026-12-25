@@ -4,6 +4,7 @@ import '../../domain/insights.dart';
 import '../../domain/wording.dart';
 import '../../ui/icons.dart';
 import '../../ui/surfaces.dart';
+import '../../ui/text_scale.dart';
 import 'finish_data.dart';
 
 /// Every exercise with what was lifted and how that changed.
@@ -36,7 +37,7 @@ class ResultsCard extends StatelessWidget {
     // The first workout has nothing to compare with.
     final text = data.isFirst ? null : changeText(change, data.unit);
     // With large text the change moves below the name (TY7).
-    final below = MediaQuery.textScalerOf(context).scale(100) >= 130;
+    final below = hasLargeText(context);
     return MergeSemantics(
       child: ZRow(
         title: exercise.name,

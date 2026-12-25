@@ -11,6 +11,7 @@ import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
 import '../../ui/icons.dart';
 import '../../ui/surfaces.dart';
+import '../../ui/text_scale.dart';
 import 'plan_controller.dart';
 
 const _mostSets = 10;
@@ -63,8 +64,7 @@ void showExerciseSheet(
 }
 
 /// From 130% text on, a value stands below its name (TY7).
-bool _large(BuildContext context) =>
-    MediaQuery.textScalerOf(context).scale(100) >= 130;
+bool _large(BuildContext context) => hasLargeText(context);
 
 bool _same(List<SetEntry> sets) =>
     sets.every((s) => s.reps == sets.first.reps && s.kg == sets.first.kg);

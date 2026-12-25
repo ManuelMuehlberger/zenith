@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/app_shell.dart';
@@ -7,6 +8,7 @@ import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/domain/stores.dart';
 import 'package:zenith/features/first_start/first_start_page.dart';
+import 'package:zenith/theme/zenith_theme.dart';
 import 'package:zenith/ui/cover.dart';
 
 /// The state before the first start: no profile yet.
@@ -67,5 +69,16 @@ void main() {
       ),
       '/pictures/cover_a.jpg',
     );
+  });
+
+  testWidgets('has dark icons in both bars of the system', (tester) async {
+    await tester.pumpWidget(ZenithApp(stores: SampleStores()));
+
+    final bars = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+      find.byType(AnnotatedRegion<SystemUiOverlayStyle>).first,
+    );
+    expect(bars.value, zenithBars);
+    expect(bars.value.statusBarIconBrightness, Brightness.dark);
+    expect(bars.value.systemNavigationBarIconBrightness, Brightness.dark);
   });
 }

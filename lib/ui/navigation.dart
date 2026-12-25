@@ -11,6 +11,7 @@ import '../theme/palettes.dart';
 import '../theme/zenith_tokens.dart';
 import 'icons.dart';
 import 'press.dart';
+import 'text_scale.dart';
 
 part 'navigation/running_bar.dart';
 part 'navigation/timeframe.dart';

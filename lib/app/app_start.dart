@@ -173,7 +173,7 @@ class _AppStartState extends State<AppStart> {
       theme: zenithTheme(),
       debugShowCheckedModeBanner: false,
       home: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.dark,
+        value: zenithBars,
         child: Scaffold(body: _failed && _hasWindow ? _problem() : null),
       ),
     );

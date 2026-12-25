@@ -6,6 +6,7 @@ import '../../theme/zenith_tokens.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
+import '../../ui/text_scale.dart';
 
 /// The columns of the design: 1, 0.9 and 1.3 of the width.
 const _columns = [10, 9, 13];
@@ -27,7 +28,7 @@ class OverviewCard extends StatelessWidget {
       ('${report.averageMinutes}', 'min average'),
     ];
     // Large text does not fit side by side.
-    final wraps = MediaQuery.textScalerOf(context).scale(100) >= 130;
+    final wraps = hasLargeText(context);
     final columns = [for (final (value, word) in figures) _Figure(value, word)];
     return ZTap(
       label: [

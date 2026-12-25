@@ -111,7 +111,7 @@ Archivo, one variable font, bundled with the app. "Wide" is width 118 at weight 
 **Large text.** The system text size is respected up to 200%.
 
 - **TY6** `number` and `title` grow to 130% at most, everything else to 200%.
-- **TY7** From 130% on, half-width tiles stack to full width, and a row's value moves below its name.
+- **TY7** From 130% on, half-width tiles stack to full width, and a row's value moves below its name. `hasLargeText` in `lib/ui/text_scale.dart` tells it. Do not measure a large size: Android enlarges it less than the setting, and from 100 on not at all.
 - **TY8** Heights in chapter 4 are minimums. Rows, buttons and headers grow with their text. No fixed height may cut text.
 
 ## 4. Sizes

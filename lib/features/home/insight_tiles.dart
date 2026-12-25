@@ -9,6 +9,7 @@ import '../../ui/icons.dart';
 import '../../ui/medals.dart';
 import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
+import '../../ui/text_scale.dart';
 import 'equal_height.dart';
 import 'home_data.dart';
 
@@ -39,7 +40,7 @@ class InsightTiles extends StatelessWidget {
     final award = this.award;
     if (award == null) return first;
     final second = _AwardTile(award: award, onTap: onAward);
-    if (MediaQuery.textScalerOf(context).scale(100) >= 130) {
+    if (hasLargeText(context)) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: ZSize.gap,
