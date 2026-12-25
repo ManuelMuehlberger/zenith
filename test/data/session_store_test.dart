@@ -1,7 +1,9 @@
+import 'package:zenith/services/exercise_switch_service.dart';
 import 'package:zenith/services/exercise_service.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/data/rest_timer.dart';
 import 'package:zenith/data/session_store.dart';
 import 'package:zenith/domain/cover.dart';
 import 'package:zenith/domain/exercise.dart';
@@ -512,6 +514,50 @@ void main() {
       expect(await countRows('WorkoutSet', 'isCompleted = 1'), 2);
     });
 
+    Future<List<(String, String)>> switched() async {
+      final switches = ExerciseSwitchService.instance;
+      await switches.load();
+      return [for (final made in switches.switches) (made.from, made.to)];
+    }
+
+    test('a switch is noted, and a second one in a row replaces it', () async {
+      await store.swapExercise(exercise(0).id, _bench);
+      expect(await switched(), [('squat', 'bench-press')]);
+
+      await store.swapExercise(exercise(0).id, _bike);
+
+      expect(await switched(), [('squat', _bike.id)]);
+    });
+
+    test('switching back counts nothing', () async {
+      final squat = exercise(0).exercise;
+      await store.swapExercise(exercise(0).id, _bench);
+
+      await store.swapExercise(exercise(0).id, squat);
+
+      expect(await switched(), isEmpty);
+    });
+
+    test('an exercise with logged sets was done, so both count', () async {
+      await store.swapExercise(exercise(0).id, _bench);
+      await log(0);
+
+      await store.swapExercise(exercise(0).id, _bike);
+
+      expect(await switched(), [
+        ('squat', 'bench-press'),
+        ('bench-press', _bike.id),
+      ]);
+    });
+
+    test('a discarded workout leaves no switch', () async {
+      await store.swapExercise(exercise(0).id, _bench);
+
+      await store.discard();
+
+      expect(await switched(), isEmpty);
+    });
+
     test('swap between cardio and strength plans the usual sets', () async {
       await store.swapExercise(exercise(0).id, _bike);
       expect(exercise(0).sets.single.planned.seconds, 600);
@@ -824,6 +870,62 @@ void main() {
     expect([for (final e in store.current!.exercises) e.id], [squat, bench]);
     expect(store.current!.currentExerciseId, squat);
     expect(loggedKg(1), [60, null, null]);
+  });
+
+  group('quiet time', () {
+    test('starts with the workout, then with each set', () async {
+      expect(store.quiet, isNull);
+      await store.start(_push);
+      expect(store.quiet, (since: now, asked: false));
+
+      pass(const Duration(minutes: 5));
+      await log(0);
+
+      expect(store.quiet, (since: now, asked: false));
+    });
+
+    test('a question and "Keep going" outlive the app', () async {
+      await store.start(_push);
+      await log(0);
+      final logged = now;
+      await store.markAsked(store.quiet!.since);
+      await reopen();
+      expect(store.quiet, (since: logged, asked: true));
+
+      pass(const Duration(hours: 2));
+      await store.keepGoing();
+      await reopen();
+
+      expect(store.quiet, (since: now, asked: false));
+      expect((phone.card!['remind']! as Map)['kept'], isNotNull);
+    });
+
+    test('counts a running cardio clock from 3 hours on', () async {
+      await store.start(
+        _plan([
+          _planned(_bike, [_ride], rest: 0),
+        ]),
+      );
+      await store.startCardio(exercise(0).id);
+
+      expect(store.quiet!.since, now.add(const Duration(hours: 3)));
+    });
+
+    test('is gone with a finished and a discarded workout', () async {
+      await store.start(_push);
+      await log(0);
+      await store.keepGoing();
+      await store.finish(const FinishDetails(minutes: 10));
+      expect(store.quiet, isNull);
+      expect(phone.card, isNull);
+
+      await store.start(_push);
+      await store.keepGoing();
+      pass(const Duration(minutes: 1));
+      await store.discard();
+      expect(store.quiet, isNull);
+      expect(await SessionMemory.read(), isNull);
+    });
   });
 
   test('kept plates are forgotten with a swap and the workout', () async {

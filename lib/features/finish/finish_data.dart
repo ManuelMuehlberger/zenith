@@ -28,9 +28,9 @@ class FinishData {
   }) : cover = workout.cover;
 
   /// Null while no workout is running.
-  static FinishData? read(AppStores stores) {
+  static FinishData? read(AppStores stores, {int? minutes}) {
     if (stores.session.current == null) return null;
-    final workout = stores.session.preview();
+    final workout = stores.session.preview(minutes: minutes);
     final weights = stores.insights.bodyWeight(Timeframe.months6).entries;
     final latest = weights.lastOrNull;
     final now = stores.now();

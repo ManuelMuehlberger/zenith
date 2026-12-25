@@ -19,12 +19,14 @@ RunningWorkout _workout({
   String current = 'bench',
   int benchLogged = 0,
   bool withRide = false,
+  double? lastLogged,
 }) => RunningWorkout(
   id: 'workout',
   name: 'Push day',
   style: CoverStyle.rings,
   color: CoverColor.steel,
   startedAt: _time(-60),
+  lastLoggedAt: lastLogged == null ? null : _time(lastLogged),
   currentExerciseId: current,
   exercises: [
     _exercise('bench', 'Bench press', const [
@@ -76,6 +78,7 @@ Map<String, Object?> _card(
   int applied = 4,
   RestTimer? rest,
   CardioClock? clock,
+  double? kept,
 }) => {
   ...liveCardOf(
     workout,
@@ -84,6 +87,7 @@ Map<String, Object?> _card(
     clockOf: (id) => id == clock?.exerciseId ? clock : null,
     draftOf: (_) => null,
     rest: rest,
+    keptAt: kept == null ? null : _time(kept),
   ).toJson(),
   'applied': applied,
   'vibrate': true,
@@ -166,6 +170,11 @@ final _cases = <String, _Case>{
     taps: [(0, LiveAction.start, null)],
     next: _card(_workout()),
   ),
+  'the question counts from "Keep going", then from the next set': (
+    card: _card(_workout(benchLogged: 1, lastLogged: -30), kept: -20),
+    taps: [(10, LiveAction.log, null)],
+    next: _card(_workout(benchLogged: 2, lastLogged: 10), kept: -20),
+  ),
   'a skip that is not stored when the app starts the next rest': (
     card: _card(_workout(), rest: _rest(-30)),
     taps: [(10, LiveAction.skip, null)],
@@ -185,6 +194,7 @@ Future<Map<String, Object?>> _play(String name, _Case play) async {
     'step': phone.step['set'],
     'rest': phone.state.rest,
     'clock': phone.state.clock,
+    'remind': phone.state.remind,
   };
   Map<String, Object?> tap(_Tap tap) {
     final (seconds, action, set) = tap;

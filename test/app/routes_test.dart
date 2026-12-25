@@ -12,6 +12,7 @@ import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/features/exercises/exercise_info_page.dart';
 import 'package:zenith/features/exercises/exercise_library_page.dart';
 import 'package:zenith/features/exercises/exercise_picker_page.dart';
+import 'package:zenith/features/exercises/exercise_row.dart';
 import 'package:zenith/features/finish/finish_page.dart';
 import 'package:zenith/features/first_start/first_start_page.dart';
 import 'package:zenith/features/history/past_workout_page.dart';
@@ -183,6 +184,30 @@ void main() {
 
     final form = find.byType(OwnExercisePage);
     expect(tester.widget<OwnExercisePage>(form).name, 'Zercher');
+  });
+
+  testWidgets('choosing a replacement gives one, closing none', (tester) async {
+    final context = await _pumpStart(tester);
+    var chosen = Routes.pickReplacement(
+      context,
+      replacing: 'bench-press',
+      unavailable: {'bench-press'},
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Closest to Bench press'), findsOneWidget);
+    await tester.tap(find.byType(ZIconButton).first);
+    await tester.pumpAndSettle();
+    expect(await chosen, isNull);
+
+    chosen = Routes.pickReplacement(
+      context,
+      replacing: 'bench-press',
+      unavailable: {'bench-press'},
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(ExerciseRow).first);
+    await tester.pumpAndSettle();
+    expect(await chosen, isNotNull);
   });
 
   testWidgets('closing the picker gives no exercises', (tester) async {

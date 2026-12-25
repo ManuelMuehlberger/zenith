@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/app/routes.dart';
 import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/features/finish/finish_opening.dart';
@@ -122,6 +125,25 @@ void main() {
     await page.tap('Done');
     final saved = page.stores.history.workouts.first;
     expect((saved.minutes, saved.mood, saved.note), (20, 2, 'Tired'));
+  });
+
+  testWidgets('opens with a given time, over one typed before', (tester) async {
+    final page = await Finishing.pump(tester);
+    await page.tap('Workout time, 19 minutes, change');
+    await page.tap('More');
+    await page.tap('Save');
+    await page.back();
+
+    unawaited(
+      Routes.finishWorkout(
+        tester.element(find.byKey(const Key('start'))),
+        minutes: 12,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await page.tap('Done');
+
+    expect(page.stores.history.workouts.first.minutes, 12);
   });
 
   testWidgets('a turned screen or a sheet does not play it again', (

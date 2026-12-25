@@ -42,6 +42,7 @@ class WorkoutWindow extends StatefulWidget {
     required this.onPick,
     required this.onClosePick,
     required this.onOptions,
+    required this.onOpen,
     required this.onAdd,
     required this.onFinish,
     this.sheet,
@@ -61,6 +62,7 @@ class WorkoutWindow extends StatefulWidget {
   final ValueChanged<ValuePick> onPick;
   final VoidCallback onClosePick;
   final ValueChanged<String> onOptions;
+  final ValueChanged<String> onOpen;
   final VoidCallback onAdd;
   final VoidCallback onFinish;
 
@@ -234,6 +236,7 @@ class _WorkoutWindowState extends State<WorkoutWindow>
         pick: widget.pick,
         onPick: widget.onPick,
         onOptions: widget.onOptions,
+        onOpen: widget.onOpen,
         unfolded: _unfolded,
         onUnfold: (id) => setState(() => _unfolded.add(id)),
         best: breakBest(widget.controller, widget.rest),

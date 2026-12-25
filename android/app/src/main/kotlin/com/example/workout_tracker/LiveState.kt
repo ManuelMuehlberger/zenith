@@ -2,6 +2,8 @@ package com.example.workout_tracker
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.Instant
+import java.time.ZoneId
 
 /**
  * For so long after a tap no other one counts, except after "+30 s": a double
@@ -30,6 +32,16 @@ class Clock(val elapsed: Long, val since: Long?) {
     }
 }
 
+/** When to ask whether the workout still goes on, and in what words. */
+class Reminder(val at: Long, val last: Long?, private val words: LiveRemind) {
+    val title get() = words.title
+
+    fun text(zone: ZoneId): String {
+        val time = last?.let { Instant.ofEpochMilli(it).atZone(zone) } ?: return words.none
+        return words.logged.replace("{time}", "%02d:%02d".format(null, time.hour, time.minute))
+    }
+}
+
 /**
  * What the phone keeps of the running workout: the card that the app wrote, and
  * the taps that the app has not stored yet. Everything is decided by the app;
@@ -55,11 +67,13 @@ class LiveState private constructor(
     private val steps: List<LiveStep>
     val rest: Rest?
     val clock: Clock?
+    val reminder: Reminder?
 
     init {
         val left = content?.steps.orEmpty().toMutableList()
         var rest = content?.rest
         val clocks = left.associateTo(mutableMapOf()) { it.set to it.clock }
+        var last = content?.remind?.last
         for (tap in taps) {
             val set = tap.getString("set")
             val at = left.indexOfFirst { it.set == set }
@@ -68,7 +82,10 @@ class LiveState private constructor(
             // Else the app went on since, and its rest counts.
             if (at == 0 || rest == null || rest.start <= time) rest = Rest.of(tap.optJSONArray("rest"))
             when (tap.getString("do")) {
-                "log", "done" -> left.removeAt(at)
+                "log", "done" -> {
+                    left.removeAt(at)
+                    last = maxOf(last ?: time, time)
+                }
                 "pause" -> clocks[set] = Clock.of(tap.optJSONArray("clock"))
                 "start" -> if (clocks[set]?.since == null) {
                     clocks.replaceAll { _, clock -> clock?.pausedAt(time) }
@@ -80,6 +97,12 @@ class LiveState private constructor(
         steps = left
         clock = if (up?.kind == "cardio") clocks[up.set] else null
         this.rest = rest?.takeIf { up?.kind != "done" && up?.kind != "empty" && clock?.since == null }
+        reminder = content?.remind?.let { remind ->
+            // Like quietSince in lib/domain/still_on.dart.
+            val running = left.mapNotNull { clocks[it.set]?.since }.maxOrNull()
+            val since = listOfNotNull(last ?: content.startedAt, running?.plus(remind.cardio), remind.kept).max()
+            Reminder(since + remind.quiet, last, remind)
+        }
     }
 
     /** These may only be asked for if [isReadable]. */

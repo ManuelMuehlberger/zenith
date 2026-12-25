@@ -48,8 +48,11 @@ void main() {
 
     expect(find.bySemanticsLabel('Current exercise'), findsOneWidget);
     expect(find.bySemanticsLabel('Exercise options'), findsOneWidget);
-    // Its row is below the card.
-    expect(find.bySemanticsLabel('Overhead press'), findsOneWidget);
+    // Its name is read once, as the way to its page.
+    expect(
+      find.bySemanticsLabel(RegExp('^Overhead press, open exercise')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the darkening is cut with the corners of the card', (

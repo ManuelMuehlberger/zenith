@@ -18,8 +18,8 @@ Set<String> _inWorkout(RunningController controller) => {
   for (final e in controller.workout?.exercises ?? const []) e.exercise.id,
 };
 
-/// Swap, add a set, do later, remove from today. Changes here never change the
-/// plan.
+/// Do later, switch out, add a set, remove from today. Changes here never
+/// change the plan.
 void showOptionsSheet(
   BuildContext page,
   RunningController controller,
@@ -28,26 +28,8 @@ void showOptionsSheet(
   final exercise = controller.exercise(exerciseId)?.exercise;
   if (exercise == null) return;
   final cardio = exercise.kind == ExerciseKind.cardio;
-  final inWorkout = _inWorkout(controller);
   final next = _after(controller, exerciseId);
   _showActions(page, exercise.name, [
-    for (final other in controller.stores.exercises.alternativesFor(
-      exercise.id,
-      without: inWorkout,
-    ))
-      (
-        icon: ZIcon.swap,
-        text: 'Swap for ${other.name}',
-        danger: false,
-        onTap: () => unawaited(controller.swap(exerciseId, other)),
-      ),
-    if (!cardio)
-      (
-        icon: ZIcon.add,
-        text: 'Add a set',
-        danger: false,
-        onTap: () => unawaited(controller.addSet(exerciseId)),
-      ),
     // It changes places with the next one.
     if (next != null)
       (
@@ -57,12 +39,43 @@ void showOptionsSheet(
         onTap: () => unawaited(controller.move(next.id, next.place)),
       ),
     (
+      icon: ZIcon.swap,
+      text: 'Switch out for',
+      danger: false,
+      onTap: () => unawaited(_switchOut(page, controller, exerciseId)),
+    ),
+    if (!cardio)
+      (
+        icon: ZIcon.add,
+        text: 'Add a set',
+        danger: false,
+        onTap: () => unawaited(controller.addSet(exerciseId)),
+      ),
+    (
       icon: ZIcon.delete,
       text: 'Remove from today',
       danger: true,
       onTap: () => unawaited(_remove(page, controller, exerciseId)),
     ),
   ]);
+}
+
+Future<void> _switchOut(
+  BuildContext page,
+  RunningController controller,
+  String exerciseId,
+) async {
+  final old = controller.exercise(exerciseId)?.exercise;
+  if (old == null || !page.mounted) return;
+  final chosen = await Routes.pickReplacement(
+    page,
+    replacing: old.id,
+    unavailable: _inWorkout(controller),
+  );
+  final replacement = chosen == null
+      ? null
+      : controller.stores.exercises.byId(chosen);
+  if (replacement != null) await controller.swap(exerciseId, replacement);
 }
 
 /// The next unfinished exercise after [exerciseId], and the place of

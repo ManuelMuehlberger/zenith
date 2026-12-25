@@ -39,4 +39,34 @@ void main() {
     expect(controller.hits.any((e) => e.id == 'lunge'), isFalse);
     controller.dispose();
   });
+
+  test(
+    'to switch out, the closest come first until something is asked for',
+    () {
+      final store = sampleStores().exercises;
+      final controller = BrowserController(
+        store,
+        replacing: 'bench-press',
+        unavailable: {'bench-press', 'lunge'},
+      );
+      final closest = [
+        for (final e in store.closestTo('bench-press'))
+          if (e.id != 'lunge') e,
+      ];
+
+      expect(controller.isRanked, isTrue);
+      expect(controller.hits, closest);
+
+      controller.text = 'lunge';
+      expect(controller.isRanked, isFalse);
+      // A search still finds what cannot be chosen.
+      expect(controller.hits.map((e) => e.id), contains('lunge'));
+
+      controller.text = ' ';
+      expect(controller.isRanked, isTrue);
+      controller.equipment = Equipment.barbell;
+      expect(controller.isRanked, isFalse);
+      controller.dispose();
+    },
+  );
 }

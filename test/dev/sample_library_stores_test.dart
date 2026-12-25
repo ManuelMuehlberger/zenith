@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/muscle.dart';
+import 'package:zenith/domain/similarity.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/domain/stores.dart';
@@ -54,7 +56,7 @@ void main() {
     expect(exercises.byId(created.id), isNotNull);
   });
 
-  test('exercises are filtered and alternatives share the muscle', () {
+  test('exercises are filtered and the closest ones come first', () {
     final exercises = stores.exercises;
 
     expect(
@@ -62,19 +64,28 @@ void main() {
       hasLength(1),
     );
     expect(exercises.search('', cardioOnly: true), hasLength(4));
-    expect(exercises.alternativesFor('bench-press').map((e) => e.main), [
-      Muscle.chest,
-      Muscle.chest,
-    ]);
-    expect(exercises.alternativesFor('treadmill'), isEmpty);
-    // The other press is in the workout, so the cable is what is left.
-    expect(
-      exercises
-          .alternativesFor('overhead-press', without: {'lateral-raise'})
-          .map((e) => e.name),
-      ['Face pull'],
-    );
+    final closest = exercises.closestTo('bench-press');
+    expect(closest, hasLength(exercises.all.length - 1));
+    expect(closest.take(2).map((e) => e.main), [Muscle.chest, Muscle.chest]);
+    expect(exercises.closestTo('treadmill').first.kind, ExerciseKind.cardio);
+    expect(exercises.closestTo('missing'), isEmpty);
     expect(exercises.all.first.name, 'Barbell row');
+  });
+
+  test('the closest ones learn from the switches', () {
+    final exercises = stores.exercises;
+    final squat = exercises.all.firstWhere((e) => e.name == 'Front squat');
+
+    (stores.session as SampleSessionStore).data.switches.addAll([
+      for (var i = 0; i < 3; i++)
+        ExerciseSwitch(
+          from: 'bench-press',
+          to: squat.id,
+          at: (stores.session as SampleSessionStore).data.now(),
+        ),
+    ]);
+
+    expect(exercises.closestTo('bench-press').first, squat);
   });
 
   test('a new plan gets the next cover and is stored on save', () async {

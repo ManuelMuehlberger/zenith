@@ -24,6 +24,7 @@ CardTitle _title(FaceContext face, SessionExercise exercise, SessionSet? set) {
   return CardTitle(
     name: name,
     onOptions: () => face.onOptions(exercise.id),
+    onOpen: () => face.onOpen(exercise.id),
     below: best
         ? BestLine(controller: face.controller, exercise: exercise, set: set)
         : null,

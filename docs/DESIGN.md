@@ -372,12 +372,13 @@ Each screen lists its pictures and what they do not show. `workout--options` mea
 
 ### 9.1 Running workout
 
-Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout-different-weights`, `workout-moving`, `workout--options`, `workout--cardio`. The prototypes of the same names show the behaviour and win over the text sheets for motion.
+Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout-different-weights`, `workout-moving`, `workout--options`, `workout--switch`, `workout--cardio`. The prototypes of the same names show the behaviour and win over the text sheets for motion.
 
 **The window**
 
 - One dark card stands still and the exercises roll through it. The exercise before it is a row above the card, the following ones are rows below it, then "Add exercise". The card always shows exactly one whole exercise.
 - **Notches:** 170 px of finger movement for each exercise. The list follows slowly at first and pulls back until 0.6 of a notch, then it clicks over with a medium vibration. Let go earlier, it springs back. A flick (over 0.7 px per ms and at least 45 px) moves exactly one exercise. A long slow drag can pass several, one click each. The card shrinks by up to 4.5% between two exercises. Movements below 14 px do nothing. The constants of the prototype are the reference.
+- A tap on the name on the dark card opens the exercise above the workout: its progress page, or its steps when it was never done or is cardio. Read out as "Bench press, open exercise".
 - A tap on a row rolls it into the card. Every row can be reached this way without dragging (AX3).
 - **Height:** the card is as high as its sets need. If all sets do not fit above the bottom edge, logged ones fold into one row "3 sets done", then following ones into "and 2 more". The active set, its fields and the button are always complete. A tap on such a row unfolds it, the card then scrolls inside. With very large text the card scrolls inside as well.
 
@@ -426,8 +427,9 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
   - *Dumbbell:* a dumbbell that rolls along a ruler and grows with the weight. The ruler stops only at the sizes of the gym (UN2), odd ones are orange. A swipe rolls it, a tap picks a size. A weight that is no size stands among them while it is chosen. Below it "For one dumbbell" and "Your dumbbells", which opens the sizes in a sheet over the workout.
   - *Bodyweight:* plates that lie on the foot of a loading pin, which hangs from a chain, from 0. The numbers are on their edges, a tap on a plate takes it off. "Your body weight is not included".
 - **Reps:** 1 to 15, a tap picks and closes. More than 15 by turning the field.
-- **Options** (three dots): swap for one of two alternatives, Add a set, Do later, Remove from today (with Undo). The alternatives train the same main muscle and are not in the workout. The same kind of movement (the helping muscles match) counts first, then the same equipment, then how often they were done.
-- **Swap** keeps logged sets under the old exercise. If there are any, the new exercise is added after it instead.
+- **Options** (three dots): Do later, Switch out for, Add a set, Remove from today (with Undo).
+- **Switch out for** opens the exercise picker for one choice: a tap on a row takes it and returns. Without search or filter the list is "Closest to Bench press": the main muscle counts by far the most, then the helping muscles, a little the equipment and how often and lately it is done, and above all what was switched out for it before (half as much after 90 days). Cardio only replaces cardio, and what shares no muscle only moves up by switches (`lib/domain/similarity.dart`). Exercises done before show "Last time 30 kg × 10" as their second line. What is in the workout is left out of this list and says "In this workout" in a search.
+- **Swap** keeps logged sets under the old exercise. If there are any, the new exercise is added after it instead. Each switch is noted: two in a row count as one, switching back counts nothing, and a discarded workout counts nothing.
 - **Add exercise:** a sheet with the five most used exercises that are not in the workout, and "All exercises" for the picker.
 
 **Order**
@@ -525,6 +527,7 @@ Pictures: `home`, `home-calendar`, `home-after-workout`, `home-no-plan`, `home-f
 Pictures: `insights-7d`, `insights-4w`, `insights-6m`, `insights-empty`, `insights-first-week`, `strength`, `exercise-progress` (from before the stairs), `volume-7d`, `volume-4w`, `body-weight`, and their states. The pictures, sheets and prototype of `exercise-progress` come from the design boards of before: for the card of an exercise the text below applies there.
 
 - The timeframes have different cards on purpose. Follow each picture.
+- **Page of an exercise:** below the list, a row "How to do it" leads to its steps.
 - **All**, from the first workout on: sun and mountain, Strength, then Volume and Body weight tiles.
   - **Sun:** a quarter sun that rises in the bottom left corner, behind the mountain. The card is 264 high at 366 wide. One ring per period (VO8), the oldest inside, its width by its share of sets; a period without a workout is a thin line. One piece per workout, from quarters on per week, with years per month. Sun and hill grow with the history. It is art and has no legend.
   - **Mountain:** total weight lifted over time, from the bottom Legs; Back; Chest, shoulders; Arms, core. The weight of a workout is split by its sets, main muscle full, helping muscle half. A name that does not fit its layer is cut to its first word or left out; if large text would lose names, all are written at normal size. Without any weight it counts workouts.
@@ -601,8 +604,10 @@ Pictures: `running-bar`, `running-home`, `running-home-rest-over`, `running-work
 - **Bar and page are one:** a tap on the bar lets the page come up out of it. A pull up moves the page with the finger from the first pixel, a pull down on the page takes it back. Both open or close from a quarter of the way or with a flick, and fall back otherwise. A page on its way can be caught. A pull that falls back opens nothing: the screen is not kept on. With reduced motion the page only fades, and a swipe up opens it. Screen readers tap the bar.
 - The first card on Home belongs to the running workout: "5 of 13 sets done", "Continue workout". It lists the next three unfinished exercises with "1 of 3 sets".
 - Starting another one shows a sheet: "Push day is still open" with Continue Push day, Finish and start new, Discard and start new.
-- **App opened again** more than 60 min after the last set: the sheet in `running-resume` with Continue workout, "Finish at 14:20" (the time of the last set) and Discard workout. Below 60 min the bar is simply there. Without a logged set after 60 min, the workout is dropped silently.
-- **A set from the live card that cannot be stored** stays with the phone and is tried again. Until then the app asks and drops nothing, and says "Couldn't save the last sets". Finishing and discarding do not work either and say so.
+- **Quiet time:** since the last logged set, else since the start. A running cardio clock counts from 3 hours after it was started, "Keep going" starts it anew.
+- **Notification** after 60 quiet minutes, also with the app closed: "Push day is still running", "Last set at 19:04. Finish it or keep going." or "Nothing logged yet.". It moves with every set, also one from the live card, and goes with the workout. It uses the permission that is there. Android: channel "Workout reminders", it may come some minutes late. A tap opens the workout.
+- **Still training?** When the app is opened or comes back after 60 quiet minutes, once per quiet time, not on the finish page: the sheet in `running-resume` over the workout, "You logged the last set at 19:04." ("yesterday at 19:04", "on Sat 19 Dec at 19:04"). "Finish with 58 minutes" (start to last set, opens the finish page with this time), "Keep going", "Discard workout" (red, asks again when sets are logged). Without a set: "Nothing logged yet." and no first button.
+- **A set from the live card that cannot be stored** stays with the phone and is tried again. Until then the app does not ask, and says "Couldn't save the last sets". Finishing and discarding do not work either and say so.
 
 **Outside the app: the live card**
 

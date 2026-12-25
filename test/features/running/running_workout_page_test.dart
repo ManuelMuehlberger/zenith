@@ -5,6 +5,8 @@ import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/domain/stores.dart';
+import 'package:zenith/features/exercises/exercise_info_page.dart';
+import 'package:zenith/features/strength/exercise_progress_page.dart';
 import 'package:zenith/features/running/break_face.dart';
 import 'package:zenith/features/running/keep_awake.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
@@ -43,6 +45,40 @@ void main() {
 
     expect(page.openName, 'Lateral raise');
     expect(find.text('Log set 1'), findsOneWidget);
+  });
+
+  testWidgets('a tap on the name opens the exercise above the workout', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester);
+    final before = page.workout.currentExerciseId;
+
+    await tester.tap(find.bySemanticsLabel(RegExp('open exercise')).first);
+    await tester.pumpAndSettle();
+    expect(find.byType(ExerciseProgressPage), findsOneWidget);
+    expect(find.text('How to do it'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Back').first);
+    await tester.pumpAndSettle();
+
+    expect(page.workout.currentExerciseId, before);
+    expect(find.text('Log set 2'), findsOneWidget);
+  });
+
+  testWidgets('the name of an exercise never done opens the steps', (
+    tester,
+  ) async {
+    await Running.pump(
+      tester,
+      variant: SampleVariant.full,
+      prepare: (stores) =>
+          stores.session.start(cardioPlan(catalogue(stores, 'Rowing machine'))),
+    );
+
+    await tester.tap(find.bySemanticsLabel(RegExp('open exercise')).first);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ExerciseInfoPage), findsOneWidget);
+    expect(find.byType(ExerciseProgressPage), findsNothing);
   });
 
   testWidgets('shows a note when the store fails', (tester) async {

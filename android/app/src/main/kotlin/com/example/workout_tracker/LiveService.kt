@@ -120,6 +120,7 @@ class LiveService : Service() {
         val isResting = state.mode(now) == "rest"
         RestEnd.announce(this, state, now)
         RestEnd.follow(this, state, now)
+        StillOn.follow(this, state, now)
         if (isResting) wake.acquire(WAKE_MILLIS) else wake.release()
 
         val isShown = notifications.areNotificationsEnabled()
@@ -140,6 +141,7 @@ class LiveService : Service() {
     private fun stop() {
         handler.removeCallbacksAndMessages(null)
         RestEnd.follow(this, null, now())
+        StillOn.follow(this, null, now())
         stopForeground(STOP_FOREGROUND_REMOVE)
         notifications.cancel(NOTIFICATION)
         stopSelf()
@@ -153,6 +155,7 @@ class LiveService : Service() {
             running?.let { return it.refresh() }
             val state = LiveStore.get(context)
             RestEnd.follow(context, state, now())
+            StillOn.follow(context, state, now())
             if (state == null) {
                 context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION)
             } else {

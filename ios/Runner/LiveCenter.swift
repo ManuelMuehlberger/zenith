@@ -3,12 +3,13 @@ import UIKit
 import UserNotifications
 import os
 
-/// Brings the `LiveState` to the lock screen: as a Live Activity, and as a
-/// notification at the end of a rest.
+/// Brings the `LiveState` to the lock screen: as a Live Activity, as a
+/// notification at the end of a rest, and as one when a workout seems left open.
 @MainActor
 enum LiveCenter {
   private static let log = Logger(subsystem: "zenith", category: "LiveCenter")
   static let restNotification = "rest"
+  static let stillNotification = "still"
 
   /// A button of the Live Activity. The app may run without a window here, or be
   /// started for this only.
@@ -28,6 +29,7 @@ enum LiveCenter {
       await before?.value
       let current = LiveStore.state?.now
       announce(current)
+      remind(current?.reminder)
       if #available(iOS 16.2, *) { await show(current) }
     }
     last = task
@@ -54,6 +56,28 @@ enum LiveCenter {
       timeInterval: Double(rest.end - now) / 1000, repeats: false)
     // Without permission this fails, and there is nothing to do about it.
     center.add(UNNotificationRequest(identifier: restNotification, content: content, trigger: trigger))
+  }
+
+  /// Moves with every set. One that was delivered stays until the workout goes
+  /// on or ends.
+  private static func remind(_ reminder: LiveState.Reminder?) {
+    let center = UNUserNotificationCenter.current()
+    guard let reminder else {
+      center.removePendingNotificationRequests(withIdentifiers: [stillNotification])
+      center.removeDeliveredNotifications(withIdentifiers: [stillNotification])
+      return
+    }
+    let left = reminder.at - Date().milliseconds
+    guard left > 0 else { return }
+    center.removeDeliveredNotifications(withIdentifiers: [stillNotification])
+    let content = UNMutableNotificationContent()
+    content.title = reminder.title
+    content.body = reminder.text()
+    content.sound = .default
+    let trigger = UNTimeIntervalNotificationTrigger(timeInterval: Double(left) / 1000, repeats: false)
+    // The same identifier replaces the one before. Without permission this
+    // fails, and there is nothing to do about it.
+    center.add(UNNotificationRequest(identifier: stillNotification, content: content, trigger: trigger))
   }
 
   @available(iOS 16.2, *)

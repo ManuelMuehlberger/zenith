@@ -88,7 +88,7 @@ RealStores realStores({
   HealthBridge healthBridge = const HealthBridgeService(),
 }) {
   final profile = StoredProfileStore(now: now);
-  final exercises = StoredExerciseStore();
+  final exercises = StoredExerciseStore(now: now);
   final history = StoredHistoryStore(exercises: exercises);
   final plans = StoredPlanStore(
     exercises: exercises,

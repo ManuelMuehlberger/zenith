@@ -95,9 +95,10 @@ Future<void> _discard(
   BuildContext sheet,
   RunningController controller,
 ) async {
+  // Without a workout the page is empty, and [page] gone, before all is stored.
+  final goHome = Routes.homeFrom(page);
   Navigator.of(sheet).pop();
-  final discarded = await controller.discard();
-  if (discarded && page.mounted) Routes.home(page);
+  if (await controller.discard()) goHome();
 }
 
 void _ask(

@@ -43,4 +43,26 @@ void main() {
     await expectAccessibleTargets(tester);
     await expectFitsLargeText(tester, row);
   });
+
+  testWidgets('says why it cannot be chosen', (tester) async {
+    var taps = 0;
+    await pumpZ(
+      tester,
+      ExerciseRow(
+        exercise: bare,
+        detail: 'In this workout',
+        onTap: null,
+        onInfo: () => taps++,
+      ),
+    );
+
+    expect(find.text('In this workout'), findsOneWidget);
+    final label = '${bare.name}, Barbell, In this workout';
+    expect(
+      tester.getSemantics(find.bySemanticsLabel(label)),
+      matchesSemantics(label: label, isButton: true, hasEnabledState: true),
+    );
+    await tap(tester, 'About ${bare.name}');
+    expect(taps, 1);
+  });
 }

@@ -46,6 +46,19 @@ class LiveStep(json: JSONObject) {
     fun face(mode: String) = faces[mode] ?: work
 }
 
+/** The notification for a workout in which nothing happens, see lib/domain/still_on.dart. */
+class LiveRemind(json: JSONObject) {
+    val title: String = json.getString("title")
+
+    /** With "{time}" where the time of the last set goes. */
+    val logged: String = json.getString("logged")
+    val none: String = json.getString("none")
+    val last: Long? = if (json.isNull("last")) null else json.getLong("last")
+    val kept: Long? = if (json.isNull("kept")) null else json.getLong("kept")
+    val quiet = json.getLong("quiet")
+    val cardio = json.getLong("cardio")
+}
+
 /** The card that the app wrote. */
 class LiveContent private constructor(json: JSONObject) {
     val workout: String = json.getString("workout")
@@ -56,6 +69,10 @@ class LiveContent private constructor(json: JSONObject) {
     val rest = Rest.of(json.optJSONArray("rest"))
     val steps = json.getJSONArray("steps").objects().map(::LiveStep)
     val cover = json.text("cover")
+    val startedAt = json.getLong("startedAt")
+
+    /** Null on a card of the version before. */
+    val remind = json.optJSONObject("remind")?.let(::LiveRemind)
     val vibrates = json.getBoolean("vibrate")
 
     init {

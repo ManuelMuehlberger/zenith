@@ -41,44 +41,11 @@ void main() {
     }
   });
 
-  test('alternatives prefer the movement, then the equipment, then use', () {
-    ExerciseInfo info(
-      String id,
-      Equipment equipment, {
-      List<Muscle> helpers = const [],
-      Muscle main = Muscle.shoulders,
-    }) => ExerciseInfo(
-      id: id,
-      name: id,
-      kind: ExerciseKind.strength,
-      equipment: equipment,
-      main: main,
-      helpers: helpers,
-    );
-    const press = [Muscle.triceps];
-    final overhead = info('overhead', Equipment.barbell, helpers: press);
-    // Most used first.
-    final ranked = [
-      info('face-pull', Equipment.cable, helpers: [Muscle.back]),
-      info('upright-row', Equipment.barbell),
-      info('machine-press', Equipment.machine, helpers: press),
-      overhead,
-      info('push-press', Equipment.barbell, helpers: press),
-      info('bench', Equipment.barbell, helpers: press, main: Muscle.chest),
-    ];
-    List<String> ids({Set<String> without = const {}}) => [
-      for (final other in closestAlternatives(
-        overhead,
-        ranked,
-        without: without,
-      ))
-        other.id,
-    ];
+  test('a draft of an own exercise keeps what it gets', () {
+    const draft = OwnExerciseDraft(main: Muscle.back, helpers: [Muscle.biceps]);
 
-    expect(ids(), ['push-press', 'machine-press']);
-    expect(ids(without: {'push-press'}), ['machine-press', 'upright-row']);
-    expect(ids(without: {'push-press', 'machine-press', 'upright-row'}), [
-      'face-pull',
-    ]);
+    expect(draft.main, Muscle.back);
+    expect(draft.helpers, [Muscle.biceps]);
+    expect(draft.equipment, isNull);
   });
 }

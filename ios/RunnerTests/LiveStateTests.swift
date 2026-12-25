@@ -11,6 +11,7 @@ class LiveStateTests: XCTestCase {
       let step: String
       let rest: [Int]?
       let clock: [Int?]?
+      let remind: [Int?]?
     }
 
     struct Tap: Decodable {
@@ -80,6 +81,7 @@ class LiveStateTests: XCTestCase {
     XCTAssertEqual(now.step.set, then.step, place)
     XCTAssertEqual(now.rest.map { [$0.start, $0.end] }, then.rest, place)
     XCTAssertEqual(now.clock.map { [$0.elapsed, $0.since] }, then.clock, place)
+    XCTAssertEqual(now.reminder.map { [$0.at, $0.last] }, then.remind, place)
   }
 
   func testCountsTapsLikeTheApp() throws {
@@ -138,6 +140,19 @@ class LiveStateTests: XCTestCase {
 
     XCTAssertEqual(now.mode(at), .rest)
     XCTAssertEqual(WorkoutAttributes.ContentState(now, at: at).face, now.step.faces.work)
+  }
+
+  func testTheReminderNamesTheTimeOfTheLastSet() throws {
+    let utc = try XCTUnwrap(TimeZone(identifier: "UTC"))
+    let at = 1_780_000_000_000
+    let state = LiveState(try json(cards[0].first))
+    let none = try XCTUnwrap(state.now?.reminder)
+    let logged = try XCTUnwrap(state.tap("log", set: "bench-1", at: at)?.now?.reminder)
+
+    XCTAssertEqual(none.title, "Push day is still running")
+    XCTAssertEqual(none.text(in: utc), "Nothing logged yet.")
+    XCTAssertEqual(logged.text(in: utc), "Last set at 20:26. Finish it or keep going.")
+    XCTAssertEqual(logged.at, at + 3_600_000)
   }
 
   func testAClockThatIsSetBackDoesNotBlockTheButtons() throws {
