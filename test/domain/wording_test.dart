@@ -212,6 +212,17 @@ void main() {
     });
   });
 
+  test('says when the last backup was saved', () {
+    final today = DateTime(2026, 12, 22, 9);
+    String text(DateTime? day) => lastBackupText(day, today);
+
+    expect(text(null), 'Never saved');
+    expect(text(DateTime(2026, 12, 22, 0, 1)), 'Last one today');
+    expect(text(DateTime(2026, 12, 21, 23, 59)), 'Last one yesterday');
+    expect(text(DateTime(2026, 12, 3)), 'Last one 3 December');
+    expect(text(DateTime(2025, 12, 3)), 'Last one 3 December 2025');
+  });
+
   group('durations', () {
     test('minutes and hours', () {
       expect(hoursText(48), '48 min');

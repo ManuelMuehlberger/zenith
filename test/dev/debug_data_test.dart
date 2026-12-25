@@ -121,6 +121,7 @@ void main() {
     File('${pictures.path}/own.jpg').writeAsBytesSync([1]);
     expect(File(files.lastGood).existsSync(), isTrue);
     await HealthMemory(since: _now).save();
+    await stores.phone!.noteBackup();
 
     await stores.debug!.clearAll();
 
@@ -133,6 +134,7 @@ void main() {
     expect(await files.hasLeftovers, isFalse);
     expect(pictures.existsSync(), isFalse);
     expect(await HealthMemory.read(), isNull);
+    expect(stores.phone!.lastBackup, isNull);
     // The next start must not bring it back.
     await AppStartupService().prepareData();
     await stores.load();

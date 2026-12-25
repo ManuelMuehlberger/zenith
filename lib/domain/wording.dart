@@ -239,6 +239,18 @@ String dateSpanText(DateTime from, DateTime to, DateTime today) {
   return '$start to ${dateText(to, today)}';
 }
 
+/// `Last one today`, `Last one yesterday`, `Last one 3 December`, or without
+/// a backup `Never saved`.
+String lastBackupText(DateTime? day, DateTime today) {
+  if (day == null) return 'Never saved';
+  final when = switch (daysBetween(day, today)) {
+    0 => 'today',
+    1 => 'yesterday',
+    _ => monthDayText(day, today),
+  };
+  return 'Last one $when';
+}
+
 /// A period of "All": `May 2026`, `Jan to Mar 2026` or `2024`.
 String periodText(DateTime from, DateTime to, PeriodUnit unit) =>
     switch (unit) {

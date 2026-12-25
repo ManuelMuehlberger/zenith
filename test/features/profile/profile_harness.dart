@@ -136,6 +136,7 @@ AppStores storesWith({
     insights: sample.insights,
     backup: backup ?? sample.backup,
     health: health,
+    phone: sample.phone,
     now: sample.now,
   );
 }
