@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/app/card_route.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/mood.dart';
 import 'package:zenith/features/mood/mood_hero.dart';
 import 'package:zenith/features/mood/mood_view.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 
 import '../../helpers/mood_history.dart';
 import '../../helpers/redesign_checks.dart';
@@ -77,6 +81,27 @@ void main() {
     await tester.pumpAndSettle();
     scroll.jumpTo(0);
     await tester.pump();
+
+    expect(find.byType(MoodHero), findsOneWidget);
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('arrives with its card instead of flying in', (tester) async {
+    final view = MoodView();
+    await pumpZ(tester, const SizedBox());
+    unawaited(
+      tester
+          .state<NavigatorState>(find.byType(Navigator).last)
+          .push(
+            CardRoute<void>(
+              builder: (_) => SingleChildScrollView(
+                child: MoodHero(moods: _all, span: _span, view: view),
+              ),
+            ),
+          ),
+    );
+    await tester.pump();
+    await tester.pump(ZMotion.cardOpens + const Duration(milliseconds: 20));
 
     expect(find.byType(MoodHero), findsOneWidget);
     expect(tester.hasRunningAnimations, isFalse);

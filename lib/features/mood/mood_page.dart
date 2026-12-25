@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
 import '../../app/app_state.dart';
+import '../../app/card_route.dart';
 import '../../app/routes.dart';
 import '../../domain/insights.dart';
 import '../../domain/mood.dart';
@@ -79,7 +80,7 @@ class _MoodPageState extends State<MoodPage> {
       ),
       children: [
         MoodHero(moods: moods, span: span, view: _view),
-        ..._cards(context, moods, span),
+        for (final card in _cards(context, moods, span)) BelowCard(child: card),
       ],
     );
   }

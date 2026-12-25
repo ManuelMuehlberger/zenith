@@ -5,6 +5,7 @@ import '../../domain/mood.dart';
 import '../../domain/mood_changes.dart';
 import '../../domain/mood_wording.dart';
 import '../../theme/zenith_tokens.dart';
+import '../../ui/card_flight.dart';
 import '../../ui/mood_mouths.dart';
 import '../../ui/surfaces.dart';
 import 'insight_card.dart';
@@ -39,22 +40,30 @@ class MoodCard extends StatelessWidget {
     final note = dark == null
         ? moodNote(head, Timeframe.all)
         : moodTeaserText(dark);
-    return ZCard(
-      surface: ZSurface.orange,
-      padding: EdgeInsets.zero,
-      semanticLabel: 'Mood, $title, $note',
-      onTap: onTap,
-      child: ExcludeSemantics(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(
-              height: wovenHeight,
-              child: CustomPaint(painter: _Woven(moods)),
-            ),
-            _words(context, title, note),
-          ],
+    final words = _words(context, title, note);
+    return CardFace(
+      tag: 'mood',
+      words: Padding(
+        padding: const EdgeInsets.only(top: wovenHeight),
+        child: words,
+      ),
+      child: ZCard(
+        surface: ZSurface.orange,
+        padding: EdgeInsets.zero,
+        semanticLabel: 'Mood, $title, $note',
+        onTap: onTap,
+        child: ExcludeSemantics(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                height: wovenHeight,
+                child: CustomPaint(painter: _Woven(moods)),
+              ),
+              words,
+            ],
+          ),
         ),
       ),
     );

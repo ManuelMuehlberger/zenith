@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/app/card_route.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/features/strength/exercise_progress_page.dart';
@@ -197,5 +198,17 @@ void main() {
       const StrengthPage(),
       stores: sampleStores(),
     );
+  });
+
+  testWidgets('its list waits for the card to land', (tester) async {
+    await pumpPage(tester, const StrengthPage());
+    await tapLabel(tester, RegExp(r'^Bench press, \d'));
+
+    for (final below in [find.byType(LiftRow), find.text('Open exercise')]) {
+      expect(
+        find.ancestor(of: below.first, matching: find.byType(BelowCard)),
+        findsOneWidget,
+      );
+    }
   });
 }
