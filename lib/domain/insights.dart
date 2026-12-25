@@ -118,8 +118,15 @@ class VolumeReport {
 }
 
 class StrengthPoint {
-  const StrengthPoint({required this.date, required this.percent});
+  const StrengthPoint({
+    required this.date,
+    required this.percent,
+    this.sets = 0,
+  });
   final DateTime date;
+
+  /// The sets of the exercise in that workout.
+  final int sets;
 
   /// Gain since the first workout with this exercise.
   final double percent;
