@@ -129,6 +129,16 @@ class SampleExerciseStore extends SampleStore implements ExerciseStore {
   }
 
   @override
+  Undo restorerOf(String id) {
+    final before = data.exercises.firstWhere((e) => e.id == id);
+    return () async {
+      data.command();
+      data.exercises[data.exercises.indexWhere((e) => e.id == id)] = before;
+      data.changed();
+    };
+  }
+
+  @override
   Future<Undo> delete(String id) async {
     data.command();
     data.deletedExercises.add(id);

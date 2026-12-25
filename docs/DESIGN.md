@@ -182,7 +182,7 @@ Screens are built from these components. A screen must not draw its own button, 
 
 ### Notes and problems
 
-- **NT1** `showZNote`: black pill above the tab bar or bottom button. With Undo 5 s, otherwise 3.5 s. A new note replaces the old one.
+- **NT1** `showZNote`: black pill above the tab bar or bottom button, also the one of a sheet. With Undo 5 s, otherwise 3.5 s. A new note replaces the old one.
 - **NT2** Deleting happens at once and shows Undo: "Push day deleted". Nothing asks "Are you sure?". Exceptions: finishing early or discarding a running workout.
 - **NT3** An action that failed shows a note with what did not work: "Couldn't save the backup". What the user entered stays on screen.
 - **NT4** Content that could not be loaded shows `ZProblemCard` in its place, with "Try again". The rest of the page works.
@@ -503,6 +503,7 @@ Pictures: `exercise-picker`, `exercise-picker-none`, `exercise-info`, `exercise-
 - Nothing found: "Create “Zercher squat”" opens the form with the name filled in.
 - **Library** is the same page without adding. A tap opens the info.
 - **Info:** muscles, own results if there are any, steps. Own exercises can be edited and deleted from the three dots.
+- **Editing an own exercise** stores at once (SH5), with "Zercher squat changed" and Undo after leaving. While something is missing the button at the bottom says what: a missing muscle or equipment holds the changes back, an empty or taken name only keeps the old name. A new exercise keeps "Save exercise".
 - **Own exercise:** name, Strength or Cardio, main and helping muscles on the figure, equipment, picture, notes. After the main muscle is chosen, the next taps choose helpers. Cardio has the switch "Log a level" instead of the figure, on for a new exercise. Hints below the figure as in the prototype. A picture comes from the library of the phone and is kept at most 1200 pixels wide and high.
 - Button texts in this order: "Give it a name", "This name is taken", "Choose a main muscle", "Choose the equipment", "Save exercise".
 

@@ -183,6 +183,35 @@ void main() {
     expect(second.existsSync(), isFalse);
   });
 
+  test('an exercise is put back with the picture it had', () async {
+    final temp = Directory.systemTemp.createTempSync('zenith_back');
+    addTearDown(() => temp.deleteSync(recursive: true));
+    String picked(String name) =>
+        (File('${temp.path}/$name')..writeAsStringSync(name)).path;
+    OwnExerciseDraft draft(String name, String image) => OwnExerciseDraft(
+      name: name,
+      main: Muscle.core,
+      equipment: Equipment.barbell,
+      note: 'Note of $name',
+      imagePath: image,
+    );
+    final stores = await openStores();
+    final created = await stores.exercises.create(
+      draft('Carry', picked('a.png')),
+    );
+    final back = stores.exercises.restorerOf(created.id);
+    await stores.exercises.update(created.id, draft('Walk', picked('b.png')));
+    final second = File(stores.exercises.byId(created.id)!.imagePath!);
+
+    await back();
+
+    await restart();
+    final now = stores.exercises.byId(created.id)!;
+    expect((now.name, now.note), ('Carry', 'Note of Carry'));
+    expect(File(now.imagePath!).readAsStringSync(), 'a.png');
+    expect(second.existsSync(), isFalse);
+  });
+
   test('an older picture stays until it is removed in the form', () async {
     final temp = Directory.systemTemp.createTempSync('zenith_old');
     addTearDown(() => temp.deleteSync(recursive: true));

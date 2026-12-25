@@ -38,6 +38,9 @@ abstract interface class ExerciseStore implements Listenable {
   bool isNameTaken(String name);
   Future<ExerciseInfo> create(OwnExerciseDraft draft);
   Future<void> update(String id, OwnExerciseDraft draft);
+
+  /// Puts the own exercise [id] back as it is now, with its picture.
+  Undo restorerOf(String id);
   Future<Undo> delete(String id);
   Future<void> setLoadsPlates(String id, bool value);
 }

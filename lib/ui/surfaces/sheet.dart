@@ -103,9 +103,12 @@ class _Sheet extends StatelessWidget {
                 ),
               ),
               if (bottom case final bottom?)
-                Padding(
-                  padding: _sides,
-                  child: Builder(builder: bottom),
+                // A note must not cover the button.
+                ZNoteFloor(
+                  child: Padding(
+                    padding: _sides,
+                    child: Builder(builder: bottom),
+                  ),
                 ),
             ],
           ),

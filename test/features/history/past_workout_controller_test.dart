@@ -66,6 +66,20 @@ void main() {
     expect(stored(stores, id).note, 'ab');
   });
 
+  test('takes a correction after the page is closed', () async {
+    final stores = sampleStores();
+    final id = stores.history.workouts.first.id;
+    final controller = controllerOf(stores, id);
+    final done = controller.workout!.exercises.first;
+    controller.dispose();
+
+    controller.setSets(done.id, const [SetEntry(reps: 3, kg: 10)]);
+    await pumpEventQueue();
+
+    final now = stores.history.workouts.firstWhere((w) => w.id == id);
+    expect(now.exercises.first.sets.single.reps, 3);
+  });
+
   test('takes a mood back', () async {
     final stores = sampleStores();
     final id = december(stores, 16).id;

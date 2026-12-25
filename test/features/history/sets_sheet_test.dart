@@ -53,6 +53,22 @@ void main() {
     expect(_bench(stores, id)[1].kg, 57.5);
   });
 
+  testWidgets('offers undo after the sheet is closed', (tester) async {
+    final stores = sampleStores();
+    final id = december(stores, 16).id;
+    await _open(tester, stores, id);
+    final before = _bench(stores, id).first.reps;
+    await step(tester, 'More', 'Set 1, 8 reps');
+
+    await tap(tester, 'Done');
+    final name = stored(stores, id).exercises.first.exercise.name;
+    expect(find.text('$name changed'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+
+    expect(_bench(stores, id).first.reps, before);
+  });
+
   testWidgets('a screen reader hears fewer reps, but less weight', (
     tester,
   ) async {

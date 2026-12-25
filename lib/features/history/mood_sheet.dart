@@ -7,17 +7,31 @@ import '../../ui/mood_faces.dart';
 import '../../ui/surfaces.dart';
 import 'past_workout_controller.dart';
 
-/// Mood and note of a past workout. Changes apply at once.
-void showMoodSheet(BuildContext context, PastWorkoutController controller) =>
-    unawaited(
-      showZSheet<void>(
+/// Mood and note of a past workout. Changes apply at once, and after the sheet
+/// is closed they can be undone.
+void showMoodSheet(BuildContext context, PastWorkoutController controller) {
+  final before = controller.workout;
+  if (before == null) return;
+  unawaited(
+    showZSheet<void>(
+      context,
+      title: 'How was it?',
+      builder: (_) => _Content(controller),
+      bottom: (sheet) =>
+          ZButton('Done', onPressed: () => Navigator.of(sheet).pop()),
+    ).whenComplete(() {
+      final now = controller.workout;
+      if (!context.mounted || now == null) return;
+      if (now.mood == before.mood && now.note == before.note) return;
+      showZNote(
         context,
-        title: 'How was it?',
-        builder: (_) => _Content(controller),
-        bottom: (sheet) =>
-            ZButton('Done', onPressed: () => Navigator.of(sheet).pop()),
-      ),
-    );
+        '${before.name} changed',
+        onUndo: () =>
+            controller.setFeeling(mood: before.mood, note: before.note),
+      );
+    }),
+  );
+}
 
 class _Content extends StatefulWidget {
   const _Content(this.controller);

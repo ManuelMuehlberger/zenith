@@ -6,6 +6,7 @@ import '../../app/app_scope.dart';
 import '../../app/routes.dart';
 import '../../domain/insights.dart';
 import '../../domain/muscle.dart';
+import '../../domain/profile.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
@@ -13,9 +14,10 @@ import '../../ui/figure.dart';
 import '../../ui/surfaces.dart';
 import 'profile_controller.dart';
 
-/// Name, figure and the way to the body weight. Changes apply at once.
+/// Name, figure and the way to the body weight. Changes apply at once, and
+/// after the sheet is closed they can be undone.
 void showEditProfileSheet(BuildContext context, ProfileController controller) {
-  final before = controller.profile.name;
+  final before = controller.profile;
   var cleared = false;
   unawaited(
     showZSheet<void>(
@@ -33,8 +35,25 @@ void showEditProfileSheet(BuildContext context, ProfileController controller) {
           ZButton('Done', onPressed: () => Navigator.of(sheet).pop()),
     ).whenComplete(() {
       // A profile needs a name, so an emptied field keeps the old one.
-      if (cleared) controller.apply((p) => p.copyWith(name: before));
+      if (cleared) controller.apply((p) => p.copyWith(name: before.name));
+      if (context.mounted) _sayChanged(context, controller, before);
     }),
+  );
+}
+
+void _sayChanged(
+  BuildContext context,
+  ProfileController controller,
+  Profile before,
+) {
+  final now = controller.profile;
+  if (now.name == before.name && now.figure == before.figure) return;
+  showZNote(
+    context,
+    'Profile changed',
+    onUndo: () => controller.apply(
+      (p) => p.copyWith(name: before.name, figure: before.figure),
+    ),
   );
 }
 

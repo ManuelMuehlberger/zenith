@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/domain/later_writer.dart';
 import 'package:zenith/features/own_exercise/muscle_picker.dart';
 import 'package:zenith/features/own_exercise/own_exercise_page.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
@@ -117,7 +118,60 @@ void main() {
 
     expect(find.text('Edit exercise'), findsOneWidget);
     expect(find.text('Lunge'), findsOneWidget);
-    expect(find.text('Save exercise'), findsOneWidget);
+    expect(find.textContaining('Save'), findsNothing);
+  });
+
+  testWidgets('stores a change at once and offers undo after leaving', (
+    tester,
+  ) async {
+    final stores = sampleStores();
+    await _open(tester, stores, page: const OwnExercisePage(editId: 'lunge'));
+    await type(tester, 'Deep lunge');
+    await tester.pump(LaterWriter.pause);
+    expect(stores.exercises.byId('lunge')!.name, 'Deep lunge');
+
+    await tap(tester, 'Back');
+
+    expect(find.byType(OwnExercisePage), findsNothing);
+    expect(find.text('Deep lunge changed'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(stores.exercises.byId('lunge')!.name, 'Lunge');
+  });
+
+  testWidgets('says what is missing while a change cannot be stored', (
+    tester,
+  ) async {
+    final stores = sampleStores();
+    await _open(tester, stores, page: const OwnExercisePage(editId: 'lunge'));
+
+    await type(tester, '');
+    expect(find.text('Give it a name'), findsOneWidget);
+    await tap(tester, 'Back');
+
+    expect(stores.exercises.byId('lunge')!.name, 'Lunge');
+    expect(find.text('Undo'), findsNothing);
+  });
+
+  testWidgets('the background and a field left store what waits', (
+    tester,
+  ) async {
+    final stores = sampleStores();
+    await _open(tester, stores, page: const OwnExercisePage(editId: 'lunge'));
+    await tester.enterText(find.byType(TextField).first, 'Deep lunge');
+    await tester.pump();
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
+    await tester.pump();
+    expect(stores.exercises.byId('lunge')!.name, 'Deep lunge');
+
+    await tester.enterText(find.byType(TextField).first, 'Slow lunge');
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(stores.exercises.byId('lunge')!.name, 'Slow lunge');
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('lies as in the picture', (tester) async {

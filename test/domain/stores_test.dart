@@ -41,6 +41,7 @@ void main() {
       isA<List<ExerciseInfo> Function(String, {Set<String> without})>(),
     );
     expect(stores.plans, isA<PlanStore>());
+    expect(SampleStores().exercises.restorerOf, isA<Undo Function(String)>());
   });
 
   test('what was taken over says how to take it back', () async {

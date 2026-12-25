@@ -200,6 +200,18 @@ void main() {
     );
   });
 
+  test('an exercise is put back as it was', () async {
+    final back = stores.exercises.restorerOf('lunge');
+    await stores.exercises.update(
+      'lunge',
+      const OwnExerciseDraft(name: 'Deep lunge', main: Muscle.quads),
+    );
+
+    await back();
+
+    expect(stores.exercises.byId('lunge')!.name, 'Lunge');
+  });
+
   test('a plan is put back as it was, also after it is gone', () async {
     final before = stores.plans.plans.first;
     final back = stores.plans.restorerOf(before.id)!;

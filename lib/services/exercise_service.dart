@@ -145,6 +145,16 @@ class ExerciseService {
     return updated;
   }
 
+  /// Writes an own exercise as it was, to take changes of it back.
+  // policy: allow-public-api used by the exercise store.
+  Future<void> putBackCustomExercise(Exercise before) async {
+    if (!before.isCustom) {
+      throw ArgumentError('Only custom exercises can be edited');
+    }
+    await _exerciseDao.updateExercise(before);
+    _all = await _exerciseDao.getAllExercises();
+  }
+
   // policy: allow-public-api used by the exercise store.
   Future<void> setLoadsPlates(String slug, bool value) async {
     await _exerciseDao.setLoadsPlates(slug, value);
