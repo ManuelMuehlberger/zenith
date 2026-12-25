@@ -69,6 +69,7 @@ Values live in `ZColors` in `lib/theme/zenith_tokens.dart` and nowhere else.
 | Figure, uncoloured parts | Body `#E3E5E1`, detail `#D3D6D1`, hair `#A9ADA8`, ponytail `#979C96`. On dark `#353838`, `#414545`, `#5E6262`, `#6F7474` |
 | Sun and mountain | Sky `#FFD3C6`, sun `#FFFFFF`, pieces `#FFE4DB` to `#FFFFFF`, picked ring `#FF5330`. Layers from the bottom `#1E2020`, `#B92F0E`, `#FF5330`, `#FF9F87` with white names on the lower two and ink on the upper two |
 | Plates, kg | 25 `#1E2020`, 20 `#FF5330`, 15 `#B92F0E`, 10 `#FFB9A6`, 5 `#7F8683`, 2.5 `#F6F7F5`, 1.25 `#4B5A58`. Competition has its own, with 15 `#F2C230` |
+| Weight lifted | `LiftedPalette`: water `#151616`, ripples `#262929`, the newest `#4A271D`, letters white with sides `#43170D` to `#FF5330` |
 | Plate text | Ink on 10 and 2.5, and on 15 in Competition, white on all others |
 | Running workout | Filling of a break `#B3380F`. Open part of the current exercise in the progress line `#FFB9A6` |
 | Covers | Tables `COVER`, `TILE`, `SHAPE` and `LOOK` in [plan.html](design/prototypes/plan.html), see 7.2 |
@@ -82,6 +83,7 @@ Archivo, one variable font, bundled with the app. "Wide" is width 118 at weight 
 | `ZText.clock` | 72 | wide | The time of a break, which scales to its place instead of with the system text size |
 | `ZText.number` | 40 | wide | The one number a screen is about |
 | `ZText.total` | 34 | wide | The total below the sun and mountain of "All" |
+| `ZText.lifted` | 92 | 900, width 100 | The block letters of "Weight lifted". Part of the picture: scaled to fit it, not with the system text size |
 | `ZText.title` | 28 | wide | Page title, workout name (also on the cards of Home), figures on cards |
 | `ZText.heading` | 22 | wide | Sheet title, exercise name in a header, workout name in the list, stepper value |
 | `ZText.label` | 17 | 750 | Card title, button, value in a row |
@@ -486,6 +488,7 @@ Pictures: `insights-7d`, `insights-4w`, `insights-6m`, `insights-empty`, `insigh
   - **Volume** tile: a bar a period, "24 sets", "a week, by month". **Body weight** tile: line over time with the first value, without dots beyond 40 entries.
 - The Strength and Body weight pages offer "All" too. Beyond 18 months their axes name years.
 - 7 days without a workout: "No workouts in the last 7 days" in the Workouts card, the other cards stay.
+- **Weight lifted:** on 7 days after the workouts, on 4 weeks after the calendar, on 6 months after Volume, not on "All", and only when weight was lifted. A dark card 180 high: the title, the unit and all that was lifted as block letters. Each workout (7 days), week (4 weeks) or sixth of six months (6 months) with weight is one layer of the sides and one ripple, its size by the kg then, the newest nearest the face and reddish. The ripples give way to the letters. Large text grows the card above the picture. It opens nothing. A screen reader gets "Weight lifted, 18,340 kg".
 - A number or graph on a card of a timeframe is from that timeframe. The Workouts card of 6 months counts the last 26 calendar weeks, the same as its dots, and divides by them for the average. A shorter history is divided by its own weeks, at least one.
 - **Strength:** figures, chips, curve, list. "Split" shows every exercise, the chosen one stands out. A tap on a row opens the exercise.
 - **Exercise:** the name opens "All lifts" to switch. One orange card: dark stairs for the heaviest set of each workout over six months, or the timeframe when it is longer (all workouts when there is none in that time), the estimate as a line above them, dark before the timeframe and white in it. Without weight and for cardio there are only the stairs, of reps or time. A number stands on a step only where it touches no other number, the line or an edge. Dragging or tapping picks a workout for the whole card, a tap on it again or outside lets it go. A row of the list opens that workout. The newest step is at least 28 wide, also for a workout of today. With "All", where a workout has less than 3 across, stairs and line show the best of each month, quarter or year (VO8); dragging still picks days.

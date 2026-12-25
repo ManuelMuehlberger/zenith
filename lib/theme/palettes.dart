@@ -421,6 +421,41 @@ abstract final class ChartPalette {
   static const lastTime = Color(0xFFD5D8D4);
 }
 
+/// The card "Weight lifted": the water, its ripples and the sides of the
+/// letters.
+// policy: allow-public-api the card "Weight lifted".
+abstract final class LiftedPalette {
+  static const water = Color(0xFF151616);
+  static const ripple = Color(0xFF262929);
+  static const newest = Color(0xFF4A271D);
+
+  /// The same beside the letters, where they are lit.
+  static const rippleLit = Color(0xFF353A3A);
+  static const newestLit = Color(0xFF7A3623);
+  static const face = Color(0xFFFFFFFF);
+
+  /// Where the soft edge of the light is taken from, only its alpha counts.
+  static const mask = Color(0xFFFFFFFF);
+
+  /// The layers of the sides, from the oldest part to the newest one.
+  static const sides = [
+    Color(0xFF43170D),
+    Color(0xFF5F1E0E),
+    Color(0xFF842810),
+    Color(0xFFAA3313),
+    Color(0xFFD54420),
+    Color(0xFFFF5330),
+  ];
+
+  /// With fewer than five parts the tones are further apart.
+  static const fewSides = [
+    Color(0xFF5A1C0E),
+    Color(0xFF8A2810),
+    Color(0xFFC23A17),
+    Color(0xFFFF5330),
+  ];
+}
+
 /// The only shadows of the app (SZ2).
 // policy: allow-public-api redesign contract
 abstract final class ZShadows {

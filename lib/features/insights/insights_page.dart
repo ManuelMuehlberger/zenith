@@ -19,6 +19,7 @@ import 'strength_cards.dart';
 import 'sun_card.dart';
 import 'volume_cards.dart';
 import 'weight_cards.dart';
+import 'weight_lifted_card.dart';
 import 'workout_cards.dart';
 
 /// The third tab: workouts, volume, strength and body weight at a glance.
@@ -134,6 +135,7 @@ class _InsightsPageState extends State<InsightsPage> {
 
   List<Widget> _week(InsightsData data) => [
     WeekWorkoutsCard(data: data, onHistory: _history, onWorkout: _workout),
+    ?WeightLiftedCard.of(data),
     TilePair(
       VolumeTile(data: data, onTap: _volume),
       StrengthTile(data: data, onTap: _strength),
@@ -147,6 +149,7 @@ class _InsightsPageState extends State<InsightsPage> {
   List<Widget> _weeks(InsightsData data) => [
     VolumeWeeksCard(data: data, onTap: _volume),
     CalendarCard(data: data, onHistory: _history, onWorkout: _workout),
+    ?WeightLiftedCard.of(data),
     TilePair(
       StrengthTile(data: data, onTap: _strength),
       WeightTile(data: data, onTap: _weight),
@@ -167,6 +170,7 @@ class _InsightsPageState extends State<InsightsPage> {
   List<Widget> _months(InsightsData data) => [
     StrengthMonthsCard(data: data, onTap: _strength),
     VolumeMonthsCard(data: data, onTap: _volume),
+    ?WeightLiftedCard.of(data),
     TilePair(
       WorkoutsTile(data: data, onTap: _history),
       WeightTile(data: data, onTap: _weight),

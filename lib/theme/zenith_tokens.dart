@@ -132,6 +132,16 @@ abstract final class ZText {
     letterSpacing: -0.8,
   );
 
+  /// The block letters of "Weight lifted", which are part of a picture and are
+  /// scaled with it.
+  static const lifted = TextStyle(
+    fontFamily: _family,
+    fontVariations: [FontVariation('wdth', 100), FontVariation('wght', 900)],
+    fontSize: 92,
+    height: 1,
+    letterSpacing: -2.76,
+  );
+
   /// The weight lifted since the first workout.
   static const total = TextStyle(
     fontFamily: _family,
