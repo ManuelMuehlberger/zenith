@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/muscle.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
+import '../../ui/awards.dart';
 import '../../ui/figure.dart';
 import '../../ui/icons.dart';
 import '../../ui/medals.dart';
@@ -12,9 +13,10 @@ import 'equal_height.dart';
 import 'home_data.dart';
 
 const _figure = Size(48, 104);
-const _medalSize = 100.0;
+const _medalSize = 128.0;
+const _ringSize = 112.0;
 
-/// Volume of the last 7 days beside the newest award. They stack from 130%
+/// Volume of the last 7 days beside a medal, new or close. They stack from 130%
 /// text on (TY7), and volume alone takes the full width.
 class InsightTiles extends StatelessWidget {
   const InsightTiles({
@@ -48,26 +50,81 @@ class InsightTiles extends StatelessWidget {
   }
 }
 
-/// A half-width card that is one button, with the arrow in its corner.
+/// A half-width card that is one button, with the arrow in its corner. Its
+/// heading, picture and words spread over its height.
 class _Tile extends StatelessWidget {
   const _Tile({
-    required this.surface,
     required this.label,
     required this.arrowColor,
     required this.onTap,
-    required this.top,
+    required this.heading,
+    required this.picture,
     required this.title,
     required this.subtitle,
     this.value,
+    this.ground,
   });
-  final ZSurface surface;
   final String label;
   final String? value;
   final Color arrowColor;
   final VoidCallback onTap;
-  final Widget top;
+  final String heading;
+  final Widget picture;
   final String title;
   final String subtitle;
+
+  /// The colour of a reached medal, white without one.
+  final MedalGround? ground;
+
+  Widget _content(BuildContext context) {
+    final soft = ground == null ? context.z.inkSoft : context.z.onSteelSoft;
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
+            children: [
+              // Room for the arrow.
+              Padding(
+                padding: const EdgeInsets.only(right: 20),
+                child: Text(
+                  heading,
+                  style: ZText.label.copyWith(color: context.z.ink),
+                ),
+              ),
+              Center(child: picture),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: ZText.label.copyWith(color: context.z.ink),
+                  ),
+                  Text(
+                    subtitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: ZText.small.copyWith(color: soft),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        Positioned(
+          top: 16,
+          right: 14,
+          child: ZGlyph(ZIcon.next, size: 18, color: arrowColor),
+        ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) => ZTap(
@@ -75,43 +132,12 @@ class _Tile extends StatelessWidget {
     value: value,
     onTap: onTap,
     corner: ZSize.cardCorner,
-    child: ZCard(
-      surface: surface,
-      padding: EdgeInsets.zero,
-      child: Stack(
-        fit: StackFit.passthrough,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 8,
-              children: [
-                top,
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: ZText.label),
-                    Text(
-                      subtitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: ZText.small,
-                    ),
-                  ],
-                ),
-              ],
-            ),
+    child: ground == null
+        ? ZCard(padding: EdgeInsets.zero, child: _content(context))
+        : DecoratedBox(
+            decoration: medalGround(ground!, ZSize.cardCorner),
+            child: _content(context),
           ),
-          Positioned(
-            top: 16,
-            right: 14,
-            child: ZGlyph(ZIcon.next, size: 18, color: arrowColor),
-          ),
-        ],
-      ),
-    ),
   );
 }
 
@@ -130,28 +156,19 @@ class _VolumeTile extends StatelessWidget {
     final sets = countText(volume.sets, 'set');
     final muscles = volume.muscleText;
     return _Tile(
-      surface: ZSurface.white,
       label: 'Volume, $sets in the last 7 days',
       value: muscles,
       arrowColor: context.z.inkSoft,
       onTap: onTap,
-      top: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 8,
-        children: [
-          const Text('Volume', style: ZText.label),
-          Center(
-            child: SizedBox.fromSize(
-              size: _figure,
-              child: BodyFigure(
-                shape: shape,
-                side: FigureSide.front,
-                tones: tonesFor(volume.byMuscle),
-                semanticLabel: muscles,
-              ),
-            ),
-          ),
-        ],
+      heading: 'Volume',
+      picture: SizedBox.fromSize(
+        size: _figure,
+        child: BodyFigure(
+          shape: shape,
+          side: FigureSide.front,
+          tones: tonesFor(volume.byMuscle),
+          semanticLabel: muscles,
+        ),
       ),
       title: sets,
       subtitle: 'last 7 days',
@@ -166,34 +183,28 @@ class _AwardTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // As high as the title and figure of the tile beside it.
-    final height =
-        MediaQuery.textScalerOf(context).scale(ZText.label.fontSize!) *
-            ZText.label.height! +
-        8 +
-        _figure.height;
+    final open = award.open;
     return _Tile(
-      surface: ZSurface.steel,
+      ground: award.look?.ground,
       label: award.label,
-      arrowColor: context.z.onPeachSoft,
+      arrowColor: context.z.ink,
       onTap: onTap,
-      top: SizedBox(
-        height: height,
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Medal(switch (award.kind) {
-              AwardKind.record => MedalLook.newBest(
-                award.value,
-                count: award.count,
+      heading: award.heading,
+      picture: open == null
+          ? Medal(award.look!, size: _medalSize)
+          // As high as a medal, so that all tiles are.
+          : SizedBox.square(
+              dimension: _medalSize,
+              child: Center(
+                child: OpenMedal(
+                  value: open.value,
+                  unit: open.unit == 'weeks in a row' ? 'weeks' : open.unit,
+                  progress: open.progress,
+                  stripes: open.stripes,
+                  size: _ringSize,
+                ),
               ),
-              AwardKind.weeks => MedalLook.weeks(int.parse(award.value)),
-              AwardKind.workouts => MedalLook.workouts(int.parse(award.value)),
-            }, size: _medalSize),
-          ),
-        ),
-      ),
+            ),
       title: award.title,
       subtitle: award.subtitle,
     );

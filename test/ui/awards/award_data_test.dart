@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/ui/awards.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/profile.dart';
-import 'package:zenith/features/achievements/achievement_data.dart';
 
-import 'achievements_harness.dart';
+import '../../features/achievements/achievements_harness.dart';
 
 Future<void> _inPounds(SampleStores stores) =>
     stores.profile.save(const Profile(name: 'Alex', unit: WeightUnit.lb));
@@ -128,5 +128,25 @@ void main() {
 
     expect((record.value, record.unit), ('132.5', 'lb'));
     expect(record.gain, '+22.5 lb');
+  });
+
+  test('the medals of one workout come rarest first, new bests aside', () {
+    final stores = sampleStores();
+    List<Award> of(int day) => AchievementData.reachedBy(
+      stores,
+      stores.insights
+          .summary(
+            stores.history.workouts.firstWhere(
+              (w) => w.startedAt.month == 12 && w.startedAt.day == day,
+            ),
+          )
+          .milestones,
+    );
+
+    final body = of(21).single;
+    expect(body.title, 'Your body weight');
+    expect(body.exerciseId, isNotNull);
+    expect(of(19).map((a) => a.title), contains('50 workouts'));
+    expect(of(16), isEmpty);
   });
 }

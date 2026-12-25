@@ -302,6 +302,7 @@ class WorkoutSummary {
     required this.newBests,
     required this.doneThisWeek,
     this.comparedWith,
+    this.milestones = const WorkoutMilestones(),
   });
   final PastWorkout workout;
   final List<ExerciseChange> changes;
@@ -313,6 +314,29 @@ class WorkoutSummary {
   /// The day all [changes] are measured from. Null when they are measured from
   /// different days, or all are a first time.
   final DateTime? comparedWith;
+
+  /// The achievements this workout reached, new bests aside.
+  final WorkoutMilestones milestones;
+}
+
+/// The milestones one workout reached.
+class WorkoutMilestones {
+  const WorkoutMilestones({
+    this.workouts = const [],
+    this.weeksInARow = const [],
+    this.timesBodyWeight = const [],
+    this.weightLifted = const [],
+    this.first,
+  });
+  final List<Milestone> workouts;
+  final List<Milestone> weeksInARow;
+  final List<BodyWeightMilestone> timesBodyWeight;
+
+  /// Targets and amounts are in kg.
+  final List<Milestone> weightLifted;
+
+  /// The day of the first workout, which the words of a medal count from.
+  final DateTime? first;
 }
 
 class WorkoutSuggestion {

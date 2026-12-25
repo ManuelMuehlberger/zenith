@@ -354,6 +354,18 @@ void main() {
     expect(stores.insights.summary(latest).newBests, isEmpty);
   });
 
+  test('a summary names the milestones of its workout', () async {
+    final stores = await openStores();
+    await writeWorkout(stores, 'a', DateTime(2026, 12, 22, 9));
+
+    final reached = stores.insights
+        .summary(stores.history.workouts.single)
+        .milestones;
+
+    expect(reached.workouts.single.target, 1);
+    expect(reached.first, DateTime(2026, 12, 22, 9));
+  });
+
   test('reads every time of a workout, also after its plan is gone', () async {
     final stores = await openStores();
     final plan = await savedPlan(stores, 'Push day');

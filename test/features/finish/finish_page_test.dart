@@ -1,3 +1,5 @@
+import '../../helpers/medals.dart';
+import 'package:zenith/features/finish/new_medal_view.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
@@ -205,5 +207,28 @@ void main() {
     await page.back();
     await page.open();
     expect(page.haptics, hasLength(1));
+  });
+
+  testWidgets('a new milestone shows on its own screen after saving', (
+    tester,
+  ) async {
+    // Half the body weight and more with the bench press.
+    final page = await Finishing.pump(
+      tester,
+      prepare: heavier({'Bench press': 120}),
+    );
+    final before = page.stores.history.workouts.length;
+
+    await tester.tap(find.text('Done'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await drawMedals(tester);
+
+    expect(find.byType(NewMedalView), findsOneWidget);
+    expect(page.stores.history.workouts, hasLength(before + 1));
+
+    await tester.tap(find.bySemanticsLabel('Continue'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FinishPage), findsNothing);
   });
 }

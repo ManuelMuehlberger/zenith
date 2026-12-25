@@ -91,4 +91,22 @@ void main() {
     expect(back.strokeWidth, closeTo(2.4, 0.001));
     expect(paintOf(tester, find.byType(ZGlyph).at(2)).strokeWidth, 3);
   });
+
+  testWidgets('the square of an exercise can have another colour', (
+    tester,
+  ) async {
+    const color = Color(0x80FFFFFF);
+    await pumpZ(
+      tester,
+      const Center(child: EquipmentIcon(Equipment.cable, color: color)),
+    );
+
+    final box = tester.widget<Container>(
+      find.descendant(
+        of: find.byType(EquipmentIcon),
+        matching: find.byType(Container),
+      ),
+    );
+    expect((box.decoration! as BoxDecoration).color, color);
+  });
 }

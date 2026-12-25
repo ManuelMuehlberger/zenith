@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../ui/awards.dart';
 import '../../ui/surfaces.dart';
-import 'achievement_data.dart';
+import 'achievements_builder.dart';
 import 'medal_grid.dart';
-import 'medal_sheet.dart';
 
 /// Every reached medal of one kind, newest first, and the open one last.
 // policy: allow-public-api opened by its route.

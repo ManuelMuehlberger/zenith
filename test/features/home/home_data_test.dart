@@ -1,9 +1,46 @@
+import 'package:zenith/domain/cover.dart';
+import 'package:zenith/domain/exercise.dart';
+import 'package:zenith/domain/plan.dart';
+import 'package:zenith/domain/history.dart';
+import 'package:zenith/dev/sample_library_stores.dart';
+import 'package:zenith/ui/medals.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/home/home_data.dart';
 
 import 'home_harness.dart';
+
+/// One bench press set a workout, on those days of December.
+SampleStores oneExercise(List<num> kg, {required List<int> days}) {
+  final stores = sample(SampleVariant.empty);
+  final data = (stores.history as SampleHistoryStore).data;
+  for (final (i, day) in days.indexed) {
+    data.addWorkout(
+      PastWorkout(
+        id: 'w$i',
+        name: 'Push day',
+        style: CoverStyle.mosaic,
+        color: CoverColor.orange,
+        startedAt: DateTime(2026, 12, day, 9, i),
+        minutes: 30,
+        exercises: [
+          PastExercise(
+            id: 'e$i',
+            exercise: const ExerciseInfo(
+              id: 'bench-press',
+              name: 'Bench press',
+              kind: ExerciseKind.strength,
+              equipment: Equipment.barbell,
+            ),
+            sets: [SetEntry.strength(reps: 8, kg: kg[i].toDouble())],
+          ),
+        ],
+      ),
+    );
+  }
+  return stores;
+}
 
 void main() {
   test('the full history fills the deck, the tiles and the months', () {
@@ -22,12 +59,14 @@ void main() {
     expect(data.deck[1].note, 'Last trained on Saturday');
     expect(data.volume?.sets, 39);
     expect(data.volume?.muscleText, contains('Chest'));
-    expect(data.award?.title, 'New best');
-    // Every new best of the front squat so far, for the rings of its medal.
-    final record = sample().insights.achievements().records.first;
-    expect(data.award?.count, record.count);
-    expect(record.count, greaterThan(1));
-    expect(data.award?.label, 'New best, front squat 70 kg. Open achievements');
+    // Yesterday's body weight medal is the newest.
+    expect(data.award?.heading, 'New medal');
+    expect(data.award?.title, 'Your body weight');
+    expect(data.award?.subtitle, '80 kg, yesterday');
+    expect(
+      data.award?.label,
+      'New medal, Your body weight, 80 kg, yesterday. Open achievements',
+    );
     expect(data.hasOlderMonths, isTrue);
   });
 
@@ -68,7 +107,7 @@ void main() {
 
   test('without a recent record the latest milestone shows', () {
     final data = HomeData.read(SampleStores(now: () => DateTime(2027, 3, 1)));
-    expect(data.award?.title, isNot('New best'));
+    expect(data.award?.heading, anyOf('Latest medal', 'Next medal'));
     expect(data.award?.label, endsWith('. Open achievements'));
   });
 
@@ -81,7 +120,7 @@ void main() {
     expect(data.greeting, 'Hey, anna');
     expect(data.initial, 'A');
     expect(data.weekText, '1 of 1 workout this week');
-    expect(data.award?.unit, 'lb');
+    expect(data.award?.subtitle, contains('lb'));
   });
 
   test('without a name the greeting stands alone', () {
@@ -89,5 +128,69 @@ void main() {
     stores.profile.save(const Profile(name: ''));
     expect(HomeData.read(stores).greeting, 'Hey');
     expect(HomeData.read(stores).initial, '');
+  });
+
+  HomeAward? awardOf(SampleStores stores) => HomeData.read(stores).award;
+
+  test('a new best of today is named with its weight', () {
+    final stores = oneExercise([50, 60], days: [1, 22]);
+
+    final award = awardOf(stores)!;
+
+    expect(
+      (award.heading, award.title, award.subtitle),
+      ('New best', 'Bench press', '60 kg, today'),
+    );
+    expect(award.look, MedalLook.newBest('60', count: 1));
+  });
+
+  test('a close number of workouts takes the tile', () {
+    final stores = oneExercise(
+      List.filled(23, 50),
+      days: [
+        for (var day = 1; day <= 19; day++) day,
+        for (var day = 1; day <= 4; day++) day,
+      ],
+    );
+
+    final award = awardOf(stores)!;
+
+    expect(
+      (award.heading, award.title, award.subtitle),
+      ('Next medal', '2 to go', '23 workouts'),
+    );
+    expect(award.open!.value, '25');
+    expect(
+      award.label,
+      'Next medal, 25 workouts, 2 to go, 23 workouts. Open achievements',
+    );
+  });
+
+  test('a row of weeks is close when only this week is missing', () {
+    final stores = oneExercise(List.filled(6, 50), days: [7, 8, 9, 14, 15, 16]);
+    stores.profile.save(const Profile(name: 'Alex')).ignore();
+
+    final award = awardOf(stores)!;
+
+    expect((award.title, award.subtitle), ('1 to go', '2 weeks in a row'));
+  });
+
+  test('a body weight step is close at 2.5 kg with a current weight', () {
+    final stores = oneExercise([57.5], days: [1]);
+    stores.profile.saveBodyWeight(80).ignore();
+
+    final award = awardOf(stores)!;
+
+    expect((award.title, award.subtitle), ('2.5 kg to go', 'Bench press'));
+    expect(award.open!.value, '0.75×');
+  });
+
+  test('weight lifted is close when a usual workout reaches it', () {
+    // 8 reps: 9,600 kg so far, 400 to go.
+    final stores = oneExercise([400, 400, 400], days: [1, 10, 16]);
+
+    final award = awardOf(stores)!;
+
+    expect((award.title, award.subtitle), ('1 workout to go', '9 tonnes'));
   });
 }

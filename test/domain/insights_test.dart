@@ -197,6 +197,16 @@ void main() {
     expect(StrengthPoint(date: date, percent: 0, sets: 3).sets, 3);
   });
 
+  test('a summary has no milestones unless told', () {
+    const none = WorkoutMilestones();
+
+    expect(none.workouts, isEmpty);
+    expect(none.weeksInARow, isEmpty);
+    expect(none.timesBodyWeight, isEmpty);
+    expect(none.weightLifted, isEmpty);
+    expect(none.first, isNull);
+  });
+
   test('a best has its day and count', () {
     final best = ExerciseBest(kg: 60, date: DateTime(2026, 12, 9), count: 2);
 

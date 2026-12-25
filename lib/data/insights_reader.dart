@@ -121,10 +121,16 @@ class StoredInsightsReader extends ChangeNotifier implements InsightsReader {
   );
 
   @override
-  WorkoutSummary summary(PastWorkout workout) => _cached((
-    'summary',
-    workout,
-  ), () => workoutSummary(history.workouts, workout, unit: _unit));
+  WorkoutSummary summary(PastWorkout workout) => _cached(
+    ('summary', workout),
+    () => workoutSummary(
+      history.workouts,
+      workout,
+      unit: _unit,
+      weeklyGoal: profile.profile?.weeklyGoal ?? 3,
+      bodyWeights: profile.bodyWeights,
+    ),
+  );
 
   @override
   List<WorkoutSuggestion> suggestions() => _cached(

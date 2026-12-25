@@ -8,6 +8,7 @@ import '../../app/start_workout.dart';
 import '../../domain/profile.dart';
 import '../../domain/stores.dart';
 import '../../ui/amounts.dart';
+import '../../ui/awards.dart';
 import '../../ui/controls.dart';
 import '../../ui/icons.dart';
 import '../../ui/progress_card.dart';
@@ -143,6 +144,7 @@ class _PastWorkoutPageState extends State<PastWorkoutPage> {
         }
         final today = stores.now();
         final unit = stores.profile.profile?.unit ?? WeightUnit.kg;
+        final reached = controller.summary?.milestones;
         final planId = workout.planId;
         final progress = planId == null
             ? null
@@ -187,6 +189,10 @@ class _PastWorkoutPageState extends State<PastWorkoutPage> {
             PastExercisesCard(
               workout,
               summary: controller.summary,
+              medals: reached == null
+                  ? const []
+                  : AchievementData.reachedBy(stores, reached),
+              onMedal: (award) => showMedalSheet(context, award),
               today: today,
               unit: unit,
               onCorrect: (id) => showSetsSheet(

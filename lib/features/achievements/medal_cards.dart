@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/zenith_tokens.dart';
+import '../../ui/awards.dart';
 import '../../ui/medals.dart';
 import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
-import 'achievement_data.dart';
 import 'medal_grid.dart';
 
 const _newestSize = 190.0;
@@ -27,17 +27,7 @@ class NewestCard extends StatelessWidget {
       onTap: onOpen,
       child: Container(
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-        decoration: BoxDecoration(
-          borderRadius: const BorderRadius.all(
-            Radius.circular(ZSize.cardCorner),
-          ),
-          // 160 degrees.
-          gradient: LinearGradient(
-            begin: const Alignment(-0.34, -0.94),
-            end: const Alignment(0.34, 0.94),
-            colors: look.ground.colors,
-          ),
-        ),
+        decoration: medalGround(look.ground, ZSize.cardCorner),
         child: Column(
           children: [
             Medal(look, size: _newestSize),

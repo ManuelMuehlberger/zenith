@@ -695,6 +695,18 @@ class WorkoutSummary {
   final int doneThisWeek;
   /// The day all changes are measured from, null when they differ (HI1).
   final DateTime? comparedWith;
+
+  /// The achievements this workout reached, new bests aside, from the history
+  /// up to and with it. Also before it is saved.
+  final WorkoutMilestones milestones;
+}
+
+class WorkoutMilestones {
+  final List<Milestone> workouts;
+  final List<Milestone> weeksInARow;
+  final List<BodyWeightMilestone> timesBodyWeight;
+  final List<Milestone> weightLifted;
+  final DateTime? first;
 }
 
 class WorkoutSuggestion {
@@ -1178,8 +1190,12 @@ ExerciseReport exerciseReport(
   ExerciseInfo? exercise,
 }) => throw UnimplementedError();
 
-WorkoutSummary workoutSummary(List<PastWorkout> history, PastWorkout workout) =>
-    throw UnimplementedError();
+WorkoutSummary workoutSummary(
+  List<PastWorkout> history,
+  PastWorkout workout, {
+  int weeklyGoal = 3,
+  List<BodyWeightEntry> bodyWeights = const [],
+}) => throw UnimplementedError();
 
 AchievementReport achievementReport(
   List<PastWorkout> history, {
@@ -1198,6 +1214,7 @@ List<Milestone> milestonesOf(
   int current,
   DateTime? Function(int target) reachedOn,
 );
+int liftedStep(int kg);
 List<Milestone> weightLiftedMilestones(List<PastWorkout> past);
 List<BodyWeightMilestone> bodyWeightMilestones(
   List<PastWorkout> past,
@@ -2482,6 +2499,30 @@ class OpenMedal extends StatelessWidget {
     this.label,
   });
 }
+```
+
+### `lib/ui/awards.dart`
+
+The words around the medals, shared by achievements, Home, Finish and the past workout.
+
+```dart
+enum AwardKind { record, workouts, weeks, bodyWeight, lifted }
+
+/// One medal with its words, reached or the next open one.
+class Award {}
+
+class AchievementData {
+  factory AchievementData.read(AppStores stores);
+
+  /// The medals one workout reached, rarest first, new bests aside.
+  static List<Award> reachedBy(AppStores stores, WorkoutMilestones reached);
+}
+
+/// The card below a medal.
+BoxDecoration medalGround(MedalGround ground, double corner);
+
+/// A reached medal, large, to be turned.
+void showMedalSheet(BuildContext context, Award award);
 ```
 
 ### `lib/ui/charts.dart`

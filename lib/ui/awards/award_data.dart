@@ -1,12 +1,10 @@
-import 'package:material_ui/material_ui.dart';
-
-import '../../app/app_scope.dart';
+import '../../domain/calculations_milestones.dart';
 import '../../domain/calendar.dart';
 import '../../domain/insights.dart';
 import '../../domain/profile.dart';
 import '../../domain/stores.dart';
 import '../../domain/wording.dart';
-import '../../ui/medals.dart';
+import '../medals.dart';
 
 /// What a medal is for, in the order of the cards.
 // policy: allow-public-api what the pages and the sheet show.
@@ -51,6 +49,7 @@ class Award {
     this.progress = 0,
     this.stripes = 24,
     this.needsWeight = false,
+    this.exerciseId,
   });
   final AwardKind kind;
 
@@ -92,6 +91,9 @@ class Award {
   /// It stays open until there is a new body weight.
   final bool needsWeight;
 
+  /// The exercise that reached a body weight medal.
+  final String? exerciseId;
+
   bool get open => look == null;
 
   /// What a screen reader says for the medal alone.
@@ -117,8 +119,18 @@ class AchievementData {
   }) : _reached = reached,
        _next = next;
 
-  factory AchievementData.read(AppStores stores) =>
-      _Reader(stores, stores.insights.achievements()).read();
+  factory AchievementData.read(AppStores stores) {
+    final report = stores.insights.achievements();
+    return _Reader(
+      stores,
+      report: report,
+      first: report.workouts.first.reachedOn,
+    ).read();
+  }
+
+  /// The medals one workout reached, rarest first. New bests are not in it.
+  static List<Award> reachedBy(AppStores stores, WorkoutMilestones reached) =>
+      _Reader(stores, first: reached.first).reachedBy(reached);
 
   /// The newest new best of each exercise, newest first.
   final List<Award> latest;
@@ -164,45 +176,30 @@ class AchievementData {
   }
 }
 
-/// Reads the medals again after each change.
-// policy: allow-public-api both achievements pages listen with it.
-class AchievementsBuilder extends StatelessWidget {
-  const AchievementsBuilder({required this.builder, super.key});
-  final Widget Function(BuildContext context, AchievementData data) builder;
-
-  @override
-  Widget build(BuildContext context) {
-    final stores = AppScope.of(context);
-    return ListenableBuilder(
-      // The profile has the unit and the weekly goal.
-      listenable: Listenable.merge([stores.insights, stores.profile]),
-      builder: (context, _) => builder(context, AchievementData.read(stores)),
-    );
-  }
-}
-
 /// Puts the words around the medals of a report.
 class _Reader {
-  _Reader(AppStores stores, this.report)
+  _Reader(AppStores stores, {required this.first, this.report})
     : today = stores.now(),
       unit = stores.profile.profile?.unit ?? WeightUnit.kg,
       goal = stores.profile.profile?.weeklyGoal ?? 3;
 
-  final AchievementReport report;
+  /// Null where only the medals of one workout are asked for.
+  final AchievementReport? report;
+
+  /// The day of the first workout.
+  final DateTime? first;
   final DateTime today;
   final WeightUnit unit;
   final int goal;
 
   /// The day of the first new best of each exercise.
   late final _firstBests = {
-    for (final best in report.newBests) best.exercise.id: best.date,
+    for (final best in report!.newBests) best.exercise.id: best.date,
   };
 
-  /// The day of the first workout.
-  DateTime? get first => report.workouts.first.reachedOn;
-
   AchievementData read() {
-    final milestones = _milestones();
+    final report = this.report!;
+    final milestones = _milestones(report);
     final newest = report.records.toSet();
     final records = [for (final best in report.newBests) _record(best, newest)];
     return AchievementData(
@@ -215,8 +212,15 @@ class _Reader {
     );
   }
 
+  List<Award> reachedBy(WorkoutMilestones reached) => [
+    for (final m in reached.timesBodyWeight) _bodyWeight(m),
+    for (final m in reached.weightLifted) _lifted(m, liftedStep(m.target)),
+    for (final m in reached.workouts) _workouts(m),
+    for (final m in reached.weeksInARow) _weeks(m),
+  ];
+
   /// The reached ones and the next open one of each kind, lowest first.
-  Map<AwardKind, List<Award>> _milestones() => {
+  Map<AwardKind, List<Award>> _milestones(AchievementReport report) => {
     AwardKind.workouts: [for (final m in report.workouts) _workouts(m)],
     AwardKind.weeks: [for (final m in report.weeksInARow) _weeks(m)],
     AwardKind.bodyWeight: [
@@ -387,6 +391,7 @@ class _Reader {
       day: reached,
       line: '$weight, ${_after(reached)}',
       about: m.exercise!.name,
+      exerciseId: m.exercise!.id,
       big: weight,
       under: dayText(reached, today),
     );

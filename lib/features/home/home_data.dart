@@ -11,10 +11,21 @@ import '../../domain/profile.dart';
 import '../../domain/session.dart';
 import '../../domain/stores.dart';
 import '../../domain/wording.dart';
+import '../../ui/awards.dart';
+import '../../ui/medals.dart';
 import 'home_words.dart';
 
-/// A record older than this gives way to the latest milestone.
-const _newBestDays = 30;
+/// A new best or medal older than this gives way to the latest milestone.
+const _newDays = 30;
+
+/// Within this many days a new medal stays, however close the next one is.
+const _freshDays = 1;
+
+/// What counts as close to the next medal.
+const _closeShare = 0.9;
+const _closeWorkouts = 3;
+const _closeKg = 2.5;
+const _usualWorkouts = 8;
 
 /// How many exercises a card lists.
 const _listed = 3;
@@ -50,31 +61,33 @@ class DeckWorkout {
   final String? footer;
 }
 
-/// The medal tile: a new best, or else the latest milestone.
+/// The medal tile: a new best or medal, or the next one when it is close.
 class HomeAward {
   const HomeAward({
-    required this.value,
-    required this.unit,
-    required this.kind,
+    required this.heading,
     required this.title,
     required this.subtitle,
-    required this.label,
-    this.count = 0,
+    this.look,
+    this.open,
   });
-  final String value;
-  final String unit;
-  final AwardKind kind;
+
+  /// `New best`, `New medal`, `Next medal`.
+  final String heading;
   final String title;
   final String subtitle;
 
+  /// Of a reached medal.
+  final MedalLook? look;
+
+  /// The medal still to come, drawn as a ring.
+  final Award? open;
+
   /// What the whole tile says to screen readers.
-  final String label;
-
-  /// How many new bests the exercise of a record has had.
-  final int count;
+  String get label {
+    final name = open == null ? '' : ' ${open!.title},';
+    return '$heading,$name $title, $subtitle. Open achievements';
+  }
 }
-
-enum AwardKind { record, weeks, workouts }
 
 /// The sets of the last 7 days.
 class HomeVolume {
@@ -122,7 +135,7 @@ class HomeData {
       deck: _deck(running, insights.suggestions(), today),
       history: history,
       volume: history.isEmpty ? null : _volume(insights),
-      award: history.isEmpty ? null : _award(insights, today, unit),
+      award: history.isEmpty ? null : _award(stores, today, unit),
     );
   }
 
@@ -243,49 +256,127 @@ DeckWorkout _running(RunningWorkout workout) {
 
 String _name(String name) => name.isEmpty ? 'Workout' : name;
 
-HomeAward? _award(InsightsReader insights, DateTime today, WeightUnit unit) {
-  final report = insights.achievements();
-  final best = report.records.firstOrNull;
-  if (best != null && daysBetween(best.date, today) <= _newBestDays) {
-    final number = weightText(best.kg, unit, withUnit: false);
-    return HomeAward(
-      value: number,
-      unit: unit.name,
-      kind: AwardKind.record,
-      count: best.count,
-      title: 'New best',
-      subtitle: best.exercise.name,
-      label:
-          'New best, ${midSentence(best.exercise.name)} $number ${unit.name}. '
-          'Open achievements',
-    );
+HomeAward? _award(AppStores stores, DateTime today, WeightUnit unit) {
+  final data = AchievementData.read(stores);
+  final newest = data.newest;
+  final age = newest == null ? null : daysBetween(newest.day!, today);
+  if (age == null || age > _freshDays) {
+    final close = _close(stores, data, unit);
+    if (close != null) return close;
   }
-  return _milestone(report, today);
+  if (newest != null && age! <= _newDays) return _new(newest, today);
+  // Nothing new: the latest milestone, however old.
+  Award? latest;
+  for (final kind in AwardKind.values) {
+    final award = data.reached(kind).firstOrNull;
+    if (kind == AwardKind.record || award == null) continue;
+    if (latest == null || daysBetween(latest.day!, award.day!) > 0) {
+      latest = award;
+    }
+  }
+  return latest == null ? null : _new(latest, today, heading: 'Latest medal');
 }
 
-/// The milestone reached last. Weeks win over workouts of the same day.
-HomeAward? _milestone(AchievementReport report, DateTime today) {
-  final reached = [
-    for (final m in report.weeksInARow) (AwardKind.weeks, m),
-    for (final m in report.workouts) (AwardKind.workouts, m),
-  ].where((entry) => entry.$2.reachedOn != null);
-  if (reached.isEmpty) return null;
-  final (kind, milestone) = reached.reduce(
-    (a, b) => daysBetween(a.$2.reachedOn!, b.$2.reachedOn!) > 0 ? b : a,
-  );
-  final target = milestone.target;
-  final first = kind == AwardKind.workouts && target == 1;
-  final title = first
-      ? 'First workout'
-      : kind == AwardKind.weeks
-      ? '${countText(target, 'week')} in a row'
-      : countText(target, 'workout');
+HomeAward _new(Award award, DateTime today, {String heading = 'New medal'}) {
+  final about = award.about;
+  final (title, subtitle) = switch (award.kind) {
+    AwardKind.record || AwardKind.bodyWeight => (award.title, award.line),
+    AwardKind.weeks => ('${award.value} weeks', 'in a row'),
+    AwardKind.lifted => (award.title, midSentence(about)),
+    // The first workout has nothing to count from.
+    AwardKind.workouts => (
+      award.title,
+      about.isEmpty ? dayText(award.day!, today) : midSentence(about),
+    ),
+  };
   return HomeAward(
-    value: '$target',
-    unit: kind == AwardKind.weeks ? 'weeks' : 'workouts',
-    kind: kind,
+    heading: award.kind == AwardKind.record ? 'New best' : heading,
     title: title,
-    subtitle: dayText(milestone.reachedOn!, today),
-    label: '$title. Open achievements',
+    subtitle: subtitle,
+    look: award.look,
   );
+}
+
+/// The next medal with the most progress among those that are close.
+HomeAward? _close(AppStores stores, AchievementData data, WeightUnit unit) {
+  final report = stores.insights.achievements();
+  final close = [
+    ?_closeCount(report.workouts.last, data.next(AwardKind.workouts)!),
+    ?_closeWeek(stores, report.weeksInARow.last, data.next(AwardKind.weeks)!),
+    ?_closeBodyWeight(
+      report.timesBodyWeight.last,
+      data.next(AwardKind.bodyWeight)!,
+      unit,
+    ),
+    ?_closeLifted(stores, report, data.next(AwardKind.lifted)!, unit),
+  ];
+  if (close.isEmpty) return null;
+  return close.reduce((a, b) => b.open!.progress > a.open!.progress ? b : a);
+}
+
+HomeAward _next(Award open, String title, String subtitle) => HomeAward(
+  heading: 'Next medal',
+  title: title,
+  subtitle: subtitle,
+  open: open,
+);
+
+HomeAward? _closeCount(Milestone next, Award open) {
+  final left = next.target - next.current;
+  if (left > _closeWorkouts || next.current < next.target * _closeShare) {
+    return null;
+  }
+  return _next(open, '$left to go', countText(next.current, 'workout'));
+}
+
+/// Close when only this week is missing.
+HomeAward? _closeWeek(AppStores stores, Milestone next, Award open) {
+  final goal = stores.profile.profile?.weeklyGoal ?? 3;
+  if (next.target - next.current != 1 || stores.insights.doneThisWeek >= goal) {
+    return null;
+  }
+  return _next(open, '1 to go', '${countText(next.current, 'week')} in a row');
+}
+
+HomeAward? _closeBodyWeight(
+  BodyWeightMilestone next,
+  Award open,
+  WeightUnit unit,
+) {
+  final needed = next.neededKg;
+  final kg = next.kg;
+  if (needed == null || kg == null || needed - kg > _closeKg) return null;
+  final left = shownWeightChange(kg, needed, unit);
+  // It reads as reached, though it is a few grams short.
+  if (left <= 0) return null;
+  return _next(
+    open,
+    '${numberText(left)} ${unit.name} to go',
+    next.exercise!.name,
+  );
+}
+
+/// Close when a usual workout, the median of the last ones, reaches it.
+HomeAward? _closeLifted(
+  AppStores stores,
+  AchievementReport report,
+  Award open,
+  WeightUnit unit,
+) {
+  final next = report.weightLifted.last;
+  final last = [
+    for (final workout in stores.history.workouts.take(_usualWorkouts))
+      workout.totalKg,
+  ]..sort();
+  if (last.isEmpty) return null;
+  final middle = last.length ~/ 2;
+  final median = last.length.isOdd
+      ? last[middle]
+      : (last[middle - 1] + last[middle]) / 2;
+  if (median < next.target - next.current) return null;
+  // Rounded down, so that it never reads as reached.
+  final done = unit == WeightUnit.lb
+      ? '${numberText(weightIn(next.current.toDouble(), unit).floor())} lb'
+      : '${numberText(next.current ~/ 1000)} tonnes';
+  return _next(open, '1 workout to go', done);
 }

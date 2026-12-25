@@ -425,6 +425,46 @@ void main() {
     expect(exerciseChange(done, const [], WeightUnit.kg).isFirstTime, isTrue);
   });
 
+  group('the milestones of a workout', () {
+    PastWorkout on(int d) => _workout(day(d), {
+      bench: _sets(50, [8]),
+    });
+
+    test('are those reached up to and with it, also before saving', () {
+      // Monday to Wednesday of one week.
+      final history = [on(14), on(15)];
+
+      final third = workoutSummary(
+        history,
+        on(16),
+        bodyWeights: [BodyWeightEntry(date: day(16), kg: 80)],
+      ).milestones;
+
+      expect(third.weeksInARow, isEmpty);
+      expect(third.workouts, isEmpty);
+      expect(third.timesBodyWeight.single.factor, 0.5);
+      expect(third.first, day(14));
+      expect(
+        workoutSummary(
+          history,
+          history.first,
+        ).milestones.workouts.single.target,
+        1,
+      );
+    });
+
+    test('count weight lifted and ignore later workouts', () {
+      final heavy = _workout(day(14), {
+        bench: _sets(1000, [10]),
+      });
+
+      final reached = workoutSummary([heavy, on(20)], heavy).milestones;
+
+      expect(reached.weightLifted.single.target, 10000);
+      expect(reached.workouts.single.target, 1);
+    });
+  });
+
   test('the best is the heaviest weight and the day it was first reached', () {
     final history = [
       for (final (day, kg) in [(1, 60.0), (3, 62.5), (5, 62.5), (7, 50.0)])

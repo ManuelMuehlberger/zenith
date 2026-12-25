@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/muscle.dart';
-import '../features/achievements/achievement_data.dart';
 import '../features/achievements/achievements_page.dart';
 import '../features/achievements/all_medals_page.dart';
 import '../features/body_weight/body_weight_page.dart';
@@ -23,6 +22,7 @@ import '../features/strength/exercise_progress_page.dart';
 import '../features/strength/strength_page.dart';
 import '../features/volume/volume_page.dart';
 import '../theme/zenith_tokens.dart';
+import '../ui/awards.dart';
 import '../ui/card_flight.dart';
 import '../ui/navigation.dart';
 import 'app_scope.dart';

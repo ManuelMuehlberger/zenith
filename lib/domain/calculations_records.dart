@@ -85,11 +85,14 @@ ExerciseBest? exerciseBest(
 
 /// Rules HI1, HI2 and ST7. [history] may already contain [workout]. The new
 /// bests come with the largest gain first. Weights count as equal when they
-/// look the same in [unit] (UN5).
+/// look the same in [unit] (UN5). The milestones are those of the history up to
+/// this workout, saved or not.
 WorkoutSummary workoutSummary(
   List<PastWorkout> history,
   PastWorkout workout, {
   WeightUnit unit = WeightUnit.kg,
+  int weeklyGoal = 3,
+  List<BodyWeightEntry> bodyWeights = const [],
 }) {
   final earlier = oldestFirst(
     history.where(
@@ -112,6 +115,16 @@ WorkoutSummary workoutSummary(
   };
   return WorkoutSummary(
     workout: workout,
+    milestones: _milestonesAt(
+      achievementReport(
+        [...earlier, workout],
+        today: workout.startedAt,
+        weeklyGoal: weeklyGoal,
+        bodyWeights: bodyWeights,
+        unit: unit,
+      ),
+      workout.startedAt,
+    ),
     changes: List.unmodifiable([
       for (final (done, last) in compared)
         exerciseChange(done, last?.sets ?? const [], unit),
@@ -131,6 +144,24 @@ WorkoutSummary workoutSummary(
             1
         ? since.first
         : null,
+  );
+}
+
+/// What [report] says was reached by the workout that started at [start].
+WorkoutMilestones _milestonesAt(AchievementReport report, DateTime start) {
+  List<Milestone> at(List<Milestone> all) => [
+    for (final m in all)
+      if (m.reachedOn == start) m,
+  ];
+  return WorkoutMilestones(
+    workouts: at(report.workouts),
+    weeksInARow: at(report.weeksInARow),
+    weightLifted: at(report.weightLifted),
+    timesBodyWeight: [
+      for (final m in report.timesBodyWeight)
+        if (m.reachedOn == start) m,
+    ],
+    first: report.workouts.first.reachedOn,
   );
 }
 

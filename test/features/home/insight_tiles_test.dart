@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/features/home/home_data.dart';
 import 'package:zenith/features/home/insight_tiles.dart';
+import 'package:zenith/ui/awards.dart';
 import 'package:zenith/ui/medals.dart';
 import 'package:zenith/ui/figure.dart';
 
@@ -11,14 +12,11 @@ import 'home_harness.dart';
 
 void main() {
   const volume = HomeVolume(sets: 7, byMuscle: {Muscle.chest: 7});
-  const best = HomeAward(
-    count: 8,
-    value: '62.5',
-    unit: 'kg',
-    kind: AwardKind.record,
-    title: 'New best',
-    subtitle: 'Romanian deadlift with a very long name',
-    label: 'New best. Open achievements',
+  final best = HomeAward(
+    heading: 'New best',
+    title: 'Romanian deadlift with a very long name',
+    subtitle: '62.5 kg, today',
+    look: MedalLook.newBest('62.5', count: 8),
   );
 
   Widget tiles({
@@ -85,32 +83,33 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('milestones have their medals', (tester) async {
-    const weeks = HomeAward(
-      value: '3',
-      unit: 'weeks',
-      kind: AwardKind.weeks,
-      title: '3 weeks in a row',
-      subtitle: 'Today',
-      label: 'weeks',
+  testWidgets('a close medal is a ring on white', (tester) async {
+    const next = HomeAward(
+      heading: 'Next medal',
+      title: '1 to go',
+      subtitle: '6 weeks in a row',
+      open: Award(
+        kind: AwardKind.weeks,
+        title: '7 weeks in a row',
+        value: '7',
+        unit: 'weeks in a row',
+        caption: '6 of 7',
+        progress: 6 / 7,
+        stripes: 7,
+      ),
     );
-    await pumpPart(tester, tiles(award: weeks));
-    expect(tester.widget<Medal>(find.byType(Medal)).look, MedalLook.weeks(3));
+    await pumpPart(tester, tiles(award: next));
 
-    const first = HomeAward(
-      value: '1',
-      unit: 'workouts',
-      kind: AwardKind.workouts,
-      title: 'First workout',
-      subtitle: 'Today',
-      label: 'first',
-    );
-    await pumpPart(tester, tiles(award: first));
-    final tile = tester.getRect(find.bySemanticsLabel('first'));
+    final ring = tester.widget<OpenMedal>(find.byType(OpenMedal));
+    expect((ring.unit, ring.size, ring.stripes), ('weeks', 112, 7));
+    expect(find.byType(Medal), findsNothing);
     expect(
-      tester.widget<Medal>(find.byType(Medal)).look,
-      MedalLook.workouts(1),
+      find.bySemanticsLabel(
+        'Next medal, 7 weeks in a row, 1 to go, 6 weeks in a row. '
+        'Open achievements',
+      ),
+      findsOneWidget,
     );
-    expect(tester.getTopLeft(find.byType(Medal)).dy - tile.top, 24);
+    expect(tester.takeException(), isNull);
   });
 }

@@ -42,6 +42,15 @@ List<Milestone> milestonesOf(
   return List.unmodifiable(milestones);
 }
 
+/// The place of a target of [kg] among all of weight lifted, from 0.
+int liftedStep(int kg) {
+  final tonnes = kg ~/ 1000;
+  final step = _liftedTonnes.indexOf(tonnes);
+  return step >= 0
+      ? step
+      : _liftedTonnes.length + tonnes ~/ _liftedStepTonnes - 2;
+}
+
 /// All weight lifted, with targets and current amount in kg.
 List<Milestone> weightLiftedMilestones(List<PastWorkout> past) {
   final targets = targetsFrom([

@@ -128,4 +128,11 @@ void main() {
       expect(weightLiftedMilestones([]).single.current, 0);
     });
   });
+
+  test('a target of weight lifted knows its place', () {
+    expect(
+      [10, 50, 100, 250, 500, 1000, 2000].map((t) => liftedStep(t * 1000)),
+      [0, 1, 2, 3, 4, 5, 6],
+    );
+  });
 }

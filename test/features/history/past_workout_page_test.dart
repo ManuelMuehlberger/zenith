@@ -1,3 +1,4 @@
+import 'package:zenith/ui/medals.dart';
 import 'package:zenith/ui/progress_card.dart';
 import 'package:zenith/features/progress/workout_progress_page.dart';
 import 'dart:async';
@@ -317,5 +318,15 @@ void main() {
     await _pump(tester, stores, 'once');
 
     expect(find.byType(ZProgressCard), findsNothing);
+  });
+
+  testWidgets('a medal without an exercise opens in the sheet', (tester) async {
+    final stores = sampleStores();
+    await _pump(tester, stores, december(stores, 19).id);
+
+    await tap(tester, 'Medal, 50 workouts');
+
+    expect(find.byType(TurningMedal), findsOneWidget);
+    expect(find.text('Done'), findsOneWidget);
   });
 }

@@ -8,6 +8,7 @@ import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/session.dart';
 import 'package:zenith/features/finish/finish_page.dart';
 
+import '../../helpers/medals.dart';
 import '../scene.dart';
 
 /// Reps and weight of every set of Push day, as the pictures have them.
@@ -15,6 +16,14 @@ typedef _Sets = List<(double, List<int>)>;
 
 const _Sets _full = [
   (62.5, [8, 8, 8, 7]),
+  (40, [8, 8, 7]),
+  (22, [10, 9, 9]),
+  (10, [12, 12, 12]),
+];
+
+/// The bench press far above the body weight.
+const _Sets _heavy = [
+  (100, [8, 8, 8, 7]),
   (40, [8, 8, 7]),
   (22, [10, 9, 9]),
   (10, [12, 12, 12]),
@@ -129,10 +138,28 @@ Future<void> _moodNote(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Widget _newMedal() => const _Finished(_heavy, minutes: 48);
+
+/// Saves, which opens the screen of the medal.
+Future<void> _done(WidgetTester tester) async {
+  await tester.tap(find.text('Done'));
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
+  // To the end of the entrance.
+  await drawMedals(tester);
+}
+
 const _variant = SampleVariant.running;
 
 const finishScenes = <Scene>[
   Scene('finish', page: _finish, variant: _variant),
+  Scene(
+    'finish--new-medal',
+    page: _newMedal,
+    variant: _variant,
+    act: _done,
+    grows: false,
+  ),
   Scene('finish-first', page: _firstWorkout, variant: SampleVariant.firstDay),
   Scene('finish-short', page: _shortWorkout, variant: _variant),
   Scene('finish--body-weight', page: _finish, variant: _variant, act: _weight),
