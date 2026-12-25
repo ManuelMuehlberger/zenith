@@ -66,13 +66,23 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
+  /// Null while there is nothing that could be lost.
+  String? get _lastBackup {
+    final stores = _stores!;
+    final day = stores.phone?.lastBackup;
+    if (day == null && stores.history.workouts.isEmpty) return null;
+    return lastBackupText(day, stores.now());
+  }
+
   Widget _row(
     String title, {
+    String? subtitle,
     String? value,
     VoidCallback? onTap,
     bool divider = true,
   }) => ZRow(
     title: title,
+    subtitle: subtitle,
     value: value,
     kind: ZRowKind.setting,
     arrow: onTap != null,
@@ -147,7 +157,7 @@ class _ProfilePageState extends State<ProfilePage> {
             value: health.isOn ? 'On' : 'Off',
             onTap: () => showHealthSheet(context, health),
           ),
-        _row('Save a backup', onTap: _save),
+        _row('Save a backup', subtitle: _lastBackup, onTap: _save),
         _row('Restore a backup', onTap: _restore, divider: false),
       ],
     ),
@@ -173,7 +183,12 @@ class _ProfilePageState extends State<ProfilePage> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([_controller, _stores!.health]),
+    listenable: Listenable.merge([
+      _controller,
+      _stores!.health,
+      _stores!.phone,
+      _stores!.history,
+    ]),
     builder: (context, _) => ZPage(
       header: const ZHeader(title: 'Profile'),
       children: _sections(_controller!.profile),

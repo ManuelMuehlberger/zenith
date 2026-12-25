@@ -127,6 +127,7 @@ void main() {
     final stores = await _withChanges();
     await _offer(tester, stores);
 
+    expectDiscardButton(tester, 'Discard changes');
     await tap(tester, 'Discard changes');
 
     expect(pushDayOf(stores).name, 'Push day');
@@ -207,6 +208,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Push day was changed.'), findsOneWidget);
+    expectDiscardButton(tester, 'Discard changes');
+    expect(
+      tester.getTopLeft(find.text('Keep editing')).dy,
+      lessThan(tester.getTopLeft(find.text('Discard changes')).dy),
+    );
 
     await tap(tester, 'Discard changes');
 

@@ -8,6 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/zenith_app.dart';
 import 'package:zenith/domain/stores.dart';
 import 'package:zenith/theme/zenith_theme.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
+import 'package:zenith/ui/controls.dart';
 
 /// The width and height of the reference pictures.
 const referenceSize = Size(390, 844);
@@ -92,4 +94,19 @@ Future<void> expectStillWhenCalm(
   await pumpZ(tester, child, stores: stores, calm: true);
   await tester.pump();
   expect(tester.hasRunningAnimations, isFalse);
+}
+
+/// Discarding looks the same everywhere (BT9): quiet, with red text that reads
+/// well on the sheet.
+void expectDiscardButton(WidgetTester tester, String label) {
+  final button = tester.widget<ZButton>(find.widgetWithText(ZButton, label));
+  expect((button.kind, button.danger), (ZButtonKind.quiet, true));
+  final text = tester.widget<Text>(
+    find.descendant(of: find.byWidget(button), matching: find.text(label)),
+  );
+  final z = tester.element(find.byWidget(button)).z;
+  final light = z.card.computeLuminance();
+  final dark = text.style!.color!.computeLuminance();
+  expect(text.style!.color, z.danger);
+  expect((light + 0.05) / (dark + 0.05), greaterThanOrEqualTo(4.5));
 }

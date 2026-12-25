@@ -2,13 +2,17 @@ import 'package:logging/logging.dart';
 
 import '../domain/stores.dart';
 import '../services/export_import_service.dart';
+import 'phone_store.dart';
 
 Future<BackupResult> _saved(
   Future<bool> Function() export,
+  Future<void> Function()? onSaved,
   Logger logger,
 ) async {
   try {
-    return await export() ? BackupResult.done : BackupResult.cancelled;
+    if (!await export()) return BackupResult.cancelled;
+    await onSaved?.call();
+    return BackupResult.done;
   } catch (error, stackTrace) {
     logger.severe('Failed to save a backup', error, stackTrace);
     return BackupResult.failed;
@@ -19,6 +23,7 @@ Future<BackupResult> _saved(
 // policy: allow-public-api the backup of the start page.
 Future<BackupResult> saveDatabaseFile({ExportImportService? service}) => _saved(
   (service ?? ExportImportService.instance).exportDatabaseFile,
+  () => StoredPhoneStore.writeBackup(DateTime.now()),
   Logger('StoredBackupStore'),
 );
 
@@ -51,16 +56,22 @@ Future<BackupResult> _restored(
 /// Saving and restoring the whole database.
 // policy: allow-public-api the BackupStore of the real app.
 class StoredBackupStore implements BackupStore {
-  StoredBackupStore({required this.reload, ExportImportService? service})
-    : _service = service ?? ExportImportService.instance;
+  StoredBackupStore({
+    required this.reload,
+    this.onSaved,
+    ExportImportService? service,
+  }) : _service = service ?? ExportImportService.instance;
 
   /// Reads all stores again after a restore.
   final Future<void> Function() reload;
+
+  /// A backup file was really saved.
+  final Future<void> Function()? onSaved;
   final ExportImportService _service;
   final Logger _logger = Logger('StoredBackupStore');
 
   @override
-  Future<BackupResult> save() => _saved(_service.exportData, _logger);
+  Future<BackupResult> save() => _saved(_service.exportData, onSaved, _logger);
 
   @override
   Future<BackupResult> restore() async {

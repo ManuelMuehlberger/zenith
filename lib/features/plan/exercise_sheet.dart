@@ -194,7 +194,7 @@ class _ContentState extends State<_Content> {
         'Sets',
         ZStepper(
           value: '${sets.length}',
-          lessLabel: 'Less sets',
+          lessLabel: 'Fewer sets',
           moreLabel: 'More sets',
           onLess: sets.length <= 1
               ? null
@@ -252,7 +252,7 @@ class _ContentState extends State<_Content> {
       value: '${set.reps}',
       compact: !all,
       valueWidth: all ? null : 44,
-      lessLabel: all ? 'Less reps' : 'Less reps, set ${index + 1}',
+      lessLabel: all ? 'Fewer reps' : 'Fewer reps, set ${index + 1}',
       moreLabel: all ? 'More reps' : 'More reps, set ${index + 1}',
       onLess: set.reps <= 1 ? null : () => change(set.reps - 1),
       onMore: set.reps >= _mostReps ? null : () => change(set.reps + 1),

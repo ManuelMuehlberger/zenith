@@ -39,4 +39,26 @@ void main() {
     expect(data.months.single.workouts, isEmpty);
     expect(data.report, isNull);
   });
+
+  test('knows the workouts to choose from and their months', () {
+    final stores = sampleStores();
+    final data = HistoryData.read(stores);
+    final history = stores.history.workouts;
+
+    expect(data.groups.length, greaterThan(1));
+    expect(
+      data.groups.fold(0, (sum, group) => sum + group.times),
+      history.length,
+    );
+    expect(data.groupOf(null), isNull);
+    expect(data.groupOf('gone'), isNull);
+
+    final run = add(stores, id: 'run', at: DateTime(2026, 11, 3));
+    final with1 = HistoryData.read(stores);
+    final group = with1.groupOf(run.id)!;
+    expect(group.times, 1);
+    final months = with1.monthsOf(group);
+    expect(months.single.month, DateTime(2026, 11));
+    expect(months.single.workouts.single.id, 'run');
+  });
 }

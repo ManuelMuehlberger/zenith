@@ -83,6 +83,11 @@ void main() {
     );
 
     expect(await stores.backup.save(), BackupResult.cancelled);
+    expect(stores.phone!.lastBackup, isNull);
+
+    shared = const ShareResult('', ShareResultStatus.success);
+    expect(await stores.backup.save(), BackupResult.done);
+    expect(stores.phone!.lastBackup, isNotNull);
   });
 
   test('refused files say why and change nothing', () async {

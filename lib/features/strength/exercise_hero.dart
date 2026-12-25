@@ -183,16 +183,9 @@ class ExerciseHero extends StatelessWidget {
     }
     final gain = report.gainKg;
     if (gain == null || _measure != ExerciseMeasure.weight) return null;
-    // The difference of the whole numbers that are shown for both ends.
     final last = report.sessions.lastWhere((s) => s.oneRepMaxKg > 0);
-    final whole =
-        weightIn(last.oneRepMaxKg, unit).round() -
-        weightIn(last.oneRepMaxKg - gain, unit).round();
-    final text = whole == 0
-        ? 'Same'
-        : '${whole > 0 ? '+' : ''}${numberText(whole)} ${unit.name}';
     return (
-      text,
+      estimateChangeText(last.oneRepMaxKg - gain, last.oneRepMaxKg, unit),
       // The gain starts with the first workout with weight.
       frame == Timeframe.all
           ? sinceMonthText(

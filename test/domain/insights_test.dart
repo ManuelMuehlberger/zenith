@@ -77,6 +77,7 @@ void main() {
         ExerciseStrength(
           exercise: exercise,
           points: [StrengthPoint(date: date, percent: 0)],
+          firstKg: 70,
           fromKg: 70,
           toKg: 76,
           gainPercent: null,

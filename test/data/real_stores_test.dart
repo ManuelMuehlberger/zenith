@@ -45,6 +45,16 @@ void main() {
     expect(stores.insights.bodyWeight(Timeframe.days7).latestKg, 79);
   });
 
+  test('the last backup is there after the next start', () async {
+    final stores = await openStores();
+    expect(stores.phone!.lastBackup, isNull);
+    await stores.phone!.noteBackup();
+
+    final next = await restart();
+
+    expect(next.phone!.lastBackup, isNotNull);
+  });
+
   test('a running workout is there after the next start', () async {
     final stores = await openStores();
     await stores.session.start(await savedPlan(stores, 'Push'));

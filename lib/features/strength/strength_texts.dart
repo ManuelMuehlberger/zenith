@@ -7,11 +7,11 @@ const notTrainedText = 'Not trained lately';
 
 /// An estimate has no use for decimals.
 String wholeWeightText(double kg, WeightUnit unit) =>
-    '${numberText(weightIn(kg, unit).round())} ${unit.name}';
+    '${numberText(shownEstimate(kg, unit))} ${unit.name}';
 
 /// `26 to 30 kg`, or `30 kg` when both are the same.
 String spanText(double fromKg, double toKg, WeightUnit unit) {
-  final from = numberText(weightIn(fromKg, unit).round());
+  final from = numberText(shownEstimate(fromKg, unit));
   final to = wholeWeightText(toKg, unit);
   return to.startsWith('$from ') ? to : '$from to $to';
 }

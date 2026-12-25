@@ -38,6 +38,7 @@ class WeightBook extends ChangeNotifier
       history: sample.history,
       insights: this,
       backup: sample.backup,
+      phone: sample.phone,
       now: () => today,
     );
   }();

@@ -48,7 +48,7 @@ void main() {
           ),
           ZStepper(
             value: '3',
-            lessLabel: 'Less sets',
+            lessLabel: 'Fewer sets',
             moreLabel: 'More sets',
             onLess: null,
             onMore: () => fired.add('more'),

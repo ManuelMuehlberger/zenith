@@ -51,8 +51,8 @@ Future<UnsavedChoice?> askToSave(BuildContext context, String name) => _ask(
   text: '$name was changed.',
   choices: const [
     ('Save', UnsavedChoice.save, ZButtonKind.main),
-    ('Discard changes', UnsavedChoice.discard, ZButtonKind.second),
-    ('Keep editing', UnsavedChoice.edit, ZButtonKind.quiet),
+    ('Keep editing', UnsavedChoice.edit, ZButtonKind.second),
+    ('Discard changes', UnsavedChoice.discard, ZButtonKind.quiet),
   ],
 );
 

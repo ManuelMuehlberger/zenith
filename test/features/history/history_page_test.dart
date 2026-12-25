@@ -2,10 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/features/history/calendar_month_card.dart';
+import 'package:zenith/features/history/history_data.dart';
 import 'package:zenith/features/history/history_page.dart';
 import 'package:zenith/features/history/list_month_card.dart';
 import 'package:zenith/features/history/overview_card.dart';
 import 'package:zenith/features/history/past_workout_page.dart';
+import 'package:zenith/features/history/workout_filter.dart';
+import 'package:zenith/features/history/workout_row.dart';
 import 'package:zenith/features/history/workout_time_page.dart';
 
 import '../../helpers/redesign_checks.dart';
@@ -111,6 +114,63 @@ void main() {
     }
   });
 
+  testWidgets('shows only the chosen workout, in both views', (tester) async {
+    final stores = sampleStores();
+    final group = HistoryData.read(stores).groups.first;
+    final said = timesOfText(group);
+    await _pump(tester, stores);
+    final months = find.byType(CalendarMonthCard, skipOffstage: false);
+    CalendarMonthCard first() => tester.widget(months.first);
+    expect(first().only, isNull);
+    expect(find.text(said), findsNothing);
+
+    await tap(tester, said);
+
+    expect(find.text(said), findsOneWidget);
+    expect(first().only, group.ids);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel(said).first),
+      isSemantics(isSelected: true),
+    );
+    await tap(tester, 'List');
+    final rows = tester.widgetList<WorkoutRow>(find.byType(WorkoutRow));
+    expect(rows, isNotEmpty);
+    expect(rows.map((row) => row.workout.name).toSet(), {group.name});
+    final cards = tester.widgetList<ListMonthCard>(find.byType(ListMonthCard));
+    expect(
+      cards.map((card) => card.month.workouts).any((w) => w.isEmpty),
+      false,
+    );
+
+    await tap(tester, 'All');
+    expect(find.text(said), findsNothing);
+  });
+
+  testWidgets('a second tap goes back, and leaving forgets it', (tester) async {
+    final stores = sampleStores();
+    final said = timesOfText(HistoryData.read(stores).groups.first);
+    await _pump(tester, stores);
+
+    await tap(tester, said);
+    await tap(tester, said);
+    expect(find.text(said), findsNothing);
+
+    await tap(tester, said);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await _pump(tester, stores);
+    expect(find.text(said), findsNothing);
+  });
+
+  testWidgets('offers no choice with only one workout', (tester) async {
+    final stores = sampleStores(SampleVariant.empty);
+    add(stores, id: 'a', at: DateTime(2026, 12, 1));
+    add(stores, id: 'b', at: DateTime(2026, 12, 2));
+
+    await _pump(tester, stores);
+
+    expect(find.byType(WorkoutFilter), findsNothing);
+  });
+
   testWidgets('has accessible targets in both views', (tester) async {
     await _pump(tester);
     await expectAccessibleTargets(tester);
@@ -119,8 +179,11 @@ void main() {
   });
 
   testWidgets('fits large text on a narrow screen', (tester) async {
-    await _pump(tester, null, 2, const Size(360, 780));
+    final stores = sampleStores();
+    final group = HistoryData.read(stores).groups.first;
+    await _pump(tester, stores, 2, const Size(320, 700));
     expect(tester.takeException(), isNull);
+    await tap(tester, timesOfText(group));
 
     await tap(tester, 'List');
 

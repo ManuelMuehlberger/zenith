@@ -5,6 +5,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../data/exercise_pictures.dart';
 import '../data/health_memory.dart';
+import '../data/phone_store.dart';
 import '../data/rest_timer.dart';
 import '../domain/stores.dart';
 import '../models/workout.dart';
@@ -149,6 +150,7 @@ class DebugData implements DebugStore {
     await SessionMemory.erase();
     // Or the sync would bring the body weights back.
     await HealthMemory.erase();
+    await StoredPhoneStore.erase();
     await reload();
   }
 

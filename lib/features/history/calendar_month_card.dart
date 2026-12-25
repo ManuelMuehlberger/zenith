@@ -15,14 +15,21 @@ import 'workout_row.dart';
 
 const _coverSize = 42.0;
 
+/// How much of a cover is left of a workout that is not chosen.
+const _dimmed = 0.2;
+
 /// A month with the covers of its workouts on their days.
 class CalendarMonthCard extends StatelessWidget {
   const CalendarMonthCard(
     this.month, {
     required this.today,
     required this.onWorkout,
+    this.only,
     super.key,
   });
+
+  /// The ids of the workouts that keep their colour, all of them without it.
+  final Set<String>? only;
   final HistoryMonth month;
   final DateTime today;
   final ValueChanged<String> onWorkout;
@@ -76,6 +83,17 @@ class CalendarMonthCard extends StatelessWidget {
     child: WorkoutCover(workout.cover, size: _coverSize),
   );
 
+  /// The first workout of a day, or the first one that is chosen. A day
+  /// without one is dimmed.
+  Widget _day(BuildContext context, List<PastWorkout> workouts) {
+    final only = this.only;
+    if (only == null) return _cover(context, workouts.first);
+    final chosen = workouts.where((w) => only.contains(w.id)).firstOrNull;
+    return chosen == null
+        ? Opacity(opacity: _dimmed, child: _cover(context, workouts.first))
+        : _cover(context, chosen);
+  }
+
   @override
   Widget build(BuildContext context) {
     final days = _days;
@@ -97,7 +115,7 @@ class CalendarMonthCard extends StatelessWidget {
               for (final MapEntry(key: date, value: workouts) in days.entries)
                 ZCalendarDay(
                   date: date,
-                  cover: _cover(context, workouts.first),
+                  cover: _day(context, workouts),
                   label: [
                     calendarDayText(date, today),
                     for (final workout in workouts) workout.name,

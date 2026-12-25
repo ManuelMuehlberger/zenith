@@ -1,12 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../domain/insights.dart';
-import '../../domain/strength_waves.dart';
+import '../../domain/profile.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/press.dart';
 import '../../ui/text_scale.dart';
-import 'strength_texts.dart';
+import 'strength_words.dart';
 import 'wave_scene.dart';
 
 /// "Overall" and the shown waves with their gain, in two columns, with large
@@ -15,6 +14,7 @@ class StrengthLegend extends StatelessWidget {
   const StrengthLegend({
     required this.model,
     required this.day,
+    required this.unit,
     required this.onOverall,
     required this.onExercise,
     super.key,
@@ -23,12 +23,9 @@ class StrengthLegend extends StatelessWidget {
 
   /// The day whose gains are written.
   final DateTime day;
+  final WeightUnit unit;
   final VoidCallback onOverall;
   final ValueChanged<String> onExercise;
-
-  String _gain(ExerciseStrength e) => !model.grown || e.points.length < 2
-      ? startText
-      : shareText(model.gainOf(e, day));
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +33,7 @@ class StrengthLegend extends StatelessWidget {
       if (model.grown && model.about.isNotEmpty)
         _Item(
           name: 'Overall',
-          gain: shareText(averageGain(model.about, model.span.from, day)),
+          gain: overallShare(model, day, unit),
           mark: const _Hill(),
           chosen: model.overallOnly,
           strong: true,
@@ -45,7 +42,7 @@ class StrengthLegend extends StatelessWidget {
       for (final (rank, e) in model.ranked.indexed)
         _Item(
           name: e.exercise.name,
-          gain: _gain(e),
+          gain: waveShare(model, e, day, unit),
           mark: Container(
             width: 14,
             height: model.markOf(e),

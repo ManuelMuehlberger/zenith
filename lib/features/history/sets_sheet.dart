@@ -87,6 +87,7 @@ class _Sets extends StatelessWidget {
     return SetStepper(
       value: '${set.reps}',
       said: 'Set ${index + 1}, ${countText(set.reps, 'rep')}',
+      lessLabel: 'Fewer',
       width: 36,
       onLess: set.reps <= 1 ? null : () => change(set.reps - 1),
       onMore: set.reps >= mostReps ? null : () => change(set.reps + 1),

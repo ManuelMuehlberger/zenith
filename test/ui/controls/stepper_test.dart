@@ -14,7 +14,7 @@ Widget _stepper(List<int> reached, {int max = 10}) {
       void set(int next) => setState(() => reached.add(value = next));
       return ZStepper(
         value: '$value',
-        lessLabel: 'Less sets',
+        lessLabel: 'Fewer sets',
         moreLabel: 'More sets',
         onLess: value == 0 ? null : () => set(value - 1),
         onMore: value == max ? null : () => set(value + 1),
@@ -75,7 +75,7 @@ void main() {
       ZStepper(
         value: '8',
         compact: true,
-        lessLabel: 'Less reps',
+        lessLabel: 'Fewer reps',
         moreLabel: 'More reps',
         onLess: () {},
         onMore: () {},
@@ -93,7 +93,7 @@ void main() {
                 .decoration!
             as BoxDecoration;
     final z = tester.element(find.byType(ZStepper)).z;
-    for (final label in ['Less reps', 'More reps']) {
+    for (final label in ['Fewer reps', 'More reps']) {
       expect(circle(label).color, z.page);
       expect(circle(label).boxShadow, isNull);
     }

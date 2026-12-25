@@ -46,7 +46,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('All lifts'), findsOneWidget);
-    expect(find.text('+20%'), findsOneWidget);
+    // Since the first workout, in kg and never in percent.
+    expect(find.text('+10 kg'), findsOneWidget);
+    expect(find.textContaining('%'), findsNothing);
     expect(find.text('60 kg'), findsOneWidget);
     expect(find.text('Not yet'), findsNothing);
     await tester.tap(find.text('Once'));

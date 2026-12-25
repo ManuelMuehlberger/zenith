@@ -27,6 +27,7 @@ void askToFinish(BuildContext page, RunningController controller) {
         ZButton(
           'Discard workout',
           kind: ZButtonKind.quiet,
+          danger: true,
           onPressed: () => _discard(page, sheet, controller),
         ),
       ],
@@ -64,6 +65,7 @@ void _askWithSetsLeft(
     ZButton(
       'Discard workout',
       kind: ZButtonKind.quiet,
+      danger: true,
       onPressed: () => _askToDiscard(page, controller, logged),
     ),
   ],
@@ -78,14 +80,12 @@ void _askToDiscard(
   page,
   title: 'Discard ${countText(logged, 'logged set')}?',
   buttons: (sheet) => [
+    ZButton('Keep going', onPressed: () => Navigator.of(sheet).pop()),
     ZButton(
       'Discard workout',
+      kind: ZButtonKind.quiet,
+      danger: true,
       onPressed: () => _discard(page, sheet, controller),
-    ),
-    ZButton(
-      'Keep going',
-      kind: ZButtonKind.second,
-      onPressed: () => Navigator.of(sheet).pop(),
     ),
   ],
 );

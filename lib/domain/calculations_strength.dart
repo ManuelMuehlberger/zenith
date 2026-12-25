@@ -251,6 +251,7 @@ ExerciseStrength _strength(
           sets: session.sets.length,
         ),
     ]),
+    firstKg: first,
     fromKg: from,
     toKg: to,
     withBody: _countsBody(sessions),
