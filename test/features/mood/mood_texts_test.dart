@@ -47,6 +47,22 @@ void main() {
     );
   });
 
+  test('a picked column follows a mood that is changed later', () {
+    MoodSpan weeks(List<MoodEntry> moods) => moodSpan(
+      Timeframe.months6,
+      moods,
+      first: moodAgo(100),
+      today: moodToday,
+    );
+    final view = MoodView()..choose(MoodPick.column(weeks(_all).bins.last));
+    final darker = moodList([(14, 4), (13, 4), (6, 1), (5, 1), (0, 1)]);
+
+    expect(
+      moodHeadline(darker, weeks(darker), view).note,
+      '3 workouts, darker than the week before',
+    );
+  });
+
   test('a change names its time', () {
     final view = MoodView()
       ..choose(

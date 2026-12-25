@@ -35,11 +35,15 @@ class MoodHero extends StatefulWidget {
 }
 
 class _MoodHeroState extends State<MoodHero>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, AutomaticKeepAliveClientMixin {
   late final _motion = AnimationController(
     vsync: this,
     duration: MoodMotion.arrive,
   );
+
+  /// Scrolled away and back, the mouths must not fly in a second time.
+  @override
+  bool get wantKeepAlive => true;
 
   /// Where the mouths come from and go to.
   List<Mouth>? _from;
@@ -132,57 +136,64 @@ class _MoodHeroState extends State<MoodHero>
   }
 
   @override
-  Widget build(BuildContext context) => ZCard(
-    surface: ZSurface.orange,
-    padding: EdgeInsets.zero,
-    child: LayoutBuilder(
-      builder: (context, constraints) {
-        _aim(constraints.maxWidth);
-        return AnimatedBuilder(
-          animation: _motion,
-          builder: (context, _) => Stack(
-            children: [
-              _content(context, constraints.maxWidth),
-              if (widget.view.picked)
-                Positioned(top: 12, right: 10, child: _close(context)),
-            ],
-          ),
-        );
-      },
-    ),
+  Widget build(BuildContext context) {
+    super.build(context);
+    return ZCard(
+      surface: ZSurface.orange,
+      padding: EdgeInsets.zero,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          _aim(constraints.maxWidth);
+          // Built here, once for all frames of a movement.
+          final head = moodHeadline(widget.moods, widget.span, widget.view);
+          final headline = _headline(context, head);
+          final legend = _legend();
+          return AnimatedBuilder(
+            animation: _motion,
+            builder: (context, _) => Stack(
+              children: [
+                _content(context, constraints.maxWidth, head, headline, legend),
+                if (widget.view.picked)
+                  Positioned(top: 12, right: 10, child: _close(context)),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _legend() => MoodLegend(
+    moods: [
+      for (final i in pickedMoods(widget.moods, widget.span, widget.view))
+        widget.moods[i].mood,
+    ],
+    only: widget.view.only,
+    onTap: widget.view.toggle,
   );
 
-  Widget _content(BuildContext context, double width) {
+  Widget _content(
+    BuildContext context,
+    double width,
+    MoodHeadline head,
+    Widget headline,
+    Widget legend,
+  ) {
     final t = _motion.value;
     final arriving = _arriving && !ZMotion.calm(context);
     final words = arriving ? (t * 2.5 - 1.5).clamp(0.0, 1.0) : 1.0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Opacity(opacity: words, child: _headline(context)),
-        _picture(context, width, arriving ? words : null),
-        Opacity(
-          opacity: words,
-          child: MoodLegend(
-            moods: [
-              for (final i in pickedMoods(
-                widget.moods,
-                widget.span,
-                widget.view,
-              ))
-                widget.moods[i].mood,
-            ],
-            only: widget.view.only,
-            onTap: widget.view.toggle,
-          ),
-        ),
+        Opacity(opacity: words, child: headline),
+        _picture(context, width, head, arriving ? words : null),
+        Opacity(opacity: words, child: legend),
         const SizedBox(height: 10),
       ],
     );
   }
 
-  Widget _headline(BuildContext context) {
-    final head = moodHeadline(widget.moods, widget.span, widget.view);
+  Widget _headline(BuildContext context, MoodHeadline head) {
     final long = head.title.length > (widget.view.picked ? 12 : 17);
     return Semantics(
       liveRegion: true,
@@ -211,7 +222,12 @@ class _MoodHeroState extends State<MoodHero>
   }
 
   /// The line under the mouths fades in once they have moved.
-  Widget _picture(BuildContext context, double width, double? arriving) {
+  Widget _picture(
+    BuildContext context,
+    double width,
+    MoodHeadline head,
+    double? arriving,
+  ) {
     final t = _motion.value;
     final under = arriving ?? (_moves ? (t * 3 - 2).clamp(0.0, 1.0) : 1.0);
     final layout = _layout!;
@@ -227,14 +243,9 @@ class _MoodHeroState extends State<MoodHero>
       layout: layout,
       view: widget.view,
       enabled: widget.moods.length > 1,
-      label: _describe(),
+      label: 'Mood over time, ${head.title}, ${head.note}',
       child: CustomPaint(size: Size(width, moodArtHeight), painter: painter),
     );
-  }
-
-  String _describe() {
-    final head = moodHeadline(widget.moods, widget.span, widget.view);
-    return 'Mood over time, ${head.title}, ${head.note}';
   }
 
   Widget _close(BuildContext context) => ZTap(
