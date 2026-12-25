@@ -1,0 +1,72 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/domain/profile.dart';
+import 'package:zenith/ui/training/bar_scene.dart';
+import 'package:zenith/ui/training/pin_scene.dart';
+import 'package:zenith/ui/training/plate_drawings.dart';
+import 'package:zenith/ui/training/plate_stack.dart';
+import 'package:zenith/ui/training/solid_plates.dart';
+
+import '../../helpers/redesign_checks.dart';
+
+SolidPlates _plates(
+  SolidNumbers numbers,
+  List<double> load, {
+  bool lying = false,
+}) => SolidPlates(
+  stack: PlateStack(
+    wide: (weight) => SolidPlates.wide(weight, WeightUnit.kg, lying: lying),
+    room: lying ? PinScene.room : BarScene.room,
+  )..show(load, still: true),
+  unit: WeightUnit.kg,
+  colours: PlateColours.zenith,
+  numbers: numbers,
+  lying: lying,
+);
+
+void main() {
+  test('heavier plates are not smaller', () {
+    for (final unit in WeightUnit.values) {
+      final radii = [
+        for (final weight in [2.5, 5.0, 10.0, 25.0, 45.0])
+          plateRadius(weight, unit),
+      ];
+      expect(radii, [...radii]..sort());
+    }
+  });
+
+  test('a touch finds the plate in front', () {
+    final numbers = SolidNumbers();
+    addTearDown(numbers.dispose);
+    final scene = BarScene(_plates(numbers, [25, 5]));
+
+    // The small plate stands before the middle of the large one.
+    final found = {
+      for (var x = 0.0; x < 390; x += 6)
+        for (var y = 0.0; y < 270; y += 6) scene.plateAt(Offset(x, y)),
+    };
+    expect(found, {null, 0, 1});
+    expect(scene.plateAt(const Offset(2, 2)), isNull);
+    final empty = BarScene(_plates(numbers, []));
+    expect(empty.plateAt(const Offset(195, 135)), isNull);
+  });
+
+  testWidgets('both drawings take no plate and many', (tester) async {
+    final numbers = SolidNumbers();
+    addTearDown(numbers.dispose);
+    final many = [...List.filled(12, 25.0), 20.0, 15.0, 10.0, 5.0, 2.5, 1.25];
+    for (final load in [<double>[], many]) {
+      for (final PickerDrawing drawing in [
+        BarScene(_plates(numbers, load)),
+        PinScene(_plates(numbers, load, lying: true), Swing(), height: 240),
+      ]) {
+        await pumpZ(
+          tester,
+          CustomPaint(size: Size(280, drawing.height), painter: drawing),
+          size: const Size(320, 640),
+        );
+        expect(tester.takeException(), isNull);
+      }
+    }
+  });
+}

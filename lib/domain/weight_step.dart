@@ -1,3 +1,4 @@
+import 'dumbbells.dart';
 import 'exercise.dart';
 import 'profile.dart';
 
@@ -53,8 +54,16 @@ class StepGrid {
 
 const _near = 1e-6;
 
-/// Rule UN2: the weights of [equipment] in [unit].
-StepGrid weightGrid(Equipment equipment, WeightUnit unit) {
+/// Rule UN2: the weights of [equipment] in [unit]. With the [dumbbells] of the
+/// gym those are the sizes of a dumbbell.
+StepGrid weightGrid(
+  Equipment equipment,
+  WeightUnit unit, {
+  Dumbbells? dumbbells,
+}) {
+  if (equipment == Equipment.dumbbell && dumbbells != null) {
+    return dumbbells.grid(unit);
+  }
   if (unit == WeightUnit.lb) {
     return equipment == Equipment.dumbbell
         ? const StepGrid(2.5, from: 25, coarse: 5)

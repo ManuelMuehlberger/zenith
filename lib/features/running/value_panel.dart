@@ -199,7 +199,7 @@ class _Weight extends StatelessWidget {
         child: LayoutBuilder(
           builder: (context, room) => SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: _picker(room.maxHeight),
+            child: _picker(context, room.maxHeight),
           ),
         ),
       ),
@@ -211,7 +211,7 @@ class _Weight extends StatelessWidget {
     ],
   );
 
-  Widget _picker(double room) {
+  Widget _picker(BuildContext context, double room) {
     // The workout holds the exercise as it was when it was added.
     final info =
         controller.stores.exercises.byId(exercise.exercise.id) ??
@@ -235,6 +235,13 @@ class _Weight extends StatelessWidget {
           const [],
       plates: controller.session.platesOf(exercise.id),
       onPlates: (plates) => controller.keepPlates(exercise.id, plates),
+      dumbbells: controller.dumbbells,
+      onDumbbells: () => showDumbbellSizesSheet(
+        context,
+        dumbbells: controller.dumbbells,
+        unit: unit,
+        onChanged: (next) => unawaited(controller.setDumbbells(next)),
+      ),
       room: room,
     );
   }
@@ -242,7 +249,11 @@ class _Weight extends StatelessWidget {
   Widget _buttons() {
     final unit = controller.unit;
     final shown = shownWeight(controller.entryOf(set).kg, unit);
-    final grid = weightGrid(exercise.exercise.equipment, unit);
+    final grid = weightGrid(
+      exercise.exercise.equipment,
+      unit,
+      dumbbells: controller.dumbbells,
+    );
     // What was tapped onto the bar no longer says the weight.
     void step(int way) {
       controller.keepPlates(exercise.id, null);

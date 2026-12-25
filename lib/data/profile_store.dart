@@ -89,6 +89,8 @@ class StoredProfileStore extends ChangeNotifier implements ProfileStore {
         PlateColours.zenith,
     platesOffKg: data.platesOffKg,
     platesOffLb: data.platesOffLb,
+    dumbbellsKg: data.dumbbellsKg,
+    dumbbellsLb: data.dumbbellsLb,
   );
 
   @override
@@ -115,6 +117,8 @@ class StoredProfileStore extends ChangeNotifier implements ProfileStore {
         plateColours: profile.plateColours.name,
         platesOffKg: profile.platesOffKg,
         platesOffLb: profile.platesOffLb,
+        dumbbellsKg: profile.dumbbellsKg,
+        dumbbellsLb: profile.dumbbellsLb,
       ),
     );
   });

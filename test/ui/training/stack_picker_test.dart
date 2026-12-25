@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/profile.dart';
+import 'package:zenith/ui/training/fading_edges.dart';
 import 'package:zenith/ui/training/stack_picker.dart';
+import 'package:zenith/ui/training/stack_scene.dart';
 
 import '../../helpers/redesign_checks.dart';
 
@@ -44,11 +46,27 @@ class _ParentState extends State<_Parent> {
 double _kg(WidgetTester tester) =>
     tester.state<_ParentState>(find.byType(_Parent)).kg;
 
-/// The middle of the plate that is [above] places above the pinned 45.
-Offset _plate(WidgetTester tester, int above) {
-  final stack = tester.getRect(find.byType(ListView));
-  return Offset(stack.center.dx, stack.top + 6 + 8 * 21 + 10 - above * 21);
+/// The middle of the plate that is [above] places above the pinned one. The
+/// stack is drawn smaller than the drawing is.
+Offset _plate(WidgetTester tester, double above) {
+  final stack = tester.getRect(find.byType(FadingEdges));
+  return stack.center - Offset(0, above * StackScene.pitch);
 }
+
+Future<void> _drag(WidgetTester tester, double plates) async {
+  await tester.timedDragFrom(
+    _plate(tester, 0),
+    Offset(0, plates * StackScene.pitch),
+    const Duration(seconds: 2),
+  );
+  await tester.pumpAndSettle();
+}
+
+StackScene _scene(WidgetTester tester) => tester
+    .widgetList<CustomPaint>(find.byType(CustomPaint))
+    .map((paint) => paint.painter)
+    .whereType<StackScene>()
+    .single;
 
 void main() {
   testWidgets('a tap on a plate moves the pin', (tester) async {
@@ -76,16 +94,49 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('the handle of the pin can be dragged', (tester) async {
+  testWidgets('the plates follow the finger', (tester) async {
     await pumpZ(tester, const _Parent());
-    final stack = tester.getRect(find.byType(ListView));
-    final handle = Offset(stack.right - 30, stack.top + 6 + 8 * 21 + 10);
 
-    await tester.dragFrom(handle, const Offset(0, 90));
+    await _drag(tester, -2.2);
+    expect(_kg(tester), 55);
+    await _drag(tester, 3.2);
+    expect(_kg(tester), 40);
+    expect((_scene(tester).motion.at, _scene(tester).motion.pin), (7, 1));
+  });
+
+  testWidgets('a flick goes on', (tester) async {
+    await pumpZ(tester, const _Parent());
+
+    await tester.flingFrom(_plate(tester, 0), const Offset(0, -80), 1500);
     await tester.pumpAndSettle();
 
-    expect(_kg(tester), greaterThan(45));
-    expect(_kg(tester) % 5, 0);
+    expect(_kg(tester), greaterThan(60));
+  });
+
+  testWidgets('the pin is out while a finger holds the stack', (tester) async {
+    await pumpZ(tester, const _Parent());
+    final finger = await tester.startGesture(_plate(tester, 0));
+    await finger.moveBy(const Offset(0, 30));
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 17));
+    }
+
+    expect(_scene(tester).motion.pin, 0);
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(_scene(tester).motion.pin, 1);
+  });
+
+  testWidgets('nothing moves when the phone asks for less motion', (
+    tester,
+  ) async {
+    await pumpZ(tester, const _Parent(), calm: true);
+
+    await tester.tapAt(_plate(tester, -1));
+    await tester.pump();
+
+    expect(_kg(tester), 50);
+    expect(tester.hasRunningAnimations, isFalse);
   });
 
   testWidgets('a screen reader moves the pin a plate', (tester) async {
@@ -102,14 +153,11 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('a heavy weight is scrolled to', (tester) async {
+  testWidgets('a heavy weight has as many plates as it needs', (tester) async {
     await pumpZ(tester, const _Parent(kg: 260));
-    await tester.pumpAndSettle();
 
-    final position = tester
-        .state<ScrollableState>(find.byType(Scrollable))
-        .position;
-    expect(position.pixels, greaterThan(500));
+    expect(_scene(tester).motion.at, 51);
+    expect(_scene(tester).count, greaterThan(51));
   });
 
   testWidgets('pounds offer 2.5 and 5', (tester) async {
@@ -182,39 +230,29 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('a drag above the first plate takes all plates off', (
+  testWidgets('a drag beyond the first plate takes all plates off', (
     tester,
   ) async {
     await pumpZ(tester, const _Parent(kg: 10));
-    final stack = tester.getRect(find.byType(ListView));
-    final handle = Offset(stack.right - 30, stack.top + 6 + 21 + 10);
 
-    await tester.dragFrom(handle, const Offset(0, -120));
-    await tester.pumpAndSettle();
+    await _drag(tester, 3.2);
     expect(_kg(tester), 0);
-
-    await tester.dragFrom(
-      Offset(handle.dx, stack.top + 2),
-      const Offset(0, 45),
-    );
-    await tester.pumpAndSettle();
-    expect(_kg(tester), greaterThan(0));
+    await _drag(tester, -1.2);
+    expect(_kg(tester), 5);
   });
 
-  testWidgets('gets shorter to fit, with the pin in sight', (tester) async {
-    await pumpZ(tester, const _Parent(kg: 120, room: 330));
+  testWidgets('gets shorter to fit', (tester) async {
+    await pumpZ(
+      tester,
+      const Align(
+        alignment: Alignment.topCenter,
+        child: _Parent(kg: 120, room: 330),
+      ),
+    );
 
     expect(
       tester.getSize(find.byType(StackPicker)).height,
       lessThanOrEqualTo(330),
     );
-    final stack = tester.getRect(find.byType(ListView));
-    final offset = tester
-        .state<ScrollableState>(find.byType(Scrollable))
-        .position
-        .pixels;
-    // The top of the 24th plate.
-    final pin = stack.top + 6 + 23 * 21 - offset;
-    expect(pin, inInclusiveRange(stack.top, stack.bottom - 21));
   });
 }

@@ -1,7 +1,8 @@
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/profile.dart';
-import 'package:zenith/ui/training/plate_drawings.dart';
+import 'package:zenith/ui/training/bar_scene.dart';
 import 'package:zenith/ui/training/plate_face.dart';
 import 'package:zenith/ui/training/plate_picker.dart';
 import 'package:zenith/ui/training/plates.dart';
@@ -42,12 +43,11 @@ class _ParentState extends State<_Parent> {
 
 _ParentState _state(WidgetTester tester) => tester.state(find.byType(_Parent));
 
-PlatesShown _shown(WidgetTester tester) => tester
+BarScene _bar(WidgetTester tester) => tester
     .widgetList<CustomPaint>(find.byType(CustomPaint))
     .map((paint) => paint.painter)
-    .whereType<BarDrawing>()
-    .single
-    .plates;
+    .whereType<BarScene>()
+    .single;
 
 Future<void> _tap(WidgetTester tester, String label) async {
   await tester.tap(find.bySemanticsLabel(label));
@@ -72,27 +72,83 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('the plates are grouped by size, and only the new one drops', (
-    tester,
-  ) async {
+  testWidgets(
+    'the plates are grouped by size, and only the new one slides in',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpZ(tester, const _Parent(PlateRig.bar, kg: 20));
+      await _tap(tester, 'Add two 20 kg plates');
+      await _tap(tester, 'Add two 10 kg plates');
+
+      await tester.tap(find.bySemanticsLabel('Add two 20 kg plates'));
+      await tester.pump();
+
+      final shown = _bar(tester).plates.stack.all;
+      expect([for (final plate in shown) plate.weight], [20, 20, 10]);
+      // The second 20, not the 10 that makes room.
+      expect([for (final plate in shown) plate.grown], [1, 0, 1]);
+      await tester.pumpAndSettle();
+      expect(_state(tester).plates, [20, 20, 10]);
+      expect(
+        find.text('20, 20 and 10 on each side, bar 20 kg'),
+        findsOneWidget,
+      );
+      await _tap(tester, 'Take the outer plates off');
+      expect(_state(tester).plates, [20, 20]);
+      semantics.dispose();
+    },
+  );
+
+  testWidgets('a tap on a plate takes that one off', (tester) async {
+    await pumpZ(tester, const _Parent(PlateRig.bar, kg: 80));
     final semantics = tester.ensureSemantics();
-    await pumpZ(tester, const _Parent(PlateRig.bar, kg: 20));
-    await _tap(tester, 'Add two 20 kg plates');
-    await _tap(tester, 'Add two 10 kg plates');
+    await _tap(tester, 'Add two 5 kg plates');
+    expect(_state(tester).plates, [25, 5, 5]);
+    final scene = _bar(tester);
+    final picture = tester.getRect(
+      find.bySemanticsLabel('Take the outer plates off'),
+    );
+    // Places where only the large plate behind the small ones is.
+    final behind = [
+      for (var y = 0.0; y < picture.height; y += 4)
+        if (scene.plateAt(scene.inside(Offset(175, y), picture.size)) == 0)
+          Offset(175, y),
+    ];
 
-    await tester.tap(find.bySemanticsLabel('Add two 20 kg plates'));
-    await tester.pump();
-
-    final shown = _shown(tester);
-    expect(shown.load, [20, 20, 10]);
-    // The second 20, not the 10 that moved outwards.
-    expect([for (var i = 0; i < 3; i++) shown.away(i)], [0, 30, 0]);
+    await tester.tapAt(picture.topLeft + behind.first);
     await tester.pumpAndSettle();
-    expect(_state(tester).plates, [20, 20, 10]);
-    expect(find.text('20, 20 and 10 on each side, bar 20 kg'), findsOneWidget);
-    await _tap(tester, 'Take the outer plates off');
-    expect(_state(tester).plates, [20, 20]);
+
+    expect(_state(tester).plates, [5, 5]);
+    expect(_state(tester).kg, 40);
+    // Beside the plates nothing happens.
+    await tester.tapAt(picture.topLeft + const Offset(4, 4));
+    await tester.pumpAndSettle();
+    expect(_state(tester).kg, 40);
     semantics.dispose();
+  });
+
+  testWidgets('the drawings get smaller to fit', (tester) async {
+    for (final (rig, least) in [(PlateRig.bar, 302), (PlateRig.belt, 332)]) {
+      await pumpZ(tester, const SizedBox());
+      await pumpZ(
+        tester,
+        Align(
+          alignment: Alignment.topCenter,
+          child: PlatePicker(
+            rig: rig,
+            kg: 40,
+            unit: WeightUnit.kg,
+            off: const [15],
+            room: least.toDouble(),
+            onChanged: (_) {},
+          ),
+        ),
+      );
+      expect(
+        tester.getSize(find.byType(PlatePicker)).height,
+        lessThanOrEqualTo(least),
+      );
+    }
   });
 
   testWidgets('15 kg is offered once it is switched on', (tester) async {
@@ -194,7 +250,12 @@ void main() {
 
     expect(_state(tester).kg, 12.5);
     expect(find.text('Your body weight is not included'), findsOneWidget);
-    await _tap(tester, 'Take the last plate off');
+    // A screen reader touches no plate, so the last one goes.
+    final node = tester.getSemantics(
+      find.bySemanticsLabel('Take the last plate off'),
+    );
+    node.owner!.performAction(node.id, SemanticsAction.tap);
+    await tester.pumpAndSettle();
     expect(_state(tester).kg, 10);
     semantics.dispose();
   });

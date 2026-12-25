@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/dumbbells.dart';
 import '../../domain/exercise.dart';
 import '../../domain/history.dart';
 import '../../domain/plan.dart';
@@ -26,6 +27,7 @@ void showSetsSheet(
   PastWorkoutController controller, {
   required String pastExerciseId,
   required WeightUnit unit,
+  Dumbbells? dumbbells,
 }) {
   final done = _find(controller, pastExerciseId);
   if (done == null) return;
@@ -42,6 +44,7 @@ void showSetsSheet(
               : _Sets(
                   current,
                   unit: unit,
+                  dumbbells: dumbbells,
                   onChanged: (sets) => controller.setSets(pastExerciseId, sets),
                 );
         },
@@ -60,9 +63,15 @@ PastExercise? _find(PastWorkoutController controller, String id) {
 }
 
 class _Sets extends StatelessWidget {
-  const _Sets(this.done, {required this.unit, required this.onChanged});
+  const _Sets(
+    this.done, {
+    required this.unit,
+    required this.dumbbells,
+    required this.onChanged,
+  });
   final PastExercise done;
   final WeightUnit unit;
+  final Dumbbells? dumbbells;
   final ValueChanged<List<SetEntry>> onChanged;
 
   List<SetEntry> get _sets => done.sets;
@@ -87,7 +96,11 @@ class _Sets extends StatelessWidget {
   SetStepper _weight(int index) {
     final set = _sets[index];
     final shown = shownWeight(set.kg, unit);
-    final grid = weightGrid(done.exercise.equipment, unit);
+    final grid = weightGrid(
+      done.exercise.equipment,
+      unit,
+      dumbbells: dumbbells,
+    );
     void change(double next) => _set(
       index,
       SetEntry.strength(

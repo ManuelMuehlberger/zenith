@@ -2,6 +2,8 @@
 export '../domain/weight_step.dart' show StepGrid;
 // policy: allow-public-api redesign contract
 export 'training/barbell.dart' show BarbellView;
+// policy: allow-public-api the sizes on the page and over the workout
+export 'training/dumbbell_sizes.dart';
 export 'training/plate_face.dart'; // policy: allow-public-api redesign contract
 // policy: allow-public-api redesign contract
 export 'training/plates.dart' show plateSizes;

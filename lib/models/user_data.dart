@@ -73,6 +73,10 @@ class UserData {
   final List<double> platesOffKg;
   final List<double> platesOffLb;
 
+  /// The dumbbells of the gym, empty for the usual ones.
+  final List<double> dumbbellsKg;
+  final List<double> dumbbellsLb;
+
   UserData({
     UserDataId? id,
     required this.name,
@@ -87,10 +91,14 @@ class UserData {
     this.plateColours = 'zenith',
     List<double> platesOffKg = const [15],
     List<double> platesOffLb = const [],
+    List<double> dumbbellsKg = const [],
+    List<double> dumbbellsLb = const [],
   }) : id = id ?? const Uuid().v4(),
        weightHistory = List.unmodifiable(weightHistory),
        platesOffKg = List.unmodifiable(platesOffKg),
-       platesOffLb = List.unmodifiable(platesOffLb);
+       platesOffLb = List.unmodifiable(platesOffLb),
+       dumbbellsKg = List.unmodifiable(dumbbellsKg),
+       dumbbellsLb = List.unmodifiable(dumbbellsLb);
 
   Map<String, dynamic> toMap() {
     return {
@@ -106,6 +114,8 @@ class UserData {
       'plateColours': plateColours,
       'platesOffKg': platesOffKg.join(','),
       'platesOffLb': platesOffLb.join(','),
+      'dumbbellsKg': dumbbellsKg.join(','),
+      'dumbbellsLb': dumbbellsLb.join(','),
     };
   }
 
@@ -125,6 +135,8 @@ class UserData {
       plateColours: _readNullableString(map, 'plateColours') ?? 'zenith',
       platesOffKg: _readSizes(map, 'platesOffKg', missing: '15'),
       platesOffLb: _readSizes(map, 'platesOffLb'),
+      dumbbellsKg: _readSizes(map, 'dumbbellsKg'),
+      dumbbellsLb: _readSizes(map, 'dumbbellsLb'),
     );
   }
 
@@ -142,6 +154,8 @@ class UserData {
     String? plateColours,
     List<double>? platesOffKg,
     List<double>? platesOffLb,
+    List<double>? dumbbellsKg,
+    List<double>? dumbbellsLb,
   }) {
     return UserData(
       id: id ?? this.id,
@@ -157,6 +171,8 @@ class UserData {
       plateColours: plateColours ?? this.plateColours,
       platesOffKg: platesOffKg ?? this.platesOffKg,
       platesOffLb: platesOffLb ?? this.platesOffLb,
+      dumbbellsKg: dumbbellsKg ?? this.dumbbellsKg,
+      dumbbellsLb: dumbbellsLb ?? this.dumbbellsLb,
     );
   }
 }

@@ -93,6 +93,8 @@ void main() {
 
       await tester.tap(find.text('20'));
       await tester.pump();
+      // The layout asks for one more frame, a movement would go on.
+      await tester.pump();
 
       expect(kg, 60);
       expect(tester.hasRunningAnimations, isFalse);

@@ -333,6 +333,8 @@ void main() {
         'plateColours',
         'platesOffKg',
         'platesOffLb',
+        'dumbbellsKg',
+        'dumbbellsLb',
       ]) {
         await db.execute('ALTER TABLE UserData DROP COLUMN $column');
       }

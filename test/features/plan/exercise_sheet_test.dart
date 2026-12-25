@@ -91,6 +91,30 @@ void main() {
     expect(find.text('Reps'), findsNothing);
   });
 
+  testWidgets('a dumbbell goes through the sizes of the gym', (tester) async {
+    final stores = sampleStores();
+    final profile = stores.profile.profile!;
+    await stores.profile.save(
+      profile.withDumbbells(profile.dumbbells.withOwn(.5)),
+    );
+    final dumbbell = stores.exercises.all.firstWhere(
+      (e) => e.equipment == Equipment.dumbbell,
+    );
+    await _only(stores, dumbbell);
+    await pumpPlan(tester, stores: stores);
+    await tester.tap(find.text(dumbbell.name));
+    await tester.pumpAndSettle();
+    double kg() => onPage(stores).exercises.single.sets.first.kg;
+    while (kg() > 1) {
+      await tap(tester, 'Less weight');
+    }
+
+    await tap(tester, 'Less weight');
+    expect(kg(), .5);
+    await tap(tester, 'More weight');
+    expect(kg(), 1);
+  });
+
   testWidgets('steps in pounds', (tester) async {
     final stores = sampleStores();
     await usePounds(stores);

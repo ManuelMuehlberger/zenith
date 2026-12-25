@@ -132,7 +132,7 @@ class _ProfilePageState extends State<ProfilePage> {
           onTap: () => showUnitSheet(context, _controller!),
         ),
         _row(
-          'Plates',
+          'Gym equipment',
           onTap: () => unawaited(Routes.plates(context)),
           divider: false,
         ),

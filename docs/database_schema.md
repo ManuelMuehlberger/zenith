@@ -30,6 +30,8 @@ erDiagram
         String plateColours
         String platesOffKg
         String platesOffLb
+        String dumbbellsKg
+        String dumbbellsLb
     }
 
     WeightEntry {
@@ -138,6 +140,8 @@ Stores user-specific profile information and preferences.
 | `plateColours` | String | Not Null, Default: 'zenith' | 'zenith', 'competition' or 'iron'. |
 | `platesOffKg` | String | Not Null, Default: '' | Plate sizes in kg that are switched off, separated by commas. |
 | `platesOffLb` | String | Not Null, Default: '' | The same for lb. |
+| `dumbbellsKg` | String | Not Null, Default: '' | The dumbbells of the gym in kg, separated by commas: step up to 10, step above it, heaviest one, then the odd sizes. Empty for the usual ones. |
+| `dumbbellsLb` | String | Not Null, Default: '' | The same for lb, where the larger step begins at 25. |
 
 ### `WeightEntry`
 Stores a history of the user's weight entries. Linked to `UserData`.
@@ -391,3 +395,7 @@ An app of an earlier version cannot open a version 21 database or restore a vers
 *   **PlanDraft**: the unsaved changes of the workout page, one row at most: `planId` (Primary Key), `content` (the plan as JSON, exercises by their slug) and `changedAt`. It refers to no table, because a new workout is not stored yet.
 
 `WorkoutSet.targetWeight` of a running workout stays as planned. The weight that open sets show is worked out from it and the logged sets (`WorkoutExercise.plannedWeightOf`).
+
+## Version 23
+
+*   **Profile**: `dumbbellsKg` and `dumbbellsLb` are added, empty for the usual dumbbells.

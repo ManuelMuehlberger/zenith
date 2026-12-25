@@ -4,272 +4,232 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../domain/exercise.dart';
+import '../../domain/dumbbells.dart';
 import '../../domain/profile.dart';
-import '../../domain/weight_step.dart';
 import '../../domain/wording.dart';
-import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../press.dart';
-import 'plate_drawings.dart';
+import 'dumbbell_scene.dart';
+import 'solid_motion.dart';
+import 'solid_plates.dart';
 
-/// A tile and the gap after it.
-const _tile = 66.0;
+const _shortest = 190.0;
 
-/// One dumbbell that grows with its weight, and the usual sizes beside each
-/// other.
+/// What stands below the drawing.
+const _below = 6 + ZSize.touch;
+
+/// A dumbbell that rolls along a ruler. It stops only at the sizes of the gym.
 class DumbbellPicker extends StatefulWidget {
   const DumbbellPicker({
     required this.kg,
     required this.unit,
     required this.onChanged,
+    this.dumbbells,
+    this.onSizes,
+    this.room = double.infinity,
     super.key,
   });
   final double kg;
   final WeightUnit unit;
   final ValueChanged<double> onChanged;
 
+  /// The sizes of the gym, or the usual ones.
+  final Dumbbells? dumbbells;
+
+  /// Opens the sizes of the gym.
+  final VoidCallback? onSizes;
+
+  /// The height there is for the picker.
+  final double room;
+
   @override
   State<DumbbellPicker> createState() => _DumbbellPickerState();
 }
 
-class _DumbbellPickerState extends State<DumbbellPicker> {
-  late final ScrollController _scroll = ScrollController(
-    initialScrollOffset: _sizes.selected * _tile,
-  );
+class _DumbbellPickerState extends State<DumbbellPicker>
+    with SingleTickerProviderStateMixin {
+  final _numbers = SolidNumbers();
+  final _drag = PlaceDrag(DumbbellScene.pitch);
+  late List<DumbbellMark> _marks = _marksOf(widget);
+  late double _at = _chosen.toDouble();
+  late final _motion = SolidMotion(this, _step);
 
-  /// The sizes of the grid, with the weight that is shown among them also when
-  /// it is none of them.
-  ({int count, int selected, double Function(int) at}) get _sizes {
-    final grid = weightGrid(Equipment.dumbbell, widget.unit);
-    final shown = shownWeight(widget.kg, widget.unit);
-    final position = grid.positionOf(shown);
-    final usual = position >= 0.5 && (position - position.round()).abs() < 1e-6;
-    final selected = usual ? position.round() - 1 : position.floor();
-    double at(int place) {
-      if (usual) return grid.valueAt(place + 1.0);
-      if (place == selected) return shown;
-      return grid.valueAt(place < selected ? place + 1.0 : place.toDouble());
+  static double _shown(DumbbellPicker of) => shownWeight(of.kg, of.unit);
+
+  /// The sizes, with the weight that is shown among them also when it is none
+  /// of them.
+  static List<DumbbellMark> _marksOf(DumbbellPicker of) {
+    final dumbbells = of.dumbbells ?? Dumbbells.usual(of.unit);
+    return [
+      for (final size in {
+        ...dumbbells.sizes(of.unit),
+        _shown(of),
+      }.toList()..sort())
+        (
+          shown: size,
+          kg: size / weightIn(1, of.unit),
+          own: dumbbells.own.contains(size),
+        ),
+    ];
+  }
+
+  int get _chosen {
+    final shown = _shown(widget);
+    return max(0, _marks.indexWhere((mark) => mark.shown == shown));
+  }
+
+  bool _step() {
+    final left = _chosen - _at;
+    if (left.abs() < .002) {
+      _at = _chosen.toDouble();
+      return false;
     }
-
-    final count = grid.positionOf(heaviestShown).floor() + (usual ? 0 : 1);
-    return (count: count, selected: selected, at: at);
+    _at += left * SolidMotion.share;
+    return true;
   }
 
   @override
   void didUpdateWidget(DumbbellPicker old) {
     super.didUpdateWidget(old);
-    if (old.kg == widget.kg && old.unit == widget.unit) return;
-    final offset = _sizes.selected * _tile;
-    if (!_scroll.hasClients) return;
-    if (ZMotion.calm(context)) {
-      _scroll.jumpTo(offset);
-    } else {
-      unawaited(
-        _scroll.animateTo(
-          offset,
-          duration: ZMotion.press,
-          curve: ZMotion.settle,
-        ),
-      );
+    final before = _marks;
+    _marks = _marksOf(widget);
+    if (old.unit != widget.unit || ZMotion.calm(context)) {
+      _at = _chosen.toDouble();
+      _motion.redraw();
+      return;
     }
+    if (before.length != _marks.length) _at = _sameSpot(before);
+    _motion.start();
+  }
+
+  /// Where the dumbbell lies among the new marks when one came or went.
+  double _sameSpot(List<DumbbellMark> before) {
+    final near = before[_at.round().clamp(0, before.length - 1)].shown;
+    final place = _marks.where((mark) => mark.shown < near).length;
+    return min(place + _at - _at.round(), _marks.length - 1);
   }
 
   @override
   void dispose() {
-    _scroll.dispose();
+    _motion.dispose();
+    _numbers.dispose();
     super.dispose();
   }
 
-  void _pick(double shown) {
+  void _pick(int place) {
+    final next = place.clamp(0, _marks.length - 1);
+    if (next == _chosen) return;
     unawaited(HapticFeedback.lightImpact());
-    widget.onChanged(shown / weightIn(1, widget.unit));
+    widget.onChanged(_marks[next].kg);
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final z = context.z;
-    final shown = shownWeight(widget.kg, widget.unit);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ExcludeSemantics(
-          child: CustomPaint(
-            size: const Size(double.infinity, 190),
-            painter: _Dumbbell(
-              number: numberText(shown),
-              kg: widget.kg,
-              colors: z,
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
-        SizedBox(height: 52, child: _row()),
-        const SizedBox(height: 14),
-        Text(
-          'For one dumbbell',
-          textAlign: TextAlign.center,
-          style: ZText.small.copyWith(color: z.inkSoft),
-        ),
-      ],
-    );
+  /// The dumbbell goes against the finger: to the left leads to the heavier
+  /// ones.
+  void _go(int places) {
+    if (places != 0) _pick(_chosen - places);
   }
 
-  Widget _row() => LayoutBuilder(
-    builder: (context, constraints) {
-      final sizes = _sizes;
-      return ListView.builder(
-        controller: _scroll,
-        scrollDirection: Axis.horizontal,
-        clipBehavior: Clip.none,
-        // The first and the last can reach the middle.
-        padding: EdgeInsets.symmetric(
-          horizontal: max(0, (constraints.maxWidth - _tile) / 2),
-        ),
-        itemExtent: _tile,
-        itemCount: sizes.count,
-        itemBuilder: (context, place) =>
-            _size(context, sizes.at(place), place == sizes.selected),
-      );
-    },
+  void _tap(Offset at) => _pick(
+    (_at + (at.dx - DumbbellScene.middle) / DumbbellScene.pitch).round(),
   );
 
-  Widget _size(BuildContext context, double weight, bool on) {
-    final z = context.z;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: ZTap(
-        label: '${numberText(weight)} ${widget.unit.name}',
-        selected: on,
-        corner: 18,
-        onTap: () => _pick(weight),
-        child: Container(
-          padding: const EdgeInsets.all(6),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: on ? z.selected : z.page,
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              numberText(weight),
-              style: ZText.label.copyWith(
-                fontSize: on ? 20 : null,
-                color: on ? z.onSelected : z.ink,
-              ),
+  Widget _ruler() {
+    final chosen = _chosen;
+    String weight(int place) {
+      final shown = _marks[place.clamp(0, _marks.length - 1)].shown;
+      return '${numberText(shown)} ${widget.unit.name}';
+    }
+
+    final scene = DumbbellScene(
+      marks: _marks,
+      at: () => _at,
+      numbers: _numbers,
+      repaint: _motion,
+    );
+    return Semantics(
+      container: true,
+      slider: true,
+      label: 'Dumbbell',
+      value: weight(chosen),
+      increasedValue: weight(chosen + 1),
+      decreasedValue: weight(chosen - 1),
+      onIncrease: () => _pick(chosen + 1),
+      onDecrease: () => _pick(chosen - 1),
+      excludeSemantics: true,
+      child: SizedBox(
+        height: (widget.room - _below).clamp(_shortest, DumbbellScene.high),
+        child: LayoutBuilder(
+          builder: (context, room) => GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapUp: (tap) =>
+                _tap(scene.inside(tap.localPosition, room.biggest)),
+            onHorizontalDragStart: (_) => _drag
+              ..pitch = DumbbellScene.pitch * scene.scaleIn(room.biggest)
+              ..start(),
+            onHorizontalDragUpdate: (way) => _go(_drag.move(way.delta.dx)),
+            onHorizontalDragEnd: (end) =>
+                _go(_drag.flick(end.primaryVelocity ?? 0)),
+            child: RepaintBoundary(
+              child: CustomPaint(size: Size.infinite, painter: scene),
             ),
           ),
         ),
       ),
     );
   }
-}
-
-class _Dumbbell extends PickerDrawing {
-  const _Dumbbell({
-    required this.number,
-    required this.kg,
-    required this.colors,
-  }) : super(190);
-  final String number;
-  final double kg;
-  final ZColors colors;
 
   @override
-  void draw(Canvas canvas, double end) {
-    const grip = Rect.fromLTWH(137, 85, 116, 20);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(grip, const Radius.circular(8)),
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: PlatePalette.metal,
-          stops: PlatePalette.metalStops,
-        ).createShader(grip),
-    );
-    for (var x = 155.0; x <= 236; x += 9) {
-      canvas.drawLine(
-        Offset(x, 86),
-        Offset(x, 104),
-        Paint()
-          ..color = PlatePalette.knurl
-          ..strokeWidth = 2,
-      );
-    }
-    // 1 at 22 kg, and the heads stop growing at 60.
-    final size = 0.75 + 0.5 * min(max(kg, 0), 60) / 44;
-    for (final side in [-1.0, 1.0]) {
-      _head(canvas, side, size);
-    }
-  }
-
-  void _head(Canvas canvas, double side, double size) {
-    // [side] is -1 on the left; 54 from the middle is where the head begins.
-    double x(double out) => 195 + side * (54 + out);
-    final wide = 49 * size;
-    final high = 52.2 * size;
-    final cut = 12 * size;
-    final shape = Path()
-      ..addPolygon([
-        Offset(x(wide), 95 - high + cut),
-        Offset(x(wide - 10), 95 - high),
-        Offset(x(10), 95 - high),
-        Offset(x(0), 95 - high + cut),
-        Offset(x(0), 95 + high - cut),
-        Offset(x(10), 95 + high),
-        Offset(x(wide - 10), 95 + high),
-        Offset(x(wide), 95 + high - cut),
-      ], true);
-    final dark = Paint()..color = PlatePalette.dumbbell;
-    canvas
-      ..drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromCenter(center: Offset(x(-3), 95), width: 9, height: 34),
-          const Radius.circular(3),
-        ),
-        Paint()..color = PlatePalette.dumbbellCollar,
-      )
-      ..drawPath(shape, dark)
-      ..drawPath(
-        shape,
-        dark
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 6
-          ..strokeJoin = StrokeJoin.round,
-      )
-      ..drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromCenter(
-            center: Offset(x(wide - 11), 95),
-            width: 6,
-            height: 2 * high - 16,
-          ),
-          const Radius.circular(3),
-        ),
-        Paint()..color = PlatePalette.dumbbellLight,
-      );
-    final painter = TextPainter(
-      text: TextSpan(
-        text: number,
-        style: ZText.label.copyWith(
-          fontSize: 19,
-          color: PlatePalette.zenith.first.$2,
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _ruler(),
+      const SizedBox(height: 6),
+      ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: ZSize.touch),
+        child: Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          children: [
+            Text(
+              'For one dumbbell',
+              style: ZText.small.copyWith(color: context.z.inkSoft),
+            ),
+            if (widget.onSizes case final open?) _SizesButton(onTap: open),
+          ],
         ),
       ),
-      textDirection: TextDirection.ltr,
-    )..layout(maxWidth: 200);
-    painter
-      ..paint(
-        canvas,
-        Offset(x(wide / 2), 95) - painter.size.center(Offset.zero),
-      )
-      ..dispose();
-  }
+    ],
+  );
+}
+
+class _SizesButton extends StatelessWidget {
+  const _SizesButton({required this.onTap});
+  final VoidCallback onTap;
+
+  static const _label = 'Your dumbbells';
 
   @override
-  bool shouldRepaint(_Dumbbell old) =>
-      old.number != number || old.kg != kg || old.colors != colors;
+  Widget build(BuildContext context) => ZTap(
+    label: _label,
+    corner: ZSize.touch / 2,
+    onTap: onTap,
+    child: Container(
+      constraints: const BoxConstraints(minHeight: ZSize.touch),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: ShapeDecoration(
+        color: context.z.page,
+        shape: const StadiumBorder(),
+      ),
+      child: Center(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: Text(
+          _label,
+          style: ZText.smallStrong.copyWith(color: context.z.ink),
+        ),
+      ),
+    ),
+  );
 }

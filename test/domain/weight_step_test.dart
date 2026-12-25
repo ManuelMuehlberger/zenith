@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/domain/dumbbells.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/domain/weight_step.dart';
@@ -15,6 +16,15 @@ void main() {
     expect(step(Equipment.machine), 5);
     expect(step(Equipment.cable), 2.5);
     expect(step(Equipment.bodyweight), 2.5);
+  });
+
+  test('the dumbbells of the gym are only for dumbbells', () {
+    final gym = Dumbbells.usual(WeightUnit.kg).withOwn(28.5);
+    double next(Equipment equipment) =>
+        weightGrid(equipment, WeightUnit.kg, dumbbells: gym).next(28, 1);
+
+    expect(next(Equipment.dumbbell), 28.5);
+    expect(next(Equipment.machine), 30);
   });
 
   test('steps in lb are 5, small dumbbells 2.5', () {

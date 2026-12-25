@@ -12,7 +12,7 @@ import '../../ui/training.dart';
 import 'profile_controller.dart';
 import 'profile_note.dart';
 
-/// The colours of the plates, and which sizes the gym has.
+/// The colours of the plates, and which plates and dumbbells the gym has.
 class PlatesPage extends StatefulWidget {
   const PlatesPage({super.key});
 
@@ -122,7 +122,7 @@ class _PlatesPageState extends State<PlatesPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _title('In your gym'),
+          _title('Plates in your gym'),
           const SizedBox(height: 12),
           for (final size in sizes)
             _PlateRow(
@@ -140,14 +140,32 @@ class _PlatesPageState extends State<PlatesPage> {
     );
   }
 
+  Widget _dumbbells(Profile profile) => ZCard(
+    padding: const EdgeInsets.fromLTRB(18, 16, 18, 0),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _title('Dumbbells in your gym'),
+        const SizedBox(height: 12),
+        DumbbellSizes(
+          key: ValueKey(profile.unit),
+          dumbbells: profile.dumbbells,
+          unit: profile.unit,
+          onChanged: (next) =>
+              _controller!.apply((profile) => profile.withDumbbells(next)),
+        ),
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: _controller!,
     builder: (context, _) {
       final profile = _controller!.profile;
       return ZPage(
-        header: const ZHeader(title: 'Plates'),
-        children: [_colours(profile), _gym(profile)],
+        header: const ZHeader(title: 'Gym equipment'),
+        children: [_colours(profile), _gym(profile), _dumbbells(profile)],
       );
     },
   );

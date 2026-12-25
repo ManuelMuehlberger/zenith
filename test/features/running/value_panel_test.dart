@@ -175,6 +175,26 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('an odd dumbbell is added over the workout', (tester) async {
+    await _openWeight(tester, 'Incline dumbbell', size: referenceSize);
+    final semantics = tester.ensureSemantics();
+
+    await _open(tester, 'Your dumbbells');
+    await _open(tester, 'Add');
+    // The one of the new sheet.
+    await tester.tap(find.text('Done').last);
+    await tester.pumpAndSettle();
+    expect(find.byType(DumbbellSizes), findsNothing);
+    expect(_picker(tester).dumbbells!.own, [28.5]);
+    for (var i = 0; i < 4; i++) {
+      await _open(tester, 'More weight');
+    }
+
+    // From 22: 24, 26, 28, 28.5.
+    expect(_picker(tester).kg, 28.5);
+    semantics.dispose();
+  });
+
   testWidgets('two taps of a plate stay two plates', (tester) async {
     final page = await Running.pump(tester);
     final id = page.named('Overhead press').id;

@@ -1,0 +1,222 @@
+import 'dart:math';
+import 'dart:typed_data';
+
+/// The surface of a solid: points with the direction they face, joined by
+/// triangles.
+///
+/// The triangles are listed from the far to the near end of its axis z, so that
+/// the near ones cover the far ones also where the solid is hollow.
+// policy: allow-public-api shared by the solid drawings
+class Mesh {
+  Mesh._(this.points, this.facing, this.outwards, {this.tangled = false})
+    : inwards = _turned(outwards);
+
+  final Float32List points;
+  final Float32List facing;
+
+  /// The triangles for a viewer in front of it, and for one behind it.
+  final Uint16List outwards;
+  final Uint16List inwards;
+
+  /// Whether the order along the axis is not enough, as for a ring seen from
+  /// the side.
+  final bool tangled;
+
+  static Uint16List _turned(Uint16List of) {
+    final result = Uint16List(of.length);
+    for (var i = 0; i < of.length; i += 3) {
+      final from = of.length - 3 - i;
+      result.setRange(i, i + 3, of, from);
+    }
+    return result;
+  }
+
+  /// A turned part: [profile] goes around the axis z, given as radius, height
+  /// and the roundness of the corner, from the back over the outside to the
+  /// front.
+  factory Mesh.turned(
+    List<(double, double, double)> profile, {
+    int sides = 56,
+  }) {
+    final line = _rounded(profile);
+    final outline = [
+      for (var i = 0; i < sides; i++)
+        (cos(2 * pi * i / sides), sin(2 * pi * i / sides)),
+    ];
+    return _swept(line, sides, (place, side) {
+      final (radius, height, out, front) = line[place];
+      final (x, y) = outline[side];
+      return [x * radius, y * radius, height, x * out, y * out, front];
+    });
+  }
+
+  /// A block with [corner] as its round corners and a small round edge.
+  factory Mesh.block(
+    double wide,
+    double high,
+    double deep, {
+    double corner = .14,
+    double edge = .04,
+  }) {
+    const arc = 5;
+    const sides = arc * 4;
+    final around = <(double, double, double, double)>[];
+    for (var i = 0; i < 4; i++) {
+      final x = (i == 0 || i == 3 ? 1 : -1) * (wide / 2 - corner);
+      final y = (i < 2 ? 1 : -1) * (high / 2 - corner);
+      for (var k = 0; k < arc; k++) {
+        final angle = pi / 2 * (i + k / (arc - 1));
+        around.add((x, y, cos(angle), sin(angle)));
+      }
+    }
+    final half = deep / 2;
+    // The distance from the side, the height, and where it faces.
+    final line = [
+      for (final end in [-1.0, 1.0])
+        for (final t in end < 0 ? [0.0, .5, 1.0] : [1.0, .5, 0.0])
+          (
+            edge * (1 - sin(t * pi / 2)),
+            end * (half - edge * (1 - cos(t * pi / 2))),
+            sin(t * pi / 2),
+            end * cos(t * pi / 2),
+          ),
+    ];
+    return _swept(line, sides, (place, side) {
+      final (inset, height, out, front) = line[place];
+      final (x, y, nx, ny) = around[side];
+      final reach = corner - inset;
+      return [
+        x + nx * reach,
+        y + ny * reach,
+        height,
+        nx * out,
+        ny * out,
+        front,
+      ];
+    }, closed: true);
+  }
+
+  /// A round tube bent into a ring, [high] times as high as wide.
+  factory Mesh.ring(double radius, double thick, {double high = 1}) {
+    const sides = 22;
+    const around = 9;
+    final points = <double>[];
+    final facing = <double>[];
+    final triangles = <int>[];
+    for (var i = 0; i < sides; i++) {
+      final a = 2 * pi * i / sides;
+      for (var k = 0; k < around; k++) {
+        final b = 2 * pi * k / around;
+        final reach = radius + thick * cos(b);
+        points.addAll([cos(a) * reach, sin(a) * reach * high, thick * sin(b)]);
+        facing.addAll([cos(a) * cos(b), sin(a) * cos(b), sin(b)]);
+        final next = (i + 1) % sides * around;
+        final here = i * around;
+        final more = (k + 1) % around;
+        triangles.addAll([here + k, next + k, next + more]);
+        triangles.addAll([here + k, next + more, here + more]);
+      }
+    }
+    return Mesh._(
+      Float32List.fromList(points),
+      Float32List.fromList(facing),
+      Uint16List.fromList(triangles),
+      tangled: true,
+    );
+  }
+
+  /// Joins the rings that [at] gives for each place of [line]. With [closed]
+  /// the first and the last one are filled.
+  static Mesh _swept(
+    List<(double, double, double, double)> line,
+    int sides,
+    List<double> Function(int place, int side) at, {
+    bool closed = false,
+  }) {
+    final points = <double>[];
+    final facing = <double>[];
+    for (var place = 0; place < line.length; place++) {
+      for (var side = 0; side < sides; side++) {
+        final all = at(place, side);
+        points.addAll(all.take(3));
+        facing.addAll(all.skip(3));
+      }
+    }
+    final last = (line.length - 1) * sides;
+    final bands = [for (var i = 0; i < line.length - 1; i++) i]
+      ..sort((a, b) {
+        double height(int band) => line[band].$2 + line[band + 1].$2;
+        return height(a).compareTo(height(b));
+      });
+    return Mesh._(
+      Float32List.fromList(points),
+      Float32List.fromList(facing),
+      Uint16List.fromList([
+        if (closed)
+          for (var i = 1; i < sides - 1; i++) ...[0, i + 1, i],
+        for (final band in bands)
+          for (var side = 0; side < sides; side++)
+            ..._joined(band * sides, side, (side + 1) % sides, sides),
+        if (closed)
+          for (var i = 1; i < sides - 1; i++) ...[last, last + i, last + i + 1],
+      ]),
+    );
+  }
+
+  static List<int> _joined(int ring, int side, int next, int sides) => [
+    ring + side,
+    ring + next,
+    ring + sides + next,
+    ring + side,
+    ring + sides + next,
+    ring + sides + side,
+  ];
+
+  /// The corners of [profile] made round: radius, height, and how far each
+  /// point faces outwards and to the front.
+  static List<(double, double, double, double)> _rounded(
+    List<(double, double, double)> profile,
+  ) {
+    (double, double) facing(int from) {
+      final (r, h, _) = profile[from];
+      final (r2, h2, _) = profile[from + 1];
+      final length = sqrt(pow(r2 - r, 2) + pow(h2 - h, 2));
+      return ((h2 - h) / length, -(r2 - r) / length);
+    }
+
+    final end = profile.length - 1;
+    final line = <(double, double, double, double)>[];
+    for (var i = 0; i <= end; i++) {
+      final (r, h, round) = profile[i];
+      final before = facing(max(0, i - 1));
+      final after = facing(min(i, end - 1));
+      if (i == 0 || i == end) {
+        line.add((r, h, before.$1, before.$2));
+        continue;
+      }
+      double near(int other) {
+        final (r2, h2, _) = profile[other];
+        return min(round, sqrt(pow(r2 - r, 2) + pow(h2 - h, 2)) / 2.2);
+      }
+
+      final cut = min(near(i - 1), near(i + 1));
+      // Along both sides of the corner. A side runs at a right angle to where
+      // it faces.
+      for (final t
+          in round > .05 ? const [0.0, .33, .67, 1.0] : const [0.0, 1.0]) {
+        final a = (1 - t) * (1 - t) * cut;
+        final b = t * t * cut;
+        final out = before.$1 * (1 - t) + after.$1 * t;
+        final front = before.$2 * (1 - t) + after.$2 * t;
+        final length = sqrt(out * out + front * front);
+        line.add((
+          r + before.$2 * a - after.$2 * b,
+          h - before.$1 * a + after.$1 * b,
+          out / length,
+          front / length,
+        ));
+      }
+    }
+    return line;
+  }
+}

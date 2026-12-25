@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/profile.dart';
-import '../../domain/wording.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import 'plates.dart';
@@ -30,15 +29,30 @@ abstract class PickerDrawing extends CustomPainter {
   const PickerDrawing(this.height, {super.repaint});
   final double height;
 
+  /// How much smaller it is drawn in [size].
+  double scaleIn(Size size) =>
+      min(1, min((size.width + 40) / _width, size.height / height));
+
+  Offset _start(Size size, double scale) => Offset(
+    (size.width - _width * scale) / 2,
+    (size.height - height * scale) / 2,
+  );
+
+  /// Where [at] in the widget lies in the drawing.
+  Offset inside(Offset at, Size size) {
+    final scale = scaleIn(size);
+    return (at - _start(size, scale)) / scale;
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
-    final scale = min(1.0, (size.width + 40) / _width);
-    final left = (size.width - _width * scale) / 2;
+    final scale = scaleIn(size);
+    final start = _start(size, scale);
     canvas
       ..save()
-      ..translate(left, (size.height - height * scale) / 2)
+      ..translate(start.dx, start.dy)
       ..scale(scale);
-    draw(canvas, (size.width + 20 - left) / scale);
+    draw(canvas, (size.width + 20 - start.dx) / scale);
     canvas.restore();
   }
 
@@ -74,7 +88,6 @@ class PlatesShown {
     required this.colours,
     required this.fresh,
     required this.drop,
-    required this.hole,
   });
 
   /// From the inside out.
@@ -85,9 +98,6 @@ class PlatesShown {
   /// Places in [load].
   final Set<int> fresh;
   final Animation<double> drop;
-
-  /// The colour behind the drawing, seen through the hole of a disc.
-  final Color hole;
 
   /// How far a new plate still is from its place.
   double away(int place) => fresh.contains(place)
@@ -155,24 +165,6 @@ class PlatesShown {
   }
 }
 
-/// The left end of the bar.
-// policy: allow-public-api drawing of the barbell picker
-class BarDrawing extends PickerDrawing {
-  BarDrawing(this.plates) : super(150, repaint: plates.drop);
-  final PlatesShown plates;
-
-  @override
-  void draw(Canvas canvas, double end) {
-    _metal(canvas, const Rect.fromLTWH(18, 67, 122, 16), 4);
-    _metal(canvas, Rect.fromLTRB(150, 70, max(end, _width), 80), 0);
-    plates.paint(canvas, inner: 136, middle: 75, room: 118);
-    _metal(canvas, const Rect.fromLTWH(138, 58, 12, 34), 4);
-  }
-
-  @override
-  bool shouldRepaint(BarDrawing old) => plates.differs(old.plates);
-}
-
 /// The sled of a machine with plates on both sides.
 // policy: allow-public-api drawing of the plate machine picker
 class SledDrawing extends PickerDrawing {
@@ -202,101 +194,4 @@ class SledDrawing extends PickerDrawing {
 
   @override
   bool shouldRepaint(SledDrawing old) => plates.differs(old.plates);
-}
-
-/// The belt with the added plates hanging from it, seen from the front.
-// policy: allow-public-api drawing of the bodyweight picker
-class BeltDrawing extends PickerDrawing {
-  BeltDrawing(this.plates) : super(206, repaint: plates.drop);
-  final PlatesShown plates;
-
-  @override
-  void draw(Canvas canvas, double end) {
-    canvas
-      ..drawPath(
-        Path()
-          ..moveTo(92, 22)
-          ..cubicTo(120, 52, 270, 52, 298, 22),
-        _line(PlatePalette.belt, 22),
-      )
-      ..drawPath(
-        Path()
-          ..moveTo(112, 34)
-          ..cubicTo(124, 42, 140, 46, 150, 47)
-          ..moveTo(240, 47)
-          ..cubicTo(250, 46, 266, 42, 278, 34),
-        _line(PlatePalette.stitches, 3),
-      );
-    _chain(canvas);
-    _discs(canvas);
-    canvas.drawLine(
-      const Offset(195, 106),
-      const Offset(195, 148),
-      _line(PlatePalette.chain, 5),
-    );
-  }
-
-  void _chain(Canvas canvas) {
-    const link = Rect.fromLTRB(-6, -4, 6, 4);
-    for (var i = 0; i < 6; i++) {
-      for (final side in [1, -1]) {
-        canvas
-          ..save()
-          ..translate(195 - side * (55 - 9.6 * i), 52 + 10.4 * i)
-          ..rotate(side * 47 * pi / 180)
-          ..drawOval(link, _line(PlatePalette.chain, 2.6))
-          ..restore();
-      }
-    }
-  }
-
-  /// One disc for each size that hangs there, the heaviest behind, with how
-  /// many there are.
-  void _discs(Canvas canvas) {
-    final sizes = plates.load.toSet().toList()..sort((a, b) => b.compareTo(a));
-    if (sizes.isEmpty) return;
-    final step = min(16.0, 40 / sizes.length);
-    for (var i = 0; i < sizes.length; i++) {
-      final weight = sizes[i];
-      final count = plates.load.where((plate) => plate == weight).length;
-      final (fill, ink) = plateLook(plates.colours, weight, plates.unit);
-      final away = plates.away(plates.load.lastIndexOf(weight));
-      final middle = Offset(195, 152 + away);
-      final radius = 48 - i * step;
-      canvas
-        ..drawCircle(middle, radius, Paint()..color = fill)
-        ..drawCircle(middle, radius, _line(PlatePalette.sideEdge, 1));
-      // The rim of the largest disc.
-      if (i == 0) {
-        canvas.drawCircle(middle, radius - 9, _line(PlatePalette.faceEdge, 2));
-      }
-      final inner = i == sizes.length - 1 ? 8 : radius - step;
-      _label(
-        canvas,
-        count == 1 ? numberText(weight) : '$count × ${numberText(weight)}',
-        middle + Offset(0, (radius + inner) / 2),
-        ZText.tiny.copyWith(
-          fontSize: min(12, step + 1),
-          fontVariations: ZText.label.fontVariations,
-          color: ink,
-        ),
-      );
-    }
-    canvas
-      ..drawCircle(const Offset(195, 152), 8, Paint()..color = plates.hole)
-      ..drawCircle(const Offset(195, 152), 8, _line(PlatePalette.stackHole, 1));
-  }
-
-  void _label(Canvas canvas, String text, Offset middle, TextStyle style) {
-    final painter = TextPainter(
-      text: TextSpan(text: text, style: style),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    painter
-      ..paint(canvas, middle - painter.size.center(Offset.zero))
-      ..dispose();
-  }
-
-  @override
-  bool shouldRepaint(BeltDrawing old) => plates.differs(old.plates);
 }

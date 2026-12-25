@@ -1,0 +1,45 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenith/ui/solid/mesh.dart';
+import 'package:zenith/ui/solid/light.dart';
+import 'package:zenith/ui/solid/solid_canvas.dart';
+import 'package:zenith/ui/solid/space.dart';
+
+import '../../helpers/redesign_checks.dart';
+
+final _camera = Camera(
+  eye: const Vec(0, 2, 10),
+  target: const Vec(0, 0, 0),
+  focus: 200,
+  middle: const Offset(100, 100),
+);
+
+class _Solids extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final solid = SolidCanvas(canvas, _camera);
+    final meshes = [
+      Mesh.turned(const [(.5, -.2, 0), (.5, .2, .05), (0, .2, 0)]),
+      Mesh.block(1, 1, 1),
+      Mesh.ring(.5, .1, high: 1.5),
+    ];
+    for (final mesh in meshes) {
+      solid.solid(mesh, Pose.turnY(.5), Stuff(Color(0xFF808080)));
+    }
+    canvas.drawPath(solid.shade(Pose.none, 1, -1), Paint());
+  }
+
+  @override
+  bool shouldRepaint(_Solids old) => false;
+}
+
+void main() {
+  testWidgets('every kind of solid can be drawn', (tester) async {
+    await pumpZ(
+      tester,
+      CustomPaint(size: const Size(200, 200), painter: _Solids()),
+    );
+
+    expect(tester.takeException(), isNull);
+  });
+}

@@ -8,28 +8,21 @@ import '../../domain/exercise.dart';
 import '../../domain/profile.dart';
 import '../../domain/weight_step.dart';
 import '../../domain/wording.dart';
-import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../press.dart';
+import 'fading_edges.dart';
+import 'solid_motion.dart';
+import 'solid_plates.dart';
+import 'stack_scene.dart';
 
-/// The measures of the stack, in a drawing 350 wide.
-const _width = 350.0;
-const _tallest = 300.0;
+const _tallest = 340.0;
 const _shortest = 190.0;
 
 /// What stands below the stack: the small weights and the hint.
 const _below = 14 + ZSize.touch + 14 + 24;
-const _top = 24.0;
-const _pitch = 21.0;
-const _gap = 16.0;
 
-/// How many plates at most stay above the pinned one when the stack has to
-/// scroll, and how many below.
-const _mostAbove = 8;
-const _keptBelow = 4;
-
-/// The weight stack of a machine or cable: a pin to drag or a plate to tap, and
-/// small weights on top.
+/// The weight stack of a machine or cable, close to its pin: swipe the plates
+/// past it or tap one. Small weights come on top.
 class StackPicker extends StatefulWidget {
   const StackPicker({
     required this.equipment,
@@ -51,15 +44,17 @@ class StackPicker extends StatefulWidget {
   State<StackPicker> createState() => _StackPickerState();
 }
 
-class _StackPickerState extends State<StackPicker> {
+class _StackPickerState extends State<StackPicker>
+    with SingleTickerProviderStateMixin {
   /// The small weight that was chosen last.
   var _extra = 0.0;
 
-  /// How far the pin was dragged since it last moved.
-  var _dragged = 0.0;
-
-  late final ScrollController _scroll = ScrollController(
-    initialScrollOffset: _offsetFor(_pinned),
+  final _numbers = SolidNumbers();
+  final _drag = PlaceDrag(StackScene.pitch);
+  late final _stackMotion = StackMotion(_pinned);
+  late final _motion = SolidMotion(
+    this,
+    () => _stackMotion.step(SolidMotion.share),
   );
 
   double get _shown => shownWeight(widget.kg, widget.unit);
@@ -101,31 +96,22 @@ class _StackPickerState extends State<StackPicker> {
 
   double get _height => (widget.room - _below).clamp(_shortest, _tallest);
 
-  int get _above => min(_mostAbove, (_height - _top) ~/ _pitch - _keptBelow);
-
-  double _offsetFor(int place) => max(0, place - _above) * _pitch;
-
   @override
   void didUpdateWidget(StackPicker old) {
     super.didUpdateWidget(old);
-    if (old.kg != widget.kg || old.unit != widget.unit) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
-    }
-  }
-
-  /// Scrolls when the pinned plate has left the window.
-  void _reveal() {
-    if (!mounted || !_scroll.hasClients) return;
-    final position = _scroll.position;
-    final top = _pinned * _pitch;
-    final end = position.pixels + position.viewportDimension;
-    if (top >= position.pixels && top + _pitch + _gap <= end) return;
-    _scroll.jumpTo(min(_offsetFor(_pinned), position.maxScrollExtent));
+    final still =
+        ZMotion.calm(context) ||
+        old.unit != widget.unit ||
+        old.equipment != widget.equipment;
+    if (_pinned == _stackMotion.goal && !still) return;
+    _stackMotion.go(_pinned, still: still);
+    still ? _motion.redraw() : _motion.start();
   }
 
   @override
   void dispose() {
-    _scroll.dispose();
+    _motion.dispose();
+    _numbers.dispose();
     super.dispose();
   }
 
@@ -138,12 +124,28 @@ class _StackPickerState extends State<StackPicker> {
 
   void _pin(int place) => _send(_at(place));
 
-  void _drag(DragUpdateDetails details) {
-    _dragged += details.primaryDelta!;
-    final places = _dragged ~/ _pitch;
+  /// The plates follow the finger: upwards leads to the heavier ones.
+  void _go(int places) {
     if (places == 0) return;
-    _dragged -= places * _pitch;
     _pin((places < 0 ? _under : _pinned) + places);
+  }
+
+  void _hold(bool held) {
+    if (_stackMotion.held == held || ZMotion.calm(context)) return;
+    _stackMotion.held = held;
+    _motion.start();
+  }
+
+  void _start(StackScene scene, Size size) {
+    _drag
+      ..pitch = StackScene.pitch * scene.scaleIn(size)
+      ..start();
+    _hold(true);
+  }
+
+  void _end(DragEndDetails details) {
+    _hold(false);
+    _go(-_drag.flick(details.primaryVelocity ?? 0));
   }
 
   @override
@@ -153,9 +155,7 @@ class _StackPickerState extends State<StackPicker> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Center(
-          child: FittedBox(fit: BoxFit.scaleDown, child: _stack(context)),
-        ),
+        _stack(context),
         const SizedBox(height: 14),
         Row(
           spacing: 8,
@@ -165,7 +165,7 @@ class _StackPickerState extends State<StackPicker> {
         ),
         const SizedBox(height: 14),
         Text(
-          'Move the pin, or tap a plate',
+          'Swipe, or tap a plate',
           textAlign: TextAlign.center,
           style: ZText.small.copyWith(color: z.inkSoft),
         ),
@@ -206,11 +206,18 @@ class _StackPickerState extends State<StackPicker> {
   }
 
   Widget _stack(BuildContext context) {
-    final z = context.z;
     final pinned = _pinned;
     String weight(double shown) => '${numberText(shown)} ${widget.unit.name}';
     final more = _at(pinned + 1);
     final less = _at(_under - 1);
+    final scene = StackScene(
+      motion: _stackMotion,
+      count: _count,
+      label: (place) => numberText((place + 1) * _step),
+      numbers: _numbers,
+      height: _height,
+      repaint: _motion,
+    );
     return Semantics(
       container: true,
       label: 'Weight stack',
@@ -221,181 +228,26 @@ class _StackPickerState extends State<StackPicker> {
       onDecrease: () => _pin(_under - 1),
       excludeSemantics: true,
       child: SizedBox(
-        width: _width,
         height: _height,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: CustomPaint(
-                painter: _Frame(colors: z, parked: pinned < 0),
+        child: LayoutBuilder(
+          builder: (context, room) => GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapUp: (tap) => _pin(
+              scene.placeAt(scene.inside(tap.localPosition, room.biggest)),
+            ),
+            onVerticalDragStart: (_) => _start(scene, room.biggest),
+            onVerticalDragUpdate: (way) => _go(-_drag.move(way.delta.dy)),
+            onVerticalDragEnd: _end,
+            onVerticalDragCancel: () => _hold(false),
+            child: FadingEdges(
+              below: true,
+              child: RepaintBoundary(
+                child: CustomPaint(size: Size.infinite, painter: scene),
               ),
             ),
-            Positioned.fill(top: _top, child: _plates(context, pinned)),
-            // Wide enough for a finger on the handle of the pin.
-            Positioned(
-              right: 0,
-              top: 0,
-              bottom: 0,
-              width: 84,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onVerticalDragStart: (_) => _dragged = 0,
-                onVerticalDragUpdate: _drag,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _plates(BuildContext context, int pinned) {
-    final z = context.z;
-    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2);
-    double extent(int place) => place == pinned ? _pitch + _gap : _pitch;
-    return ListView.builder(
-      controller: _scroll,
-      padding: const EdgeInsets.only(top: 6),
-      itemCount: _count,
-      itemExtentBuilder: (place, _) => extent(place),
-      itemBuilder: (context, place) => GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => _pin(place),
-        child: CustomPaint(
-          painter: _Plate(
-            text: numberText((place + 1) * _step),
-            lifted: place <= pinned,
-            pinned: place == pinned,
-            colors: z,
-            scaler: scaler,
           ),
         ),
       ),
     );
   }
-}
-
-/// The guide rails and the head of the stack. With [parked] the pin is in the
-/// head, above the first plate.
-class _Frame extends CustomPainter {
-  const _Frame({required this.colors, required this.parked});
-  final ZColors colors;
-  final bool parked;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    for (final x in [72.0, 271.0]) {
-      final rail = Rect.fromLTWH(x, 0, 7, size.height);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(rail, const Radius.circular(3)),
-        Paint()
-          ..shader = const LinearGradient(
-            colors: PlatePalette.metal,
-            stops: PlatePalette.metalStops,
-          ).createShader(rail),
-      );
-    }
-    final paint = Paint()..color = colors.ink;
-    if (parked) {
-      canvas
-        ..save()
-        ..translate(0, 26 - 9.5);
-      _paintPin(canvas, colors);
-      canvas.restore();
-    }
-    canvas
-      ..drawRect(const Rect.fromLTWH(172.5, 0, 5, _top + 10), paint)
-      ..drawRRect(
-        RRect.fromLTRBR(158, 20, 192, 32, const Radius.circular(4)),
-        paint,
-      );
-  }
-
-  @override
-  bool shouldRepaint(_Frame old) =>
-      old.colors != colors || old.parked != parked;
-}
-
-/// The pin in its plate, the hole at x 175 and y 9.5.
-void _paintPin(Canvas canvas, ZColors colors) {
-  final ink = Paint()..color = colors.ink;
-  final arrows = Paint()
-    ..color = colors.card
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 2
-    ..strokeCap = StrokeCap.round
-    ..strokeJoin = StrokeJoin.round;
-  canvas
-    ..drawRRect(
-      RRect.fromLTRBR(171, 6.5, 295, 12.5, const Radius.circular(3)),
-      ink,
-    )
-    ..drawCircle(const Offset(306, 9.5), 15, ink)
-    ..drawPath(
-      Path()
-        ..moveTo(306, 3.5)
-        ..relativeLineTo(0, 12)
-        ..moveTo(302.5, 6.5)
-        ..relativeLineTo(3.5, -3.5)
-        ..relativeLineTo(3.5, 3.5)
-        ..moveTo(302.5, 12.5)
-        ..relativeLineTo(3.5, 3.5)
-        ..relativeLineTo(3.5, -3.5),
-      arrows,
-    );
-}
-
-/// One plate of the stack, with the pin when it is in it.
-class _Plate extends CustomPainter {
-  const _Plate({
-    required this.text,
-    required this.lifted,
-    required this.pinned,
-    required this.colors,
-    required this.scaler,
-  });
-  final String text;
-  final bool lifted;
-  final bool pinned;
-  final ZColors colors;
-  final TextScaler scaler;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRRect(
-      RRect.fromLTRBR(86, 0, 264, _pitch - 2, const Radius.circular(4)),
-      Paint()..color = lifted ? colors.accent : PlatePalette.stackIdle,
-    );
-    final painter = TextPainter(
-      text: TextSpan(
-        text: text,
-        style: ZText.tiny.copyWith(
-          fontVariations: ZText.label.fontVariations,
-          color: lifted ? colors.onAccent : colors.inkSoft,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-      textScaler: scaler,
-    )..layout();
-    painter
-      ..paint(canvas, Offset(104, (_pitch - 2 - painter.height) / 2))
-      ..dispose();
-    if (pinned) {
-      _paintPin(canvas, colors);
-    } else {
-      canvas.drawCircle(
-        const Offset(175, 9.5),
-        3.2,
-        Paint()..color = PlatePalette.stackHole,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Plate old) =>
-      old.text != text ||
-      old.lifted != lifted ||
-      old.pinned != pinned ||
-      old.colors != colors ||
-      old.scaler != scaler;
 }

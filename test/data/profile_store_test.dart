@@ -155,6 +155,8 @@ void main() {
         plateColours: PlateColours.competition,
         platesOffKg: [25],
         platesOffLb: [35, 2.5],
+        dumbbellsKg: [1, 2, 50, 28.5],
+        dumbbellsLb: [5, 10, 120],
       ),
     );
 
@@ -166,5 +168,7 @@ void main() {
     );
     expect(loaded.platesOffKg, [25.0]);
     expect(loaded.platesOffLb, [35.0, 2.5]);
+    expect(loaded.dumbbellsKg, [1, 2, 50, 28.5]);
+    expect(loaded.dumbbellsLb, [5, 10, 120]);
   });
 }

@@ -200,6 +200,7 @@ class _PastWorkoutPageState extends State<PastWorkoutPage> {
                 controller,
                 pastExerciseId: id,
                 unit: unit,
+                dumbbells: stores.profile.profile?.dumbbells,
               ),
             ),
             PastMoodCard(
