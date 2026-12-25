@@ -67,8 +67,7 @@ abstract final class CalfRaise {
   static MachineKit _beam() {
     final kit = MachineKit()
       ..beam((0, 0), (-3.62, 1.5), wide: .44, deep: .44)
-      ..beam((-3.95, 1.2), (-3.95, 1.55), wide: .34, deep: 1.4)
-      ..pin((-3.95, 1.62), -1.86, 1.86, .1);
+      ..beam((-3.95, 1.2), (-3.95, 1.55), wide: .34, deep: 1.4);
     for (final side in const [1.0, -1.0]) {
       kit
         ..cushion(
@@ -80,15 +79,19 @@ abstract final class CalfRaise {
         )
         ..upon(
           () => kit.pin(
-            (-3.95, 1.62),
+            (-3.95, 1.56),
             side * .95,
             side * 1.36,
             .16,
             stuff: Parts.dark,
           ),
         )
-        ..pin((0, 0), side * .27, side * .45, .42)
-        ..pin((-1.05, .5), side * .23, side * .4, .33);
+        ..pin((-3.95, 1.56), side * .7, side * 1.86, .1)
+        ..upon(() {
+          kit
+            ..pin((0, 0), side * .27, side * .45, .42)
+            ..pin((-1.05, .5), side * .23, side * .4, .33);
+        });
     }
     return kit;
   }

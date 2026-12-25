@@ -35,6 +35,7 @@ class LiftRow extends StatelessWidget {
 
   static const double _arrow = 18;
   static const double _beforeArrow = 6;
+  static const double _between = 12;
 
   /// How far the peach of a chosen row reaches past its text.
   static const double _bleed = 12;
@@ -110,15 +111,16 @@ class LiftRow extends StatelessWidget {
       ),
       if (stacked)
         Wrap(
-          spacing: 12,
+          spacing: _between,
           children: [_detail(context), if (value.isNotEmpty) _value(context)],
         ),
     ],
   );
 
   List<Widget> _numbers(BuildContext context) => [
+    const SizedBox(width: _between),
     _detail(context),
-    const SizedBox(width: 12),
+    const SizedBox(width: _between),
     ConstrainedBox(
       constraints: BoxConstraints(minWidth: valueWidth),
       child: Align(
