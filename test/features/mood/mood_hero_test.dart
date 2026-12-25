@@ -56,4 +56,29 @@ void main() {
     await tester.pump();
     expect(tester.hasRunningAnimations, isFalse);
   });
+
+  testWidgets('does not fly in again after scrolling back', (tester) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final view = MoodView();
+    await pumpZ(
+      tester,
+      ListView(
+        controller: scroll,
+        children: [
+          MoodHero(moods: _all, span: _span, view: view),
+          const SizedBox(height: 6000),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    scroll.jumpTo(5000);
+    await tester.pumpAndSettle();
+    scroll.jumpTo(0);
+    await tester.pump();
+
+    expect(find.byType(MoodHero), findsOneWidget);
+    expect(tester.hasRunningAnimations, isFalse);
+  });
 }

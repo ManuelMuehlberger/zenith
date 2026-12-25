@@ -88,7 +88,8 @@ String _against(MoodSpan span, MoodBin bin) {
   final at = span.bins.indexWhere((b) => b.from == bin.from);
   if (at < 1) return '';
   final before = span.bins[at - 1];
-  final word = switch (moodTrend(bin.mean - before.mean)) {
+  // Not [bin] itself: a mood may have changed since it was picked.
+  final word = switch (moodTrend(span.bins[at].mean - before.mean)) {
     MoodTrend.brighter => 'brighter than',
     MoodTrend.darker => 'darker than',
     MoodTrend.steady => 'like',
