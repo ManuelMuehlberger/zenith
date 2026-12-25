@@ -23,6 +23,8 @@ void main() {
     expect(stores.now().year, greaterThan(2000));
     expect(stores.debug, isNull);
     expect(stores.liveTarget, isNull);
+    expect(stores.health, isNull);
+    expect(HealthIssue.values, hasLength(4));
     // These names come from the phones.
     expect(
       [for (final target in LiveTarget.values) target.name],

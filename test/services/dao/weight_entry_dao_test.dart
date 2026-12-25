@@ -43,4 +43,29 @@ void main() {
     expect(second.single.id, first.single.id);
     expect(second.single.value, 81);
   });
+
+  test('weights of the health app stay beside the own one of a day', () async {
+    WeightEntry read(String id, int day, double kg) => WeightEntry.fromHealth(
+      id,
+      timestamp: DateTime(2026, 6, day, 7),
+      value: kg,
+    );
+    await dao.replaceDay(
+      'user',
+      WeightEntry(timestamp: DateTime(2026, 6, 1, 8), value: 80),
+    );
+
+    await dao.keepHealthWeights('user', [read('A', 1, 82), read('B', 2, 83)]);
+    await dao.replaceDay(
+      'user',
+      WeightEntry(timestamp: DateTime(2026, 6, 1, 9), value: 81),
+    );
+    final entries = await dao.keepHealthWeights(
+      'user',
+      [read('A', 1, 82.5)],
+      gone: [WeightEntry.idFromHealth('B')],
+    );
+
+    expect(entries.map((entry) => entry.value), [82.5, 81]);
+  });
 }

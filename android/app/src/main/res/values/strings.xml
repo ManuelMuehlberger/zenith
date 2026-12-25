@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="health_title">Zenith and your body weight</string>
+    <string name="health_text">Zenith reads the body weights in Health Connect and shows them in its graph. What you enter in Zenith is written to Health Connect. Nothing else is read, and nothing leaves this phone. You can switch it off in Zenith under Profile.</string>
+</resources>

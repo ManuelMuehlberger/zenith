@@ -12,6 +12,7 @@ import '../../ui/surfaces.dart';
 import 'backup_actions.dart';
 import 'debug_section.dart';
 import 'edit_profile_sheet.dart';
+import 'health_sheet.dart';
 import 'profile_controller.dart';
 import 'profile_head.dart';
 import 'profile_note.dart';
@@ -140,6 +141,12 @@ class _ProfilePageState extends State<ProfilePage> {
     SettingsSection(
       'Your data',
       rows: [
+        if (_stores!.health case final health? when health.isAvailable)
+          _row(
+            health.name,
+            value: health.isOn ? 'On' : 'Off',
+            onTap: () => showHealthSheet(context, health),
+          ),
         _row('Save a backup', onTap: _save),
         _row('Restore a backup', onTap: _restore, divider: false),
       ],
@@ -154,7 +161,10 @@ class _ProfilePageState extends State<ProfilePage> {
     Padding(
       padding: const EdgeInsets.all(8),
       child: Text(
-        'Your data stays on this phone. No ads, no tracking.',
+        _stores!.health?.isOn ?? false
+            ? 'Your data stays on this phone. Only your body weight is shared '
+                  'with ${_stores!.health!.name}. No ads, no tracking.'
+            : 'Your data stays on this phone. No ads, no tracking.',
         style: ZText.small.copyWith(color: context.z.inkSoft),
       ),
     ),
@@ -163,7 +173,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: _controller!,
+    listenable: Listenable.merge([_controller, _stores!.health]),
     builder: (context, _) => ZPage(
       header: const ZHeader(title: 'Profile'),
       children: _sections(_controller!.profile),

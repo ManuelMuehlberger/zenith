@@ -1066,6 +1066,43 @@ abstract interface class InsightsReader implements Listenable {
   int get doneThisWeek;
 }
 
+/// Why body weights do not go both ways although the sync is on, or why it could
+/// not be switched on.
+enum HealthIssue { refused, readRefused, writeRefused, failed }
+
+/// Keeps the body weight the same here and in the health app of the phone.
+abstract interface class HealthStore implements Listenable {
+  /// `Apple Health` or `Health Connect`
+  String get name;
+
+  /// Whether this phone has one.
+  bool get isAvailable;
+  bool get isOn;
+
+  /// Null while all is well.
+  HealthIssue? get issue;
+
+  /// How many days have a weight that was entered here.
+  int get ownWeights;
+
+  /// Whether any weight came from there. An iPhone does not tell that reading
+  /// was refused.
+  bool get hasRead;
+
+  /// Asks for the permissions. [withOlder] also writes the weights from before.
+  /// False if nothing was allowed.
+  Future<bool> turnOn({required bool withOlder});
+
+  /// What was read and written so far stays.
+  Future<void> turnOff();
+
+  /// Reads what is new there and writes what is new here, if it is on.
+  Future<void> sync();
+
+  /// Opens the health app. False where only the person can go there.
+  Future<bool> openSettings();
+}
+
 enum BackupResult { done, cancelled, notABackup, tooNew, failed }
 
 abstract interface class BackupStore {
@@ -1092,6 +1129,7 @@ class AppStores {
     required this.insights,
     required this.backup,
     this.now = DateTime.now,
+    this.health,
     this.debug,
     this.liveTarget,
   });
@@ -1103,6 +1141,9 @@ class AppStores {
   final InsightsReader insights;
   final BackupStore backup;
   final Clock now;
+
+  /// Null in samples.
+  final HealthStore? health;
 
   /// Null in an app without the debug section.
   final DebugStore? debug;

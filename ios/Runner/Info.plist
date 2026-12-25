@@ -30,6 +30,10 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Zenith shows the body weights that your scale and other apps put into Apple Health.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Zenith adds the body weight that you enter in Zenith to Apple Health.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Zenith uses a photo you choose as the picture of an exercise.</string>
 	<key>NSSupportsLiveActivities</key>

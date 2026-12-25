@@ -48,6 +48,8 @@ void main() {
     expect(workouts.where((w) => w.mood != null), isNotEmpty);
     expect(workouts.where((w) => w.notes != null), isNotEmpty);
     expect(history.weights.length, greaterThan(100));
+    // Or they would go to the health app of the phone.
+    expect(history.weights.every((entry) => entry.isMadeUp), isTrue);
   });
 
   test('has every kind of exercise, and each one of the list exists', () {
