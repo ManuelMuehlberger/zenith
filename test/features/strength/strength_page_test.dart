@@ -4,8 +4,9 @@ import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/features/strength/exercise_progress_page.dart';
 import 'package:zenith/features/strength/lift_row.dart';
+import 'package:zenith/features/strength/strength_glow.dart';
 import 'package:zenith/features/strength/strength_page.dart';
-import 'package:zenith/ui/charts.dart';
+import 'package:zenith/features/strength/waves_graph.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'strength_harness.dart';
@@ -13,41 +14,106 @@ import 'strength_harness.dart';
 List<LiftRow> _rows(WidgetTester tester) =>
     tester.widgetList<LiftRow>(find.byType(LiftRow)).toList();
 
+Future<void> _all(WidgetTester tester) async {
+  await tapLabel(tester, 'Timeframe, now 7 days. Change it');
+  await tapLabel(tester, 'All');
+}
+
 void main() {
   testWidgets('opens with the muscle of the route and filters by chip', (
     tester,
   ) async {
     await pumpPage(tester, const StrengthPage(muscle: Muscle.quads));
-    expect(find.text('Quads, in 7 days'), findsOneWidget);
+    expect(find.textContaining('Quads, '), findsOneWidget);
     expect(_rows(tester).map((r) => r.name), ['Front squat', 'Leg press']);
 
-    await tapLabel(tester, 'All');
-    expect(find.text('All exercises, in 7 days'), findsOneWidget);
+    await tester.ensureVisible(find.text('All'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Quads, '), findsNothing);
     expect(_rows(tester), hasLength(12));
   });
 
-  testWidgets('opens an exercise from its row', (tester) async {
-    await pumpPage(tester, const StrengthPage());
-
-    await tapLabel(tester, RegExp(r'^Bench press, \d'));
-
-    expect(find.byType(ExerciseProgressPage), findsOneWidget);
-  });
-
-  testWidgets('split, picks a line with one tap and opens with two', (
+  testWidgets('shows one exercise alone and opens it from the button', (
     tester,
   ) async {
     await pumpPage(tester, const StrengthPage());
-    await tapLabel(tester, 'Split');
-    expect(_rows(tester).where((r) => r.arrow), hasLength(1));
+    expect(find.text('Open exercise'), findsNothing);
 
     await tapLabel(tester, RegExp(r'^Bench press, \d'));
-    expect(find.byType(ExerciseProgressPage), findsNothing);
-    expect(find.text('Bench press, in 7 days'), findsOneWidget);
-    expect(_rows(tester).singleWhere((r) => r.chosen!).name, 'Bench press');
+    expect(find.textContaining('Bench press, '), findsWidgets);
+    expect(
+      _rows(tester).singleWhere((r) => r.highlighted!).name,
+      'Bench press',
+    );
+    expect(find.bySemanticsLabel('Close'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^Overall, ')), findsNothing);
 
-    await tapLabel(tester, RegExp(r'^Bench press, \d'));
+    await tapLabel(tester, 'Open exercise');
     expect(find.byType(ExerciseProgressPage), findsOneWidget);
+  });
+
+  testWidgets('brings all back with the close button or a tap', (tester) async {
+    await pumpPage(tester, const StrengthPage());
+    await tapLabel(tester, RegExp(r'^Bench press, \d'));
+    await tapLabel(tester, 'Close');
+    expect(find.text('Open exercise'), findsNothing);
+
+    await tapLabel(tester, RegExp(r'^Bench press, \d'));
+    await tester.tap(find.byType(WavesGraph));
+    await tester.pumpAndSettle();
+    expect(find.text('Open exercise'), findsNothing);
+  });
+
+  testWidgets('keeps the hill alone after a tap on Overall', (tester) async {
+    await pumpPage(tester, const StrengthPage());
+    final overall = RegExp('^Overall, ');
+
+    await tapLabel(tester, overall);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel(overall)),
+      isSemantics(isSelected: true),
+    );
+    await tapLabel(tester, overall);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel(overall)),
+      isSemantics(isSelected: false),
+    );
+  });
+
+  testWidgets('goes back in time while dragged and returns', (tester) async {
+    await pumpPage(tester, const StrengthPage());
+    await _all(tester);
+    final since = find.textContaining('stronger since');
+    expect(since, findsOneWidget);
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byType(WavesGraph)),
+    );
+    await gesture.moveBy(const Offset(-60, 0));
+    await gesture.moveBy(const Offset(-20, 0));
+    await tester.pump();
+    expect(since, findsNothing);
+    expect(find.textContaining(RegExp('^(in|on) ')), findsOneWidget);
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(since, findsOneWidget);
+  });
+
+  testWidgets('switches to the figure, picks a muscle and keeps it', (
+    tester,
+  ) async {
+    await pumpPage(tester, const StrengthPage());
+    await tapLabel(tester, 'Show muscles');
+    expect(find.byType(StrengthGlow), findsOneWidget);
+    expect(find.byType(WavesGraph), findsNothing);
+
+    await tapLabel(tester, RegExp(r'^Chest$'));
+    expect(find.textContaining('Chest, '), findsOneWidget);
+    await tapLabel(tester, 'Show waves');
+    expect(find.textContaining('Chest, '), findsOneWidget);
   });
 
   testWidgets('keeps the timeframe it shares with the other pages', (
@@ -58,30 +124,33 @@ void main() {
     await tapLabel(tester, 'Timeframe, now 7 days. Change it');
     await tapLabel(tester, '6 months');
 
-    expect(find.text('All exercises, in 6 months'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Timeframe, now 6 months. Change it'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('has words for a muscle without data', (tester) async {
     await pumpPage(tester, const StrengthPage(muscle: Muscle.glutes));
 
     expect(find.text('No glutes exercises yet'), findsOneWidget);
-    expect(find.byType(ZLine), findsNothing);
+    expect(find.byType(LiftRow), findsNothing);
   });
 
-  testWidgets('has words without any workout', (tester) async {
+  testWidgets('has only words without any workout', (tester) async {
     await pumpPage(
       tester,
       const StrengthPage(),
       stores: sampleStores(SampleVariant.empty),
     );
 
-    expect(find.text('Repeat an exercise first'), findsOneWidget);
-    expect(find.byType(ZLine), findsNothing);
+    expect(find.text('repeat an exercise first'), findsOneWidget);
+    expect(find.byType(WavesGraph), findsNothing);
+    expect(find.bySemanticsLabel('Show muscles'), findsNothing);
   });
 
   testWidgets('has large enough, named targets', (tester) async {
     await pumpPage(tester, const StrengthPage());
-    await tapLabel(tester, 'Split');
 
     await expectAccessibleTargets(tester);
   });

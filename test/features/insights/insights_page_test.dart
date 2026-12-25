@@ -272,7 +272,7 @@ void main() {
 
     expect(appState(tester).timeframe.value, Timeframe.all);
     expect(find.byType(StrengthAllCard), findsOneWidget);
-    expect(find.text('Not yet'), findsOneWidget);
+    expect(find.text('Your start'), findsOneWidget);
   });
 
   testWidgets('All without any weights has no Strength card', (tester) async {

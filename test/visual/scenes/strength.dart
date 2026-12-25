@@ -22,9 +22,14 @@ Future<void> _weeks(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _split(WidgetTester tester) async {
+Future<void> _figure(WidgetTester tester) async {
   await _weeks(tester);
-  await _tap(tester, 'Split');
+  await _tap(tester, 'Show muscles');
+}
+
+Future<void> _one(WidgetTester tester) async {
+  await _weeks(tester);
+  await _tap(tester, RegExp(r'^Bench press, \d'));
 }
 
 Future<void> _quads(WidgetTester tester) async {
@@ -39,7 +44,8 @@ Future<void> _choose(WidgetTester tester) async {
 
 const strengthScenes = <Scene>[
   Scene('strength', page: _strength, act: _weeks),
-  Scene('strength--split', page: _strength, act: _split),
+  Scene('strength--figure', page: _strength, act: _figure),
+  Scene('strength--one', page: _strength, act: _one),
   Scene('strength--quads', page: _strength, act: _quads),
   Scene('exercise-progress', page: _progress, act: _weeks),
   Scene('exercise-progress--choose', page: _progress, act: _choose),

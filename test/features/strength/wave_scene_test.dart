@@ -1,0 +1,129 @@
+import 'package:flutter/painting.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/domain/insights.dart';
+import 'package:zenith/domain/muscle.dart';
+import 'package:zenith/domain/strength_waves.dart';
+import 'package:zenith/features/strength/wave_scene.dart';
+import 'package:zenith/theme/palettes.dart';
+
+import 'strength_harness.dart';
+
+final _list = [
+  strength('a', percent: 60, ago: const [60, 30, 2]),
+  strength('b', percent: 20, ago: const [60, 2], main: Muscle.back),
+  strength('c', percent: 10, ago: const [60, 2]),
+];
+
+WaveModel _model({
+  List<ExerciseStrength>? all,
+  Muscle? muscle,
+  String? picked,
+  bool overallOnly = false,
+}) {
+  final list = all ?? _list;
+  return WaveModel(
+    all: list,
+    span: WaveSpan(list, Timeframe.all, today),
+    muscle: muscle,
+    picked: picked,
+    overallOnly: overallOnly,
+  );
+}
+
+void main() {
+  test('ranks the waves by gain and ends the hill at the average', () {
+    final model = _model();
+
+    expect(model.ranked.map((e) => e.exercise.id), ['a', 'b', 'c']);
+    expect(model.scene.lines['a']!.color, WavePalette.ranked.first);
+    // The first of the ranking is drawn last, on top.
+    expect(model.scene.lines.keys.last, 'a');
+    expect(model.scene.hill.last, closeTo(model.yOf(0.3), 1e-9));
+    expect(model.scene.hill.first, closeTo(model.yOf(0), 1e-9));
+    expect(model.scene.grid.first.label, isNull);
+    expect(model.scene.grid.map((g) => g.label), contains('+25%'));
+    expect(model.markOf(model.ranked.first), greaterThan(3));
+  });
+
+  test('shows the others faint without a muscle only', () {
+    final many = [
+      ..._list,
+      for (var i = 0; i < 4; i++)
+        strength('d$i', percent: 5, ago: const [60, 2]),
+    ];
+    final all = _model(all: many);
+    final chest = _model(all: many, muscle: Muscle.chest);
+
+    expect(all.scene.lines.values.where((l) => !l.ranked), isNotEmpty);
+    expect(chest.scene.lines, hasLength(5));
+    expect(chest.scene.lines.keys, isNot(contains('b')));
+    expect(chest.about, hasLength(6));
+  });
+
+  test('fades the waves behind the hill and shows one alone', () {
+    final faded = _model(overallOnly: true);
+    expect(faded.scene.lines.values.every((l) => !l.ranked), isTrue);
+    expect(faded.scene.hillAlpha, 1);
+    expect(faded.hit(const Offset(366, 150)), isNull);
+
+    final alone = _model(picked: 'b');
+    expect(alone.scene.lines.keys, ['b']);
+    expect(alone.scene.hillAlpha, 0);
+    expect(alone.scene.grid, isEmpty);
+    final line = alone.scene.lines['b']!;
+    expect(line.points.first.dx, WaveLayout.soloX(0));
+    expect(line.points.first.dy, WaveLayout.soloBottom - 30);
+    expect(line.points.last.dy, closeTo(WaveLayout.top + 30, 1e-6));
+  });
+
+  test('draws losses below the start line', () {
+    final model = _model(
+      all: [
+        strength('a', percent: -30, ago: const [60, 2]),
+      ],
+    );
+
+    expect(model.scene.hill.last, greaterThan(model.yOf(0)));
+    expect(model.scene.hill.last, lessThanOrEqualTo(WaveLayout.bottom));
+    expect(model.scene.grid.map((g) => g.label), contains('−20%'));
+  });
+
+  test('is flat and bare before anything grew', () {
+    final model = _model(
+      all: [
+        strength('a', percent: null, ago: const [0]),
+      ],
+    );
+
+    expect(model.grown, isFalse);
+    expect(model.scene.hillAlpha, 0);
+    expect(model.scene.grid, isEmpty);
+    expect(model.scene.lines['a']!.points.last.dy, WaveLayout.bottom - 6);
+  });
+
+  test('finds the wave under a tap', () {
+    final model = _model();
+    final end = model.scene.lines['b']!.points.last;
+
+    expect(model.hit(end)?.exercise.id, 'b');
+    expect(model.hit(const Offset(100, 30)), isNull);
+  });
+
+  test('glides between two states', () {
+    final a = _model().scene;
+    final b = _model(muscle: Muscle.back).scene;
+
+    final half = WaveScene.lerp(a, b, 0.5);
+
+    expect(half.lines['a']!.alpha, 0.5);
+    expect(
+      half.lines['b']!.points.last.dy,
+      closeTo(
+        (a.lines['b']!.points.last.dy + b.lines['b']!.points.last.dy) / 2,
+        1e-9,
+      ),
+    );
+    expect(WaveScene.lerp(a, b, 1).lines['b']!.points, b.lines['b']!.points);
+    expect(WaveScene.lerp(b, a, 0.5).lines['c']!.alpha, 0.5);
+  });
+}

@@ -43,6 +43,8 @@ class BodyFigure extends StatefulWidget {
     this.selected,
     this.onTap,
     this.onDark = false,
+    this.fills = const {},
+    this.values = const {},
     required this.semanticLabel,
     super.key,
   });
@@ -53,6 +55,12 @@ class BodyFigure extends StatefulWidget {
   final ValueChanged<Muscle>? onTap;
   final bool onDark;
   final String semanticLabel;
+
+  /// Colours of their own, for muscles that do not take one of the tones.
+  final Map<Muscle, Color> fills;
+
+  /// What a screen reader says of a muscle, instead of its tone.
+  final Map<Muscle, String> values;
 
   @override
   State<BodyFigure> createState() => _BodyFigureState();
@@ -91,7 +99,8 @@ class _BodyFigureState extends State<BodyFigure> with TickerProviderStateMixin {
   /// that both fade together.
   static List<Color> _colorsOf(BodyFigure figure) => [
     for (final muscle in Muscle.values)
-      _colorOf(figure.tones[muscle] ?? MuscleTone.none, figure.onDark),
+      figure.fills[muscle] ??
+          _colorOf(figure.tones[muscle] ?? MuscleTone.none, figure.onDark),
     for (final muscle in Muscle.values)
       figure.onDark && figure.tones[muscle] == MuscleTone.main
           ? FigurePalette.glowOnDark
@@ -181,11 +190,13 @@ class _BodyFigureState extends State<BodyFigure> with TickerProviderStateMixin {
         button: true,
         selected: muscle == widget.selected,
         label: muscle.label,
-        value: switch (widget.tones[muscle]) {
-          MuscleTone.main => 'Main',
-          MuscleTone.helper => 'Helps, counts half',
-          _ => null,
-        },
+        value:
+            widget.values[muscle] ??
+            switch (widget.tones[muscle]) {
+              MuscleTone.main => 'Main',
+              MuscleTone.helper => 'Helps, counts half',
+              _ => null,
+            },
         sortKey: OrdinalSortKey(muscle.index.toDouble()),
         onTap: tap,
         excludeSemantics: true,

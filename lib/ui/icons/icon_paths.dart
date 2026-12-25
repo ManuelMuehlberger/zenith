@@ -260,6 +260,45 @@ final _expand = _Art(
     ..moveTo(5, 19)
     ..lineTo(10.5, 13.5),
 );
+final _figure = _Art(
+  Path()
+    ..moveTo(12, 2)
+    ..arcToPoint(
+      const Offset(12, 6.4),
+      radius: const Radius.elliptical(2.2, 2.2),
+      largeArc: true,
+      clockwise: false,
+    )
+    ..arcToPoint(
+      const Offset(12, 2),
+      radius: const Radius.elliptical(2.2, 2.2),
+      largeArc: true,
+      clockwise: false,
+    )
+    ..moveTo(5.5, 14)
+    ..lineTo(8, 9.2)
+    ..lineTo(16, 9.2)
+    ..lineTo(18.5, 14)
+    ..moveTo(9, 9.2)
+    ..lineTo(9.5, 15)
+    ..lineTo(9, 22)
+    ..moveTo(15, 9.2)
+    ..lineTo(14.5, 15)
+    ..lineTo(15, 22)
+    ..moveTo(9.5, 15)
+    ..lineTo(14.5, 15),
+);
+final _waves = _Art(
+  Path()
+    ..moveTo(2, 13)
+    ..cubicTo(5.5, 13, 6, 6, 10, 6)
+    ..cubicTo(14, 6, 14.5, 11, 17.5, 11)
+    ..cubicTo(20.5, 11, 20.5, 8, 22, 6)
+    ..moveTo(2, 19)
+    ..cubicTo(5.5, 19, 6, 13, 10, 13)
+    ..cubicTo(14, 13, 14.5, 18, 17.5, 18)
+    ..cubicTo(20.5, 18, 20.5, 15, 22, 13),
+);
 final _barbell = _Art(
   Path(),
   fill: Path()
@@ -515,6 +554,8 @@ _Art _iconArt(ZIcon icon) => switch (icon) {
   ZIcon.picture => _picture,
   ZIcon.turn => _turn,
   ZIcon.expand => _expand,
+  ZIcon.figure => _figure,
+  ZIcon.waves => _waves,
 };
 
 _Art _equipmentArt(Equipment equipment) => switch (equipment) {

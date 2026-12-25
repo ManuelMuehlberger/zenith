@@ -1,0 +1,317 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
+
+import '../../domain/insights.dart';
+import '../../domain/muscle.dart';
+import '../../domain/strength_waves.dart';
+import '../../theme/palettes.dart';
+import 'strength_texts.dart';
+
+/// Where things lie on the card of the page, in units of a card 366 wide. The
+/// numbers are those of the design.
+abstract final class WaveLayout {
+  static const width = 366.0;
+
+  /// The picture begins here.
+  static const graphTop = 90.0;
+
+  /// The highest gain and the start line.
+  static const top = 104.0;
+  static const bottom = 318.0;
+
+  /// The lowest point of a wave that is shown alone.
+  static const soloBottom = 458.0;
+
+  /// The line of the dates below the picture.
+  static const dates = bottom + 26;
+  static const soloDates = soloBottom + 26;
+
+  /// The part of the card that the picture takes when the legend is below it.
+  static const graphHeight = 266.0;
+
+  static double soloX(double share) => 20 + share * 318;
+}
+
+/// One exercise as a line, a point and a width for each step.
+@immutable
+class WaveLine {
+  const WaveLine(
+    this.points,
+    this.widths, {
+    required this.color,
+    required this.ranked,
+    this.alpha = 1,
+  });
+  final List<Offset> points;
+  final List<double> widths;
+  final Color color;
+
+  /// Whether it is a shown wave, with an edge and on top of the others.
+  final bool ranked;
+  final double alpha;
+
+  WaveLine fade(double value) =>
+      WaveLine(points, widths, color: color, ranked: ranked, alpha: value);
+
+  static WaveLine lerp(WaveLine a, WaveLine b, double t) => WaveLine(
+    [for (final (i, p) in b.points.indexed) Offset.lerp(a.points[i], p, t)!],
+    [
+      for (final (i, w) in b.widths.indexed)
+        a.widths[i] + (w - a.widths[i]) * t,
+    ],
+    color: Color.lerp(a.color, b.color, t)!,
+    ranked: t < 0.5 ? a.ranked : b.ranked,
+    alpha: a.alpha + (b.alpha - a.alpha) * t,
+  );
+}
+
+/// A horizontal line at a gain, with its percent above it, except at the start.
+typedef WaveGrid = ({double y, String? label});
+
+/// One state of the picture.
+@immutable
+class WaveScene {
+  const WaveScene({
+    required this.lines,
+    required this.hill,
+    required this.hillAlpha,
+    this.grid = const [],
+  });
+
+  /// By the id of the exercise, in the order in which they are drawn.
+  final Map<String, WaveLine> lines;
+
+  /// The height of the hill at each step.
+  final List<double> hill;
+  final double hillAlpha;
+  final List<WaveGrid> grid;
+
+  /// Lines of both glide, the others fade in or out where they are.
+  static WaveScene lerp(WaveScene a, WaveScene b, double t) => WaveScene(
+    lines: {
+      for (final MapEntry(:key, value: line) in a.lines.entries)
+        if (!b.lines.containsKey(key)) key: line.fade(line.alpha * (1 - t)),
+      for (final MapEntry(:key, value: line) in b.lines.entries)
+        key: switch (a.lines[key]) {
+          final old? => WaveLine.lerp(old, line, t),
+          null => line.fade(line.alpha * t),
+        },
+    },
+    hill: [
+      for (final (i, y) in b.hill.indexed) a.hill[i] + (y - a.hill[i]) * t,
+    ],
+    hillAlpha: a.hillAlpha + (b.hillAlpha - a.hillAlpha) * t,
+    grid: b.grid,
+  );
+}
+
+/// What the page shows of the strength of its exercises.
+class WaveModel {
+  WaveModel({
+    required this.all,
+    required this.span,
+    this.muscle,
+    String? picked,
+    this.overallOnly = false,
+  }) : about = [
+         for (final e in all)
+           if (muscle == null || e.exercise.main == muscle) e,
+       ],
+       picked = all.where((e) => e.exercise.id == picked).firstOrNull,
+       grown = anyRepeated(all);
+
+  /// Every exercise with weight.
+  final List<ExerciseStrength> all;
+  final WaveSpan span;
+  final Muscle? muscle;
+
+  /// The exercise that is shown alone.
+  final ExerciseStrength? picked;
+  final bool overallOnly;
+
+  /// Those of the chosen muscle.
+  final List<ExerciseStrength> about;
+
+  /// Whether anything was done twice. Before that there is only the start.
+  final bool grown;
+
+  double gainOf(ExerciseStrength e, [DateTime? day]) =>
+      ratioOn(e, day ?? span.today) / ratioOn(e, span.from) - 1;
+
+  /// The shown waves, the largest gain first.
+  late final ranked = () {
+    final picks = pickWaves(all, span, muscle: muscle);
+    final order =
+        [for (final (i, e) in picks.indexed) (e: e, i: i, gain: gainOf(e))]
+          ..sort((a, b) {
+            final byGain = b.gain.compareTo(a.gain);
+            return byGain != 0 ? byGain : a.i - b.i;
+          });
+    return [for (final entry in order) entry.e];
+  }();
+
+  late final Map<String, List<double>> _curves = {};
+
+  List<double> curveOf(ExerciseStrength e) =>
+      _curves[e.exercise.id] ??= waveCurve(e, span);
+
+  /// The average of all curves of [about], as a gain.
+  late final List<double> overall = averageCurve([
+    for (final e in about) curveOf(e),
+  ]);
+
+  List<double> _gains(ExerciseStrength e) {
+    final curve = curveOf(e);
+    return [for (final v in curve) v / curve.first - 1];
+  }
+
+  /// The top of the axis, the step between its lines and where a gain lies.
+  late final ({double step, double top, double low}) _axis = () {
+    var (high, low) = (overall.reduce(math.max), overall.reduce(math.min));
+    for (final e in ranked.isEmpty ? about.take(1) : ranked) {
+      for (final g in _gains(e)) {
+        high = math.max(high, g);
+        low = math.min(low, g);
+      }
+    }
+    // Losses need lines too, so the larger of both ways sets the step.
+    final most = math.max(high, -low);
+    final step = most > 1.2
+        ? 0.5
+        : most > 0.5
+        ? 0.25
+        : most > 0.2
+        ? 0.1
+        : 0.05;
+    return (step: step, top: math.max(step, high * 1.04), low: low);
+  }();
+
+  double yOf(double gain) {
+    final (:step, :top, :low) = _axis;
+    final from = WaveLayout.bottom - (low < -0.004 ? 16 : 6);
+    return from + (WaveLayout.top - from) * (gain - low) / (top - low);
+  }
+
+  static double _x(int step) =>
+      step / waveSteps * WaveLayout.width - (step == 0 ? 3 : 0);
+
+  WaveLine _ranked(ExerciseStrength e, int rank) {
+    final gains = _gains(e);
+    return WaveLine(
+      [
+        for (final (k, g) in gains.indexed)
+          Offset(
+            _x(k),
+            yOf(g).clamp(WaveLayout.top - 8, WaveLayout.bottom + 4),
+          ),
+      ],
+      [for (final g in gains) 2 + 5.5 * math.max(0, g) / _axis.top],
+      color: WavePalette.ranked[rank],
+      ranked: true,
+    );
+  }
+
+  WaveLine _faint(ExerciseStrength e, {double width = 1.4}) {
+    final gains = _gains(e);
+    return WaveLine(
+      [
+        for (final (k, g) in gains.indexed)
+          Offset(
+            _x(k),
+            yOf(g).clamp(WaveLayout.top - 8, WaveLayout.bottom + 4),
+          ),
+      ],
+      List.filled(gains.length, width),
+      color: WavePalette.faint,
+      ranked: false,
+    );
+  }
+
+  /// The chosen exercise over the whole card, from its least to its most.
+  WaveLine _solo(ExerciseStrength e) {
+    final curve = curveOf(e);
+    final (low, high) = (curve.reduce(math.min), curve.reduce(math.max));
+    final room = math.max(high - low, high * 0.06);
+    const from = WaveLayout.soloBottom - 30;
+    const to = WaveLayout.top + 30;
+    return WaveLine(
+      [
+        for (final (k, v) in curve.indexed)
+          Offset(
+            WaveLayout.soloX(k / waveSteps),
+            from + (to - from) * (v - low) / room,
+          ),
+      ],
+      [for (final v in curve) 2 + 7 * (v - low) / room],
+      color: WavePalette.ranked.first,
+      ranked: true,
+    );
+  }
+
+  Map<String, WaveLine> _lines() {
+    if (picked case final one?) return {one.exercise.id: _solo(one)};
+    final waves = {
+      for (final (rank, e) in ranked.indexed) e.exercise.id: _ranked(e, rank),
+    };
+    return {
+      // The others only without a muscle, and once something has grown.
+      if (muscle == null && grown)
+        for (final e in all)
+          if (!waves.containsKey(e.exercise.id)) e.exercise.id: _faint(e),
+      // The last one drawn is the first of the ranking.
+      if (overallOnly)
+        for (final e in ranked) e.exercise.id: _faint(e)
+      else
+        for (final id in waves.keys.toList().reversed) id: waves[id]!,
+    };
+  }
+
+  late final WaveScene scene = WaveScene(
+    lines: _lines(),
+    hill: [
+      for (final g in overall)
+        picked != null
+            ? WaveLayout.bottom
+            : yOf(g).clamp(WaveLayout.top - 8, WaveLayout.bottom),
+    ],
+    hillAlpha: picked != null || !grown ? 0 : 1,
+    grid: _grid(),
+  );
+
+  List<WaveGrid> _grid() {
+    if (picked != null || !grown) return const [];
+    final (:step, :top, :low) = _axis;
+    return [
+      for (var i = (low / step).ceil(); i * step <= top + 0.001; i++)
+        (y: yOf(i * step), label: i == 0 ? null : shareText(i * step)),
+    ];
+  }
+
+  /// The thickness of the mark of a wave in the legend.
+  double markOf(ExerciseStrength e) =>
+      3 + 4 * math.max(0, gainOf(e)) / _axis.top;
+
+  /// The exercise whose wave passes closest to [at], within 34.
+  ExerciseStrength? hit(Offset at) {
+    if (at.dy < WaveLayout.top - 14 || at.dy > WaveLayout.bottom + 14) {
+      return null;
+    }
+    final k = (at.dx / WaveLayout.width * waveSteps).round().clamp(
+      0,
+      waveSteps,
+    );
+    ExerciseStrength? best;
+    var reach = 34.0;
+    if (overallOnly) return null;
+    for (final e in ranked) {
+      final distance = (scene.lines[e.exercise.id]!.points[k].dy - at.dy).abs();
+      if (distance < reach) {
+        reach = distance;
+        best = e;
+      }
+    }
+    return best;
+  }
+}
