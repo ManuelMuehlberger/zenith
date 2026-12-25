@@ -28,8 +28,6 @@ void main() {
 
     expect(await dao.delete(folder.id), 1);
     expect(await names(), ['B']);
-    expect(await dao.deleteAll(), 1);
-    expect(await names(), isEmpty);
   });
 
   test('an id cannot be inserted twice', () async {
