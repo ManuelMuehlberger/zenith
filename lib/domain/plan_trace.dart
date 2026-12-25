@@ -17,7 +17,8 @@ class PlanTrace {
 
   /// The plan of a workout that has just been started with [exercises]. A
   /// repeated one can hold other exercises than the plan, so they are matched
-  /// by what they are, one after the other.
+  /// by what they are, one after the other. What the workout never had is left
+  /// out here, else it would count as removed today.
   factory PlanTrace.of(WorkoutPlan plan, List<SessionExercise> exercises) {
     final open = [...plan.exercises];
     final holders = <String, String>{};
@@ -25,14 +26,16 @@ class PlanTrace {
       final at = open.indexWhere((p) => p.exercise.id == exercise.exercise.id);
       if (at >= 0) holders[exercise.id] = open.removeAt(at).id;
     }
+    final matched = holders.values.toSet();
     return PlanTrace(
       plan: [
         for (final planned in plan.exercises)
-          (
-            plannedId: planned.id,
-            slug: planned.exercise.id,
-            sets: planned.sets.length,
-          ),
+          if (matched.contains(planned.id))
+            (
+              plannedId: planned.id,
+              slug: planned.exercise.id,
+              sets: planned.sets.length,
+            ),
       ],
       holders: holders,
     );

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/domain/cover.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/plan.dart';
+import 'package:zenith/domain/plan_changes.dart';
 import 'package:zenith/domain/plan_trace.dart';
 import 'package:zenith/domain/session.dart';
 
@@ -50,9 +51,19 @@ void main() {
     expect(trace.holders, {'a': 'p1', 'b': 'p3'});
     expect(trace.plan.map((e) => (e.plannedId, e.slug, e.sets)), [
       ('p1', 'bench', 4),
-      ('p2', 'press', 3),
       ('p3', 'bench', 2),
     ]);
+  });
+
+  test('what a repeated workout never had was not left out today', () {
+    final today = [_done('a', 'bench')];
+    final trace = PlanTrace.of(_plan, today);
+
+    expect(planChanges(trace, today, _plan), isEmpty);
+    expect(
+      planChanges(trace, const [], _plan).map((c) => (c.kind, c.plannedId)),
+      [(PlanChangeKind.removed, 'p1')],
+    );
   });
 
   test('a replacement takes the place, a part with sets stays known', () {

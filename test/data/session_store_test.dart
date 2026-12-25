@@ -669,7 +669,11 @@ void main() {
       await store.load();
       await store.repeat(done);
 
-      expect(changes(), ['removed squat']);
+      // The squat was not part of it, so it was not left out today.
+      expect(changes(), isEmpty);
+      final [bench] = store.current!.exercises;
+      await store.swapExercise(bench.id, _deadlift);
+      expect(changes(), ['switched deadlift']);
     });
 
     test('there is none without a plan, or once the workout is gone', () async {
