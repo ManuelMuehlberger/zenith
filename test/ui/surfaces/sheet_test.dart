@@ -60,6 +60,23 @@ void main() {
     });
   }
 
+  testWidgets('a note stays above the button of a sheet', (tester) async {
+    await pumpZ(
+      tester,
+      _opener(bottom: (_) => ZButton('Done', onPressed: () {})),
+    );
+    await _tapOpener(tester);
+
+    showZNote(tester.element(find.text('content')), 'Saved');
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getBottomLeft(find.text('Saved')).dy,
+      lessThan(tester.getTopLeft(find.byType(ZButton)).dy),
+    );
+    await tester.pump(const Duration(seconds: 4));
+  });
+
   testWidgets('a second sheet replaces the first', (tester) async {
     await pumpZ(
       tester,

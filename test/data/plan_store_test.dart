@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zenith/services/dao/plan_draft_dao.dart';
+import 'package:zenith/services/database_helper.dart';
 import 'package:zenith/domain/cover.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
@@ -217,8 +217,6 @@ void main() {
     expect(name, startsWith('cover_'));
     expect(File('${stores.plans.coverFolder}/$name').existsSync(), isTrue);
     expect((await restart()).plans.plans.single.coverImage, name);
-    await stores.plans.keepUnsaved(pictured(plan, name));
-    expect((await restart()).plans.unsaved!.coverImage, name);
     final copy = await stores.plans.duplicatePlan(plan.id);
     expect(copy.coverImage, name);
 
@@ -244,32 +242,105 @@ void main() {
     expect(past.coverImage, 'cover_first.jpg');
   });
 
-  test('unsaved changes survive the end of the app, one at most', () async {
+  /// What an earlier version stored while the workout page was changed.
+  Future<void> leftUnsaved(
+    String planId, {
+    String name = 'Heavy push',
+    String exercises = '[]',
+  }) async {
+    final db = await DatabaseHelper().database;
+    await db.insert('PlanDraft', {
+      'planId': planId,
+      'content':
+          '{"id":"$planId","name":"$name","style":"rings","color":"night",'
+          '"coverImage":null,"folderId":null,"exercises":$exercises}',
+      'changedAt': DateTime(2026).toIso8601String(),
+    });
+  }
+
+  test('unsaved changes go into their workout and can be undone', () async {
     final stores = await openStores();
-    final first = await savedPlan(stores, 'Push');
-    final second = stores.plans.draftPlan();
-    var told = 0;
-    stores.plans.addListener(() => told++);
-    expect(stores.plans.unsaved, isNull);
+    final plan = await savedPlan(stores, 'Push');
+    final folder = await stores.plans.createFolder('Gym');
+    await stores.plans.savePlan(
+      WorkoutPlan(
+        id: plan.id,
+        name: plan.name,
+        style: plan.style,
+        color: plan.color,
+        exercises: plan.exercises,
+        folderId: folder.id,
+      ),
+    );
+    await leftUnsaved(plan.id);
 
-    await stores.plans.keepUnsaved(first);
-    await stores.plans.keepUnsaved(second);
+    final taken = (await stores.plans.storeUnsaved())!;
 
-    expect(told, 2);
-    expect(await countRows('PlanDraft'), 1);
-    final later = await restart();
-    expect(later.plans.unsaved!.id, second.id);
-    expect(later.plans.plans.single.id, first.id);
-    await later.plans.dropUnsaved();
-    expect(later.plans.unsaved, isNull);
-    expect((await restart()).plans.unsaved, isNull);
+    expect((taken.name, taken.isNew), ('Heavy push', false));
+    var now = stores.plans.plans.single;
+    expect((now.name, now.folderId), ('Heavy push', folder.id));
+    expect(now.exercises, isEmpty);
+    expect(await countRows('PlanDraft'), 0);
+    expect(await stores.plans.storeUnsaved(), isNull);
+
+    await taken.undo();
+    now = (await restart()).plans.plans.single;
+    expect((now.name, now.style), ('Push', plan.style));
+    expect(now.exercises.single.sets, hasLength(3));
+  });
+
+  test('an unsaved new workout is stored, an empty one is not', () async {
+    final stores = await openStores();
+    await leftUnsaved('new');
+
+    final taken = (await stores.plans.storeUnsaved())!;
+
+    expect(taken.isNew, isTrue);
+    expect(stores.plans.plans.single.name, 'Heavy push');
+    await taken.undo();
+    expect(stores.plans.plans, isEmpty);
+
+    await leftUnsaved('empty', name: '');
+    expect(await stores.plans.storeUnsaved(), isNull);
+    expect(stores.plans.plans, isEmpty);
+    expect(await countRows('PlanDraft'), 0);
   });
 
   test('unsaved changes that cannot be read are left alone', () async {
-    await openStores();
-    await PlanDraftDao().replace('p', 'not json', DateTime(2026));
+    final stores = await openStores();
+    final db = await DatabaseHelper().database;
+    await db.insert('PlanDraft', {
+      'planId': 'p',
+      'content': 'not json',
+      'changedAt': DateTime(2026).toIso8601String(),
+    });
 
-    expect((await restart()).plans.unsaved, isNull);
+    expect(await stores.plans.storeUnsaved(), isNull);
     expect(await countRows('PlanDraft'), 1);
+  });
+
+  test('a workout is put back where and as it was', () async {
+    final stores = await openStores();
+    final first = await savedPlan(stores, 'Push');
+    await savedPlan(stores, 'Pull');
+    final back = stores.plans.restorerOf(first.id)!;
+    final folder = await stores.plans.createFolder('Gym');
+    await stores.plans.savePlan(
+      WorkoutPlan(
+        id: first.id,
+        name: 'Moved',
+        style: first.style,
+        color: first.color,
+        folderId: folder.id,
+      ),
+    );
+
+    await back();
+
+    final plans = (await restart()).plans.plans;
+    expect([for (final plan in plans) plan.name], ['Push', 'Pull']);
+    expect(plans.first.folderId, isNull);
+    expect(plans.first.exercises.single.sets, hasLength(3));
+    expect(stores.plans.restorerOf('gone'), isNull);
   });
 }

@@ -155,7 +155,7 @@ Screens are built from these components. A screen must not draw its own button, 
 - **BT6** Dashed outline means empty or not reached yet: "Add exercises", open discs. An open medal shows how far it is as a ring of stripes instead: one for each week or workout up to 13, else 40.
 - **BT7** Pressed: scale 0.95 in 120 ms. No ripple. The running bar is joined to the tab bar and does not shrink: its background darkens instead.
 - **BT8** Keyboard or switch focus: 3 px ink outline with 2 px distance, orange on dark.
-- **BT9** Discarding ("Discard workout", "Discard changes") is in every sheet a `quiet` button with `danger` text, below the others.
+- **BT9** Discarding ("Discard workout") is in every sheet a `quiet` button with `danger` text, below the others.
 
 ### Choices
 
@@ -176,13 +176,14 @@ Screens are built from these components. A screen must not draw its own button, 
 
 - **SH1** A page is for reading, a sheet is for changing one thing or choosing. Never a sheet on a sheet: the second one replaces the first.
 - **SH2** Grabber, title, content, main button. White, top corners 28.
-- **SH3** Changes apply at once. "Done", a tap outside, a swipe down and the back gesture all close the sheet and keep them. A sheet with a "Save" button (body weight, workout time) keeps a change only on "Save". Changes in the sheets of the workout page belong to that page (9.4).
+- **SH3** Changes apply at once. "Done", a tap outside, a swipe down and the back gesture all close the sheet and keep them.
+- **SH5** **Saving, everywhere:** changing something that exists is stored at once and can be undone. A button "Save" is only on a sheet or page that makes something new (folder, own exercise), or that holds one value until it is confirmed (a name, a set, body weight, workout time, the finish page). Undo is one note after the sheet or page is closed, "Push day changed", which brings back everything as it was when it was opened, and none if nothing differs. This holds for the workout page, an own exercise, Edit profile and the sets and mood of a past workout. A setting that is one tap is undone by tapping back.
 - **SH4** With the keyboard open, the field and the main button stay visible. Taller than 90% of the screen: the content scrolls, the button stays.
 
 ### Notes and problems
 
-- **NT1** `showZNote`: black pill above the tab bar or bottom button. With Undo 5 s, otherwise 3.5 s. A new note replaces the old one.
-- **NT2** Deleting happens at once and shows Undo: "Push day deleted". Nothing asks "Are you sure?". Exceptions: finishing early or discarding a running workout, and leaving a changed workout (9.4).
+- **NT1** `showZNote`: black pill above the tab bar or bottom button, also the one of a sheet. With Undo 5 s, otherwise 3.5 s. A new note replaces the old one.
+- **NT2** Deleting happens at once and shows Undo: "Push day deleted". Nothing asks "Are you sure?". Exceptions: finishing early or discarding a running workout.
 - **NT3** An action that failed shows a note with what did not work: "Couldn't save the backup". What the user entered stays on screen.
 - **NT4** Content that could not be loaded shows `ZProblemCard` in its place, with "Try again". The rest of the page works.
 - **NT5** No spinners below 300 ms. After that, cards appear as empty shapes in their own colour, without shimmer.
@@ -477,13 +478,14 @@ Pictures: `workouts`, `workouts-folder`, and their states.
 
 ### 9.4 Workout page
 
-Pictures: `plan`, `plan-new`, `plan-sets`, `plan-cover`, `plan-changed`, `plan-changed-leaving`, and their states.
+Pictures: `plan`, `plan-new`, `plan-sets`, `plan-cover`, and their states. `plan-changed` and `plan-changed-leaving` show a "Save changes" button and a question that are gone.
 
 - The name is a field in the card.
-- **Saving:** changes are kept on the page until "Save changes" at the bottom is tapped. The button appears with the first change and goes away when the page is as stored again. For a new workout it says "Save workout". This counts for name, exercises, sets, order and cover. Saving stays on the page.
-- **Leaving with changes** by the arrow or the back gesture asks "Save your changes?" with Save, Discard changes and Keep editing. Without changes it just closes. A new workout without a name and exercises is dropped without a question.
-- "Start workout" saves the changes and starts. Moving to a folder and deleting happen at once. Duplicate copies what is on the page.
-- **Interrupted:** changes that were not saved survive the end of the app. At the next start a sheet says "Push day has unsaved changes" with Keep editing, Save and Discard changes.
+- **Saving:** every change (name, cover, exercises, sets, order) is stored at once (SH5). There is no button for it. A name, steppers and dragging are written after a pause of half a second, and at once when the field loses focus, the page is left, the app goes to the background or a workout is started. A write that fails says "Couldn't save the workout", keeps the change on the page and is tried again with the next one.
+- **Leaving:** the arrow and the back gesture just close the page. If something differs from when it was opened, a note says "Push day changed" with Undo, which brings the workout back as it was, also its folder. No note after "Start workout".
+- **A new workout** is stored with its first name, exercise or cover, and leaving it says "Push day added" with Undo. Left without any of them, nothing stays.
+- "Start workout" starts with what is on the page. Moving to a folder and deleting happen at once. Duplicate copies the workout.
+- **Unsaved changes of an earlier version** are stored into their workout at the first start, with the note "Push day changed" and Undo. An unsaved new workout is stored as a new one, "Push day added".
 - Without a name a workout is called "Workout".
 - **Duration:** for each set 60 s plus rest, for each exercise 3 min, for cardio its planned time, rounded to 5 min.
 - **Exercise sheet:** "Same sets" or "Each set". 1 to 10 sets, reps 1 to 50, rest 0 to 10 min in steps of 15 s, not shown while the rest timer is off in Profile. Swap opens the picker for one exercise. Remove offers Undo. Cardio has time and level instead.
@@ -503,6 +505,7 @@ Pictures: `exercise-picker`, `exercise-picker-none`, `exercise-info`, `exercise-
 - Nothing found: "Create “Zercher squat”" opens the form with the name filled in.
 - **Library** is the same page without adding. A tap opens the info.
 - **Info:** muscles, own results if there are any, steps. Own exercises can be edited and deleted from the three dots.
+- **Editing an own exercise** stores at once (SH5), with "Zercher squat changed" and Undo after leaving. While something is missing the button at the bottom says what: a missing muscle or equipment holds the changes back, an empty or taken name only keeps the old name. A new exercise keeps "Save exercise".
 - **Own exercise:** name, Strength or Cardio, main and helping muscles on the figure, equipment, picture, notes. After the main muscle is chosen, the next taps choose helpers. Cardio has the switch "Log a level" instead of the figure, on for a new exercise. Hints below the figure as in the prototype. A picture comes from the library of the phone and is kept at most 1200 pixels wide and high.
 - Button texts in this order: "Give it a name", "This name is taken", "Choose a main muscle", "Choose the equipment", "Save exercise".
 

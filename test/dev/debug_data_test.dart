@@ -108,7 +108,12 @@ void main() {
     final stores = await _open();
     await stores.profile.save(const Profile(name: 'Alex'));
     await stores.debug!.generateHistory();
-    await stores.plans.keepUnsaved(stores.plans.plans.first);
+    final unsaved = await DatabaseHelper().database;
+    await unsaved.insert('PlanDraft', {
+      'planId': 'p',
+      'content': '{}',
+      'changedAt': _now.toIso8601String(),
+    });
     await DatabaseHelper().close();
     final files = DatabaseFiles((await _database()).path);
     // What a start keeps, and what a cut off restore leaves.
@@ -128,7 +133,7 @@ void main() {
     expect(stores.profile.profile, isNull);
     expect(stores.history.workouts, isEmpty);
     expect(stores.plans.plans, isEmpty);
-    expect(stores.plans.unsaved, isNull);
+    expect(await _rows('PlanDraft'), isEmpty);
     expect(stores.exercises.all, hasLength(310));
     expect(File(files.lastGood).existsSync(), isFalse);
     expect(await files.hasLeftovers, isFalse);

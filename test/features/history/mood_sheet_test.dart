@@ -40,6 +40,23 @@ void main() {
     expect(stored(stores, id).mood, isNull);
   });
 
+  testWidgets('offers undo after the sheet is closed', (tester) async {
+    final stores = sampleStores();
+    final id = december(stores, 16).id;
+    final before = stored(stores, id);
+    await _open(tester, stores, id);
+    await tester.enterText(find.byType(TextField), 'Tired');
+    await tester.pumpAndSettle();
+
+    await tap(tester, 'Done');
+    expect(find.text('${before.name} changed'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+
+    expect(stored(stores, id).note, before.note);
+    expect(stored(stores, id).mood, before.mood);
+  });
+
   testWidgets('keeps the note when the sheet is left by back', (tester) async {
     final stores = sampleStores();
     final id = december(stores, 16).id;

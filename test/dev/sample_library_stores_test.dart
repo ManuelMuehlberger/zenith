@@ -211,15 +211,27 @@ void main() {
     );
   });
 
-  test('unsaved changes are kept until dropped', () async {
-    final plan = stores.plans.draftPlan();
-    expect(stores.plans.unsaved, isNull);
+  test('an exercise is put back as it was', () async {
+    final back = stores.exercises.restorerOf('lunge');
+    await stores.exercises.update(
+      'lunge',
+      const OwnExerciseDraft(name: 'Deep lunge', main: Muscle.quads),
+    );
 
-    await stores.plans.keepUnsaved(plan);
-    expect(stores.plans.unsaved, same(plan));
+    await back();
 
-    await stores.plans.dropUnsaved();
-    expect(stores.plans.unsaved, isNull);
+    expect(stores.exercises.byId('lunge')!.name, 'Lunge');
+  });
+
+  test('a plan is put back as it was, also after it is gone', () async {
+    final before = stores.plans.plans.first;
+    final back = stores.plans.restorerOf(before.id)!;
+
+    await stores.plans.deletePlan(before.id);
+    await back();
+
+    expect(stores.plans.plans.first.name, before.name);
+    expect(stores.plans.restorerOf('gone'), isNull);
   });
 
   test('a cover picture is named and its folder known', () async {

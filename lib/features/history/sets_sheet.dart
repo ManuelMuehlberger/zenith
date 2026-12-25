@@ -6,6 +6,7 @@ import '../../domain/dumbbells.dart';
 import '../../domain/exercise.dart';
 import '../../domain/history.dart';
 import '../../domain/plan.dart';
+import '../../domain/plan_saving.dart';
 import '../../domain/profile.dart';
 import '../../domain/weight_step.dart';
 import '../../domain/wording.dart';
@@ -21,7 +22,8 @@ const _mostSeconds = 240 * 60;
 const _mostLevel = 10;
 const _buttonHeight = 52.0;
 
-/// The logged sets of one exercise. Changes apply at once.
+/// The logged sets of one exercise. Changes apply at once, and after the sheet
+/// is closed they can be undone.
 void showSetsSheet(
   BuildContext context,
   PastWorkoutController controller, {
@@ -51,7 +53,17 @@ void showSetsSheet(
       ),
       bottom: (sheet) =>
           ZButton('Done', onPressed: () => Navigator.of(sheet).pop()),
-    ),
+    ).whenComplete(() {
+      final now = _find(controller, pastExerciseId);
+      if (!context.mounted || now == null || sameSets(now.sets, done.sets)) {
+        return;
+      }
+      showZNote(
+        context,
+        '${done.exercise.name} changed',
+        onUndo: () => controller.setSets(pastExerciseId, done.sets),
+      );
+    }),
   );
 }
 

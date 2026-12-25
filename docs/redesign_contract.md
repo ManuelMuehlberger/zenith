@@ -923,6 +923,9 @@ abstract interface class ExerciseStore implements Listenable {
   bool isNameTaken(String name);
   Future<ExerciseInfo> create(OwnExerciseDraft draft);
   Future<void> update(String id, OwnExerciseDraft draft);
+
+  /// Puts the own exercise back as it is now, with its picture.
+  Undo restorerOf(String id);
   Future<Undo> delete(String id);
   Future<void> setLoadsPlates(String id, bool value);
 }
@@ -947,10 +950,11 @@ abstract interface class PlanStore implements Listenable {
   /// The workouts inside move out of the folder. They are not deleted.
   Future<Undo> removeFolder(String id);
 
-  /// Changes of the workout page that were not saved. One at most.
-  WorkoutPlan? get unsaved;
-  Future<void> keepUnsaved(WorkoutPlan plan);
-  Future<void> dropUnsaved();
+  /// Puts the workout back as it is now. Null for one that is not stored.
+  Undo? restorerOf(String id);
+
+  /// Stores the unsaved changes an earlier version kept, and forgets them.
+  Future<TakenOver?> storeUnsaved();
 }
 
 /// Where a tap on the live card leads.
@@ -2781,10 +2785,9 @@ List<double>? platesOf(String exerciseId);
 void keepPlates(String exerciseId, List<double>? plates);
 
 // PlanStore
-/// Changes of the workout page that were not saved. One at most.
-WorkoutPlan? get unsaved;
-Future<void> keepUnsaved(WorkoutPlan plan);
-Future<void> dropUnsaved();
+/// For the Undo of the workout page, and for drafts of earlier versions.
+Undo? restorerOf(String id);
+Future<TakenOver?> storeUnsaved();
 
 // lib/ui/training/weight_picker.dart
 class ZWeightPicker extends StatelessWidget {

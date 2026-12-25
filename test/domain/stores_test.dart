@@ -40,6 +40,20 @@ void main() {
       isA<List<ExerciseInfo> Function(String)>(),
     );
     expect(stores.plans, isA<PlanStore>());
+    expect(SampleStores().exercises.restorerOf, isA<Undo Function(String)>());
+  });
+
+  test('what was taken over says how to take it back', () async {
+    final stores = SampleStores();
+    stores.data.unsaved = stores.plans.draftPlan();
+
+    final TakenOver taken = (await stores.plans.storeUnsaved())!;
+
+    expect(taken.name, 'Workout');
+    expect(taken.isNew, isTrue);
+    await taken.undo();
+    expect(stores.plans.restorerOf(stores.data.plans.first.id), isNotNull);
+    expect(stores.plans.restorerOf('gone'), isNull);
   });
 
   test('the reader of insights knows the best of an exercise', () {

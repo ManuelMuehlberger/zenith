@@ -39,6 +39,22 @@ void main() {
     expect(await countRows('WorkoutSet'), 2);
   });
 
+  test('a plan goes to the place it names', () async {
+    await dao.save([plan('a'), plan('b')]);
+    final first = (await dao.readAll()).first;
+    await dao.save([plan('a', folderId: 'missing')]);
+    await dao.save([
+      (
+        template: first.template.copyWith(orderIndex: 5),
+        exercises: first.exercises,
+      ),
+    ], keepPlaces: true);
+
+    final stored = await dao.readAll();
+    expect([for (final p in stored) p.template.id], ['b', 'a']);
+    expect(stored.last.template.orderIndex, 5);
+  });
+
   test('a cover picture goes only when the cover is given', () async {
     WorkoutTemplate template({String? style, String? image}) => WorkoutTemplate(
       id: 'p',

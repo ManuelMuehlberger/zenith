@@ -6,12 +6,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../domain/stores.dart';
 import '../features/first_start/first_start_save.dart';
-import '../features/plan/unsaved_sheets.dart';
+import '../features/plan/unsaved_changes.dart';
 import '../features/profile/backup_actions.dart';
 import '../theme/zenith_theme.dart';
 import '../ui/icons.dart';
 import '../ui/surfaces.dart';
-import 'routes.dart';
 import 'zenith_app.dart';
 
 /// The stores of one start, and how to let go of them.
@@ -67,7 +66,7 @@ class _AppStartState extends State<AppStart> {
     super.didChangeDependencies();
     if (_hasWindow || MediaQuery.sizeOf(context).isEmpty) return;
     _hasWindow = true;
-    if (_app != null) _offerUnsavedSoon();
+    if (_app != null) _takeOverSoon();
   }
 
   Future<void> _open() async {
@@ -79,7 +78,7 @@ class _AppStartState extends State<AppStart> {
       final app = await widget.open(_readFailed);
       if (!mounted) return app.dispose();
       setState(() => _app = app);
-      if (_hasWindow) _offerUnsavedSoon();
+      if (_hasWindow) _takeOverSoon();
     } catch (error, stackTrace) {
       _logger.severe('Failed to start', error, stackTrace);
       if (mounted) setState(() => _failed = true);
@@ -88,17 +87,13 @@ class _AppStartState extends State<AppStart> {
     }
   }
 
-  void _offerUnsavedSoon() => WidgetsBinding.instance.addPostFrameCallback(
-    (_) => unawaited(_offerUnsaved()),
-  );
-
-  /// Changes of a workout that were not saved when the app ended.
-  Future<void> _offerUnsaved() async {
-    final context = _navigator.currentState?.overlay?.context;
-    if (context == null) return;
-    final edit = await offerUnsaved(context);
-    if (edit != null && context.mounted) await Routes.plan(context, edit.id);
-  }
+  /// Changes of a workout that the version before did not save.
+  void _takeOverSoon() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final overlay = _navigator.currentState?.overlay;
+    final app = _app;
+    if (overlay == null || app == null) return;
+    unawaited(takeOverUnsaved(app.stores.plans, overlay));
+  });
 
   Future<void> _save(BuildContext context) async {
     if (_opening || _busy) return;

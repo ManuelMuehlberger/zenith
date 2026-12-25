@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 
 import '../domain/exercise.dart';
@@ -234,6 +236,25 @@ class StoredExerciseStore extends ChangeNotifier implements ExerciseStore {
       await _pictures.remove([copy]);
       rethrow;
     }
+  }
+
+  @override
+  Undo restorerOf(String id) {
+    final before = _ownModel(id);
+    // A replaced picture is deleted, so it is held here.
+    final path = _pictures.shown(before.image);
+    final picture = path == null ? null : File(path).readAsBytesSync();
+    return () => _queue.run(() async {
+      final replaced = _ownModel(id).image;
+      if (path != null && !File(path).existsSync()) {
+        await File(path).writeAsBytes(picture!, flush: true);
+      }
+      await _service.putBackCustomExercise(before);
+      if (replaced != before.image) {
+        await _pictures.remove([replaced], used: _usedImages);
+      }
+      _changed();
+    });
   }
 
   @override

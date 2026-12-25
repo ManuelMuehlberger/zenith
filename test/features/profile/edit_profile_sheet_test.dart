@@ -61,6 +61,32 @@ void main() {
     await passNote(tester);
   });
 
+  testWidgets('offers undo once after the sheet is closed', (tester) async {
+    final stores = sampleStores();
+    await pumpProfile(tester, stores);
+    await _open(tester);
+    final figure = stores.profile.profile!.figure;
+    await _type(tester, 'Sam');
+    await tap(tester, 'Male');
+
+    await tap(tester, 'Done');
+    expect(find.text('Profile changed'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+
+    expect(stores.profile.profile!.name, 'Alex');
+    expect(stores.profile.profile!.figure, figure);
+  });
+
+  testWidgets('says nothing when nothing was changed', (tester) async {
+    await pumpProfile(tester);
+    await _open(tester);
+
+    await tap(tester, 'Done');
+
+    expect(find.text('Profile changed'), findsNothing);
+  });
+
   testWidgets('changes the figure', (tester) async {
     final stores = sampleStores();
     await pumpProfile(tester, stores);

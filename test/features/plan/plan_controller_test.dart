@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/cover.dart';
 import 'package:zenith/domain/exercise.dart';
+import 'package:zenith/domain/later_writer.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/features/plan/plan_controller.dart';
 
@@ -14,176 +15,141 @@ List<String> _names(WorkoutPlan plan) => [
 ];
 
 void main() {
-  test('nothing is stored before saving', () async {
+  test('a change is stored at once, typing after a pause', () async {
     final stores = sampleStores();
     final controller = controllerOf(stores);
-    expect(controller.changed, isFalse);
 
     controller.setStyle(CoverStyle.rings);
-    controller.nameField.text = 'Heavy push';
-    await controller.flush();
-
-    expect(controller.changed, isTrue);
-    expect(pushDayOf(stores).name, 'Push day');
-    expect(stores.plans.unsaved!.name, 'Heavy push');
-    expect(stores.plans.unsaved!.style, CoverStyle.rings);
-
-    expect(await controller.save(), isTrue);
-
-    expect(pushDayOf(stores).name, 'Heavy push');
+    await pumpEventQueue();
     expect(pushDayOf(stores).style, CoverStyle.rings);
-    expect(stores.plans.unsaved, isNull);
-    expect(controller.changed, isFalse);
-  });
-
-  test('changes that are taken back leave nothing unsaved', () async {
-    final stores = sampleStores();
-    final controller = controllerOf(stores);
 
     controller.nameField.text = 'Heavy push';
-    controller.move(0, 1);
-    await controller.flush();
-    expect(stores.plans.unsaved, isNotNull);
+    await pumpEventQueue();
+    expect(pushDayOf(stores).name, 'Push day');
 
-    controller.nameField.text = 'Push day ';
-    controller.move(1, 0);
-    await controller.flush();
-
-    expect(controller.changed, isFalse);
-    expect(stores.plans.unsaved, isNull);
+    await Future<void>.delayed(LaterWriter.pause * 1.5);
+    expect(pushDayOf(stores).name, 'Heavy push');
   });
 
-  test('discarding leaves the stored workout', () async {
+  test('a name left empty is stored as Workout', () async {
     final stores = sampleStores();
     final controller = controllerOf(stores);
-    final removed = controller.remove(controller.plan.exercises.first.id)!;
 
-    await controller.discard();
-    await controller.restore(removed);
-    controller.setStyle(CoverStyle.rings);
+    controller.nameField.text = '';
     await controller.flush();
 
-    expect(stores.plans.unsaved, isNull);
-    expect(pushDayOf(stores).exercises, hasLength(4));
+    expect(pushDayOf(stores).name, 'Workout');
+    expect(controller.nameField.text, '');
   });
 
-  test('a new workout has nothing to save while it is empty', () async {
+  test('leaving says what changed and takes all of it back', () async {
+    final stores = sampleStores();
+    final controller = controllerOf(stores);
+    final folder = stores.plans.folders.first.id;
+    final before = pushDayOf(stores);
+    controller.setStyle(CoverStyle.rings);
+    controller.move(0, 1);
+    await controller.setFolder(folder);
+
+    final left = controller.leave()!;
+    expect(left.text, 'Push day changed');
+    await left.undo();
+
+    final now = pushDayOf(stores);
+    expect(now.style, CoverStyle.mosaic);
+    expect(now.folderId, before.folderId);
+    expect(_names(now), _names(before));
+  });
+
+  test('leaving says nothing when all is as before', () async {
+    final stores = sampleStores();
+    final controller = controllerOf(stores);
+    expect(controller.leave(), isNull);
+
+    controller.move(0, 1);
+    controller.move(1, 0);
+    controller.nameField.text = 'Push day ';
+
+    expect(controller.leave(), isNull);
+    await pumpEventQueue();
+    expect(pushDayOf(stores).name, 'Push day');
+  });
+
+  test('a new workout is stored with its first cover', () async {
     final stores = sampleStores(SampleVariant.empty);
     final controller = controllerOf(stores, planId: null);
+    expect(controller.stored, isFalse);
 
     controller.setStyle(CoverStyle.bloom);
-    controller.setColor(CoverColor.night);
     await controller.flush();
 
-    expect(controller.changed, isFalse);
-    expect(await controller.save(), isTrue);
+    expect(stores.plans.plans.single.name, 'Workout');
+    final left = controller.leave()!;
+    expect(left.text, 'Workout added');
+    await left.undo();
     expect(stores.plans.plans, isEmpty);
-    expect(stores.plans.unsaved, isNull);
-    expect(controller.stored, isFalse);
   });
 
-  test('a new workout is saved in the folder it started in', () async {
+  test('a new workout that is emptied again does not stay', () async {
+    final stores = sampleStores(SampleVariant.empty);
+    final controller = controllerOf(stores, planId: null);
+    controller.nameField.text = 'Hotel';
+    await controller.flush();
+    expect(stores.plans.plans, hasLength(1));
+
+    controller.nameField.text = '  ';
+    await controller.flush();
+
+    expect(stores.plans.plans, isEmpty);
+    expect(controller.leave(), isNull);
+  });
+
+  test('a new workout is stored in the folder it started in', () async {
     final stores = sampleStores();
     final folder = stores.plans.folders.first.id;
-    final first = PlanController(
+    final controller = PlanController(
       store: stores.plans,
       exercises: stores.exercises,
       folderId: folder,
     );
-    first.nameField.text = 'Hotel';
-    await first.flush();
-    first.dispose();
+    addTearDown(controller.dispose);
 
-    // The draft keeps the folder over the end of the app.
-    final id = stores.plans.unsaved!.id;
-    final again = controllerOf(stores, planId: id);
-    expect(again.stored, isFalse);
-    expect(again.nameField.text, 'Hotel');
-    await again.save();
+    controller.addExercises(['bench-press']);
+    await controller.flush();
 
-    final saved = stores.plans.plans.firstWhere((plan) => plan.id == id);
-    expect((saved.name, saved.folderId), ('Hotel', folder));
+    final saved = stores.plans.plans.firstWhere(
+      (plan) => plan.id == controller.plan.id,
+    );
+    expect((saved.name, saved.folderId), ('Workout', folder));
+    expect(saved.exercises.single.sets, hasLength(3));
   });
 
-  test('a folder that is gone is not saved', () async {
+  test('a folder that is gone is not stored', () async {
     final stores = sampleStores(SampleVariant.empty);
-    final controller = controllerOf(stores, planId: null);
-    final other = PlanController(
+    final controller = PlanController(
       store: stores.plans,
       exercises: stores.exercises,
       folderId: 'gone',
     );
-    addTearDown(other.dispose);
+    addTearDown(controller.dispose);
 
-    other.addExercises(['bench-press']);
-    await other.save();
-
-    expect(controller.changed, isFalse);
-    final saved = stores.plans.plans.single;
-    expect((saved.name, saved.folderId), ('Workout', null));
-    expect(saved.exercises.single.sets, hasLength(3));
-  });
-
-  test('unsaved changes are on the page again', () async {
-    final stores = sampleStores();
-    final first = PlanController(
-      store: stores.plans,
-      exercises: stores.exercises,
-      planId: 'push-day',
-    );
-    first.nameField.text = 'Heavy push';
-    await first.flush();
-    first.dispose();
-    await pumpEventQueue();
-
-    final again = controllerOf(stores);
-
-    expect(again.nameField.text, 'Heavy push');
-    expect(again.changed, isTrue);
-    expect(again.stored, isTrue);
-  });
-
-  test('unsaved changes that say nothing new are dropped', () async {
-    final stores = sampleStores();
-    await stores.plans.keepUnsaved(pushDayOf(stores));
-
-    final controller = controllerOf(stores);
+    controller.addExercises(['bench-press']);
     await controller.flush();
 
-    expect(controller.changed, isFalse);
-    expect(stores.plans.unsaved, isNull);
+    expect(stores.plans.plans.single.folderId, isNull);
   });
 
-  test('a failed save keeps the changes on the page', () async {
+  test('a failed write keeps the changes and tries again', () async {
     final stores = sampleStores(SampleVariant.failing);
     var failures = 0;
     final controller = controllerOf(stores, onWriteFailed: () => failures++);
 
     controller.setStyle(CoverStyle.rings);
-    await controller.flush();
-    expect(failures, 0);
-
-    expect(await controller.save(), isFalse);
-    await controller.setFolder(null);
+    expect(await controller.flush(), isFalse);
 
     expect(failures, 2);
-    expect(controller.changed, isTrue);
     expect(controller.plan.style, CoverStyle.rings);
     expect(pushDayOf(stores).style, CoverStyle.mosaic);
-  });
-
-  test('a folder is changed at once, the rest stays unsaved', () async {
-    final stores = sampleStores();
-    final controller = controllerOf(stores);
-    controller.setStyle(CoverStyle.rings);
-    final folder = stores.plans.folders.first.id;
-
-    await controller.setFolder(folder);
-
-    expect(pushDayOf(stores).folderId, folder);
-    expect(pushDayOf(stores).style, CoverStyle.mosaic);
-    expect(controller.plan.style, CoverStyle.rings);
-    expect(controller.changed, isTrue);
   });
 
   test('moves and takes back a removal', () async {
@@ -195,11 +161,10 @@ void main() {
     expect(_names(controller.plan).first, 'Overhead press');
 
     final removed = controller.remove(controller.plan.exercises.first.id)!;
-    await controller.save();
+    await controller.flush();
     expect(pushDayOf(stores).exercises, hasLength(3));
 
     await controller.restore(removed);
-    await controller.save();
     expect(_names(pushDayOf(stores)).first, 'Overhead press');
   });
 
@@ -211,17 +176,29 @@ void main() {
       planId: 'push-day',
     );
     final removed = controller.remove(controller.plan.exercises.last.id)!;
-    await controller.save();
+    await controller.flush();
     controller.dispose();
     await pumpEventQueue();
 
     final other = controllerOf(stores);
     other.setStyle(CoverStyle.rings);
-    await other.save();
+    await other.flush();
     await controller.restore(removed);
 
     expect(pushDayOf(stores).exercises, hasLength(4));
     expect(pushDayOf(stores).style, CoverStyle.rings);
+  });
+
+  test('another page follows what is stored meanwhile', () async {
+    final stores = sampleStores();
+    final first = controllerOf(stores);
+    final second = controllerOf(stores);
+
+    first.nameField.text = 'Heavy push';
+    await first.flush();
+
+    expect(second.nameField.text, 'Heavy push');
+    expect(second.plan.name, 'Heavy push');
   });
 
   test('a removal taken back after leaving stores no new workout', () async {
@@ -234,13 +211,12 @@ void main() {
     controller.addExercises(['bench-press']);
     final removed = controller.remove(controller.plan.exercises.single.id)!;
     await controller.flush();
-    expect(controller.changed, isFalse);
+    expect(controller.leave(), isNull);
     controller.dispose();
 
     await controller.restore(removed);
 
     expect(stores.plans.plans, hasLength(count));
-    expect(stores.plans.unsaved, isNull);
   });
 
   test('a swap keeps sets and rest, bodyweight starts without weight', () {
@@ -286,18 +262,22 @@ void main() {
     final stores = sampleStores();
     final controller = controllerOf(stores);
     final count = stores.plans.plans.length;
+    controller.move(0, 1);
 
     final undo = (await controller.duplicate())!;
     expect(controller.plan.name, 'Push day copy');
     expect(controller.nameField.text, 'Push day copy');
     expect(stores.plans.plans, hasLength(count + 1));
+    expect(_names(pushDayOf(stores)).first, 'Overhead press');
+    expect(controller.leave(), isNull);
 
     await undo();
     expect(controller.plan.id, 'push-day');
     expect(stores.plans.plans, hasLength(count));
+    expect(controller.leave()!.text, 'Push day changed');
   });
 
-  test('a new workout with only a picture can be saved', () async {
+  test('a new workout with only a picture is stored', () async {
     final folder = Directory.systemTemp.createTempSync('zenith_cover');
     addTearDown(() => folder.deleteSync(recursive: true));
     final stores = sampleStores();
@@ -308,80 +288,22 @@ void main() {
     );
     addTearDown(controller.dispose);
 
-    expect(controller.changed, isFalse);
+    expect(controller.stored, isFalse);
     expect(await controller.choosePicture(), isTrue);
-    expect(controller.changed, isTrue);
+    expect(controller.stored, isTrue);
   });
 
-  test('a copy keeps the own picture, saved or not', () async {
-    final folder = Directory.systemTemp.createTempSync('zenith_cover');
-    addTearDown(() => folder.deleteSync(recursive: true));
-    final stores = sampleStores();
-    final controller = PlanController(
-      store: stores.plans,
-      exercises: stores.exercises,
-      planId: 'push-day',
-      pickImage: () async => '${folder.path}/cover_a.jpg',
-    );
-    addTearDown(controller.dispose);
-
-    expect(await controller.choosePicture(), isTrue);
-    expect(controller.changed, isTrue);
-    await controller.duplicate();
-
-    expect(controller.plan.name, 'Push day copy');
-    expect(controller.plan.coverImage, 'cover_a.jpg');
-    expect(pushDayOf(stores).coverImage, isNull);
-  });
-
-  test('duplicates what is on the page', () async {
+  test('deletes with what was just changed and takes it back', () async {
     final stores = sampleStores();
     final controller = controllerOf(stores);
     controller.move(0, 1);
-    await controller.flush();
-
-    final undo = (await controller.duplicate())!;
-
-    final copy = stores.plans.plans.firstWhere(
-      (p) => p.id != 'push-day' && p.name == 'Push day copy',
-    );
-    expect(_names(copy).first, 'Overhead press');
-    expect(copy.exercises.first.id, isNot(pushDayOf(stores).exercises[1].id));
-    expect(_names(pushDayOf(stores)).first, 'Bench press');
-    expect(controller.changed, isFalse);
-    expect(stores.plans.unsaved, isNull);
-
-    await undo();
-
-    expect(controller.plan.id, 'push-day');
-    expect(_names(controller.plan).first, 'Overhead press');
-    expect(controller.changed, isTrue);
-    expect(_names(stores.plans.unsaved!).first, 'Overhead press');
-  });
-
-  test('deleting takes the unsaved changes along, undo brings them', () async {
-    final stores = sampleStores();
-    final controller = controllerOf(stores);
-    controller.setStyle(CoverStyle.rings);
-    await controller.flush();
-
-    final undo = (await controller.delete())!;
-    expect(stores.plans.unsaved, isNull);
-
-    await undo();
-    expect(pushDayOf(stores).style, CoverStyle.mosaic);
-    expect(stores.plans.unsaved!.style, CoverStyle.rings);
-  });
-
-  test('deletes and takes it back', () async {
-    final stores = sampleStores();
-    final controller = controllerOf(stores);
 
     final undo = (await controller.delete())!;
     expect(stores.plans.plans.any((p) => p.id == 'push-day'), isFalse);
+    expect(controller.leave(), isNull);
 
     await undo();
-    expect(pushDayOf(stores).name, 'Push day');
+    expect(_names(pushDayOf(stores)).first, 'Overhead press');
   });
 
   test('a workout that was never stored has nothing to delete', () async {

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
@@ -8,6 +9,7 @@ import '../domain/exercise.dart';
 import '../domain/history.dart';
 import '../domain/muscle.dart';
 import '../domain/plan.dart';
+import '../domain/plan_saving.dart';
 import '../domain/profile.dart';
 import '../domain/session.dart';
 import '../domain/similarity.dart';
@@ -138,6 +140,16 @@ class SampleExerciseStore extends SampleStore implements ExerciseStore {
   }
 
   @override
+  Undo restorerOf(String id) {
+    final before = data.exercises.firstWhere((e) => e.id == id);
+    return () async {
+      data.command();
+      data.exercises[data.exercises.indexWhere((e) => e.id == id)] = before;
+      data.changed();
+    };
+  }
+
+  @override
   Future<Undo> delete(String id) async {
     data.command();
     data.deletedExercises.add(id);
@@ -244,20 +256,39 @@ class SamplePlanStore extends SampleStore implements PlanStore {
   }
 
   @override
-  WorkoutPlan? get unsaved => data.unsaved;
-
-  @override
-  Future<void> keepUnsaved(WorkoutPlan plan) async {
-    data.command();
-    data.unsaved = plan;
-    data.changed();
+  Undo? restorerOf(String id) {
+    final index = data.plans.indexWhere((p) => p.id == id);
+    if (index < 0) return null;
+    final kept = data.plans[index];
+    return () async {
+      data.command();
+      final now = data.plans.indexWhere((p) => p.id == id);
+      if (now < 0) {
+        data.plans.insert(math.min(index, data.plans.length), kept);
+      } else {
+        data.plans[now] = kept;
+      }
+      data.changed();
+    };
   }
 
   @override
-  Future<void> dropUnsaved() async {
-    data.command();
+  Future<TakenOver?> storeUnsaved() async {
+    final kept = data.unsaved;
+    if (kept == null) return null;
+    final back = restorerOf(kept.id);
+    final stored = storedPlan(this, kept.id);
+    if (stored != null && samePlan(kept, stored)) {
+      data.unsaved = null;
+      return null;
+    }
+    await savePlan(planToSave(this, kept));
     data.unsaved = null;
-    data.changed();
+    return (
+      name: nameToSave(kept),
+      isNew: back == null,
+      undo: back ?? () => deletePlan(kept.id),
+    );
   }
 
   @override

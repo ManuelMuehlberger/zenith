@@ -103,7 +103,8 @@ class PastWorkoutController extends ChangeNotifier {
 
   void _changed() {
     _stale = true;
-    notifyListeners();
+    // An Undo can come after the page is closed.
+    if (!_disposed) notifyListeners();
     unawaited(flush());
   }
 

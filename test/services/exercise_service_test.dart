@@ -52,6 +52,17 @@ void main() {
   });
 
   group('custom exercises', () {
+    test('are put back as they were', () async {
+      final before = await create('Carry');
+      await rename(before, 'Walk');
+
+      await service.putBackCustomExercise(before);
+
+      final now = service.allExercises.firstWhere((e) => e.slug == before.slug);
+      expect(now.name, 'Carry');
+      expect(now.primaryMuscleGroup, before.primaryMuscleGroup);
+    });
+
     test('are cleaned up, stored and listed', () async {
       final created = await create(' Wall Sit ');
 

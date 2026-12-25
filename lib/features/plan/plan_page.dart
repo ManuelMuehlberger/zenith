@@ -18,7 +18,6 @@ import 'exercise_sheet.dart';
 import 'menu_sheets.dart';
 import 'plan_card.dart';
 import 'plan_controller.dart';
-import 'unsaved_sheets.dart';
 
 /// One workout, to change or with [planId] null to create, then in the folder
 /// [folderId].
@@ -43,19 +42,28 @@ class _PlanPageState extends State<PlanPage> {
   PlanController? _controller;
   final _scroll = ScrollController();
 
-  /// How far from the left edge the back swipe of iOS begins.
-  static const double _edge = 20;
+  late final AppLifecycleListener _lifecycle;
 
-  /// How far that swipe has to go to count.
-  static const double _swipe = 60;
-  double _swiped = 0;
+  /// Shows notes once the page is gone.
+  OverlayState? _overlay;
 
-  /// A save or a question is under way, a second tap waits.
-  var _busy = false;
+  @override
+  void initState() {
+    super.initState();
+    // The app can end in the background, so nothing waits there.
+    _lifecycle = AppLifecycleListener(
+      onStateChange: (state) {
+        if (state != AppLifecycleState.resumed) {
+          unawaited(_controller?.flush());
+        }
+      },
+    );
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _overlay = Navigator.of(context).overlay;
     if (_controller != null) return;
     final stores = AppScope.of(context);
     _controller = PlanController(
@@ -64,53 +72,33 @@ class _PlanPageState extends State<PlanPage> {
       planId: widget.planId,
       folderId: widget.folderId,
       pickImage: widget.pickImage,
-      onWriteFailed: () => _note("Couldn't save the workout"),
+      onWriteFailed: () => _noteHere("Couldn't save the workout"),
     );
-    WidgetsBinding.instance.addPostFrameCallback((_) => _otherUnsaved());
   }
 
-  /// Unsaved changes of another workout are not to be written over: they are
-  /// settled first.
-  Future<void> _otherUnsaved() async {
-    if (!mounted) return;
-    final other = AppScope.of(context).plans.unsaved;
-    if (other == null || other.id == _controller!.plan.id) return;
-    final edit = await offerUnsaved(context, mustChoose: true);
-    if (edit != null && mounted) await Routes.plan(context, edit.id);
-  }
-
-  Future<void> _save() async {
-    if (_busy) return;
-    _busy = true;
-    FocusManager.instance.primaryFocus?.unfocus();
-    await _controller!.save();
-    _busy = false;
-  }
-
-  /// Asks what happens with the changes, then leaves unless editing goes on.
-  Future<void> _leave() async {
-    if (_busy) return;
-    _busy = true;
-    FocusManager.instance.primaryFocus?.unfocus();
-    final controller = _controller!;
-    final navigator = Navigator.of(context);
-    final choice = await askToSave(context, controller.name);
-    var leaves = false;
-    switch (choice) {
-      case UnsavedChoice.save:
-        leaves = await controller.save();
-      case UnsavedChoice.discard:
-        await controller.discard();
-        leaves = true;
-      case UnsavedChoice.edit || null:
-        break;
+  /// A note on the page, or where the user landed after it.
+  void _noteHere(String text) {
+    if (mounted) {
+      _note(text);
+    } else if (_overlay case final overlay? when overlay.mounted) {
+      showZNoteOn(overlay, text);
     }
-    _busy = false;
-    if (leaves && mounted) navigator.pop();
+  }
+
+  /// Says what changed, with a way back.
+  void _left() {
+    final left = _controller!.leave();
+    if (left == null) return;
+    showZNote(
+      context,
+      left.text,
+      onUndo: () => unawaited(_takeBack(left.undo)),
+    );
   }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _controller?.dispose();
     _scroll.dispose();
     super.dispose();
@@ -123,9 +111,9 @@ class _PlanPageState extends State<PlanPage> {
   Future<void> _start() async {
     final controller = _controller!;
     FocusManager.instance.primaryFocus?.unfocus();
-    if (!await controller.save() || !mounted) return;
+    if (!await controller.flush() || !mounted) return;
     try {
-      await startWorkout(context, plan: controller.plan);
+      await startWorkout(context, plan: controller.toStart);
     } catch (_) {
       _note("Couldn't start the workout");
     }
@@ -201,42 +189,19 @@ class _PlanPageState extends State<PlanPage> {
       showZNote(
         context,
         '$name deleted',
-        onUndo: () => unawaited(_takeBack(takeBack, navigator: navigator)),
+        onUndo: () => unawaited(_takeBack(takeBack)),
       );
     }
     navigator.pop();
   }
 
-  /// Runs an undo. It can outlive the page, so a failure is then shown through
-  /// [navigator].
-  Future<void> _takeBack(Undo undo, {NavigatorState? navigator}) async {
+  /// Runs an undo. It can outlive the page.
+  Future<void> _takeBack(Undo undo) async {
     try {
       await undo();
     } catch (_) {
-      const text = "Couldn't undo";
-      if (mounted) {
-        _note(text);
-      } else if (navigator != null && navigator.mounted) {
-        _noteOn(navigator.overlay!, text);
-      }
+      _noteHere("Couldn't undo");
     }
-  }
-
-  /// A note needs a context inside the overlay, which a closed page has not.
-  static void _noteOn(OverlayState overlay, String text) {
-    late final OverlayEntry entry;
-    entry = OverlayEntry(
-      builder: (context) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (context.mounted) showZNote(context, text);
-          entry
-            ..remove()
-            ..dispose();
-        });
-        return const SizedBox.shrink();
-      },
-    );
-    overlay.insert(entry);
   }
 
   @override
@@ -249,7 +214,6 @@ class _PlanPageState extends State<PlanPage> {
       builder: (context, _) {
         final plan = controller.plan;
         final unit = profile.profile?.unit ?? WeightUnit.kg;
-        final changed = controller.changed;
         final progress = stores.insights.workoutProgress(plan.id);
         final page = ZPage(
           controller: _scroll,
@@ -269,12 +233,6 @@ class _PlanPageState extends State<PlanPage> {
               },
             ),
           ),
-          bottom: changed
-              ? ZButton(
-                  controller.stored ? 'Save changes' : 'Save workout',
-                  onPressed: () => unawaited(_save()),
-                )
-              : null,
           children: [
             PlanCard(
               controller: controller,
@@ -311,37 +269,12 @@ class _PlanPageState extends State<PlanPage> {
           ],
         );
         return PopScope(
-          canPop: !changed,
           onPopInvokedWithResult: (didPop, _) {
-            if (!didPop) unawaited(_leave());
+            if (didPop) _left();
           },
-          // iOS drops its back swipe while the page may not just close.
-          child: changed && Theme.of(context).platform == TargetPlatform.iOS
-              ? _withBackSwipe(page)
-              : page,
+          child: page,
         );
       },
     );
   }
-
-  Widget _withBackSwipe(Widget page) => Stack(
-    children: [
-      page,
-      PositionedDirectional(
-        start: 0,
-        top: 0,
-        bottom: 0,
-        width: _edge,
-        child: GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          excludeFromSemantics: true,
-          onHorizontalDragStart: (_) => _swiped = 0,
-          onHorizontalDragUpdate: (drag) => _swiped += drag.delta.dx,
-          onHorizontalDragEnd: (_) {
-            if (_swiped > _swipe) unawaited(_leave());
-          },
-        ),
-      ),
-    ],
-  );
 }

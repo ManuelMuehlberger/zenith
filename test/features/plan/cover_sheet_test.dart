@@ -24,7 +24,7 @@ void main() {
     await tap(tester, 'Bloom');
     await tap(tester, 'night');
 
-    final plan = onPage(stores);
+    final plan = pushDayOf(stores);
     expect((plan.style, plan.color), (CoverStyle.bloom, CoverColor.night));
     await tap(tester, 'Done');
     expect(find.bySemanticsLabel('Change cover, now Bloom'), findsOneWidget);
@@ -48,9 +48,8 @@ void main() {
     await tap(tester, 'night');
     await tap(tester, 'Your own picture');
 
-    expect(onPage(stores).coverImage, 'cover_0.bmp');
-    expect(onPage(stores).color, CoverColor.night);
-    expect(pushDayOf(stores).coverImage, isNull);
+    expect(pushDayOf(stores).coverImage, 'cover_0.bmp');
+    expect(pushDayOf(stores).color, CoverColor.night);
     for (final style in ['Mosaic', 'Rings', 'Horizon', 'Bloom']) {
       expect(
         tester.getSemantics(find.bySemanticsLabel(style)),
@@ -60,14 +59,14 @@ void main() {
     await expectAccessibleTargets(tester);
 
     await tap(tester, 'Change');
-    expect(onPage(stores).coverImage, 'cover_1.bmp');
+    expect(pushDayOf(stores).coverImage, 'cover_1.bmp');
     await tap(tester, 'Remove');
-    expect(onPage(stores).coverImage, isNull);
+    expect(pushDayOf(stores).coverImage, isNull);
 
     await tap(tester, 'Your own picture');
     await tap(tester, 'Rings');
-    expect(onPage(stores).coverImage, isNull);
-    expect(onPage(stores).style, CoverStyle.rings);
+    expect(pushDayOf(stores).coverImage, isNull);
+    expect(pushDayOf(stores).style, CoverStyle.rings);
 
     await tap(tester, 'Your own picture');
     await tap(tester, 'Done');
@@ -75,7 +74,6 @@ void main() {
       find.bySemanticsLabel('Change cover, now your own picture'),
       findsOneWidget,
     );
-    await tap(tester, 'Save changes');
     expect(pushDayOf(stores).coverImage, 'cover_3.bmp');
   });
 
@@ -91,14 +89,14 @@ void main() {
     await tap(tester, 'Your own picture');
 
     expect(find.text("Couldn't use this picture"), findsOneWidget);
-    expect(stores.plans.unsaved, isNull);
+    expect(pushDayOf(stores).coverImage, isNull);
     await endNotes(tester);
   });
 
   testWidgets('the row of an own picture fits large text', (tester) async {
     final stores = sampleStores();
     final plan = pushDayOf(stores);
-    await stores.plans.keepUnsaved(
+    await stores.plans.savePlan(
       WorkoutPlan(
         id: plan.id,
         name: plan.name,

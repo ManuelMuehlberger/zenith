@@ -406,7 +406,7 @@ An app of an earlier version cannot open a version 21 database or restore a vers
 
 *   **Profile**: `restTimer`, `plateColours`, `platesOffKg` and `platesOffLb` get their defaults.
 *   **Exercise**: `loadsPlates` is 1 for the bundled machines in `BundledExercises.plateMachines`, once. A later change of the switch stays. `BundledExercises.sync` does not write the column.
-*   **PlanDraft**: the unsaved changes of the workout page, one row at most: `planId` (Primary Key), `content` (the plan as JSON, exercises by their slug) and `changedAt`. It refers to no table, because a new workout is not stored yet.
+*   **PlanDraft**: not written any more, the workout page stores at once. It stays so that the unsaved changes of earlier versions (also out of a backup) can be stored into their workout at the next start, and is emptied then. It held the unsaved changes of the workout page, one row at most: `planId` (Primary Key), `content` (the plan as JSON, exercises by their slug) and `changedAt`. It refers to no table, because a new workout is not stored yet.
 
 `WorkoutSet.targetWeight` of a running workout stays as planned. The weight that open sets show is worked out from it and the logged sets (`WorkoutExercise.plannedWeightOf`).
 

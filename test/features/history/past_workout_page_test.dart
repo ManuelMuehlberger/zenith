@@ -73,6 +73,10 @@ void main() {
     await tap(tester, RegExp('^Correct Bench press'));
     await step(tester, 'More', 'Set 1, 8 reps');
     await tap(tester, 'Done');
+    expect(find.text('Bench press changed'), findsOneWidget);
+    // The note covers the bottom of the page for a while.
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
     // The mood lies below the progress and the exercises.
     await tester.drag(find.byType(ListView), const Offset(0, -300));
     await tester.pumpAndSettle();

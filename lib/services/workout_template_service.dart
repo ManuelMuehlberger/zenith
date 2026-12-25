@@ -107,8 +107,11 @@ class WorkoutTemplateService extends ChangeNotifier {
     _foldersLoaded = true;
   }
 
-  Future<void> savePlans(List<StoredPlan> plans) async {
-    await PlanDao().save(plans);
+  Future<void> savePlans(
+    List<StoredPlan> plans, {
+    bool keepPlaces = false,
+  }) async {
+    await PlanDao().save(plans, keepPlaces: keepPlaces);
     notifyListeners();
   }
 

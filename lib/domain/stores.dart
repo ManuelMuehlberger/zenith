@@ -40,9 +40,15 @@ abstract interface class ExerciseStore implements Listenable {
   bool isNameTaken(String name);
   Future<ExerciseInfo> create(OwnExerciseDraft draft);
   Future<void> update(String id, OwnExerciseDraft draft);
+
+  /// Puts the own exercise [id] back as it is now, with its picture.
+  Undo restorerOf(String id);
   Future<Undo> delete(String id);
   Future<void> setLoadsPlates(String id, bool value);
 }
+
+/// A workout that got changes from [PlanStore.storeUnsaved].
+typedef TakenOver = ({String name, bool isNew, Undo undo});
 
 abstract interface class PlanStore implements Listenable {
   List<WorkoutPlan> get plans;
@@ -70,10 +76,14 @@ abstract interface class PlanStore implements Listenable {
   /// The workouts inside move out of the folder. They are not deleted.
   Future<Undo> removeFolder(String id);
 
-  /// Changes of the workout page that were not saved. One at most.
-  WorkoutPlan? get unsaved;
-  Future<void> keepUnsaved(WorkoutPlan plan);
-  Future<void> dropUnsaved();
+  /// Puts the workout [id] back as it is now, with everything that is stored
+  /// of it. Null for one that is not stored.
+  Undo? restorerOf(String id);
+
+  /// Stores what an earlier version kept as unsaved changes of the workout
+  /// page, and forgets it. Null when there was nothing new. Throws if it
+  /// cannot be stored, then it stays for the next start.
+  Future<TakenOver?> storeUnsaved();
 }
 
 /// Where a tap on the live card leads.

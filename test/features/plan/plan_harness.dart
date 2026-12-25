@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/domain/later_writer.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/plan/plan_controller.dart';
@@ -18,9 +19,11 @@ const pushDay = PlanPage(planId: 'push-day');
 WorkoutPlan pushDayOf(SampleStores stores) =>
     stores.plans.plans.firstWhere((plan) => plan.id == 'push-day');
 
-/// Push day as the page has it: with its unsaved changes, if there are any.
-WorkoutPlan onPage(SampleStores stores) =>
-    stores.plans.unsaved ?? pushDayOf(stores);
+/// Waits until what was changed in small steps is stored.
+Future<void> stored(WidgetTester tester) async {
+  await tester.pump(LaterWriter.pause);
+  await tester.pumpAndSettle();
+}
 
 /// A controller on [stores], disposed with the test.
 PlanController controllerOf(
@@ -73,6 +76,7 @@ Future<SampleStores> pumpPlan(
 Future<void> tap(WidgetTester tester, String label) async {
   await tester.tap(find.bySemanticsLabel(label).first);
   await tester.pumpAndSettle();
+  await stored(tester);
 }
 
 Future<void> openBench(WidgetTester tester) =>

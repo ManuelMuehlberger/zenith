@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/domain/later_writer.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/features/own_exercise/own_exercise_controller.dart';
@@ -100,11 +102,11 @@ void main() {
       ..kind = ExerciseKind.strength
       ..tapMuscle(Muscle.quads)
       ..equipment = Equipment.bodyweight;
-    await edit.save();
+    await edit.flush();
     expect(stores.exercises.byId(id)!.logsLevel, isTrue);
   });
 
-  test('editing keeps its own name free and updates', () async {
+  Future<(SampleStores, OwnExerciseController)> edited() async {
     final stores = sampleStores();
     final own = await stores.exercises.create(
       const OwnExerciseDraft(
@@ -117,19 +119,107 @@ void main() {
       ),
     );
     final form = OwnExerciseController(stores.exercises, editId: own.id);
+    addTearDown(form.dispose);
+    return (stores, form);
+  }
 
+  test('editing keeps its own name free and stores at once', () async {
+    final (stores, form) = await edited();
+
+    expect(form.editing, isTrue);
     expect(form.nameField.text, 'Zercher squat');
     expect(form.noteField.text, 'Pad');
     expect(form.imagePath, '/a.jpg');
     expect(form.helpers, [Muscle.core]);
     expect(form.missing, isNull);
 
-    form.nameField.text = 'Zercher squat low';
     final count = stores.exercises.all.length;
-    expect(await form.save(), own.id);
+    form.equipment = Equipment.dumbbell;
+    await form.flush();
+    final id = form.editId!;
     expect(stores.exercises.all, hasLength(count));
-    expect(stores.exercises.byId(own.id)!.name, 'Zercher squat low');
-    form.dispose();
+    expect(stores.exercises.byId(id)!.equipment, Equipment.dumbbell);
+
+    form.nameField.text = 'Zercher squat low';
+    expect(stores.exercises.byId(id)!.name, 'Zercher squat');
+    await Future<void>.delayed(LaterWriter.pause * 1.5);
+    expect(stores.exercises.byId(id)!.name, 'Zercher squat low');
+    expect(form.missing, isNull);
+    expect(await form.save(), isNull);
+  });
+
+  test('a name that will not do keeps the old one', () async {
+    final (stores, form) = await edited();
+
+    form.nameField.text = 'Bench press';
+    form.equipment = Equipment.cable;
+    await form.flush();
+
+    expect(form.missing, 'This name is taken');
+    final now = stores.exercises.byId(form.editId!)!;
+    expect(now.name, 'Zercher squat');
+    expect(now.equipment, Equipment.cable);
+  });
+
+  test('nothing is stored while the equipment is missing', () async {
+    final (stores, form) = await edited();
+
+    form
+      ..kind = ExerciseKind.cardio
+      ..kind = ExerciseKind.strength
+      ..equipment = null;
+    await form.flush();
+
+    expect(form.missing, 'Choose the equipment');
+    expect(
+      stores.exercises.byId(form.editId!)!.equipment,
+      isNot(Equipment.bodyweight),
+    );
+  });
+
+  test('leaving takes everything back', () async {
+    final (stores, form) = await edited();
+    form
+      ..nameField.text = 'Low squat'
+      ..noteField.text = 'Belt'
+      ..tapMuscle(Muscle.glutes);
+
+    final left = form.leave()!;
+    expect(left.name, 'Low squat');
+    await left.undo();
+
+    final now = stores.exercises.byId(form.editId!)!;
+    expect(now.name, 'Zercher squat');
+    expect(now.note, 'Pad');
+  });
+
+  test('leaving as it was opened says nothing', () async {
+    final (stores, form) = await edited();
+    expect(form.leave(), isNull);
+
+    form.equipment = Equipment.cable;
+    form.equipment = Equipment.barbell;
+
+    expect(form.leave(), isNull);
+    await pumpEventQueue();
+    expect(stores.exercises.byId(form.editId!)!.equipment, Equipment.barbell);
+  });
+
+  test('a failed write says so and is tried again', () async {
+    final stores = sampleStores(SampleVariant.failing);
+    var failures = 0;
+    final form = OwnExerciseController(
+      stores.exercises,
+      editId: 'lunge',
+      onWriteFailed: () => failures++,
+    );
+    addTearDown(form.dispose);
+
+    form.equipment = Equipment.cable;
+
+    expect(await form.flush(), isFalse);
+    expect(failures, 2);
+    expect(form.equipment, Equipment.cable);
   });
 
   test('saves once however often it is asked', () async {
