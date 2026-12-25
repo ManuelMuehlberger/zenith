@@ -175,8 +175,13 @@ private class HealthReading(
             context.mainExecutor,
             // A token ends after 30 days. Then everything is read again.
             Answer<ChangeLogsResponse>(result, if (isFirst) ::readAll else null) {
-                it.upsertedRecords.filterIsInstance<WeightRecord>().forEach(::add)
-                gone += it.deletedLogs.map { log -> log.deletedRecordId }
+                val deleted = it.deletedLogs.map { log -> log.deletedRecordId }
+                val records = it.upsertedRecords.filterIsInstance<WeightRecord>()
+                // The later page counts: one can be deleted, or come back, between two.
+                weights.removeAll { weight -> weight["id"] in deleted }
+                gone.removeAll(records.map { record -> record.metadata.id })
+                gone += deleted
+                records.forEach(::add)
                 if (it.hasMorePages()) readChanges(it.nextChangesToken, isFirst = false) else finish(it.nextChangesToken)
             },
         )

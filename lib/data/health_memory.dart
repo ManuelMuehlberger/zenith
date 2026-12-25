@@ -12,9 +12,11 @@ class HealthMemory {
     required this.since,
     Set<String>? older,
     Map<String, int>? written,
+    Set<String>? seen,
     this.token,
   }) : older = older ?? {},
-       written = written ?? {};
+       written = written ?? {},
+       seen = seen ?? {};
 
   static const key = 'health_sync';
   static final _logger = Logger('HealthMemory');
@@ -25,11 +27,29 @@ class HealthMemory {
   /// The ids of earlier entries that are written too, until they are.
   final Set<String> older;
 
-  /// The entries as they were written: id and time in milliseconds.
+  /// The entries as they were written, or left out on purpose: id and
+  /// [clockOf] their time.
   final Map<String, int> written;
+
+  /// The ids of all entries that this phone has ever read, also of deleted ones,
+  /// as an older backup brings those back. A backup of another phone has more,
+  /// which say nothing about what was deleted here.
+  final Set<String> seen;
 
   /// Up to where the health app was read.
   String? token;
+
+  /// What the clock showed, in milliseconds. Entries are stored without a time
+  /// zone, so on a journey their moment changes, but not this.
+  static int clockOf(DateTime time) => DateTime.utc(
+    time.year,
+    time.month,
+    time.day,
+    time.hour,
+    time.minute,
+    time.second,
+    time.millisecond,
+  ).millisecondsSinceEpoch;
 
   Future<void> save() async =>
       (await SharedPreferences.getInstance()).setString(
@@ -38,6 +58,7 @@ class HealthMemory {
           'since': since.millisecondsSinceEpoch,
           'older': [...older],
           'written': written,
+          'seen': [...seen],
           'token': token,
         }),
       );
@@ -55,6 +76,7 @@ class HealthMemory {
         since: DateTime.fromMillisecondsSinceEpoch(map['since'] as int),
         older: {...(map['older'] as List).cast<String>()},
         written: {...(map['written'] as Map).cast<String, int>()},
+        seen: {...(map['seen'] as List).cast<String>()},
         token: map['token'] as String?,
       );
     } on Object catch (error, stackTrace) {

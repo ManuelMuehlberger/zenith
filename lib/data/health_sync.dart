@@ -43,6 +43,9 @@ class HealthSync extends ChangeNotifier implements HealthStore {
   static const _leastKg = 20.0;
   static const _mostKg = 300.0;
 
+  /// A clock can be ahead by a time zone. Further on, it is wrong.
+  static const _mostAhead = Duration(days: 1);
+
   @override
   String get name => bridge.name;
 
@@ -103,6 +106,12 @@ class HealthSync extends ChangeNotifier implements HealthStore {
         if (withOlder)
           for (final entry in _own) entry.id,
       },
+      // By name, as their moment can move past this one on a journey.
+      written: {
+        if (!withOlder)
+          for (final entry in _own)
+            entry.id: HealthMemory.clockOf(entry.timestamp),
+      },
     );
     await memory.save();
     _memory = memory;
@@ -142,6 +151,11 @@ class HealthSync extends ChangeNotifier implements HealthStore {
     if (memory == null || profile.data == null) return;
     try {
       final (:read, :write) = await bridge.access();
+      // So it is on a new phone too, which got this memory from the old one.
+      if (read != true && !write && memory.seen.isNotEmpty) {
+        memory.seen.clear();
+        await memory.save();
+      }
       if (reads && read != false) await _read(memory);
       if (write) await _write(memory);
       _issue = switch ((read, write)) {
@@ -168,9 +182,10 @@ class HealthSync extends ChangeNotifier implements HealthStore {
     );
     final history = profile.data!.weightHistory;
     final known = {for (final entry in history) entry.id};
+    final latest = now().add(_mostAhead);
     final found = [
       for (final (:id, :kg, :time, :ownId) in weights)
-        if (kg >= _leastKg && kg <= _mostKg)
+        if (kg >= _leastKg && kg <= _mostKg && !time.isAfter(latest))
           if (ownId == null)
             WeightEntry.fromHealth(id, timestamp: time, value: kg)
           // An own one that is missing here, as after a new installation.
@@ -179,22 +194,30 @@ class HealthSync extends ChangeNotifier implements HealthStore {
     ];
     final removed = [
       ...gone.map(WeightEntry.idFromHealth),
-      if (isAll) ..._missing(history, found),
+      if (isAll) ..._missing(history, found, memory.seen),
     ];
     if (found.isNotEmpty || removed.isNotEmpty) {
       await profile.keepHealthWeights(found, gone: removed);
+    }
+    for (final entry in found) {
+      if (entry.isFromHealth) {
+        memory.seen.add(entry.id);
+      } else {
+        memory.written[entry.id] = HealthMemory.clockOf(entry.timestamp);
+      }
     }
     // Only now, or a weight that could not be stored would never come again.
     memory.token = token;
     await memory.save();
   }
 
-  /// The ids of read entries that are not among [found], which is all there is.
+  /// The ids of [seen] entries that are not among [found], which is all there is.
   /// The phone may hide old weights or, without a word, all of them. So nothing
   /// from before the first one it shows counts as deleted.
   static Iterable<String> _missing(
     List<WeightEntry> history,
     List<WeightEntry> found,
+    Set<String> seen,
   ) {
     final shown = found.where((entry) => entry.isFromHealth).toList();
     if (shown.isEmpty) return const [];
@@ -204,7 +227,7 @@ class HealthSync extends ChangeNotifier implements HealthStore {
         .reduce((a, b) => b.isBefore(a) ? b : a);
     return [
       for (final entry in history)
-        if (entry.isFromHealth &&
+        if (seen.contains(entry.id) &&
             !ids.contains(entry.id) &&
             !entry.timestamp.isBefore(first))
           entry.id,
@@ -215,7 +238,7 @@ class HealthSync extends ChangeNotifier implements HealthStore {
     for (final entry in _own)
       if (!entry.timestamp.isBefore(memory.since) ||
           memory.older.contains(entry.id))
-        if (memory.written[entry.id] != entry.timestamp.millisecondsSinceEpoch)
+        if (memory.written[entry.id] != HealthMemory.clockOf(entry.timestamp))
           entry,
   ];
 
@@ -227,7 +250,7 @@ class HealthSync extends ChangeNotifier implements HealthStore {
         (id: '', ownId: entry.id, kg: entry.value, time: entry.timestamp),
     ]);
     for (final entry in entries) {
-      memory.written[entry.id] = entry.timestamp.millisecondsSinceEpoch;
+      memory.written[entry.id] = HealthMemory.clockOf(entry.timestamp);
     }
     memory.older.clear();
     await memory.save();

@@ -404,4 +404,147 @@ void main() {
     expect(stores.health!.hasRead, isFalse);
     expect(await countRows('WeightEntry', "id = '$id'"), 1);
   });
+
+  /// Loads the app where the clock is [by] hours behind. The entries keep what
+  /// their clock showed, so seen from them the moment of the switch moves.
+  Future<void> fly(RealStores stores, {required int by}) async {
+    final memory = (await HealthMemory.read())!;
+    await HealthMemory(
+      since: memory.since.subtract(Duration(hours: by)),
+      older: memory.older,
+      written: memory.written,
+      seen: memory.seen,
+      token: memory.token,
+    ).save();
+    await stores.load();
+    await pumpEventQueue(times: 60);
+  }
+
+  test('a journey sends nothing again and nothing left out', () async {
+    testTime = DateTime(2026, 12, 22, 16);
+    final stores = await open();
+    await saveProfile(stores);
+    // Two hours before the sync is switched on, without this one.
+    await stores.profile.saveBodyWeight(81);
+    testTime = DateTime(2026, 12, 22, 18);
+    await stores.health!.turnOn(withOlder: false);
+    await settle(stores);
+    await fly(stores, by: 6);
+    expect(phone.written, isEmpty);
+
+    // Corrected there, it is a new one.
+    testTime = DateTime(2026, 12, 22, 19);
+    await stores.profile.saveBodyWeight(80);
+    await pumpEventQueue(times: 60);
+    expect(phone.weights.values.single.kg, 80);
+
+    await fly(stores, by: 3);
+    await fly(stores, by: -9);
+    expect(phone.written, hasLength(1));
+  });
+
+  test('weights of the phone before stay on a new one', () async {
+    testTime = DateTime(2026, 12, 22, 18);
+    final stores = await open();
+    await saveProfile(stores);
+    // From the backup. The new phone knows only two later weights.
+    await UserService.instance.keepHealthWeights([
+      for (final day in [1, 20])
+        WeightEntry.fromHealth(
+          'old$day',
+          timestamp: DateTime(2026, 12, day, 7),
+          value: 80,
+        ),
+    ]);
+    phone.scale(DateTime(2026, 12, 10, 7), 79);
+    final deleted = phone.scale(DateTime(2026, 12, 21, 7), 78);
+    await stores.health!.turnOn(withOlder: false);
+    await settle(stores);
+    expect(shown(stores), hasLength(4));
+
+    // What was read here is still followed.
+    phone.delete(deleted);
+    await stores.load();
+    await pumpEventQueue(times: 60);
+    expect(phone.tokens.last, isNull);
+    expect(shown(stores), hasLength(3));
+  });
+
+  test('a phone without permission forgets what the last one read', () async {
+    phone
+      ..scale(DateTime(2026, 12, 10, 7), 79)
+      ..scale(DateTime(2026, 12, 20, 7), 80);
+    final stores = await openOn();
+    // The system moved all of the app to a new phone, with other ids there.
+    phone.allowed = (read: false, write: false);
+    await settle(stores);
+    expect((await HealthMemory.read())!.seen, isEmpty);
+
+    phone
+      ..hide(2)
+      ..scale(DateTime(2026, 12, 9, 7), 81)
+      ..allowed = (read: true, write: true);
+    await stores.load();
+    await pumpEventQueue(times: 60);
+    expect(shown(stores), hasLength(3));
+  });
+
+  test('leaves out a weight from a clock that is far ahead', () async {
+    phone
+      ..scale(DateTime(2027, 6), 80)
+      ..scale(DateTime(2026, 12, 23, 5), 79);
+    final stores = await openOn();
+
+    expect(shown(stores), [(DateTime(2026, 12, 23), 79.0)]);
+  });
+
+  test('an own weight that came back is not sent again', () async {
+    final before = await openOn();
+    await before.profile.saveBodyWeight(79);
+    await pumpEventQueue(times: 60);
+    await emptyTable('WeightEntry');
+    await HealthMemory.erase();
+    UserService.instance.resetForTesting();
+    phone.written.clear();
+
+    final stores = await openOn();
+    await settle(stores);
+
+    expect(shown(stores), hasLength(1));
+    expect(phone.written, isEmpty);
+  });
+
+  test('switched off and on again, it goes on with what is there', () async {
+    phone.scale(DateTime(2026, 12, 20, 7), 80);
+    final stores = await openOn();
+    await stores.profile.saveBodyWeight(79);
+    await pumpEventQueue(times: 60);
+    await stores.health!.turnOff();
+    testTime = DateTime(2026, 12, 23, 8);
+    await stores.profile.saveBodyWeight(78);
+    phone.scale(DateTime(2026, 12, 21, 7), 77);
+
+    await stores.health!.turnOn(withOlder: false);
+    await settle(stores);
+    expect(shown(stores).map((e) => e.$2), [80, 77, 79, 78]);
+    // Entered while it was off, so it is one from before.
+    expect(phone.weights, hasLength(3));
+  });
+
+  test('many calls at once read and write everything once', () async {
+    final stores = await openOn();
+    phone.scale(DateTime(2026, 12, 20, 7), 80);
+    await Future.wait([
+      stores.health!.sync(),
+      stores.profile.saveBodyWeight(79),
+      stores.health!.sync(),
+      stores.profile.saveBodyWeight(78),
+      stores.health!.sync(),
+    ]);
+    await pumpEventQueue(times: 80);
+
+    expect(shown(stores).map((e) => e.$2), [80, 78]);
+    expect(phone.weights, hasLength(2));
+    expect(phone.weights.values.last.kg, 78);
+  });
 }

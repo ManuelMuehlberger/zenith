@@ -568,7 +568,8 @@ Pictures: `profile`, `profile-edit`, `achievements`, `start-*`, and their states
   - Changed or deleted in the health app, a weight of another app changes here too. One that was entered in Zenith stays here, also when it was deleted there.
   - Weights from before are written only with the switch "Also add your 12 weights from before", which is off.
   - Switched off, everything read so far stays. The switch belongs to the phone and is in no backup.
-  - Weights below 20 or above 300 kg are left out. Made up weights of the debug section are never written.
+  - Only what this phone has read before can count as deleted. Weights from a backup of another phone stay.
+  - Weights below 20 or above 300 kg, and those dated more than a day ahead, are left out. Made up weights of the debug section are never written.
   - An iPhone does not tell that reading was refused. So as long as no weight came from there, the sheet says where to allow it.
 - **Exercise list** and **Version** show information only.
 - **Achievements:** on top the medal reached last (on one day: body weight, weight lifted, workouts, weeks, new best; on the day of the first workout that one), large on peach, steel or `gold` as its kind is. Below a card each for New bests (the latest three exercises), Workouts, Weeks in a row, Times your body weight and Weight lifted (the last two reached and the next open one). "All 12" opens every one of a kind, newest first. Three in a row, two from 130% text on. Without a current body weight the open step has the button "Add body weight". A tap opens the medal in a sheet, where it is turned by dragging; a tap plays its entrance again. In lb the weight lifted is written in pounds, on the medal in thousands ("110k").

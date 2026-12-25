@@ -11,6 +11,7 @@ void main() {
       since: DateTime(2026, 12, 22),
       older: {'a'},
       written: {'b': 7},
+      seen: {'c'},
       token: 'next',
     ).save();
 
@@ -19,9 +20,19 @@ void main() {
     expect(read.since, DateTime(2026, 12, 22));
     expect(read.older, {'a'});
     expect(read.written, {'b': 7});
+    expect(read.seen, {'c'});
     expect(read.token, 'next');
     await HealthMemory.erase();
     expect(await HealthMemory.read(), isNull);
+  });
+
+  test('keeps what the clock showed, whatever the time zone', () {
+    final day = DateTime(2026, 7, 1, 8, 30, 5, 7);
+
+    expect(
+      HealthMemory.clockOf(day),
+      DateTime.utc(2026, 7, 1, 8, 30, 5, 7).millisecondsSinceEpoch,
+    );
   });
 
   test('is off when it cannot be read', () async {
