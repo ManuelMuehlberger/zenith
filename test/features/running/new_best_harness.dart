@@ -41,7 +41,6 @@ Future<Running> logBench(
     calm: calm,
     prepare: startPushDay,
   );
-  await page.tap('Bench press');
   await turnWeight(tester, kg);
   await page.tap('Log set 1');
   await drawMedals(tester);

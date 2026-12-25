@@ -39,6 +39,7 @@ CardFace breakFace(FaceContext face, SessionExercise exercise, RestTimer rest) {
     title: CardTitle(
       name: exercise.exercise.name,
       onOptions: () => face.onOptions(exercise.id),
+      onOpen: () => face.onOpen(exercise.id),
     ),
     button: _BreakButtons(controller: face.controller),
     content: Column(

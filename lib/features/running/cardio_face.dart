@@ -36,6 +36,7 @@ CardFace cardioFace(FaceContext face, SessionExercise exercise) {
   final title = CardTitle(
     name: exercise.exercise.name,
     onOptions: () => face.onOptions(exercise.id),
+    onOpen: () => face.onOpen(exercise.id),
   );
   if (set == null) {
     return CardFace(

@@ -376,6 +376,7 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
 
 - One dark card stands still and the exercises roll through it. The exercise before it is a row above the card, the following ones are rows below it, then "Add exercise". The card always shows exactly one whole exercise.
 - **Notches:** 170 px of finger movement for each exercise. The list follows slowly at first and pulls back until 0.6 of a notch, then it clicks over with a medium vibration. Let go earlier, it springs back. A flick (over 0.7 px per ms and at least 45 px) moves exactly one exercise. A long slow drag can pass several, one click each. The card shrinks by up to 4.5% between two exercises. Movements below 14 px do nothing. The constants of the prototype are the reference.
+- A tap on the name on the dark card opens the exercise above the workout: its progress page, or its steps when it was never done or is cardio. Read out as "Bench press, open exercise".
 - A tap on a row rolls it into the card. Every row can be reached this way without dragging (AX3).
 - **Height:** the card is as high as its sets need. If all sets do not fit above the bottom edge, logged ones fold into one row "3 sets done", then following ones into "and 2 more". The active set, its fields and the button are always complete. A tap on such a row unfolds it, the card then scrolls inside. With very large text the card scrolls inside as well.
 
@@ -524,6 +525,7 @@ Pictures: `home`, `home-calendar`, `home-after-workout`, `home-no-plan`, `home-f
 Pictures: `insights-7d`, `insights-4w`, `insights-6m`, `insights-empty`, `insights-first-week`, `strength`, `exercise-progress` (from before the stairs), `volume-7d`, `volume-4w`, `body-weight`, and their states. The pictures, sheets and prototype of `exercise-progress` come from the design boards of before: for the card of an exercise the text below applies there.
 
 - The timeframes have different cards on purpose. Follow each picture.
+- **Page of an exercise:** below the list, a row "How to do it" leads to its steps.
 - **All**, from the first workout on: sun and mountain, Strength, then Volume and Body weight tiles.
   - **Sun:** a quarter sun that rises in the bottom left corner, behind the mountain. The card is 264 high at 366 wide. One ring per period (VO8), the oldest inside, its width by its share of sets; a period without a workout is a thin line. One piece per workout, from quarters on per week, with years per month. Sun and hill grow with the history. It is art and has no legend.
   - **Mountain:** total weight lifted over time, from the bottom Legs; Back; Chest, shoulders; Arms, core. The weight of a workout is split by its sets, main muscle full, helping muscle half. A name that does not fit its layer is cut to its first word or left out; if large text would lose names, all are written at normal size. Without any weight it counts workouts.
