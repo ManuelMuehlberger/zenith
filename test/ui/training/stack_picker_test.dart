@@ -14,7 +14,9 @@ class _Parent extends StatefulWidget {
     this.kg = 45,
     this.unit = WeightUnit.kg,
     this.equipment = Equipment.machine,
+    this.room = double.infinity,
   });
+  final double room;
   final double kg;
   final WeightUnit unit;
   final Equipment equipment;
@@ -33,6 +35,7 @@ class _ParentState extends State<_Parent> {
       equipment: widget.equipment,
       kg: kg,
       unit: widget.unit,
+      room: widget.room,
       onChanged: (next) => setState(() => kg = next),
     ),
   );
@@ -196,5 +199,22 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(_kg(tester), greaterThan(0));
+  });
+
+  testWidgets('gets shorter to fit, with the pin in sight', (tester) async {
+    await pumpZ(tester, const _Parent(kg: 120, room: 330));
+
+    expect(
+      tester.getSize(find.byType(StackPicker)).height,
+      lessThanOrEqualTo(330),
+    );
+    final stack = tester.getRect(find.byType(ListView));
+    final offset = tester
+        .state<ScrollableState>(find.byType(Scrollable))
+        .position
+        .pixels;
+    // The top of the 24th plate.
+    final pin = stack.top + 6 + 23 * 21 - offset;
+    expect(pin, inInclusiveRange(stack.top, stack.bottom - 21));
   });
 }

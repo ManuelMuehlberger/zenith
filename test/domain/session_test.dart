@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/domain/cover.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/plan.dart';
+import 'package:zenith/domain/profile.dart';
 import 'package:zenith/domain/session.dart';
 
 void main() {
@@ -44,6 +45,51 @@ void main() {
     expect(level(0, last: 7), 7);
     expect(level(0), 5);
     expect(level(3, logsLevel: false), 0);
+  });
+
+  group('a set starts with', () {
+    double start(
+      Equipment equipment, {
+      double planned = 0,
+      double? last,
+      WeightUnit unit = WeightUnit.kg,
+    }) {
+      final entry = strengthStart(
+        ExerciseInfo(
+          id: 'e',
+          name: 'Exercise',
+          kind: ExerciseKind.strength,
+          equipment: equipment,
+        ),
+        SessionSet(
+          id: 's',
+          planned: SetEntry.strength(reps: 8, kg: planned),
+          last: last == null ? null : SetEntry.strength(reps: 5, kg: last),
+        ),
+        unit,
+      );
+      expect(entry.reps, 8);
+      return entry.kg;
+    }
+
+    test('the planned weight', () {
+      expect(start(Equipment.barbell, planned: 60, last: 100), 60);
+    });
+
+    test('else the weight of the last time', () {
+      expect(start(Equipment.barbell, last: 100), 100);
+      expect(start(Equipment.bodyweight, last: 10), 10);
+    });
+
+    test('else the empty bar, and nothing without a bar', () {
+      expect(start(Equipment.barbell), 20);
+      expect(start(Equipment.barbell, last: 0), 20);
+      expect(
+        start(Equipment.barbell, unit: WeightUnit.lb),
+        closeTo(20.41, .01),
+      );
+      expect(start(Equipment.dumbbell), 0);
+    });
   });
 
   test('a running workout with its timers', () {

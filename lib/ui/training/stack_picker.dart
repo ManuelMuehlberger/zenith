@@ -14,13 +14,19 @@ import '../press.dart';
 
 /// The measures of the stack, in a drawing 350 wide.
 const _width = 350.0;
-const _height = 300.0;
+const _tallest = 300.0;
+const _shortest = 190.0;
+
+/// What stands below the stack: the small weights and the hint.
+const _below = 14 + ZSize.touch + 14 + 24;
 const _top = 24.0;
 const _pitch = 21.0;
 const _gap = 16.0;
 
-/// How many plates stay above the pinned one when the stack has to scroll.
-const _above = 8;
+/// How many plates at most stay above the pinned one when the stack has to
+/// scroll, and how many below.
+const _mostAbove = 8;
+const _keptBelow = 4;
 
 /// The weight stack of a machine or cable: a pin to drag or a plate to tap, and
 /// small weights on top.
@@ -30,12 +36,16 @@ class StackPicker extends StatefulWidget {
     required this.kg,
     required this.unit,
     required this.onChanged,
+    this.room = double.infinity,
     super.key,
   });
   final Equipment equipment;
   final double kg;
   final WeightUnit unit;
   final ValueChanged<double> onChanged;
+
+  /// The height there is for the picker. Below the shortest stack it scrolls.
+  final double room;
 
   @override
   State<StackPicker> createState() => _StackPickerState();
@@ -88,6 +98,10 @@ class _StackPickerState extends State<StackPicker> {
 
   int get _count =>
       max((widget.unit == WeightUnit.kg ? 200 : 450) ~/ _step, _pinned + 4);
+
+  double get _height => (widget.room - _below).clamp(_shortest, _tallest);
+
+  int get _above => min(_mostAbove, (_height - _top) ~/ _pitch - _keptBelow);
 
   double _offsetFor(int place) => max(0, place - _above) * _pitch;
 

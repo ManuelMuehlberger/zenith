@@ -479,6 +479,22 @@ void main() {
     expect(exerciseBest(history, 'never'), isNull);
   });
 
+  test('more help on an assisted machine is no new best', () {
+    final dip = _info('assisted-dip');
+    final now = _workout(DateTime(2026, 2, 8), {
+      dip: _sets(30, [8]),
+    });
+    final history = [
+      _workout(DateTime(2026, 2), {
+        dip: _sets(20, [8]),
+      }),
+      now,
+    ];
+
+    expect(workoutSummary(history, now).newBests, isEmpty);
+    expect(exerciseBest(history, dip.id), isNull);
+  });
+
   test('the first time is no new best', () {
     expect(isNewBest(60, null, WeightUnit.kg), isFalse);
     expect(isNewBest(60.1, 60, WeightUnit.kg), isFalse);

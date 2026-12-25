@@ -147,6 +147,16 @@ void main() {
     });
   });
 
+  test('more help on an assisted machine is no great jump', () {
+    final dip = info('assisted-dip');
+    final history = [
+      for (var i = 0; i < 15; i++)
+        workout(_day(7 * i), {dip: sets(i < 14 ? 20 : 40, 1)}),
+    ];
+
+    expect(_jumps(history), isEmpty);
+  });
+
   test('the great jump of a running workout names its heaviest set', () {
     final stores = SampleStores(
       variant: SampleVariant.running,

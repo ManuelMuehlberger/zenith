@@ -174,12 +174,19 @@ class _Weight extends StatelessWidget {
   final SessionSet set;
   final VoidCallback onDone;
 
+  /// In the shown unit.
+  double get _least =>
+      leastWeight(exercise.exercise.equipment, controller.unit);
+
   /// [next] in kg.
   void _change(double next) => controller.change(
     set,
     SetEntry.strength(
       reps: controller.entryOf(set).reps,
-      kg: next.clamp(0, heaviestShown / weightIn(1, controller.unit)),
+      kg: next.clamp(
+        _least / weightIn(1, controller.unit),
+        heaviestShown / weightIn(1, controller.unit),
+      ),
     ),
   );
 
@@ -189,9 +196,11 @@ class _Weight extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Flexible(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: _picker(),
+        child: LayoutBuilder(
+          builder: (context, room) => SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: _picker(room.maxHeight),
+          ),
         ),
       ),
       const SizedBox(height: 16),
@@ -202,7 +211,7 @@ class _Weight extends StatelessWidget {
     ],
   );
 
-  Widget _picker() {
+  Widget _picker(double room) {
     // The workout holds the exercise as it was when it was added.
     final info =
         controller.stores.exercises.byId(exercise.exercise.id) ??
@@ -226,6 +235,7 @@ class _Weight extends StatelessWidget {
           const [],
       plates: controller.session.platesOf(exercise.id),
       onPlates: (plates) => controller.keepPlates(exercise.id, plates),
+      room: room,
     );
   }
 
@@ -246,7 +256,7 @@ class _Weight extends StatelessWidget {
           icon: ZIcon.less,
           label: 'Less weight',
           size: ZSize.button,
-          onStep: shown <= 0 ? null : () => step(-1),
+          onStep: shown <= _least ? null : () => step(-1),
         ),
         Expanded(
           child: ZButton('Done', kind: ZButtonKind.second, onPressed: onDone),

@@ -40,7 +40,9 @@ RunningWorkout _workout({
         SetEntry.cardio(seconds: 300, level: 3),
       ], kind: ExerciseKind.cardio)
     else
-      _exercise('push', 'Push-up', const [SetEntry.strength(reps: 12, kg: 0)]),
+      _exercise('push', 'Push-up', const [
+        SetEntry.strength(reps: 12, kg: 0),
+      ], equipment: Equipment.bodyweight),
   ],
 );
 
@@ -52,15 +54,11 @@ SessionExercise _exercise(
   String name,
   List<SetEntry> planned, {
   ExerciseKind kind = ExerciseKind.strength,
+  Equipment equipment = Equipment.barbell,
   int logged = 0,
 }) => SessionExercise(
   id: id,
-  exercise: ExerciseInfo(
-    id: id,
-    name: name,
-    kind: kind,
-    equipment: Equipment.barbell,
-  ),
+  exercise: ExerciseInfo(id: id, name: name, kind: kind, equipment: equipment),
   sets: [
     for (final (index, entry) in planned.indexed)
       SessionSet(

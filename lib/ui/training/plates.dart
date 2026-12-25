@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/profile.dart';
+import '../../domain/weight_step.dart';
 import '../../domain/wording.dart';
 import '../../theme/palettes.dart';
 
@@ -16,11 +17,7 @@ enum PlateRig {
   int get sides => this == belt ? 1 : 2;
 
   /// The weight without plates: 20 kg or 45 lb for the bar (UN3).
-  double base(WeightUnit unit) => this != bar
-      ? 0
-      : unit == WeightUnit.kg
-      ? 20
-      : 45;
+  double base(WeightUnit unit) => this == bar ? barWeight(unit) : 0;
 
   /// The weight with [load] on each side.
   double total(List<double> load, WeightUnit unit) =>

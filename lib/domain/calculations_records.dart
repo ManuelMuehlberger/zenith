@@ -200,7 +200,8 @@ ExerciseChange exerciseChange(
   );
 }
 
-/// Remembers the heaviest weight of each exercise. Feed it oldest first.
+/// Remembers the heaviest weight of each exercise, but none where the weight
+/// helps. Feed it oldest first.
 class _Records {
   _Records(this.unit);
   final WeightUnit unit;
@@ -221,7 +222,8 @@ class _Records {
     final bests = <NewBest>[];
     final exercises = {
       for (final done in workout.exercises)
-        if (done.sets.isNotEmpty) done.exercise.id: done.exercise,
+        if (done.sets.isNotEmpty && !done.exercise.weightHelps)
+          done.exercise.id: done.exercise,
     };
     for (final MapEntry(key: id, value: exercise) in exercises.entries) {
       final kg = heaviestKg(setsOf(workout, id));

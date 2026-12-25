@@ -69,6 +69,18 @@ StepGrid weightGrid(Equipment equipment, WeightUnit unit) {
   };
 }
 
+/// The weight of the usual bar in [unit]: 20 kg or 45 lb (UN3).
+double barWeight(WeightUnit unit) => unit == WeightUnit.kg ? 20 : 45;
+
+/// The least that can be entered in [unit]. A barbell weighs at least as much
+/// as the lightest bar there is.
+double leastWeight(Equipment equipment, WeightUnit unit) =>
+    equipment != Equipment.barbell
+    ? 0
+    : unit == WeightUnit.kg
+    ? 5
+    : 10;
+
 /// Every how many steps the ruler draws a long line, so that it names a round
 /// number.
 int rulerMajor(double step) => step == 1
