@@ -336,6 +336,7 @@ Everything in 7.3 to 7.5 is tested against [sample_history.json](design/data/sam
 | What | Duration and curve |
 |---|---|
 | Page opens | 240 ms ease-out, from 28 px to the right, fading in. Back uses the platform gesture |
+| Strength and Mood on "All" become their page | 620 ms, back 460 ms: the card flies and grows, its waves or mouths move to their places on the page, its words fade out in the first third, the page around it fades in, what is below the card comes last. Not with large text (from 130%), then as any page. A swipe back moves the page as usual |
 | Sheet opens | 250 ms ease-out, from below |
 | Note | 220 ms ease-out |
 | Timeframe circle | 320 ms with slight overshoot |
@@ -507,7 +508,7 @@ Pictures: `insights-7d`, `insights-4w`, `insights-6m`, `insights-empty`, `insigh
   - **Strength:** dark card, 180 high: one wave for each of the 12 most done exercises, thicker and further apart the more it gained. "+146%" "since January 2025", before anything was repeated "Your start" "repeat an exercise". Without any weight there is no card.
   - **Volume** tile: a bar a period, "24 sets", "a week, by month". **Body weight** tile: line over time with the first value, without dots beyond 40 entries.
   - **Mood**, last: every rated workout is the mouth of its face, woven in order of time on orange. "Mood", the change (MD1) and its line or the dark stretch (MD3). No card without a mood.
-- **Mood page** (from the card): timeframe as on Strength. Orange card: headline, the mouths in columns of time with the brightest on top, higher when the column felt better, a line through them, and the five moods with their counts. A tap on a mood dims the others. A tap or sideways drag picks a column, X or a second tap clears it. White cards: "What changed" (a tap lights it up), "By weekday", "By time of day". The workouts of a pick are listed, and always under 8 rated workouts. On arrival the mouths move from the woven pattern to their places.
+- **Mood page** (from the card): timeframe as on Strength. Orange card: headline, the mouths in columns of time with the brightest on top, higher when the column felt better, a line through them, and the five moods with their counts. A tap on a mood dims the others. A tap or sideways drag picks a column, X or a second tap clears it. White cards: "What changed" (a tap lights it up), "By weekday", "By time of day". The workouts of a pick are listed, and always under 8 rated workouts. The mouths move from the woven pattern to their places, with the card as it opens (chapter 8).
 - The Strength and Body weight pages offer "All" too. Beyond 18 months their axes name years.
 - 7 days without a workout: "No workouts in the last 7 days" in the Workouts card, the other cards stay.
 - **Weight lifted:** on 7 days after the workouts, on 4 weeks after the calendar, on 6 months after Volume, not on "All", and only when weight was lifted. A dark card 180 high: the title, the unit and all that was lifted as block letters. Each workout (7 days), week (4 weeks) or sixth of six months (6 months) with weight is one layer of the sides and one ripple, its size by the kg then, the newest nearest the face and reddish. The ripples give way to the letters. Large text grows the card above the picture. It opens nothing. A screen reader gets "Weight lifted, 18,340 kg".

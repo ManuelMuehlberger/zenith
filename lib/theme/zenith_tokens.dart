@@ -250,6 +250,10 @@ abstract final class ZMotion {
   static const waveTurn = Duration(milliseconds: 360);
   static const waveMorph = Duration(milliseconds: 480);
   static const waveReturn = Duration(milliseconds: 320);
+
+  /// A card that becomes its page, and the way back.
+  static const cardOpens = Duration(milliseconds: 620);
+  static const cardCloses = Duration(milliseconds: 460);
   static const cardStagger = Duration(milliseconds: 50);
   static const drop = Duration(milliseconds: 350);
   static const folder = Duration(milliseconds: 420);

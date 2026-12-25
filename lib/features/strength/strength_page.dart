@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
 import '../../app/app_state.dart';
+import '../../app/card_route.dart';
 import '../../app/routes.dart';
 import '../../domain/insights.dart';
 import '../../domain/muscle.dart';
@@ -96,17 +97,21 @@ class _StrengthPageState extends State<StrengthPage> {
           controller: _controller,
         ),
         if (picked != null)
-          ZButton(
-            'Open exercise',
-            onPressed: () =>
-                unawaited(Routes.exerciseProgress(context, picked)),
+          BelowCard(
+            child: ZButton(
+              'Open exercise',
+              onPressed: () =>
+                  unawaited(Routes.exerciseProgress(context, picked)),
+            ),
           ),
         if (listed.isNotEmpty)
-          StrengthList(
-            exercises: listed,
-            unit: unit,
-            picked: picked,
-            onTap: _pick,
+          BelowCard(
+            child: StrengthList(
+              exercises: listed,
+              unit: unit,
+              picked: picked,
+              onTap: _pick,
+            ),
           ),
       ],
     );
