@@ -42,4 +42,42 @@ void main() {
     await pumpZ(tester, row(20));
     expect(tester.getSize(find.byKey(const Key('low'))).width, 95);
   });
+
+  testWidgets('the row grows with a child that changes', (tester) async {
+    final height = ValueNotifier(90.0);
+    addTearDown(height.dispose);
+    await pumpZ(
+      tester,
+      SizedBox(
+        width: 210,
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            EqualHeightRow(
+              gap: 10,
+              children: [
+                ConstrainedBox(
+                  key: const Key('low'),
+                  constraints: const BoxConstraints(minHeight: 40),
+                ),
+                ValueListenableBuilder(
+                  valueListenable: height,
+                  builder: (context, height, _) => SizedBox(height: height),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(tester.getSize(find.byKey(const Key('low'))).height, 90);
+
+    height.value = 120;
+    await tester.pump();
+    expect(tester.getSize(find.byKey(const Key('low'))).height, 120);
+
+    height.value = 60;
+    await tester.pump();
+    expect(tester.getSize(find.byKey(const Key('low'))).height, 60);
+  });
 }
