@@ -156,6 +156,8 @@ void main() {
           plateColours: 'iron',
           platesOffKg: [25, 1.25],
           platesOffLb: [35],
+          dumbbellsKg: [1, 2.5, 40, 28.5],
+          dumbbellsLb: [5, 10, 120],
         );
 
     final read = UserData.fromMap(user.copyWith().toMap());
@@ -163,10 +165,13 @@ void main() {
     expect((read.restTimer, read.plateColours), (false, 'iron'));
     expect(read.platesOffKg, [25.0, 1.25]);
     expect(read.platesOffLb, [35.0]);
+    expect(read.dumbbellsKg, [1, 2.5, 40, 28.5]);
+    expect(read.dumbbellsLb, [5, 10, 120]);
     final old = UserData.fromMap({'name': 'Old'});
     expect((old.restTimer, old.plateColours), (true, 'zenith'));
     expect(old.platesOffKg, [15.0]);
     expect(old.platesOffLb, isEmpty);
+    expect([...old.dumbbellsKg, ...old.dumbbellsLb], isEmpty);
     final created = UserData(
       name: 'New',
       units: user.units,

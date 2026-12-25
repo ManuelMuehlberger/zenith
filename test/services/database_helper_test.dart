@@ -679,12 +679,19 @@ void main() {
     );
   });
 
-  test('a fresh install has the columns of version 22', () async {
+  test('a fresh install has the columns of versions 22 and 23', () async {
     final db = await openHelperDatabase();
 
     expect(
       await columnNames(db, 'UserData'),
-      containsAll(['restTimer', 'plateColours', 'platesOffKg', 'platesOffLb']),
+      containsAll([
+        'restTimer',
+        'plateColours',
+        'platesOffKg',
+        'platesOffLb',
+        'dumbbellsKg',
+        'dumbbellsLb',
+      ]),
     );
     expect(await columnNames(db, 'Exercise'), contains('loadsPlates'));
     expect(await columnNames(db, 'PlanDraft'), [

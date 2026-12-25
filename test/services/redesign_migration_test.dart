@@ -388,12 +388,14 @@ void main() {
       'colorValue',
     };
 
-    // What version 22 adds is not compared.
+    // What versions 22 and 23 add is not compared.
     const added = {
       'restTimer',
       'plateColours',
       'platesOffKg',
       'platesOffLb',
+      'dumbbellsKg',
+      'dumbbellsLb',
       'loadsPlates',
       'coverImage',
     };
@@ -578,14 +580,14 @@ void main() {
     );
   });
 
-  Future<void> expectVersion22(Database db) async {
-    expect(await db.getVersion(), 22);
+  Future<void> expectRunningColumns(Database db) async {
+    expect(await db.getVersion(), DatabaseHelper.schemaVersion);
     final marked = await db.query('Exercise', where: 'loadsPlates = 1');
     expect({for (final row in marked) row['slug']}, contains('leg-press'));
     expect(await countRows('PlanDraft'), 0);
   }
 
-  test('version 21 gets the columns of version 22 and keeps data', () async {
+  test('version 21 gets the new columns and keeps data', () async {
     final path = await DatabaseHelper().databasePath;
     await createVersion18(path);
     final old = await openDatabase(path, singleInstance: false);
@@ -606,16 +608,39 @@ void main() {
 
     final db = await DatabaseHelper().database;
 
-    await expectVersion22(db);
+    await expectRunningColumns(db);
     final user = (await db.query('UserData')).single;
     expect((user['name'], user['restTimer']), ('Alex', 1));
     // 15 kg is off until it is switched on.
     expect((user['plateColours'], user['platesOffKg']), ('zenith', '15'));
   });
 
+  test('version 22 gets the dumbbells of version 23 and keeps data', () async {
+    final db = await DatabaseHelper().database;
+    await db.insert('UserData', {
+      'id': 'u',
+      'name': 'Alex',
+      'createdAt': '2026-01-01T00:00:00.000',
+      'platesOffKg': '25',
+    });
+    for (final column in ['dumbbellsKg', 'dumbbellsLb']) {
+      await db.execute('ALTER TABLE UserData DROP COLUMN $column');
+    }
+
+    await RedesignMigration.addDumbbellColumns(db);
+
+    final user = (await db.query('UserData')).single;
+    expect((user['name'], user['platesOffKg']), ('Alex', '25'));
+    expect((user['dumbbellsKg'], user['dumbbellsLb']), ('', ''));
+    // Once more changes nothing.
+    await db.update('UserData', {'dumbbellsKg': '1,2,50,28.5'});
+    await RedesignMigration.addDumbbellColumns(db);
+    expect((await db.query('UserData')).single['dumbbellsKg'], '1,2,50,28.5');
+  });
+
   test('a switch changed later is not overwritten', () async {
     final db = await DatabaseHelper().database;
-    await expectVersion22(db);
+    await expectRunningColumns(db);
     await db.update('Exercise', {'loadsPlates': 0});
 
     await RedesignMigration.addRunningColumns(db);

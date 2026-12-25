@@ -111,7 +111,7 @@ void main() {
   testWidgets('opens the plates', (tester) async {
     await pumpProfile(tester);
 
-    await tap(tester, RegExp('^Plates'));
+    await tap(tester, RegExp('^Gym equipment'));
 
     expect(find.byType(PlatesPage), findsOneWidget);
   });

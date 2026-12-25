@@ -1,8 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/domain/dumbbells.dart';
+import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
+import 'package:zenith/domain/wording.dart';
 import 'package:zenith/features/history/past_workout_controller.dart';
 import 'package:zenith/features/history/sets_sheet.dart';
 import 'package:zenith/domain/history.dart';
@@ -48,6 +51,37 @@ void main() {
 
     expect(_bench(stores, id)[0].reps, 9);
     expect(_bench(stores, id)[1].kg, 57.5);
+  });
+
+  testWidgets('a dumbbell goes through the sizes of the gym', (tester) async {
+    final stores = sampleStores();
+    final workout = stores.history.workouts.firstWhere(
+      (w) => w.exercises.any((e) => e.exercise.equipment == Equipment.dumbbell),
+    );
+    final done = workout.exercises.firstWhere(
+      (e) => e.exercise.equipment == Equipment.dumbbell,
+    );
+    final controller = controllerOf(stores, workout.id);
+    addTearDown(controller.dispose);
+    final kg = done.sets.first.kg;
+    await pumpOpener(
+      tester,
+      (context) => showSetsSheet(
+        context,
+        controller,
+        pastExerciseId: done.id,
+        unit: WeightUnit.kg,
+        dumbbells: Dumbbells.usual(WeightUnit.kg).withOwn(kg + .5),
+      ),
+    );
+
+    await step(tester, 'More', 'Set 1, ${weightText(kg, WeightUnit.kg)}');
+
+    final sets = stored(
+      stores,
+      workout.id,
+    ).exercises.firstWhere((e) => e.id == done.id).sets;
+    expect(sets.first.kg, kg + .5);
   });
 
   testWidgets('steps in lb', (tester) async {

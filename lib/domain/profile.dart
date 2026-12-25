@@ -1,3 +1,4 @@
+import 'dumbbells.dart';
 import 'muscle.dart';
 
 enum WeightUnit { kg, lb }
@@ -17,6 +18,8 @@ class Profile {
     // Many gyms have no 15 kg plate, so it is switched on by who has one.
     this.platesOffKg = const [15],
     this.platesOffLb = const [],
+    this.dumbbellsKg = const [],
+    this.dumbbellsLb = const [],
   });
   final String name;
   final FigureShape figure;
@@ -37,6 +40,19 @@ class Profile {
   final List<double> platesOffKg;
   final List<double> platesOffLb;
 
+  /// The dumbbells of the gym as [Dumbbells] stores them, empty for the usual
+  /// ones.
+  final List<double> dumbbellsKg;
+  final List<double> dumbbellsLb;
+
+  Dumbbells get dumbbells =>
+      Dumbbells.of(unit == WeightUnit.kg ? dumbbellsKg : dumbbellsLb, unit);
+
+  /// With [next] for the chosen unit.
+  Profile withDumbbells(Dumbbells next) => unit == WeightUnit.kg
+      ? copyWith(dumbbellsKg: next.stored)
+      : copyWith(dumbbellsLb: next.stored);
+
   Profile copyWith({
     String? name,
     FigureShape? figure,
@@ -48,6 +64,8 @@ class Profile {
     PlateColours? plateColours,
     List<double>? platesOffKg,
     List<double>? platesOffLb,
+    List<double>? dumbbellsKg,
+    List<double>? dumbbellsLb,
   }) => Profile(
     name: name ?? this.name,
     figure: figure ?? this.figure,
@@ -59,5 +77,7 @@ class Profile {
     plateColours: plateColours ?? this.plateColours,
     platesOffKg: platesOffKg ?? this.platesOffKg,
     platesOffLb: platesOffLb ?? this.platesOffLb,
+    dumbbellsKg: dumbbellsKg ?? this.dumbbellsKg,
+    dumbbellsLb: dumbbellsLb ?? this.dumbbellsLb,
   );
 }

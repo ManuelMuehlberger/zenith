@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/dumbbells.dart';
 import '../../domain/exercise.dart';
 import '../../domain/profile.dart';
 import '../../theme/zenith_tokens.dart';
@@ -26,6 +27,8 @@ class ZWeightPicker extends StatelessWidget {
     this.platesOff = const [],
     this.plates,
     this.onPlates,
+    this.dumbbells,
+    this.onDumbbells,
     this.room = double.infinity,
     super.key,
   });
@@ -48,7 +51,11 @@ class ZWeightPicker extends StatelessWidget {
   final List<double>? plates;
   final ValueChanged<List<double>>? onPlates;
 
-  /// The height there is. A weight stack gets shorter to fit in.
+  /// The dumbbells of the gym, and what opens them.
+  final Dumbbells? dumbbells;
+  final VoidCallback? onDumbbells;
+
+  /// The height there is. The drawings get shorter to fit in.
   final double room;
 
   Widget _plates(PlateRig rig) => PlatePicker(
@@ -60,10 +67,14 @@ class ZWeightPicker extends StatelessWidget {
     off: platesOff,
     kept: plates,
     onPlates: onPlates,
+    room: _left,
   );
 
   bool get _asksForPlates =>
       equipment == Equipment.machine && onLoadsPlates != null;
+
+  /// The height without the switch.
+  double get _left => room - (_asksForPlates ? ZSize.button + 15 : 0);
 
   Widget get _picker => switch (equipment) {
     Equipment.barbell => _plates(PlateRig.bar),
@@ -74,12 +85,15 @@ class ZWeightPicker extends StatelessWidget {
       kg: kg,
       unit: unit,
       onChanged: onChanged,
-      room: room - (_asksForPlates ? ZSize.button + 15 : 0),
+      room: _left,
     ),
     Equipment.dumbbell => DumbbellPicker(
       kg: kg,
       unit: unit,
       onChanged: onChanged,
+      dumbbells: dumbbells,
+      onSizes: onDumbbells,
+      room: room,
     ),
   };
 

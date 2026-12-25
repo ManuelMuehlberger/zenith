@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:logging/logging.dart';
 
+import '../../domain/dumbbells.dart';
 import '../../domain/exercise.dart';
 import '../../domain/insights.dart';
 import '../../domain/plan.dart';
@@ -42,6 +43,7 @@ class RunningController extends ChangeNotifier {
   ({String setId, double percent})? get jump => _jump;
   ({String setId, double percent})? _jump;
   String? _logged;
+  Future<void> _dumbbellWrites = Future.value();
   var _disposed = false;
   final Logger _logger = Logger('RunningController');
   String? _correcting;
@@ -245,6 +247,21 @@ class RunningController extends ChangeNotifier {
     () => stores.exercises.setLoadsPlates(id, value),
     "Couldn't change the machine",
   );
+
+  Dumbbells get dumbbells =>
+      stores.profile.profile?.dumbbells ?? Dumbbells.usual(unit);
+
+  /// The changes come faster than they are written, so each is on top of the
+  /// one before.
+  Future<void> setDumbbells(Dumbbells next) =>
+      _dumbbellWrites = _dumbbellWrites.then(
+        (_) => _run(() async {
+          final profile = stores.profile.profile;
+          if (profile == null) return;
+          await stores.profile.save(profile.withDumbbells(next));
+          _drafts._changed();
+        }, "Couldn't save the change"),
+      );
 
   Future<void> addSet(String exerciseId) async {
     _correct(null);

@@ -79,6 +79,19 @@ abstract final class PlatePalette {
   ];
   static const _iron = Color(0xFF2B2D2D);
 
+  /// The parts of the solid pickers, and their shadows on the sheet and on each
+  /// other.
+  static const steel = Color(0xFFDFE3E0);
+  static const solidDark = Color(0xFF1B1D1D);
+  static const solidAccent = Color(0xFFFF5330);
+  static const solidIdle = Color(0xFFD3D6D2);
+  static const solidInk = Color(0xFF141515);
+  static const solidTick = Color(0xFF9A9F9B);
+  static const solidNumber = Color(0xFF5A5D5A);
+  static const solidOwn = Color(0xFFB93414);
+  static const solidShade = Color(0x33141515);
+  static const solidContact = Color(0x59141515);
+
   /// The plates of the bar on Home.
   static const viewDark = Color(0xFF2C2E2E);
   static const viewAccent = Color(0xFFFF5330);
@@ -112,24 +125,9 @@ abstract final class PlatePalette {
   static const sideLight = Color(0x29FFFFFF);
   static const sideLightOnLight = Color(0x80FFFFFF);
 
-  /// The weight stack below the pin.
-  static const stackIdle = Color(0xFFDDE0DC);
-  static const stackHole = Color(0x59141515);
-
   /// The sled of a machine that takes plates.
   static const sled = Color(0xFFE3E5E1);
   static const sledSeat = Color(0xFFD3D6D1);
-
-  /// The heads of a dumbbell and the grip between them.
-  static const dumbbell = Color(0xFF1E2020);
-  static const dumbbellLight = Color(0x1FFFFFFF);
-  static const dumbbellCollar = Color(0xFFFF5330);
-  static const knurl = Color(0x2E141515);
-
-  /// The belt of added weight, its stitches and its chain.
-  static const belt = Color(0xFF2B2D2D);
-  static const stitches = Color(0xE6FF5330);
-  static const chain = Color(0xFF7F8683);
 }
 
 /// A background, its text and its details, for one cover colour.

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/dumbbells.dart';
 import '../../domain/exercise.dart';
 import '../../domain/plan.dart';
 import '../../domain/profile.dart';
@@ -36,6 +37,7 @@ void showExerciseSheet(
   required String plannedId,
   required WeightUnit unit,
   required bool restTimer,
+  Dumbbells? dumbbells,
   required VoidCallback onSwap,
   required VoidCallback onRemove,
 }) {
@@ -50,6 +52,7 @@ void showExerciseSheet(
         plannedId: plannedId,
         unit: unit,
         restTimer: restTimer,
+        dumbbells: dumbbells,
         onSwap: () {
           Navigator.of(sheet).pop();
           onSwap();
@@ -75,6 +78,7 @@ class _Content extends StatefulWidget {
     required this.plannedId,
     required this.unit,
     required this.restTimer,
+    required this.dumbbells,
     required this.onSwap,
     required this.onRemove,
   });
@@ -82,6 +86,7 @@ class _Content extends StatefulWidget {
   final String plannedId;
   final WeightUnit unit;
   final bool restTimer;
+  final Dumbbells? dumbbells;
   final VoidCallback onSwap;
   final VoidCallback onRemove;
 
@@ -258,7 +263,11 @@ class _ContentState extends State<_Content> {
     final set = planned.sets[index];
     final unit = widget.unit;
     final shown = shownWeight(set.kg, unit);
-    final grid = weightGrid(planned.exercise.equipment, unit);
+    final grid = weightGrid(
+      planned.exercise.equipment,
+      unit,
+      dumbbells: widget.dumbbells,
+    );
     void change(double next) => _change(
       planned,
       index,

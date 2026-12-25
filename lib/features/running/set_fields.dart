@@ -45,7 +45,11 @@ class SetFields extends StatelessWidget {
                 flex: 115,
                 child: NumberField(
                   value: shownWeight(entry.kg, unit),
-                  grid: weightGrid(exercise.exercise.equipment, unit),
+                  grid: weightGrid(
+                    exercise.exercise.equipment,
+                    unit,
+                    dumbbells: controller.dumbbells,
+                  ),
                   min: leastWeight(exercise.exercise.equipment, unit),
                   max: heaviestShown,
                   unit: unit.name,

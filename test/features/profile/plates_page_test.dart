@@ -95,6 +95,23 @@ void main() {
     expect(find.text('25 kg'), findsNothing);
   });
 
+  testWidgets('keeps the dumbbells of the gym', (tester) async {
+    final store = TestProfileStore();
+    await _pump(
+      tester,
+      storesWith(profile: store),
+      size: const Size(390, 1200),
+    );
+
+    await tester.tap(find.text('Every 2.5'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add'));
+    await tester.pumpAndSettle();
+
+    expect(store.profile!.dumbbellsKg, [1, 2.5, 50, 28.5]);
+    expect(store.profile!.platesOffKg, [15]);
+  });
+
   testWidgets('fits 320 with text twice as large', (tester) async {
     await _pump(
       tester,

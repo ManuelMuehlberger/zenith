@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/dev/sample_stores.dart';
@@ -28,6 +30,21 @@ void main() {
     await controller.log(exercise.id, exercise.sets.first.id);
 
     expect(controller.exercise(exercise.id)!.sets[1].logged, isNull);
+  });
+
+  test('the dumbbells of the gym are kept, one change after another', () async {
+    start(SampleVariant.running);
+    var drawn = 0;
+    controller.drafts.addListener(() => drawn++);
+    final gym = controller.dumbbells;
+
+    unawaited(controller.setDumbbells(gym.withOwn(17)));
+    await controller.setDumbbells(gym.withOwn(17).withOwn(28.5));
+
+    expect(controller.dumbbells.own, [17, 28.5]);
+    expect(stores.profile.profile!.dumbbellsKg.skip(3), [17, 28.5]);
+    expect(drawn, 2);
+    expect(failures, isEmpty);
   });
 
   test('keeps drafts until the set is logged', () async {

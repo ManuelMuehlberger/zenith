@@ -167,6 +167,7 @@ class _PlanPageState extends State<PlanPage> {
       _controller!,
       plannedId: plannedId,
       unit: unit,
+      dumbbells: AppScope.of(context).profile.profile?.dumbbells,
       restTimer: AppScope.of(context).profile.profile?.restTimer ?? true,
       onSwap: () => unawaited(_swap(plannedId)),
       onRemove: () => _remove(plannedId),

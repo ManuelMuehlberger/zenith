@@ -52,6 +52,27 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('the wheel stops at the dumbbells of the gym', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final page = await Running.pump(
+      tester,
+      prepare: (stores) async {
+        final profile = stores.profile.profile!;
+        await stores.profile.save(
+          profile.withDumbbells(profile.dumbbells.withOwn(22.5)),
+        );
+      },
+    );
+    await page.stores.session.selectExercise(page.named('Incline dumbbell').id);
+    await tester.pumpAndSettle();
+
+    tester.semantics.increase(find.semantics.byLabel('Weight'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('22.5'), findsOneWidget);
+    semantics.dispose();
+  });
+
   testWidgets('the field of added weight has a plus', (tester) async {
     final page = await Running.pump(tester, prepare: addWeightedPullUps);
     await page.stores.session.selectExercise(page.named('Pull-up').id);

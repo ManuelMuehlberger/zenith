@@ -37,7 +37,7 @@ final _routes = <(String, Future<Object?> Function(BuildContext), String?)>[
   ('Achievements', Routes.achievements, null),
   ('New bests', _allNewBests, null),
   ('Profile', Routes.profile, null),
-  ('Plates', Routes.plates, null),
+  ('Gym equipment', Routes.plates, null),
 ];
 
 Future<void> _allNewBests(BuildContext context) =>

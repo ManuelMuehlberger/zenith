@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/domain/dumbbells.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/ui/training.dart';
@@ -100,6 +101,33 @@ void main() {
         expect(tester.takeException(), isNull, reason: '$equipment $sled');
       }
     }
+  });
+
+  testWidgets('the dumbbells of the gym and the room are passed on', (
+    tester,
+  ) async {
+    var opened = 0;
+    final gym = Dumbbells.usual(WeightUnit.kg).withOwn(28.5);
+    Future<void> show(Equipment equipment) => pumpZ(
+      tester,
+      ZWeightPicker(
+        equipment: equipment,
+        kg: 20,
+        unit: WeightUnit.kg,
+        onChanged: (_) {},
+        dumbbells: gym,
+        onDumbbells: () => opened++,
+        room: 400,
+      ),
+    );
+
+    await show(Equipment.dumbbell);
+    final picker = tester.widget<DumbbellPicker>(find.byType(DumbbellPicker));
+    expect((picker.dumbbells, picker.room), (gym, 400));
+    await tester.tap(find.text('Your dumbbells'));
+    expect(opened, 1);
+    await show(Equipment.barbell);
+    expect(tester.widget<PlatePicker>(find.byType(PlatePicker)).room, 400);
   });
 
   testWidgets('the switch takes some room from the stack', (tester) async {

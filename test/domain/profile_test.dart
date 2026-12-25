@@ -40,4 +40,18 @@ void main() {
     expect(copy.platesOffKg, [25.0]);
     expect(copy.platesOffLb, [35.0]);
   });
+
+  test('the dumbbells are kept for the chosen unit', () {
+    const profile = Profile(name: 'Alex');
+    final kg = profile.withDumbbells(profile.dumbbells.withOwn(28.5));
+
+    expect(kg.dumbbells.own, [28.5]);
+    expect(kg.dumbbellsLb, isEmpty);
+    final lb = kg.copyWith(unit: WeightUnit.lb);
+    expect(lb.dumbbells.heaviest, 100);
+    expect(lb.dumbbells.own, isEmpty);
+    final both = lb.withDumbbells(lb.dumbbells.copyWith(heaviest: 120));
+    expect(both.dumbbells.heaviest, 120);
+    expect(both.copyWith(unit: WeightUnit.kg).dumbbells.own, [28.5]);
+  });
 }

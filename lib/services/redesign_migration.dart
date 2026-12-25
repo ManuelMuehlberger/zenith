@@ -87,6 +87,14 @@ class RedesignMigration {
     ''');
   }
 
+  /// The version 23 upgrade, also for a new database: the dumbbells of the
+  /// gym. Empty means the usual ones.
+  static Future<void> addDumbbellColumns(DatabaseExecutor db) async {
+    for (final column in ['dumbbellsKg', 'dumbbellsLb']) {
+      await _addColumn(db, 'UserData', "$column TEXT NOT NULL DEFAULT ''");
+    }
+  }
+
   static const Map<String, Set<String>> _oldColumns = {
     'UserData': {'birthdate', 'gender', 'theme'},
     'WorkoutFolder': {'parentFolderId'},
