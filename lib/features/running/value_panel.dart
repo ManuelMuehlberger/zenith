@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/exercise.dart';
 import '../../domain/plan.dart';
+import '../../domain/plate_machine.dart';
 import '../../domain/profile.dart';
 import '../../domain/session.dart';
 import '../../domain/weight_step.dart';
@@ -224,6 +225,7 @@ class _Weight extends StatelessWidget {
       unit: unit,
       onChanged: _change,
       loadsPlates: info.loadsPlates,
+      machine: plateMachineOf(info.id),
       onLoadsPlates: info.equipment == Equipment.machine
           ? (value) => unawaited(controller.setLoadsPlates(info.id, value))
           : null,

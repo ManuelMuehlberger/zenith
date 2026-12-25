@@ -84,6 +84,10 @@ abstract final class PlatePalette {
   static const steel = Color(0xFFDFE3E0);
   static const solidDark = Color(0xFF1B1D1D);
   static const solidAccent = Color(0xFFFF5330);
+  static const solidFrame = Color(0xFFC3C8C4);
+  static const solidBoard = Color(0xFF8B928E);
+  static const solidJoint = Color(0xFF5B615E);
+  static const solidCushion = Color(0xFF2B2F2F);
   static const solidIdle = Color(0xFFD3D6D2);
   static const solidInk = Color(0xFF141515);
   static const solidTick = Color(0xFF9A9F9B);
@@ -119,15 +123,6 @@ abstract final class PlatePalette {
   static const ringOnDark = Color(0x1FFFFFFF);
   static const ringOnLight = Color(0x12141515);
   static const faceEdge = Color(0x38141515);
-
-  /// The edge and the light of a plate seen from the side.
-  static const sideEdge = Color(0x47141515);
-  static const sideLight = Color(0x29FFFFFF);
-  static const sideLightOnLight = Color(0x80FFFFFF);
-
-  /// The sled of a machine that takes plates.
-  static const sled = Color(0xFFE3E5E1);
-  static const sledSeat = Color(0xFFD3D6D1);
 }
 
 /// A background, its text and its details, for one cover colour.

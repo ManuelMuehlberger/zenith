@@ -7,7 +7,8 @@ Internal list of what comes after the redesign. Nothing here is in the app yet. 
 | **1** | [Before the first release](#1-before-the-first-release) | Open | Decisions |
 | **2** | [Tries on real phones](#2-tries-on-real-phones) | Open | A phone of each kind |
 | **3** | [Health sync](#3-health-sync) | Body weight is built, workouts are next | Final app id |
-| **4** | [Later ideas](#4-later-ideas) | Open | See there |
+| **4** | [How-to animations](#4-how-to-animations) | Prototype, needs a lot of work | Better movements |
+| **5** | [Later ideas](#5-later-ideas) | Open | See there |
 
 ## 1. Before the first release
 
@@ -49,7 +50,18 @@ The body weight goes both ways between Zenith and Apple Health or Health Connect
 - **No direct connection to Garmin.** Garmin Connect passes weight on to Apple Health and Health Connect. Direct access for other people's data needs a business account that Garmin approves. Nothing goes back to Garmin.
 - **No Google Health API.** It is the cloud successor of the Fitbit API and needs a Google account.
 
-## 4. Later ideas
+## 4. How-to animations
+
+A figure shows how an exercise is done on its machine, locks included, for example on the exercise page or from the weight sheet. The [prototype](https://claude.ai/artifact/Bh9g3WmNeq4rrp2K43Fz6H) (private) moves for 7 of the 17 exercises that have a machine: leg press, hack squat, Smith squat, Smith bench press, T-bar row, landmine press and seated calf raise. The machines are in the app already (`lib/ui/training/machines`), the figure and its movements are not.
+
+- **Movements:** the main work. They have to look natural and be right, checked by someone who coaches them.
+- **Figure:** a design of its own, so far it is a plain dummy.
+- **Texts:** short steps beside the movement. Lift the weight a little first, then unlock. Do not say which way the bar of a Smith machine turns, as it differs.
+- **The other 10 exercises:** the rest of the Smith machine and the landmine.
+- **Speed:** measure on an older phone, as figure and machine move all the time.
+- **Reduced motion:** still pictures of the start and the end.
+
+## 5. Later ideas
 
 - Dark mode, with "Appearance" in Profile. Needs a design.
 - Real 3D medals in the achievement sheet. Needs new models.

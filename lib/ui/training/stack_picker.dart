@@ -9,7 +9,7 @@ import '../../domain/profile.dart';
 import '../../domain/weight_step.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
-import '../press.dart';
+import 'choice_pill.dart';
 import 'fading_edges.dart';
 import 'solid_motion.dart';
 import 'solid_plates.dart';
@@ -173,37 +173,15 @@ class _StackPickerState extends State<StackPicker>
     );
   }
 
-  Widget _extraButton(double extra) {
-    final z = context.z;
-    final on = _added == extra;
-    final label = extra == 0 ? 'Exact' : '+ ${numberText(extra)}';
-    return ZTap(
-      label: label,
-      selected: on,
-      corner: 22,
-      onTap: () {
-        final base = _base;
-        setState(() => _extra = extra);
-        _send(base + extra);
-      },
-      child: Container(
-        height: ZSize.touch,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        alignment: Alignment.center,
-        decoration: ShapeDecoration(
-          color: on ? z.selected : z.page,
-          shape: const StadiumBorder(),
-        ),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            label,
-            style: ZText.smallStrong.copyWith(color: on ? z.onSelected : z.ink),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget _extraButton(double extra) => ChoicePill(
+    extra == 0 ? 'Exact' : '+ ${numberText(extra)}',
+    chosen: _added == extra,
+    onTap: () {
+      final base = _base;
+      setState(() => _extra = extra);
+      _send(base + extra);
+    },
+  );
 
   Widget _stack(BuildContext context) {
     final pinned = _pinned;

@@ -1,3 +1,5 @@
+import 'dart:ui' show PictureRecorder;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/ui/solid/mesh.dart';
@@ -41,5 +43,14 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
+  });
+
+  test('the shadow of a point is that of the light of the app', () {
+    const point = Vec(1, 2, 0);
+
+    expect(
+      SolidCanvas(Canvas(PictureRecorder()), _camera).fallen(point, -1),
+      _camera.fallen(point, -1, Light.sun),
+    );
   });
 }

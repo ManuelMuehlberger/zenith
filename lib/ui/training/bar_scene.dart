@@ -32,13 +32,6 @@ class BarScene extends PickerDrawing {
     (.36, .2, .035),
     (.1, .2, 0),
   ], sides: 40);
-  static final _clip = Mesh.turned(const [
-    (.2, -.13, 0),
-    (.4, -.13, .04),
-    (.4, .13, .04),
-    (.2, .13, 0),
-  ], sides: 40);
-  static final _handle = Mesh.block(.22, .62, .2, corner: .07);
 
   @override
   void draw(Canvas canvas, double end) {
@@ -54,11 +47,7 @@ class BarScene extends PickerDrawing {
     plates.paint(solid, _peg);
     final from = plates.stack.end;
     final clip = _peg.moved(0, 0, from + .14);
-    if (from > 0) {
-      solid
-        ..solid(_clip, clip, Parts.dark)
-        ..solid(_handle, clip.moved(0, .5, 0), Parts.accent);
-    }
+    if (from > 0) Parts.paintClip(solid, clip);
     final free = from > 0 ? from + .26 : from;
     solid
       ..solid(
