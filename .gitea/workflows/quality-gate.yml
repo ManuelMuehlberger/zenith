@@ -36,6 +36,7 @@ jobs:
       - name: Fetch remote refs
         run: git fetch --no-tags origin '+refs/heads/*:refs/remotes/origin/*'
 
+      # The lint of a release build calls methods that only exist from Java 21 on.
       - name: Detect Preinstalled Java
         id: detect_java
         shell: bash
@@ -47,7 +48,7 @@ jobs:
           fi
 
           major_version="$(java -version 2>&1 | sed -n 's/.*version "\([0-9][0-9]*\).*/\1/p' | head -n1)"
-          if [ "$major_version" = "17" ]; then
+          if [ "$major_version" = "21" ]; then
             echo "satisfied=true" >> "$GITHUB_OUTPUT"
           else
             echo "satisfied=false" >> "$GITHUB_OUTPUT"
@@ -76,8 +77,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
-          cache: gradle
+          java-version: '21'
 
       - name: Set up Flutter
         if: steps.detect_flutter.outputs.satisfied != 'true'

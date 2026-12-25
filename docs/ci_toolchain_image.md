@@ -8,7 +8,7 @@ on every run is slow and adds avoidable network variance.
 
 This repo now includes a dedicated CI toolchain image pipeline that:
 
-1. Builds a reusable container image with Java 17, Flutter, and Android build
+1. Builds a reusable container image with Java 21, Flutter, and Android build
    tooling preinstalled.
 2. Rebuilds that image for the Flutter version in `.flutter-version`.
 3. Promotes a floating image tag that the runner can use directly, while keeping
@@ -33,10 +33,11 @@ The main quality gate currently has:
 
 Behavior:
 
-1. If the runner image already contains Java 17 and the pinned Flutter
+1. If the runner image already contains Java 21 and the pinned Flutter
    release, the workflow skips `actions/setup-java` and `subosito/flutter-action`.
 2. If the runner image does not provide them, the workflow falls back to those
    setup actions.
+   Java 21 is the minimum: the lint of a release build crashes on Java 17.
 3. The Android job uploads the generated release APK for 2 days as a workflow artifact.
 
 That keeps rollout safe. The repo can land the image automation before the

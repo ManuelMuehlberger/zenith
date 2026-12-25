@@ -16,7 +16,7 @@ ARG ANDROID_LEGACY_PLATFORM_API=35
 ARG ANDROID_LEGACY_BUILD_TOOLS_VERSION=35.0.0
 ARG ANDROID_NDK_VERSION=28.2.13676358
 
-ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+ENV JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
 ENV ANDROID_SDK_ROOT=/opt/android-sdk
 ENV ANDROID_HOME=/opt/android-sdk
 ENV FLUTTER_HOME=/opt/flutter
@@ -37,7 +37,7 @@ RUN apt-get update \
       curl \
       git \
       jq \
-      openjdk-17-jdk \
+      openjdk-21-jdk \
       python3 \
       unzip \
       wget \
