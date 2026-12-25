@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/achievements/achievements_page.dart';
+import 'package:zenith/features/profile/debug_section.dart';
 import 'package:zenith/features/profile/plates_page.dart';
 import 'package:zenith/features/profile/profile_page.dart';
 
@@ -31,6 +32,12 @@ void main() {
     }
     // There is no dark mode yet.
     expect(find.text('Appearance'), findsNothing);
+  });
+
+  testWidgets('has no debug section without a debug store', (tester) async {
+    await pumpProfile(tester);
+
+    expect(find.byType(DebugSection), findsNothing);
   });
 
   test('names the version of the app', () {

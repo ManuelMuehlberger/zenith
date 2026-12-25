@@ -6,7 +6,7 @@ import 'app/app_start.dart';
 import 'app/live_cover.dart';
 import 'data/backup_store.dart';
 import 'data/real_stores.dart';
-import 'dev/debug_data.dart'; // policy: allow-boundary used by debug builds only
+import 'dev/debug_data.dart'; // policy: allow-boundary the debug section of Profile
 import 'domain/stores.dart';
 import 'services/app_startup_service.dart';
 import 'services/export_import_service.dart';
@@ -41,8 +41,8 @@ Future<OpenedApp> openZenith(
     backupService: backupService,
     onReloadFailed: onReadFailed,
     drawCover: drawLiveCover,
-    // Release builds drop the whole generator with this condition.
-    debug: kDebugMode ? (reload) => DebugData(reload: reload, now: now) : null,
+    // For now also in release builds, to test them with made up training.
+    debug: (reload) => DebugData(reload: reload, now: now),
   );
   try {
     await stores.load();

@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/stores.dart';
-import 'package:zenith/features/profile/debug_section.dart';
 import 'package:zenith/features/profile/profile_page.dart';
 import 'package:zenith/ui/controls.dart';
 
@@ -56,10 +55,7 @@ Future<void> _tapText(WidgetTester tester, String text) async {
 }
 
 void main() {
-  testWidgets('is only there with a debug store', (tester) async {
-    await pumpProfile(tester);
-    expect(find.byType(DebugSection), findsNothing);
-
+  testWidgets('offers to add and to clear data', (tester) async {
     await _open(tester, _with(_Debug()));
     expect(find.text('Debug'), findsOneWidget);
     expect(find.text('Generate history'), findsOneWidget);

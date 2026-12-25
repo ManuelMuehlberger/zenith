@@ -19,7 +19,7 @@ const _clear = 'Clear all data';
 /// coming back cannot start a second one.
 final _running = Expando<ValueNotifier<String?>>();
 
-/// Test data, for debug builds.
+/// Test data, for now in every build.
 class DebugSection extends StatelessWidget {
   const DebugSection(this.debug, {super.key});
   final DebugStore debug;

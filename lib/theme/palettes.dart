@@ -464,6 +464,9 @@ abstract final class ChartPalette {
   static const stair = Color(0xFF1E2020);
   static const stairChosen = Color(0xFF4B2A20);
 
+  /// Every second pleat of a time without the exercise, on orange.
+  static const foldShade = Color(0xFFB92F0E);
+
   /// How much a muscle did in one week or month, from nothing to the most.
   static const heat = [
     Color(0xFFE3E5E1),
