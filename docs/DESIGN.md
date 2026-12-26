@@ -515,8 +515,9 @@ Pictures: `workouts`, `workouts-folder`, and their states.
 - Folders are pockets that open in place. One level, workouts only. The three dots rename or remove a folder. Removing keeps its workouts and offers Undo.
 - **Moving:** held for 350 ms, a workout or folder is lifted: it closes, tilts a little and follows the finger. Taps and scrolling work as before.
   - *Its room* is always open where it would land, and the others slide there (250 ms). What was pushed together at the top comes apart, and the page moves so that the room is below the finger. Near the upper or lower edge the page scrolls.
-  - *A workout* goes between others, inside and outside of folders. Over a closed folder it gets small and moves above the finger, the folder has an outline in `accent`, and letting go puts it at the end. After 750 ms there the folder opens, to choose the place. Below the folders is a dashed "New folder", which asks for a name. Until that is saved, the workout stays where it was.
+  - *A workout* goes between others, inside and outside of folders. Over a closed folder it gets small and moves above the finger, the folder has an outline in `accent`, and letting go puts it at the end. After 750 ms there the folder opens, to choose the place. Below the folders is a dashed "New folder", which asks for a name. Until that is saved, the workout stays where it was. With no workout outside of folders, one goes out when it is pulled over the top of the first folder.
   - *A folder* only changes places with other folders, never into one. An open one closes.
+  - *Taken away:* Back puts it down in its old place, another tab or page does too.
   - *Afterwards* a note: "Push day moved", "Push day moved to Travel", "Push day moved out of Travel", "Travel moved", with Undo. For a new folder, Undo removes that too. Let go in the old place, nothing happens. Of the folders only the one it was put into by place stays open, or else the one that was open.
   - An open, empty folder says "Hold a workout to move it here". The workout page also has "Folder" in its menu. Screen readers have "Move up" and "Move down" on every workout and folder.
 - Plus: Workout or Folder.

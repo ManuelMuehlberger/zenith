@@ -195,6 +195,45 @@ void main() {
     await endNotes(tester);
   });
 
+  testWidgets('with no workout outside, one is pulled over the top', (
+    tester,
+  ) async {
+    final stores = sampleStores();
+    for (final plan in [...stores.plans.plans]) {
+      await stores.plans.movePlan(plan.id, folderId: 'travel');
+    }
+    await stores.plans.createFolder('Winter');
+    final last = stores.plans.plans.first;
+    await pumpWorkouts(tester, stores: stores, size: _tall);
+    for (final plan in [...stores.plans.plans.skip(1)]) {
+      await stores.plans.deletePlan(plan.id);
+    }
+    await tester.pumpAndSettle();
+    await tap(tester, 'Travel, 1 workout');
+    final label = RegExp('^${last.name}');
+    final from = tester.getCenter(find.bySemanticsLabel(label).first);
+
+    Future<void> pull(double by) async {
+      final finger = await tester.startGesture(from);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      // It is held already.
+      expect(find.text('Hold a workout to move it here'), findsNothing);
+      await carryTo(tester, finger, from - Offset(0, by), from: from);
+      await letGo(tester, finger);
+    }
+
+    // A finger that is not quite still leaves it there.
+    for (final by in [3.0, 10.0, -10.0]) {
+      await pull(by);
+      expect(placesOf(stores)['Travel'], [last.name], reason: '$by');
+    }
+    await pull(32);
+    expect(placesOf(stores)[''], [last.name]);
+    expect(find.text('Hold a workout to move it here'), findsOneWidget);
+    await endNotes(tester);
+  });
+
   testWidgets('an empty folder takes a workout by place', (tester) async {
     final stores = sampleStores();
     await stores.plans.createFolder('Winter');

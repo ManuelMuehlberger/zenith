@@ -176,7 +176,7 @@ class _FolderStackState extends State<FolderStack>
           folder: widget.folder,
           count: plans.length - (held < 0 ? 0 : 1),
           aimed: carry?.aimsAt(widget.folder.id) ?? false,
-          hint: widget.hint,
+          hint: widget.hint && carry?.held == null,
           lifted: widget.lifted,
           carriable: (pocket) => carry == null
               ? pocket

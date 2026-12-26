@@ -49,7 +49,9 @@ class _WorkoutsPageState extends State<WorkoutsPage>
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Another tab or page came up below the finger.
-    if (!TickerMode.valuesOf(context).enabled) _endCarry();
+    final shows =
+        Visibility.of(context) && TickerMode.valuesOf(context).enabled;
+    if (!shows) _endCarry();
   }
 
   void _endCarry() {
@@ -172,23 +174,30 @@ class _WorkoutsPageState extends State<WorkoutsPage>
     final stores = AppScope.of(context);
     return ListenableBuilder(
       listenable: Listenable.merge([stores.plans, stores.profile, _carry]),
-      builder: (context, _) => ZPage(
-        inTab: true,
-        header: ZHeader(
-          title: 'Workouts',
-          back: false,
-          trailing: ZIconButton(
-            ZIcon.add,
-            label: 'New workout or folder',
-            filled: true,
-            onPressed: () => showCreateSheet(
-              context,
-              onWorkout: _create,
-              onFolder: () => _newFolder(stores.plans),
+      builder: (context, _) => PopScope(
+        // Back puts down what is carried.
+        canPop: _carry.held == null,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _carry.giveUp();
+        },
+        child: ZPage(
+          inTab: true,
+          header: ZHeader(
+            title: 'Workouts',
+            back: false,
+            trailing: ZIconButton(
+              ZIcon.add,
+              label: 'New workout or folder',
+              filled: true,
+              onPressed: () => showCreateSheet(
+                context,
+                onWorkout: _create,
+                onFolder: () => _newFolder(stores.plans),
+              ),
             ),
           ),
+          children: [_stack(stores)],
         ),
-        children: [_stack(stores)],
       ),
     );
   }

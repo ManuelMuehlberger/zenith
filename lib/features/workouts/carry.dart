@@ -351,7 +351,7 @@ class Carry extends ChangeNotifier {
     final first = shelves.loose.length;
     // Below the folders is the new one.
     var at = shelves.folders.length;
-    while (at >= 0 && y < pile.spotOf(first + at).top - _gap / 2) {
+    while (at >= 0 && y < pile.spotOf(first + at).top + _reach(at)) {
       at--;
     }
     if (at < 0) {
@@ -368,6 +368,18 @@ class Carry extends ChangeNotifier {
             index: _index(id, y - pile.spotOf(first + at).top),
           )
         : (kind: PlaceKind.folder, folder: id, index: 0);
+  }
+
+  /// How far below the top of the folder [at] what is before it still reaches.
+  /// With no workout before an open first folder, nothing else is there to aim
+  /// at: it is enough to pull a card over the top of the folder.
+  double _reach(int at) {
+    final alone = at == 0 && !_looseOpen && showing(null).isEmpty;
+    return alone &&
+            shelves.folders.isNotEmpty &&
+            isOpen(shelves.folders.first.folder.id)
+        ? (_held!.grip.dy - _still).clamp(-_gap / 2, _gap)
+        : -_gap / 2;
   }
 
   /// The place among the workouts of a list for a finger at [y] in it.

@@ -11,6 +11,7 @@ import 'package:zenith/features/home/home_page.dart';
 import 'package:zenith/features/home/workouts_card.dart';
 import 'package:zenith/features/insights/insights_page.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
+import 'package:zenith/features/workouts/carriable.dart';
 import 'package:zenith/features/workouts/workouts_page.dart';
 import 'package:zenith/ui/navigation.dart';
 import 'package:zenith/ui/surfaces.dart';
@@ -34,6 +35,16 @@ ScrollPosition _home(WidgetTester tester) => tester
 Future<void> _tab(WidgetTester tester, String name) async {
   await tester.tap(find.text(name).last);
   await tester.pumpAndSettle();
+}
+
+/// Holds the first folder until it is lifted.
+Future<TestGesture> _lift(WidgetTester tester) async {
+  final finger = await tester.startGesture(
+    tester.getCenter(find.bySemanticsLabel(RegExp('^Travel, '))),
+  );
+  await tester.pump(const Duration(milliseconds: 400));
+  await tester.pumpAndSettle();
+  return finger;
 }
 
 /// Leaves the app and comes back.
@@ -239,6 +250,42 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(selected(), ZTab.home);
+  });
+
+  testWidgets('back puts down a workout that is carried', (tester) async {
+    await pumpShell(tester);
+    await _tab(tester, 'Workouts');
+    final finger = await _lift(tester);
+    ZTab selected() => tester.widget<ZTabBar>(find.byType(ZTabBar)).selected;
+    expect(find.byType(CarriedCard), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(CarriedCard), findsNothing);
+    expect(selected(), ZTab.workouts);
+    await finger.up();
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(selected(), ZTab.home);
+  });
+
+  testWidgets('a carried workout does not come along to another tab', (
+    tester,
+  ) async {
+    await pumpShell(tester);
+    await _tab(tester, 'Workouts');
+    final finger = await _lift(tester);
+    expect(find.byType(CarriedCard), findsOneWidget);
+
+    await tester.tap(find.text('Insights').last, pointer: 9);
+    await tester.pumpAndSettle();
+    expect(find.byType(CarriedCard), findsNothing);
+    await finger.moveBy(const Offset(0, 40));
+    await finger.up();
+    await _tab(tester, 'Workouts');
+    expect(find.byType(CarriedCard), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('back from Home is left to the system', (tester) async {
