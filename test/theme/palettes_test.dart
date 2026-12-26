@@ -157,4 +157,20 @@ void main() {
     expect(ZShadows.goldGlow.single.color.a, lessThan(1));
     expect(ZShadows.goldCircle.single.offset, const Offset(0, 2));
   });
+
+  test('the line of the mood can be made out on its card', () {
+    expect(_contrast(MoodPalette.line, z.accent), greaterThan(2.5));
+    expect(MoodPalette.mouths, isNot(contains(MoodPalette.line)));
+  });
+
+  test('a loss looks neither like a gain nor like no value', () {
+    for (final loss in WavePalette.loss) {
+      expect(_contrast(loss, FigurePalette.noneOnDark), greaterThan(2));
+      // Steel has next to no colour, the gains have a lot.
+      expect(HSVColor.fromColor(loss).saturation, lessThan(.15));
+    }
+    for (final gain in WavePalette.glow) {
+      expect(HSVColor.fromColor(gain).saturation, greaterThan(.4));
+    }
+  });
 }

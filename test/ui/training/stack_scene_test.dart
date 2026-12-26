@@ -71,4 +71,76 @@ void main() {
       expect(tester.takeException(), isNull);
     }
   });
+
+  group('from one weight to another', () {
+    final numbers = SolidNumbers();
+    tearDownAll(numbers.dispose);
+    const many = 12;
+
+    /// Every frame of the way from [from] to [to], with the scene of it.
+    Iterable<(StackMotion, StackScene)> frames(int from, int to) sync* {
+      final motion = StackMotion(from);
+      final scene = StackScene(
+        motion: motion,
+        count: many,
+        label: (place) => '$place',
+        numbers: numbers,
+      );
+      yield (motion, scene);
+      motion.go(to);
+      for (var i = 0; motion.step(.2); i++) {
+        expect(i, lessThan(200));
+        yield (motion, scene);
+      }
+      yield (motion, scene);
+    }
+
+    for (final (from, to) in [(3, 6), (6, 3), (-1, 11), (11, -1), (4, 5)]) {
+      test('$from to $to: the rails only show in the gap', () {
+        for (final (motion, scene) in frames(from, to)) {
+          final rails = scene.rails;
+          if (motion.lift < .01) {
+            expect(rails, isNull);
+            continue;
+          }
+          final (top, bottom) = rails!;
+          expect(top, greaterThan(bottom));
+          // Neither over the plate above nor over the one below.
+          expect(top, lessThan(scene.heightOf(motion.hung)));
+          if (motion.hung < many - 1) {
+            expect(bottom, greaterThan(scene.heightOf(motion.hung + 1)));
+            expect(top - bottom, lessThan(.5));
+          }
+        }
+      });
+
+      test('$from to $to: only a stack that lies changes its load', () {
+        var hung = from;
+        var lift = StackMotion(from).lift;
+        for (final (motion, scene) in frames(from, to)) {
+          if (motion.hung != hung) {
+            expect((hung, motion.hung), (from, to));
+            expect(motion.lift, 0);
+            expect(motion.pin, lessThan(.35));
+          }
+          // No plate jumps against the others.
+          expect((motion.lift - lift).abs(), lessThan(.25));
+          for (var place = 0; place < many - 1; place++) {
+            final gap = scene.heightOf(place) - scene.heightOf(place + 1);
+            final open = place == motion.hung ? motion.lift : 0;
+            expect(gap, closeTo(1.12 + open, 1e-9));
+          }
+          hung = motion.hung;
+          lift = motion.lift;
+        }
+        expect(hung, to);
+      });
+    }
+  });
+
+  test('at once, without a movement', () {
+    final motion = StackMotion(2)..go(5, still: true);
+    expect((motion.at, motion.hung, motion.pin), (5, 5, 1));
+    expect(motion.step(.2), isFalse);
+  });
 }

@@ -228,13 +228,16 @@ class _Builder {
       status: WorkoutStatus.completed,
       startedAt: start,
       completedAt: start.add(Duration(minutes: 40 + random.nextInt(36))),
-      mood: random.nextInt(10) < 7 ? 2 + random.nextInt(4) : null,
+      mood: random.nextInt(10) < 7 ? _mood() : null,
       notes: random.nextInt(12) == 0
           ? _notes[random.nextInt(_notes.length)]
           : null,
       exercises: exercises,
     );
   }
+
+  /// 1 (Bad) once in a while, the others about as often as each other.
+  int _mood() => random.nextInt(20) == 0 ? 1 : 2 + random.nextInt(4);
 
   /// The weight of a set [done] of the way: slow progress with good and bad
   /// days, and a lighter week every ten weeks.

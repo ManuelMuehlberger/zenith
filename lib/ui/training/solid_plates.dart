@@ -80,16 +80,35 @@ abstract final class Parts {
   ], sides: 40);
   static final _handle = Mesh.block(.22, .62, .2, corner: .07);
 
-  /// The clip that keeps the plates on a bar.
-  static void paintClip(SolidCanvas solid, Pose pose) => solid
-    ..solid(_clip, pose, dark)
-    ..solid(_handle, pose.moved(0, .5, 0), accent);
+  /// How far the middle of the clip is from the plates, and where it ends.
+  static const _clipAt = .14;
+  static const _clipEnd = .26;
 
-  /// The steel ring in the middle of a plate.
+  /// The clip that keeps the plates of [stack] on the bar of [peg]. It gives
+  /// where the free part of the bar begins.
+  static double paintClip(SolidCanvas solid, Pose peg, PlateStack stack) {
+    final size = stack.clipped;
+    if (size < .02) return stack.end;
+    // Turned aside, so that the handle leaves the number of a small plate free.
+    final pose =
+        peg.moved(0, 0, stack.end + _clipAt * size) *
+        Pose.turnZ(.95) *
+        Pose.size(max(_bar / .4, size), size);
+    solid
+      ..solid(_clip, pose, dark)
+      ..solid(_handle, pose.moved(0, .5, 0), accent);
+    return stack.end + _clipEnd * size;
+  }
+
+  /// The radius of the part of a bar that takes plates.
+  static const _bar = .262;
+
+  /// The steel ring around the hole of a plate. It has only the part in front
+  /// of the face: nothing would cover what is inside the plate.
   static final hub = Mesh.turned(const [
-    (.36, -.5, 0),
-    (.36, .5, .02),
-    (.2, .5, 0),
+    (.37, 0, 0),
+    (.37, .02, .01),
+    (.2, .02, 0),
   ], sides: 40);
 }
 
@@ -190,10 +209,11 @@ class SolidPlates {
       if (i + 1 < all.length) {
         _shade(solid, kind, pose, all[i + 1], peg.out.length);
       }
-      if (i + 1 == all.length && !lying) {
+      // The next plate covers it only once it is large enough.
+      if (i + 1 == all.length || all[i + 1].size < 1) {
         solid.solid(
           Parts.hub,
-          pose * Pose.size(1, plate.wide + .015),
+          pose.moved(0, 0, _sizes[kind].$2 / 2),
           Parts.steel,
         );
       }
@@ -286,7 +306,13 @@ class SolidPlates {
     final from = Pose.move(slide.x, slide.y, slide.z) * face;
     solid.canvas
       ..save()
-      ..clipPath(solid.camera.disc(face, radius * .98))
+      ..clipPath(
+        // The round edge reaches back beyond the face.
+        solid.camera.disc(face, radius)..addPath(
+          solid.camera.disc(face.moved(0, 0, -.07), radius),
+          Offset.zero,
+        ),
+      )
       ..drawPath(
         solid.camera.disc(
           from * Pose.size(scale / max(.02, pose.out.length)),

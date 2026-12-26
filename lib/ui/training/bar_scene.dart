@@ -45,10 +45,7 @@ class BarScene extends PickerDrawing {
       )
       ..solid(_stop, _bar.moved(0, 0, -.2), Parts.steel);
     plates.paint(solid, _peg);
-    final from = plates.stack.end;
-    final clip = _peg.moved(0, 0, from + .14);
-    if (from > 0) Parts.paintClip(solid, clip);
-    final free = from > 0 ? from + .26 : from;
+    final free = Parts.paintClip(solid, _peg, plates.stack);
     solid
       ..solid(
         Parts.rod,

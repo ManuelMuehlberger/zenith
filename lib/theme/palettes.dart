@@ -632,11 +632,12 @@ abstract final class MoodPalette {
     Color(0xFFFFFFFF),
   ];
 
-  /// The line through the columns.
-  static const line = Color(0xFFE5401C);
+  /// The line through the columns. Any darker it would look like the mouths of
+  /// "Not great".
+  static const line = Color(0xFF8F240A);
 
-  /// Behind a chosen mood. A shade lighter than [line], so that its words
-  /// keep 4.5:1.
+  /// Behind a chosen mood. Barely darker than the card, so that its words keep
+  /// 4.5:1.
   static const chosen = Color(0xFFE8431F);
 
   /// A group that is as usual, and one with too few workouts.
@@ -701,4 +702,8 @@ abstract final class WavePalette {
 
   /// A muscle from the least to the most gained.
   static const glow = [Color(0xFF8A2E18), Color(0xFFE2482A), Color(0xFFFFA58E)];
+
+  /// A muscle from the least to the most lost: steel, so that a loss never
+  /// looks like a small gain, and lighter than one without a value.
+  static const loss = [Color(0xFF7F8A88), Color(0xFFB4BDBA), Color(0xFFF2F5F3)];
 }

@@ -9,7 +9,11 @@ import 'profile.dart';
 // with the wording table of the design spec as test cases.
 
 const helpsText = 'Helps, counts half';
-const strengthMeasureText = 'Estimated one-rep max, from weight and reps';
+
+/// The word for the estimated one-rep max.
+const maxText = 'max';
+const strengthMeasureText =
+    'Max is what you could lift once, estimated from weight and reps';
 const withBodyWeightText = 'Pull-ups and dips count your body weight';
 const notYetText = 'Not yet';
 const repeatFirstText = 'Repeat an exercise first';

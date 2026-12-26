@@ -3,6 +3,7 @@ import 'package:zenith/ui/solid/space.dart';
 import 'package:zenith/ui/training/machines/lock_motion.dart';
 import 'package:zenith/ui/training/machines/machine_kit.dart';
 import 'package:zenith/ui/training/machines/sled_machines.dart';
+import 'package:zenith/ui/training/solid_plates.dart';
 
 void main() {
   for (final (name, model) in [
@@ -19,6 +20,14 @@ void main() {
 
       expect(up.y, greaterThan(sled.pose(motion).at.y + .15));
       expect(frame.pose(motion).same(stands), isTrue);
+    });
+
+    test('$name: the wheels are not covered by the sled they are on', () {
+      final wheels = sled.solids.parts.where(
+        (part) => part.stuff == Parts.dark,
+      );
+      expect(wheels, hasLength(8));
+      expect(wheels.every((wheel) => wheel.nearer > 0), isTrue);
     });
 
     test('$name: there is a lock on each side, and both turn', () {

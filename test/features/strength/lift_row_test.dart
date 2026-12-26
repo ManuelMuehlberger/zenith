@@ -65,4 +65,14 @@ void main() {
       greaterThan(tester.getTopLeft(find.textContaining('Single')).dy),
     );
   });
+
+  testWidgets('a long name does not touch the numbers', (tester) async {
+    await _pump(tester, name: 'Seated Dumbbell Shoulder Press With Pause');
+
+    expect(
+      tester.getTopLeft(find.text('26 to 30 kg')).dx -
+          tester.getTopRight(find.textContaining('Seated')).dx,
+      greaterThanOrEqualTo(12),
+    );
+  });
 }

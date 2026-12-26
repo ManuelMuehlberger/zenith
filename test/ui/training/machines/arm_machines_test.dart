@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/ui/solid/space.dart';
 import 'package:zenith/ui/training/machines/arm_machines.dart';
 import 'package:zenith/ui/training/machines/lock_motion.dart';
+import 'package:zenith/ui/training/solid_plates.dart';
 
 void main() {
   test('calf raise: the lever comes under the bar, then the bar rests', () {
@@ -30,5 +31,18 @@ void main() {
     expect(high - model.peg.pose(motion).at.y, closeTo(.3, 1e-9));
     expect(model.farPeg, isNull);
     expect(model.floor, isNull);
+  });
+
+  test('calf raise: no pin runs through the middle of the knee pads', () {
+    final steel = CalfRaise.model().groups.last.solids.parts.where(
+      (part) => part.stuff == Parts.steel,
+    );
+    expect(steel, isNotEmpty);
+    for (final pin in steel) {
+      final sides = {
+        for (final corner in pin.mesh.corners) pin.pose.point(corner).z > 0,
+      };
+      expect(sides, hasLength(1));
+    }
   });
 }

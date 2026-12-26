@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/muscle.dart';
@@ -111,5 +112,31 @@ void main() {
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a long name is not cut when the text is a little larger', (
+    tester,
+  ) async {
+    const name = 'Incline Dumbbell Press';
+    for (final width in [360.0, 390.0, 412.0]) {
+      for (final scale in [1.0, 1.15, 1.29]) {
+        await pumpPart(
+          tester,
+          tiles(
+            award: HomeAward(
+              heading: 'New best',
+              title: name,
+              subtitle: '92 kg, today',
+              look: MedalLook.newBest('92', count: 2),
+            ),
+          ),
+          size: Size(width, 700),
+          textScale: scale,
+        );
+        final words = tester.renderObject<RenderParagraph>(find.text(name));
+        expect(words.didExceedMaxLines, isFalse, reason: '$width, $scale');
+        expect(tester.takeException(), isNull);
+      }
+    }
   });
 }

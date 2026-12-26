@@ -55,4 +55,30 @@ void main() {
     expect(stack.end, closeTo(3, 1e-9));
     expect(_stack([]).end, 0);
   });
+
+  test('the clip comes with the first plate and leaves with the last', () {
+    final stack = _stack([]);
+    expect(stack.clipped, 0);
+
+    stack
+      ..show([25])
+      ..step(.2)
+      ..step(.2);
+    expect(stack.clipped, inExclusiveRange(0, 1));
+    _settle(stack);
+    expect(stack.clipped, 1);
+
+    // One of two leaves: the clip stays on.
+    stack
+      ..show([25, 5], still: true)
+      ..show([25])
+      ..step(.2);
+    expect(stack.clipped, 1);
+    _settle(stack);
+    stack
+      ..show([])
+      ..step(.2)
+      ..step(.2);
+    expect(stack.clipped, inExclusiveRange(0, 1));
+  });
 }
