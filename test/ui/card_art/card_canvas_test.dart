@@ -46,6 +46,24 @@ void main() {
     expect(alphaAt(pixels, 160, 88), 255);
   });
 
+  testWidgets('a raised shape darkens what is behind it, less and less', (
+    tester,
+  ) async {
+    final pixels = await pixelsOf(
+      tester,
+      (card) => card.raised(
+        Path()..addRect(const Rect.fromLTRB(-20, 100, 342, 260)),
+        card.look.flat,
+      ),
+    );
+    final near = alphaAt(pixels, 160, 99);
+    final far = alphaAt(pixels, 160, 95);
+    expect(alphaAt(pixels, 160, 101), 255);
+    expect(near, greaterThan(far));
+    expect(far, greaterThan(0));
+    expect(alphaAt(pixels, 160, 90), 0);
+  });
+
   test('paths start and end where they should', () {
     final strand = strandPath((t) => Offset(t, 2 * t), 10, 50).getBounds();
     expect(strand.topLeft, const Offset(10, 20));
