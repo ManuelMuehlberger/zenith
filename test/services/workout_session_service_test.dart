@@ -1,3 +1,4 @@
+import 'package:zenith/domain/weight_way.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/constants/app_constants.dart';
 import 'package:zenith/models/user_data.dart';
@@ -499,5 +500,52 @@ void main() {
       service.currentSession!.exercises.first.sets.single.actualWeight,
       60,
     );
+  });
+
+  test('the last time of the same plan counts before a newer one', () async {
+    for (final (id, day, weight, plan) in [
+      ('own', 1, 40.0, 'push'),
+      ('other', 2, 50.0, 'pull'),
+    ]) {
+      await WorkoutDao().saveWithExercises(
+        completedWorkout(
+          DateTime(2026, 6, day),
+          id: id,
+          exercises: [
+            exerciseWith([done(5, weight)], workoutId: id),
+          ],
+        ).copyWith(templateId: plan),
+      );
+    }
+
+    Future<double?> last(String? templateId) async {
+      final sets = await service.lastLoggedSets({
+        'bench-press',
+      }, templateId: templateId);
+      return sets['bench-press']!.single.actualWeight;
+    }
+
+    expect(await last('push'), 40);
+    expect(await last('legs'), 50);
+    expect(await last(null), 50);
+  });
+
+  test('what the sets start with is stored beside their goal', () async {
+    final session = await service.startWorkout(twoExercises());
+
+    await service.prefill(
+      session.exercises.first.id,
+      way: WeightWay.climbs,
+      topReps: 12,
+      starts: [(reps: 11, weight: 62.5), null],
+    );
+    await service.clearActiveSession();
+    await service.loadActiveSession();
+
+    final bench = service.currentSession!.exercises.first;
+    expect((bench.weightWay, bench.topReps), (WeightWay.climbs, 12));
+    expect([for (final set in bench.sets) set.reps], [11, 8]);
+    expect([for (final set in bench.sets) set.weight], [62.5, 70]);
+    expect([for (final set in bench.sets) set.targetReps], [10, 8]);
   });
 }

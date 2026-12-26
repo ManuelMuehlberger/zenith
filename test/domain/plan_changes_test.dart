@@ -492,4 +492,30 @@ void main() {
       );
     });
   });
+
+  test('a switched exercise keeps the way and the range of the plan', () {
+    final push = _plan([
+      _planned('a', 'bench', 1).copyWith(way: WeightWay.climbs, topReps: 12),
+    ]);
+    final today = [_done('b', 'press', 1)];
+    final trace = PlanTrace.of(push, [
+      _done('a', 'bench', 0, sets: 1),
+    ]).switched('a', 'b', oldStays: false);
+
+    final kept = withChanges(
+      push,
+      planChanges(trace, today, push),
+      plannedFor: (exercise) => PlannedExercise(
+        id: 'new',
+        exercise: exercise,
+        sets: const [SetEntry.strength(reps: 8, kg: 30)],
+        restSeconds: 90,
+      ),
+    ).exercises.single;
+
+    expect(
+      (kept.exercise.id, kept.way, kept.range),
+      ('press', WeightWay.climbs, 12),
+    );
+  });
 }

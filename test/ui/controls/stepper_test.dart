@@ -134,4 +134,29 @@ void main() {
 
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('a value that can be tapped is a button of its own', (
+    tester,
+  ) async {
+    var tapped = 0;
+    await pumpZ(
+      tester,
+      ZStepper(
+        value: '8 to 12',
+        lessLabel: 'Fewer reps',
+        moreLabel: 'More reps',
+        onLess: () {},
+        onMore: () {},
+        onValue: () => tapped++,
+        valueLabel: '8 to 12 reps, change the range',
+      ),
+    );
+    final value = _semantics('8 to 12 reps, change the range');
+
+    await tester.tap(value);
+
+    expect(tapped, 1);
+    expect(tester.getSize(value).height, greaterThanOrEqualTo(44));
+    await expectAccessibleTargets(tester);
+  });
 }

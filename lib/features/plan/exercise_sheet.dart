@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -6,6 +7,7 @@ import '../../domain/dumbbells.dart';
 import '../../domain/exercise.dart';
 import '../../domain/plan.dart';
 import '../../domain/profile.dart';
+import '../../domain/set_start.dart';
 import '../../domain/weight_step.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
@@ -15,6 +17,7 @@ import '../../ui/surfaces.dart';
 import '../../ui/text_scale.dart';
 import 'plan_controller.dart';
 import 'set_list.dart';
+import 'weight_part.dart';
 
 const _mostSets = 10;
 const _mostReps = 50;
@@ -26,7 +29,8 @@ const _mostLevel = 10;
 /// For an exercise that came without any set.
 const _firstSet = SetEntry.strength(reps: 10, kg: 0);
 
-/// The sets and rest of one exercise, for cardio its time and level. Changes
+/// The sets, weight and rest of one exercise, for cardio its time and level.
+/// [last] holds the logged sets of last time. Changes
 /// show on the page at once. Without [restTimer] there is no rest to set.
 /// [onSwap] and [onRemove] are called after the sheet is closed.
 void showExerciseSheet(
@@ -36,8 +40,10 @@ void showExerciseSheet(
   required WeightUnit unit,
   required bool restTimer,
   Dumbbells? dumbbells,
+  List<SetEntry> last = const [],
   required VoidCallback onSwap,
   required VoidCallback onRemove,
+  bool? each,
 }) {
   final planned = controller.exercise(plannedId);
   if (planned == null) return;
@@ -51,6 +57,35 @@ void showExerciseSheet(
         unit: unit,
         restTimer: restTimer,
         dumbbells: dumbbells,
+        last: last,
+        each: each,
+        onRange: (from, to, each) {
+          Navigator.of(sheet).pop();
+          unawaited(
+            showRangeSheet(
+              context,
+              from: from,
+              to: to,
+              most: _mostReps,
+              onChanged: (from, to) =>
+                  _setRange(controller, plannedId, from, to),
+            ).then((_) {
+              if (!context.mounted) return;
+              showExerciseSheet(
+                context,
+                controller,
+                plannedId: plannedId,
+                unit: unit,
+                restTimer: restTimer,
+                dumbbells: dumbbells,
+                last: last,
+                onSwap: onSwap,
+                onRemove: onRemove,
+                each: each,
+              );
+            }),
+          );
+        },
         onSwap: () {
           Navigator.of(sheet).pop();
           onSwap();
@@ -61,6 +96,22 @@ void showExerciseSheet(
         },
       ),
     ),
+  );
+}
+
+/// The sets with [reps] for every normal one.
+List<SetEntry> _withReps(List<SetEntry> sets, int reps) => [
+  for (final set in sets) set.kind.isMeasured ? set.copyWith(reps: reps) : set,
+];
+
+void _setRange(PlanController controller, String plannedId, int from, int to) {
+  final planned = controller.exercise(plannedId);
+  if (planned == null) return;
+  controller.setWay(
+    plannedId,
+    WeightWay.climbs,
+    topReps: to,
+    sets: _withReps(planned.sets, from),
   );
 }
 
@@ -82,6 +133,9 @@ class _Content extends StatefulWidget {
     required this.unit,
     required this.restTimer,
     required this.dumbbells,
+    required this.last,
+    required this.each,
+    required this.onRange,
     required this.onSwap,
     required this.onRemove,
   });
@@ -90,6 +144,11 @@ class _Content extends StatefulWidget {
   final WeightUnit unit;
   final bool restTimer;
   final Dumbbells? dumbbells;
+  final List<SetEntry> last;
+  final bool? each;
+
+  /// A tap on the range of reps.
+  final void Function(int from, int to, bool each) onRange;
   final VoidCallback onSwap;
   final VoidCallback onRemove;
 
@@ -99,7 +158,7 @@ class _Content extends StatefulWidget {
 
 class _ContentState extends State<_Content> {
   /// Null until a mode is chosen: then it follows from the sets.
-  bool? _each;
+  late bool? _each = widget.each;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -173,6 +232,15 @@ class _ContentState extends State<_Content> {
       widget.plannedId,
       seconds.clamp(0, _longestRest),
     );
+    final starts = setStarts(
+      planned.sets,
+      way: planned.way,
+      topReps: planned.range,
+      last: widget.last,
+      equipment: planned.exercise.equipment,
+      unit: widget.unit,
+      dumbbells: widget.dumbbells,
+    );
     return [
       Padding(
         padding: const EdgeInsets.only(top: 2, bottom: 14),
@@ -186,7 +254,12 @@ class _ContentState extends State<_Content> {
           onChanged: (value) => _choose(planned, each: value),
         ),
       ),
-      if (each) _eachSet(planned) else ..._sameSets(planned),
+      if (each) ...[
+        if (planned.range != null) _Line('Reps', _range(planned)),
+        _eachSet(planned, starts),
+      ] else
+        ..._sameSets(planned),
+      _weightPart(planned, starts, each: each),
       if (widget.restTimer)
         _Line(
           'Rest',
@@ -201,6 +274,112 @@ class _ContentState extends State<_Content> {
           ),
         ),
     ];
+  }
+
+  Widget _weightPart(
+    PlannedExercise planned,
+    List<SetStart> starts, {
+    required bool each,
+  }) {
+    final equipment = planned.exercise.equipment;
+    final unit = widget.unit;
+    final lifted = measuredSets(widget.last);
+    final normal = [
+      for (final (i, set) in planned.sets.indexed)
+        if (set.kind.isMeasured) i,
+    ];
+    final never = lifted.isEmpty;
+    final kgs = [for (final i in normal) starts[i].start.kg];
+    final top = kgs.fold(0.0, max);
+    // Nothing added to the body cannot climb or stay: it is one rep more.
+    final bare =
+        equipment == Equipment.bodyweight &&
+        planned.way == WeightWay.last &&
+        normal.every((i) => planned.sets[i].kg == 0) &&
+        lifted.every((set) => set.kg == 0);
+    final set = never || planned.way == WeightWay.fixed || bare;
+    final next = weightText(top, unit, equipment: equipment);
+    return WeightPart(
+      way: planned.way,
+      onWay: bare ? null : (way) => _setWay(planned, way, starts),
+      caption: never
+          ? 'The weight to start with'
+          : bare
+          ? null
+          : _caption(planned, top),
+      next: set ? null : (kgs.any((kg) => kg != top) ? 'up to $next' : next),
+      stepper: set && !each && normal.isNotEmpty
+          ? _weight(planned, normal.first, all: true)
+          : null,
+    );
+  }
+
+  String _caption(PlannedExercise planned, double kg) {
+    switch (planned.way) {
+      case WeightWay.last:
+        return 'What you lifted last';
+      case WeightWay.fixed:
+        return 'The same in every workout';
+      case WeightWay.climbs:
+        final grid = weightGrid(
+          planned.exercise.equipment,
+          widget.unit,
+          dumbbells: widget.dumbbells,
+        );
+        final step = grid.stepAt(shownWeight(kg, widget.unit));
+        return '${numberText(step)} ${widget.unit.name} more once every set '
+            'has ${planned.range} reps';
+    }
+  }
+
+  void _setWay(PlannedExercise planned, WeightWay way, List<SetStart> starts) {
+    if (way == planned.way) return;
+    var sets = planned.sets;
+    int? topReps;
+    if (way == WeightWay.climbs) {
+      final reps = (measuredSets(sets).firstOrNull ?? sets.first).reps;
+      topReps = min(_mostReps, reps + climbRange);
+      sets = _withReps(sets, reps);
+    }
+    // A fixed weight starts where the next workout would.
+    if (way == WeightWay.fixed) {
+      sets = [
+        for (final (i, set) in sets.indexed)
+          set.kind.isMeasured && starts[i].start.kg > 0
+              ? set.copyWith(kg: starts[i].start.kg)
+              : set,
+      ];
+    }
+    widget.controller.setWay(
+      widget.plannedId,
+      way,
+      topReps: topReps,
+      sets: sets,
+    );
+  }
+
+  /// The planned reps and the upper number of an exercise that climbs.
+  ({int from, int to}) _rangeOf(PlannedExercise planned) {
+    final from =
+        (measuredSets(planned.sets).firstOrNull ?? planned.sets.first).reps;
+    return (from: from, to: max(from, planned.range ?? from));
+  }
+
+  /// Minus and plus move both numbers.
+  Widget _range(PlannedExercise planned) {
+    final (:from, :to) = _rangeOf(planned);
+    void move(int by) =>
+        _setRange(widget.controller, widget.plannedId, from + by, to + by);
+    final text = repsText(from, to);
+    return ZStepper(
+      value: text,
+      lessLabel: 'Fewer reps',
+      moreLabel: 'More reps',
+      valueLabel: '$text reps, change the range',
+      onValue: () => widget.onRange(from, to, _each ?? false),
+      onLess: from <= 1 ? null : () => move(-1),
+      onMore: to >= _mostReps ? null : () => move(1),
+    );
   }
 
   void _choose(PlannedExercise planned, {required bool each}) {
@@ -229,10 +408,13 @@ class _ContentState extends State<_Content> {
                   ..removeAt(sets.lastIndexWhere((set) => set.kind.isMeasured)),
               ),
       ),
-      if (first >= 0) ...[
-        _Line('Reps', _reps(planned, first, all: true)),
-        _Line('Weight', _weight(planned, first, all: true)),
-      ],
+      if (first >= 0)
+        _Line(
+          'Reps',
+          planned.range == null
+              ? _reps(planned, first, all: true)
+              : _range(planned),
+        ),
     ];
   }
 
@@ -258,7 +440,7 @@ class _ContentState extends State<_Content> {
       ? null
       : () => _setSets(withNewSet(planned.sets, fallback: _firstSet));
 
-  Widget _eachSet(PlannedExercise planned) {
+  Widget _eachSet(PlannedExercise planned, List<SetStart> starts) {
     final sets = planned.sets;
     final kinds = [for (final set in sets) set.kind];
     return SetList(
@@ -269,18 +451,42 @@ class _ContentState extends State<_Content> {
               kind: kinds[i],
               number: measuredSets(sets.take(i)).length + 1,
               name: setName(kinds, i),
-              onChanged: (kind) =>
-                  _change(planned, i, sets[i].copyWith(kind: kind), all: false),
+              onChanged: (kind) => _setKind(planned, i, kind),
               onRemove: sets.length <= 1
                   ? null
                   : () => _setSets([...sets]..removeAt(i)),
             ),
-            reps: _reps(planned, i),
-            weight: _weight(planned, i),
+            reps: planned.range != null && kinds[i].isMeasured
+                ? _Value(repsText(sets[i].reps, planned.range), width: 132)
+                : _reps(planned, i),
+            weight: starts[i].isPlanned
+                ? _weight(planned, i)
+                : _Value(
+                    weightText(
+                      starts[i].start.kg,
+                      widget.unit,
+                      equipment: planned.exercise.equipment,
+                    ),
+                    width: 156,
+                  ),
           ),
       ],
       large: _large(context),
       onAdd: _addSet(planned),
+    );
+  }
+
+  /// A set that becomes a normal one of an exercise that climbs takes the
+  /// lower number of its range.
+  void _setKind(PlannedExercise planned, int index, SetKind kind) {
+    final normal = measuredSets(planned.sets).firstOrNull;
+    final set = planned.sets[index];
+    final takes = planned.range != null && kind.isMeasured && normal != null;
+    _change(
+      planned,
+      index,
+      set.copyWith(kind: kind, reps: takes ? normal.reps : null),
+      all: false,
     );
   }
 
@@ -369,6 +575,28 @@ class _ContentState extends State<_Content> {
             ],
           );
   }
+}
+
+/// A value of a row that is not set there, as wide as its stepper would be.
+class _Value extends StatelessWidget {
+  const _Value(this.text, {required this.width});
+  final String text;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: BoxConstraints(minWidth: width, minHeight: ZSize.touch),
+    child: Center(
+      widthFactor: 1,
+      heightFactor: 1,
+      child: Text(
+        text,
+        style: ZText.label.copyWith(
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+      ),
+    ),
+  );
 }
 
 /// A name and its stepper, under a line.

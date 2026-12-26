@@ -99,7 +99,7 @@ void main() {
       final stores = sample(SampleVariant.running);
       final first = _deckOf(stores).first;
       expect(first.name, 'Overhead press');
-      expect(first.note, 'Set 2 of 3, 40 kg × 8');
+      expect(first.note, 'Set 2 of 3, 40 kg × 7');
       expect(first.action, DeckAction.resume);
       final moment = first.moment! as NextSetMoment;
       expect(

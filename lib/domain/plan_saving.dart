@@ -35,6 +35,8 @@ bool samePlan(WorkoutPlan a, WorkoutPlan b) =>
       return e.$2.id == other.id &&
           e.$2.exercise.id == other.exercise.id &&
           e.$2.restSeconds == other.restSeconds &&
+          e.$2.way == other.way &&
+          e.$2.range == other.range &&
           sameSets(e.$2.sets, other.sets);
     });
 

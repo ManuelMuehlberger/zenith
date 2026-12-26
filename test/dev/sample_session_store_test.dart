@@ -218,6 +218,7 @@ void main() {
             id: 'e',
             exercise: bench,
             restSeconds: 60,
+            way: WeightWay.fixed,
             sets: const [
               SetEntry.strength(reps: 8, kg: 60),
               SetEntry.strength(reps: 8, kg: 70),

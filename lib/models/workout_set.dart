@@ -16,6 +16,14 @@ class WorkoutSet {
   final int? targetDurationSeconds;
   final int? targetDifficulty;
 
+  /// What a set of a running workout starts with where that is not what was
+  /// planned, from last time.
+  final int? startReps;
+  final double? startWeight;
+
+  int? get reps => startReps ?? targetReps;
+  double? get weight => startWeight ?? targetWeight;
+
   // --- Logged Fields ---
   final int? actualReps;
   final double? actualWeight;
@@ -35,6 +43,8 @@ class WorkoutSet {
     this.targetRestSeconds,
     this.targetDurationSeconds,
     this.targetDifficulty,
+    this.startReps,
+    this.startWeight,
     this.actualReps,
     this.actualWeight,
     this.actualDurationSeconds,
@@ -53,6 +63,8 @@ class WorkoutSet {
       'targetRestSeconds': targetRestSeconds,
       'targetDurationSeconds': targetDurationSeconds,
       'targetDifficulty': targetDifficulty,
+      'startReps': startReps,
+      'startWeight': startWeight,
       'actualReps': actualReps,
       'actualWeight': actualWeight,
       'actualDurationSeconds': actualDurationSeconds,
@@ -72,6 +84,8 @@ class WorkoutSet {
       targetRestSeconds: _readNullableInt(map, 'targetRestSeconds'),
       targetDurationSeconds: _readNullableInt(map, 'targetDurationSeconds'),
       targetDifficulty: _readNullableInt(map, 'targetDifficulty'),
+      startReps: _readNullableInt(map, 'startReps'),
+      startWeight: _readNullableDouble(map, 'startWeight'),
       actualReps: _readNullableInt(map, 'actualReps'),
       actualWeight: _readNullableDouble(map, 'actualWeight'),
       actualDurationSeconds: _readNullableInt(map, 'actualDurationSeconds'),
@@ -90,6 +104,8 @@ class WorkoutSet {
     Object? targetRestSeconds = _undefined,
     Object? targetDurationSeconds = _undefined,
     Object? targetDifficulty = _undefined,
+    Object? startReps = _undefined,
+    Object? startWeight = _undefined,
     Object? actualReps = _undefined,
     Object? actualWeight = _undefined,
     Object? actualDurationSeconds = _undefined,
@@ -116,6 +132,10 @@ class WorkoutSet {
       targetDifficulty: targetDifficulty == _undefined
           ? this.targetDifficulty
           : targetDifficulty as int?,
+      startReps: startReps == _undefined ? this.startReps : startReps as int?,
+      startWeight: startWeight == _undefined
+          ? this.startWeight
+          : startWeight as double?,
       actualReps: actualReps == _undefined
           ? this.actualReps
           : actualReps as int?,

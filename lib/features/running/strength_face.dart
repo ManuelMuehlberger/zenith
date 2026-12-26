@@ -67,7 +67,15 @@ CardFace setsFace(FaceContext face, SessionExercise exercise) {
   final unit = face.controller.unit;
   final equipment = exercise.exercise.equipment;
   String text(SetEntry entry) => setText(entry, unit, equipment: equipment);
-  final goal = set == null ? '' : text(set.planned);
+  final goal = set == null
+      ? ''
+      : goalText(
+          set.planned,
+          unit,
+          reps: set.goalReps,
+          top: exercise.topReps,
+          equipment: equipment,
+        );
   final last = set?.last == null ? null : text(set!.last!);
   // A warm-up or wind-down has one line, whatever it says.
   final normal = set == null || set.kind == SetKind.normal;

@@ -14,6 +14,8 @@ const String workoutExerciseTableSql = '''
     exerciseSlug TEXT NOT NULL,
     notes TEXT,
     orderIndex INTEGER,
+    weightWay TEXT NOT NULL DEFAULT 'last', -- last, climbs, fixed
+    topReps INTEGER,
     FOREIGN KEY (workoutTemplateId) REFERENCES WorkoutTemplate (id) ON DELETE CASCADE,
     FOREIGN KEY (workoutId) REFERENCES Workout (id) ON DELETE CASCADE,
     FOREIGN KEY (exerciseSlug) REFERENCES Exercise (slug) ON DELETE CASCADE,

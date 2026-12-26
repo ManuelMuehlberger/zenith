@@ -5,7 +5,8 @@ part of '../controls.dart';
 ///
 /// [size] is 44 in rows and above that in a sheet about one number, where the
 /// value is large. [compact] is for several steppers in a row, such as one per
-/// set. [valueWidth] replaces the usual width of the value.
+/// set. [valueWidth] replaces the usual width of the value. With [onValue] a tap
+/// on the value does something, which [valueLabel] names.
 class ZStepper extends StatelessWidget {
   const ZStepper({
     required this.value,
@@ -16,6 +17,8 @@ class ZStepper extends StatelessWidget {
     this.size = 44,
     this.compact = false,
     this.valueWidth,
+    this.onValue,
+    this.valueLabel,
     super.key,
   });
   final String value;
@@ -26,6 +29,8 @@ class ZStepper extends StatelessWidget {
   final double size;
   final bool compact;
   final double? valueWidth;
+  final VoidCallback? onValue;
+  final String? valueLabel;
 
   bool get _large => size > ZSize.touch;
 
@@ -90,7 +95,18 @@ class ZStepper extends StatelessWidget {
     spacing: _large ? 12 : 0,
     children: [
       _button(context, icon: ZIcon.less, label: lessLabel, onStep: onLess),
-      _value(),
+      if (onValue == null)
+        _value()
+      else
+        ZTap(
+          label: valueLabel ?? value,
+          corner: ZSize.iconCorner,
+          onTap: onValue,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: ZSize.touch),
+            child: Center(widthFactor: 1, child: _value()),
+          ),
+        ),
       _button(context, icon: ZIcon.add, label: moreLabel, onStep: onMore),
     ],
   );

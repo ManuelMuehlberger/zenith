@@ -7,6 +7,7 @@ import '../../app/pick_picture.dart';
 import '../../app/routes.dart';
 import '../../app/start_workout.dart';
 import '../../domain/profile.dart';
+import '../../domain/set_start.dart';
 import '../../domain/stores.dart';
 import '../../ui/controls.dart';
 import '../../ui/icons.dart';
@@ -150,12 +151,20 @@ class _PlanPageState extends State<PlanPage> {
 
   void _open(String plannedId, WeightUnit unit) {
     FocusManager.instance.primaryFocus?.unfocus();
+    final exercise = _controller!.exercise(plannedId)?.exercise.id;
     showExerciseSheet(
       context,
       _controller!,
       plannedId: plannedId,
       unit: unit,
       dumbbells: AppScope.of(context).profile.profile?.dumbbells,
+      last: exercise == null
+          ? const []
+          : lastTime(
+              AppScope.of(context).history.workouts,
+              exercise,
+              planId: _controller!.plan.id,
+            ),
       restTimer: AppScope.of(context).profile.profile?.restTimer ?? true,
       onSwap: () => unawaited(_swap(plannedId)),
       onRemove: () => _remove(plannedId),
@@ -214,6 +223,11 @@ class _PlanPageState extends State<PlanPage> {
       builder: (context, _) {
         final plan = controller.plan;
         final unit = profile.profile?.unit ?? WeightUnit.kg;
+        final next = nextSetsOf(
+          stores.history.workouts,
+          unit,
+          dumbbells: profile.profile?.dumbbells,
+        );
         final progress = stores.insights.workoutProgress(plan.id);
         final page = ZPage(
           controller: _scroll,
@@ -256,6 +270,7 @@ class _PlanPageState extends State<PlanPage> {
               ExerciseList(
                 exercises: plan.exercises,
                 unit: unit,
+                next: (planned) => next(plan.id, planned),
                 onOpen: (id) => _open(id, unit),
                 onMove: controller.move,
               ),

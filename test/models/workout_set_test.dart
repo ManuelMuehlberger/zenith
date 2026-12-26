@@ -159,4 +159,22 @@ void main() {
       SetKind.normal,
     );
   });
+
+  test('what a set starts with is stored apart from its goal', () {
+    final set = WorkoutSet(
+      workoutExerciseId: 'e',
+      setIndex: 0,
+      targetReps: 8,
+      targetWeight: 60,
+    );
+    expect((set.reps, set.weight), (8, 60.0));
+
+    final started = WorkoutSet.fromMap(
+      set.copyWith(startReps: 11, startWeight: 62.5).toMap(),
+    );
+
+    expect((started.reps, started.weight), (11, 62.5));
+    expect((started.targetReps, started.targetWeight), (8, 60.0));
+    expect(started.copyWith(startWeight: null).weight, 60);
+  });
 }

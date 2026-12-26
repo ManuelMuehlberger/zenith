@@ -56,7 +56,7 @@ void main() {
     await page.tap('Log set 4');
     await drawMedals(tester);
 
-    expect(find.text('Bench press, 62.5 kg × 8'), findsOneWidget);
+    expect(find.text('Bench press, 62.5 kg × 7'), findsOneWidget);
   });
 
   testWidgets('a drag on the medal does not roll the window', (tester) async {

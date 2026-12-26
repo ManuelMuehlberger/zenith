@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/app/app_scope.dart';
 import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/domain/plan.dart';
+import 'package:zenith/features/workouts/workouts_page.dart';
 
 import '../scene.dart';
 
@@ -31,7 +34,30 @@ Future<void> _editFolder(WidgetTester tester) async {
   await _tap(tester, 'Edit folder Travel');
 }
 
+/// The bench press of Push day climbs from 8 to 12 reps, the longest short
+/// text there is.
+Future<void> _climbs(WidgetTester tester) async {
+  await _tab(tester);
+  final stores = AppScope.of(tester.element(find.byType(WorkoutsPage)));
+  final plan = stores.plans.plans.firstWhere((plan) => plan.id == 'push-day');
+  await stores.plans.savePlan(
+    WorkoutPlan(
+      id: plan.id,
+      name: plan.name,
+      style: plan.style,
+      color: plan.color,
+      folderId: plan.folderId,
+      exercises: [
+        plan.exercises.first.copyWith(way: WeightWay.climbs, topReps: 12),
+        ...plan.exercises.skip(1),
+      ],
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
 const workoutsScenes = <Scene>[
+  Scene('workouts--climbs-320', act: _climbs, width: 320),
   Scene('workouts', act: _tab),
   Scene('workouts--add-menu', act: _add),
   Scene('workouts--other-card', act: _other),

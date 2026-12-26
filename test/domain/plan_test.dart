@@ -48,4 +48,27 @@ void main() {
     expect(set.copyWith(kg: 50).kg, 50);
     expect(const SetEntry.cardio(seconds: 60, level: 1).kind, SetKind.normal);
   });
+
+  test(
+    'a planned exercise goes by last time, a range only where it climbs',
+    () {
+      const planned = PlannedExercise(
+        id: 'e',
+        exercise: ExerciseInfo(
+          id: 'bench',
+          name: 'Bench press',
+          kind: ExerciseKind.strength,
+          equipment: Equipment.barbell,
+        ),
+        sets: [SetEntry.strength(reps: 8, kg: 60)],
+        restSeconds: 90,
+      );
+
+      expect((planned.way, planned.range), (WeightWay.last, null));
+      final climbs = planned.copyWith(way: WeightWay.climbs, topReps: 12);
+      expect(climbs.range, 12);
+      expect(climbs.copyWith(way: WeightWay.fixed).range, isNull);
+      expect(climbs.copyWith(restSeconds: 60).topReps, 12);
+    },
+  );
 }

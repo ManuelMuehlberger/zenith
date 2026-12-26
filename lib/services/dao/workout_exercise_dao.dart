@@ -28,6 +28,8 @@ class WorkoutExerciseDao extends BaseDao<WorkoutExercise> {
       'exerciseSlug': workoutExercise.exerciseSlug,
       'notes': workoutExercise.notes,
       'orderIndex': workoutExercise.orderIndex,
+      'weightWay': workoutExercise.weightWay.name,
+      'topReps': workoutExercise.topReps,
     };
   }
 

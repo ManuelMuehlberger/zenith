@@ -551,6 +551,25 @@ void main() {
     expect(jumpText(8.6), '+9% in 6 weeks');
   });
 
+  test('a range of reps is named where an exercise climbs', () {
+    expect(repsText(8, 12), '8 to 12');
+    expect(repsText(8, null), '8');
+    expect(repsText(8, 8), '8');
+    expect(
+      setsText([set(8, 80), set(8, 80)], kg, topReps: 12),
+      '2 × 8 to 12, 80 kg',
+    );
+    expect(setsText([set(8, 80)], kg, topReps: 12), '80 kg × 8 to 12');
+    expect(setsText([set(8)], kg, topReps: 12), '8 to 12 reps');
+    expect(planText([set(8, 80), set(8, 80)], topReps: 12), '2 × 8 to 12');
+  });
+
+  test('the goal is the start weight and the planned reps, or the range', () {
+    expect(goalText(set(11, 80), kg, reps: 8), '80 kg × 8');
+    expect(goalText(set(11, 80), kg, reps: 8, top: 12), '8 to 12 reps');
+    expect(goalText(set(11), kg, reps: 8), '8 reps');
+  });
+
   test('short names of weekdays and months', () {
     expect(shortWeekdayName(DateTime(2026, 12, 20)), 'Sun');
     expect(shortMonthName(DateTime(2026, 12, 20)), 'Dec');

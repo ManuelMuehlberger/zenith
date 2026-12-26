@@ -122,7 +122,7 @@ void main() {
         .firstWhere((f) => f.label == 'Reps');
     await page.tap('Log set 2');
     expect(page.logged('Overhead press').last.reps, shown.value.round());
-    expect(shown.value, 9);
+    expect(shown.value, 8);
     expect(reps.width, greaterThan(48));
   });
 

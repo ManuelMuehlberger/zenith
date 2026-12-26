@@ -143,7 +143,10 @@ DeckWorkout _suggested(WorkoutPlan plan, String? note, {DeckMoment? moment}) {
     moment: moment,
     rows: [
       for (final planned in plan.exercises.take(_listed))
-        (name: planned.exercise.name, amount: planText(planned.sets)),
+        (
+          name: planned.exercise.name,
+          amount: planText(planned.sets, topReps: planned.range),
+        ),
     ],
     footer: minutes == 0
         ? null
