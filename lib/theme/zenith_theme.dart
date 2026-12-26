@@ -14,11 +14,13 @@ SystemUiOverlayStyle zenithBars(Brightness theme) => switch (theme) {
     statusBarBrightness: Brightness.light,
     statusBarIconBrightness: Brightness.dark,
     systemNavigationBarIconBrightness: Brightness.dark,
+    systemNavigationBarContrastEnforced: false,
   ),
   Brightness.dark => const SystemUiOverlayStyle(
     statusBarBrightness: Brightness.dark,
     statusBarIconBrightness: Brightness.light,
     systemNavigationBarIconBrightness: Brightness.light,
+    systemNavigationBarContrastEnforced: false,
   ),
 };
 

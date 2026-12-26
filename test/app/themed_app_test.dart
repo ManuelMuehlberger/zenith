@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -60,5 +61,35 @@ void main() {
     await tester.pump();
 
     expect(tester.element(find.byKey(_page)).z, ZColors.dark);
+  });
+
+  testWidgets('paints the ground of the buttons of Android', (tester) async {
+    Finder strip(ZColors colors) => find.byWidgetPredicate(
+      (widget) =>
+          widget is ColoredBox &&
+          widget.color == colors.page.withValues(alpha: 0.8),
+    );
+    void inset(double height) => tester.view.viewPadding = FakeViewPadding(
+      bottom: height * tester.view.devicePixelRatio,
+    );
+    addTearDown(tester.view.resetViewPadding);
+
+    inset(48);
+    await _show(tester, Appearance.dark, Brightness.light);
+    expect(tester.getSize(strip(ZColors.dark)).height, 48);
+
+    await _show(tester, Appearance.light, Brightness.light);
+    expect(strip(ZColors.dark), findsNothing);
+    expect(strip(ZColors.light), findsOneWidget);
+
+    // The line for gestures, and iPhones.
+    inset(24);
+    await tester.pump();
+    expect(strip(ZColors.light), findsNothing);
+    inset(48);
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    await _show(tester, Appearance.light, Brightness.dark);
+    expect(strip(ZColors.light), findsNothing);
+    debugDefaultTargetPlatformOverride = null;
   });
 }
