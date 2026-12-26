@@ -1,4 +1,5 @@
 import 'package:uuid/uuid.dart';
+import '../domain/set_kind.dart';
 import 'typedefs.dart';
 
 // policy: allow-public-api names the logged values a user can empty again.
@@ -15,12 +16,23 @@ class WorkoutSet {
   final int? targetDurationSeconds;
   final int? targetDifficulty;
 
+  /// What a set of a running workout starts with where that is not what was
+  /// planned, from last time.
+  final int? startReps;
+  final double? startWeight;
+
+  int? get reps => startReps ?? targetReps;
+  double? get weight => startWeight ?? targetWeight;
+
   // --- Logged Fields ---
   final int? actualReps;
   final double? actualWeight;
   final int? actualDurationSeconds;
   final int? actualDifficulty;
   final bool isCompleted;
+
+  /// Warm-up, normal or wind-down.
+  final SetKind kind;
 
   WorkoutSet({
     WorkoutSetId? id,
@@ -31,11 +43,14 @@ class WorkoutSet {
     this.targetRestSeconds,
     this.targetDurationSeconds,
     this.targetDifficulty,
+    this.startReps,
+    this.startWeight,
     this.actualReps,
     this.actualWeight,
     this.actualDurationSeconds,
     this.actualDifficulty,
     this.isCompleted = false,
+    this.kind = SetKind.normal,
   }) : id = id ?? const Uuid().v4();
 
   Map<String, dynamic> toMap() {
@@ -48,11 +63,14 @@ class WorkoutSet {
       'targetRestSeconds': targetRestSeconds,
       'targetDurationSeconds': targetDurationSeconds,
       'targetDifficulty': targetDifficulty,
+      'startReps': startReps,
+      'startWeight': startWeight,
       'actualReps': actualReps,
       'actualWeight': actualWeight,
       'actualDurationSeconds': actualDurationSeconds,
       'actualDifficulty': actualDifficulty,
       'isCompleted': isCompleted ? 1 : 0,
+      'kind': kind.name,
     };
   }
 
@@ -66,11 +84,14 @@ class WorkoutSet {
       targetRestSeconds: _readNullableInt(map, 'targetRestSeconds'),
       targetDurationSeconds: _readNullableInt(map, 'targetDurationSeconds'),
       targetDifficulty: _readNullableInt(map, 'targetDifficulty'),
+      startReps: _readNullableInt(map, 'startReps'),
+      startWeight: _readNullableDouble(map, 'startWeight'),
       actualReps: _readNullableInt(map, 'actualReps'),
       actualWeight: _readNullableDouble(map, 'actualWeight'),
       actualDurationSeconds: _readNullableInt(map, 'actualDurationSeconds'),
       actualDifficulty: _readNullableInt(map, 'actualDifficulty'),
       isCompleted: _readBool(map, 'isCompleted'),
+      kind: SetKind.read(map['kind']),
     );
   }
 
@@ -83,11 +104,14 @@ class WorkoutSet {
     Object? targetRestSeconds = _undefined,
     Object? targetDurationSeconds = _undefined,
     Object? targetDifficulty = _undefined,
+    Object? startReps = _undefined,
+    Object? startWeight = _undefined,
     Object? actualReps = _undefined,
     Object? actualWeight = _undefined,
     Object? actualDurationSeconds = _undefined,
     Object? actualDifficulty = _undefined,
     Object? isCompleted = _undefined,
+    SetKind? kind,
   }) {
     return WorkoutSet(
       id: id ?? this.id,
@@ -108,6 +132,10 @@ class WorkoutSet {
       targetDifficulty: targetDifficulty == _undefined
           ? this.targetDifficulty
           : targetDifficulty as int?,
+      startReps: startReps == _undefined ? this.startReps : startReps as int?,
+      startWeight: startWeight == _undefined
+          ? this.startWeight
+          : startWeight as double?,
       actualReps: actualReps == _undefined
           ? this.actualReps
           : actualReps as int?,
@@ -123,6 +151,7 @@ class WorkoutSet {
       isCompleted: isCompleted == _undefined
           ? this.isCompleted
           : (isCompleted as bool?) ?? this.isCompleted,
+      kind: kind ?? this.kind,
     );
   }
 }

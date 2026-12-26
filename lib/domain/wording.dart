@@ -140,20 +140,44 @@ String bodyWeightText(double kg, WeightUnit unit, {bool withUnit = true}) {
 String partSetsText(int part, int total) =>
     '${numberText(part)} of ${countText(total, 'set')}';
 
+/// `8`, or `8 to 12` for an exercise that climbs up to [top].
+String repsText(int reps, int? top) =>
+    top == null || top <= reps ? '$reps' : '$reps to $top';
+
+/// What "Goal" says of a set: `80 kg × 8`, `8 reps`, or for an exercise that
+/// climbs `8 to 12 reps`.
+String goalText(
+  SetEntry set,
+  WeightUnit unit, {
+  required int reps,
+  int? top,
+  Equipment? equipment,
+}) => top == null || top <= reps
+    ? setText(set.copyWith(reps: reps), unit, equipment: equipment)
+    : '${repsText(reps, top)} reps';
+
 /// `4 × 8, 62.5 kg`, or `8, 8, 8, 7 reps, 62.5 kg`. [planned] writes cardio as
-/// `10 min`.
+/// `10 min`. With [topReps] the reps are a range: `4 × 8 to 12, 80 kg`.
 String setsText(
   List<SetEntry> sets,
   WeightUnit unit, {
   bool planned = false,
   Equipment? equipment,
+  int? topReps,
 }) {
   if (sets.isEmpty) return '';
+  // Short texts are about the normal sets.
+  sets = shownSets(sets);
   if (sets.any((set) => set.seconds > 0)) {
     return _cardioText(sets, planned: planned);
   }
   if (sets.length == 1) {
-    return setText(sets.single, unit, equipment: equipment);
+    final single = setText(sets.single, unit, equipment: equipment);
+    if (topReps == null || topReps <= sets.single.reps) return single;
+    final range = repsText(sets.single.reps, topReps);
+    return sets.single.kg == 0
+        ? '$range reps'
+        : '${weightText(sets.single.kg, unit, equipment: equipment)} × $range';
   }
 
   String weight(double kg) => weightText(kg, unit, equipment: equipment);
@@ -164,21 +188,22 @@ String setsText(
   }
   final sameReps = sets.every((set) => set.reps == sets.first.reps);
   final reps = sameReps
-      ? '${sets.length} × ${sets.first.reps}'
+      ? '${sets.length} × ${repsText(sets.first.reps, topReps)}'
       : '${sets.map((set) => set.reps).join(', ')} reps';
   return sets.first.kg == 0 ? reps : '$reps, ${weights.single}';
 }
 
 /// The sets of a plan without their weights: `4 × 8`, `3 sets` when the reps
-/// differ, or the time of cardio.
-String planText(List<SetEntry> sets) {
+/// differ, or the time of cardio. With [topReps] the reps are a range.
+String planText(List<SetEntry> sets, {int? topReps}) {
   if (sets.isEmpty) return '';
+  sets = shownSets(sets);
   if (sets.any((set) => set.seconds > 0)) {
     return _cardioText(sets, planned: true);
   }
   final reps = sets.first.reps;
   return sets.every((set) => set.reps == reps)
-      ? '${sets.length} × $reps'
+      ? '${sets.length} × ${repsText(reps, topReps)}'
       : countText(sets.length, 'set');
 }
 
@@ -226,6 +251,12 @@ String _year(DateTime day, DateTime today) =>
 
 /// `Monday`
 String weekdayName(DateTime day) => _weekdayNames[day.weekday - 1];
+
+/// `Mon`
+String shortWeekdayName(DateTime day) => _weekdays[day.weekday - 1];
+
+/// `Dec`
+String shortMonthName(DateTime day) => _months[day.month - 1];
 
 /// `December`
 String monthName(DateTime day) => _monthNames[day.month - 1];

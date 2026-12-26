@@ -1,19 +1,22 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
-import '../../domain/periods.dart';
-import '../../domain/wording.dart';
+import '../../domain/breaks.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/charts/fold.dart';
 import '../../ui/charts/scrub.dart';
 import 'weight_data.dart';
+import 'weight_scene.dart';
 
-/// All entries, evenly spaced, with those before the timeframe grey and the
-/// chosen one orange. A long time without one is folded.
-class HistoryChart extends StatelessWidget {
+/// The body weight over the time that is shown: single days as dots on a thin
+/// line, or averages as a strong line in the dust of all days. Another
+/// timeframe is a zoom, in which the days gather into the line or spread out.
+class HistoryChart extends StatefulWidget {
   const HistoryChart({
     required this.data,
     required this.selected,
@@ -21,38 +24,96 @@ class HistoryChart extends StatelessWidget {
     super.key,
   });
   final WeightData data;
+
+  /// One of the shown points, null for the latest.
   final int? selected;
   final ValueChanged<int?> onSelected;
 
   @override
-  Widget build(BuildContext context) =>
-      LayoutBuilder(builder: (context, box) => _chart(context, box.minHeight));
+  State<HistoryChart> createState() => _HistoryChartState();
+}
+
+class _HistoryChartState extends State<HistoryChart>
+    with SingleTickerProviderStateMixin {
+  late final _zoom = AnimationController(
+    vsync: this,
+    duration: ZMotion.zoom,
+    value: 1,
+  );
+  late final _smooth = CurvedAnimation(parent: _zoom, curve: ZMotion.glide);
+  late WeightScene _to = _sceneOf(widget);
+  late WeightScene _from = _to;
+
+  /// How wide the chart was last drawn, which a way that is cut short needs.
+  var _width = 0.0;
+
+  static WeightScene _sceneOf(HistoryChart chart) =>
+      chart.data.scene(chart.selected);
+
+  @override
+  void didUpdateWidget(HistoryChart old) {
+    super.didUpdateWidget(old);
+    if (old.data == widget.data && old.selected == widget.selected) return;
+    final next = _sceneOf(widget);
+    // A chosen point follows the finger. All else glides.
+    final glides =
+        old.data != widget.data &&
+        _width > 0 &&
+        next.fits(_to) &&
+        !ZMotion.calm(context);
+    if (glides) {
+      _from = WeightBlend(_from, _to, _smooth.value, width: _width).freeze();
+      _to = next;
+      unawaited(_zoom.forward(from: 0));
+    } else {
+      _to = next;
+      if (!_zoom.isAnimating || !next.fits(_from)) {
+        _from = next;
+        _zoom.value = 1;
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _smooth.dispose();
+    _zoom.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      _width = box.maxWidth;
+      return _chart(context, box.minHeight);
+    },
+  );
 
   /// As high as [least], where there is room.
   Widget _chart(BuildContext context, double least) {
-    final z = context.z;
-    final scaler = MediaQuery.textScalerOf(context);
+    final data = widget.data;
     final painter = HistoryPainter(
-      data: data,
-      selected: selected ?? data.values.length - 1,
-      colors: z,
-      tones: context.art.chart,
-      scaler: scaler,
+      from: _from,
+      to: _to,
+      at: _smooth,
+      breaks: data.breaks,
+      colors: context.z,
+      scaler: MediaQuery.textScalerOf(context),
       least: least,
     );
     return ChartScrub(
-      count: data.values.length,
-      selected: selected,
-      onSelected: onSelected,
-      indexAt: painter.indexAt,
+      count: data.points.length,
+      selected: widget.selected,
+      onSelected: widget.onSelected,
+      indexAt: (dx, width) => data.pointAt(_to.axis(width).dayAt(dx)),
       describe: (index) => [
-        data.amount(data.values[index]),
-        data.dayOf(index),
-        for (final rest in data.breaks)
-          if (rest.after == index) 'then ${rest.length} without an entry',
+        data.amount(data.shown(data.points[index].kg)),
+        data.nameOf(index),
+        if (data.breakAfter(index) case final rest?)
+          'then ${rest.length} without an entry',
       ].join(', '),
       label: 'Past weights, drag to look back',
-      focusColor: z.ink,
+      focusColor: context.z.onNight,
       child: RepaintBoundary(
         child: CustomPaint(
           painter: painter,
@@ -67,271 +128,188 @@ class HistoryChart extends StatelessWidget {
 // policy: allow-public-api its tests read the geometry.
 class HistoryPainter extends CustomPainter {
   HistoryPainter({
-    required this.data,
-    required this.selected,
+    required this.from,
+    required this.to,
+    required this.at,
+    required this.breaks,
     required this.colors,
-    required this.tones,
     required this.scaler,
     double least = 0,
-  }) : _plot = math.max(_leastPlot, least - _monthGap - _labelHeight(scaler)) {
-    final low = data.values.reduce(math.min);
-    final high = data.values.reduce(math.max);
-    // A high graph would make a mountain of a few hundred grams.
-    final steepest = _steepest / weightIn(1, data.unit);
-    final more = math.max(0.0, (_bottom - _top) / steepest - (high - low)) / 2;
-    _low = low - more;
-    _high = high + more;
-  }
+  }) : _plot = math.max(_leastPlot, least - _gap - _labelHeight(scaler)),
+       super(repaint: at);
 
-  final WeightData data;
-  final int selected;
+  final WeightScene from;
+  final WeightScene to;
+
+  /// How far the way between the two is.
+  final Animation<double> at;
+
+  /// The newest last.
+  final List<TimeBreak> breaks;
   final ZColors colors;
-  final ChartTones tones;
   final TextScaler scaler;
 
-  /// What the lines and dots reach from and to.
-  late final double _low;
-  late final double _high;
-
-  /// The most height for one kg.
-  static const _steepest = 220.0;
-
-  /// The height of the lines and dots, with the months below it.
+  /// The height of the lines and dots, with the days below it.
   final double _plot;
 
   static const _leastPlot = 126.0;
-  static const _top = 12.0;
-  static const _monthGap = 4.0;
-  double get _bottom => _plot - 10;
-  double get _months => _plot + _monthGap;
-  static const _gutter = 44.0;
-
-  /// Closer together than this, dots would be one smear, and only the line and
-  /// the chosen dot are drawn.
-  static const _dotSpacing = 9.0;
+  static const _top = 14.0;
+  static const _gap = 6.0;
+  static const _chosen = 9.0;
+  static const _ring = 3.0;
 
   static double _labelHeight(TextScaler scaler) => scaler.scale(13) * 16 / 13;
 
-  double get height => _months + _labelHeight(scaler);
+  double get height => _plot + _gap + _labelHeight(scaler);
 
-  /// The room for the lines and dots, left of the labels.
-  double plotWidth(double width) =>
-      width - math.max(_gutter, scaler.scale(13) * 3.4);
-
-  double _foldWidth(double width) => data.breaks.isEmpty
-      ? 0
-      : math.min(foldWidth, plotWidth(width) * 0.45 / data.breaks.length);
-
-  /// The room of one entry.
-  double _slot(double width) =>
-      (plotWidth(width) - _foldWidth(width) * data.breaks.length) /
-      data.values.length;
-
-  double x(int index, double width) =>
-      _slot(width) * (index + 0.5) +
-      _foldWidth(width) *
-          data.breaks.where((rest) => rest.after < index).length;
-
-  /// The folds, one for each break.
-  List<Rect> folds(double width) => [
-    for (final (index, rest) in data.breaks.indexed)
-      Rect.fromLTWH(
-        _slot(width) * (rest.after + 1) + _foldWidth(width) * index,
-        _foldTop,
-        _foldWidth(width),
-        _plot - 2 - _foldTop,
-      ),
-  ];
-
-  static const _foldTop = 2.0;
-
-  double y(double value) =>
-      _bottom - (value - _low) / (_high - _low) * (_bottom - _top);
-
-  bool hasDots(double width) => _slot(width) >= _dotSpacing;
-
-  /// The entry at [dx], on a fold the one closer to it.
-  int indexAt(double dx, double width) {
-    var left = dx;
-    for (final fold in folds(width)) {
-      if (dx > fold.right) {
-        left -= fold.width;
-      } else if (dx > fold.left) {
-        left -= dx - fold.left + (dx < fold.center.dx ? 0.001 : -0.001);
-      }
-    }
-    return (left / _slot(width)).floor().clamp(0, data.values.length - 1);
-  }
-
-  /// Whole numbers, three lines or so.
-  List<int> get gridValues {
-    final step = math.max(1, ((_high - _low) / 3).ceil());
-    return [for (var value = _low.ceil(); value <= _high; value += step) value];
-  }
-
-  /// Longer than this, months would pile up and the years are named.
-  static const _mostMonths = 18;
-
-  bool get namesYears =>
-      monthsSpanned(data.entries.first.date, data.entries.last.date) >
-      _mostMonths;
-
-  /// The first entry of each month, or year, three of them at most.
-  List<int> get monthStarts {
-    final entries = data.entries;
-    final years = namesYears;
-    bool startsSpan(int i) =>
-        entries[i].date.year != entries[i - 1].date.year ||
-        (!years && entries[i].date.month != entries[i - 1].date.month);
-    final starts = [
-      for (var i = 0; i < entries.length; i++)
-        if (i == 0 || startsSpan(i)) i,
-    ];
-    if (starts.length <= 3) return starts;
-    return [starts.first, starts[starts.length ~/ 2], starts.last];
-  }
+  WeightHeight heightOf(WeightBlend blend) =>
+      WeightHeight(blend.low, blend.high, top: _top, bottom: _plot - 14);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final width = size.width;
-    _grid(canvas, width);
-    _folds(canvas, width);
-    final chosen = Offset(x(selected, width), y(data.values[selected]));
-    canvas.drawLine(
-      chosen,
-      Offset(chosen.dx, _plot - 2),
-      Paint()
-        ..strokeWidth = 1.5
-        ..color = colors.accent,
-    );
-    _line(canvas, width);
-    if (hasDots(width)) {
-      for (var i = 0; i < data.values.length; i++) {
-        if (i == selected) continue;
-        _dot(
-          canvas,
-          Offset(x(i, width), y(data.values[i])),
-          i < data.firstRecent ? tones.usual : tones.bar,
-        );
-      }
-    }
-    _dot(canvas, chosen, colors.accent);
-    _monthLabels(canvas, width);
+    final blend = WeightBlend(from, to, at.value, width: size.width);
+    final height = heightOf(blend);
+    Offset spot((double, double) day) => spotOf(blend.axis, height, day);
+    canvas
+      ..save()
+      ..clipRect(Rect.fromLTWH(0, 0, size.width, _plot));
+    _folds(canvas, blend);
+    _lines(canvas, size.width, blend, spot);
+    _dots(canvas, size.width, blend, spot);
+    canvas.restore();
+    final chosen = spot(blend.marker);
+    canvas
+      ..drawCircle(chosen, _chosen + _ring / 2, Paint()..color = colors.onNight)
+      ..drawCircle(chosen, _chosen - _ring / 2, Paint()..color = colors.accent);
+    _names(canvas, size.width, blend);
   }
 
-  void _folds(Canvas canvas, double width) {
-    for (final fold in folds(width)) {
-      canvas.drawRect(fold, Paint()..color = colors.card);
+  void _folds(Canvas canvas, WeightBlend blend) {
+    final width = blend.axis.width;
+    for (final fold in blend.folds(2, _plot - 2)) {
+      // It fades where its middle leaves the chart, as its name does.
+      final middle = fold.center.dx;
+      final seen = (math.min(middle, width - middle) / foldWidth).clamp(
+        0.0,
+        1.0,
+      );
+      if (seen == 0) continue;
       paintFold(
         canvas,
         fold,
-        stripe: tones.foldLight,
-        shade: tones.foldLightShade,
+        stripe: ChartPalette.foldNight.withValues(alpha: seen),
+        shade: ChartPalette.foldNightShade.withValues(alpha: seen),
       );
     }
   }
 
-  /// With dots they tell the timeframe apart, without them the line does.
-  void _line(Canvas canvas, double width) {
-    final recent = hasDots(width) ? 0 : data.firstRecent;
-    Path path(int from, int to) {
-      final path = Path()..moveTo(x(from, width), y(data.values[from]));
-      for (var i = from + 1; i <= to; i++) {
-        final at = Offset(x(i, width), y(data.values[i]));
-        if (data.breaks.any((rest) => rest.after == i - 1)) {
-          path.moveTo(at.dx, at.dy);
-        } else {
-          path.lineTo(at.dx, at.dy);
-        }
-      }
-      return path;
-    }
+  /// What goes on beyond the shown days fades out at the edges.
+  Paint _fading(double width, double alpha) {
+    final color = colors.onNight.withValues(alpha: alpha);
+    final edge = (DayAxis.inset - _chosen) / width;
+    return Paint()
+      ..shader = ui.Gradient.linear(
+        Offset.zero,
+        Offset(width, 0),
+        [color.withValues(alpha: 0), color, color, color.withValues(alpha: 0)],
+        [0, edge, 1 - edge, 1],
+      );
+  }
 
-    final stroke = Paint()
+  void _lines(
+    Canvas canvas,
+    double width,
+    WeightBlend blend,
+    Offset Function((double, double)) spot,
+  ) {
+    final paint = _fading(width, blend.lineAlpha)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.5
-      ..strokeJoin = StrokeJoin.round;
-    if (recent > 0) {
-      canvas.drawPath(path(0, recent), stroke..color = tones.usual);
-    }
-    canvas.drawPath(
-      path(recent, data.values.length - 1),
-      stroke..color = tones.bar,
-    );
-    if (hasDots(width)) return;
-    for (final i in _alone) {
-      canvas.drawCircle(
-        Offset(x(i, width), y(data.values[i])),
-        2.5,
-        Paint()..color = i < recent ? tones.usual : tones.bar,
-      );
-    }
-  }
-
-  /// The entries with a break on both sides, which no line reaches.
-  Iterable<int> get _alone => [
-    for (final rest in data.breaks)
-      if (rest.after == 0 ||
-          data.breaks.any((other) => other.after == rest.after - 1))
-        rest.after,
-    if (data.breaks.any((rest) => rest.after == data.values.length - 2))
-      data.values.length - 1,
-  ];
-
-  void _dot(Canvas canvas, Offset at, Color color) {
-    canvas
-      ..drawCircle(at, 8, Paint()..color = colors.card)
-      ..drawCircle(at, 6, Paint()..color = color);
-  }
-
-  TextPainter _text(String text, {bool bold = false}) => TextPainter(
-    text: TextSpan(
-      text: text,
-      style: ZText.tiny.copyWith(
-        color: bold ? colors.ink : colors.inkSoft,
-        height: 16 / 13,
-        fontVariations: bold ? const [FontVariation('wght', 700)] : null,
-      ),
-    ),
-    textDirection: ui.TextDirection.ltr,
-    textScaler: scaler,
-  )..layout();
-
-  void _grid(Canvas canvas, double width) {
-    final line = Paint()..color = colors.line;
-    var free = double.negativeInfinity;
-    // From the top, so that large labels drop the lower one, not overlap.
-    for (final value in gridValues.reversed) {
-      final at = y(value.toDouble());
-      canvas.drawRect(Rect.fromLTWH(0, at, plotWidth(width), 1), line);
-      final label = _text('${numberText(value)} ${data.unit.name}');
-      if (at - label.height / 2 >= free) {
-        label.paint(canvas, Offset(width - label.width, at - label.height / 2));
-        free = at + label.height / 2;
+      ..strokeWidth = blend.lineWidth
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round;
+    final path = Path();
+    for (final line in blend.lines()) {
+      final first = spot(line.first);
+      path.moveTo(first.dx, first.dy);
+      for (final day in line) {
+        final next = spot(day);
+        path.lineTo(next.dx, next.dy);
       }
-      label.dispose();
     }
+    canvas.drawPath(path, paint);
   }
 
-  /// How long the breaks were, the longest first, and where that stands.
-  List<({String text, double from, double to})> breakLabels(double width) {
+  void _dots(
+    Canvas canvas,
+    double width,
+    WeightBlend blend,
+    Offset Function((double, double)) spot,
+  ) {
+    final spots = <Offset>[];
+    for (final day in blend.dots) {
+      final x = blend.axis.x(day.$1);
+      if (x > -_chosen && x < width + _chosen) spots.add(spot(day));
+    }
+    canvas.drawPoints(
+      ui.PointMode.points,
+      spots,
+      _fading(width, blend.dotAlpha)
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = 2 * blend.dotRadius,
+    );
+  }
+
+  TextPainter _text(String text, double alpha, {bool bold = false}) {
+    final color = bold ? colors.onNight : colors.onNightSoft;
+    return TextPainter(
+      text: TextSpan(
+        text: text,
+        style: ZText.tiny.copyWith(
+          color: color.withValues(alpha: color.a * alpha),
+          height: 16 / 13,
+          fontVariations: bold ? const [FontVariation('wght', 700)] : null,
+        ),
+      ),
+      textDirection: ui.TextDirection.ltr,
+      textScaler: scaler,
+    )..layout();
+  }
+
+  /// The room between two names, and between a name and the edge.
+  static const _air = 10.0;
+  static const _side = ZSize.cardPadding;
+
+  /// How long the breaks in sight were, the longest first, and where that
+  /// stands.
+  List<({String text, double from, double to})> breakNames(WeightBlend blend) {
+    final width = blend.axis.width;
     final placed = <({String text, double from, double to})>[];
-    final order = [...data.breaks.indexed]
-      ..sort((a, b) => b.$2.days - a.$2.days);
-    for (final (index, rest) in order) {
+    final order = [...breaks]..sort((a, b) => b.days - a.days);
+    final middles = {
+      for (final (index, (start, end)) in blend.axis.breaks.indexed)
+        breaks[breaks.length - 1 - index]:
+            (blend.axis.x(start) + blend.axis.x(end)) / 2,
+    };
+    final inSight = [
+      for (final rest in order)
+        if (middles[rest]! > 0 && middles[rest]! < width) rest,
+    ];
+    for (final rest in inSight) {
       for (final text in [
-        if (order.length == 1) '${rest.length} without an entry',
+        if (inSight.length == 1) '${rest.length} without an entry',
         rest.length,
       ]) {
-        final label = _text(text, bold: true);
+        final label = _text(text, 1, bold: true);
         final wide = label.width;
         label.dispose();
         if (wide > width * 0.75) continue;
-        final from = (folds(width)[index].center.dx - wide / 2).clamp(
-          0.0,
-          width - wide,
+        final double from = (middles[rest]! - wide / 2).clamp(
+          _side,
+          math.max(_side, width - _side - wide),
         );
-        if (placed.any((p) => from < p.to + 8 && p.from < from + wide + 8)) {
+        if (placed.any(
+          (p) => from < p.to + _air && p.from < from + wide + _air,
+        )) {
           continue;
         }
         placed.add((text: text, from: from, to: from + wide));
@@ -341,30 +319,36 @@ class HistoryPainter extends CustomPainter {
     return placed;
   }
 
-  void _monthLabels(Canvas canvas, double width) {
-    final breaks = breakLabels(width);
+  void _names(Canvas canvas, double width, WeightBlend blend) {
+    final top = _plot + _gap;
+    final breaks = breakNames(blend);
     for (final (:text, :from, to: _) in breaks) {
-      _text(text, bold: true)
-        ..paint(canvas, Offset(from, _months))
+      _text(text, 1, bold: true)
+        ..paint(canvas, Offset(from, top))
         ..dispose();
     }
-    var free = 0.0;
-    for (final index in monthStarts) {
-      final month = data.entries[index].date;
-      // The short month, as the wording writes it in a date.
-      final label = _text(
-        namesYears
-            ? '${month.year}'
-            : dayText(month, DateTime(month.year, 12, 31)).split(' ').last,
+    // The old names are gone before the new ones come.
+    final t = at.value;
+    final (scene, alpha) = listEquals(from.names, to.names)
+        ? (to, 1.0)
+        : t < 0.5
+        ? (from, 1 - 2 * t)
+        : (to, t >= 1 ? 1.0 : 2 * t - 1);
+    var free = width - _side + _air;
+    // From the newest, which matters most.
+    for (final (:day, :text) in scene.names.reversed) {
+      final x = blend.axis.x(day);
+      if (x < 0 || x > width) continue;
+      final label = _text(text, alpha);
+      final double left = (x - label.width / 2).clamp(
+        _side,
+        math.max(_side, width - _side - label.width),
       );
-      final double at = (x(index, width) - 10).clamp(
-        0.0,
-        math.max(0.0, width - label.width),
-      );
-      if (at >= free &&
-          breaks.every((b) => at + label.width + 8 < b.from || at > b.to + 8)) {
-        label.paint(canvas, Offset(at, _months));
-        free = at + label.width + 8;
+      final right = left + label.width;
+      if (right <= free - _air &&
+          breaks.every((b) => right + _air < b.from || left > b.to + _air)) {
+        label.paint(canvas, Offset(left, top));
+        free = left;
       }
       label.dispose();
     }
@@ -372,10 +356,9 @@ class HistoryPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(HistoryPainter old) =>
-      data != old.data ||
+      from != old.from ||
+      to != old.to ||
       _plot != old._plot ||
-      selected != old.selected ||
       colors != old.colors ||
-      tones != old.tones ||
       scaler != old.scaler;
 }

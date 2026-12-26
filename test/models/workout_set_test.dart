@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/models/workout_set.dart';
+import 'package:zenith/domain/set_kind.dart';
 
 void main() {
   group('WorkoutSet', () {
@@ -137,5 +138,43 @@ void main() {
       expect(updatedSet.targetWeight, 45.0);
       expect(updatedSet.isCompleted, isTrue);
     });
+  });
+
+  test('the kind is stored, anything unknown is a normal set', () {
+    final set = WorkoutSet(
+      workoutExerciseId: 'e',
+      setIndex: 0,
+      kind: SetKind.warmUp,
+    );
+
+    expect(set.toMap()['kind'], 'warmUp');
+    expect(WorkoutSet.fromMap(set.toMap()).kind, SetKind.warmUp);
+    expect(set.copyWith(setIndex: 1).kind, SetKind.warmUp);
+    expect(
+      WorkoutSet.fromMap({...set.toMap(), 'kind': null}).kind,
+      SetKind.normal,
+    );
+    expect(
+      WorkoutSet.fromMap({...set.toMap(), 'kind': 'drop'}).kind,
+      SetKind.normal,
+    );
+  });
+
+  test('what a set starts with is stored apart from its goal', () {
+    final set = WorkoutSet(
+      workoutExerciseId: 'e',
+      setIndex: 0,
+      targetReps: 8,
+      targetWeight: 60,
+    );
+    expect((set.reps, set.weight), (8, 60.0));
+
+    final started = WorkoutSet.fromMap(
+      set.copyWith(startReps: 11, startWeight: 62.5).toMap(),
+    );
+
+    expect((started.reps, started.weight), (11, 62.5));
+    expect((started.targetReps, started.targetWeight), (8, 60.0));
+    expect(started.copyWith(startWeight: null).weight, 60);
   });
 }

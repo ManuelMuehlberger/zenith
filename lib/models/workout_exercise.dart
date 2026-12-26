@@ -1,4 +1,5 @@
 import 'package:uuid/uuid.dart';
+import '../domain/weight_way.dart';
 import 'exercise.dart'; // Still needed for in-memory representation if fetched
 import 'typedefs.dart';
 import 'workout_set.dart'; // Still needed for in-memory representation
@@ -17,6 +18,10 @@ class WorkoutExercise {
   final String? notes;
   final int? orderIndex;
 
+  /// How the weight goes on, and the upper number of reps where it climbs.
+  final WeightWay weightWay;
+  final int? topReps;
+
   // Exercise object, loaded from ExerciseService using exerciseSlug
   // This is for in-memory use after fetching, not stored in WorkoutExercises table directly
   final Exercise? exerciseDetail;
@@ -32,6 +37,8 @@ class WorkoutExercise {
     required this.exerciseSlug,
     this.notes,
     this.orderIndex,
+    this.weightWay = WeightWay.last,
+    this.topReps,
     this.exerciseDetail, // Can be loaded post-initialization
     List<WorkoutSet> sets =
         const [], // Default to empty list, to be populated after fetching from DB
@@ -47,23 +54,29 @@ class WorkoutExercise {
   // Computed properties
   int get totalSets => sets.length;
 
-  /// Whether every set was planned with the same weight.
-  bool get isPlannedUniform =>
-      sets.every((set) => set.targetWeight == sets.first.targetWeight);
+  /// Whether every normal set starts with the same weight.
+  bool get isPlannedUniform {
+    final normal = sets.where((set) => set.kind.isMeasured);
+    return normal.every((set) => set.weight == normal.first.weight);
+  }
 
-  /// The weight the set at [index] plans. If all were planned the same, an open
-  /// set takes over the last weight logged before it. The targets stay as
-  /// planned, so that this is still known after a restart.
+  /// The weight the set at [index] starts with. If all normal ones start with
+  /// the same, an open one takes over the last weight logged with a normal set
+  /// before it. A warm-up or wind-down neither passes its weight on nor takes
+  /// one. What is stored stays, so that this is still known after a restart.
   double? plannedWeightOf(int index) {
     final set = sets[index];
-    if (!set.isCompleted && isPlannedUniform) {
+    if (!set.isCompleted && set.kind.isMeasured && isPlannedUniform) {
       for (var i = index - 1; i >= 0; i--) {
-        if (sets[i].isCompleted && sets[i].actualWeight != null) {
-          return sets[i].actualWeight;
+        final before = sets[i];
+        if (before.kind.isMeasured &&
+            before.isCompleted &&
+            before.actualWeight != null) {
+          return before.actualWeight;
         }
       }
     }
-    return set.targetWeight;
+    return set.weight;
   }
   // completedSets and totalWeight are more relevant for WorkoutHistory_Exercises
   // For a template, totalWeight might not be as meaningful if target weights vary.
@@ -76,6 +89,8 @@ class WorkoutExercise {
       exerciseSlug: _readRequiredString(map, 'exerciseSlug'),
       notes: _readNullableString(map, 'notes'),
       orderIndex: _readNullableInt(map, 'orderIndex'),
+      weightWay: WeightWay.read(map['weightWay']),
+      topReps: _readNullableInt(map, 'topReps'),
       sets: [], // Initialize as empty, to be loaded by service layer
       // exerciseDetail will be loaded by service layer using exerciseSlug
     );
@@ -90,6 +105,8 @@ class WorkoutExercise {
       'exerciseSlug': exerciseSlug,
       'notes': notes,
       'orderIndex': orderIndex,
+      'weightWay': weightWay.name,
+      'topReps': topReps,
     };
   }
 
@@ -100,6 +117,8 @@ class WorkoutExercise {
     ExerciseSlug? exerciseSlug,
     Object? notes = _undefined,
     Object? orderIndex = _undefined,
+    WeightWay? weightWay,
+    Object? topReps = _undefined,
     Object? exerciseDetail = _undefined,
     List<WorkoutSet>? sets,
   }) {
@@ -116,6 +135,8 @@ class WorkoutExercise {
       orderIndex: orderIndex == _undefined
           ? this.orderIndex
           : orderIndex as int?,
+      weightWay: weightWay ?? this.weightWay,
+      topReps: topReps == _undefined ? this.topReps : topReps as int?,
       exerciseDetail: exerciseDetail == _undefined
           ? this.exerciseDetail
           : exerciseDetail as Exercise?,

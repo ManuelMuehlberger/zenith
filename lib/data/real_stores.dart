@@ -119,6 +119,7 @@ RealStores realStores({
       saveBodyWeight: profile.saveBodyWeight,
       liveTarget: liveTarget,
       planOf: (id) => storedPlan(plans, id),
+      dumbbells: () => profile.profile?.dumbbells,
       drawCover: drawCover == null
           ? null
           : (cover) => drawCover(cover, plans.coverFolder),

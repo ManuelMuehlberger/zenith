@@ -25,6 +25,7 @@ Widget _card(
     cards: (
       selection: selection ?? (WorkoutsSelection()..first = plan.id),
       unit: WeightUnit.kg,
+      next: (planId, planned) => planned.sets,
       today: DateTime(2026, 12, 22),
       onStart: (plan) => actions?.add('start ${plan.id}'),
       onEdit: (plan) => actions?.add('edit ${plan.id}'),

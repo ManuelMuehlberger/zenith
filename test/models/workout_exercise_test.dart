@@ -1,6 +1,8 @@
+import 'package:zenith/domain/weight_way.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/models/workout_exercise.dart';
 import 'package:zenith/models/workout_set.dart';
+import 'package:zenith/domain/set_kind.dart';
 
 void main() {
   group('WorkoutExercise', () {
@@ -144,5 +146,75 @@ void main() {
       expect(ramp.isPlannedUniform, isFalse);
       expect(planned(ramp), [60, 70, 80]);
     });
+  });
+
+  test('only normal sets pass a weight on or take one', () {
+    final sets = [
+      for (final (i, kind) in [
+        SetKind.warmUp,
+        SetKind.normal,
+        SetKind.normal,
+      ].indexed)
+        WorkoutSet(
+          workoutExerciseId: 'e',
+          setIndex: i,
+          targetReps: 8,
+          targetWeight: kind == SetKind.warmUp ? 20.0 : 60.0,
+          kind: kind,
+        ),
+    ];
+    final exercise = WorkoutExercise(
+      workoutId: 'w',
+      exerciseSlug: 'bench-press',
+      sets: [
+        sets[0].copyWith(actualReps: 8, actualWeight: 25.0, isCompleted: true),
+        ...sets.skip(1),
+      ],
+    );
+
+    expect(exercise.isPlannedUniform, isTrue);
+    expect(exercise.plannedWeightOf(1), 60);
+  });
+
+  test('the way and the range of the plan are stored', () {
+    final exercise = WorkoutExercise(
+      workoutId: 'w',
+      exerciseSlug: 'bench-press',
+      weightWay: WeightWay.climbs,
+      topReps: 12,
+    );
+
+    final read = WorkoutExercise.fromMap(exercise.toMap());
+
+    expect((read.weightWay, read.topReps), (WeightWay.climbs, 12));
+    expect(read.copyWith(notes: 'x').weightWay, WeightWay.climbs);
+    expect(
+      WorkoutExercise.fromMap({
+        ...exercise.toMap(),
+        'weightWay': null,
+      }).weightWay,
+      WeightWay.last,
+    );
+  });
+
+  test('sets that start with one weight are uniform', () {
+    WorkoutSet set(int index, {required double start}) => WorkoutSet(
+      workoutExerciseId: 'e',
+      setIndex: index,
+      targetReps: 8,
+      targetWeight: 60,
+      startWeight: start,
+    );
+    WorkoutExercise of(List<WorkoutSet> sets) => WorkoutExercise(
+      workoutId: 'w',
+      exerciseSlug: 'bench-press',
+      sets: sets,
+    );
+
+    final even = of([set(0, start: 70), set(1, start: 70)]);
+    final ramp = of([set(0, start: 70), set(1, start: 72.5)]);
+
+    expect((even.isPlannedUniform, even.plannedWeightOf(1)), (true, 70.0));
+    expect(ramp.isPlannedUniform, isFalse);
   });
 }

@@ -12,12 +12,14 @@ import '../../ui/surfaces.dart';
 import '../../ui/training.dart';
 import 'weight_data.dart';
 
-/// The number, the ruler and the button that saves it for today. Turning
-/// rebuilds the number and the ruler, the rest only when it looks different.
+/// The weight of today: the number, the ruler and the button that saves it.
+/// Once it is saved only the number stays, and the chart gets the room.
 class EntryCard extends StatefulWidget {
   const EntryCard({
     required this.data,
     required this.turned,
+    required this.open,
+    required this.onOpen,
     required this.onSave,
     super.key,
   });
@@ -25,6 +27,10 @@ class EntryCard extends StatefulWidget {
 
   /// The chosen weight in kg, null while the ruler is untouched.
   final ValueNotifier<double?> turned;
+
+  /// Whether the ruler is there although today has a weight.
+  final bool open;
+  final VoidCallback onOpen;
   final VoidCallback onSave;
 
   @override
@@ -32,12 +38,155 @@ class EntryCard extends StatefulWidget {
 }
 
 class _EntryCardState extends State<EntryCard> {
+  WeightData get data => widget.data;
+
+  @override
+  Widget build(BuildContext context) {
+    final closed = data.todayValue != null && !widget.open;
+    final content = closed ? _saved(context) : _ruler();
+    return ZCard(
+      surface: ZSurface.steel,
+      padding: EdgeInsets.zero,
+      child: ZMotion.calm(context)
+          ? content
+          : AnimatedSize(
+              duration: ZMotion.zoom,
+              curve: ZMotion.glide,
+              alignment: Alignment.topCenter,
+              child: AnimatedSwitcher(
+                duration: ZMotion.waveMorph,
+                // One is gone before the other comes.
+                switchInCurve: const Interval(0.45, 1),
+                switchOutCurve: const Interval(0.6, 1),
+                // Only the new content gives the card its height.
+                layoutBuilder: (current, old) => Stack(
+                  alignment: Alignment.topCenter,
+                  children: [
+                    for (final child in old)
+                      Positioned(top: 0, left: 0, right: 0, child: child),
+                    ?current,
+                  ],
+                ),
+                child: KeyedSubtree(key: ValueKey(closed), child: content),
+              ),
+            ),
+    );
+  }
+
+  Widget _ruler() => Padding(
+    padding: const EdgeInsets.only(top: 14, bottom: 18),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text('Today', textAlign: TextAlign.center, style: ZText.label),
+        const SizedBox(height: 8),
+        WeightRuler(
+          data: data,
+          turned: widget.turned,
+          startKg: data.startKg,
+          label: 'Body weight',
+        ),
+        const SizedBox(height: 4),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: ZButton('Save for today', onPressed: widget.onSave),
+        ),
+      ],
+    ),
+  );
+
+  Widget _saved(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.fromLTRB(
+      ZSize.cardPadding,
+      16,
+      ZSize.cardPadding,
+      18,
+    ),
+    child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 12,
+      runSpacing: 10,
+      children: [
+        Semantics(
+          container: true,
+          liveRegion: true,
+          label: 'Saved for today, ${data.amount(data.todayValue!)}',
+          excludeSemantics: true,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 6,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 6,
+                children: [
+                  const Text('Today', style: ZText.label),
+                  ZGlyph(
+                    ZIcon.check,
+                    size: 18,
+                    stroke: 2.6,
+                    color: context.z.ink,
+                  ),
+                ],
+              ),
+              Text(
+                data.amount(data.todayValue!),
+                style: ZText.number.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+                textScaler: MediaQuery.textScalerOf(
+                  context,
+                ).clamp(maxScaleFactor: 1.3),
+              ),
+            ],
+          ),
+        ),
+        ZSmallButton(
+          'Change',
+          kind: ZSmallKind.raised,
+          onPressed: widget.onOpen,
+        ),
+      ],
+    ),
+  );
+}
+
+/// A weight between two buttons above a ruler. Turning rebuilds the number and
+/// the ruler, the buttons only when they look different.
+class WeightRuler extends StatefulWidget {
+  const WeightRuler({
+    required this.data,
+    required this.turned,
+    required this.startKg,
+    required this.label,
+    this.onWhite = false,
+    super.key,
+  });
+  final WeightData data;
+
+  /// The chosen weight in kg, null while the ruler is untouched.
+  final ValueNotifier<double?> turned;
+
+  /// Where an untouched ruler stands.
+  final double startKg;
+  final String label;
+
+  /// In a sheet, where the round buttons need a fill of their own.
+  final bool onWhite;
+
+  @override
+  State<WeightRuler> createState() => _WeightRulerState();
+}
+
+class _WeightRulerState extends State<WeightRuler> {
   /// What passes the mark of the ruler while it rolls.
   final _rolling = ValueNotifier<double?>(null);
 
   WeightData get data => widget.data;
   ValueNotifier<double?> get turned => widget.turned;
-  VoidCallback get onSave => widget.onSave;
 
   @override
   void dispose() {
@@ -45,33 +194,16 @@ class _EntryCardState extends State<EntryCard> {
     super.dispose();
   }
 
-  double get _value => data.shown(turned.value ?? data.startKg);
+  double get _value => data.shown(turned.value ?? widget.startKg);
 
   void _turn(double value) => turned.value = data.kgOf(data.rounded(value));
 
   @override
-  Widget build(BuildContext context) => ZCard(
-    surface: ZSurface.steel,
-    padding: const EdgeInsets.only(top: 22, bottom: 18),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _number(),
-        const SizedBox(height: 16),
-        _ruler(),
-        const SizedBox(height: 4),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: _OnChange(
-            listenable: turned,
-            select: () => data.todayValue == _value,
-            builder: (context, saved) => saved
-                ? const _Saved()
-                : ZButton('Save for today', onPressed: onSave),
-          ),
-        ),
-      ],
-    ),
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 16,
+    children: [_number(), _ruler()],
   );
 
   Widget _number() => Padding(
@@ -112,6 +244,7 @@ class _EntryCardState extends State<EntryCard> {
       label:
           '${numberText(data.step)} ${data.unit.name} '
           '${direction < 0 ? 'less' : 'more'}',
+      color: widget.onWhite ? context.z.fill : context.z.steelButton,
       onTap: enabled ? () => _turn(_value + direction * data.step) : null,
     ),
   );
@@ -125,7 +258,7 @@ class _EntryCardState extends State<EntryCard> {
       max: data.max,
       major: 10,
       format: numberText,
-      label: 'Body weight',
+      label: widget.label,
       earlier: data.earlier,
       large: true,
       onChanged: _turn,
@@ -179,10 +312,12 @@ class _StepButton extends StatelessWidget {
   const _StepButton({
     required this.icon,
     required this.label,
+    required this.color,
     required this.onTap,
   });
   final ZIcon icon;
   final String label;
+  final Color color;
   final VoidCallback? onTap;
 
   @override
@@ -203,31 +338,9 @@ class _StepButton extends StatelessWidget {
         width: ZSize.headerButton,
         height: ZSize.headerButton,
         alignment: Alignment.center,
-        decoration: BoxDecoration(shape: BoxShape.circle, color: z.steelButton),
+        decoration: BoxDecoration(shape: BoxShape.circle, color: color),
         child: ZGlyph(icon, size: 22, color: onTap == null ? z.dashed : z.ink),
       ),
     );
   }
-}
-
-/// Stands where the button was, while today has exactly this weight.
-class _Saved extends StatelessWidget {
-  const _Saved();
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    container: true,
-    liveRegion: true,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: ZSize.button),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        spacing: 8,
-        children: [
-          ZGlyph(ZIcon.check, size: 20, stroke: 2.6, color: context.z.ink),
-          const Flexible(child: Text('Saved for today', style: ZText.label)),
-        ],
-      ),
-    ),
-  );
 }

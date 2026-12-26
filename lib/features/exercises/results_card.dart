@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/exercise.dart';
 import '../../domain/history.dart';
 import '../../domain/profile.dart';
+import '../../domain/set_kind.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/icons.dart';
@@ -26,7 +27,7 @@ OwnResults? resultsOf(
     var done = false;
     for (final past in workout.exercises) {
       if (past.exercise.id != exercise.id) continue;
-      for (final set in past.sets) {
+      for (final set in measuredSets(past.sets)) {
         done = true;
         if (set.kg > kg) kg = set.kg;
         if (set.reps > reps) reps = set.reps;

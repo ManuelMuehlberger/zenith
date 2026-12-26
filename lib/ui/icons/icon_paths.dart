@@ -299,6 +299,16 @@ final _waves = _Art(
     ..cubicTo(14, 13, 14.5, 18, 17.5, 18)
     ..cubicTo(20.5, 18, 20.5, 15, 22, 13),
 );
+final _warmUp = _Art(
+  Path()
+    ..moveTo(5, 18)
+    ..cubicTo(11, 18, 13, 6, 19, 6),
+);
+final _windDown = _Art(
+  Path()
+    ..moveTo(5, 6)
+    ..cubicTo(11, 6, 13, 18, 19, 18),
+);
 final _barbell = _Art(
   Path(),
   fill: Path()
@@ -556,6 +566,8 @@ _Art _iconArt(ZIcon icon) => switch (icon) {
   ZIcon.expand => _expand,
   ZIcon.figure => _figure,
   ZIcon.waves => _waves,
+  ZIcon.warmUp => _warmUp,
+  ZIcon.windDown => _windDown,
 };
 
 _Art _equipmentArt(Equipment equipment) => switch (equipment) {

@@ -61,7 +61,8 @@ class RunningController extends ChangeNotifier {
     final logged = [
       for (final e in workout?.exercises ?? const <SessionExercise>[])
         for (final s in e.sets)
-          if (s.logged case final set?) '${s.id} ${set.kg} ${set.reps}',
+          if (s.logged case final set?)
+            '${s.id} ${set.kg} ${set.reps} ${set.kind.name}',
     ].join(',');
     if (logged == _logged) return;
     _logged = logged;
@@ -88,7 +89,7 @@ class RunningController extends ChangeNotifier {
       for (final e in workout.exercises)
         if (e.exercise.id == jump.moment.exercise!.id)
           for (final s in e.sets)
-            if (s.logged != null) s,
+            if (s.logged != null && s.kind.isMeasured) s,
     ];
     if (sets.isEmpty) return null;
     final top = sets.reduce((a, b) => b.logged!.kg > a.logged!.kg ? b : a);
@@ -189,8 +190,9 @@ class RunningController extends ChangeNotifier {
     _logging = setId;
     _lockButtons();
     final values = entry ?? entryOf(open);
-    // The next sets take over the weight, so what was turned there is void.
-    final turned = _take(exercise!.sets);
+    // The next sets take over the weight of a normal one, so what was turned
+    // there is void.
+    final turned = _take(open.kind.isMeasured ? exercise!.sets : [open]);
     final done = await _run(
       () => session.logSet(exerciseId, values),
       "Couldn't log the set",
@@ -262,6 +264,24 @@ class RunningController extends ChangeNotifier {
           _drafts._changed();
         }, "Couldn't save the change"),
       );
+
+  /// An open set goes on showing the values it showed, also where another
+  /// kind would start it with others.
+  Future<void> setKind(String exerciseId, String setId, SetKind kind) async {
+    final set = setOf(exerciseId, setId);
+    if (set == null) return;
+    final shown = set.logged == null ? entryOf(set) : null;
+    final done = await _run(
+      () => session.setKind(exerciseId, setId, kind),
+      "Couldn't change the set",
+    );
+    final changed = setOf(exerciseId, setId);
+    if (!done || shown == null || changed == null) return;
+    final now = entryOf(changed);
+    if (now.kg != shown.kg || now.reps != shown.reps) {
+      change(changed, shown.copyWith(kind: kind));
+    }
+  }
 
   Future<void> addSet(String exerciseId) async {
     _correct(null);

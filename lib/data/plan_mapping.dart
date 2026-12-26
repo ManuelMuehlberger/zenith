@@ -31,6 +31,8 @@ PlannedExercise _plannedOf(
   id: stored.id,
   exercise: info ?? _unknown(stored.exerciseSlug),
   restSeconds: stored.sets.firstOrNull?.targetRestSeconds ?? defaultRestSeconds,
+  way: stored.weightWay,
+  topReps: stored.topReps,
   sets: List.unmodifiable(stored.sets.map(plannedEntryOf)),
 );
 
@@ -67,7 +69,8 @@ bool _sameSet(SetEntry a, SetEntry b) =>
     a.reps == b.reps &&
     a.kg == b.kg &&
     a.seconds == b.seconds &&
-    a.level == b.level;
+    a.level == b.level &&
+    a.kind == b.kind;
 
 /// Whether [planned] says nothing else than what is [stored].
 bool _isUnchanged(
@@ -82,6 +85,8 @@ bool _isUnchanged(
   );
   return stored.exerciseSlug == planned.exercise.id &&
       before.restSeconds == planned.restSeconds &&
+      before.way == planned.way &&
+      before.range == planned.range &&
       before.sets.length == planned.sets.length &&
       before.sets.indexed.every((e) => _sameSet(e.$2, planned.sets[e.$1]));
 }
@@ -105,6 +110,8 @@ WorkoutExercise _rowsOf(
     exerciseSlug: planned.exercise.id,
     notes: stored?.notes,
     orderIndex: orderIndex,
+    weightWay: planned.way,
+    topReps: planned.range,
     sets: [
       for (final (index, entry) in planned.sets.indexed)
         _setRow(
@@ -138,6 +145,7 @@ WorkoutSet _setRow(
     targetRestSeconds: target.restSeconds,
     targetDurationSeconds: target.durationSeconds,
     targetDifficulty: target.difficulty,
+    kind: target.kind,
   );
 }
 

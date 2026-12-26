@@ -66,6 +66,13 @@ void main() {
     }
   });
 
+  test('a break can be made out on a dark card too', () {
+    expect(
+      contrastOf(ChartPalette.foldNight, ChartPalette.foldNightShade),
+      greaterThan(1.7),
+    );
+  });
+
   test('gives each of five waves a colour of its own on their ground', () {
     expect(WavePalette.ranked.toSet(), hasLength(5));
     for (final waves in [ZArt.light.waves, ZArt.dark.waves]) {

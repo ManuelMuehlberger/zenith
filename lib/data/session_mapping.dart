@@ -1,8 +1,11 @@
 import '../domain/cover.dart';
+import '../domain/dumbbells.dart';
 import '../domain/exercise.dart';
 import '../domain/history.dart';
 import '../domain/plan.dart';
+import '../domain/profile.dart';
 import '../domain/session.dart';
+import '../domain/set_start.dart';
 import '../models/workout.dart';
 import '../models/workout_exercise.dart';
 import '../models/workout_set.dart';
@@ -33,6 +36,7 @@ ExerciseInfo _infoOf(WorkoutExercise exercise) {
 }
 
 SetEntry plannedEntryOf(WorkoutSet set) => SetEntry(
+  kind: set.kind,
   reps: set.targetReps ?? 0,
   kg: set.targetWeight ?? 0,
   seconds: set.targetDurationSeconds ?? 0,
@@ -42,11 +46,41 @@ SetEntry plannedEntryOf(WorkoutSet set) => SetEntry(
 SetEntry _plannedInSession(WorkoutExercise exercise, int index) =>
     plannedEntryOf(
       exercise.sets[index].copyWith(
+        targetReps: exercise.sets[index].reps,
         targetWeight: exercise.plannedWeightOf(index),
       ),
     );
 
+/// What the sets of [planned] start with where [last] says so, else null. See
+/// [setStarts].
+List<SetPrefill?> prefillsOf(
+  List<SetEntry> planned, {
+  required ExerciseInfo exercise,
+  required WeightWay way,
+  required int? topReps,
+  required List<SetEntry> last,
+  required WeightUnit unit,
+  Dumbbells? dumbbells,
+}) {
+  if (exercise.kind == ExerciseKind.cardio || last.isEmpty) {
+    return List.filled(planned.length, null);
+  }
+  final starts = setStarts(
+    planned,
+    way: way,
+    topReps: topReps,
+    last: last,
+    equipment: exercise.equipment,
+    unit: unit,
+    dumbbells: dumbbells,
+  );
+  return [
+    for (final set in starts) (reps: set.start.reps, weight: set.start.kg),
+  ];
+}
+
 SetEntry loggedEntryOf(WorkoutSet set) => SetEntry(
+  kind: set.kind,
   reps: set.actualReps ?? 0,
   kg: set.actualWeight ?? 0,
   seconds: set.actualDurationSeconds ?? 0,
@@ -71,16 +105,22 @@ SetTarget setTargetOf(
   restSeconds: restSeconds,
   durationSeconds: isCardio ? entry.seconds : null,
   difficulty: isCardio && entry.level > 0 ? entry.level : null,
+  kind: entry.kind,
 );
 
 WorkoutExercise _templateExercise(
   String templateId,
   String slug,
-  List<SetTarget> targets,
-) {
+  List<SetTarget> targets, {
+  WeightWay way = WeightWay.last,
+  int? topReps,
+  List<SetPrefill?> starts = const [],
+}) {
   final exercise = WorkoutExercise(
     workoutTemplateId: templateId,
     exerciseSlug: slug,
+    weightWay: way,
+    topReps: topReps,
   );
   return exercise.copyWith(
     sets: [
@@ -93,13 +133,20 @@ WorkoutExercise _templateExercise(
           targetRestSeconds: target.restSeconds,
           targetDurationSeconds: target.durationSeconds,
           targetDifficulty: target.difficulty,
+          kind: target.kind,
+          startReps: starts.elementAtOrNull(index)?.reps,
+          startWeight: starts.elementAtOrNull(index)?.weight,
         ),
     ],
   );
 }
 
 /// The template the service starts a plan from. Its id is the plan's.
-Workout templateOfPlan(WorkoutPlan plan) => Workout(
+/// [prefill] says what the sets of an exercise start with.
+Workout templateOfPlan(
+  WorkoutPlan plan, {
+  List<SetPrefill?> Function(PlannedExercise planned)? prefill,
+}) => Workout(
   id: plan.id,
   name: plan.name,
   folderId: plan.folderId,
@@ -108,14 +155,21 @@ Workout templateOfPlan(WorkoutPlan plan) => Workout(
   coverImage: plan.coverImage,
   exercises: [
     for (final planned in plan.exercises)
-      _templateExercise(plan.id, planned.exercise.id, [
-        for (final set in planned.sets)
-          setTargetOf(
-            set,
-            isCardio: planned.exercise.kind == ExerciseKind.cardio,
-            restSeconds: planned.restSeconds,
-          ),
-      ]),
+      _templateExercise(
+        plan.id,
+        planned.exercise.id,
+        [
+          for (final set in planned.sets)
+            setTargetOf(
+              set,
+              isCardio: planned.exercise.kind == ExerciseKind.cardio,
+              restSeconds: planned.restSeconds,
+            ),
+        ],
+        way: planned.way,
+        topReps: planned.range,
+        starts: prefill?.call(planned) ?? const [],
+      ),
   ],
 );
 
@@ -170,18 +224,28 @@ RunningWorkout runningWorkoutOf(
         restSeconds:
             exercise.sets.firstOrNull?.targetRestSeconds ?? defaultRestSeconds,
         takesOverWeight: exercise.isPlannedUniform,
-        sets: List.unmodifiable([
-          for (final (index, set) in exercise.sets.indexed)
-            SessionSet(
-              id: set.id,
-              planned: _plannedInSession(exercise, index),
-              logged: set.isCompleted ? loggedEntryOf(set) : null,
-              last: last[exercise.exerciseSlug]?.elementAtOrNull(index),
-            ),
-        ]),
+        topReps: exercise.weightWay == WeightWay.climbs
+            ? exercise.topReps
+            : null,
+        sets: _sessionSets(exercise, last[exercise.exerciseSlug] ?? const []),
       ),
   ]),
 );
+
+List<SessionSet> _sessionSets(WorkoutExercise exercise, List<SetEntry> last) {
+  final kinds = [for (final set in exercise.sets) set.kind];
+  return List.unmodifiable([
+    for (final (index, set) in exercise.sets.indexed)
+      SessionSet(
+        id: set.id,
+        planned: _plannedInSession(exercise, index),
+        goalReps: set.targetReps ?? 0,
+        isPrefilled: set.startWeight != null,
+        logged: set.isCompleted ? loggedEntryOf(set) : null,
+        last: sameSetOf(last, kinds, index),
+      ),
+  ]);
+}
 
 /// The logged sets of [workout]. Exercises without any are left out.
 // policy: allow-public-api also maps finished workouts for the history.

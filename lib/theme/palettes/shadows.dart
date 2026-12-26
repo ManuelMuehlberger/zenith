@@ -30,6 +30,7 @@ class ShadowTones {
     required this.startCover,
     required this.cardEdge,
     required this.folderEdge,
+    required this.menuEdge,
   });
 
   static const light = ShadowTones(
@@ -133,6 +134,7 @@ class ShadowTones {
     ],
     cardEdge: Color.from(alpha: .28, red: 1, green: 1, blue: 1),
     folderEdge: Color.from(alpha: .7, red: 1, green: 1, blue: 1),
+    menuEdge: Color(0x00FFFFFF),
   );
 
   static const dark = ShadowTones(
@@ -190,6 +192,7 @@ class ShadowTones {
     ],
     cardEdge: Color(0x2EFFFFFF),
     folderEdge: Color(0x24FFFFFF),
+    menuEdge: Color(0x2EFFFFFF),
   );
 
   final List<BoxShadow> header,
@@ -213,4 +216,7 @@ class ShadowTones {
 
   /// The light along the upper edge of a card and of a folder in the stack.
   final Color cardEdge, folderEdge;
+
+  /// Around a menu, which in dark can lie on a sheet of its own colour.
+  final Color menuEdge;
 }

@@ -4,6 +4,9 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
 import 'package:uuid/uuid.dart';
+import '../domain/set_kind.dart';
+import '../domain/set_start.dart';
+import '../domain/weight_way.dart';
 import '../models/exercise.dart';
 import '../models/workout.dart';
 import '../models/workout_achievement.dart';
@@ -34,6 +37,7 @@ typedef SetTarget = ({
   int? restSeconds,
   int? durationSeconds,
   int? difficulty,
+  SetKind kind,
 });
 
 /// What a set was logged with. Cardio has a duration and a difficulty.
@@ -44,6 +48,10 @@ typedef SetValues = ({
   int? durationSeconds,
   int? difficulty,
 });
+
+/// What a set of the running workout starts with, from last time.
+// policy: allow-public-api input of prefilling an exercise.
+typedef SetPrefill = ({int reps, double weight});
 
 /// Where a removed exercise was, so that it can be put back.
 // policy: allow-public-api what removing an exercise can be undone with.
@@ -164,6 +172,8 @@ class WorkoutSessionService extends ChangeNotifier {
       exerciseSlug: templateExercise.exerciseSlug,
       notes: templateExercise.notes,
       orderIndex: orderIndex,
+      weightWay: templateExercise.weightWay,
+      topReps: templateExercise.topReps,
       exerciseDetail: templateExercise.exerciseDetail,
       sets: const [],
     );
@@ -181,6 +191,9 @@ class WorkoutSessionService extends ChangeNotifier {
           targetRestSeconds: s.targetRestSeconds,
           targetDurationSeconds: s.targetDurationSeconds,
           targetDifficulty: s.targetDifficulty,
+          kind: s.kind,
+          startReps: s.startReps,
+          startWeight: s.startWeight,
           actualReps: null,
           actualWeight: null,
           actualDurationSeconds: null,
@@ -317,7 +330,9 @@ class WorkoutSessionService extends ChangeNotifier {
 
   Future<Workout> _startSession(Workout session) async {
     final replaced = hasActiveSession ? _currentSession : null;
-    if (replaced != null && replaced.completedSets > 0) {
+    // Warm-ups are not counted, but they would be lost all the same.
+    if (replaced != null &&
+        replaced.exercises.any((e) => e.sets.any((s) => s.isCompleted))) {
       throw const WorkoutInProgressException();
     }
 
@@ -347,8 +362,8 @@ class WorkoutSessionService extends ChangeNotifier {
     );
   }
 
-  /// With [takeOverLoggedWeight] the new set plans the weight the last one was
-  /// logged with.
+  /// Adds a normal set after the last normal one, before a wind-down. With
+  /// [takeOverLoggedWeight] it plans the weight that one was logged with.
   Future<void> addSet(String exerciseId, {bool takeOverLoggedWeight = false}) =>
       _changeExercises((exercises) {
         final index = exercises.indexWhere((e) => e.id == exerciseId);
@@ -356,18 +371,47 @@ class WorkoutSessionService extends ChangeNotifier {
           return false;
         }
         final exercise = exercises[index];
-        var added = _nextSetFor(exercise);
-        final last = exercise.sets.isEmpty ? null : exercise.sets.last;
+        final like = _likeForNewSet(exercise);
+        var added = _nextSetFor(exercise, like);
         // Where all were planned the same, the new one is planned so too and
         // takes over the logged weight like the others.
         if (takeOverLoggedWeight &&
-            last != null &&
-            last.isCompleted &&
+            like != null &&
+            like.isCompleted &&
             !exercise.isPlannedUniform) {
-          added = added.copyWith(targetWeight: last.actualWeight);
+          added = added.copyWith(
+            targetWeight: like.actualWeight,
+            startWeight: null,
+          );
         }
-        exercises[index] = exercise.copyWith(sets: [...exercise.sets, added]);
+        final place = placeOfNewSet([
+          for (final set in exercise.sets) set.kind,
+        ]);
+        exercises[index] = exercise.copyWith(
+          sets: [...exercise.sets]..insert(place, added),
+        );
         return true;
+      });
+
+  /// Changes the kind of a set, logged or not. It stays where it is and keeps
+  /// its values.
+  Future<void> setKind(String exerciseId, String setId, SetKind kind) =>
+      _serialized(() async {
+        final exerciseIndex = _indexOf(exerciseId);
+        if (exerciseIndex == -1) {
+          return;
+        }
+        final sets = _currentSession!.exercises[exerciseIndex].sets;
+        final setIndex = sets.indexWhere((set) => set.id == setId);
+        if (setIndex == -1 || sets[setIndex].kind == kind) {
+          return;
+        }
+        await _storeLogged(
+          exerciseIndex,
+          setIndex,
+          sets[setIndex].copyWith(kind: kind),
+        );
+        notifyListeners();
       });
 
   /// Opens an exercise at its first open set.
@@ -514,6 +558,7 @@ class WorkoutSessionService extends ChangeNotifier {
               targetRestSeconds: target.restSeconds,
               targetDurationSeconds: target.durationSeconds,
               targetDifficulty: target.difficulty,
+              kind: target.kind,
             ),
         ],
       ),
@@ -531,6 +576,34 @@ class WorkoutSessionService extends ChangeNotifier {
     _focus(exercises, index == -1 ? 0 : index);
     return _saveSession(_currentSession!.copyWith(exercises: exercises));
   }
+
+  /// Says how the weight of an exercise goes on, and what its sets start with
+  /// in place of what is planned. [starts] is in the order of its sets, with
+  /// null where a set starts as planned.
+  Future<void> prefill(
+    String exerciseId, {
+    required WeightWay way,
+    required int? topReps,
+    required List<SetPrefill?> starts,
+  }) => _changeExercises((exercises) {
+    final index = exercises.indexWhere((e) => e.id == exerciseId);
+    if (index == -1) {
+      return false;
+    }
+    final exercise = exercises[index];
+    exercises[index] = exercise.copyWith(
+      weightWay: way,
+      topReps: topReps,
+      sets: [
+        for (final (i, set) in exercise.sets.indexed)
+          set.copyWith(
+            startReps: starts.elementAtOrNull(i)?.reps,
+            startWeight: starts.elementAtOrNull(i)?.weight,
+          ),
+      ],
+    );
+    return true;
+  });
 
   /// Adds an exercise at the end. It is opened if the current one is finished.
   Future<void> addPlannedExercise(String slug, List<SetTarget> targets) =>
@@ -667,29 +740,28 @@ class WorkoutSessionService extends ChangeNotifier {
     notifyListeners();
   });
 
-  /// For each of [slugs] the logged sets of the last completed workout that had
-  /// this exercise.
+  /// For each of [slugs] the logged sets of last time, see [pickLast]: of a
+  /// completed workout started from [templateId] if there is one.
   Future<Map<String, List<WorkoutSet>>> lastLoggedSets(
-    Set<String> slugs,
-  ) async {
+    Set<String> slugs, {
+    String? templateId,
+  }) async {
     final completed = await _workoutDao.getWorkoutsByStatus(
       WorkoutStatus.completed,
     );
     final epoch = DateTime.fromMillisecondsSinceEpoch(0);
-    final startedAt = {
-      for (final workout in completed) workout.id: workout.startedAt ?? epoch,
-    };
+    final workouts = {for (final workout in completed) workout.id: workout};
+    DateTime startedAt(WorkoutExercise exercise) =>
+        workouts[exercise.workoutId]!.startedAt ?? epoch;
     final exercises = [
       for (final exercise in await _workoutExerciseDao.getWhereIn(
         'exerciseSlug',
         slugs.toList(),
       ))
-        if (startedAt.containsKey(exercise.workoutId)) exercise,
+        if (workouts.containsKey(exercise.workoutId)) exercise,
     ];
     exercises.sort((a, b) {
-      final newestFirst = startedAt[b.workoutId]!.compareTo(
-        startedAt[a.workoutId]!,
-      );
+      final newestFirst = startedAt(b).compareTo(startedAt(a));
       if (newestFirst != 0) return newestFirst;
       final sameWorkout = a.workoutId!.compareTo(b.workoutId!);
       if (sameWorkout != 0) return sameWorkout;
@@ -703,16 +775,23 @@ class WorkoutSessionService extends ChangeNotifier {
       loggedByExercise.putIfAbsent(set.workoutExerciseId, () => []).add(set);
     }
 
-    final last = <String, List<WorkoutSet>>{};
-    final sources = <String, String>{};
+    // By slug and then workout, newest first.
+    final bySlug = <String, Map<String, List<WorkoutSet>>>{};
     for (final exercise in exercises) {
-      final logged = loggedByExercise[exercise.id];
-      if (logged == null) continue;
-      final slug = exercise.exerciseSlug;
-      if (sources.putIfAbsent(slug, () => exercise.workoutId!) ==
-          exercise.workoutId) {
-        last.putIfAbsent(slug, () => []).addAll(logged);
-      }
+      (bySlug[exercise.exerciseSlug] ??= {})
+          .putIfAbsent(exercise.workoutId!, () => [])
+          .addAll(loggedByExercise[exercise.id] ?? const []);
+    }
+    final last = <String, List<WorkoutSet>>{};
+    for (final MapEntry(key: slug, value: done) in bySlug.entries) {
+      final picked = pickLastOf(
+        done.entries,
+        samePlan: (entry) =>
+            templateId != null && workouts[entry.key]!.templateId == templateId,
+        isMeasured: (entry) => entry.value.any((set) => set.kind.isMeasured),
+        isEmpty: (entry) => entry.value.isEmpty,
+      );
+      if (picked != null) last[slug] = picked.value;
     }
     return last;
   }
@@ -762,9 +841,13 @@ class WorkoutSessionService extends ChangeNotifier {
     _currentSetIndex = _currentSetIndex.clamp(0, max(0, lastSetIndex));
   }
 
-  /// A set that repeats the goal and the values of the last one.
-  WorkoutSet _nextSetFor(WorkoutExercise exercise) {
-    final last = exercise.sets.isNotEmpty ? exercise.sets.last : null;
+  /// The last normal set, else the last one.
+  WorkoutSet? _likeForNewSet(WorkoutExercise exercise) =>
+      exercise.sets.where((set) => set.kind.isMeasured).lastOrNull ??
+      exercise.sets.lastOrNull;
+
+  /// A normal set that repeats the goal and the values of [last].
+  WorkoutSet _nextSetFor(WorkoutExercise exercise, WorkoutSet? last) {
     final isCardio = exercise.exerciseDetail?.type == ExerciseType.cardio;
     final hasGoal = isCardio
         ? last?.targetDurationSeconds != null
@@ -777,6 +860,8 @@ class WorkoutSessionService extends ChangeNotifier {
       targetRestSeconds: last?.targetRestSeconds,
       targetDurationSeconds: last?.targetDurationSeconds,
       targetDifficulty: last?.targetDifficulty,
+      startReps: last?.startReps,
+      startWeight: last?.startWeight,
       actualReps: last?.actualReps ?? (isCardio || hasGoal ? null : 10),
       actualWeight: last?.actualWeight,
       actualDurationSeconds:

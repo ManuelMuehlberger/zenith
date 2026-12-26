@@ -29,8 +29,7 @@ void main() {
 
   testWidgets('on dark "New best" can be read on the card', (tester) async {
     setPhoneDark(tester);
-    await Running.pump(tester, prepare: startPushDay);
-    await drawMedals(tester);
+    await logBench(tester);
 
     final line = tester.widget<Text>(find.text('New best'));
     expect(
@@ -72,7 +71,7 @@ void main() {
     await page.tap('Log set 4');
     await drawMedals(tester);
 
-    expect(find.text('Bench press, 62.5 kg × 8'), findsOneWidget);
+    expect(find.text('Bench press, 62.5 kg × 7'), findsOneWidget);
   });
 
   testWidgets('a drag on the medal does not roll the window', (tester) async {

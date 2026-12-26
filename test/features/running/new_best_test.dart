@@ -62,4 +62,20 @@ void main() {
 
     expect(find.byType(TurningMedal), findsNothing);
   });
+
+  testWidgets('a warm-up is never a new best', (tester) async {
+    final page = await Running.pump(tester, prepare: startPushDay);
+    final bench = page.named('Bench press');
+    await page.stores.session.setKind(
+      bench.id,
+      bench.sets.first.id,
+      SetKind.warmUp,
+    );
+    await tester.pumpAndSettle();
+
+    await turnWeight(tester, 62.5);
+
+    expect(find.text('New best'), findsNothing);
+    expect(find.text('Best 60 kg'), findsOneWidget);
+  });
 }

@@ -11,16 +11,30 @@ class SessionSet {
     required this.planned,
     this.logged,
     this.last,
-  });
+    int? goalReps,
+    this.isPrefilled = false,
+  }) : _goalReps = goalReps;
   final String id;
 
-  /// Prefilled values. If all sets of the exercise were planned with the same
-  /// weight, the open sets take over a logged one. Reps are never taken over.
+  /// What the set starts with, see `setStarts`. If all normal sets start with
+  /// the same weight, the open ones take over a logged one. Reps are never
+  /// taken over.
   final SetEntry planned;
+  final int? _goalReps;
+
+  /// Whether [planned] holds what was taken from last time, see `setStarts`.
+  final bool isPrefilled;
+
+  /// The planned reps, which "Goal" names. They can be others than those the
+  /// set starts with.
+  int get goalReps => _goalReps ?? planned.reps;
   final SetEntry? logged;
 
-  /// The same set number the last time this exercise was done.
+  /// The set of the same kind and number the last time this exercise was done.
   final SetEntry? last;
+
+  /// Planned and logged values are of one set, so they are of one kind.
+  SetKind get kind => planned.kind;
 }
 
 class SessionExercise {
@@ -30,17 +44,23 @@ class SessionExercise {
     required this.sets,
     required this.restSeconds,
     this.takesOverWeight = false,
+    this.topReps,
   });
   final String id;
   final ExerciseInfo exercise;
   final List<SessionSet> sets;
   final int restSeconds;
 
-  /// Whether every set was planned with the same weight, so that the open ones
+  /// Whether every normal set starts with the same weight, so that the open ones
   /// take over a logged one.
   final bool takesOverWeight;
 
+  /// The upper number of reps of an exercise that climbs.
+  final int? topReps;
+
   bool get isDone => sets.every((set) => set.logged != null);
+
+  List<SetKind> get kinds => [for (final set in sets) set.kind];
 }
 
 /// The effort a cardio set starts with when there is no last time.
@@ -64,12 +84,13 @@ SetEntry cardioEntry(ExerciseInfo exercise, SessionSet set, SetEntry entry) {
 /// the last time, and a barbell without one starts with the empty bar.
 SetEntry strengthStart(ExerciseInfo exercise, SessionSet set, WeightUnit unit) {
   final planned = set.planned;
-  if (planned.kg > 0) return planned;
+  // What was taken from last time holds, also without a weight.
+  if (planned.kg > 0 || set.isPrefilled) return planned;
   final last = set.last?.kg ?? 0;
   final bar = exercise.equipment == Equipment.barbell
       ? barWeight(unit) / weightIn(1, unit)
       : 0.0;
-  return SetEntry.strength(reps: planned.reps, kg: last > 0 ? last : bar);
+  return planned.copyWith(kg: last > 0 ? last : bar);
 }
 
 class RunningWorkout {

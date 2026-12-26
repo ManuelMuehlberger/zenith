@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/set_kind.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
+import '../../ui/controls.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
 import 'card_sizes.dart';
@@ -9,16 +11,19 @@ import 'card_sizes.dart';
 /// How the circle before a set looks.
 enum SetMarkKind { done, active, open }
 
-/// The circle with the number of a set, or the check of a logged one.
+/// The circle with the number of a set, the curve of a warm-up or wind-down,
+/// or the check of a logged one.
 class SetMark extends StatelessWidget {
   const SetMark(
     this.kind, {
     required this.number,
+    this.set = SetKind.normal,
     this.gold = false,
     super.key,
   });
   final SetMarkKind kind;
   final int number;
+  final SetKind set;
 
   /// The check of the set that is a great jump (CO7).
   final bool gold;
@@ -26,6 +31,16 @@ class SetMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final z = context.z;
+    if (kind != SetMarkKind.done) {
+      final active = kind == SetMarkKind.active;
+      return ZSetCircle(
+        kind: set,
+        number: number,
+        ink: active ? z.onAccent : z.onNightSoft,
+        fill: active ? z.accent : null,
+        ring: active ? null : context.art.running.openMark,
+      );
+    }
     return Container(
       width: markSize,
       height: markSize,
@@ -33,34 +48,14 @@ class SetMark extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         boxShadow: gold ? ZShadows.goldGlow : null,
-        color: switch (kind) {
-          SetMarkKind.done => gold ? z.goldMark : z.grabber,
-          SetMarkKind.active => z.accent,
-          SetMarkKind.open => null,
-        },
-        border: kind == SetMarkKind.open
-            ? Border.all(color: context.art.running.openMark, width: 2)
-            : null,
+        color: gold ? z.goldMark : z.grabber,
       ),
-      child: kind == SetMarkKind.done
-          ? ZGlyph(
-              ZIcon.check,
-              size: 14,
-              color: gold ? z.onAccent : z.ink,
-              stroke: 3.4,
-            )
-          : FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                '$number',
-                style: ZText.smallStrong.copyWith(
-                  color: kind == SetMarkKind.active
-                      ? z.onAccent
-                      : z.onNightSoft,
-                  fontVariations: ZText.label.fontVariations,
-                ),
-              ),
-            ),
+      child: ZGlyph(
+        ZIcon.check,
+        size: 14,
+        color: gold ? z.onAccent : z.ink,
+        stroke: 3.4,
+      ),
     );
   }
 }
@@ -76,6 +71,7 @@ class SetLineRow extends StatelessWidget {
     this.onTap,
     this.value,
     this.note,
+    this.keepsNote = false,
     super.key,
   });
   final String text;
@@ -91,6 +87,9 @@ class SetLineRow extends StatelessWidget {
 
   /// Small at the right end, left out where it does not fit.
   final String? note;
+
+  /// The note stays, and the text gets smaller beside it.
+  final bool keepsNote;
 
   @override
   Widget build(BuildContext context) {
@@ -136,6 +135,15 @@ class SetLineRow extends StatelessWidget {
     final note = this.note;
     if (note == null) return main;
     final soft = ZText.small.copyWith(color: z.onNightSoft);
+    if (keepsNote) {
+      return Row(
+        spacing: markGap,
+        children: [
+          Expanded(child: main),
+          Text(note, style: soft),
+        ],
+      );
+    }
     return LayoutBuilder(
       builder: (context, box) {
         final needed =
@@ -151,59 +159,105 @@ class SetLineRow extends StatelessWidget {
       },
     );
   }
-
-  double _widthOf(BuildContext context, String words, TextStyle style) {
-    final painter = TextPainter(
-      text: TextSpan(
-        text: words,
-        style: DefaultTextStyle.of(context).style.merge(style),
-      ),
-      textDirection: TextDirection.ltr,
-      textScaler: MediaQuery.textScalerOf(context),
-    )..layout();
-    final width = painter.width;
-    painter.dispose();
-    return width;
-  }
 }
 
-/// "Goal" and "Last time" of the active set, small, so that they never look
-/// like something to enter.
+double _widthOf(BuildContext context, String words, TextStyle style) {
+  final painter = TextPainter(
+    text: TextSpan(
+      text: words,
+      style: DefaultTextStyle.of(context).style.merge(style),
+    ),
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+  )..layout();
+  final width = painter.width;
+  painter.dispose();
+  return width;
+}
+
+/// The room a button of 44 takes beside the circle in it.
+const _around = (ZSize.touch - markSize) / 2;
+
+/// The circle of the active set, which changes its kind, and beside it "Goal"
+/// and "Last time", small, so that they never look like something to enter. A
+/// warm-up or wind-down says what it is, and "Last time" where that fits. Its
+/// padding at the left is that of the card less the room of the button.
 class GoalLine extends StatelessWidget {
   const GoalLine({
+    required this.kind,
     required this.number,
+    required this.name,
     required this.goal,
     required this.stacked,
+    required this.onKind,
     this.last,
     super.key,
   });
+  final SetKind kind;
+
+  /// The number the set has as a normal one.
   final int number;
+
+  /// `Set 2` or `Warm-up`.
+  final String name;
   final String goal;
   final String? last;
   final bool stacked;
+  final ValueChanged<SetKind> onKind;
+
+  static const inset = cardPad - _around;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Row(
+    spacing: markGap - _around,
+    children: [
+      ZSetKindButton(
+        kind: kind,
+        number: number,
+        name: name,
+        onDark: true,
+        onChanged: onKind,
+      ),
+      Expanded(
+        child: kind == SetKind.normal ? _goal(context) : _named(context),
+      ),
+    ],
+  );
+
+  Widget _goal(BuildContext context) {
     final texts = [
       _pair(context, 'Goal', goal),
       if (last case final last?) _pair(context, 'Last time', last),
     ];
-    return Row(
-      spacing: markGap,
-      children: [
-        SetMark(SetMarkKind.active, number: number),
-        Expanded(
-          child: stacked
-              ? Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: texts,
-                )
-              : Row(spacing: 20, children: texts),
-        ),
-      ],
-    );
+    return stacked
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: texts,
+          )
+        : Row(spacing: 20, children: texts);
   }
+
+  Widget _named(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final style = ZText.name.copyWith(color: context.z.onNight);
+      final word = FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(kind.label, style: style),
+      );
+      final last = this.last;
+      if (last == null) return word;
+      final needed =
+          _widthOf(context, kind.label, style) +
+          _widthOf(context, 'Last time $last', ZText.small);
+      if (needed + 20 > box.maxWidth) return word;
+      return Row(
+        spacing: 20,
+        children: [word, _pair(context, 'Last time', last)],
+      );
+    },
+  );
 
   Widget _pair(BuildContext context, String name, String value) => FittedBox(
     fit: BoxFit.scaleDown,

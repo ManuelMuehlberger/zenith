@@ -6,6 +6,7 @@ import 'package:zenith/services/workout_service.dart';
 import 'package:zenith/services/workout_session_service.dart';
 
 import '../helpers/test_database.dart';
+import 'package:zenith/domain/set_kind.dart';
 
 /// Overlapping edits against a real database: the in-memory session and the
 /// stored rows must both keep every change.
@@ -95,6 +96,7 @@ void main() {
           restSeconds: 60,
           durationSeconds: null,
           difficulty: null,
+          kind: SetKind.normal,
         ),
       ]),
     ]);

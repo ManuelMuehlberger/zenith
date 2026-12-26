@@ -50,6 +50,21 @@ class SampleProfileStore extends SampleStore implements ProfileStore {
     data.putBodyWeight(kg);
     data.changed();
   }
+
+  @override
+  Future<Undo> changeBodyWeight(DateTime day, double? kg) async {
+    data.command();
+    final before = [...data.bodyWeights];
+    data.putBodyWeight(kg, on: day);
+    data.changed();
+    return () async {
+      data.command();
+      data.bodyWeights
+        ..clear()
+        ..addAll(before);
+      data.changed();
+    };
+  }
 }
 
 // policy: allow-public-api one of the sample stores.

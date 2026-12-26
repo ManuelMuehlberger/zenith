@@ -37,7 +37,10 @@ class PlanCard extends StatelessWidget {
 
   static String _meta(WorkoutPlan plan) {
     if (plan.exercises.isEmpty) return 'No exercises yet';
-    final sets = plan.exercises.fold(0, (sum, e) => sum + e.sets.length);
+    final sets = plan.exercises.fold(
+      0,
+      (sum, e) => sum + countedSets(e.sets).length,
+    );
     return '${countText(plan.exercises.length, 'exercise')}, '
         '${countText(sets, 'set')}\nAbout ${plannedMinutes(plan)} min';
   }

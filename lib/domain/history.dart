@@ -11,7 +11,7 @@ class PastExercise {
   final String id;
   final ExerciseInfo exercise;
 
-  /// Logged sets only.
+  /// Logged sets only, of every kind.
   final List<SetEntry> sets;
 }
 
@@ -41,8 +41,10 @@ class PastWorkout {
   final int? mood;
   final String note;
 
-  int get setCount => exercises.fold(0, (sum, e) => sum + e.sets.length);
+  /// Without warm-ups, like [totalKg].
+  int get setCount =>
+      exercises.fold(0, (sum, e) => sum + countedSets(e.sets).length);
   double get totalKg => exercises
-      .expand((e) => e.sets)
+      .expand((e) => countedSets(e.sets))
       .fold(0, (sum, set) => sum + set.reps * set.kg);
 }

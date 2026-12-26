@@ -152,7 +152,10 @@ class Workout {
     return exercises.fold(
       0,
       (sum, exercise) =>
-          sum + exercise.sets.where((set) => set.isCompleted).length,
+          sum +
+          exercise.sets
+              .where((set) => set.isCompleted && set.kind.isCounted)
+              .length,
     );
   }
 
@@ -161,6 +164,7 @@ class Workout {
       return sum +
           exercise.sets.fold(0.0, (setSum, set) {
             if (set.isCompleted &&
+                set.kind.isCounted &&
                 set.actualReps != null &&
                 set.actualWeight != null) {
               return setSum + (set.actualReps! * set.actualWeight!);

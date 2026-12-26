@@ -6,6 +6,7 @@ import 'package:logging/logging.dart';
 
 import '../domain/cover.dart';
 import '../domain/cover_spec.dart';
+import '../domain/dumbbells.dart';
 import '../domain/exercise.dart';
 import '../domain/history.dart';
 import '../domain/live_card.dart';
@@ -51,12 +52,14 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     int Function()? defaultRestSeconds,
     bool Function()? isRestTimerOn,
     WeightUnit Function()? unit,
+    Dumbbells? Function()? dumbbells,
     ValueNotifier<LiveTarget?>? liveTarget,
     Listenable? settings,
     Listenable? exerciseEdits,
     Future<void> Function(double kg)? saveBodyWeight,
     WorkoutPlan? Function(String id)? planOf,
   }) : _planOf = planOf,
+       _dumbbells = dumbbells ?? (() => null),
        _service = service ?? WorkoutSessionService.instance,
        _live = live ?? LiveActivityService.instance,
        _drawCover = drawCover,
@@ -112,6 +115,9 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   final int Function() _defaultRestSeconds;
   final bool Function() _isRestTimerOn;
   final WeightUnit Function() _unit;
+
+  /// The sizes of the gym, by which a weight climbs.
+  final Dumbbells? Function() _dumbbells;
 
   /// Tells of changes of the profile.
   final Listenable _settings;
@@ -344,7 +350,8 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     LiveTap tap,
   ) async {
     if (set.logged == null) {
-      _drafts.drop(exercise.sets);
+      // Only a normal set passes its weight on to the others.
+      _drafts.drop(set.kind.isMeasured ? exercise.sets : [set]);
       final isCardio = exercise.exercise.kind == ExerciseKind.cardio;
       await _service.logSet(
         exercise.id,
@@ -397,7 +404,9 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     // Without them the app must start all the same. They stay with the phone.
     await _attempt('take over the taps', _sync.catchUp);
     _loaded = true;
-    await _readLast({for (final e in session.exercises) e.exerciseSlug});
+    await _readLast({
+      for (final e in session.exercises) e.exerciseSlug,
+    }, planId: session.templateId);
     notifyListeners();
     // For a tap that came in the meantime.
     _catchUpSoon();
@@ -406,9 +415,55 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   @override
   Future<void> start(WorkoutPlan plan) => _start(
     {for (final e in plan.exercises) e.exercise.id},
-    () => _service.startWorkout(templateOfPlan(plan), onlyIfIdle: true),
+    () => _service.startWorkout(
+      templateOfPlan(plan, prefill: _prefill),
+      onlyIfIdle: true,
+    ),
     from: plan,
+    planId: plan.id,
   );
+
+  List<SetPrefill?> _prefill(PlannedExercise planned) => _prefillsOf(
+    planned.sets,
+    planned.exercise,
+    way: planned.way,
+    topReps: planned.range,
+  );
+
+  List<SetPrefill?> _prefillsOf(
+    List<SetEntry> planned,
+    ExerciseInfo exercise, {
+    required WeightWay way,
+    required int? topReps,
+  }) => prefillsOf(
+    planned,
+    exercise: exercise,
+    way: way,
+    topReps: topReps,
+    last: _last[exercise.id] ?? const [],
+    unit: _unit(),
+    dumbbells: _dumbbells(),
+  );
+
+  /// Gives an exercise that joined the workout what it starts with.
+  Future<void> _fill(
+    SessionExercise? added, {
+    WeightWay way = WeightWay.last,
+    int? topReps,
+  }) async {
+    if (added == null || added.exercise.kind == ExerciseKind.cardio) return;
+    await _service.prefill(
+      added.id,
+      way: way,
+      topReps: topReps,
+      starts: _prefillsOf(
+        [for (final set in added.sets) set.planned],
+        added.exercise,
+        way: way,
+        topReps: topReps,
+      ),
+    );
+  }
 
   @override
   Future<void> startEmpty() => _start(
@@ -427,6 +482,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
       {for (final e in workout.exercises) e.exercise.id},
       () => _service.startWorkout(template, onlyIfIdle: true),
       from: _planOf?.call(template.id),
+      planId: template.id,
     );
   }
 
@@ -435,11 +491,12 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     Set<String> slugs,
     Future<Object> Function() startSession, {
     WorkoutPlan? from,
+    String? planId,
   }) => _together(() async {
     if (_service.hasActiveSession) {
       throw StateError('Another workout is running.');
     }
-    await _readLast(slugs);
+    await _readLast(slugs, planId: planId);
     await startSession();
     _forget();
     _workoutId = _service.currentSession?.id;
@@ -448,9 +505,9 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     notifyListeners();
   });
 
-  Future<void> _readLast(Set<String> slugs) async {
+  Future<void> _readLast(Set<String> slugs, {String? planId}) async {
     try {
-      final sets = await _service.lastLoggedSets(slugs);
+      final sets = await _service.lastLoggedSets(slugs, templateId: planId);
       for (final slug in slugs) {
         _last[slug] = [...?sets[slug]?.map(loggedEntryOf)];
       }
@@ -536,8 +593,13 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   }
 
   @override
+  Future<void> setKind(String exerciseId, String setId, SetKind kind) async {
+    await _service.setKind(exerciseId, setId, kind);
+  }
+
+  @override
   Future<void> addExercise(ExerciseInfo exercise) async {
-    await _readLast({exercise.id});
+    await _readLast({exercise.id}, planId: _planId);
     final isCardio = exercise.kind == ExerciseKind.cardio;
     final target = setTargetOf(
       isCardio
@@ -550,13 +612,15 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
       exercise.id,
       List.filled(isCardio ? 1 : _newSets, target),
     );
+    await _fill(current?.exercises.lastOrNull);
     await _remember();
   }
 
-  double _bestLastKg(String slug) => (_last[slug] ?? const <SetEntry>[]).fold(
-    0,
-    (best, set) => set.kg > best ? set.kg : best,
-  );
+  String? get _planId => _service.currentSession?.templateId;
+
+  double _bestLastKg(String slug) => measuredSets(
+    _last[slug] ?? const [],
+  ).fold(0, (best, set) => set.kg > best ? set.kg : best);
 
   /// The new exercise takes over the number of open sets and their reps, with
   /// its own weight of last time.
@@ -565,7 +629,10 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     final old = _exercise(exerciseId);
     final workoutId = _service.currentSession?.id;
     if (old == null || workoutId == null) return;
-    await _readLast({replacement.id});
+    await _readLast({replacement.id}, planId: _planId);
+    final stored = _service.currentSession!.exercises.firstWhere(
+      (e) => e.id == exerciseId,
+    );
     final isCardio = replacement.kind == ExerciseKind.cardio;
     final sameKind = old.exercise.kind == replacement.kind;
     final kg = _bestLastKg(replacement.id);
@@ -594,10 +661,22 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
           target(
             isCardio
                 ? plannedEntryOf(set)
-                : SetEntry.strength(reps: set.targetReps ?? _newReps, kg: kg),
+                // A warm-up or wind-down takes no weight: it starts with its
+                // own of last time.
+                : SetEntry.strength(
+                    reps: set.targetReps ?? _newReps,
+                    kg: set.kind.isMeasured ? kg : 0,
+                    kind: set.kind,
+                  ),
           ),
       ];
     });
+    // A switched exercise keeps the way, with its own weight.
+    await _fill(
+      current?.exercises.where((e) => !before.contains(e.id)).firstOrNull,
+      way: sameKind ? stored.weightWay : WeightWay.last,
+      topReps: sameKind ? stored.topReps : null,
+    );
     _noteOrigin(old, before);
     await _attempt(
       'note the switch',
@@ -631,7 +710,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     await _remember();
     return () async {
       if (removed == null) return;
-      await _readLast({removed.exercise.exerciseSlug});
+      await _readLast({removed.exercise.exerciseSlug}, planId: _planId);
       await _service.restoreExercise(removed);
       await _remember();
     };

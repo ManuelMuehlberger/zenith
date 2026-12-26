@@ -43,9 +43,9 @@ double _titleHeight(FaceContext face, SessionExercise exercise) =>
 
 /// Logs the open set, or saves the one that is corrected.
 ZButton _button(FaceContext face, SessionExercise exercise, SessionSet set) {
-  final number = exercise.sets.indexOf(set) + 1;
+  final words = setWords(exercise.kinds, exercise.sets.indexOf(set));
   return ZButton(
-    set.logged == null ? 'Log set $number' : 'Save set $number',
+    set.logged == null ? 'Log $words' : 'Save $words',
     kind: ZButtonKind.training,
     onPressed: () => face.controller.press(() {
       if (set.logged != null) {
@@ -67,9 +67,21 @@ CardFace setsFace(FaceContext face, SessionExercise exercise) {
   final unit = face.controller.unit;
   final equipment = exercise.exercise.equipment;
   String text(SetEntry entry) => setText(entry, unit, equipment: equipment);
-  final goal = set == null ? '' : text(set.planned);
+  final goal = set == null
+      ? ''
+      : goalText(
+          set.planned,
+          unit,
+          reps: set.goalReps,
+          top: exercise.topReps,
+          equipment: equipment,
+        );
   final last = set?.last == null ? null : text(set!.last!);
-  final activeHeight = sizes.activeSet('Goal $goal', _lastLine(last));
+  // A warm-up or wind-down has one line, whatever it says.
+  final normal = set == null || set.kind == SetKind.normal;
+  final activeHeight = normal
+      ? sizes.activeSet('Goal $goal', _lastLine(last))
+      : sizes.activeSet(set.kind.label, null);
   final lineHeight = sizes.setLine(exercise.sets.length);
   final active = set == null ? 0 : exercise.sets.indexOf(set);
   final lines = set == null
@@ -116,6 +128,10 @@ CardFace setsFace(FaceContext face, SessionExercise exercise) {
 
 String? _lastLine(String? last) => last == null ? null : 'Last time $last';
 
+/// The number the set at [index] has, or would have as a normal one.
+int _normalNumber(List<SetKind> kinds, int index) =>
+    kinds.take(index).where((kind) => kind == SetKind.normal).length + 1;
+
 Widget _line(FaceContext face, SessionExercise exercise, CardLine line) {
   void unfold() => face.onUnfold(exercise.id);
   switch (line) {
@@ -138,7 +154,10 @@ Widget _line(FaceContext face, SessionExercise exercise, CardLine line) {
 
 Widget _setLine(FaceContext face, SessionExercise exercise, int index) {
   final set = exercise.sets[index];
-  final number = index + 1;
+  final kinds = exercise.kinds;
+  final number = setNumber(kinds, index);
+  final name = setName(kinds, index);
+  final kind = set.kind == SetKind.normal ? null : set.kind.label;
   final unit = face.controller.unit;
   final logged = set.logged;
   final text = setText(
@@ -147,20 +166,23 @@ Widget _setLine(FaceContext face, SessionExercise exercise, int index) {
     equipment: exercise.exercise.equipment,
   );
   if (logged != null) {
+    final jump = face.controller.jump?.setId == set.id
+        ? face.controller.jump
+        : null;
     return SetLineRow(
       key: ValueKey(set.id),
       text: text,
-      label: 'Edit set $number',
+      label: 'Edit ${name.toLowerCase()}',
       value: text,
       strong: true,
       mark: SetMark(
         SetMarkKind.done,
         number: number,
-        gold: face.controller.jump?.setId == set.id,
+        set: set.kind,
+        gold: jump != null,
       ),
-      note: face.controller.jump?.setId == set.id
-          ? jumpText(face.controller.jump!.percent)
-          : null,
+      note: kind ?? (jump == null ? null : jumpText(jump.percent)),
+      keepsNote: kind != null,
       onTap: () => face.controller.correct(set),
     );
   }
@@ -169,8 +191,10 @@ Widget _setLine(FaceContext face, SessionExercise exercise, int index) {
   return SetLineRow(
     key: ValueKey(set.id),
     text: text,
-    label: 'Set $number, $text',
-    mark: SetMark(SetMarkKind.open, number: number),
+    label: '$name, $text',
+    mark: SetMark(SetMarkKind.open, number: number, set: set.kind),
+    note: kind,
+    keepsNote: true,
     onTap: correcting
         ? () => unawaited(face.controller.select(exercise.id))
         : null,
@@ -192,26 +216,44 @@ class _ActiveSet extends StatelessWidget {
   final String? last;
 
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisAlignment: MainAxisAlignment.center,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: 10,
-    children: [
-      SizedBox(
-        height: face.sizes.goal('Goal $goal', _lastLine(last)),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: cardPad),
-          child: GoalLine(
-            number: exercise.sets.indexOf(set) + 1,
-            goal: goal,
-            last: last,
-            stacked: face.sizes.stacksGoal('Goal $goal', _lastLine(last)),
-          ),
-        ),
+  Widget build(BuildContext context) {
+    final normal = set.kind == SetKind.normal;
+    final height = normal
+        ? face.sizes.goal('Goal $goal', _lastLine(last))
+        : face.sizes.goal(set.kind.label, null);
+    // A line as high as the button of its circle has that much more room
+    // around its text, which the gap to the fields gives back.
+    final tight = height <= ZSize.touch;
+    return Padding(
+      padding: EdgeInsets.only(bottom: tight ? 8 : 0),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: tight ? 2 : 10,
+        children: [
+          SizedBox(height: height, child: _goal()),
+          SetFields(face: face, exercise: exercise, set: set),
+        ],
       ),
-      SetFields(face: face, exercise: exercise, set: set),
-    ],
-  );
+    );
+  }
+
+  Widget _goal() {
+    final index = exercise.sets.indexOf(set);
+    return Padding(
+      padding: const EdgeInsets.only(left: GoalLine.inset, right: cardPad),
+      child: GoalLine(
+        kind: set.kind,
+        number: _normalNumber(exercise.kinds, index),
+        name: setName(exercise.kinds, index),
+        goal: goal,
+        last: last,
+        stacked: face.sizes.stacksGoal('Goal $goal', _lastLine(last)),
+        onKind: (kind) =>
+            unawaited(face.controller.setKind(exercise.id, set.id, kind)),
+      ),
+    );
+  }
 }
 
 /// While a sheet is open: the name and the fields, so that the card and the

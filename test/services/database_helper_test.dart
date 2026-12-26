@@ -688,7 +688,7 @@ void main() {
 
     final upgraded = await openHelperDatabase();
 
-    expect(await upgraded.getVersion(), 24);
+    expect(await upgraded.getVersion(), DatabaseHelper.schemaVersion);
     expect(await columnNames(upgraded, 'ExerciseSwitch'), [
       'id',
       'workoutId',
@@ -697,6 +697,66 @@ void main() {
       'switchedAt',
     ]);
     expect(await upgraded.query('Workout'), hasLength(1));
+  });
+
+  test('upgrading from version 24 keeps every set as a normal one', () async {
+    final created = await openHelperDatabase();
+    await created.execute('ALTER TABLE WorkoutSet DROP COLUMN kind');
+    await created.insert('Workout', {'id': 'kept', 'name': 'Kept'});
+    await created.insert('WorkoutExercise', {
+      'id': 'entry',
+      'workoutId': 'kept',
+      'exerciseSlug': 'bench-press',
+    });
+    await created.insert('WorkoutSet', {
+      'id': 'set',
+      'workoutExerciseId': 'entry',
+      'setIndex': 0,
+      'actualReps': 8,
+    });
+    await created.setVersion(24);
+    await databaseHelper.close();
+
+    final upgraded = await openHelperDatabase();
+
+    expect(await upgraded.getVersion(), DatabaseHelper.schemaVersion);
+    final set = (await upgraded.query('WorkoutSet')).single;
+    expect((set['kind'], set['actualReps']), ('normal', 8));
+  });
+
+  test('upgrading from version 25 keeps plans at "Last time"', () async {
+    final created = await openHelperDatabase();
+    for (final (table, column) in [
+      ('WorkoutExercise', 'weightWay'),
+      ('WorkoutExercise', 'topReps'),
+      ('WorkoutSet', 'startReps'),
+      ('WorkoutSet', 'startWeight'),
+    ]) {
+      await created.execute('ALTER TABLE $table DROP COLUMN $column');
+    }
+    await created.insert('Workout', {'id': 'kept', 'name': 'Kept'});
+    await created.insert('WorkoutExercise', {
+      'id': 'entry',
+      'workoutId': 'kept',
+      'exerciseSlug': 'bench-press',
+    });
+    await created.insert('WorkoutSet', {
+      'id': 'set',
+      'workoutExerciseId': 'entry',
+      'setIndex': 0,
+      'targetWeight': 80.0,
+    });
+    await created.setVersion(25);
+    await databaseHelper.close();
+
+    final upgraded = await openHelperDatabase();
+
+    expect(await upgraded.getVersion(), 26);
+    final exercise = (await upgraded.query('WorkoutExercise')).single;
+    expect((exercise['weightWay'], exercise['topReps']), ('last', null));
+    final set = (await upgraded.query('WorkoutSet')).single;
+    expect((set['startReps'], set['startWeight']), (null, null));
+    expect(set['targetWeight'], 80.0);
   });
 
   test('a fresh install has the columns of versions 22 and 23', () async {

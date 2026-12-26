@@ -167,4 +167,29 @@ void main() {
     // Legs keep their 1000 kg, the 210 kg are not shared like the sets.
     expect(report.points.single.totals, [1000, 1000, 1000, 1210]);
   });
+
+  test('a warm-up is not among the weight lifted', () {
+    final report = _report([
+      PastWorkout(
+        id: 'w',
+        name: 'Workout',
+        style: CoverStyle.mosaic,
+        color: CoverColor.orange,
+        startedAt: DateTime(2026, 12, 1),
+        minutes: 30,
+        exercises: [
+          PastExercise(
+            id: 'e',
+            exercise: _bench,
+            sets: [
+              for (final kind in SetKind.values)
+                SetEntry.strength(reps: 10, kg: 10, kind: kind),
+            ],
+          ),
+        ],
+      ),
+    ]);
+
+    expect(report.kg, 200);
+  });
 }

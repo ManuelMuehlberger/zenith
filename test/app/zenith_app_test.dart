@@ -26,6 +26,9 @@ class _NoProfile extends ChangeNotifier implements ProfileStore {
 
   @override
   Future<void> saveBodyWeight(double kg) async {}
+
+  @override
+  Future<Undo> changeBodyWeight(DateTime day, double? kg) async => () async {};
 }
 
 /// A page with something to lose.

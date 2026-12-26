@@ -4,6 +4,7 @@ import '../../domain/cover.dart';
 import '../../domain/cover_spec.dart';
 import '../../domain/plan.dart';
 import '../../domain/profile.dart';
+import '../../domain/set_start.dart';
 import '../../domain/wording.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
@@ -21,6 +22,7 @@ import 'workouts_selection.dart';
 typedef CardContext = ({
   WorkoutsSelection selection,
   WeightUnit unit,
+  NextSets next,
   DateTime today,
   ValueChanged<WorkoutPlan> onStart,
   ValueChanged<WorkoutPlan> onEdit,
@@ -238,7 +240,12 @@ class _Body extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (final planned in plan.exercises)
-                  _ExerciseLine(planned, card.cards.unit, look),
+                  _ExerciseLine(
+                    planned,
+                    card.cards.next(plan.id, planned),
+                    card.cards.unit,
+                    look,
+                  ),
               ],
             ),
           ),
@@ -267,8 +274,11 @@ class _Body extends StatelessWidget {
 /// 45 high with its divider. From 130% text on, and for a long list of reps,
 /// the values go below the name.
 class _ExerciseLine extends StatelessWidget {
-  const _ExerciseLine(this.planned, this.unit, this.look);
+  const _ExerciseLine(this.planned, this.next, this.unit, this.look);
   final PlannedExercise planned;
+
+  /// Its sets with the weight of next time.
+  final List<SetEntry> next;
   final WeightUnit unit;
   final CoverLook look;
 
@@ -279,7 +289,11 @@ class _ExerciseLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (:sets, :weight) = exerciseColumns(planned.sets, unit);
+    final (:sets, :weight) = exerciseColumns(
+      next,
+      unit,
+      topReps: planned.range,
+    );
     final stacked = hasLargeText(context) || sets.length > _beside;
     final name = Text(
       planned.exercise.name,

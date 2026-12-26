@@ -43,6 +43,16 @@ void main() {
     expect(data.bodyWeights.last.kg, 80);
   });
 
+  test('a past day gets another body weight or none', () {
+    final day = data.bodyWeights.first.date;
+
+    data.putBodyWeight(70, on: day);
+    expect(data.bodyWeights.first.kg, 70);
+
+    data.putBodyWeight(null, on: day);
+    expect(data.bodyWeights.first.date.isAfter(day), isTrue);
+  });
+
   test('ids do not repeat and listeners hear of changes', () {
     var heard = 0;
     data.addListener(() => heard++);
@@ -60,5 +70,12 @@ void main() {
   test('the leg press takes plates', () {
     expect(data.exerciseNamed('Leg press').loadsPlates, isTrue);
     expect(data.exerciseNamed('Bench press').loadsPlates, isFalse);
+  });
+
+  test('the last time of an exercise is that of the same plan first', () {
+    final bench = data.exerciseNamed('Bench press').id;
+
+    expect(data.lastSets(bench, planId: 'push-day'), data.lastSets(bench));
+    expect(data.lastSets(bench, planId: 'gone'), data.lastSets(bench));
   });
 }

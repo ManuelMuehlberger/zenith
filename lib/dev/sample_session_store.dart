@@ -5,7 +5,9 @@ import '../domain/exercise.dart';
 import '../domain/history.dart';
 import '../domain/plan.dart';
 import '../domain/plan_trace.dart';
+import '../domain/profile.dart';
 import '../domain/session.dart';
+import '../domain/set_start.dart';
 import '../domain/similarity.dart';
 import '../domain/still_on.dart';
 import '../domain/stores.dart';
@@ -118,7 +120,8 @@ class SampleSessionStore extends SampleStore implements SessionStore {
       ],
     );
     _begin(
-      sessionFromPlan(data, plan, startedAt: data.now()),
+      // With the values of that workout.
+      sessionFromPlan(data, plan, startedAt: data.now(), prefill: false),
       from: data.plans.where((p) => p.id == workout.planId).firstOrNull,
     );
   }
@@ -198,14 +201,17 @@ class SampleSessionStore extends SampleStore implements SessionStore {
     SetEntry entry,
   ) {
     final takesOver =
+        exercise.sets[index].kind.isMeasured &&
         !data.ownWeights.contains(exercise.id) &&
-        !exercise.sets.skip(index + 1).any((set) => set.logged != null);
+        !exercise.sets
+            .skip(index + 1)
+            .any((set) => set.logged != null && set.kind.isMeasured);
     return [
       for (final (i, set) in exercise.sets.indexed)
         if (i == index)
-          _copySet(set, logged: entry)
-        else if (i > index && takesOver)
-          _copySet(set, planned: _withWeight(set.planned, entry))
+          _copySet(set, logged: entry.copyWith(kind: set.kind))
+        else if (i > index && takesOver && set.kind.isMeasured)
+          _copySet(set, planned: set.planned.copyWith(kg: entry.kg))
         else
           set,
     ];
@@ -215,21 +221,66 @@ class SampleSessionStore extends SampleStore implements SessionStore {
   Future<void> addSet(String exerciseId) async {
     data.command();
     final exercise = _exercise(exerciseId);
-    final before = exercise.sets.lastOrNull;
-    final history = data.lastSets(exercise.exercise.id);
-    final number = exercise.sets.length;
+    final before =
+        exercise.sets.where((set) => set.kind.isMeasured).lastOrNull ??
+        exercise.sets.lastOrNull;
+    final place = placeOfNewSet(exercise.kinds);
+    final kinds = [...exercise.kinds]..insert(place, SetKind.normal);
+    final goalReps = before?.goalReps;
+    final planned = before?.logged ?? before?.planned ?? const SetEntry();
     final set = SessionSet(
       id: data.nextId('set'),
-      planned: before?.logged ?? before?.planned ?? const SetEntry(),
-      last: number < history.length ? history[number] : null,
+      planned: planned.copyWith(kind: SetKind.normal),
+      goalReps: goalReps,
+      last: sameSetOf(
+        data.lastSets(exercise.exercise.id, planId: data.running!.planId),
+        kinds,
+        place,
+      ),
     );
-    _update(_replaced(_copyExercise(exercise, [...exercise.sets, set])));
+    _update(
+      _replaced(
+        _copyExercise(exercise, [...exercise.sets]..insert(place, set)),
+      ),
+    );
+  }
+
+  @override
+  Future<void> setKind(String exerciseId, String setId, SetKind kind) async {
+    data.command();
+    final exercise = _exercise(exerciseId);
+    final kinds = [
+      for (final set in exercise.sets) set.id == setId ? kind : set.kind,
+    ];
+    final history = data.lastSets(
+      exercise.exercise.id,
+      planId: data.running!.planId,
+    );
+    _update(
+      _replaced(
+        _copyExercise(exercise, [
+          for (final (index, set) in exercise.sets.indexed)
+            SessionSet(
+              id: set.id,
+              planned: set.planned.copyWith(kind: kinds[index]),
+              logged: set.logged?.copyWith(kind: kinds[index]),
+              goalReps: set.goalReps,
+              isPrefilled: set.isPrefilled,
+              last: sameSetOf(history, kinds, index),
+            ),
+        ]),
+      ),
+    );
   }
 
   @override
   Future<void> addExercise(ExerciseInfo exercise) async {
     data.command();
-    final added = sessionExercise(data, plannedExercise(data, exercise));
+    final added = sessionExercise(
+      data,
+      plannedExercise(data, exercise),
+      planId: data.running!.planId,
+    );
     final currentId = data.running!.currentExerciseId;
     final keep = currentId != null && !_exercise(currentId).isDone;
     _update([
@@ -243,7 +294,15 @@ class SampleSessionStore extends SampleStore implements SessionStore {
     data.command();
     final old = _exercise(exerciseId);
     final done = old.sets.where((set) => set.logged != null).toList();
-    final added = sessionExercise(data, plannedExercise(data, replacement));
+    // A switched exercise keeps the way, with its own weight.
+    final added = sessionExercise(
+      data,
+      plannedExercise(data, replacement).copyWith(
+        way: old.topReps == null ? null : WeightWay.climbs,
+        topReps: old.topReps,
+      ),
+      planId: data.running!.planId,
+    );
     data.switches.add(
       ExerciseSwitch(from: old.exercise.id, to: replacement.id, at: data.now()),
     );
@@ -502,24 +561,49 @@ RestTimer restFrom(DateTime start, int seconds) => RestTimer(
   endsAt: start.add(Duration(seconds: seconds)),
 );
 
-/// An exercise of a running workout, with what was done the last time.
+/// An exercise of a running workout, with what was done the last time. With
+/// [prefill] its sets start with that, see [setStarts].
 // policy: allow-public-api used to start and to extend a running workout.
-SessionExercise sessionExercise(SampleData data, PlannedExercise planned) {
-  final last = data.lastSets(planned.exercise.id);
+SessionExercise sessionExercise(
+  SampleData data,
+  PlannedExercise planned, {
+  String? planId,
+  bool prefill = true,
+}) {
+  final last = data.lastSets(planned.exercise.id, planId: planId);
   final id = data.nextId('exercise');
-  if (planned.sets.any((set) => set.kg != planned.sets.first.kg)) {
+  final sets = planned.exercise.kind == ExerciseKind.cardio || !prefill
+      ? planned.sets
+      : [
+          for (final set in setStarts(
+            planned.sets,
+            way: planned.way,
+            topReps: planned.range,
+            last: last,
+            equipment: planned.exercise.equipment,
+            unit: data.profile?.unit ?? WeightUnit.kg,
+            dumbbells: data.profile?.dumbbells,
+          ))
+            set.start,
+        ];
+  final normal = measuredSets(sets);
+  if (normal.any((set) => set.kg != normal.first.kg)) {
     data.ownWeights.add(id);
   }
+  final kinds = [for (final set in sets) set.kind];
   return SessionExercise(
     id: id,
     exercise: planned.exercise,
     restSeconds: planned.restSeconds,
+    topReps: planned.range,
     sets: List.unmodifiable([
-      for (final (index, set) in planned.sets.indexed)
+      for (final (index, set) in sets.indexed)
         SessionSet(
           id: data.nextId('set'),
           planned: set,
-          last: index < last.length ? last[index] : null,
+          goalReps: planned.sets[index].reps,
+          isPrefilled: prefill && last.isNotEmpty,
+          last: sameSetOf(last, kinds, index),
         ),
     ]),
   );
@@ -535,11 +619,12 @@ RunningWorkout sessionFromPlan(
   CoverStyle? style,
   List<List<(int, double)>> logged = const [],
   DateTime? lastLoggedAt,
+  bool prefill = true,
 }) {
   final exercises = [
     for (final (row, planned) in plan.exercises.indexed)
       _withLogged(
-        sessionExercise(data, planned),
+        sessionExercise(data, planned, planId: plan.id, prefill: prefill),
         row < logged.length ? logged[row] : const [],
       ),
   ];
@@ -569,6 +654,7 @@ SessionExercise _withLogged(
             logged: SetEntry.strength(
               reps: logged[index].$1,
               kg: logged[index].$2,
+              kind: set.kind,
             ),
           )
         : set,
@@ -581,6 +667,7 @@ SessionExercise _copyExercise(
   id: exercise.id,
   exercise: exercise.exercise,
   restSeconds: exercise.restSeconds,
+  topReps: exercise.topReps,
   sets: List.unmodifiable(sets),
 );
 
@@ -590,12 +677,6 @@ SessionSet _copySet(SessionSet set, {SetEntry? planned, SetEntry? logged}) =>
       planned: planned ?? set.planned,
       logged: logged ?? set.logged,
       last: set.last,
+      goalReps: set.goalReps,
+      isPrefilled: set.isPrefilled,
     );
-
-/// An open set takes over the weight and keeps its own reps.
-SetEntry _withWeight(SetEntry planned, SetEntry logged) => SetEntry(
-  reps: planned.reps,
-  kg: logged.kg,
-  seconds: planned.seconds,
-  level: planned.level,
-);

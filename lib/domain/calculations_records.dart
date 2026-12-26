@@ -35,10 +35,11 @@ List<T> stableSorted<T>(Iterable<T> items, int Function(T a, T b) compare) {
 double heaviestKg(Iterable<SetEntry> sets) =>
     sets.fold(0, (top, set) => max(top, set.kg));
 
-/// All sets of one exercise in [workout], also when it was in there twice.
+/// The measured sets of one exercise in [workout], also when it was in there
+/// twice: no warm-ups and wind-downs.
 List<SetEntry> setsOf(PastWorkout workout, String exerciseId) => [
   for (final done in workout.exercises)
-    if (done.exercise.id == exerciseId) ...done.sets,
+    if (done.exercise.id == exerciseId) ...measuredSets(done.sets),
 ];
 
 /// The time HI1 compares with: the latest of the plan [planId] that had the
@@ -106,7 +107,13 @@ WorkoutSummary workoutSummary(
   final compared = [
     for (final done in workout.exercises)
       if (done.sets.isNotEmpty)
-        (done, lastTimeOf(done.exercise.id, workout.planId, earlier)),
+        (
+          done,
+          // Nothing is compared without a normal set.
+          measuredSets(done.sets).isEmpty
+              ? null
+              : lastTimeOf(done.exercise.id, workout.planId, earlier),
+        ),
   ];
   // Named only when every change is measured from the same day.
   final since = {
@@ -179,15 +186,16 @@ ExerciseChange exerciseChange(
       sets.fold(0, (sum, set) => sum + set.reps);
   int seconds(Iterable<SetEntry> sets) =>
       sets.fold(0, (sum, set) => sum + set.seconds);
+  final now = measuredSets(done.sets);
   if (done.exercise.kind == ExerciseKind.cardio) {
     return ExerciseChange(
       exercise: done,
       sets: done.sets,
-      seconds: seconds(done.sets) - seconds(before),
+      seconds: seconds(now) - seconds(before),
     );
   }
   final previous = heaviestKg(before);
-  final kg = heaviestKg(done.sets) - previous;
+  final kg = heaviestKg(now) - previous;
   final sameKg =
       kg.abs() < _sameKg ||
       shownWeightChange(previous, previous + kg, unit) == 0;
@@ -196,7 +204,7 @@ ExerciseChange exerciseChange(
     sets: done.sets,
     previousKg: previous,
     kg: sameKg ? 0 : kg,
-    reps: sameKg ? reps(done.sets) - reps(before.take(done.sets.length)) : 0,
+    reps: sameKg ? reps(now) - reps(before.take(now.length)) : 0,
   );
 }
 
@@ -222,7 +230,7 @@ class _Records {
     final bests = <NewBest>[];
     final exercises = {
       for (final done in workout.exercises)
-        if (done.sets.isNotEmpty && !done.exercise.weightHelps)
+        if (measuredSets(done.sets).isNotEmpty && !done.exercise.weightHelps)
           done.exercise.id: done.exercise,
     };
     for (final MapEntry(key: id, value: exercise) in exercises.entries) {

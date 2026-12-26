@@ -77,7 +77,9 @@ void main() {
     }
     expect(find.bySemanticsLabel('Less'), findsNothing);
     expect(find.bySemanticsLabel(RegExp('^Less (reps|sets)')), findsNothing);
-    expect(find.bySemanticsLabel('Fewer sets'), findsOneWidget);
+    // Sets are added and removed one by one here.
+    expect(find.bySemanticsLabel('Fewer sets'), findsNothing);
+    expect(find.bySemanticsLabel('Add a set'), findsOneWidget);
   });
 
   testWidgets('opens in each set mode when the sets differ', (tester) async {
@@ -272,5 +274,198 @@ void main() {
     await tap(tester, 'Each set');
 
     expect(tester.takeException(), isNull);
+  });
+
+  group('kinds of sets', () {
+    List<(SetKind, int)> kinds(SampleStores stores) => [
+      for (final set in pushDayOf(stores).exercises.first.sets)
+        (set.kind, set.reps),
+    ];
+
+    Future<void> makeWarmUp(WidgetTester tester) async {
+      await tap(tester, 'Each set');
+      await tap(tester, 'Set 1, change the kind of set');
+      await tap(tester, 'Warm-up, Does not count');
+    }
+
+    testWidgets('are chosen in "Each set" only', (tester) async {
+      final stores = await pumpPlan(tester);
+      await openBench(tester);
+      expect(
+        find.bySemanticsLabel(RegExp('change the kind of set')),
+        findsNothing,
+      );
+      expect(find.textContaining('Warm'), findsNothing);
+
+      await makeWarmUp(tester);
+
+      expect(kinds(stores).first, (SetKind.warmUp, 8));
+      expect(
+        find.bySemanticsLabel('Warm-up, change the kind of set'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('"Same sets" shows and changes the normal ones', (
+      tester,
+    ) async {
+      final stores = await pumpPlan(tester);
+      await openBench(tester);
+      await makeWarmUp(tester);
+      await tap(tester, 'More reps, warm-up');
+      await tap(tester, 'Same sets');
+      expect(find.textContaining('Warm'), findsNothing);
+
+      await tap(tester, 'More reps');
+      await tap(tester, 'Fewer sets');
+
+      expect(kinds(stores), [
+        (SetKind.warmUp, 9),
+        (SetKind.normal, 9),
+        (SetKind.normal, 9),
+      ]);
+    });
+
+    testWidgets('a plan with one opens on "Each set", its texts do not '
+        'count it', (tester) async {
+      await pumpPlan(tester);
+      await openBench(tester);
+      await makeWarmUp(tester);
+      await closeSheet(tester);
+
+      await tap(tester, 'Bench press, 3 × 8, 62.5 kg');
+
+      expect(find.bySemanticsLabel('Add a set'), findsOneWidget);
+    });
+
+    testWidgets('a set is added as a normal one and removed by its menu', (
+      tester,
+    ) async {
+      final stores = await pumpPlan(tester);
+      await openBench(tester);
+      await makeWarmUp(tester);
+
+      await tap(tester, 'Add a set');
+      expect(kinds(stores), hasLength(5));
+      expect(kinds(stores).last.$1, SetKind.normal);
+
+      await tap(tester, 'Warm-up, change the kind of set');
+      await tap(tester, 'Remove set');
+      expect(kinds(stores).map((set) => set.$1), [
+        for (var i = 0; i < 4; i++) SetKind.normal,
+      ]);
+    });
+  });
+
+  group('the weight of an exercise', () {
+    PlannedExercise bench(SampleStores stores) =>
+        pushDayOf(stores).exercises.first;
+
+    Future<SampleStores> open(WidgetTester tester) async {
+      final stores = await pumpPlan(tester, fixed: false);
+      await tap(tester, 'Bench press, 4 × 8, 60 kg');
+      return stores;
+    }
+
+    testWidgets('goes by last time and says the next one', (tester) async {
+      await open(tester);
+
+      expect(find.text('Next time'), findsOneWidget);
+      expect(find.text('What you lifted last'), findsOneWidget);
+      expect(find.bySemanticsLabel('More weight'), findsNothing);
+    });
+
+    testWidgets('climbs from the planned reps to four more', (tester) async {
+      final stores = await open(tester);
+
+      await tap(tester, 'Climbs');
+
+      expect((bench(stores).way, bench(stores).range), (WeightWay.climbs, 12));
+      expect(find.text('8 to 12'), findsOneWidget);
+      expect(
+        find.text('2.5 kg more once every set has 12 reps'),
+        findsOneWidget,
+      );
+      await tap(tester, 'More reps');
+      expect(bench(stores).sets.first.reps, 9);
+      expect(bench(stores).range, 13);
+    });
+
+    testWidgets('the range opens on two steppers and comes back', (
+      tester,
+    ) async {
+      final stores = await open(tester);
+      await tap(tester, 'Climbs');
+
+      await tap(tester, '8 to 12 reps, change the range');
+      await tap(tester, 'More reps, to');
+      await tap(tester, 'Done');
+
+      expect(bench(stores).range, 13);
+      expect(find.text('8 to 13'), findsOneWidget);
+      expect(find.text('Sets'), findsOneWidget);
+    });
+
+    testWidgets('leaving "Climbs" keeps the lower reps', (tester) async {
+      final stores = await open(tester);
+      await tap(tester, 'Climbs');
+
+      await tap(tester, 'Last time');
+
+      expect((bench(stores).way, bench(stores).range), (WeightWay.last, null));
+      expect(bench(stores).sets.map((set) => set.reps), everyElement(8));
+    });
+
+    testWidgets('a fixed one starts at the next one and is stepped', (
+      tester,
+    ) async {
+      final stores = await open(tester);
+
+      await tap(tester, 'Fixed');
+      await tap(tester, 'More weight');
+
+      expect(bench(stores).way, WeightWay.fixed);
+      expect(bench(stores).sets.map((set) => set.kg), everyElement(62.5));
+      expect(find.text('The same in every workout'), findsOneWidget);
+      expect(find.text('Next time'), findsNothing);
+    });
+
+    testWidgets('in "Each set" it is stepped only where it is used', (
+      tester,
+    ) async {
+      await open(tester);
+
+      await tap(tester, 'Each set');
+      expect(find.bySemanticsLabel('More weight, set 1'), findsNothing);
+      expect(find.text('60 kg'), findsNWidgets(5));
+
+      await tap(tester, 'Fixed');
+      expect(find.bySemanticsLabel('More weight, set 1'), findsOneWidget);
+    });
+
+    testWidgets('never done, the weight to start with is stepped', (
+      tester,
+    ) async {
+      final stores = sampleStores();
+      await _only(
+        stores,
+        const ExerciseInfo(
+          id: 'new',
+          name: 'New press',
+          kind: ExerciseKind.strength,
+          equipment: Equipment.barbell,
+        ),
+      );
+      await pumpPlan(tester, stores: stores, fixed: false);
+      debugPrint(
+        'PLAN ${pushDayOf(stores).exercises.first.sets.map((s) => s.kg).toList()} ${find.textContaining('New press').evaluate().length} ${find.textContaining('×').evaluate().map((e) => (e.widget as Text).data).toList()}',
+      );
+      await tap(tester, 'New press, 3 × 10');
+
+      expect(find.text('The weight to start with'), findsOneWidget);
+      expect(find.text('Next time'), findsNothing);
+      await tap(tester, 'More weight');
+      expect(bench(stores).sets.map((set) => set.kg), everyElement(2.5));
+    });
   });
 }

@@ -46,4 +46,11 @@ void main() {
     expect(exerciseColumns([_set(8, 20)], WeightUnit.lb).weight, '44 lb');
     expect(_kg([]), (sets: '', weight: ''));
   });
+
+  test('the range of an exercise that climbs', () {
+    expect(
+      exerciseColumns([_set(8, 80), _set(8, 80)], WeightUnit.kg, topReps: 12),
+      (sets: '2 × 8 to 12', weight: '80 kg'),
+    );
+  });
 }

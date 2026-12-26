@@ -12,6 +12,7 @@ import '../domain/plan_trace.dart';
 import '../domain/profile.dart';
 import '../domain/session.dart';
 import '../domain/set_drafts.dart';
+import '../domain/set_start.dart';
 import '../domain/similarity.dart';
 import '../domain/stores.dart';
 import '../services/bundled_exercises.dart';
@@ -94,14 +95,8 @@ class SampleData extends ChangeNotifier {
       .length;
 
   /// The sets of the newest workout with this exercise.
-  List<SetEntry> lastSets(String exerciseId) {
-    for (final workout in history) {
-      for (final exercise in workout.exercises) {
-        if (exercise.exercise.id == exerciseId) return exercise.sets;
-      }
-    }
-    return const [];
-  }
+  List<SetEntry> lastSets(String exerciseId, {String? planId}) =>
+      lastTime(history, exerciseId, planId: planId);
 
   /// Keeps [history] sorted.
   void addWorkout(PastWorkout workout) {
@@ -109,10 +104,11 @@ class SampleData extends ChangeNotifier {
     history.sort((a, b) => b.startedAt.compareTo(a.startedAt));
   }
 
-  /// One entry per day.
-  void putBodyWeight(double kg) {
-    bodyWeights.removeWhere((entry) => entry.date == today);
-    bodyWeights.add(BodyWeightEntry(date: today, kg: kg));
+  /// One entry per day: today, or the day [on]. Null takes it away.
+  void putBodyWeight(double? kg, {DateTime? on}) {
+    final day = on ?? today;
+    bodyWeights.removeWhere((entry) => entry.date == day);
+    if (kg != null) bodyWeights.add(BodyWeightEntry(date: day, kg: kg));
     bodyWeights.sort((a, b) => a.date.compareTo(b.date));
   }
 

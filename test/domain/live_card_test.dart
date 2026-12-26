@@ -406,4 +406,42 @@ void main() {
       expect(() => LiveTap.fromJson({...json, 'do': 'x'}), throwsArgumentError);
     });
   });
+
+  group('warm-up and wind-down', () {
+    const warmUp = SetEntry.strength(reps: 10, kg: 20, kind: SetKind.warmUp);
+    const windDown = SetEntry.strength(
+      reps: 12,
+      kg: 30,
+      kind: SetKind.windDown,
+    );
+    final exercise = _exercise('bench', [warmUp, _bench, _bench, windDown]);
+
+    test('are named, and only normal sets are numbered', () {
+      final steps = _card([exercise]).steps;
+      final faces = [
+        for (final step in steps.take(4)) step.faces[LiveMode.work]!,
+      ];
+
+      expect(
+        [for (final face in faces) face.line],
+        ['Warm-up', 'Set 1 of 2', 'Set 2 of 2', 'Wind-down'],
+      );
+      expect(
+        [for (final face in faces) face.buttons.single.label],
+        ['Log warm-up', 'Log set 1', 'Log set 2', 'Log wind-down'],
+      );
+      expect(
+        [for (final face in faces) face.dot],
+        ['\u2197', '1', '2', '\u2198'],
+      );
+      expect(faces.first.lead, 'Warm-up');
+      expect(steps.first.alert, 'The bench, warm-up, 20 kg \u00d7 10');
+    });
+
+    test('pass no weight on', () {
+      final steps = _card([exercise]).steps;
+
+      expect(steps.take(4).map((step) => step.entry.kg), [20, 40, 40, 30]);
+    });
+  });
 }

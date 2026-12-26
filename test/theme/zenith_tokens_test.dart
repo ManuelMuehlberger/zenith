@@ -54,6 +54,19 @@ void main() {
     },
   );
 
+  test('a zoom starts and ends softly, and never turns back', () {
+    expect(ZMotion.zoom, const Duration(milliseconds: 900));
+    var before = 0.0;
+    for (var i = 1; i <= 100; i++) {
+      final now = ZMotion.glide.transform(i / 100);
+      expect(now, greaterThanOrEqualTo(before));
+      expect(now - before, lessThan(0.03));
+      before = now;
+    }
+    expect(ZMotion.glide.transform(0.03), lessThan(0.01));
+    expect(ZMotion.glide.transform(0.97), greaterThan(0.99));
+  });
+
   test('the body glides slowly enough to be followed', () {
     expect(ZMotion.bodyGlide, const Duration(milliseconds: 800));
   });

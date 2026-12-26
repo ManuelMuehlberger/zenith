@@ -188,6 +188,73 @@ void main() {
     expect(phone.written, hasLength(2));
   });
 
+  test('a past weight changed here is changed there, and with Undo', () async {
+    final stores = await openOn();
+    await stores.profile.saveBodyWeight(79);
+    await pumpEventQueue(times: 60);
+    testTime = DateTime(2026, 12, 24, 8);
+
+    final undo = await stores.profile.changeBodyWeight(
+      DateTime(2026, 12, 22),
+      77,
+    );
+    await pumpEventQueue(times: 60);
+    final changed = phone.weights.values.single;
+    expect(changed.kg, 77);
+
+    await undo();
+    await pumpEventQueue(times: 60);
+    final back = phone.weights.values.single;
+    expect(back.kg, 79);
+    expect(back.time.isAfter(changed.time), isTrue);
+    await settle(stores);
+    expect(shown(stores), [(DateTime(2026, 12, 22), 79.0)]);
+  });
+
+  test('a weight from before that was sent is changed there too', () async {
+    testTime = DateTime(2026, 12, 1, 8);
+    final stores = await open();
+    await saveProfile(stores);
+    await stores.profile.saveBodyWeight(80);
+    testTime = DateTime(2026, 12, 22, 18);
+    await stores.health!.turnOn(withOlder: true);
+    await pumpEventQueue(times: 60);
+    expect(phone.weights.values.single.kg, 80);
+
+    await stores.profile.changeBodyWeight(DateTime(2026, 12), 78);
+    await pumpEventQueue(times: 60);
+
+    expect(phone.weights.values.single.kg, 78);
+  });
+
+  test('what was deleted here does not come back from there', () async {
+    phone.scale(DateTime(2026, 12, 20, 7), 80);
+    var stores = await openOn();
+    await stores.profile.saveBodyWeight(79);
+    await pumpEventQueue(times: 60);
+
+    await stores.profile.changeBodyWeight(DateTime(2026, 12, 20), null);
+    final undo = await stores.profile.changeBodyWeight(
+      DateTime(2026, 12, 22),
+      null,
+    );
+    await settle(stores);
+    expect(shown(stores), isEmpty);
+
+    await undo();
+    await settle(stores);
+    expect(shown(stores), [(DateTime(2026, 12, 22), 79.0)]);
+
+    // Neither after a restart that reads everything again.
+    await stores.profile.changeBodyWeight(DateTime(2026, 12, 22), null);
+    final memory = (await HealthMemory.read())!..token = null;
+    await memory.save();
+    UserService.instance.resetForTesting();
+    stores = await open();
+    await settle(stores);
+    expect(shown(stores), isEmpty);
+  });
+
   test('on a day with both, the one entered here counts', () async {
     final stores = await openOn();
     phone.scale(DateTime(2026, 12, 22, 21), 82);

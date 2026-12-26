@@ -16,7 +16,8 @@ void main() {
     await page.tap('Log set 2');
 
     final logged = page.logged('Overhead press').last;
-    expect((logged.kg, logged.reps), (42.5, 9));
+    // Set 2 had 7 reps last time.
+    expect((logged.kg, logged.reps), (42.5, 8));
     semantics.dispose();
   });
 
@@ -34,7 +35,8 @@ void main() {
     await page.tap('Log set 3');
 
     final logged = page.logged('Overhead press').last;
-    expect((logged.kg, logged.reps), (42.5, 8));
+    // Set 3 had 6 reps last time.
+    expect((logged.kg, logged.reps), (42.5, 6));
     semantics.dispose();
   });
 

@@ -355,17 +355,20 @@ class _Steps {
         .length;
     final steps = <LiveStep>[];
     for (final exercise in _order(workout)) {
+      // The last normal set of this run, whose weight the next one takes over.
       SetEntry? logged;
+      var isFirst = true;
       for (final (index, set) in exercise.sets.indexed) {
         if (set.logged != null) continue;
         final entry = _entry(exercise, set, logged);
         final isLast = done + 1 == total;
         steps.add(
           exercise.exercise.kind == ExerciseKind.cardio
-              ? _cardio(exercise, set, entry, done, isFirst: logged == null)
+              ? _cardio(exercise, set, entry, done, isFirst: isFirst)
               : _set(exercise, index, entry, done, isLast: isLast),
         );
-        logged = entry;
+        if (set.kind.isMeasured) logged = entry;
+        isFirst = false;
         done++;
       }
     }
@@ -384,8 +387,9 @@ class _Steps {
     ];
   }
 
-  /// What logging [set] will store. [before] is the open set logged before it,
-  /// which takes away what was turned on the following ones.
+  /// What logging [set] will store. [before] is the open normal set logged
+  /// before it, which takes away what was turned on the following normal ones.
+  /// A warm-up or wind-down takes no weight.
   SetEntry _entry(SessionExercise exercise, SessionSet set, SetEntry? before) {
     if (exercise.exercise.kind == ExerciseKind.cardio) {
       return cardioEntry(
@@ -398,7 +402,7 @@ class _Steps {
       );
     }
     final start = strengthStart(exercise.exercise, set, unit);
-    if (before == null) return draftOf(set) ?? start;
+    if (before == null || !set.kind.isMeasured) return draftOf(set) ?? start;
     return exercise.takesOverWeight
         ? SetEntry.strength(reps: set.planned.reps, kg: before.kg)
         : start;
@@ -412,8 +416,17 @@ class _Steps {
     required bool isLast,
   }) {
     final equipment = exercise.exercise.equipment;
-    final name = 'Set ${index + 1}';
-    final line = '$name of ${exercise.sets.length}';
+    final kinds = exercise.kinds;
+    final kind = kinds[index];
+    final number = setNumber(kinds, index);
+    final name = kind == SetKind.normal ? 'Set $number' : kind.label;
+    final line = setPlace(kinds, index);
+    // In the smallest circle of the Dynamic Island.
+    final dot = switch (kind) {
+      SetKind.warmUp => '↗',
+      SetKind.normal => '$number',
+      SetKind.windDown => '↘',
+    };
     final goal = setText(entry, unit, equipment: equipment);
     final weight = entry.kg == 0
         ? null
@@ -422,7 +435,7 @@ class _Steps {
     final log = [
       (
         action: LiveAction.log,
-        label: 'Log set ${index + 1}',
+        label: 'Log ${setWords(kinds, index)}',
         look: LiveLook.main,
       ),
     ];
@@ -433,7 +446,7 @@ class _Steps {
       buttons: log,
       lead: name,
       short: over ? 'Go' : weight ?? goal,
-      dot: over ? 'Go' : '${index + 1}',
+      dot: over ? 'Go' : dot,
       text: over ? '$restOverText, ${_lower(line)}' : line,
       tile: tile,
       chip: over ? 'Go' : name,

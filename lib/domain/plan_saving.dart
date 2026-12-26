@@ -17,7 +17,8 @@ bool sameSets(List<SetEntry> a, List<SetEntry> b) =>
       return e.$2.reps == other.reps &&
           e.$2.kg == other.kg &&
           e.$2.seconds == other.seconds &&
-          e.$2.level == other.level;
+          e.$2.level == other.level &&
+          e.$2.kind == other.kind;
     });
 
 /// Whether [a] and [b] say the same about the name, the cover and the
@@ -34,6 +35,8 @@ bool samePlan(WorkoutPlan a, WorkoutPlan b) =>
       return e.$2.id == other.id &&
           e.$2.exercise.id == other.exercise.id &&
           e.$2.restSeconds == other.restSeconds &&
+          e.$2.way == other.way &&
+          e.$2.range == other.range &&
           sameSets(e.$2.sets, other.sets);
     });
 

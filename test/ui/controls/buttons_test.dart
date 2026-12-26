@@ -169,4 +169,27 @@ void main() {
       greaterThan(ZColors.dark.fill.computeLuminance()),
     );
   });
+
+  testWidgets('a raised small button on dark is white with dark text', (
+    tester,
+  ) async {
+    for (final dark in [false, true]) {
+      await pumpZ(
+        tester,
+        ZSmallButton(
+          'Change',
+          kind: ZSmallKind.raised,
+          onDark: true,
+          onPressed: () {},
+        ),
+        dark: dark,
+      );
+      await tester.pumpAndSettle();
+
+      final fill = _fill(tester, find.text('Change'))!;
+      final text = tester.widget<Text>(find.text('Change')).style!.color!;
+      expect(fill.computeLuminance(), greaterThan(0.85));
+      expect(contrastOf(text, fill), greaterThan(10));
+    }
+  });
 }

@@ -15,7 +15,7 @@ void main() {
   ) async {
     await Running.pump(tester);
 
-    expect(find.text('3 × 12, 10 kg'), findsOneWidget);
+    expect(find.text('12, 12, 10 reps, 10 kg'), findsOneWidget);
     expect(find.text('8, 8, 8, 7 reps, 62.5 kg'), findsOneWidget);
     expect(find.bySemanticsLabel('Move Bench press'), findsNothing);
     expect(find.bySemanticsLabel('Move Lateral raise'), findsOneWidget);

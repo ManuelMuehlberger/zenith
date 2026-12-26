@@ -1,3 +1,4 @@
+import 'package:zenith/domain/weight_way.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/models/workout_exercise.dart';
 import 'package:zenith/services/dao/workout_dao.dart';
@@ -23,6 +24,8 @@ void main() {
           exerciseSlug: 'squat',
           notes: 'Deep',
           orderIndex: 1,
+          weightWay: WeightWay.climbs,
+          topReps: 12,
         );
 
     await expectStoresEveryColumn(

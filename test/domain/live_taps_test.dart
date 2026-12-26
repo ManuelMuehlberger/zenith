@@ -20,6 +20,7 @@ RunningWorkout _workout({
   int benchLogged = 0,
   bool withRide = false,
   double? lastLogged,
+  bool withKinds = false,
 }) => RunningWorkout(
   id: 'workout',
   name: 'Push day',
@@ -29,9 +30,13 @@ RunningWorkout _workout({
   lastLoggedAt: lastLogged == null ? null : _time(lastLogged),
   currentExerciseId: current,
   exercises: [
-    _exercise('bench', 'Bench press', const [
-      SetEntry.strength(reps: 8, kg: 40),
-      SetEntry.strength(reps: 6, kg: 40),
+    _exercise('bench', 'Bench press', [
+      if (withKinds)
+        const SetEntry.strength(reps: 10, kg: 20, kind: SetKind.warmUp),
+      const SetEntry.strength(reps: 8, kg: 40),
+      const SetEntry.strength(reps: 6, kg: 40),
+      if (withKinds)
+        const SetEntry.strength(reps: 15, kg: 25, kind: SetKind.windDown),
     ], logged: benchLogged),
     _exercise('row', 'Rowing machine', const [
       SetEntry.cardio(seconds: 600, level: 4),
@@ -174,6 +179,17 @@ final _cases = <String, _Case>{
     card: _card(_workout(benchLogged: 1, lastLogged: -30), kept: -20),
     taps: [(10, LiveAction.log, null)],
     next: _card(_workout(benchLogged: 2, lastLogged: 10), kept: -20),
+  ),
+  'a warm-up and a wind-down around the sets': (
+    card: _card(_workout(withKinds: true)),
+    taps: [
+      (0, LiveAction.log, null),
+      (10, LiveAction.skip, null),
+      (20, LiveAction.log, null),
+      (30, LiveAction.log, null),
+      (40, LiveAction.log, null),
+    ],
+    next: _card(_workout(withKinds: true, benchLogged: 4), applied: 9),
   ),
   'a skip that is not stored when the app starts the next rest': (
     card: _card(_workout(), rest: _rest(-30)),

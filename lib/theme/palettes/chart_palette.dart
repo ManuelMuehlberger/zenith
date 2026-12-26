@@ -17,6 +17,11 @@ abstract final class ChartPalette {
   /// Every second pleat of a time without the exercise, on orange.
   static const foldShade = Color(0xFFB92F0E);
 
+  /// The stripes of a time without an entry on a dark card, and every second
+  /// pleat.
+  static const foldNight = Color(0xFF3E4241);
+  static const foldNightShade = Color(0xFF101111);
+
   /// Light on the marker of a gauge.
   static const markerLight = Color(0x61FFFFFF);
   static const markerShade = Color(0x5C000000);

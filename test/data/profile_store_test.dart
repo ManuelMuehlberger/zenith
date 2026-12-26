@@ -171,4 +171,90 @@ void main() {
     expect(loaded.dumbbellsKg, [1, 2, 50, 28.5]);
     expect(loaded.dumbbellsLb, [5, 10, 120]);
   });
+
+  group('a past day', () {
+    final day = DateTime(2026, 12, 1);
+
+    Future<StoredProfileStore> weighed() async {
+      final stores = await openStores();
+      await saveProfile(stores);
+      for (final (date, kg) in [(1, 80.0), (2, 81.0)]) {
+        testTime = DateTime(2026, 12, date, 8);
+        await stores.profile.saveBodyWeight(kg);
+      }
+      return stores.profile as StoredProfileStore;
+    }
+
+    List<double> kgs(StoredProfileStore store) => [
+      for (final entry in store.bodyWeights) entry.kg,
+    ];
+
+    test('gets another weight and its old one back', () async {
+      final store = await weighed();
+      final old = store.ownWeights.first;
+
+      final undo = await store.changeBodyWeight(day, 79);
+      final changed = store.ownWeights.first;
+      expect(kgs(store), [79, 81]);
+      expect(changed.id, old.id);
+      expect(changed.timestamp.isAfter(old.timestamp), isTrue);
+
+      await undo();
+      expect(kgs(store), [80, 81]);
+      // Later once more, as the health app takes nothing older.
+      expect(
+        store.ownWeights.first.timestamp.isAfter(changed.timestamp),
+        isTrue,
+      );
+      expect(await countRows('WeightEntry'), 2);
+    });
+
+    test('is deleted and comes back as it was', () async {
+      final store = await weighed();
+      final old = store.ownWeights.first;
+      final told = <String>[];
+      store.onWeightsDeleted = (ids) async => told.addAll(ids);
+
+      final undo = await store.changeBodyWeight(day, null);
+      expect(kgs(store), [81]);
+      expect(told, [old.id]);
+      expect(await countRows('WeightEntry'), 1);
+
+      await undo();
+      expect(kgs(store), [80, 81]);
+      expect(store.ownWeights.first.id, old.id);
+      expect(store.ownWeights.first.timestamp, old.timestamp);
+    });
+
+    test('of a scale gets an own weight beside it', () async {
+      final store = await weighed();
+      final scale = WeightEntry.fromHealth(
+        'A',
+        timestamp: DateTime(2026, 11, 20, 7),
+        value: 85,
+      );
+      await store.keepHealthWeights([scale]);
+
+      final undo = await store.changeBodyWeight(DateTime(2026, 11, 20), 84);
+      expect(kgs(store), [84, 80, 81]);
+      expect(await countRows('WeightEntry'), 4);
+
+      await undo();
+      expect(kgs(store), [85, 80, 81]);
+      expect(await countRows('WeightEntry'), 3);
+
+      // Deleting takes all there is of the day.
+      await store.changeBodyWeight(DateTime(2026, 11, 20), null);
+      expect(kgs(store), [80, 81]);
+    });
+
+    test('stays as it was when the write is refused', () async {
+      final store = await weighed();
+      await failWritesTo('WeightEntry');
+
+      await expectLater(store.changeBodyWeight(day, 79), throwsException);
+
+      expect(kgs(store), [80, 81]);
+    });
+  });
 }

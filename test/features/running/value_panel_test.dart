@@ -125,7 +125,10 @@ void main() {
         )
         .style!
         .color;
-    expect(of('8'), ZColors.dark.onAccent);
+    await tester.tap(find.bySemanticsLabel('12 reps'));
+    await tester.pumpAndSettle();
+    await _open(tester, 'Reps');
+    expect(of('12'), ZColors.dark.onAccent);
     expect(of('9'), ZColors.dark.ink);
   });
 

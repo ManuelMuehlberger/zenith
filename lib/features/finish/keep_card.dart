@@ -15,16 +15,21 @@ const _shown = 4;
 
 /// The second line of a change.
 String changeLine(PlanChange change) {
-  final sets = change.sets == null
-      ? null
-      : '${countText(change.sets!, 'set')}, was ${change.was}';
+  final sets = [
+    if (change.sets case final count?)
+      '${countText(count, 'set')}, was ${change.was}',
+    if (change.warmUps.isNotEmpty)
+      countText(change.warmUps.length, 'more warm-up'),
+    if (change.windDowns.isNotEmpty)
+      countText(change.windDowns.length, 'more wind-down'),
+  ];
   return switch (change.kind) {
-    PlanChangeKind.sets => sets!,
+    PlanChangeKind.sets => sets.join(', '),
     PlanChangeKind.added => 'Added today',
     PlanChangeKind.removed => 'Left out today',
     PlanChangeKind.switched => [
       'Instead of ${change.replaced!.name}',
-      ?sets,
+      ...sets,
     ].join(', '),
   };
 }

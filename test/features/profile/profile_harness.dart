@@ -39,6 +39,9 @@ class TestProfileStore extends ChangeNotifier implements ProfileStore {
 
   @override
   Future<void> saveBodyWeight(double kg) async {}
+
+  @override
+  Future<Undo> changeBodyWeight(DateTime day, double? kg) async => () async {};
 }
 
 class TestBackupStore implements BackupStore {

@@ -88,6 +88,34 @@ class WeightEntryDao extends BaseDao<WeightEntry> {
     });
   }
 
+  /// Makes [entries] all there is of the local [day], and returns all entries of
+  /// the user, oldest first.
+  Future<List<WeightEntry>> putDay(
+    UserDataId userDataId,
+    DateTime day,
+    List<WeightEntry> entries,
+  ) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      final rows = await txn.query(
+        tableName,
+        where: 'userDataId = ?',
+        whereArgs: [userDataId],
+      );
+      for (final old in rows.map(fromMap)) {
+        if (_dayOf(old.timestamp) != _dayOf(day)) continue;
+        await txn.delete(tableName, where: 'id = ?', whereArgs: [old.id]);
+      }
+      for (final entry in entries) {
+        await txn.insert(tableName, {
+          ...toMap(entry),
+          'userDataId': userDataId,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    });
+    return getWeightEntriesByUserId(userDataId);
+  }
+
   /// Stores the weights [found] in the health app, removes the ones with the ids
   /// [gone], and returns all entries of the user, oldest first.
   Future<List<WeightEntry>> keepHealthWeights(
