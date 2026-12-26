@@ -288,6 +288,7 @@ A cover is the picture of a workout, drawn from its exercises and sets. It is us
 - **VO5** Usual is the average of the four blocks before the oldest block shown, 15% either way and at least 1 set. Both ends are rounded to whole sets, or to 100 in kg and lb. The amount itself is compared unrounded and shown in half sets. 6 months has no usual and names the busiest week instead.
 - **VO6** If the average of those four blocks is zero, or the history starts after the first of them, it says "No comparison yet". If nothing was trained in the shown span either, "Not trained lately".
 - **VO7** "Less than usual" on the overview names two muscles at most, then "and 2 more".
+- **VO9** The view of the Volume tile on Home follows the latest day with strength sets within the last 7 days. That day's sets count by main muscle. Legs are quads, hamstrings, glutes and calves, the upper body is all others. With 70% or more in one of the two, the tile shows that part close, else the whole body, as without a set in 7 days. Of a close part it shows the front or the back, whichever has more of that day's sets, a tie is the front. Front: chest, biceps, core, quads. Back: back, triceps, hamstrings, glutes, calves. Shoulders are on neither side. A close view counts the sets of the last 7 days whose main muscle is in the part. The tones stay those of the last 7 days.
 
 ### 7.4 Strength
 
@@ -351,6 +352,7 @@ Everything in 7.3 to 7.5 is tested against [sample_history.json](design/data/sam
 | Page opens | 240 ms ease-out, from 28 px to the right, fading in. Back uses the platform gesture |
 | Strength and Mood on "All" become their page | 620 ms, back 460 ms: the card flies and grows, its waves or mouths move to their places on the page, its words fade out in the first third, the page around it fades in, what is below the card comes last. Not with large text (from 130%), then as any page. A swipe back moves the page as usual |
 | Sheet opens | 250 ms ease-out, from below |
+| Body of the Volume tile on Home changes its view | 800 ms ease-out, the tones blend along. Only when it is seen, never again for the same view |
 | Note | 220 ms ease-out |
 | Timeframe circle | 320 ms with slight overshoot |
 | Cards on Insights after a new timeframe | 320 ms `(.2,.9,.3,1)`, 50 ms apart |
@@ -521,6 +523,7 @@ Pictures: `home`, `home-calendar`, `home-after-workout`, `home-no-plan`, `home-f
 - **Every 50th workout** (CO7), for 7 days from its day, only the newest: in the dot months a `goldMark` dot of 11 with a glow, in the calendar a frame of 3 in `gold` around the cover of 38, instead of the ring of today. A first tap on that day in the open calendar chooses it: the row below says "50 workouts", the date and its medal (without one its cover) and opens the workout, as a second tap on the day does. A full year comes first: then, and for a 50th workout on such a day, the calendar stays as always.
 - **Cards** as suggested in 7.6, swipe sideways, next one visible at the edge. The card lists its first three exercises with sets and reps, "4 × 8", or the time for cardio, then "and 1 more, about 50 min", see `home-cards`. Reps that differ are written as "3 sets". The older pictures of Home still show a loaded bar there. The last card is "Empty workout".
 - Tap on a card opens its page, "Start workout" starts it.
+- **Volume** is a large body (VO9): "39 sets, last 7 days" with front and back whole, or close "25 sets, upper body, 7 days" and "14 sets, legs, 7 days" with one side. Close, the body fades into the card below the heading and above the words, legs at the sides too, so that no hands float. When Home opens with a close view, the body starts whole and glides there once, later from view to view. A screen reader hears "Volume, 14 sets for legs in the last 7 days" and the sets of each muscle.
 - **Volume** opens the volume page. The medal tile beside it opens achievements: heading, medal or ring, a strong and a small line. A reached medal stands on the colour of its card.
   - "New best": a new best of the last 30 days. "New medal": a milestone of the last 30 days that is newer (same day: the rarest first, as on Achievements).
   - "Next medal", white with the ring, takes the tile when one is close, unless the newest medal is from today or yesterday. Close: workouts in the last 10% and at most 3 to go; weeks when only this week is missing; times body weight at most 2.5 kg to go with a current body weight; weight lifted when the median of the last 8 workouts reaches it. Of several the one with the most progress.
