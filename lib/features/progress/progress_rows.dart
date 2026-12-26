@@ -150,7 +150,7 @@ class _Row extends StatelessWidget {
       label: 'Progress of ${row.exercise.name}',
       value: '$value, $change',
       corner: ZSize.iconCorner,
-      onTap: () => unawaited(Routes.exerciseProgress(context, row.exercise.id)),
+      onTap: () => unawaited(Routes.exerciseInfo(context, row.exercise.id)),
       child: Container(
         constraints: const BoxConstraints(minHeight: ZSize.touch),
         // A name of two lines keeps off the divider.

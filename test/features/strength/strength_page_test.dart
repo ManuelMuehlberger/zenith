@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/card_route.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/muscle.dart';
-import 'package:zenith/features/strength/exercise_progress_page.dart';
-import 'package:zenith/features/strength/lift_row.dart';
+import 'package:zenith/features/exercises/exercise_info_page.dart';
+import 'package:zenith/ui/lift_row.dart';
 import 'package:zenith/features/strength/strength_glow.dart';
 import 'package:zenith/features/strength/strength_page.dart';
 import 'package:zenith/features/strength/waves_graph.dart';
@@ -52,7 +52,7 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('^Overall, ')), findsNothing);
 
     await tapLabel(tester, 'Open exercise');
-    expect(find.byType(ExerciseProgressPage), findsOneWidget);
+    expect(find.byType(ExerciseInfoPage), findsOneWidget);
   });
 
   testWidgets('scrolls up to the card from a row far down', (tester) async {

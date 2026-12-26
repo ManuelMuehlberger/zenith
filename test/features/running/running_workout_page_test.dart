@@ -6,7 +6,7 @@ import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/domain/stores.dart';
 import 'package:zenith/features/exercises/exercise_info_page.dart';
-import 'package:zenith/features/strength/exercise_progress_page.dart';
+import 'package:zenith/features/exercises/exercise_hero.dart';
 import 'package:zenith/features/running/break_face.dart';
 import 'package:zenith/features/running/keep_awake.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
@@ -55,8 +55,8 @@ void main() {
 
     await tester.tap(find.bySemanticsLabel(RegExp('open exercise')).first);
     await tester.pumpAndSettle();
-    expect(find.byType(ExerciseProgressPage), findsOneWidget);
-    expect(find.text('How to do it'), findsOneWidget);
+    expect(find.byType(ExerciseInfoPage), findsOneWidget);
+    expect(find.byType(ExerciseHero), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Back').first);
     await tester.pumpAndSettle();
 
@@ -78,7 +78,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(ExerciseInfoPage), findsOneWidget);
-    expect(find.byType(ExerciseProgressPage), findsNothing);
+    expect(find.byType(ExerciseHero), findsNothing);
   });
 
   testWidgets('shows a note when the store fails', (tester) async {

@@ -2,13 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/muscle.dart';
 import '../../domain/wording.dart';
-import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/figure.dart';
 import '../../ui/surfaces.dart';
-import '../../ui/text_scale.dart';
 
-/// The main and helping muscles in words and on both sides of the figure.
+/// The main muscle as the title, the helping ones below it, and both sides of
+/// the figure with them.
 class MuscleCard extends StatelessWidget {
   const MuscleCard({
     required this.main,
@@ -20,81 +19,46 @@ class MuscleCard extends StatelessWidget {
   final List<Muscle> helpers;
   final FigureShape shape;
 
+  static const double _height = 222;
+  static const double _width = 102;
+
   /// In the order of the groups (WD2), not in the order they were stored.
-  String get _helping => [
+  List<String> get _helping => [
     for (final muscle in Muscle.values)
       if (helpers.contains(muscle)) muscle.label,
-  ].join(', ');
+  ];
 
-  @override
-  Widget build(BuildContext context) {
-    // Large words need the whole width (TY7).
-    final stacked = hasLargeText(context);
-    return ZCard(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-      child: stacked
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 12,
-              children: [
-                _legend(context),
-                Center(child: _figures()),
-              ],
-            )
-          : Row(
-              children: [
-                Expanded(child: _legend(context)),
-                _figures(),
-              ],
-            ),
-    );
+  /// `with shoulders and triceps`
+  String get _with {
+    final names = _helping.map((name) => name.toLowerCase()).toList();
+    final last = names.removeLast();
+    return 'with ${names.isEmpty ? last : '${names.join(', ')} and $last'}';
   }
 
-  Widget _legend(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.start,
-    spacing: 10,
-    children: [
-      Semantics(header: true, child: const Text('Muscles', style: ZText.label)),
-      _entry(context, FigurePalette.main, main.label, 'Main'),
-      if (helpers.isNotEmpty)
-        _entry(context, context.art.figure.helper, _helping, helpsText),
-    ],
+  @override
+  Widget build(BuildContext context) => ZCard(
+    padding: const EdgeInsets.fromLTRB(
+      ZSize.cardPadding,
+      16,
+      ZSize.cardPadding,
+      14,
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(header: true, child: Text(main.label, style: ZText.heading)),
+        if (helpers.isNotEmpty)
+          Text(_with, style: ZText.small.copyWith(color: context.z.inkSoft)),
+        const SizedBox(height: 8),
+        // Smaller where a card beside another has less room.
+        FittedBox(fit: BoxFit.scaleDown, child: _figures()),
+      ],
+    ),
   );
 
-  Widget _entry(BuildContext context, Color dot, String name, String role) =>
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            margin: const EdgeInsets.only(top: 5),
-            width: 12,
-            height: 12,
-            decoration: BoxDecoration(
-              color: dot,
-              borderRadius: const BorderRadius.all(Radius.circular(4)),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(name, style: ZText.name),
-                Text(
-                  role,
-                  style: ZText.tiny.copyWith(color: context.z.inkSoft),
-                ),
-              ],
-            ),
-          ),
-        ],
-      );
-
   Widget _figure(FigureSide side) => SizedBox(
-    width: 86,
-    height: 188,
+    width: _width,
+    height: _height,
     child: BodyFigure(
       shape: shape,
       side: side,
@@ -112,12 +76,12 @@ class MuscleCard extends StatelessWidget {
     image: true,
     label: [
       '${main.label}: Main',
-      if (helpers.isNotEmpty) '$_helping: $helpsText',
+      if (helpers.isNotEmpty) '${_helping.join(', ')}: $helpsText',
     ].join('. '),
     excludeSemantics: true,
     child: Row(
       mainAxisSize: MainAxisSize.min,
-      spacing: 8,
+      spacing: 36,
       children: [_figure(FigureSide.front), _figure(FigureSide.back)],
     ),
   );

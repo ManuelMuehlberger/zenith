@@ -2,9 +2,9 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zenith/features/strength/exercise_chart_layout.dart';
+import 'package:zenith/features/exercises/exercise_chart_layout.dart';
 
-import 'strength_harness.dart';
+import '../strength/strength_harness.dart';
 
 LiftPoint _point(int ago, double step, {double? line, bool inFrame = false}) =>
     LiftPoint(

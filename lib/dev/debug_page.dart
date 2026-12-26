@@ -41,8 +41,6 @@ class DebugPage extends StatelessWidget {
       'Exercise info': () => open(Routes.exerciseInfo(context, exercise)),
       'Own exercise': () => open(Routes.ownExercise(context)),
       'Strength': () => open(Routes.strength(context, muscle: Muscle.chest)),
-      'Exercise progress': () =>
-          open(Routes.exerciseProgress(context, exercise)),
       'Volume': () => open(Routes.volume(context)),
       'Body weight': () => open(Routes.bodyWeight(context)),
       'History': () => open(Routes.history(context)),

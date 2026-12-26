@@ -97,6 +97,10 @@ double shownWeightChange(double fromKg, double toKg, WeightUnit unit) =>
 /// An estimate as it is shown: a whole number of [unit].
 int shownEstimate(double kg, WeightUnit unit) => weightIn(kg, unit).round();
 
+/// `76 kg`: an estimate has no use for decimals.
+String wholeWeightText(double kg, WeightUnit unit) =>
+    '${numberText(shownEstimate(kg, unit))} ${unit.name}';
+
 /// The [change] between two shown numbers of one exercise: `+2 kg`, `−2 kg`,
 /// or `Same` when both are written the same. Never a percent (HI5).
 String shownChangeText(num change, WeightUnit unit) => change == 0

@@ -1,24 +1,62 @@
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
-import '../../app/routes.dart';
+import '../../app/app_state.dart';
 import '../../domain/exercise.dart';
+import '../../domain/insights.dart';
 import '../../domain/muscle.dart';
 import '../../domain/profile.dart';
 import '../../domain/stores.dart';
 import '../../ui/controls.dart';
 import '../../ui/icons.dart';
 import '../../ui/surfaces.dart';
+import 'exercise_hero.dart';
+import 'exercise_measure.dart';
 import 'exercise_menu.dart';
+import 'exercise_sessions.dart';
 import 'info_cards.dart';
 import 'info_header.dart';
+import 'media_deck.dart';
 import 'muscle_card.dart';
-import 'results_card.dart';
 
-/// Muscles, own results and steps of one exercise.
-class ExerciseInfoPage extends StatelessWidget {
+/// Everything about one exercise: what it looks like, how it is done and the
+/// own results over all workouts.
+class ExerciseInfoPage extends StatefulWidget {
   const ExerciseInfoPage({required this.id, super.key});
   final String id;
+
+  @override
+  State<ExerciseInfoPage> createState() => _ExerciseInfoPageState();
+}
+
+class _ExerciseInfoPageState extends State<ExerciseInfoPage> {
+  /// The workout picked in the chart.
+  int? _day;
+  var _stepsOpen = false;
+  var _allWorkouts = false;
+
+  /// Where the last touch outside the chart began.
+  Offset? _down;
+  ValueNotifier<Timeframe>? _timeframe;
+
+  /// A day picked in one timeframe is let go in another.
+  void _forgetDay() => setState(() => _day = null);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final timeframe = AppState.of(context).timeframe;
+    if (timeframe == _timeframe) return;
+    _timeframe?.removeListener(_forgetDay);
+    _timeframe = timeframe..addListener(_forgetDay);
+  }
+
+  @override
+  void dispose() {
+    _timeframe?.removeListener(_forgetDay);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -27,64 +65,128 @@ class ExerciseInfoPage extends StatelessWidget {
       listenable: Listenable.merge([
         stores.exercises,
         stores.history,
+        stores.insights,
         stores.profile,
       ]),
-      builder: (context, _) {
-        final exercise = stores.exercises.byId(id);
-        // Deleted: the page is about to be left.
-        if (exercise == null) {
-          return const ZPage(
-            header: InfoHeader(name: ''),
-            children: [],
-          );
-        }
-        return ZPage(
-          header: InfoHeader(
-            name: exercise.name,
-            trailing: exercise.isOwn
-                ? ZIconButton(
-                    ZIcon.moreHorizontal,
-                    label: 'More options',
-                    onPressed: () => showExerciseMenu(context, exercise),
-                  )
-                : null,
-          ),
-          children: _cards(context, stores, exercise),
-        );
-      },
+      builder: (context, _) => _page(context, stores),
+    );
+  }
+
+  Widget _page(BuildContext context, AppStores stores) {
+    // Null once it is deleted. Its workouts still lead here.
+    final exercise = stores.exercises.byId(widget.id);
+    final done = stores.history.workouts.any(
+      (workout) => workout.exercises.any((e) => e.exercise.id == widget.id),
+    );
+    final report = done
+        ? stores.insights.exercise(widget.id, _timeframe!.value)
+        : null;
+    return ZPage(
+      header: InfoHeader(
+        name: exercise?.name ?? report?.exercise.name ?? '',
+        trailing: exercise != null && exercise.isOwn
+            ? ZIconButton(
+                ZIcon.moreHorizontal,
+                label: 'More options',
+                onPressed: () => showExerciseMenu(context, exercise),
+              )
+            : null,
+      ),
+      children: _cards(
+        stores,
+        exercise,
+        // Only warm-ups are no results.
+        report != null && report.sessions.isNotEmpty ? report : null,
+      ),
     );
   }
 
   List<Widget> _cards(
-    BuildContext context,
     AppStores stores,
-    ExerciseInfo exercise,
+    ExerciseInfo? exercise,
+    ExerciseReport? report,
   ) {
-    final profile = stores.profile.profile;
-    final results = resultsOf(
-      exercise,
-      stores.history.workouts,
-      profile?.unit ?? WeightUnit.kg,
-    );
-    final cardio = exercise.kind == ExerciseKind.cardio;
-    return [
-      if (exercise.imagePath case final path?) PictureCard(path),
-      if (exercise.main case final main? when !cardio)
+    final media = [
+      if (exercise?.imagePath case final path?) PictureCard(path),
+      if (exercise?.main case final main?
+          when exercise!.kind != ExerciseKind.cardio)
         MuscleCard(
           main: main,
           helpers: exercise.helpers,
-          shape: profile?.figure ?? FigureShape.female,
+          shape: stores.profile.profile?.figure ?? FigureShape.female,
         ),
-      if (results != null)
-        ResultsCard(
-          results: results,
-          // There is no progress page for cardio.
-          onTap: cardio
+    ];
+    final how = [
+      if (exercise != null && exercise.steps.isNotEmpty)
+        StepsCard(
+          exercise.steps,
+          open: _stepsOpen,
+          onToggle: report == null
               ? null
-              : () => Routes.exerciseProgress(context, exercise.id),
+              : () => setState(() => _stepsOpen = !_stepsOpen),
         ),
-      if (exercise.steps.isNotEmpty) StepsCard(exercise.steps),
-      if (exercise.note.isNotEmpty) NoteCard(exercise.note),
+      if (exercise != null && exercise.note.isNotEmpty) NoteCard(exercise.note),
+    ];
+    final strength = [
+      if (report != null)
+        ..._results(stores, report)
+      else if (exercise != null)
+        const ChartStartsCard(),
+    ];
+    return [
+      if (media.isNotEmpty) MediaDeck(cards: media),
+      // Without anything to look at, the page starts with the chart.
+      if (media.isEmpty && report != null) ...[
+        ...strength,
+        ...how,
+      ] else ...[
+        ...how,
+        ...strength,
+      ],
     ];
   }
+
+  List<Widget> _results(AppStores stores, ExerciseReport report) {
+    final frame = _timeframe!.value;
+    final unit = stores.profile.profile?.unit ?? WeightUnit.kg;
+    final today = stores.now();
+    // A workout deleted elsewhere takes its step with it.
+    final charted = ExerciseMeasure.of(
+      report,
+      frame,
+      today,
+    ).charted(report.sessions, frame, today);
+    return [
+      _releasing(
+        ExerciseHero(
+          report: report,
+          frame: frame,
+          unit: unit,
+          today: today,
+          selected: (_day ?? 0) < charted.length ? _day : null,
+          onSelected: (index) => setState(() => _day = index),
+          onFrame: (chosen) => _timeframe!.value = chosen,
+        ),
+      ),
+      ExerciseSessions(
+        sessions: report.sessions,
+        unit: unit,
+        today: today,
+        equipment: report.exercise.equipment,
+        open: _allWorkouts,
+        onToggle: () => setState(() => _allWorkouts = !_allWorkouts),
+      ),
+    ];
+  }
+
+  /// A tap outside the chart lets the picked day go. A scroll does not.
+  Widget _releasing(Widget card) => TapRegion(
+    onTapOutside: (event) => _down = event.position,
+    onTapUpOutside: (event) {
+      final down = _down;
+      if (_day == null || down == null) return;
+      if ((event.position - down).distance < kTouchSlop) _forgetDay();
+    },
+    child: card,
+  );
 }

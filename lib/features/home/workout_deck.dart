@@ -1,9 +1,8 @@
-import 'dart:math' as math;
-
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/zenith_tokens.dart';
+import '../../ui/card_snap.dart';
 import 'deck_card.dart';
 import 'deck_swipe.dart';
 
@@ -69,7 +68,7 @@ class _WorkoutDeckState extends State<WorkoutDeck> {
           // Keeps the focus outline whole.
           clipBehavior: Clip.none,
           padding: const EdgeInsets.symmetric(horizontal: ZSize.margin),
-          physics: _SnapPhysics(
+          physics: CardSnapPhysics(
             stride: stride,
             count: widget.cards.length,
             first: first,
@@ -97,77 +96,4 @@ class _WorkoutDeckState extends State<WorkoutDeck> {
       );
     },
   );
-}
-
-/// Comes to rest with a card in the middle, or at the end.
-class _SnapPhysics extends ScrollPhysics {
-  const _SnapPhysics({
-    required this.stride,
-    required this.count,
-    required this.first,
-    super.parent,
-  });
-  final double stride;
-  final int count;
-  final double first;
-
-  @override
-  _SnapPhysics applyTo(ScrollPhysics? ancestor) => _SnapPhysics(
-    stride: stride,
-    count: count,
-    first: first,
-    parent: buildParent(ancestor),
-  );
-
-  double _target(ScrollMetrics position, double velocity) {
-    final end = position.maxScrollExtent;
-    final stops = [
-      for (var i = 0; i < count; i++)
-        (first + i * stride).clamp(position.minScrollExtent, end),
-      end,
-    ];
-    final tolerance = toleranceFor(position);
-    final here = position.pixels;
-    if (velocity > tolerance.velocity) {
-      return stops.firstWhere(
-        (stop) => stop > here + tolerance.distance,
-        orElse: () => end,
-      );
-    }
-    if (velocity < -tolerance.velocity) {
-      return stops.lastWhere(
-        (stop) => stop < here - tolerance.distance,
-        orElse: () => position.minScrollExtent,
-      );
-    }
-    return stops.reduce(
-      (a, b) => math.min((a - here).abs(), (b - here).abs()) == (a - here).abs()
-          ? a
-          : b,
-    );
-  }
-
-  @override
-  Simulation? createBallisticSimulation(
-    ScrollMetrics position,
-    double velocity,
-  ) {
-    // Beyond an end the platform brings it back.
-    if (position.outOfRange) {
-      return super.createBallisticSimulation(position, velocity);
-    }
-    final target = _target(position, velocity);
-    final tolerance = toleranceFor(position);
-    if ((target - position.pixels).abs() < tolerance.distance) return null;
-    return ScrollSpringSimulation(
-      spring,
-      position.pixels,
-      target,
-      velocity,
-      tolerance: tolerance,
-    );
-  }
-
-  @override
-  bool get allowImplicitScrolling => false;
 }

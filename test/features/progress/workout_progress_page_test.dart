@@ -9,7 +9,7 @@ import 'package:zenith/features/history/past_workout_page.dart';
 import 'package:zenith/features/progress/progress_hero.dart';
 import 'package:zenith/features/progress/progress_rows.dart';
 import 'package:zenith/features/progress/workout_progress_page.dart';
-import 'package:zenith/features/strength/exercise_progress_page.dart';
+import 'package:zenith/features/exercises/exercise_info_page.dart';
 
 import '../../helpers/gold.dart';
 import '../../helpers/progress_fixtures.dart';
@@ -146,7 +146,7 @@ void main() {
     await _tap(tester, 'Back');
 
     await _tap(tester, 'Progress of Bench press');
-    expect(find.byType(ExerciseProgressPage), findsOneWidget);
+    expect(find.byType(ExerciseInfoPage), findsOneWidget);
   });
 
   testWidgets('follows a change of the unit and a deleted time', (

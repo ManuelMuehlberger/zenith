@@ -5,13 +5,14 @@ import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
-import 'package:zenith/features/strength/exercise_hero.dart';
-import 'package:zenith/features/strength/exercise_chart.dart';
+import 'package:zenith/features/exercises/exercise_hero.dart';
+import 'package:zenith/features/exercises/exercise_chart.dart';
+import 'package:zenith/features/exercises/span_button.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 
 import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
-import 'strength_harness.dart';
+import '../strength/strength_harness.dart';
 
 Future<void> _pump(
   WidgetTester tester, {
@@ -34,6 +35,7 @@ Future<void> _pump(
     today: today,
     selected: selected,
     onSelected: (_) {},
+    onFrame: (_) {},
   ),
 );
 
@@ -65,6 +67,7 @@ void main() {
         today: today,
         selected: null,
         onSelected: (_) {},
+        onFrame: (_) {},
       ),
       size: Size(width, 844),
     );
@@ -75,8 +78,9 @@ void main() {
     expect(of('+38 kg').left, greaterThan(of('76 kg max').right));
 
     await pump(320);
-    expect(of('+38 kg').left, of('76 kg max').left);
-    expect(of('since Nov 2026').left, of('76 kg max').left);
+    final button = tester.getRect(find.byType(SpanButton));
+    expect(button.left, of('76 kg max').left);
+    expect(of('since Nov 2026').left, of('+38 kg').left);
     expect(of('+38 kg').top, greaterThan(of('76 kg max').bottom));
   });
 
@@ -181,7 +185,46 @@ void main() {
       bestKg: 60,
     );
 
-    expect(find.text('Not trained lately'), findsOneWidget);
+    expect(find.text('Not trained'), findsOneWidget);
+    expect(find.text('in 4 weeks'), findsOneWidget);
+  });
+
+  testWidgets('a tap on the timeframe goes on to the next', (tester) async {
+    final chosen = <Timeframe>[];
+    Future<void> tapFrom(Timeframe frame, List<ExerciseSession> done) async {
+      await pumpZ(
+        tester,
+        ExerciseHero(
+          report: ExerciseReport(
+            exercise: exercise('a'),
+            sessions: done,
+            gainKg: null,
+          ),
+          frame: frame,
+          unit: WeightUnit.kg,
+          today: today,
+          selected: null,
+          onSelected: (_) {},
+          onFrame: chosen.add,
+        ),
+      );
+      await tester.tap(find.byType(SpanButton));
+    }
+
+    await tapFrom(Timeframe.weeks4, two);
+    // Nothing to compare: only the time is named.
+    expect(find.text('4 weeks'), findsOneWidget);
+    await tapFrom(Timeframe.all, two);
+    expect(chosen, [Timeframe.months6, Timeframe.days7]);
+
+    // Reps are always shown over six months or more.
+    const reps = [SetEntry.strength(reps: 12, kg: 0)];
+    chosen.clear();
+    await tapFrom(Timeframe.days7, [session(reps, ago: 9), session(reps)]);
+    expect(find.text('6 months'), findsOneWidget);
+    await tapFrom(Timeframe.all, [session(reps, ago: 9), session(reps)]);
+    expect(find.text('since Dec 2026'), findsOneWidget);
+    expect(chosen, [Timeframe.all, Timeframe.months6]);
   });
 
   testWidgets('has no chart without a workout', (tester) async {
@@ -206,6 +249,7 @@ void main() {
         today: today,
         selected: null,
         onSelected: (_) {},
+        onFrame: (_) {},
       ),
     );
 
@@ -242,6 +286,7 @@ void main() {
         today: today,
         selected: null,
         onSelected: (_) {},
+        onFrame: (_) {},
       ),
     );
 
@@ -279,6 +324,7 @@ void main() {
         today: today,
         selected: null,
         onSelected: (_) {},
+        onFrame: (_) {},
       ),
     );
 
@@ -314,6 +360,7 @@ void main() {
           today: today,
           selected: null,
           onSelected: (_) {},
+          onFrame: (_) {},
         ),
       ),
     );
