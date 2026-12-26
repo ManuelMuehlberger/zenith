@@ -23,7 +23,9 @@ class HealthSync extends ChangeNotifier implements HealthStore {
     this.bridge = const HealthBridgeService(),
     this.now = DateTime.now,
   }) {
-    profile.addListener(_writeNew);
+    profile
+      ..addListener(_writeNew)
+      ..onWeightsDeleted = _keepDeleted;
   }
 
   final StoredProfileStore profile;
@@ -183,13 +185,17 @@ class HealthSync extends ChangeNotifier implements HealthStore {
     final history = profile.data!.weightHistory;
     final known = {for (final entry in history) entry.id};
     final latest = now().add(_mostAhead);
+    bool deleted(String id) =>
+        memory.deleted.contains(id) && !known.contains(id);
     final found = [
       for (final (:id, :kg, :time, :ownId) in weights)
         if (kg >= _leastKg && kg <= _mostKg && !time.isAfter(latest))
-          if (ownId == null)
-            WeightEntry.fromHealth(id, timestamp: time, value: kg)
+          if (ownId == null) ...[
+            if (!deleted(WeightEntry.idFromHealth(id)))
+              WeightEntry.fromHealth(id, timestamp: time, value: kg),
+          ]
           // An own one that is missing here, as after a new installation.
-          else if (!known.contains(ownId))
+          else if (!known.contains(ownId) && !deleted(ownId))
             WeightEntry(id: ownId, timestamp: time, value: kg),
     ];
     final removed = [
@@ -237,7 +243,9 @@ class HealthSync extends ChangeNotifier implements HealthStore {
   List<WeightEntry> _unwritten(HealthMemory memory) => [
     for (final entry in _own)
       if (!entry.timestamp.isBefore(memory.since) ||
-          memory.older.contains(entry.id))
+          memory.older.contains(entry.id) ||
+          // One from before that was changed since.
+          memory.written.containsKey(entry.id))
         if (memory.written[entry.id] != HealthMemory.clockOf(entry.timestamp))
           entry,
   ];
@@ -256,6 +264,16 @@ class HealthSync extends ChangeNotifier implements HealthStore {
     await memory.save();
   }
 
+  /// Entries were deleted in Zenith.
+  ///
+  /// Not in the queue: a read in it waits for the profile, which waits for this.
+  Future<void> _keepDeleted(Iterable<String> ids) async {
+    final memory = _memory;
+    if (memory == null) return;
+    memory.deleted.addAll(ids);
+    await memory.save();
+  }
+
   /// A weight was entered.
   void _writeNew() {
     final memory = _memory;
@@ -271,7 +289,9 @@ class HealthSync extends ChangeNotifier implements HealthStore {
   void dispose() {
     _disposed = true;
     _memory = null;
-    profile.removeListener(_writeNew);
+    profile
+      ..removeListener(_writeNew)
+      ..onWeightsDeleted = null;
     super.dispose();
   }
 }

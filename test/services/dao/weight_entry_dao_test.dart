@@ -68,4 +68,20 @@ void main() {
 
     expect(entries.map((entry) => entry.value), [82.5, 81]);
   });
+
+  test('a day is put as given, the days beside it and others stay', () async {
+    WeightEntry at(int day, int hour, double kg) =>
+        WeightEntry(timestamp: DateTime(2026, 6, day, hour), value: kg);
+    for (final entry in [at(1, 23, 80), at(2, 0, 81), at(2, 23, 82)]) {
+      await dao.addWeightEntryForUser('user', entry);
+    }
+    await dao.addWeightEntryForUser('other', at(2, 9, 60));
+
+    final gone = await dao.putDay('user', DateTime(2026, 6, 2), const []);
+    expect(gone.map((entry) => entry.value), [80]);
+
+    final put = await dao.putDay('user', DateTime(2026, 6, 2), [at(2, 9, 83)]);
+    expect(put.map((entry) => entry.value), [80, 83]);
+    expect(await dao.getWeightEntriesByUserId('other'), hasLength(1));
+  });
 }

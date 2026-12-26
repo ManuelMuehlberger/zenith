@@ -278,6 +278,11 @@ abstract final class ZMotion {
   static const cardOpens = Duration(milliseconds: 620);
   static const cardCloses = Duration(milliseconds: 460);
   static const cardStagger = Duration(milliseconds: 50);
+
+  /// The chart of the body weight on the way to another timeframe, and the card
+  /// below it.
+  static const zoom = Duration(milliseconds: 900);
+  static const glide = Cubic(.45, .05, .25, 1);
   static const drop = Duration(milliseconds: 350);
 
   /// The body of the Volume tile going from one view to another.

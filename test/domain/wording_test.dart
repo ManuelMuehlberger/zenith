@@ -550,4 +550,9 @@ void main() {
   test('a great jump is written in percent', () {
     expect(jumpText(8.6), '+9% in 6 weeks');
   });
+
+  test('short names of weekdays and months', () {
+    expect(shortWeekdayName(DateTime(2026, 12, 20)), 'Sun');
+    expect(shortMonthName(DateTime(2026, 12, 20)), 'Dec');
+  });
 }

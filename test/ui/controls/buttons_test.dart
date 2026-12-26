@@ -76,4 +76,21 @@ void main() {
     expect(_fill(tester, find.text('Pause')), _z.noteButton);
     expect(tester.widget<Text>(find.text('Pause')).style!.color, _z.onNight);
   });
+
+  testWidgets('a raised small button on dark is white with dark text', (
+    tester,
+  ) async {
+    await pumpZ(
+      tester,
+      ZSmallButton(
+        'Change',
+        kind: ZSmallKind.raised,
+        onDark: true,
+        onPressed: () {},
+      ),
+    );
+
+    expect(_fill(tester, find.text('Change')), _z.onNight);
+    expect(tester.widget<Text>(find.text('Change')).style!.color, _z.ink);
+  });
 }

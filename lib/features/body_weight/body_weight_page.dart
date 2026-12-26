@@ -5,14 +5,19 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
 import '../../app/app_state.dart';
+import '../../domain/calendar.dart';
+import '../../domain/insights.dart';
 import '../../domain/stores.dart';
+import '../../domain/weight_points.dart';
 import '../../ui/navigation.dart';
 import '../../ui/surfaces.dart';
+import 'day_sheet.dart';
 import 'entry_card.dart';
 import 'history_card.dart';
 import 'weight_data.dart';
 
-/// How the body weight went, and today's on a ruler.
+/// How the body weight went, and today's on a ruler at the bottom, where a thumb
+/// reaches it.
 class BodyWeightPage extends StatefulWidget {
   const BodyWeightPage({super.key});
 
@@ -29,6 +34,12 @@ class _BodyWeightPageState extends State<BodyWeightPage> {
   Listenable? _sources;
   Timer? _midnight;
   var _saving = false;
+
+  /// Whether the ruler is out although today has a weight.
+  var _open = false;
+
+  /// The days behind an average that were opened, the last one shown.
+  final _zooms = <(DateTime, DateTime)>[];
 
   /// Null after a change, until the next build reads it again.
   WeightData? _data;
@@ -47,13 +58,12 @@ class _BodyWeightPageState extends State<BodyWeightPage> {
     if (stores == _stores && app == _app) return;
     _sources?.removeListener(_forget);
     _stores = stores;
-    _app = app;
     _data = null;
-    _sources = Listenable.merge([
-      stores.insights,
-      stores.profile,
-      app.timeframe,
-    ])..addListener(_forget);
+    _sources = Listenable.merge([stores.insights, stores.profile])
+      ..addListener(_forget);
+    _app?.timeframe.removeListener(_leaveDays);
+    app.timeframe.addListener(_leaveDays);
+    _app = app;
     _awaitMidnight();
   }
 
@@ -62,11 +72,41 @@ class _BodyWeightPageState extends State<BodyWeightPage> {
     _midnight?.cancel();
     _lifecycle.dispose();
     _sources?.removeListener(_forget);
+    _app?.timeframe.removeListener(_leaveDays);
     _turned.dispose();
     super.dispose();
   }
 
   void _forget() => setState(() => _data = null);
+
+  void _leaveDays() {
+    _zooms.clear();
+    _forget();
+  }
+
+  void _choose(Timeframe frame) {
+    // The same one again also leaves the days of an average.
+    _leaveDays();
+    _app!.timeframe.value = frame;
+  }
+
+  void _change(WeightPoint day) {
+    if (daysBetween(day.from, _read.today) == 0) {
+      setState(() => _open = true);
+      return;
+    }
+    showWeightDay(context, data: _read, day: day, store: _stores!.profile);
+  }
+
+  void _zoomInto(WeightPoint point) {
+    _zooms.add(daysAround(point, _read.today));
+    _forget();
+  }
+
+  void _zoomOut() {
+    _zooms.removeLast();
+    _forget();
+  }
 
   /// "Today" moves on without any store changing, while the page is open or
   /// while the app sleeps.
@@ -82,8 +122,11 @@ class _BodyWeightPageState extends State<BodyWeightPage> {
     _midnight = Timer(next.difference(now), _newDay);
   }
 
-  WeightData get _read =>
-      _data ??= WeightData.read(_stores!, _app!.timeframe.value);
+  WeightData get _read => _data ??= WeightData.read(
+    _stores!,
+    _app!.timeframe.value,
+    zoom: _zooms.lastOrNull,
+  );
 
   Future<void> _save() async {
     if (_saving) return;
@@ -91,6 +134,9 @@ class _BodyWeightPageState extends State<BodyWeightPage> {
     final kg = _turned.value ?? _read.startKg;
     try {
       await _stores!.profile.saveBodyWeight(kg);
+      _turned.value = null;
+      _open = false;
+      if (mounted) _leaveDays();
     } catch (error, stackTrace) {
       _logger.severe("Couldn't save the body weight", error, stackTrace);
       // The ruler keeps the weight for another try.
@@ -105,22 +151,26 @@ class _BodyWeightPageState extends State<BodyWeightPage> {
     final entry = EntryCard(
       data: data,
       turned: _turned,
+      open: _open,
+      onOpen: () => setState(() => _open = true),
       onSave: () => unawaited(_save()),
     );
     return ZPage(
       header: ZHeader(
         title: 'Body weight',
-        trailing: ZTimeframeButton(
-          value: data.frame,
-          onChanged: (frame) => _app!.timeframe.value = frame,
-        ),
+        trailing: ZTimeframeButton(value: data.frame, onChanged: _choose),
       ),
       // The graph takes the room above the ruler. Without one the ruler stays at
       // the top.
       fills: data.entries.isNotEmpty,
       children: [
         if (data.entries.isNotEmpty) ...[
-          HistoryCard(data: data),
+          HistoryCard(
+            data: data,
+            onChange: _change,
+            onZoom: _zoomInto,
+            onBack: _zooms.isEmpty ? null : _zoomOut,
+          ),
           // A note stays above it, so that the button can be tapped again.
           ZNoteFloor(child: entry),
         ] else

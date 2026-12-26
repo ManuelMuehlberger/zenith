@@ -8,6 +8,7 @@ import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/domain/stores.dart';
 import 'package:zenith/features/body_weight/entry_card.dart';
+import 'package:zenith/features/body_weight/history_card.dart';
 
 import '../../helpers/redesign_checks.dart';
 
@@ -23,13 +24,16 @@ class WeightBook extends ChangeNotifier
   final List<BodyWeightEntry> entries;
   WeightUnit unit;
   DateTime today = DateTime(2026, 12, 22, 18);
+
+  /// Later each time, as on a phone.
+  DateTime _now() => today = today.add(const Duration(milliseconds: 1));
   final saved = <double>[];
   Completer<void>? gate;
   var fails = false;
   var reads = 0;
 
   late final stores = () {
-    final sample = SampleStores(now: () => today);
+    final sample = SampleStores(now: _now);
     return AppStores(
       profile: this,
       exercises: sample.exercises,
@@ -39,7 +43,7 @@ class WeightBook extends ChangeNotifier
       insights: this,
       backup: sample.backup,
       phone: sample.phone,
-      now: () => today,
+      now: _now,
     );
   }();
 
@@ -62,6 +66,27 @@ class WeightBook extends ChangeNotifier
       ..removeWhere((entry) => entry.date == day)
       ..add(BodyWeightEntry(date: day, kg: kg));
     notifyListeners();
+  }
+
+  /// The days that were changed or, with null, deleted.
+  final changed = <(DateTime, double?)>[];
+
+  @override
+  Future<Undo> changeBodyWeight(DateTime day, double? kg) async {
+    changed.add((day, kg));
+    if (fails) throw StateError('no room');
+    final before = [...entries];
+    entries.removeWhere((entry) => entry.date == day);
+    if (kg != null) entries.add(BodyWeightEntry(date: day, kg: kg));
+    entries.sort((a, b) => a.date.compareTo(b.date));
+    notifyListeners();
+    return () async {
+      if (fails) throw StateError('no room');
+      entries
+        ..clear()
+        ..addAll(before);
+      notifyListeners();
+    };
   }
 
   @override
@@ -101,6 +126,10 @@ Future<WeightBook> pumpBook(
 /// The large number above the ruler.
 Finder onRuler(String text) =>
     find.descendant(of: find.byType(EntryCard), matching: find.text(text));
+
+/// In the dark card with the chart.
+Finder inHistory(String text) =>
+    find.descendant(of: find.byType(HistoryCard), matching: find.text(text));
 
 Future<void> tapLabel(WidgetTester tester, Pattern label) async {
   await tester.tap(find.bySemanticsLabel(label).first);

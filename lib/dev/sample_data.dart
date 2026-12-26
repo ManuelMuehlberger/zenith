@@ -109,10 +109,11 @@ class SampleData extends ChangeNotifier {
     history.sort((a, b) => b.startedAt.compareTo(a.startedAt));
   }
 
-  /// One entry per day.
-  void putBodyWeight(double kg) {
-    bodyWeights.removeWhere((entry) => entry.date == today);
-    bodyWeights.add(BodyWeightEntry(date: today, kg: kg));
+  /// One entry per day: today, or the day [on]. Null takes it away.
+  void putBodyWeight(double? kg, {DateTime? on}) {
+    final day = on ?? today;
+    bodyWeights.removeWhere((entry) => entry.date == day);
+    if (kg != null) bodyWeights.add(BodyWeightEntry(date: day, kg: kg));
     bodyWeights.sort((a, b) => a.date.compareTo(b.date));
   }
 

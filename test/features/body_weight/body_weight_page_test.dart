@@ -27,8 +27,9 @@ void main() {
     await tapLabel(tester, '4 weeks');
 
     expect(onRuler('78.4 kg'), findsOneWidget);
-    expect(find.text('+0.7 kg in 4 weeks'), findsOneWidget);
-    expect(find.text('20 December'), findsOneWidget);
+    expect(find.text('+0.7 kg'), findsOneWidget);
+    expect(find.text('in 4 weeks'), findsOneWidget);
+    expect(find.text('Sun 20 Dec'), findsOneWidget);
     expect(find.text('Save for today'), findsOneWidget);
   });
 
@@ -43,7 +44,7 @@ void main() {
 
     // Without that room it keeps its least height, and the page scrolls.
     await pumpBook(tester, _page, size: const Size(390, 500));
-    expect(tester.getSize(find.byType(HistoryChart)).height, 146);
+    expect(tester.getSize(find.byType(HistoryChart)).height, 148);
   });
 
   testWidgets('starts at 70 kg with the ruler alone', (tester) async {
@@ -56,7 +57,7 @@ void main() {
 
     expect(book.saved, [70]);
     expect(find.byType(HistoryCard), findsOneWidget);
-    expect(find.text('Today'), findsOneWidget);
+    expect(inHistory('Today'), findsOneWidget);
   });
 
   testWidgets('keeps one entry when saved twice on one day', (tester) async {
@@ -64,9 +65,10 @@ void main() {
 
     await tapLabel(tester, '0.1 kg more');
     await tapLabel(tester, 'Save for today');
-    expect(find.text('Saved for today'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^Saved for today')), findsOneWidget);
     expect(find.text('Save for today'), findsNothing);
 
+    await tapLabel(tester, 'Change');
     await tapLabel(tester, '0.1 kg more');
     await tapLabel(tester, 'Save for today');
 
@@ -146,12 +148,13 @@ void main() {
     final book = WeightBook(entries: days(2, ago: 0))
       ..today = DateTime(2026, 12, 22, 23, 59);
     await pumpBook(tester, _page, book: book);
-    expect(find.text('Saved for today'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^Saved for today')), findsOneWidget);
 
     book.today = DateTime(2026, 12, 23);
     await tester.pump(const Duration(minutes: 1));
 
     expect(find.text('Save for today'), findsOneWidget);
+    await tester.pumpAndSettle();
     expect(find.text('Yesterday'), findsOneWidget);
   });
 
@@ -172,8 +175,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Save for today'), findsOneWidget);
-    expect(find.text('20 December'), findsNothing);
-    expect(find.text('22 December'), findsOneWidget);
+    expect(find.text('Sun 20 Dec'), findsNothing);
+    expect(inHistory('Tue 22 Dec'), findsOneWidget);
   });
 
   testWidgets('reads once per change, not while the ruler turns', (
