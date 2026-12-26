@@ -48,7 +48,11 @@ class ZRunningBar extends StatelessWidget {
         onTap: onTap,
         builder: (focused, pressed) => CustomPaint(
           foregroundPainter: focused
-              ? ZFocusRing(z.ink, ZSize.cardCorner, inside: true)
+              ? ZFocusRing(
+                  restOver ? z.onAccent : z.ink,
+                  ZSize.cardCorner,
+                  inside: true,
+                )
               : null,
           child: AnimatedContainer(
             duration: ZMotion.calm(context) ? Duration.zero : _fade,
@@ -59,13 +63,7 @@ class ZRunningBar extends StatelessWidget {
                 top: Radius.circular(ZSize.cardCorner),
               ),
               // The one shadow of the piece it makes with the tab bar.
-              boxShadow: [
-                BoxShadow(
-                  color: z.ink.withValues(alpha: 0.14),
-                  offset: const Offset(0, -6),
-                  blurRadius: 24,
-                ),
-              ],
+              boxShadow: context.art.shadows.runningBar,
             ),
             child: Stack(
               children: [
@@ -85,13 +83,17 @@ class ZRunningBar extends StatelessWidget {
   /// The line moves on from one second to the next.
   static const _tick = Duration(seconds: 1);
 
-  /// Darkens the white or orange behind the content while pressed. On its own,
+  /// Tints the card or the orange behind the content while pressed. On its own,
   /// so that it is quicker than the change to orange.
   Widget _shade(BuildContext context, bool pressed) => Positioned.fill(
     child: AnimatedOpacity(
       opacity: pressed ? 1 : 0,
       duration: ZMotion.calm(context) ? Duration.zero : ZMotion.press,
-      child: ColoredBox(color: context.z.ink.withValues(alpha: 0.08)),
+      child: ColoredBox(
+        color: (restOver ? context.z.onAccent : context.z.ink).withValues(
+          alpha: 0.08,
+        ),
+      ),
     ),
   );
 

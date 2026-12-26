@@ -171,7 +171,7 @@ class VolumeHero extends StatelessWidget {
               width: 16,
               height: 12,
               decoration: BoxDecoration(
-                color: context.z.card,
+                color: context.z.usualSwatch,
                 borderRadius: const BorderRadius.all(Radius.circular(3)),
               ),
             ),

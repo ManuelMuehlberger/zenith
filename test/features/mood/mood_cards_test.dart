@@ -4,7 +4,12 @@ import 'package:zenith/domain/mood.dart';
 import 'package:zenith/domain/mood_changes.dart';
 import 'package:zenith/domain/mood_groups.dart';
 import 'package:zenith/features/mood/mood_cards.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
+import 'package:zenith/ui/icons.dart';
+import 'package:zenith/ui/mood_mouths.dart';
 
+import '../../helpers/contrast.dart';
+import '../../helpers/dark.dart';
 import '../../helpers/mood_history.dart';
 import '../../helpers/redesign_checks.dart';
 
@@ -79,5 +84,33 @@ void main() {
     expect(find.bySemanticsLabel('Morning, brighter'), findsOneWidget);
     expect(find.bySemanticsLabel('Midday, darker'), findsOneWidget);
     expect(find.bySemanticsLabel('Evening, too few'), findsOneWidget);
+  });
+
+  testWidgets('its mouths stand out on the dark card', (tester) async {
+    await _pump(
+      tester,
+      inDark(
+        const MoodGroupCard(
+          MoodGroup(
+            kind: MoodGroupKind.timeOfDay,
+            differences: [0.5, -0.5, 0],
+            brightest: 0,
+            darkest: 1,
+          ),
+        ),
+      ),
+    );
+
+    final colors = [
+      for (final mouth in tester.widgetList<MouthGlyph>(
+        find.byType(MouthGlyph),
+      ))
+        mouth.color,
+    ];
+    expect(colors, hasLength(3));
+    for (final color in colors) {
+      expect(contrastOf(color, ZColors.dark.card), greaterThan(3));
+    }
+    expectTextsRead(tester, find.byType(MoodGroupCard));
   });
 }

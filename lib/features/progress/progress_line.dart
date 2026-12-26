@@ -128,6 +128,9 @@ class ProgressLinePainter extends CustomPainter {
       axis.first != old.axis.first ||
       axis.count != old.axis.count ||
       line != old.line ||
+      ground != old.ground ||
+      accent != old.accent ||
+      marker != old.marker ||
       !listEquals(values, old.values) ||
       !listEquals(weaker, old.weaker);
 }

@@ -17,6 +17,7 @@ HistoryPainter _painter(List<BodyWeightEntry> entries, {double least = 0}) =>
       ),
       selected: entries.length - 1,
       colors: ZColors.light,
+      tones: ChartTones.light,
       scaler: TextScaler.noScaling,
       least: least,
     );
@@ -200,7 +201,7 @@ void main() {
         find.byWidgetPredicate(
           (widget) => widget is CustomPaint && widget.painter is HistoryPainter,
         ),
-        paints..path(color: ChartPalette.foldLightShade),
+        paints..path(color: ChartTones.light.foldLightShade),
       );
       semantics.dispose();
 
@@ -224,5 +225,32 @@ void main() {
           ..circle(radius: 2.5),
       );
     });
+  });
+
+  test('draws the entries of the timeframe light on dark', () {
+    final data = WeightData.read(
+      WeightBook(entries: days(12)).stores,
+      Timeframe.weeks4,
+    );
+    HistoryPainter painter(ZColors colors, ChartTones tones) => HistoryPainter(
+      data: data,
+      selected: 11,
+      colors: colors,
+      tones: tones,
+      scaler: TextScaler.noScaling,
+    );
+    final dark = painter(ZColors.dark, ChartTones.dark);
+
+    expect(
+      dark.shouldRepaint(painter(ZColors.light, ChartTones.light)),
+      isTrue,
+    );
+    expect(
+      (Canvas canvas) => dark.paint(canvas, Size(330, dark.height)),
+      paints
+        ..path(color: ChartTones.dark.bar)
+        ..circle(color: ZColors.dark.card)
+        ..circle(color: ChartTones.dark.bar),
+    );
   });
 }

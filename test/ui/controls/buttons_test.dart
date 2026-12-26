@@ -1,8 +1,11 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/controls.dart';
+import 'package:zenith/ui/press.dart';
 
+import '../../helpers/contrast.dart';
 import '../../helpers/redesign_checks.dart';
 
 const _z = ZColors.light;
@@ -57,5 +60,113 @@ void main() {
 
     expect(_fill(tester, find.text('Pause')), _z.noteButton);
     expect(tester.widget<Text>(find.text('Pause')).style!.color, _z.onNight);
+  });
+
+  testWidgets('on orange both buttons look the same in both appearances', (
+    tester,
+  ) async {
+    for (final dark in [false, true]) {
+      await pumpZ(
+        tester,
+        Column(
+          children: [
+            for (final kind in [ZButtonKind.main, ZButtonKind.second])
+              ZButton(
+                kind.name,
+                kind: kind,
+                onColor: true,
+                onOrange: true,
+                onPressed: () {},
+              ),
+          ],
+        ),
+        dark: dark,
+      );
+      await tester.pumpAndSettle();
+
+      final black = _fill(tester, find.text('main'))!;
+      final white = _fill(tester, find.text('second'))!;
+      final text = tester.widget<Text>(find.text('main')).style!.color!;
+      expect(black, _z.onPaper);
+      expect(contrastOf(text, black), greaterThan(10));
+      expect(contrastOf(white, black), greaterThan(10));
+      expect(tester.widget<Text>(find.text('second')).style!.color, black);
+    }
+  });
+
+  testWidgets('in dark the main button is white, others quiet', (tester) async {
+    const dark = ZColors.dark;
+    await pumpZ(
+      tester,
+      Column(
+        children: [
+          ZButton('main', onPressed: () {}),
+          for (final onColor in [false, true])
+            ZButton(
+              'second $onColor',
+              kind: ZButtonKind.second,
+              onColor: onColor,
+              onPressed: () {},
+            ),
+        ],
+      ),
+      dark: true,
+    );
+
+    final main = _fill(tester, find.text('main'))!;
+    expect(contrastOf(main, dark.card), greaterThan(10));
+    for (final (name, ground) in [
+      ('second false', dark.card),
+      ('second true', dark.peach),
+    ]) {
+      final fill = _fill(tester, find.text(name))!;
+      final text = tester.widget<Text>(find.text(name)).style!.color!;
+      // Seen, but far less than the main button.
+      expect(fill, isNot(ground));
+      expect(contrastOf(fill, ground), lessThan(1.5));
+      expect(contrastOf(text, fill), greaterThan(4.5));
+    }
+  });
+
+  testWidgets('the outline of focus is black on orange', (tester) async {
+    await pumpZ(
+      tester,
+      ZButton('Start', onOrange: true, onPressed: () {}),
+      dark: true,
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+
+    final ring = tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((paint) => paint.foregroundPainter)
+        .whereType<ZFocusRing>()
+        .single;
+    expect(contrastOf(ring.color, ZColors.dark.accent), greaterThan(4.5));
+  });
+
+  testWidgets('a raised button on a quiet area is lighter than it in dark', (
+    tester,
+  ) async {
+    await pumpZ(
+      tester,
+      ZSmallButton(
+        'Change',
+        kind: ZSmallKind.raised,
+        onFill: true,
+        onPressed: () {},
+      ),
+      dark: true,
+    );
+    final color = tester
+        .widgetList<Container>(find.byType(Container))
+        .map((box) => box.decoration)
+        .whereType<BoxDecoration>()
+        .single
+        .color!;
+    expect(
+      color.computeLuminance(),
+      greaterThan(ZColors.dark.fill.computeLuminance()),
+    );
   });
 }

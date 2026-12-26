@@ -75,6 +75,7 @@ class DotMonths extends StatelessWidget {
             painter: _DotsPainter(
               accent: z.accent,
               gold: z.goldMark,
+              tones: context.art.chart,
               goldDay:
                   goldDay?.year == month.year && goldDay?.month == month.month
                   ? goldDay?.day
@@ -103,7 +104,9 @@ class _DotsPainter extends CustomPainter {
     required this.accent,
     required this.gold,
     required this.goldDay,
+    required this.tones,
   });
+  final ChartTones tones;
   final DateTime month;
   final DateTime today;
   final Set<int> trained;
@@ -151,12 +154,7 @@ class _DotsPainter extends CustomPainter {
         _light(canvas, at, ChartPalette.dotGlow, 4, 1);
         _dot(canvas, at, 4, ChartPalette.dotOn);
       } else {
-        _dot(
-          canvas,
-          at,
-          3,
-          age < 0 ? ChartPalette.dotAhead : ChartPalette.dotOff,
-        );
+        _dot(canvas, at, 3, age < 0 ? tones.dotAhead : tones.dotOff);
       }
     }
   }
@@ -168,5 +166,6 @@ class _DotsPainter extends CustomPainter {
       accent != old.accent ||
       gold != old.gold ||
       goldDay != old.goldDay ||
+      tones != old.tones ||
       !setEquals(trained, old.trained);
 }

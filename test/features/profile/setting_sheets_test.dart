@@ -5,6 +5,8 @@ import 'package:zenith/domain/profile.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/controls.dart';
 
+import '../../helpers/contrast.dart';
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import 'profile_harness.dart';
 
@@ -151,5 +153,20 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('7'), findsOneWidget);
     await expectAccessibleTargets(tester);
+  });
+
+  testWidgets('goals to choose from can be told from the dark sheet', (
+    tester,
+  ) async {
+    final stores = sampleStores();
+    await stores.phone!.chooseAppearance(Appearance.dark);
+    await pumpProfile(tester, stores);
+    await tap(tester, RegExp('^Weekly goal'));
+
+    final ground = groundsOf(tester, find.text('7')).single;
+    expect(contrastOf(ground, ZColors.dark.card), greaterThan(1.2));
+    expect(groundsOf(tester, find.text('3')), [ZColors.dark.selected]);
+    expectTextsRead(tester, find.bySemanticsLabel('7').first);
+    expectTextsRead(tester, find.bySemanticsLabel('3').first);
   });
 }

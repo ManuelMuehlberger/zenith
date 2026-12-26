@@ -167,7 +167,7 @@ class ZCalendar extends StatelessWidget {
   Widget _framed(BuildContext context, Widget cover) => Container(
     padding: const EdgeInsets.all(3),
     decoration: BoxDecoration(
-      gradient: context.z.gold,
+      gradient: context.z.goldFrame,
       // A cover of 38 has a corner of 9.5.
       borderRadius: const BorderRadius.all(Radius.circular(12.5)),
       boxShadow: ZShadows.goldGlow,

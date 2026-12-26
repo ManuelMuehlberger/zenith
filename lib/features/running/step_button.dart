@@ -52,7 +52,7 @@ class StepButton extends StatelessWidget {
               ? z.trainingRaised
               : step == null
               ? z.line
-              : z.page,
+              : z.fill,
         ),
         child: ZGlyph(
           icon,

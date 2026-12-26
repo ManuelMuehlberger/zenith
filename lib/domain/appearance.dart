@@ -6,6 +6,10 @@ enum Appearance {
 
   const Appearance(this.label, this.choice);
 
+  /// The one stored as [name]. Without a known name the phone decides.
+  static Appearance named(String? name) =>
+      values.asNameMap()[name] ?? Appearance.automatic;
+
   /// What the setting shows as its value.
   final String label;
 

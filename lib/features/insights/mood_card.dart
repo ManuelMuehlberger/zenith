@@ -77,7 +77,7 @@ class MoodCard extends StatelessWidget {
         Row(
           children: [
             const Expanded(child: Text('Mood', style: ZText.label)),
-            CardArrow(context.z.ink),
+            CardArrow(context.z.onAccent),
           ],
         ),
         const SizedBox(height: 20),

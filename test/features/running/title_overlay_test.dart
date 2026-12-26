@@ -1,8 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/cover.dart';
 
+import '../../helpers/dark.dart';
 import 'running_harness.dart';
 
 Future<void> _fresh(SampleStores stores) => stores.session.start(
@@ -65,5 +68,31 @@ void main() {
     await _start(tester, size: const Size(320, 480));
     expect(tester.takeException(), isNull);
     expect(find.textContaining('exercises, about'), findsNothing);
+  });
+
+  testWidgets('the large cover has the shadow of its appearance', (
+    tester,
+  ) async {
+    for (final dark in [false, true]) {
+      setPhoneDark(tester, dark: dark);
+      await _start(tester);
+      final tones = dark ? ShadowTones.dark : ShadowTones.light;
+
+      expect(
+        find.ancestor(
+          of: find.byType(WorkoutCover),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Container &&
+                widget.decoration is BoxDecoration &&
+                listEquals(
+                  (widget.decoration! as BoxDecoration).boxShadow,
+                  tones.startCover,
+                ),
+          ),
+        ),
+        findsOneWidget,
+      );
+    }
   });
 }

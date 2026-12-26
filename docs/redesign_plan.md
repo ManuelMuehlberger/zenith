@@ -554,7 +554,7 @@ Kept up to date in `docs/roadmap.md`.
 | | What | Needs first |
 |---|---|---|
 | **L1** | Real 3D medals with new models in the achievement sheet | New models |
-| **L2** | Dark mode: a second `ZColors` and `palettes.dart`, "Appearance" in Profile | Design |
+| **L2** | Dark mode: a second `ZColors` and `ZArt`, "Appearance" in Profile. Built, see chapter 2 of `DESIGN.md` | – |
 | **L3** | Pictures for the bundled exercises | A source with a clear licence |
 | **L4** | Rest timer on the lock screen (Live Activity, Android notification) | Result of D5, point 5 |
 

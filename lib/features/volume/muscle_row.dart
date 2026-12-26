@@ -49,7 +49,7 @@ class MuscleRow extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.fromLTRB(10, 3, 10, 2),
         decoration: BoxDecoration(
-          color: selected ? context.z.page : null,
+          color: selected ? context.z.fill : null,
           borderRadius: const BorderRadius.all(
             Radius.circular(ZSize.fieldCorner),
           ),

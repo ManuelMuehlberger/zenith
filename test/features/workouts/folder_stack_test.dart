@@ -9,6 +9,7 @@ import 'package:zenith/features/workouts/workouts_selection.dart';
 import 'package:zenith/ui/cover.dart';
 import 'package:zenith/ui/icons.dart';
 
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import 'workouts_harness.dart';
 
@@ -116,5 +117,14 @@ void main() {
     await tap(tester, 'Travel, 2 workouts');
     expect(tester.takeException(), isNull);
     await expectAccessibleTargets(tester);
+  });
+
+  testWidgets('its name and number read on the pocket in dark', (tester) async {
+    await pumpZ(tester, inDark(_folder(3)));
+
+    expectTextsRead(
+      tester,
+      find.ancestor(of: find.text('3 workouts'), matching: find.byType(Wrap)),
+    );
   });
 }

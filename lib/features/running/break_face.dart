@@ -205,8 +205,8 @@ class _BreakButtons extends StatelessWidget {
         Expanded(
           child: _RestButton(
             'Skip',
-            color: z.card,
-            ink: z.ink,
+            color: z.paper,
+            ink: z.onPaper,
             onPressed: () =>
                 controller.press(() => unawaited(controller.skipRest())),
           ),

@@ -3,32 +3,10 @@ import 'package:material_ui/material_ui.dart';
 /// The muscle figure.
 // policy: allow-public-api redesign contract
 abstract final class FigurePalette {
-  /// Tones of the amounts, by share of the largest group.
-  // Moves to ZArt.
-  static const none = Color(0xFFCDD0CB);
-  // Moves to ZArt.
-  static const light = Color(0xFFF7B5A2);
-  // Moves to ZArt.
-  static const medium = Color(0xFFFF6A48);
-  // Moves to ZArt.
-  static const strong = Color(0xFFC4320F);
-
   /// Roles of a muscle in an exercise.
   static const main = Color(0xFFFF5330);
-  // Moves to ZArt.
-  static const helper = Color(0xFFF7B5A2);
-
   static const noneOnDark = Color(0xFF4A4D4D);
 
-  /// The parts that are never coloured.
-  // Moves to ZArt.
-  static const body = Color(0xFFE3E5E1);
-  // Moves to ZArt.
-  static const detail = Color(0xFFD3D6D1);
-  // Moves to ZArt.
-  static const hair = Color(0xFFA9ADA8);
-  // Moves to ZArt.
-  static const ponytail = Color(0xFF979C96);
   static const bodyOnDark = Color(0xFF353838);
   static const detailOnDark = Color(0xFF414545);
   static const hairOnDark = Color(0xFF5E6262);
@@ -55,15 +33,15 @@ class FigureTones {
   });
 
   static const inLight = FigureTones(
-    none: FigurePalette.none,
-    light: FigurePalette.light,
-    medium: FigurePalette.medium,
-    strong: FigurePalette.strong,
-    helper: FigurePalette.helper,
-    body: FigurePalette.body,
-    detail: FigurePalette.detail,
-    hair: FigurePalette.hair,
-    ponytail: FigurePalette.ponytail,
+    none: Color(0xFFCDD0CB),
+    light: Color(0xFFF7B5A2),
+    medium: Color(0xFFFF6A48),
+    strong: Color(0xFFC4320F),
+    helper: Color(0xFFF7B5A2),
+    body: Color(0xFFE3E5E1),
+    detail: Color(0xFFD3D6D1),
+    hair: Color(0xFFA9ADA8),
+    ponytail: Color(0xFF979C96),
   );
 
   static const inDark = FigureTones(

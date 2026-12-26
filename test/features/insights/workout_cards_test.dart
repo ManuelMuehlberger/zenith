@@ -1,9 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/features/insights/workout_cards.dart';
+import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/cover.dart';
 
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import 'insights_harness.dart';
 
@@ -109,5 +112,24 @@ void main() {
     // 25 whole weeks and the Monday of this one.
     final average = (counted / (176 / 7) * 10).round() / 10;
     expect(find.text('$average a week'), findsOneWidget);
+  });
+
+  testWidgets('the dots of 6 months stand out in dark', (tester) async {
+    await pumpCard(
+      tester,
+      inDark(WorkoutsTile(data: read(Timeframe.months6), onTap: () {})),
+    );
+
+    expect(
+      find.descendant(
+        of: find.byType(WorkoutsTile),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is CustomPaint &&
+              '${widget.painter.runtimeType}' == '_DotsPainter',
+        ),
+      ),
+      paints..circle(color: ChartTones.dark.bar),
+    );
   });
 }

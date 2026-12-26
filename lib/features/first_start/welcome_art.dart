@@ -34,8 +34,8 @@ Path _shape(CoverFamily family) => parseCoverPath(
   ).shapes.last.d,
 );
 
-/// The tiles at the top of the welcome page. It stands still: nothing loops
-/// (MO1).
+/// The tiles at the top of the welcome page, the same in both appearances. It
+/// stands still: nothing loops (MO1).
 // policy: allow-public-api the picture of the welcome step.
 class WelcomeArt extends StatelessWidget {
   const WelcomeArt({required this.height, super.key});
@@ -49,7 +49,7 @@ class WelcomeArt extends StatelessWidget {
       ),
       child: CustomPaint(
         size: Size(double.infinity, height),
-        painter: _Tiles(context.z),
+        painter: const _Tiles(ZColors.light),
       ),
     ),
   );

@@ -7,6 +7,7 @@ import 'package:zenith/domain/profile.dart';
 import 'package:zenith/domain/wording.dart';
 import 'package:zenith/features/insights/weight_lifted_card.dart';
 
+import '../../helpers/dark.dart';
 import 'insights_harness.dart';
 
 RawImage _picture(WidgetTester tester) => tester.widget(find.byType(RawImage));
@@ -85,5 +86,19 @@ void main() {
   testWidgets('no card when nothing was lifted', (tester) async {
     final stores = await oneWorkout(ExerciseKind.cardio);
     expect(WeightLiftedCard.of(read(Timeframe.days7, stores)), isNull);
+  });
+
+  testWidgets('draws again when the appearance changes', (tester) async {
+    Future<void> show(Brightness brightness) => pumpCard(
+      tester,
+      inDark(
+        const WeightLiftedCard(parts: [100, 200], unit: WeightUnit.kg),
+        dark: brightness == Brightness.dark,
+      ),
+    );
+    await show(Brightness.light);
+    final light = _picture(tester).image;
+    await show(Brightness.dark);
+    expect(_picture(tester).image, isNot(same(light)));
   });
 }

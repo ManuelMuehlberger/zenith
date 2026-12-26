@@ -5,24 +5,38 @@ import 'package:material_ui/material_ui.dart';
 abstract final class RunningPalette {
   /// The filling of a break, dark enough for white text.
   static const restFill = Color(0xFFB3380F);
-
-  /// The open part of the current exercise in the progress line.
-  // Moves to ZArt.
-  static const openSets = Color(0xFFFFB9A6);
 }
 
 /// The running workout.
 @immutable
 // policy: allow-public-api a palette of ZArt.
 class RunningTones {
-  const RunningTones({required this.openSets});
+  const RunningTones({
+    required this.openSets,
+    required this.openMark,
+    required this.wheelBand,
+  });
 
-  static const light = RunningTones(openSets: RunningPalette.openSets);
+  static const light = RunningTones(
+    openSets: Color(0xFFFFB9A6),
+    openMark: Color(0xFF6C706C),
+    wheelBand: Color(0xFFEFF0ED),
+  );
 
-  static const dark = RunningTones(openSets: Color(0xFF6B2C1C));
+  static const dark = RunningTones(
+    openSets: Color(0xFF6B2C1C),
+    openMark: Color(0xFF868B87),
+    wheelBand: Color(0xFFE2E4E0),
+  );
 
   /// The open part of the current exercise in the progress line.
   final Color openSets;
+
+  /// The ring around the number of a set that is still to come.
+  final Color openMark;
+
+  /// Behind the value in the middle of the number wheel, which stays white.
+  final Color wheelBand;
 }
 
 /// Plates, bar and the light on them.
@@ -65,26 +79,12 @@ abstract final class PlatePalette {
   /// The parts of the solid pickers, and their shadows on the sheet and on each
   /// other.
   static const steel = Color(0xFFDFE3E0);
-  // Moves to ZArt.
-  static const solidDark = Color(0xFF1B1D1D);
   static const solidAccent = Color(0xFFFF5330);
   static const solidFrame = Color(0xFFC3C8C4);
   static const solidBoard = Color(0xFF8B928E);
   static const solidJoint = Color(0xFF5B615E);
-  // Moves to ZArt.
-  static const solidCushion = Color(0xFF2B2F2F);
   static const solidIdle = Color(0xFFD3D6D2);
   static const solidInk = Color(0xFF141515);
-  // Moves to ZArt.
-  static const solidTick = Color(0xFF9A9F9B);
-  // Moves to ZArt.
-  static const solidNumber = Color(0xFF5A5D5A);
-  // Moves to ZArt.
-  static const solidOwn = Color(0xFFB93414);
-  // Moves to ZArt.
-  static const solidShade = Color(0x33141515);
-  // Moves to ZArt.
-  static const solidContact = Color(0x59141515);
 
   /// The plates of the bar on Home.
   static const viewDark = Color(0xFF2C2E2E);
@@ -130,13 +130,13 @@ class PickerTones {
   });
 
   static const light = PickerTones(
-    solidDark: PlatePalette.solidDark,
-    solidCushion: PlatePalette.solidCushion,
-    solidTick: PlatePalette.solidTick,
-    solidNumber: PlatePalette.solidNumber,
-    solidOwn: PlatePalette.solidOwn,
-    solidShade: PlatePalette.solidShade,
-    solidContact: PlatePalette.solidContact,
+    solidDark: Color(0xFF1B1D1D),
+    solidCushion: Color(0xFF2B2F2F),
+    solidTick: Color(0xFF9A9F9B),
+    solidNumber: Color(0xFF5A5D5A),
+    solidOwn: Color(0xFFB93414),
+    solidShade: Color(0x33141515),
+    solidContact: Color(0x59141515),
   );
 
   static const dark = PickerTones(

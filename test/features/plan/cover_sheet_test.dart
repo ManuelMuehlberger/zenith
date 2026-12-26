@@ -6,9 +6,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/cover.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/features/plan/plan_page.dart';
+import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/cover.dart';
 
 import '../../helpers/cover_picture.dart';
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import 'plan_harness.dart';
 
@@ -136,5 +138,25 @@ void main() {
     await tap(tester, 'Change cover, now Mosaic');
 
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('its colours are those of the cards in dark', (tester) async {
+    setPhoneDark(tester);
+    await pumpPlan(tester);
+    await tap(tester, 'Change cover, now Mosaic');
+
+    final dots = {
+      for (final box in tester.widgetList<Container>(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.byType(Container),
+        ),
+      ))
+        if (box.decoration case BoxDecoration(:final color?)) color,
+    };
+    final looks = CoverTones.dark.looks;
+    expect(dots, contains(looks[CoverColor.orange.index].background));
+    expect(dots, contains(looks[CoverColor.peach.index].background));
+    expectTextsRead(tester, find.byType(BottomSheet));
   });
 }

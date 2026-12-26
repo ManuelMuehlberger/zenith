@@ -3,36 +3,11 @@ import 'package:material_ui/material_ui.dart';
 /// The only shadows of the app (SZ2).
 // policy: allow-public-api redesign contract
 abstract final class ZShadows {
-  // Moves to ZArt.
-  static const header = [
-    BoxShadow(color: Color(0x14141515), offset: Offset(0, 2), blurRadius: 10),
-  ];
-  // Moves to ZArt.
-  static const note = [
-    BoxShadow(color: Color(0x4D141515), offset: Offset(0, 8), blurRadius: 24),
-  ];
-  // Moves to ZArt.
-  static const largeCover = [
-    BoxShadow(color: Color(0x3D141515), offset: Offset(0, 8), blurRadius: 18),
-  ];
-  // Moves to ZArt.
-  static const stackedCard = [
-    BoxShadow(color: Color(0x24141515), offset: Offset(0, -3), blurRadius: 14),
-  ];
-  // Moves to ZArt.
-  static const folderPocket = [
-    BoxShadow(color: Color(0x2E141515), offset: Offset(0, -4), blurRadius: 14),
-  ];
-
   /// Around a gold mark on a dark ground, and below the gold circle on Home
   /// (CO7).
   static const goldGlow = [BoxShadow(color: Color(0x99F3D48E), blurRadius: 10)];
   static const goldCircle = [
     BoxShadow(color: Color(0x47B48228), offset: Offset(0, 2), blurRadius: 10),
-  ];
-  // Moves to ZArt.
-  static const medal = [
-    BoxShadow(color: Color(0x38141515), offset: Offset(0, 8), blurRadius: 16),
   ];
 }
 
@@ -51,15 +26,39 @@ class ShadowTones {
     required this.liftedRow,
     required this.coverButton,
     required this.smallCover,
+    required this.runningBar,
+    required this.startCover,
+    required this.cardEdge,
+    required this.folderEdge,
   });
 
   static const light = ShadowTones(
-    header: ZShadows.header,
-    note: ZShadows.note,
-    largeCover: ZShadows.largeCover,
-    stackedCard: ZShadows.stackedCard,
-    folderPocket: ZShadows.folderPocket,
-    medal: ZShadows.medal,
+    header: [
+      BoxShadow(color: Color(0x14141515), offset: Offset(0, 2), blurRadius: 10),
+    ],
+    note: [
+      BoxShadow(color: Color(0x4D141515), offset: Offset(0, 8), blurRadius: 24),
+    ],
+    largeCover: [
+      BoxShadow(color: Color(0x3D141515), offset: Offset(0, 8), blurRadius: 18),
+    ],
+    stackedCard: [
+      BoxShadow(
+        color: Color(0x24141515),
+        offset: Offset(0, -3),
+        blurRadius: 14,
+      ),
+    ],
+    folderPocket: [
+      BoxShadow(
+        color: Color(0x2E141515),
+        offset: Offset(0, -4),
+        blurRadius: 14,
+      ),
+    ],
+    medal: [
+      BoxShadow(color: Color(0x38141515), offset: Offset(0, 8), blurRadius: 16),
+    ],
     openCard: [
       BoxShadow(
         color: Color.from(
@@ -108,6 +107,32 @@ class ShadowTones {
         blurRadius: 10,
       ),
     ],
+    runningBar: [
+      BoxShadow(
+        color: Color.from(
+          alpha: .14,
+          red: 0x14 / 255,
+          green: 0x15 / 255,
+          blue: 0x15 / 255,
+        ),
+        offset: Offset(0, -6),
+        blurRadius: 24,
+      ),
+    ],
+    startCover: [
+      BoxShadow(
+        color: Color.from(
+          alpha: .24,
+          red: 0x14 / 255,
+          green: 0x15 / 255,
+          blue: 0x15 / 255,
+        ),
+        offset: Offset(0, 8),
+        blurRadius: 18,
+      ),
+    ],
+    cardEdge: Color.from(alpha: .28, red: 1, green: 1, blue: 1),
+    folderEdge: Color.from(alpha: .7, red: 1, green: 1, blue: 1),
   );
 
   static const dark = ShadowTones(
@@ -153,6 +178,18 @@ class ShadowTones {
     smallCover: [
       BoxShadow(color: Color(0x59000000), offset: Offset(0, 4), blurRadius: 10),
     ],
+    runningBar: [
+      BoxShadow(
+        color: Color(0x99000000),
+        offset: Offset(0, -6),
+        blurRadius: 24,
+      ),
+    ],
+    startCover: [
+      BoxShadow(color: Color(0x80000000), offset: Offset(0, 8), blurRadius: 18),
+    ],
+    cardEdge: Color(0x2EFFFFFF),
+    folderEdge: Color(0x24FFFFFF),
   );
 
   final List<BoxShadow> header,
@@ -167,4 +204,13 @@ class ShadowTones {
 
   /// The button on the cover of a workout, and the cover on its progress.
   final List<BoxShadow> coverButton, smallCover;
+
+  /// Above the bar of a running workout, which lies over the cards of a page.
+  final List<BoxShadow> runningBar;
+
+  /// The cover a new workout starts with, before it moves into the header.
+  final List<BoxShadow> startCover;
+
+  /// The light along the upper edge of a card and of a folder in the stack.
+  final Color cardEdge, folderEdge;
 }

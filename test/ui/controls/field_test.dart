@@ -79,4 +79,21 @@ void main() {
       );
     }
   });
+
+  testWidgets('a field stands out from the sheet in dark', (tester) async {
+    final text = TextEditingController();
+    addTearDown(text.dispose);
+    await pumpZ(
+      tester,
+      ZTextField(label: 'Notes', controller: text),
+      dark: true,
+    );
+
+    final fill = tester
+        .widget<TextField>(find.byType(TextField))
+        .decoration!
+        .fillColor;
+    expect(fill, ZColors.dark.fill);
+    expect(fill, isNot(ZColors.dark.card));
+  });
 }

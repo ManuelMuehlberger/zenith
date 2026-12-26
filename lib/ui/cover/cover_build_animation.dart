@@ -185,7 +185,6 @@ class _CoverBuildAnimationState extends State<CoverBuildAnimation>
             animation: _controller,
             spec: widget.spec,
             cover: PreparedCover.of(widget.spec),
-            color: widget.spec.color,
             mosaic: isMissing && widget.spec.style == CoverStyle.mosaic,
             hasPhoto: !isMissing,
             photo: photo,
@@ -194,7 +193,9 @@ class _CoverBuildAnimationState extends State<CoverBuildAnimation>
             card: widget.card,
             gold: widget.gold,
             goldMark: context.z.goldMark,
-            goldFrame: context.z.gold,
+            goldFrame: context.z.goldFrame,
+            look: context.art.covers.looks[widget.spec.color.index],
+            shadow: context.art.shadows.largeCover.single,
           ),
         ),
       ),
@@ -207,7 +208,6 @@ class _BuildPainter extends CustomPainter {
     required this.animation,
     required this.spec,
     required this.cover,
-    required this.color,
     required this.mosaic,
     required this.hasPhoto,
     required this.photo,
@@ -217,14 +217,19 @@ class _BuildPainter extends CustomPainter {
     required this.gold,
     required this.goldMark,
     required this.goldFrame,
+    required this.look,
+    required this.shadow,
   }) : super(repaint: animation);
   final CoverGold? gold;
   final Color goldMark;
   final Gradient goldFrame;
+
+  /// The card whose colour fills the screen.
+  final CoverLook look;
+  final BoxShadow shadow;
   final AnimationController animation;
   final CoverSpec spec;
   final PreparedCover cover;
-  final CoverColor color;
   final bool mosaic;
 
   /// An own picture takes the place of the drawn style.
@@ -233,8 +238,6 @@ class _BuildPainter extends CustomPainter {
   final int sets;
   final Rect target;
   final Rect? card;
-
-  CoverLook get _look => CoverPalette.looks[color.index];
 
   double _shrinkFrom() => _shrinkStart(sets, gold: gold != null);
 
@@ -265,7 +268,7 @@ class _BuildPainter extends CustomPainter {
       canvas,
       rect,
       corner,
-      shadow: true,
+      shadow: shadow,
       ring: CoverPalette.largeHairline,
     );
     // The gold goes while the cover moves into its card.
@@ -278,9 +281,9 @@ class _BuildPainter extends CustomPainter {
       // The empty places of a mosaic show while it is built. The other styles
       // are drawn for their own ground and would not be seen on any other.
       background: hasPhoto
-          ? _look.background
+          ? look.background
           : mosaic && moved == 0
-          ? Color.alphaBlend(CoverPalette.emptyPlace, _look.background)
+          ? Color.alphaBlend(CoverPalette.emptyPlace, look.background)
           : cover.art.background,
       ghost: !hasPhoto && cover.art.ghost,
       content: (canvas) {
@@ -349,8 +352,8 @@ class _BuildPainter extends CustomPainter {
         Radius.circular(into == null ? 0 : ZSize.cardCorner * shrink),
       ),
       Paint()
-        ..color = _look.background.withValues(alpha: opacity)
-        ..shader = _look.gradient?.createShader(rect),
+        ..color = look.background.withValues(alpha: opacity)
+        ..shader = look.gradient?.createShader(rect),
     );
   }
 
@@ -407,6 +410,8 @@ class _BuildPainter extends CustomPainter {
   bool shouldRepaint(_BuildPainter old) =>
       old.cover.key != cover.key ||
       old.gold != gold ||
+      old.look != look ||
+      old.shadow != shadow ||
       old.photo != photo ||
       old.hasPhoto != hasPhoto ||
       old.target != target ||

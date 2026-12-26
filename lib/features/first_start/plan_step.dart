@@ -153,7 +153,7 @@ class PlanStep extends StatelessWidget {
     height: ZSize.coverInRow,
     alignment: Alignment.center,
     decoration: BoxDecoration(
-      color: context.z.page,
+      color: context.z.fill,
       borderRadius: const BorderRadius.all(Radius.circular(ZSize.iconCorner)),
     ),
     child: const ZGlyph(ZIcon.add, size: 22),

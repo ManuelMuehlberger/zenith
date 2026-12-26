@@ -36,7 +36,7 @@ class BestLine extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: hint?.isNew ?? false
-              ? ZText.smallStrong.copyWith(color: z.peach)
+              ? ZText.smallStrong.copyWith(color: z.peachOnDark)
               : ZText.small.copyWith(color: z.onNightSoft),
         ),
       );

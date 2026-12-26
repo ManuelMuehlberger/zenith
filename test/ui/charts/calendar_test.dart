@@ -123,31 +123,35 @@ void main() {
   });
 
   testWidgets('a gold day has a frame around its cover', (tester) async {
-    await pumpZ(
-      tester,
-      ZCalendar(
-        from: DateTime(2026, 12),
-        to: DateTime(2026, 12, 31),
-        today: DateTime(2026, 12, 19),
-        days: [
-          ZCalendarDay(
-            date: DateTime(2026, 12, 19),
-            cover: const SizedBox.square(key: Key('cover'), dimension: 38),
-            gold: true,
-          ),
-        ],
-        onTap: (_) {},
-      ),
-    );
+    for (final dark in [false, true]) {
+      await pumpZ(
+        tester,
+        ZCalendar(
+          from: DateTime(2026, 12),
+          to: DateTime(2026, 12, 31),
+          today: DateTime(2026, 12, 19),
+          days: [
+            ZCalendarDay(
+              date: DateTime(2026, 12, 19),
+              cover: const SizedBox.square(key: Key('cover'), dimension: 38),
+              gold: true,
+            ),
+          ],
+          onTap: (_) {},
+        ),
+        dark: dark,
+      );
+      await tester.pumpAndSettle();
 
-    final frame = tester.widget<Container>(
-      find
-          .ancestor(
-            of: find.byKey(const Key('cover')),
-            matching: find.byType(Container),
-          )
-          .first,
-    );
-    expect((frame.decoration! as BoxDecoration).gradient, ZColors.light.gold);
+      final frame = tester.widget<Container>(
+        find
+            .ancestor(
+              of: find.byKey(const Key('cover')),
+              matching: find.byType(Container),
+            )
+            .first,
+      );
+      expect((frame.decoration! as BoxDecoration).gradient, ZColors.light.gold);
+    }
   });
 }

@@ -95,4 +95,17 @@ void main() {
       ],
     );
   });
+
+  test('each ground has its colours in both appearances', () {
+    for (final tones in [MedalTones.light, MedalTones.dark]) {
+      expect(
+        [for (final ground in MedalGround.values) ground.colorsIn(tones)],
+        [tones.peachGround, tones.steelGround, tones.goldGround],
+      );
+    }
+    expect(
+      MedalGround.steel.colorsIn(MedalTones.dark),
+      isNot(MedalGround.steel.colorsIn(MedalTones.light)),
+    );
+  });
 }

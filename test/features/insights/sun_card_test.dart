@@ -6,6 +6,8 @@ import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/insights/sun_card.dart';
 import 'package:zenith/features/insights/sun_painter.dart';
 
+import '../../helpers/contrast.dart';
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import 'sun_fixtures.dart';
 
@@ -195,5 +197,16 @@ void main() {
       tester.getBottomLeft(find.text('since January 2025')).dy - card.top,
       lessThan(painter.layout.edgeAt(card.width, 3) - 5),
     );
+  });
+
+  testWidgets('its words read on the dark sky', (tester) async {
+    await pumpZ(tester, inDark(SunCard(report: _months, unit: WeightUnit.kg)));
+
+    final sky =
+        (tester.widget<CustomPaint>(_picture).painter! as SunPainter).tones.sky;
+    for (final text in ['28,800 kg', '6 workouts', 'since October 2026']) {
+      final color = tester.widget<Text>(find.text(text)).style!.color!;
+      expect(contrastOf(color, sky), greaterThan(4.5), reason: text);
+    }
   });
 }

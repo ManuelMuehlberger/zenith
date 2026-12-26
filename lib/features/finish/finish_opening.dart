@@ -159,7 +159,7 @@ class _FinishOpeningState extends State<FinishOpening>
   @override
   Widget build(BuildContext context) {
     final targets = _targets;
-    final look = CoverPalette.looks[widget.spec.color.index];
+    final look = context.art.covers.looks[widget.spec.color.index];
     // Hides the page until it is measured.
     if (targets == null) {
       return DecoratedBox(

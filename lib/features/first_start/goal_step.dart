@@ -83,7 +83,11 @@ class GoalStep extends StatelessWidget {
       child: Center(
         child: CustomPaint(
           size: Size.square(math.min(_disc, width)),
-          painter: _Disc(full: count <= goal, open: context.z.dashed),
+          painter: _Disc(
+            full: count <= goal,
+            open: context.z.dashed,
+            shadow: context.art.shadows.medal.single.scale(0.5),
+          ),
         ),
       ),
     ),
@@ -91,9 +95,10 @@ class GoalStep extends StatelessWidget {
 }
 
 class _Disc extends CustomPainter {
-  const _Disc({required this.full, required this.open});
+  const _Disc({required this.full, required this.open, required this.shadow});
   final bool full;
   final Color open;
+  final BoxShadow shadow;
 
   static const _dashes = 20;
 
@@ -101,7 +106,6 @@ class _Disc extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     if (full) {
-      final shadow = ZShadows.medal.single.scale(0.5);
       canvas.drawCircle(
         rect.center + shadow.offset,
         rect.width / 2,
@@ -122,5 +126,6 @@ class _Disc extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Disc old) => full != old.full || open != old.open;
+  bool shouldRepaint(_Disc old) =>
+      full != old.full || open != old.open || shadow != old.shadow;
 }

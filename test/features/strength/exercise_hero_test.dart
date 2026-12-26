@@ -7,7 +7,9 @@ import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/strength/exercise_hero.dart';
 import 'package:zenith/features/strength/exercise_chart.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import 'strength_harness.dart';
 
@@ -292,5 +294,36 @@ void main() {
       today.subtract(const Duration(days: 20)),
     );
     expect(chart.points.last.gapFrom, isNull);
+  });
+
+  testWidgets('keeps its dark words and swatch on orange in dark', (
+    tester,
+  ) async {
+    await pumpZ(
+      tester,
+      inDark(
+        ExerciseHero(
+          report: ExerciseReport(
+            exercise: exercise('a'),
+            sessions: two,
+            gainKg: 6,
+            bestKg: 60,
+          ),
+          frame: Timeframe.weeks4,
+          unit: WeightUnit.kg,
+          today: today,
+          selected: null,
+          onSelected: (_) {},
+        ),
+      ),
+    );
+
+    expectTextsRead(tester, find.byType(ExerciseHero));
+    final colors = tester
+        .widgetList<Container>(find.byType(Container))
+        .map((box) => box.decoration)
+        .whereType<BoxDecoration>()
+        .map((d) => d.color);
+    expect(colors, contains(ZColors.dark.onAccent));
   });
 }

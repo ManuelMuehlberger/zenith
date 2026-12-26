@@ -19,7 +19,8 @@ const _deep = 36.0;
 const _slant = 0.8;
 
 /// What the picture shows. [height] is that of the card, [top] the room above
-/// the picture for a title that grew.
+/// the picture for a title that grew. The [tones] belong to it, or it would keep
+/// those of the other appearance.
 typedef LiftedPicture = ({
   String text,
   List<double> parts,
@@ -27,6 +28,7 @@ typedef LiftedPicture = ({
   double height,
   double top,
   double ratio,
+  LiftedTones tones,
 });
 
 /// The size of the letters as a share of the largest one: smaller for longer
@@ -113,6 +115,7 @@ void _paintWater(
   Canvas canvas,
   Path rings,
   Path? newest,
+  Color water,
   Color tone,
   Color newestTone,
 ) {
@@ -121,7 +124,7 @@ void _paintWater(
   canvas
     ..save()
     ..clipPath(newest)
-    ..drawColor(LiftedPalette.water, BlendMode.srcOver)
+    ..drawColor(water, BlendMode.srcOver)
     ..drawPath(rings, Paint()..color = newestTone)
     ..restore();
 }
@@ -132,6 +135,7 @@ void _paintLight(
   Rect card,
   Path rings,
   Path? newest,
+  Color water,
   List<LetterInk> ink,
 ) {
   canvas.saveLayer(card, Paint());
@@ -139,6 +143,7 @@ void _paintLight(
     canvas,
     rings,
     newest,
+    water,
     LiftedPalette.rippleLit,
     LiftedPalette.newestLit,
   );
@@ -216,20 +221,15 @@ ui.Image drawLiftedPicture(LiftedPicture picture) {
     _addLoop(newest, ringLoop(field, drops.last, drops.last.radius));
   }
 
+  final LiftedTones(:water, :ripple) = picture.tones;
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder)..scale(picture.ratio);
   final card = Offset.zero & Size(picture.width, picture.height);
   canvas
     ..clipRect(card)
-    ..drawColor(LiftedPalette.water, BlendMode.srcOver);
-  _paintWater(
-    canvas,
-    rings,
-    newest,
-    LiftedPalette.ripple,
-    LiftedPalette.newest,
-  );
-  _paintLight(canvas, card, rings, newest, ink);
+    ..drawColor(water, BlendMode.srcOver);
+  _paintWater(canvas, rings, newest, water, ripple, LiftedPalette.newest);
+  _paintLight(canvas, card, rings, newest, water, ink);
   _paintNumber(canvas, picture, face, scale);
   face.dispose();
 

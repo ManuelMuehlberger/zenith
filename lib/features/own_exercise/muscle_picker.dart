@@ -35,7 +35,7 @@ class MusclePicker extends StatelessWidget {
       _Slot(
         title: 'Helping muscles',
         value: helpers.isEmpty ? 'None' : helpers,
-        dot: FigurePalette.helper,
+        dot: context.art.figure.helper,
         selected: controller.mode == TapMode.help,
         onTap: () => controller.mode = TapMode.help,
       ),
@@ -135,7 +135,7 @@ class _Slot extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 60),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: selected ? z.selected : z.page,
+          color: selected ? z.selected : z.fill,
           borderRadius: const BorderRadius.all(
             Radius.circular(ZSize.fieldCorner),
           ),
@@ -160,7 +160,7 @@ class _Slot extends StatelessWidget {
                   child: Text(
                     title,
                     style: ZText.tiny.copyWith(
-                      color: selected ? z.onNightSoft : z.inkSoft,
+                      color: selected ? z.onSelectedSoft : z.inkSoft,
                     ),
                   ),
                 ),

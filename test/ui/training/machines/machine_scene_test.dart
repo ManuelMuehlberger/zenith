@@ -2,7 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/plate_machine.dart';
 import 'package:zenith/domain/profile.dart';
+import 'package:zenith/theme/palettes.dart';
+import 'package:zenith/ui/solid/light.dart';
 import 'package:zenith/ui/training/machines/lock_motion.dart';
+import 'package:zenith/ui/training/machines/machine_kit.dart';
 import 'package:zenith/ui/training/machines/machine_scene.dart';
 import 'package:zenith/ui/training/plate_stack.dart';
 import 'package:zenith/ui/training/solid_plates.dart';
@@ -114,4 +117,18 @@ void main() {
       }
     });
   }
+
+  test('each appearance has a model with its own rubber', () {
+    final light = modelOf(PlateMachine.legPress);
+    final dark = modelOf(PlateMachine.legPress, PickerTones.dark);
+
+    expect(dark, isNot(same(light)));
+    expect(dark, same(modelOf(PlateMachine.legPress, PickerTones.dark)));
+    bool has(MachineModel model, Stuff stuff) => model.groups.any(
+      (group) => group.solids.parts.any((part) => part.stuff == stuff),
+    );
+    expect(has(dark, Parts.rubber(PickerTones.dark)), isTrue);
+    expect(has(dark, Parts.rubber(PickerTones.light)), isFalse);
+    expect(has(light, Parts.rubber(PickerTones.light)), isTrue);
+  });
 }

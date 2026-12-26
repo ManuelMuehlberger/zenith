@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/training/solid_plates.dart';
 import 'package:zenith/ui/training/stack_scene.dart';
 
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 
 void main() {
@@ -142,5 +144,24 @@ void main() {
     final motion = StackMotion(2)..go(5, still: true);
     expect((motion.at, motion.hung, motion.pin), (5, 5, 1));
     expect(motion.step(.2), isFalse);
+  });
+
+  test('its shadow follows the appearance of the sheet', () {
+    final numbers = SolidNumbers();
+    addTearDown(numbers.dispose);
+    for (final tones in [PickerTones.light, PickerTones.dark]) {
+      final scene = StackScene(
+        motion: StackMotion(3),
+        count: 12,
+        label: (place) => '$place',
+        numbers: numbers,
+        height: 300,
+        tones: tones,
+      );
+      expect(
+        (Canvas canvas) => scene.paint(canvas, const Size(350, 300)),
+        paintsColour(tones.solidContact),
+      );
+    }
   });
 }

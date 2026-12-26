@@ -4,10 +4,6 @@ import 'package:material_ui/material_ui.dart';
 /// letters.
 // policy: allow-public-api the card "Weight lifted".
 abstract final class LiftedPalette {
-  // Moves to ZArt.
-  static const water = Color(0xFF151616);
-  // Moves to ZArt.
-  static const ripple = Color(0xFF262929);
   static const newest = Color(0xFF4A271D);
 
   /// The same beside the letters, where they are lit.
@@ -44,8 +40,8 @@ class LiftedTones {
   const LiftedTones({required this.water, required this.ripple});
 
   static const light = LiftedTones(
-    water: LiftedPalette.water,
-    ripple: LiftedPalette.ripple,
+    water: Color(0xFF151616),
+    ripple: Color(0xFF262929),
   );
 
   static const dark = LiftedTones(
@@ -59,15 +55,9 @@ class LiftedTones {
 /// The sun and the mountain of everything since the first workout.
 // policy: allow-public-api the card of "All".
 abstract final class SunPalette {
-  // Moves to ZArt.
-  static const sky = Color(0xFFFFD3C6);
-
   /// The middle of the sun, its thin lines and the chosen span of the mountain.
   static const light = Color(0xFFFFFFFF);
 
-  /// The pieces of the rings lie between this and [light].
-  // Moves to ZArt.
-  static const faint = Color(0xFFFFE4DB);
   static const picked = Color(0xFFFF5330);
 
   /// Layers of the mountain, from the bottom.
@@ -93,7 +83,10 @@ abstract final class SunPalette {
 class SunTones {
   const SunTones({required this.sky, required this.faint});
 
-  static const light = SunTones(sky: SunPalette.sky, faint: SunPalette.faint);
+  static const light = SunTones(
+    sky: Color(0xFFFFD3C6),
+    faint: Color(0xFFFFE4DB),
+  );
 
   static const dark = SunTones(
     sky: Color(0xFF45190F),
@@ -122,12 +115,6 @@ abstract final class MoodPalette {
   /// Behind a chosen mood. Barely darker than the card, so that its words keep
   /// 4.5:1.
   static const chosen = Color(0xFFE8431F);
-
-  /// A group that is as usual, and one with too few workouts.
-  // Moves to ZArt.
-  static const usual = Color(0xFFA3A7A2);
-  // Moves to ZArt.
-  static const tooFew = Color(0xFFC9CCC7);
 }
 
 /// A group of moods that is as usual, and one with too few workouts.
@@ -137,8 +124,8 @@ class MoodTones {
   const MoodTones({required this.usual, required this.tooFew});
 
   static const light = MoodTones(
-    usual: MoodPalette.usual,
-    tooFew: MoodPalette.tooFew,
+    usual: Color(0xFFA3A7A2),
+    tooFew: Color(0xFFC9CCC7),
   );
 
   static const dark = MoodTones(
@@ -152,15 +139,6 @@ class MoodTones {
 /// The waves of strength and the hill behind them, on a flat dark card.
 // policy: allow-public-api the strength card and page
 abstract final class WavePalette {
-  /// The card, and the edge that sets one wave off from the next.
-  // Moves to ZArt.
-  static const ground = Color(0xFF151616);
-
-  /// Exercises that are not one of the shown waves, and all after the chosen
-  /// day.
-  // Moves to ZArt.
-  static const faint = Color(0xFF343737);
-
   /// The waves of the page by the place in the order of their gains.
   static const ranked = [
     Color(0xFFFF5330),
@@ -187,27 +165,13 @@ abstract final class WavePalette {
     Color(0xFF38150C),
     Color(0xFF251210),
   ];
-  // Moves to ZArt.
-  static const hillPast = [
-    Color(0xFF262828),
-    Color(0xFF232525),
-    Color(0xFF202222),
-    Color(0xFF1D1F1F),
-    Color(0xFF1A1C1C),
-  ];
 
   /// The mark of "Overall".
   static const overall = Color(0xFFA8371B);
 
-  // Moves to ZArt.
-  static const grid = Color(0xFF2C2E2E);
   static const startLine = Color(0xFF4A4D4D);
   static const label = Color(0xFFADB1AD);
   static const text = Color(0xFFFFFFFF);
-
-  /// The chosen "Overall".
-  // Moves to ZArt.
-  static const chosen = Color(0xFF343737);
 
   /// A muscle from the least to the most gained.
   static const glow = [Color(0xFF8A2E18), Color(0xFFE2482A), Color(0xFFFFA58E)];
@@ -230,11 +194,17 @@ class WaveTones {
   });
 
   static const light = WaveTones(
-    ground: WavePalette.ground,
-    faint: WavePalette.faint,
-    grid: WavePalette.grid,
-    hillPast: WavePalette.hillPast,
-    chosen: WavePalette.chosen,
+    ground: Color(0xFF151616),
+    faint: Color(0xFF343737),
+    grid: Color(0xFF2C2E2E),
+    hillPast: [
+      Color(0xFF262828),
+      Color(0xFF232525),
+      Color(0xFF202222),
+      Color(0xFF1D1F1F),
+      Color(0xFF1A1C1C),
+    ],
+    chosen: Color(0xFF343737),
   );
 
   static const dark = WaveTones(

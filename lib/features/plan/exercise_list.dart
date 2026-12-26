@@ -404,7 +404,7 @@ class _Row extends StatelessWidget {
       ),
     );
     return ColoredBox(
-      color: held ? z.page : z.card,
+      color: held ? z.fill : z.card,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: _height),
         child: Row(

@@ -248,7 +248,7 @@ class _SetButton extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       alignment: Alignment.center,
       decoration: ShapeDecoration(
-        color: onTap == null ? context.z.line : context.z.page,
+        color: onTap == null ? context.z.line : context.z.fill,
         shape: const StadiumBorder(),
       ),
       child: Text(

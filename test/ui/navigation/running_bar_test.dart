@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/navigation.dart';
 
+import '../../helpers/contrast.dart';
 import '../../helpers/redesign_checks.dart';
 
 Widget bar({
@@ -214,5 +215,27 @@ void main() {
     await tester.pump();
 
     expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('its text can be read in dark, also when the rest is over', (
+    tester,
+  ) async {
+    for (final over in [false, true]) {
+      await pumpZ(
+        tester,
+        bar(restOver: over, elapsed: const Duration(minutes: 3)),
+        dark: true,
+      );
+      await tester.pumpAndSettle();
+
+      for (final text in tester.widgetList<Text>(find.byType(Text))) {
+        expect(
+          contrastOf(text.style!.color!, background(tester)),
+          greaterThan(4.5),
+          reason: '${text.data}, over: $over',
+        );
+      }
+      expect(background(tester), isNot(ZColors.dark.page));
+    }
   });
 }

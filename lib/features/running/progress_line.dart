@@ -57,7 +57,7 @@ class ProgressLine extends StatelessWidget {
     return ClipRRect(
       borderRadius: _corner,
       child: ColoredBox(
-        color: now ? RunningPalette.openSets : z.line,
+        color: now ? context.art.running.openSets : z.line,
         child: FractionallySizedBox(
           alignment: Alignment.centerLeft,
           widthFactor: _done(exercise) / exercise.sets.length,

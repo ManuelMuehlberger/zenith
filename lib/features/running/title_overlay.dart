@@ -8,6 +8,7 @@ import '../../domain/plan.dart';
 import '../../domain/session.dart';
 import '../../domain/stores.dart';
 import '../../domain/wording.dart';
+import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/cover.dart';
 import 'running_header.dart';
@@ -286,11 +287,10 @@ class _Cover extends StatelessWidget {
         boxShadow: shadow == 0
             ? null
             : [
-                BoxShadow(
-                  color: context.z.ink.withValues(alpha: 0.24 * shadow),
-                  offset: const Offset(0, 8),
-                  blurRadius: 18,
-                ),
+                for (final full in context.art.shadows.startCover)
+                  full.copyWith(
+                    color: full.color.withValues(alpha: full.color.a * shadow),
+                  ),
               ],
       ),
       child: ClipRRect(

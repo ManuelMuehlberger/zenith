@@ -63,7 +63,7 @@ A figure shows how an exercise is done on its machine, locks included, for examp
 
 ## 5. Later ideas
 
-- Dark mode, with "Appearance" in Profile. Needs a design.
+- Dark mode: a start screen that follows the choice in Profile, not only the phone.
 - Real 3D medals in the achievement sheet. Needs new models.
 - Pictures for the exercises of the list. Needs a source with a clear licence.
 - Another look at the design directions of the running workout.

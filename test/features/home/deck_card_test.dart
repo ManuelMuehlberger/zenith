@@ -3,10 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/cover.dart';
+import 'package:zenith/domain/cover_spec.dart';
 import 'package:zenith/features/home/deck_card.dart';
 import 'package:zenith/features/home/home_data.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/cover.dart';
 
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import 'home_harness.dart';
 
@@ -231,5 +234,28 @@ void main() {
 
     expect(taps, 1);
     await expectAccessibleTargets(tester);
+  });
+
+  testWidgets('its button is black on orange and white elsewhere in dark', (
+    tester,
+  ) async {
+    for (final color in CoverColor.values) {
+      final workout = DeckWorkout(
+        name: 'Push day',
+        cover: CoverSpec(
+          style: CoverStyle.rings,
+          color: color,
+          exercises: const [],
+        ),
+        rows: const [(name: 'Bench press', amount: '4 × 8')],
+      );
+      await pumpZ(tester, inDark(card(workout)));
+
+      final z = ZColors.dark;
+      expect(groundsOf(tester, find.text('Start workout')), [
+        color == CoverColor.orange ? z.onPaper : z.paper,
+      ], reason: '$color');
+      expectTextsRead(tester, find.byType(DeckCard));
+    }
   });
 }

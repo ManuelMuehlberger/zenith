@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'dart:ui' show Offset;
 
+import '../../../theme/palettes.dart';
 import '../../solid/mesh.dart';
 import '../../solid/space.dart';
 import '../solid_plates.dart';
@@ -28,27 +29,28 @@ abstract final class SmithMachine {
   static Pose _bar(LockMotion motion) =>
       _stand.moved(0, .42 * (1 - motion.part(.5, .85)) - motion.give * .8, 0);
 
-  static MachineModel model() => MachineModel(
-    high: 300,
-    eye: const Vec(0, 1.5, 16.6),
-    target: const Vec(.1, .05, 0),
-    goesOn: true,
-    groups: [
-      MovingGroup(_posts(), (_) => _stand),
-      MovingGroup(_shaft(), _bar),
-      for (final (z, inside) in _sides)
-        MovingGroup(
-          _catch(inside),
-          (motion) =>
-              _bar(motion).moved(0, 0, z + inside * .62) *
-              Pose.turnZ(-1.25 * (1 - motion.part(.1, .6))),
-        ),
-    ],
-    peg: const Peg(pose: _bar, long: 3.3, start: .02),
-  );
+  static MachineModel model([PickerTones tones = PickerTones.light]) =>
+      MachineModel(
+        high: 300,
+        eye: const Vec(0, 1.5, 16.6),
+        target: const Vec(.1, .05, 0),
+        goesOn: true,
+        groups: [
+          MovingGroup(_posts(tones), (_) => _stand),
+          MovingGroup(_shaft(tones), _bar),
+          for (final (z, inside) in _sides)
+            MovingGroup(
+              _catch(tones, inside),
+              (motion) =>
+                  _bar(motion).moved(0, 0, z + inside * .62) *
+                  Pose.turnZ(-1.25 * (1 - motion.part(.1, .6))),
+            ),
+        ],
+        peg: const Peg(pose: _bar, long: 3.3, start: .02),
+      );
 
-  static MachineKit _posts() {
-    final kit = MachineKit();
+  static MachineKit _posts(PickerTones tones) {
+    final kit = MachineKit(tones);
     for (final (z, inside) in _sides) {
       final hooks = z + inside * .62;
       kit
@@ -84,8 +86,8 @@ abstract final class SmithMachine {
     stuff: Coat.frame,
   );
 
-  static MachineKit _shaft() {
-    final kit = MachineKit()
+  static MachineKit _shaft(PickerTones tones) {
+    final kit = MachineKit(tones)
       ..pin((0, 0), -15, -.2, .16)
       ..add(_collar, Pose.move(0, 0, -.1), Parts.steel);
     kit.upon(() {
@@ -100,23 +102,24 @@ abstract final class SmithMachine {
   }
 
   /// The catch around the bar, with the pin that lies in the hook.
-  static MachineKit _catch(double inside) => MachineKit()
-    ..sheet(
-      const [
-        Offset(.3, .3),
-        Offset(-.2, .34),
-        Offset(-.86, .62),
-        Offset(-1.14, .3),
-        Offset(-1.16, .02),
-        Offset(-.86, .02),
-        Offset(-.72, .28),
-        Offset(-.3, -.3),
-        Offset(.3, -.3),
-      ],
-      inside * .24,
-      .2,
-    )
-    ..pin((-1, 0), inside * .11 - .25, inside * .11 + .25, .115);
+  static MachineKit _catch(PickerTones tones, double inside) =>
+      MachineKit(tones)
+        ..sheet(
+          const [
+            Offset(.3, .3),
+            Offset(-.2, .34),
+            Offset(-.86, .62),
+            Offset(-1.14, .3),
+            Offset(-1.16, .02),
+            Offset(-.86, .02),
+            Offset(-.72, .28),
+            Offset(-.3, -.3),
+            Offset(.3, -.3),
+          ],
+          inside * .24,
+          .2,
+        )
+        ..pin((-1, 0), inside * .11 - .25, inside * .11 + .25, .115);
 }
 
 /// A bar with one end in a holder on the floor, for rows, presses and squats.
@@ -130,25 +133,27 @@ abstract final class FloorBar {
   static Pose _bar(LockMotion motion) =>
       _stand.moved(0, 1.2, 0) * Pose.turnZ(.33 - motion.give * .12);
 
-  static MachineModel model() => MachineModel(
-    high: 260,
-    eye: const Vec(0, 3.8, 19.4),
-    target: const Vec(0, .6, 0),
-    floor: _ground,
-    groups: [
-      MovingGroup(_holder(), (_) => _stand),
-      MovingGroup(_shaft(), _bar),
-    ],
-    peg: Peg(
-      pose: (motion) => _bar(motion).moved(_long, 0, 0) * Pose.turnY(pi / 2),
-      long: 4.1,
-      start: .02,
-      clip: true,
-    ),
-  );
+  static MachineModel model([PickerTones tones = PickerTones.light]) =>
+      MachineModel(
+        high: 260,
+        eye: const Vec(0, 3.8, 19.4),
+        target: const Vec(0, .6, 0),
+        floor: _ground,
+        groups: [
+          MovingGroup(_holder(tones), (_) => _stand),
+          MovingGroup(_shaft(tones), _bar),
+        ],
+        peg: Peg(
+          pose: (motion) =>
+              _bar(motion).moved(_long, 0, 0) * Pose.turnY(pi / 2),
+          long: 4.1,
+          start: .02,
+          clip: true,
+        ),
+      );
 
-  static MachineKit _holder() {
-    final kit = MachineKit()
+  static MachineKit _holder(PickerTones tones) {
+    final kit = MachineKit(tones)
       ..block(0, .1, 0, (3.4, .16, 3.4), stuff: Coat.board)
       ..rod((0, .18), (0, .52), radius: .42, stuff: Coat.joint)
       ..pin((0, 1.2), -.68, .68, .15);
@@ -163,9 +168,9 @@ abstract final class FloorBar {
     return kit;
   }
 
-  static MachineKit _shaft() {
+  static MachineKit _shaft(PickerTones tones) {
     const at = 4.7;
-    final kit = MachineKit()
+    final kit = MachineKit(tones)
       ..rod((-.2, 0), (2.4, 0), radius: .33, stuff: Coat.joint)
       ..rod((2.4, 0), (_long - .2, 0), radius: .145)
       ..block(at, 0, 0, (.5, .62, .6), stuff: Coat.joint)

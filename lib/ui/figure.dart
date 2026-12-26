@@ -33,45 +33,45 @@ Map<Muscle, MuscleTone> tonesFor(Map<Muscle, double> amounts) {
   };
 }
 
-/// The colour of a muscle in [tone].
+/// The colours of a figure on a card, or [onDark] on what is dark in both
+/// appearances.
+FigureTones _tonesOn(FigureTones? palette, bool onDark) =>
+    onDark ? FigureTones.onDark : palette ?? FigureTones.inLight;
+
+/// The colour of a muscle in [tone]. Give `context.art.figure` as [palette]
+/// where the figure is not [onDark].
 // policy: allow-public-api the Home tile paints the figure moving.
-Color figureFill(MuscleTone tone, {bool onDark = false}) => switch (tone) {
-  MuscleTone.none => onDark ? FigurePalette.noneOnDark : FigurePalette.none,
-  MuscleTone.light => FigurePalette.light,
-  MuscleTone.medium => FigurePalette.medium,
-  MuscleTone.strong => FigurePalette.strong,
-  MuscleTone.main => FigurePalette.main,
-  MuscleTone.helper => FigurePalette.helper,
-};
+Color figureFill(MuscleTone tone, {bool onDark = false, FigureTones? palette}) {
+  final colours = _tonesOn(palette, onDark);
+  return switch (tone) {
+    MuscleTone.none => colours.none,
+    MuscleTone.light => colours.light,
+    MuscleTone.medium => colours.medium,
+    MuscleTone.strong => colours.strong,
+    MuscleTone.main => FigurePalette.main,
+    MuscleTone.helper => colours.helper,
+  };
+}
 
 /// Paints a figure in the coordinates of its view box. [muscles] paints them,
-/// between the body and the hair.
+/// between the body and the hair. For [palette] see [figureFill].
 // policy: allow-public-api the Home tile paints the figure moving.
 void paintFigure(
   Canvas canvas,
   FigureGeometry geometry, {
   required VoidCallback muscles,
   bool onDark = false,
+  FigureTones? palette,
 }) {
-  final tail = Paint()
-    ..color = onDark ? FigurePalette.ponytailOnDark : FigurePalette.ponytail;
+  final colours = _tonesOn(palette, onDark);
+  final tail = Paint()..color = colours.ponytail;
   canvas
     ..drawPath(geometry.behind, tail)
-    ..drawPath(
-      geometry.body,
-      Paint()..color = onDark ? FigurePalette.bodyOnDark : FigurePalette.body,
-    )
-    ..drawPath(
-      geometry.detail,
-      Paint()
-        ..color = onDark ? FigurePalette.detailOnDark : FigurePalette.detail,
-    );
+    ..drawPath(geometry.body, Paint()..color = colours.body)
+    ..drawPath(geometry.detail, Paint()..color = colours.detail);
   muscles();
   canvas
-    ..drawPath(
-      geometry.hair,
-      Paint()..color = onDark ? FigurePalette.hairOnDark : FigurePalette.hair,
-    )
+    ..drawPath(geometry.hair, Paint()..color = colours.hair)
     ..drawPath(geometry.ponytail, tail);
 }
 
@@ -123,19 +123,21 @@ class _BodyFigureState extends State<BodyFigure> with TickerProviderStateMixin {
     duration: const Duration(milliseconds: 300),
     value: 1,
   );
-  late List<Color> _from = _colorsOf(widget);
-  late List<Color> _to = _from;
+  late FigureTones _palette;
+  List<Color>? _from;
+  late List<Color> _to;
 
   FigureGeometry get _geometry => FigureGeometry.of(widget.shape, widget.side);
 
   /// The fills in the order of [Muscle], then the glows in the same order, so
   /// that both fade together.
-  static List<Color> _colorsOf(BodyFigure figure) => [
+  static List<Color> _colorsOf(BodyFigure figure, FigureTones palette) => [
     for (final muscle in Muscle.values)
       figure.fills[muscle] ??
           figureFill(
             figure.tones[muscle] ?? MuscleTone.none,
             onDark: figure.onDark,
+            palette: palette,
           ),
     for (final muscle in Muscle.values)
       figure.onDark && figure.tones[muscle] == MuscleTone.main
@@ -147,7 +149,7 @@ class _BodyFigureState extends State<BodyFigure> with TickerProviderStateMixin {
       ? _to
       : [
           for (var i = 0; i < _to.length; i++)
-            Color.lerp(_from[i], _to[i], _fade.value)!,
+            Color.lerp(_from![i], _to[i], _fade.value)!,
         ];
 
   void _play(AnimationController controller) {
@@ -158,15 +160,29 @@ class _BodyFigureState extends State<BodyFigure> with TickerProviderStateMixin {
     }
   }
 
-  @override
-  void didUpdateWidget(BodyFigure old) {
-    super.didUpdateWidget(old);
-    final colors = _colorsOf(widget);
-    if (!listEquals(colors, _to)) {
+  /// Fades to the colours of the widget and of the appearance.
+  void _recolor() {
+    final colors = _colorsOf(widget, _palette);
+    if (_from == null) {
+      _from = _to = colors;
+    } else if (!listEquals(colors, _to)) {
       _from = _colors;
       _to = colors;
       _play(_fade);
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _palette = context.art.figure;
+    _recolor();
+  }
+
+  @override
+  void didUpdateWidget(BodyFigure old) {
+    super.didUpdateWidget(old);
+    _recolor();
     if (widget.side != old.side) _play(_turn);
   }
 
@@ -195,6 +211,7 @@ class _BodyFigureState extends State<BodyFigure> with TickerProviderStateMixin {
             selected: widget.selected,
             outline: widget.onDark ? context.z.onNight : context.z.ink,
             onDark: widget.onDark,
+            palette: _palette,
           ),
         ),
       ),
@@ -318,7 +335,7 @@ class FigureTurnButton extends StatelessWidget {
     child: Container(
       width: 48,
       height: 48,
-      decoration: BoxDecoration(color: context.z.page, shape: BoxShape.circle),
+      decoration: BoxDecoration(color: context.z.fill, shape: BoxShape.circle),
       alignment: Alignment.center,
       child: ZGlyph(ZIcon.turn, size: 22, color: context.z.ink),
     ),
@@ -369,7 +386,9 @@ class _FigurePainter extends CustomPainter {
     required this.selected,
     required this.outline,
     required this.onDark,
+    required this.palette,
   });
+  final FigureTones palette;
   final FigureGeometry geometry;
   final List<Color> colors;
   final Muscle? selected;
@@ -383,6 +402,7 @@ class _FigurePainter extends CustomPainter {
       canvas,
       geometry,
       onDark: onDark,
+      palette: palette,
       muscles: () => _paintMuscles(canvas),
     );
   }
@@ -420,6 +440,7 @@ class _FigurePainter extends CustomPainter {
       selected != old.selected ||
       outline != old.outline ||
       onDark != old.onDark ||
+      palette != old.palette ||
       !listEquals(colors, old.colors);
 }
 

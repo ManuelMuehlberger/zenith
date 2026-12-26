@@ -6,11 +6,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/insights.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
+import '../surfaces.dart';
 import 'scrub.dart';
 
 /// Bars with an optional usual band. Dragging selects a bar.
 ///
 /// [highlighted] is the chosen time span. A [selected] bar takes its place.
+/// The colours follow from the card around it, [onOrange] is for orange that is
+/// not a [ZCard].
 class ZBars extends StatelessWidget {
   const ZBars({
     required this.values,
@@ -44,19 +47,40 @@ class ZBars extends StatelessWidget {
   /// How far the usual band reaches past both sides, to the edges of a card.
   final double bleed;
 
+  /// The other bars and their numbers, a chosen bar, and the text beside them.
+  _BarColours _colours(BuildContext context) {
+    final z = context.z;
+    final chart = context.art.chart;
+    return switch (onOrange ? ZSurface.orange : surfaceAround(context)) {
+      ZSurface.orange => (
+        bar: chart.barOnOrange,
+        onBar: chart.onBarOnOrange,
+        lit: z.paper,
+        ink: z.onAccent,
+      ),
+      ZSurface.peach => (
+        bar: chart.barOnPeach,
+        onBar: chart.onBar,
+        lit: z.accent,
+        ink: z.onPeach,
+      ),
+      _ => (bar: chart.bar, onBar: chart.onBar, lit: z.accent, ink: z.ink),
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     if (values.isEmpty) return SizedBox(height: height);
-    final z = context.z;
+    final colours = _colours(context);
     final wide = inside != null;
     final painter = _BarsPainter(
       values: values,
       lit: selected == null ? highlighted : {selected!},
       usual: usual,
-      litColor: onOrange ? z.card : z.accent,
+      colours: colours,
+      band: context.art.chart.band,
+      onLit: context.art.chart.onChosenBar,
       inside: inside,
-      onDark: z.onNight,
-      onLit: z.ink,
       scaler: MediaQuery.textScalerOf(context),
       bleed: bleed,
     );
@@ -65,7 +89,7 @@ class ZBars extends StatelessWidget {
       selected: selected,
       onSelected: onSelected,
       describe: describe,
-      focusColor: z.ink,
+      focusColor: colours.ink,
       indexAt: (dx, width) =>
           (dx / width * values.length).floor().clamp(0, values.length - 1),
       child: RepaintBoundary(
@@ -84,49 +108,47 @@ class ZBars extends StatelessWidget {
       spacing: 6,
       children: [
         chart,
-        ExcludeSemantics(child: _captions(context, captions, wide)),
+        ExcludeSemantics(child: _captions(captions, wide, colours.ink)),
       ],
     );
   }
 
-  Widget _captions(BuildContext context, List<String> captions, bool wide) =>
-      Row(
-        // Without columns the bars sit in the middle of equal slots.
-        spacing: wide ? _BarsPainter.wideGap : 0,
-        children: [
-          for (final caption in captions)
-            Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  caption,
-                  style: ZText.tiny.copyWith(color: context.z.ink),
-                ),
-              ),
-            ),
-        ],
-      );
+  Widget _captions(List<String> captions, bool wide, Color ink) => Row(
+    // Without columns the bars sit in the middle of equal slots.
+    spacing: wide ? _BarsPainter.wideGap : 0,
+    children: [
+      for (final caption in captions)
+        Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(caption, style: ZText.tiny.copyWith(color: ink)),
+          ),
+        ),
+    ],
+  );
 }
+
+typedef _BarColours = ({Color bar, Color onBar, Color lit, Color ink});
 
 class _BarsPainter extends CustomPainter {
   _BarsPainter({
     required this.values,
     required this.lit,
     required this.usual,
-    required this.litColor,
-    required this.inside,
-    required this.onDark,
+    required this.colours,
+    required this.band,
     required this.onLit,
+    required this.inside,
     required this.scaler,
     required this.bleed,
   });
   final List<double> values;
   final Set<int> lit;
   final UsualRange? usual;
-  final Color litColor;
-  final List<String>? inside;
-  final Color onDark;
+  final _BarColours colours;
+  final Color band;
   final Color onLit;
+  final List<String>? inside;
   final TextScaler scaler;
   final double bleed;
 
@@ -176,7 +198,7 @@ class _BarsPainter extends CustomPainter {
         size.width + 2 * bleed,
         high.toDouble(),
       ),
-      Paint()..color = ChartPalette.band,
+      Paint()..color = band,
     );
   }
 
@@ -191,7 +213,7 @@ class _BarsPainter extends CustomPainter {
           bar,
           Radius.circular(math.min(bar.width / 3, 12)),
         ),
-        Paint()..color = isLit ? litColor : ChartPalette.bar,
+        Paint()..color = isLit ? colours.lit : colours.bar,
       );
       if (inside case final texts?) _label(canvas, texts[index], bar, isLit);
     }
@@ -201,7 +223,7 @@ class _BarsPainter extends CustomPainter {
     final style = ZText.smallStrong.copyWith(
       fontVariations: const [FontVariation('wght', 750)],
       height: 1.2,
-      color: isLit ? onLit : onDark,
+      color: isLit ? onLit : colours.onBar,
     );
     final label = TextPainter(
       text: TextSpan(text: text, style: style),
@@ -214,7 +236,7 @@ class _BarsPainter extends CustomPainter {
       label
         ..text = TextSpan(
           text: text,
-          style: style.copyWith(color: onLit),
+          style: style.copyWith(color: colours.ink),
         )
         ..layout();
     }
@@ -238,7 +260,9 @@ class _BarsPainter extends CustomPainter {
       !listEquals(inside, old.inside) ||
       usual?.low != old.usual?.low ||
       usual?.high != old.usual?.high ||
-      litColor != old.litColor ||
+      colours != old.colours ||
+      band != old.band ||
+      onLit != old.onLit ||
       scaler != old.scaler ||
       bleed != old.bleed;
 }

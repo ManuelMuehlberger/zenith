@@ -123,7 +123,7 @@ class _ZTimeframeButtonState extends State<ZTimeframeButton>
           decoration: BoxDecoration(
             color: context.z.card,
             shape: BoxShape.circle,
-            boxShadow: ZShadows.header,
+            boxShadow: context.art.shadows.header,
           ),
           child: _short(context),
         ),
@@ -233,7 +233,7 @@ class _ZTimeframeButtonState extends State<ZTimeframeButton>
     decoration: BoxDecoration(
       color: context.z.card,
       borderRadius: BorderRadius.circular(ZSize.headerButton / 2),
-      boxShadow: ZShadows.header,
+      boxShadow: context.art.shadows.header,
     ),
     child: Stack(
       children: [

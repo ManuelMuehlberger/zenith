@@ -99,6 +99,9 @@ class LiftRow extends StatelessWidget {
     );
   }
 
+  Color _ink(BuildContext context) =>
+      highlighted ?? false ? context.z.onPeach : context.z.ink;
+
   Widget _texts(BuildContext context, bool stacked) => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -107,7 +110,7 @@ class LiftRow extends StatelessWidget {
         name,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
-        style: ZText.name.copyWith(color: context.z.ink),
+        style: ZText.name.copyWith(color: _ink(context)),
       ),
       if (stacked)
         Wrap(
@@ -138,7 +141,7 @@ class LiftRow extends StatelessWidget {
   Widget _value(BuildContext context) => Text(
     value,
     style: ZText.label.copyWith(
-      color: context.z.ink,
+      color: _ink(context),
       fontFeatures: const [FontFeature.tabularFigures()],
     ),
   );

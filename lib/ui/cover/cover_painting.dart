@@ -208,12 +208,11 @@ void paintCoverEdge(
   Canvas canvas,
   Rect rect,
   double corner, {
-  required bool shadow,
+  required BoxShadow? shadow,
   required Color? ring,
 }) {
   final shape = RRect.fromRectAndRadius(rect, Radius.circular(corner));
-  if (shadow) {
-    final soft = ZShadows.largeCover.single;
+  if (shadow case final soft?) {
     canvas
       ..save()
       ..clipPath(

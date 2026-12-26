@@ -90,9 +90,34 @@ void main() {
     expect(
       _paint,
       paints
-        ..path(color: ChartPalette.usual)
-        ..path(color: ChartPalette.bar)
+        ..path(color: ChartTones.light.usual)
+        ..path(color: ChartTones.light.bar)
         ..path(color: _z.accent),
+    );
+  });
+
+  testWidgets('on dark the lines are lighter, also after a change', (
+    tester,
+  ) async {
+    final line = SizedBox(
+      width: 250,
+      child: _line(
+        [_at(1, 0), _at(21, 20)],
+        axes: false,
+        others: [
+          [_at(1, 0), _at(21, 5)],
+        ],
+      ),
+    );
+    await pumpZ(tester, line);
+    await pumpZ(tester, line, dark: true);
+    await tester.pumpAndSettle();
+
+    expect(
+      _paint,
+      paints
+        ..path(color: ChartTones.dark.usual)
+        ..path(color: ChartTones.dark.bar),
     );
   });
 

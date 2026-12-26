@@ -95,18 +95,18 @@ void main() {
     expect(
       _drawing,
       paints
-        ..path(color: FigurePalette.ponytail)
-        ..path(color: FigurePalette.body)
-        ..path(color: FigurePalette.detail)
-        ..path(color: FigurePalette.none)
-        ..path(color: FigurePalette.none)
-        ..path(color: FigurePalette.strong)
-        ..path(color: FigurePalette.none)
-        ..path(color: FigurePalette.none)
-        ..path(color: FigurePalette.none)
-        ..path(color: FigurePalette.none)
-        ..path(color: FigurePalette.hair)
-        ..path(color: FigurePalette.ponytail),
+        ..path(color: FigureTones.inLight.ponytail)
+        ..path(color: FigureTones.inLight.body)
+        ..path(color: FigureTones.inLight.detail)
+        ..path(color: FigureTones.inLight.none)
+        ..path(color: FigureTones.inLight.none)
+        ..path(color: FigureTones.inLight.strong)
+        ..path(color: FigureTones.inLight.none)
+        ..path(color: FigureTones.inLight.none)
+        ..path(color: FigureTones.inLight.none)
+        ..path(color: FigureTones.inLight.none)
+        ..path(color: FigureTones.inLight.hair)
+        ..path(color: FigureTones.inLight.ponytail),
     );
   });
 
@@ -117,14 +117,14 @@ void main() {
       (Canvas canvas) =>
           paintFigure(canvas, geometry, muscles: () => order.add('muscles')),
       paints
-        ..path(color: FigurePalette.ponytail)
-        ..path(color: FigurePalette.body)
-        ..path(color: FigurePalette.detail)
-        ..path(color: FigurePalette.hair)
-        ..path(color: FigurePalette.ponytail),
+        ..path(color: FigureTones.inLight.ponytail)
+        ..path(color: FigureTones.inLight.body)
+        ..path(color: FigureTones.inLight.detail)
+        ..path(color: FigureTones.inLight.hair)
+        ..path(color: FigureTones.inLight.ponytail),
     );
     expect(order, isNotEmpty);
-    expect(figureFill(MuscleTone.strong), FigurePalette.strong);
+    expect(figureFill(MuscleTone.strong), FigureTones.inLight.strong);
     expect(figureFill(MuscleTone.none, onDark: true), FigurePalette.noneOnDark);
   });
 
@@ -288,19 +288,19 @@ void main() {
 
     await tester.pump(const Duration(milliseconds: 100));
     // Halfway: the chest is neither grey nor dark orange.
-    expect(_drawing, isNot(_fills(FigurePalette.strong)));
+    expect(_drawing, isNot(_fills(FigureTones.inLight.strong)));
     expect(
       _drawing,
       paints..something((method, arguments) {
         if (method != #drawPath) return false;
         final red = (arguments[1] as Paint).color.r;
-        return red < FigurePalette.none.r - 0.01 &&
-            red > FigurePalette.strong.r + 0.005 &&
-            (arguments[1] as Paint).color.g < FigurePalette.none.g - 0.2;
+        return red < FigureTones.inLight.none.r - 0.01 &&
+            red > FigureTones.inLight.strong.r + 0.005 &&
+            (arguments[1] as Paint).color.g < FigureTones.inLight.none.g - 0.2;
       }),
     );
     await tester.pumpAndSettle();
-    expect(_drawing, _fills(FigurePalette.strong));
+    expect(_drawing, _fills(FigureTones.inLight.strong));
   });
 
   testWidgets('turns in 300 ms', (tester) async {
@@ -328,7 +328,7 @@ void main() {
 
     expect(tester.hasRunningAnimations, isFalse);
     expect(_scaleX(tester), 1);
-    expect(_drawing, _fills(FigurePalette.strong));
+    expect(_drawing, _fills(FigureTones.inLight.strong));
   });
 
   testWidgets('the turn button says which side it shows', (tester) async {
@@ -374,5 +374,28 @@ void main() {
       isSemantics(value: '+12%'),
     );
     semantics.dispose();
+  });
+
+  testWidgets('fades to the colours of another appearance', (tester) async {
+    Widget figure({bool onDark = false}) =>
+        _figure(tones: const {Muscle.chest: MuscleTone.strong}, onDark: onDark);
+    await pumpZ(tester, figure());
+    await pumpZ(tester, figure(), dark: true);
+    // The theme changes halfway through its 200 ms, then the muscles fade.
+    await tester.pump(const Duration(milliseconds: 110));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(_drawing, isNot(_fills(FigureTones.inLight.strong)));
+    expect(_drawing, isNot(_fills(FigureTones.inDark.strong)));
+    expect(_drawing, _fills(FigureTones.inDark.body));
+
+    await tester.pumpAndSettle();
+    expect(_drawing, _fills(FigureTones.inDark.strong));
+    expect(_drawing, _fills(FigureTones.inDark.none));
+
+    // On the surfaces that are dark in both, nothing changes.
+    await pumpZ(tester, figure(onDark: true), dark: true);
+    await tester.pumpAndSettle();
+    expect(_drawing, _fills(FigureTones.onDark.strong));
+    expect(_drawing, _fills(FigureTones.onDark.body));
   });
 }

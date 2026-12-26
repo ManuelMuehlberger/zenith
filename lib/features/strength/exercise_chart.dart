@@ -67,7 +67,7 @@ class _ExerciseChartState extends State<ExerciseChart> {
     final painter = ExerciseChart._painter(
       TextSpan(
         text: text,
-        style: ExerciseChart._style(context.z.ink, bold: bold),
+        style: ExerciseChart._style(context.z.onAccent, bold: bold),
       ),
       scaler,
     );
@@ -125,7 +125,7 @@ class _ExerciseChartState extends State<ExerciseChart> {
             null => widget.describe(index),
           },
           label: widget.semanticLabel,
-          focusColor: colors.ink,
+          focusColor: colors.onAccent,
           indexAt: (dx, _) => layout.nearest(dx),
           child: RepaintBoundary(
             child: CustomPaint(
@@ -200,7 +200,7 @@ class LiftPainter extends CustomPainter {
       _text(canvas, label, colors.onNight);
     }
     for (final month in layout.months) {
-      _text(canvas, month, colors.ink);
+      _text(canvas, month, colors.onAccent);
     }
   }
 
@@ -215,7 +215,7 @@ class LiftPainter extends CustomPainter {
         ..color = color,
     );
 
-    draw(layout.darkLine, colors.ink, 3);
+    draw(layout.darkLine, colors.onAccent, 3);
     draw(layout.lightLine, colors.onNight, 3.5);
   }
 

@@ -101,7 +101,7 @@ void main() {
     );
 
     await expectColorAt(tester, 0.2, 0.9, _green);
-    final ground = CoverPalette.looks[CoverColor.night.index].background;
+    final ground = CoverTones.light.looks[CoverColor.night.index].background;
     await expectColorAt(
       tester,
       0.2,

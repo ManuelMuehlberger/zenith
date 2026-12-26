@@ -16,6 +16,7 @@ List<List<BoxShadow>> _shadows(ZArt art) => [
   art.shadows.liftedRow,
   art.shadows.coverButton,
   art.shadows.smallCover,
+  art.shadows.startCover,
 ];
 
 void main() {
@@ -68,6 +69,16 @@ void main() {
     for (final art in [ZArt.light, ZArt.dark]) {
       expect(art.covers.looks, hasLength(CoverColor.values.length));
     }
+  });
+
+  test('light has the edges and the wheel it had before', () {
+    const z = ZColors.light;
+    const art = ZArt.light;
+    expect(art.running.wheelBand, z.page);
+    expect(art.shadows.cardEdge, z.card.withValues(alpha: 0.28));
+    expect(art.shadows.folderEdge, z.card.withValues(alpha: 0.7));
+    final steel = art.covers.looks[CoverColor.steel.index];
+    expect(steel.gradientLike(z.steel), z.steel);
   });
 
   test('shadows keep their place and turn black on dark', () {

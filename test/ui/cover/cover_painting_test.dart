@@ -6,6 +6,8 @@ import 'package:zenith/domain/cover.dart';
 import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/cover/cover_painting.dart';
 
+import '../../helpers/dark.dart';
+
 CoverSpec _spec(CoverStyle style, {int sets = 3, int reps = 8}) => CoverSpec(
   style: style,
   color: CoverColor.orange,
@@ -149,5 +151,23 @@ void main() {
 
     expect(await sun(1), const Color(0xFF00FF00));
     expect(await sun(0), isNot(const Color(0xFF00FF00)));
+  });
+
+  test('the edge has a shadow and a hairline only where asked for', () {
+    const shadow = BoxShadow(color: Color(0x80000000), blurRadius: 8);
+    const ring = Color(0x2EFFFFFF);
+    void Function(Canvas) edge({BoxShadow? shadow, Color? ring}) =>
+        (canvas) => paintCoverEdge(
+          canvas,
+          const Rect.fromLTWH(0, 0, 96, 96),
+          24,
+          shadow: shadow,
+          ring: ring,
+        );
+
+    expect(edge(), paintsNothing);
+    expect(edge(shadow: shadow), paintsColour(shadow.color));
+    expect(edge(shadow: shadow), isNot(paintsColour(ring)));
+    expect(edge(ring: ring), paintsColour(ring));
   });
 }

@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/finish/highlight_cards.dart';
+import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/charts.dart';
 import 'package:zenith/ui/medals.dart';
 
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import 'finish_harness.dart';
 
@@ -117,7 +119,8 @@ void main() {
     expect(tester.widget<Medal>(find.byType(Medal)).label, '+12.5 kg');
   });
 
-  testWidgets('the medal stands on its colour', (tester) async {
+  testWidgets('the medal stands on its colour, dim on dark', (tester) async {
+    setPhoneDark(tester);
     await Finishing.pump(tester);
 
     final card = tester.widget<Container>(
@@ -127,7 +130,7 @@ void main() {
     );
     expect(
       (card.decoration! as BoxDecoration).gradient!.colors,
-      MedalGround.peach.colors,
+      MedalGround.peach.colorsIn(MedalTones.dark),
     );
   });
 }

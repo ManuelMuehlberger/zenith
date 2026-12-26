@@ -13,4 +13,10 @@ void main() {
     expect(Appearance.automatic.label, 'Automatic');
     expect(Appearance.automatic.choice, 'Same as the phone');
   });
+
+  test('finds a stored name, else follows the phone', () {
+    expect(Appearance.named('dark'), Appearance.dark);
+    expect(Appearance.named('sepia'), Appearance.automatic);
+    expect(Appearance.named(null), Appearance.automatic);
+  });
 }

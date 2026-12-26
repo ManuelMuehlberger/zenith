@@ -11,6 +11,7 @@ class ZColors extends ThemeExtension<ZColors> {
     required this.brightness,
     required this.page,
     required this.fill,
+    required this.raised,
     required this.card,
     required this.paper,
     required this.onPaper,
@@ -27,8 +28,11 @@ class ZColors extends ThemeExtension<ZColors> {
     required this.usualSwatch,
     required this.steel,
     required this.onSteelSoft,
+    required this.steelArrow,
     required this.steelButton,
+    required this.secondOnColour,
     required this.gold,
+    required this.goldFrame,
     required this.onGoldSoft,
     required this.goldMark,
     required this.night,
@@ -40,6 +44,7 @@ class ZColors extends ThemeExtension<ZColors> {
     required this.note,
     required this.noteButton,
     required this.folder,
+    required this.onFolderSoft,
     required this.switchOff,
     required this.grabber,
     required this.dashed,
@@ -55,6 +60,7 @@ class ZColors extends ThemeExtension<ZColors> {
     brightness: Brightness.light,
     page: Color(0xFFEFF0ED),
     fill: Color(0xFFEFF0ED),
+    raised: Color(0xFFFFFFFF),
     card: Color(0xFFFFFFFF),
     paper: Color(0xFFFFFFFF),
     onPaper: Color(0xFF141515),
@@ -76,8 +82,16 @@ class ZColors extends ThemeExtension<ZColors> {
       transform: _SteelAngle(),
     ),
     onSteelSoft: Color(0xFF343737),
+    steelArrow: Color(0xFF434646),
     steelButton: Color(0x99FFFFFF),
+    secondOnColour: Color.from(alpha: .92, red: 1, green: 1, blue: 1),
     gold: LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [Color(0xFFFCEFD2), Color(0xFFEED7A3)],
+      transform: _SteelAngle(),
+    ),
+    goldFrame: LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
       colors: [Color(0xFFFCEFD2), Color(0xFFEED7A3)],
@@ -99,6 +113,7 @@ class ZColors extends ThemeExtension<ZColors> {
     note: Color(0xFF141515),
     noteButton: Color(0xFF434646),
     folder: Color(0xFFD9DBD7),
+    onFolderSoft: Color(0xFF434646),
     switchOff: Color(0xFF7A7E7B),
     grabber: Color(0xFFC4C7C2),
     dashed: Color(0xFF8D918C),
@@ -114,6 +129,7 @@ class ZColors extends ThemeExtension<ZColors> {
     brightness: Brightness.dark,
     page: Color(0xFF0E0F0F),
     fill: Color(0xFF2C2F2F),
+    raised: Color(0xFF414545),
     card: Color(0xFF1C1E1E),
     paper: Color(0xFFF4F5F2),
     onPaper: Color(0xFF141515),
@@ -135,11 +151,19 @@ class ZColors extends ThemeExtension<ZColors> {
       transform: _SteelAngle(),
     ),
     onSteelSoft: Color(0xFFD0D4D0),
+    steelArrow: Color(0xFFD0D4D0),
     steelButton: Color(0x1FFFFFFF),
+    secondOnColour: Color(0xFF2C2F2F),
     gold: LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
       colors: [Color(0xFF5A4622), Color(0xFF3A2D15)],
+      transform: _SteelAngle(),
+    ),
+    goldFrame: LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [Color(0xFFFCEFD2), Color(0xFFEED7A3)],
       transform: _SteelAngle(),
     ),
     onGoldSoft: Color(0xFFE6DBC2),
@@ -158,6 +182,7 @@ class ZColors extends ThemeExtension<ZColors> {
     note: Color(0xFF363A3A),
     noteButton: Color(0xFF565B5B),
     folder: Color(0xFF282B2B),
+    onFolderSoft: Color(0xFFA6ABA6),
     switchOff: Color(0xFF656A68),
     grabber: Color(0xFF4C5050),
     dashed: Color(0xFF747A76),
@@ -179,6 +204,9 @@ class ZColors extends ThemeExtension<ZColors> {
   /// steppers, chips, choices that are not selected.
   final Color fill;
 
+  /// A button that lies on [fill].
+  final Color raised;
+
   /// Stays white in both sets, for what is entered or chosen, with its text.
   final Color paper, onPaper, onPaperSoft;
 
@@ -195,9 +223,18 @@ class ZColors extends ThemeExtension<ZColors> {
 
   /// The round buttons on [steel].
   final Color steelButton;
+
+  /// The second button on a coloured card that is not orange.
+  final Color secondOnColour;
+
+  /// The arrow of a card on [steel] that opens a page.
+  final Color steelArrow;
   final Color onSteelSoft, onNight, onNightSoft, onGoldSoft, goldMark;
   final Color training, trainingRaised, nightRaised, folder;
   final Color switchOff, grabber, dashed;
+
+  /// The second text on [folder].
+  final Color onFolderSoft;
 
   /// The ground of the short note at the bottom, and its button.
   final Color note, noteButton;
@@ -206,6 +243,10 @@ class ZColors extends ThemeExtension<ZColors> {
   final Color shadow;
   final Color selected, onSelected, onSelectedSoft;
   final LinearGradient steel, night, gold;
+
+  /// Gold that shines in both sets, on a frame, a small circle or a pill. [gold]
+  /// is the ground of a card.
+  final LinearGradient goldFrame;
 
   @override
   ZColors copyWith() => this;

@@ -56,7 +56,7 @@ class TickDial extends StatelessWidget {
                           full: _ticks(share),
                           over: _ticks(share - 1),
                           on: z.accent,
-                          off: ChartPalette.dialOff,
+                          off: context.art.chart.dialOff,
                         ),
                 ),
               ),

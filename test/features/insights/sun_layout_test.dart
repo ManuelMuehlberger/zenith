@@ -46,13 +46,13 @@ void main() {
     expect(layout.rings[1].arcs.single.sweep, pi / 2);
   });
 
-  test('the tone only depends on the date', () {
-    final tone = SunLayout.toneOf(DateTime(2026, 5, 4));
+  test('the brightness only depends on the date', () {
+    final brightness = SunLayout.brightnessOf(DateTime(2026, 5, 4));
 
-    expect(SunLayout.toneOf(DateTime(2026, 5, 4, 18)), tone);
+    expect(SunLayout.brightnessOf(DateTime(2026, 5, 4, 18)), brightness);
     expect({
       for (var day = 1; day < 9; day++)
-        SunLayout.toneOf(DateTime(2026, 5, day)),
+        SunLayout.brightnessOf(DateTime(2026, 5, day)),
     }, hasLength(4));
   });
 

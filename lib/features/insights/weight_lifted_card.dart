@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/profile.dart';
 import '../../domain/weight_lifted.dart';
 import '../../domain/wording.dart';
+import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/surfaces.dart';
 import 'insights_data.dart';
@@ -67,6 +68,7 @@ class WeightLiftedCard extends StatelessWidget {
                   height: _pictureHeight + grown,
                   top: grown,
                   ratio: MediaQuery.devicePixelRatioOf(context),
+                  tones: context.art.lifted,
                 )),
               ),
               Positioned(
@@ -120,6 +122,7 @@ class _PictureState extends State<_Picture> {
       a.height == b.height &&
       a.top == b.top &&
       a.ratio == b.ratio &&
+      a.tones == b.tones &&
       listEquals(a.parts, b.parts);
 
   @override

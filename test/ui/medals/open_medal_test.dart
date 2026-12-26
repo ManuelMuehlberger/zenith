@@ -28,7 +28,9 @@ void main() {
     var pattern = paints;
     for (var i = 0; i < 7; i++) {
       pattern = pattern
-        ..arc(color: i < 3 ? MedalPalette.progress : MedalPalette.track);
+        ..arc(
+          color: i < 3 ? MedalTones.light.progress : MedalTones.light.track,
+        );
     }
     expect(ring.first, pattern);
     expect(find.text('weeks'), findsOneWidget);
@@ -41,5 +43,22 @@ void main() {
     expect(find.text('7'), findsOneWidget);
     expect(find.text('weeks'), findsNothing);
     expect(tester.getSize(find.byType(OpenMedal)), const Size(72, 72));
+  });
+
+  testWidgets('its ring follows a change of appearance', (tester) async {
+    await pumpZ(tester, _medal());
+    await pumpZ(tester, _medal(), dark: true);
+    await tester.pumpAndSettle();
+
+    final ring = find.descendant(
+      of: find.byType(OpenMedal),
+      matching: find.byType(CustomPaint),
+    );
+    var pattern = paints;
+    for (var i = 0; i < 7; i++) {
+      pattern = pattern
+        ..arc(color: i < 3 ? MedalTones.dark.progress : MedalTones.dark.track);
+    }
+    expect(ring.first, pattern);
   });
 }

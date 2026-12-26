@@ -5,6 +5,7 @@ import 'package:zenith/domain/profile.dart';
 import 'package:zenith/domain/strength_waves.dart';
 import 'package:zenith/features/strength/strength_words.dart';
 import 'package:zenith/features/strength/wave_scene.dart';
+import 'package:zenith/theme/palettes.dart';
 
 import 'strength_harness.dart';
 
@@ -23,6 +24,7 @@ WaveModel _model({
   return WaveModel(
     all: list,
     span: WaveSpan(list, frame, today),
+    tones: WaveTones.light,
     muscle: muscle,
     picked: picked,
   );

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/solid/space.dart';
 import 'package:zenith/ui/training/machines/lock_motion.dart';
 import 'package:zenith/ui/training/machines/machine_kit.dart';
@@ -24,7 +25,7 @@ void main() {
 
     test('$name: the wheels are not covered by the sled they are on', () {
       final wheels = sled.solids.parts.where(
-        (part) => part.stuff == Parts.dark,
+        (part) => part.stuff == Parts.rubber(PickerTones.light),
       );
       expect(wheels, hasLength(8));
       expect(wheels.every((wheel) => wheel.nearer > 0), isTrue);

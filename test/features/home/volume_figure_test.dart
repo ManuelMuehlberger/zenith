@@ -1,3 +1,4 @@
+import '../../helpers/dark.dart';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -23,6 +24,7 @@ Widget body(
   bool calm = false,
   bool seen = true,
   double width = 178,
+  Brightness brightness = Brightness.light,
 }) => MaterialApp(
   theme: zenithTheme(),
   home: MediaQuery(
@@ -37,7 +39,10 @@ Widget body(
             child: SizedBox(
               width: width,
               height: 144,
-              child: VolumeFigure(view: view, shape: shape, tones: tones),
+              child: inDark(
+                VolumeFigure(view: view, shape: shape, tones: tones),
+                dark: brightness == Brightness.dark,
+              ),
             ),
           ),
         ),
@@ -187,5 +192,22 @@ void main() {
     await tester.pump();
 
     expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('changes with the appearance without a glide', (tester) async {
+    Widget shown(Brightness brightness) =>
+        body(VolumeView.front, brightness: brightness);
+    await tester.pumpWidget(shown(Brightness.dark));
+    await tester.pumpAndSettle();
+    final dark = await pixels(tester);
+
+    await tester.pumpWidget(shown(Brightness.light));
+    await tester.pump();
+    expect(tester.hasRunningAnimations, isFalse);
+    expect(await pixels(tester), isNot(dark));
+
+    await tester.pumpWidget(shown(Brightness.dark));
+    await tester.pump();
+    expect(await pixels(tester), dark);
   });
 }

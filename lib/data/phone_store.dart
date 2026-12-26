@@ -42,8 +42,7 @@ class StoredPhoneStore extends ChangeNotifier implements PhoneStore {
   static Future<Appearance> readAppearance() async {
     try {
       final preferences = await SharedPreferences.getInstance();
-      final name = preferences.getString(appearanceKey);
-      return Appearance.values.asNameMap()[name] ?? Appearance.automatic;
+      return Appearance.named(preferences.getString(appearanceKey));
     } on Object catch (error, stackTrace) {
       _logger.warning('Failed to read the appearance', error, stackTrace);
       return Appearance.automatic;

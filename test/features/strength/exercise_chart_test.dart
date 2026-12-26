@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/features/strength/exercise_chart.dart';
 import 'package:zenith/features/strength/exercise_chart_layout.dart';
 import 'package:zenith/theme/palettes.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import 'strength_harness.dart';
 
@@ -164,5 +166,35 @@ void main() {
       ),
     );
     semantics.dispose();
+  });
+
+  testWidgets('the older part of the line stays dark on orange in dark', (
+    tester,
+  ) async {
+    await pumpZ(
+      tester,
+      inDark(
+        ExerciseChart(
+          points: _points,
+          today: today,
+          shown: 3,
+          selected: null,
+          onSelected: (_) {},
+          stepText: (value, {required long}) => '${value.round()}',
+          describe: (index) => 'workout $index',
+          semanticLabel: 'One-rep max',
+        ),
+      ),
+    );
+
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is LiftPainter,
+      ),
+      paints
+        ..path(color: ChartPalette.stair)
+        ..path(color: ZColors.dark.onAccent)
+        ..path(color: ZColors.dark.onNight),
+    );
   });
 }

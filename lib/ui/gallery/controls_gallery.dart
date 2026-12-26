@@ -64,11 +64,17 @@ class _ControlsGalleryState extends State<ControlsGallery> {
     children: [
       _card(context.z.card, _buttons()),
       _card(context.z.accent, [
-        ZButton('Start workout', onColor: true, onPressed: () {}),
+        ZButton(
+          'Start workout',
+          onColor: true,
+          onOrange: true,
+          onPressed: () {},
+        ),
         ZButton(
           'Edit',
           kind: ZButtonKind.second,
           onColor: true,
+          onOrange: true,
           onPressed: () {},
         ),
         ZSegments<int>(

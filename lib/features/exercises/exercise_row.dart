@@ -111,7 +111,7 @@ class ExerciseRow extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: added ? context.z.accent : context.z.page,
+            color: added ? context.z.accent : context.z.fill,
           ),
           child: ZGlyph(
             added ? ZIcon.check : ZIcon.add,

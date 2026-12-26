@@ -39,6 +39,7 @@ void main() {
             height: 180,
             top: 0,
             ratio: 1,
+            tones: LiftedTones.light,
           ));
           expect((image.width, image.height), (width.toInt(), 180));
           var white = 0;
@@ -59,6 +60,34 @@ void main() {
           expect(await _at(image, 2, 176), isNot(0xFFFFFF));
           image.dispose();
         }
+      }
+    });
+  });
+
+  testWidgets('each appearance has its own water', (tester) async {
+    await tester.runAsync(loadZenithFonts);
+    await tester.runAsync(() async {
+      for (final tones in [LiftedTones.light, LiftedTones.dark]) {
+        final image = drawLiftedPicture((
+          text: '7',
+          parts: const [100, 200],
+          width: 366,
+          height: 180,
+          top: 0,
+          ratio: 1,
+          tones: tones,
+        ));
+        final data = (await image.toByteData())!;
+        final seen = <int, int>{};
+        for (var i = 0; i < data.lengthInBytes; i += 4) {
+          // The bytes are red, green, blue and alpha.
+          final argb = 0xFF000000 | data.getUint32(i) >> 8;
+          seen[argb] = (seen[argb] ?? 0) + 1;
+        }
+        for (final color in [tones.water, tones.ripple]) {
+          expect(seen[color.toARGB32()], greaterThan(1000), reason: '$color');
+        }
+        image.dispose();
       }
     });
   });

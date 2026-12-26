@@ -9,10 +9,6 @@ abstract final class ChartPalette {
   /// Dashed bars of an empty chart on orange.
   static const emptyOnOrange = Color(0xFFB06650);
 
-  /// A bar before the chosen time span, and the older part of a line.
-  // Moves to ZArt.
-  static const bar = Color(0xFF2C2E2E);
-
   /// The stairs of an exercise, with white numbers on them, and the step of the
   /// chosen workout.
   static const stair = Color(0xFF1E2020);
@@ -21,46 +17,12 @@ abstract final class ChartPalette {
   /// Every second pleat of a time without the exercise, on orange.
   static const foldShade = Color(0xFFB92F0E);
 
-  /// The stripes of a time without an entry on a white card, and every second
-  /// pleat of it.
-  // Moves to ZArt.
-  static const foldLight = Color(0xFFDDE0DB);
-  // Moves to ZArt.
-  static const foldLightShade = Color(0xFFF4F5F3);
-
-  /// How much a muscle did in one week or month, from nothing to the most.
-  // Moves to ZArt.
-  static const heat = [
-    Color(0xFFE3E5E1),
-    Color(0xFFB4B9B4),
-    Color(0xFF737977),
-    stair,
-  ];
-
-  /// The usual amount behind bars.
-  // Moves to ZArt.
-  static const band = Color(0xB8FFFFFF);
-
-  /// The usual amount in a gauge, and the other lines of a split chart.
-  // Moves to ZArt.
-  static const usual = Color(0xFFADB1AD);
-
   /// Light on the marker of a gauge.
   static const markerLight = Color(0x61FFFFFF);
   static const markerShade = Color(0x5C000000);
 
   /// The glow of a line on a dark card.
   static const lineGlow = Color(0xA6FFFFFF);
-
-  /// The track behind the dots of body weight.
-  // Moves to ZArt.
-  static const track = Color(0xFFE4E6E2);
-
-  /// A day without a workout in the dot months, and one still to come.
-  // Moves to ZArt.
-  static const dotOff = Color(0xFF626664);
-  // Moves to ZArt.
-  static const dotAhead = Color(0xFF333636);
 
   /// A trained day in the dot months and its two glows.
   static const dotOn = Color(0xFFFFFFFF);
@@ -76,17 +38,6 @@ abstract final class ChartPalette {
 
   /// Days of the calendar that are not in a shown month.
   static const dayOutside = Color(0xFF6B6F6C);
-
-  /// An open tick of the average workout time.
-  // Moves to ZArt.
-  static const dialOff = Color(0xFFC9CCC7);
-
-  /// The rail beside a running workout.
-  static const rail = Color(0xFF6C706C);
-
-  /// The values above and below the current one in a number wheel.
-  // Moves to ZArt.
-  static const wheelNeighbour = Color(0xFF6B6F6C);
 
   /// The last time values of the open exercise.
   static const lastTime = Color(0xFFD5D8D4);
@@ -116,22 +67,27 @@ class ChartTones {
   });
 
   static const light = ChartTones(
-    bar: ChartPalette.bar,
-    barOnPeach: ChartPalette.bar,
-    barOnOrange: ChartPalette.bar,
+    bar: Color(0xFF2C2E2E),
+    barOnPeach: Color(0xFF2C2E2E),
+    barOnOrange: Color(0xFF2C2E2E),
     onBar: Color(0xFFFFFFFF),
     onBarOnOrange: Color(0xFFFFFFFF),
     onChosenBar: Color(0xFF141515),
-    foldLight: ChartPalette.foldLight,
-    foldLightShade: ChartPalette.foldLightShade,
-    heat: ChartPalette.heat,
-    band: ChartPalette.band,
-    usual: ChartPalette.usual,
-    track: ChartPalette.track,
-    dotOff: ChartPalette.dotOff,
-    dotAhead: ChartPalette.dotAhead,
-    dialOff: ChartPalette.dialOff,
-    wheelNeighbour: ChartPalette.wheelNeighbour,
+    foldLight: Color(0xFFDDE0DB),
+    foldLightShade: Color(0xFFF4F5F3),
+    heat: [
+      Color(0xFFE3E5E1),
+      Color(0xFFB4B9B4),
+      Color(0xFF737977),
+      ChartPalette.stair,
+    ],
+    band: Color(0xB8FFFFFF),
+    usual: Color(0xFFADB1AD),
+    track: Color(0xFFE4E6E2),
+    dotOff: Color(0xFF626664),
+    dotAhead: Color(0xFF333636),
+    dialOff: Color(0xFFC9CCC7),
+    wheelNeighbour: Color(0xFF6B6F6C),
   );
 
   static const dark = ChartTones(

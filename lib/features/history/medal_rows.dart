@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/history.dart';
+import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/awards.dart';
 import '../../ui/icons.dart';
@@ -59,7 +60,11 @@ class MedalRow extends StatelessWidget {
       child: Container(
         constraints: BoxConstraints(minHeight: small ? 80 : 112),
         padding: const EdgeInsets.fromLTRB(8, 6, 10, 6),
-        decoration: medalGround(front.ground, _corner),
+        decoration: medalGround(
+          front.ground,
+          _corner,
+          tones: context.art.medals,
+        ),
         child: stacked
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -197,7 +202,11 @@ class MedalTiles extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: 80),
         padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
-        decoration: medalGround(look.ground, _corner),
+        decoration: medalGround(
+          look.ground,
+          _corner,
+          tones: context.art.medals,
+        ),
         child: stacked
             ? Column(
                 mainAxisAlignment: MainAxisAlignment.center,

@@ -8,6 +8,8 @@ import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/charts.dart';
 import 'package:zenith/ui/controls.dart';
 
+import '../../helpers/contrast.dart';
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import 'volume_harness.dart';
 
@@ -144,5 +146,31 @@ void main() {
     bars = tester.widget<ZBars>(find.byType(ZBars));
     expect(bars.selected, isNull);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the usual amount can be told from the card in dark', (
+    tester,
+  ) async {
+    await pumpZ(
+      tester,
+      inDark(
+        VolumeHero(
+          report: sampleStores().insights.volume(Timeframe.weeks4),
+          frame: Timeframe.weeks4,
+          weightUnit: WeightUnit.kg,
+          today: today,
+          controller: VolumeController(),
+        ),
+      ),
+    );
+
+    final swatch = tester
+        .widgetList<Container>(find.byType(Container))
+        .map((box) => box.decoration)
+        .whereType<BoxDecoration>()
+        .singleWhere(
+          (d) => d.borderRadius == const BorderRadius.all(Radius.circular(3)),
+        );
+    expect(contrastOf(swatch.color!, ZColors.dark.peach), greaterThan(1.3));
   });
 }

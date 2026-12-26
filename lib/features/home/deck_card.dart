@@ -29,7 +29,7 @@ class DeckCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ZCard(
-    surface: surfaceOf(workout.cover.color),
+    workout: workout.cover.color,
     padding: const EdgeInsets.only(top: 18, bottom: 14),
     onTap: onOpen,
     semanticLabel: workout.name,
@@ -58,6 +58,7 @@ class DeckCard extends StatelessWidget {
             workout.running ? 'Continue workout' : 'Start workout',
             // Ink on a night card needs the light edge.
             onColor: workout.cover.color == CoverColor.night,
+            onOrange: workout.cover.color == CoverColor.orange,
             onPressed: onStart,
           ),
         ),

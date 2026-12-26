@@ -36,6 +36,7 @@ class HistoryChart extends StatelessWidget {
       data: data,
       selected: selected ?? data.values.length - 1,
       colors: z,
+      tones: context.art.chart,
       scaler: scaler,
       least: least,
     );
@@ -69,6 +70,7 @@ class HistoryPainter extends CustomPainter {
     required this.data,
     required this.selected,
     required this.colors,
+    required this.tones,
     required this.scaler,
     double least = 0,
   }) : _plot = math.max(_leastPlot, least - _monthGap - _labelHeight(scaler)) {
@@ -84,6 +86,7 @@ class HistoryPainter extends CustomPainter {
   final WeightData data;
   final int selected;
   final ZColors colors;
+  final ChartTones tones;
   final TextScaler scaler;
 
   /// What the lines and dots reach from and to.
@@ -208,7 +211,7 @@ class HistoryPainter extends CustomPainter {
         _dot(
           canvas,
           Offset(x(i, width), y(data.values[i])),
-          i < data.firstRecent ? ChartPalette.usual : ChartPalette.bar,
+          i < data.firstRecent ? tones.usual : tones.bar,
         );
       }
     }
@@ -222,8 +225,8 @@ class HistoryPainter extends CustomPainter {
       paintFold(
         canvas,
         fold,
-        stripe: ChartPalette.foldLight,
-        shade: ChartPalette.foldLightShade,
+        stripe: tones.foldLight,
+        shade: tones.foldLightShade,
       );
     }
   }
@@ -249,18 +252,18 @@ class HistoryPainter extends CustomPainter {
       ..strokeWidth = 2.5
       ..strokeJoin = StrokeJoin.round;
     if (recent > 0) {
-      canvas.drawPath(path(0, recent), stroke..color = ChartPalette.usual);
+      canvas.drawPath(path(0, recent), stroke..color = tones.usual);
     }
     canvas.drawPath(
       path(recent, data.values.length - 1),
-      stroke..color = ChartPalette.bar,
+      stroke..color = tones.bar,
     );
     if (hasDots(width)) return;
     for (final i in _alone) {
       canvas.drawCircle(
         Offset(x(i, width), y(data.values[i])),
         2.5,
-        Paint()..color = i < recent ? ChartPalette.usual : ChartPalette.bar,
+        Paint()..color = i < recent ? tones.usual : tones.bar,
       );
     }
   }
@@ -373,5 +376,6 @@ class HistoryPainter extends CustomPainter {
       _plot != old._plot ||
       selected != old.selected ||
       colors != old.colors ||
+      tones != old.tones ||
       scaler != old.scaler;
 }

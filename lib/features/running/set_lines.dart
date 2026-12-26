@@ -39,11 +39,16 @@ class SetMark extends StatelessWidget {
           SetMarkKind.open => null,
         },
         border: kind == SetMarkKind.open
-            ? Border.all(color: ChartPalette.rail, width: 2)
+            ? Border.all(color: context.art.running.openMark, width: 2)
             : null,
       ),
       child: kind == SetMarkKind.done
-          ? ZGlyph(ZIcon.check, size: 14, color: z.onAccent, stroke: 3.4)
+          ? ZGlyph(
+              ZIcon.check,
+              size: 14,
+              color: gold ? z.onAccent : z.ink,
+              stroke: 3.4,
+            )
           : FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(

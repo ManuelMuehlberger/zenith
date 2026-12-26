@@ -10,14 +10,6 @@ abstract final class MedalPalette {
   static const ink = Color(0xFF141515);
   static const paper = Color(0xFFFFFFFF);
 
-  /// The card below a medal, a gradient of 160 degrees. Gold is CO7's.
-  // Moves to ZArt.
-  static const peachGround = [Color(0xFFFFDED3), Color(0xFFFAC0AD)];
-  // Moves to ZArt.
-  static const steelGround = [Color(0xFFE8EAE8), Color(0xFFBABFBB)];
-  // Moves to ZArt.
-  static const goldGround = [Color(0xFFFCEFD2), Color(0xFFEED7A3)];
-
   /// New bests: the ground between the ripples and their tops.
   static const ripples = [Color(0xFFC93A18), Color(0xFFFF5330)];
 
@@ -113,12 +105,6 @@ abstract final class MedalPalette {
 
   /// Weight lifted, the only gold medal (CO7): ribbon and highlights.
   static const goldRibbon = [Color(0xFFDDAC58), Color(0xFFF8D892)];
-
-  /// A medal that is not reached yet: reached and open stripes of its ring.
-  // Moves to ZArt.
-  static const progress = Color(0xFF5A5D5A);
-  // Moves to ZArt.
-  static const track = Color(0xFFCDD0CB);
 }
 
 /// The cards below the medals, and a medal that is not reached yet.
@@ -134,11 +120,11 @@ class MedalTones {
   });
 
   static const light = MedalTones(
-    peachGround: MedalPalette.peachGround,
-    steelGround: MedalPalette.steelGround,
-    goldGround: MedalPalette.goldGround,
-    progress: MedalPalette.progress,
-    track: MedalPalette.track,
+    peachGround: [Color(0xFFFFDED3), Color(0xFFFAC0AD)],
+    steelGround: [Color(0xFFE8EAE8), Color(0xFFBABFBB)],
+    goldGround: [Color(0xFFFCEFD2), Color(0xFFEED7A3)],
+    progress: Color(0xFF5A5D5A),
+    track: Color(0xFFCDD0CB),
   );
 
   static const dark = MedalTones(

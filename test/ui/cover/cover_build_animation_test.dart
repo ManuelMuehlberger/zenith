@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/cover.dart';
+import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/cover.dart';
 
 import '../../helpers/cover_picture.dart';
@@ -210,5 +211,35 @@ void main() {
 
     expect(done, 1);
     expect(find.byType(WorkoutCover), findsOneWidget);
+  });
+
+  testWidgets('fills the screen with the card of the appearance', (
+    tester,
+  ) async {
+    for (final (dark, tones) in [
+      (false, CoverTones.light),
+      (true, CoverTones.dark),
+    ]) {
+      await pumpZ(
+        tester,
+        SizedBox(
+          width: 390,
+          height: 844,
+          key: ValueKey(dark),
+          child: _Run().of(_spec(CoverStyle.rings, 4, color: CoverColor.peach)),
+        ),
+        dark: dark,
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(
+        find.descendant(
+          of: find.byType(CoverBuildAnimation),
+          matching: find.byType(CustomPaint),
+        ),
+        paints..rrect(color: tones.looks[1].background),
+      );
+      await tester.pumpAndSettle();
+    }
   });
 }

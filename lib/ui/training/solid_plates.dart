@@ -38,8 +38,13 @@ double plateWidth(double weight, WeightUnit unit) =>
 // policy: allow-public-api shared by the drawings of the pickers
 abstract final class Parts {
   static final steel = Stuff(PlatePalette.steel, metal: true);
-  static final dark = Stuff(PlatePalette.solidDark);
   static final accent = Stuff(PlatePalette.solidAccent);
+
+  static final _rubber = <PickerTones, Stuff>{};
+
+  /// Rubber, which is lighter on a dark sheet.
+  static Stuff rubber(PickerTones tones) =>
+      _rubber[tones] ??= Stuff(tones.solidDark);
 
   /// A rod of radius 1 and length 1, open at the back.
   static final rod = Mesh.turned(const [
@@ -86,7 +91,12 @@ abstract final class Parts {
 
   /// The clip that keeps the plates of [stack] on the bar of [peg]. It gives
   /// where the free part of the bar begins.
-  static double paintClip(SolidCanvas solid, Pose peg, PlateStack stack) {
+  static double paintClip(
+    SolidCanvas solid,
+    Pose peg,
+    PlateStack stack, {
+    PickerTones tones = PickerTones.light,
+  }) {
     final size = stack.clipped;
     if (size < .02) return stack.end;
     // Turned aside, so that the handle leaves the number of a small plate free.
@@ -95,7 +105,7 @@ abstract final class Parts {
         Pose.turnZ(.95) *
         Pose.size(max(_bar / .4, size), size);
     solid
-      ..solid(_clip, pose, dark)
+      ..solid(_clip, pose, rubber(tones))
       ..solid(_handle, pose.moved(0, .5, 0), accent);
     return stack.end + _clipEnd * size;
   }
@@ -170,6 +180,7 @@ class SolidPlates {
     required this.colours,
     required this.numbers,
     this.lying = false,
+    this.tones = PickerTones.light,
   });
   final PlateStack stack;
   final WeightUnit unit;
@@ -178,6 +189,9 @@ class SolidPlates {
 
   /// Plates that lie on each other are thicker, with the number on the edge.
   final bool lying;
+
+  /// Also for the drawing that the plates belong to.
+  final PickerTones tones;
 
   static const _thicker = 1.55;
 
@@ -319,7 +333,7 @@ class SolidPlates {
           edge,
         ),
         Paint()
-          ..color = PlatePalette.solidContact
+          ..color = tones.solidContact
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5),
       )
       ..restore();

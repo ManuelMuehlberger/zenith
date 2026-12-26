@@ -200,7 +200,7 @@ class _Pocket extends StatelessWidget {
                   ),
                   Text(
                     counted,
-                    style: ZText.small.copyWith(color: z.onPeachSoft),
+                    style: ZText.small.copyWith(color: z.onFolderSoft),
                   ),
                 ],
               ),
@@ -217,10 +217,10 @@ class _Pocket extends StatelessWidget {
           borderRadius: const BorderRadius.all(
             Radius.circular(ZSize.cardCorner),
           ),
-          boxShadow: ZShadows.folderPocket,
+          boxShadow: context.art.shadows.folderPocket,
         ),
         child: CustomPaint(
-          foregroundPainter: ZTopLight(z.card.withValues(alpha: 0.7)),
+          foregroundPainter: ZTopLight(context.art.shadows.folderEdge),
           child: DefaultTextStyle.merge(
             style: ZText.body.copyWith(color: z.ink),
             child: ConstrainedBox(

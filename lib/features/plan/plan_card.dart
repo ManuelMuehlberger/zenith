@@ -45,7 +45,7 @@ class PlanCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final plan = controller.plan;
-    final look = CoverPalette.looks[plan.color.index];
+    final look = context.art.covers.looks[plan.color.index];
     final dark = plan.color == CoverColor.night;
     // From 130% text on, the cover stands above the name (TY7).
     final stacked = hasLargeText(context);
@@ -69,7 +69,7 @@ class PlanCard extends StatelessWidget {
         color: look.background,
         // The steel of the theme keeps its angle on any card.
         gradient: plan.color == CoverColor.steel
-            ? context.z.steel
+            ? look.gradientLike(context.z.steel)
             : look.gradient,
         borderRadius: const BorderRadius.all(Radius.circular(ZSize.cardCorner)),
       ),
@@ -100,6 +100,7 @@ class PlanCard extends StatelessWidget {
             child: ZButton(
               plan.exercises.isEmpty ? 'Add exercises' : 'Start workout',
               onColor: true,
+              onOrange: plan.color == CoverColor.orange,
               onDark: dark,
               onPressed: plan.exercises.isEmpty ? onAdd : onStart,
             ),
@@ -210,16 +211,10 @@ class _CoverButton extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: z.card,
-                boxShadow: [
-                  BoxShadow(
-                    color: z.ink.withValues(alpha: 0.3),
-                    offset: const Offset(0, 2),
-                    blurRadius: 8,
-                  ),
-                ],
+                color: z.paper,
+                boxShadow: context.art.shadows.coverButton,
               ),
-              child: ZGlyph(ZIcon.edit, size: 20, color: z.ink),
+              child: ZGlyph(ZIcon.edit, size: 20, color: z.onPaper),
             ),
           ),
         ],

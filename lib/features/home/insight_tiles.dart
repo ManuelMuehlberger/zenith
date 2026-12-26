@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/muscle.dart';
+import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/awards.dart';
 import '../../ui/figure.dart';
@@ -71,7 +72,7 @@ class _InsightTilesState extends State<InsightTiles> {
 class _Tile extends StatelessWidget {
   const _Tile({
     required this.label,
-    required this.arrowColor,
+    this.arrow,
     required this.onTap,
     required this.heading,
     required this.picture,
@@ -83,7 +84,9 @@ class _Tile extends StatelessWidget {
   });
   final String label;
   final String? value;
-  final Color arrowColor;
+
+  /// As the heading without one.
+  final Color? arrow;
   final VoidCallback onTap;
   final String heading;
   final Widget picture;
@@ -101,8 +104,15 @@ class _Tile extends StatelessWidget {
     child: child,
   );
 
+  (Color, Color) _textColors(ZColors z) => switch (ground) {
+    null => (z.ink, z.inkSoft),
+    MedalGround.peach => (z.onPeach, z.onSteelSoft),
+    MedalGround.steel => (z.ink, z.onSteelSoft),
+    MedalGround.gold => (z.ink, z.onGoldSoft),
+  };
+
   Widget _content(BuildContext context) {
-    final soft = ground == null ? context.z.inkSoft : context.z.onSteelSoft;
+    final (ink, soft) = _textColors(context.z);
     return Stack(
       fit: StackFit.passthrough,
       children: [
@@ -117,27 +127,24 @@ class _Tile extends StatelessWidget {
                 // Room for the arrow.
                 Padding(
                   padding: const EdgeInsets.only(right: 20),
-                  child: Text(
-                    heading,
-                    style: ZText.label.copyWith(color: context.z.ink),
-                  ),
+                  child: Text(heading, style: ZText.label.copyWith(color: ink)),
                 ),
               ),
               wide ? picture : _inset(Center(child: picture)),
-              _inset(_words(context, soft)),
+              _inset(_words(ink, soft)),
             ],
           ),
         ),
         Positioned(
           top: 16,
           right: 14,
-          child: ZGlyph(ZIcon.next, size: 18, color: arrowColor),
+          child: ZGlyph(ZIcon.next, size: 18, color: arrow ?? ink),
         ),
       ],
     );
   }
 
-  Widget _words(BuildContext context, Color soft) => Column(
+  Widget _words(Color ink, Color soft) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(
@@ -146,7 +153,7 @@ class _Tile extends StatelessWidget {
         // with larger text than two lines of it.
         maxLines: 3,
         overflow: TextOverflow.ellipsis,
-        style: ZText.label.copyWith(color: context.z.ink),
+        style: ZText.label.copyWith(color: ink),
       ),
       Text(
         subtitle,
@@ -166,7 +173,11 @@ class _Tile extends StatelessWidget {
     child: ground == null
         ? ZCard(padding: EdgeInsets.zero, child: _content(context))
         : DecoratedBox(
-            decoration: medalGround(ground!, ZSize.cardCorner),
+            decoration: medalGround(
+              ground!,
+              ZSize.cardCorner,
+              tones: context.art.medals,
+            ),
             child: _content(context),
           ),
   );
@@ -188,7 +199,7 @@ class _VolumeTile extends StatelessWidget {
   Widget build(BuildContext context) => _Tile(
     label: volume.label,
     value: volume.muscleText,
-    arrowColor: context.z.inkSoft,
+    arrow: context.z.inkSoft,
     onTap: onTap,
     heading: 'Volume',
     wide: true,
@@ -217,7 +228,6 @@ class _AwardTile extends StatelessWidget {
     return _Tile(
       ground: award.look?.ground,
       label: award.label,
-      arrowColor: context.z.ink,
       onTap: onTap,
       heading: award.heading,
       picture: open == null

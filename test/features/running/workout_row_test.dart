@@ -1,8 +1,11 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/running/workout_row.dart';
 
+import 'package:zenith/theme/palettes.dart';
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import 'running_harness.dart';
 
@@ -66,5 +69,41 @@ void main() {
     await Running.pump(tester, prepare: addWeightedPullUps);
 
     expect(find.text('8, 10, 10 reps, +12.5 kg'), findsOneWidget);
+  });
+
+  testWidgets('a lifted row has a deeper shadow in dark', (tester) async {
+    final page = await Running.pump(tester);
+    for (final dark in [false, true]) {
+      await pumpZ(
+        tester,
+        SizedBox(
+          height: 68,
+          child: inDark(
+            WorkoutRow(
+              exercise: page.workout.exercises.last,
+              unit: WeightUnit.kg,
+              lifted: true,
+              onTap: () {},
+            ),
+            dark: dark,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final row = tester.widget<DecoratedBox>(
+        find
+            .descendant(
+              of: find.byType(WorkoutRow),
+              matching: find.byType(DecoratedBox),
+            )
+            .first,
+      );
+      expect(
+        (row.decoration as BoxDecoration).boxShadow,
+        (dark ? ShadowTones.dark : ShadowTones.light).liftedRow,
+      );
+      expectTextsRead(tester, find.byType(WorkoutRow));
+    }
   });
 }

@@ -15,6 +15,7 @@ WaveScene _scene({String? picked}) {
   return WaveModel(
     all: list,
     span: WaveSpan(list, Timeframe.all, today),
+    tones: WaveTones.light,
     picked: picked,
   ).scene;
 }
@@ -29,12 +30,14 @@ Future<void> _pump(WidgetTester tester, WavePainter painter) => pumpZ(
 /// The strengths of the lines in the colour of the card. The painter uses one
 /// paint for all lines, so that they have to be read while it draws.
 class _EdgeCanvas extends TestRecordingCanvas {
+  _EdgeCanvas(this.ground);
+  final Color ground;
   final edges = <double>{};
 
   @override
   void drawLine(Offset from, Offset to, Paint paint) {
     final color = paint.color;
-    if (color.toARGB32() | 0xFF000000 == WavePalette.ground.toARGB32()) {
+    if (color.toARGB32() | 0xFF000000 == ground.toARGB32()) {
       edges.add(color.a);
     }
   }
@@ -46,6 +49,7 @@ void main() {
       tester,
       WavePainter(
         scene: _scene(),
+        tones: WaveTones.light,
         now: 0.5,
         details: 1,
         dates: const [(x: 348, text: 'Today', align: 1)],
@@ -69,6 +73,7 @@ void main() {
       tester,
       WavePainter(
         scene: _scene(picked: 'a'),
+        tones: WaveTones.light,
         now: 1,
         details: 1,
         dates: const [],
@@ -118,12 +123,14 @@ void main() {
     final scene = WaveModel(
       all: list,
       span: WaveSpan(list, Timeframe.all, today),
+      tones: WaveTones.light,
     ).scene;
     final faint = scene.lines.values.where((l) => !l.ranked && l.alpha >= 0.02);
     final canvas = TestRecordingCanvas();
 
     WavePainter(
       scene: scene,
+      tones: WaveTones.light,
       now: 0.5,
       details: 0,
       dates: const [],
@@ -147,12 +154,14 @@ void main() {
     final line = WaveModel(
       all: list,
       span: WaveSpan(list, Timeframe.all, today),
+      tones: WaveTones.light,
       picked: 'a',
     ).scene;
     final canvas = TestRecordingCanvas();
 
     WavePainter(
       scene: line,
+      tones: WaveTones.light,
       now: 1,
       details: 0,
       dates: const [],
@@ -186,10 +195,11 @@ void main() {
       hillAlpha: 0,
     );
 
-    Set<double> edges(double at) {
-      final canvas = _EdgeCanvas();
+    Set<double> edges(double at, WaveTones tones) {
+      final canvas = _EdgeCanvas(tones.ground);
       WavePainter(
         scene: WaveScene.lerp(card, page, at),
+        tones: tones,
         now: 1,
         details: 0,
         dates: const [],
@@ -198,8 +208,11 @@ void main() {
       return canvas.edges;
     }
 
-    expect(edges(0), isEmpty);
-    expect(edges(0.5).single, closeTo(0.5, 0.01));
-    expect(edges(1), {1.0});
+    // The edge has the colour of the card in each appearance.
+    for (final tones in [WaveTones.light, WaveTones.dark]) {
+      expect(edges(0, tones), isEmpty);
+      expect(edges(0.5, tones).single, closeTo(0.5, 0.01));
+      expect(edges(1, tones), {1.0});
+    }
   });
 }

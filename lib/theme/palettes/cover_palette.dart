@@ -20,62 +20,21 @@ class CoverLook {
   final Color sub;
   final Color plate;
   final Color line;
+
+  /// [gradient] at the angle of [steel], which stays the same on a card of any
+  /// proportions.
+  LinearGradient gradientLike(LinearGradient steel) => LinearGradient(
+    begin: steel.begin,
+    end: steel.end,
+    colors: gradient!.colors,
+    transform: steel.transform,
+  );
 }
 
 /// The tables of `plan.html`. Every list is in the order of `CoverColor`:
 /// orange, peach, steel, night, white.
 // policy: allow-public-api redesign contract
 abstract final class CoverPalette {
-  /// `LOOK`: cards that show a cover.
-  // Moves to ZArt.
-  static const looks = [
-    CoverLook(
-      background: Color(0xFFFF5330),
-      ink: Color(0xFF141515),
-      sub: Color(0xFF141515),
-      plate: Color(0xFF2C2E2E),
-      line: Color(0x38141515),
-    ),
-    CoverLook(
-      background: Color(0xFFFFD3C6),
-      ink: Color(0xFF141515),
-      sub: Color(0xFF434646),
-      plate: Color(0xFFFF5330),
-      line: Color(0x29141515),
-    ),
-    CoverLook(
-      background: Color(0xFFE9EBE8),
-      gradient: LinearGradient(
-        begin: Alignment(-0.34, -0.94),
-        end: Alignment(0.34, 0.94),
-        colors: [Color(0xFFE9EBE8), Color(0xFFB9BEBA)],
-      ),
-      ink: Color(0xFF141515),
-      sub: Color(0xFF343737),
-      plate: Color(0xFFFF5330),
-      line: Color(0x2E141515),
-    ),
-    CoverLook(
-      background: Color(0xFF2E3131),
-      gradient: LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Color(0xFF2E3131), Color(0xFF171818)],
-      ),
-      ink: Color(0xFFFFFFFF),
-      sub: Color(0xFFC9CCC7),
-      plate: Color(0xFFFF5330),
-      line: Color(0x33FFFFFF),
-    ),
-    CoverLook(
-      background: Color(0xFFFFFFFF),
-      ink: Color(0xFF141515),
-      sub: Color(0xFF5A5D5A),
-      plate: Color(0xFF2C2E2E),
-      line: Color(0xFFD5D7D2),
-    ),
-  ];
-
   /// `COVER`: the background, then four colours for the exercises.
   static const covers = [
     [
@@ -191,9 +150,63 @@ abstract final class CoverPalette {
 @immutable
 // policy: allow-public-api a palette of ZArt.
 class CoverTones {
-  const CoverTones({required this.looks, required this.alwaysRing});
+  const CoverTones({
+    required this.looks,
+    required this.alwaysRing,
+    required this.onEveryCard,
+  });
 
-  static const light = CoverTones(looks: CoverPalette.looks, alwaysRing: false);
+  static const light = CoverTones(
+    looks: [
+      CoverLook(
+        background: Color(0xFFFF5330),
+        ink: Color(0xFF141515),
+        sub: Color(0xFF141515),
+        plate: Color(0xFF2C2E2E),
+        line: Color(0x38141515),
+      ),
+      CoverLook(
+        background: Color(0xFFFFD3C6),
+        ink: Color(0xFF141515),
+        sub: Color(0xFF434646),
+        plate: Color(0xFFFF5330),
+        line: Color(0x29141515),
+      ),
+      CoverLook(
+        background: Color(0xFFE9EBE8),
+        gradient: LinearGradient(
+          begin: Alignment(-0.34, -0.94),
+          end: Alignment(0.34, 0.94),
+          colors: [Color(0xFFE9EBE8), Color(0xFFB9BEBA)],
+        ),
+        ink: Color(0xFF141515),
+        sub: Color(0xFF343737),
+        plate: Color(0xFFFF5330),
+        line: Color(0x2E141515),
+      ),
+      CoverLook(
+        background: Color(0xFF2E3131),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF2E3131), Color(0xFF171818)],
+        ),
+        ink: Color(0xFFFFFFFF),
+        sub: Color(0xFFC9CCC7),
+        plate: Color(0xFFFF5330),
+        line: Color(0x33FFFFFF),
+      ),
+      CoverLook(
+        background: Color(0xFFFFFFFF),
+        ink: Color(0xFF141515),
+        sub: Color(0xFF5A5D5A),
+        plate: Color(0xFF2C2E2E),
+        line: Color(0xFFD5D7D2),
+      ),
+    ],
+    alwaysRing: false,
+    onEveryCard: false,
+  );
 
   static const dark = CoverTones(
     looks: [
@@ -212,11 +225,11 @@ class CoverTones {
         line: Color(0x2EFFD3C6),
       ),
       CoverLook(
-        background: Color(0xFF4E5553),
+        background: Color(0xFF464D4B),
         gradient: LinearGradient(
           begin: Alignment(-0.34, -0.94),
           end: Alignment(0.34, 0.94),
-          colors: [Color(0xFF4E5553), Color(0xFF323736)],
+          colors: [Color(0xFF464D4B), Color(0xFF2E3332)],
         ),
         ink: Color(0xFFF4F5F2),
         sub: Color(0xFFD0D4D0),
@@ -244,6 +257,7 @@ class CoverTones {
       ),
     ],
     alwaysRing: true,
+    onEveryCard: true,
   );
 
   /// In the order of `CoverColor`.
@@ -252,4 +266,14 @@ class CoverTones {
   /// Whether every cover has [CoverPalette.hairline], because a black one would
   /// melt into a dark card.
   final bool alwaysRing;
+
+  /// Whether each card of a workout has its look as the ground. In light the
+  /// cards of Home, Progress and History have the surface of a topic, which is
+  /// the same to the eye. In dark the two would be apart.
+  final bool onEveryCard;
+
+  /// The ground of a card for a workout with this `CoverColor`. Null where the
+  /// surface stays.
+  CoverLook? cardOf(Enum? workout) =>
+      workout != null && onEveryCard ? looks[workout.index] : null;
 }

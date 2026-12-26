@@ -64,7 +64,11 @@ class _StrengthAllCardState extends State<StrengthAllCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [_title(), if (large) waves, _words(context, value, note)],
+        children: [
+          _title(context),
+          if (large) waves,
+          _words(context, value, note),
+        ],
       ),
     );
     return CardFace(
@@ -81,7 +85,7 @@ class _StrengthAllCardState extends State<StrengthAllCard> {
             Radius.circular(ZSize.cardCorner),
           ),
           child: ColoredBox(
-            color: WavePalette.ground,
+            color: context.art.waves.ground,
             child: large
                 ? words
                 : SizedBox(
@@ -98,17 +102,17 @@ class _StrengthAllCardState extends State<StrengthAllCard> {
   }
 
   /// The arrow stands on a disc, so that no wave crosses it.
-  Widget _title() => const Padding(
-    padding: EdgeInsets.fromLTRB(18, 10, 7, 0),
+  Widget _title(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(18, 10, 7, 0),
     child: Row(
       children: [
-        Expanded(child: CardTitle('Strength')),
+        const Expanded(child: CardTitle('Strength')),
         DecoratedBox(
           decoration: BoxDecoration(
-            color: WavePalette.ground,
+            color: context.art.waves.ground,
             shape: BoxShape.circle,
           ),
-          child: SizedBox.square(
+          child: const SizedBox.square(
             dimension: 30,
             child: Center(child: CardArrow(WavePalette.text)),
           ),

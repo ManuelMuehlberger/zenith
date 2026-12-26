@@ -226,7 +226,7 @@ class MoodGroupCard extends StatelessWidget {
         ? context.z.accent
         : tilt < -0.3
         ? context.z.ink
-        : MoodPalette.usual;
+        : context.art.mood.usual;
     return Semantics(
       container: true,
       label: '$name, $word',
@@ -263,11 +263,11 @@ class _Dot extends StatelessWidget {
   const _Dot();
 
   @override
-  Widget build(BuildContext context) => const DecoratedBox(
+  Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: MoodPalette.tooFew,
+      color: context.art.mood.tooFew,
       shape: BoxShape.circle,
     ),
-    child: SizedBox.square(dimension: 7),
+    child: const SizedBox.square(dimension: 7),
   );
 }

@@ -2,8 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/features/home/home_data.dart';
 import 'package:zenith/features/home/open_calendar.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/surfaces.dart';
 
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import 'home_harness.dart';
 
@@ -69,5 +71,33 @@ void main() {
     );
 
     expect(opened, ['w']);
+  });
+
+  testWidgets('the chosen month stays white with dark words in dark', (
+    tester,
+  ) async {
+    await pumpPart(
+      tester,
+      inDark(
+        ZCard(
+          surface: ZSurface.night,
+          child: OpenCalendar(
+            today: today,
+            history: sample().history.workouts,
+            month: DateTime(2026, 12),
+            onMonth: (_) {},
+            onClose: () {},
+            onWorkout: (_) {},
+            onHistory: () {},
+          ),
+        ),
+      ),
+    );
+
+    expect(groundsOf(tester, find.text('Dec')), [ZColors.dark.paper]);
+    expectTextsRead(
+      tester,
+      find.ancestor(of: find.text('Oct'), matching: find.byType(Row)).first,
+    );
   });
 }

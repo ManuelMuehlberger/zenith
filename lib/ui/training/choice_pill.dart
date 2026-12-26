@@ -28,7 +28,7 @@ class ChoicePill extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8),
         alignment: Alignment.center,
         decoration: ShapeDecoration(
-          color: chosen ? z.selected : z.page,
+          color: chosen ? z.selected : z.fill,
           shape: const StadiumBorder(),
         ),
         child: FittedBox(

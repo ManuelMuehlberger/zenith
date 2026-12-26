@@ -29,6 +29,7 @@ class UsualGauge extends StatelessWidget {
           usual: usual,
           marker: context.z.accent,
           edge: context.z.card,
+          tones: context.art.chart,
         ),
         child: const SizedBox(height: 18, width: double.infinity),
       ),
@@ -43,12 +44,14 @@ class _GaugePainter extends CustomPainter {
     required this.usual,
     required this.marker,
     required this.edge,
+    required this.tones,
   });
   final double value;
   final double max;
   final UsualRange? usual;
   final Color marker;
   final Color edge;
+  final ChartTones tones;
 
   double _share(double amount) => max <= 0 ? 0 : (amount / max).clamp(0, 1);
 
@@ -61,12 +64,7 @@ class _GaugePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final middle = size.height / 2;
-    _bar(
-      canvas,
-      Rect.fromLTWH(0, middle - 2, size.width, 4),
-      2,
-      ChartPalette.track,
-    );
+    _bar(canvas, Rect.fromLTWH(0, middle - 2, size.width, 4), 2, tones.track);
     final range = usual;
     if (range != null && range.high > 0) {
       final width = size.width * (_share(range.high) - _share(range.low));
@@ -75,7 +73,7 @@ class _GaugePainter extends CustomPainter {
         canvas,
         Rect.fromLTWH(size.width * _share(range.low), middle - 6, shown, 12),
         4,
-        ChartPalette.usual,
+        tones.usual,
       );
     }
     final at = Rect.fromLTWH(size.width * _share(value) - 4, middle - 9, 8, 18);
@@ -105,5 +103,6 @@ class _GaugePainter extends CustomPainter {
       usual?.low != old.usual?.low ||
       usual?.high != old.usual?.high ||
       marker != old.marker ||
-      edge != old.edge;
+      edge != old.edge ||
+      tones != old.tones;
 }

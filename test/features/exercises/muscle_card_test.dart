@@ -2,8 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/features/exercises/muscle_card.dart';
+import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/figure.dart';
 
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 
 const _card = MuscleCard(
@@ -48,6 +50,20 @@ void main() {
     expect(
       tester.getTopLeft(find.byType(BodyFigure).first).dy,
       greaterThan(tester.getBottomLeft(find.text('Helps, counts half')).dy),
+    );
+  });
+
+  testWidgets('the legend has the colours of the dark figure', (tester) async {
+    await pumpZ(tester, inDark(_card));
+
+    final dots = tester
+        .widgetList<Container>(find.byType(Container))
+        .map((box) => box.decoration)
+        .whereType<BoxDecoration>()
+        .map((d) => d.color);
+    expect(
+      dots,
+      containsAllInOrder([FigurePalette.main, FigureTones.inDark.helper]),
     );
   });
 }

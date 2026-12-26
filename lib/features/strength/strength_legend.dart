@@ -133,7 +133,7 @@ class _Item extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: ZSize.touch),
         padding: const EdgeInsets.fromLTRB(12, 2, 8, 2),
         decoration: BoxDecoration(
-          color: chosen ?? false ? WavePalette.chosen : null,
+          color: chosen ?? false ? context.art.waves.chosen : null,
           borderRadius: const BorderRadius.all(Radius.circular(14)),
         ),
         child: Row(

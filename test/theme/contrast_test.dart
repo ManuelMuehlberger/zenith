@@ -10,11 +10,12 @@ typedef _Pairs = Map<String, (Color, List<Color>)>;
 
 /// Every text colour with every ground it is written on.
 _Pairs _text(ZColors z, ZArt art) => {
-  'ink': (z.ink, [z.page, z.card, z.fill, z.folder, z.peach]),
+  'ink': (z.ink, [z.page, z.card, z.fill, z.raised, z.folder, z.peach]),
   'ink on steel and gold': (z.ink, [...z.steel.colors, ...z.gold.colors]),
   'inkSoft': (z.inkSoft, [z.page, z.card, z.fill, z.folder]),
+  'onFolderSoft': (z.onFolderSoft, [z.folder]),
   'a button that is off': (z.inkSoft, [z.line]),
-  'onPaper': (z.onPaper, [z.paper]),
+  'onPaper': (z.onPaper, [z.paper, art.running.wheelBand]),
   'onPaperSoft': (z.onPaperSoft, [z.paper]),
   'a button on orange': (z.onNight, [z.onPaper]),
   'onAccent': (z.onAccent, [z.accent]),
@@ -73,6 +74,7 @@ _Pairs _marks(ZColors z, ZArt art) => {
   'bar on peach': (art.chart.barOnPeach, [z.peach]),
   'bar on orange': (art.chart.barOnOrange, [z.accent]),
   'scale': (art.chart.wheelNeighbour, [z.card]),
+  'ring of a set to come': (art.running.openMark, [z.training]),
   'stripe of a medal': (art.medals.progress, [z.card]),
 };
 

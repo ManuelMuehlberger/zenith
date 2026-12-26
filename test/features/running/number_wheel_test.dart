@@ -7,7 +7,10 @@ import 'package:zenith/features/running/running_header.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
 import 'package:zenith/features/running/value_panel.dart';
 import 'package:zenith/features/running/workout_row.dart';
+import 'package:zenith/theme/palettes.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import 'running_harness.dart';
 
@@ -57,6 +60,33 @@ List<String> _state(Running page) => [
 ];
 
 void main() {
+  testWidgets('the wheel stays white, also when the phone turns dark', (
+    tester,
+  ) async {
+    await Running.pump(tester);
+    await _pin(tester, 'Weight');
+    final wheel = find.descendant(
+      of: _wheel,
+      matching: find.byType(CustomPaint),
+    );
+
+    for (final (dark, z, art) in const [
+      (false, ZColors.light, ZArt.light),
+      (true, ZColors.dark, ZArt.dark),
+    ]) {
+      setPhoneDark(tester, dark: dark);
+      await tester.pumpAndSettle();
+      expect(z.paper.computeLuminance(), greaterThan(0.85));
+      expect(
+        wheel,
+        paints
+          ..something((method, _) => method == #drawShadow)
+          ..rrect(color: z.paper)
+          ..rrect(color: art.running.wheelBand),
+      );
+    }
+  });
+
   for (final label in ['Weight', 'Reps']) {
     testWidgets('the arrows of $label open the wheel, not the sheet', (
       tester,

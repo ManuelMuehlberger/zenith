@@ -271,7 +271,7 @@ class _FinishPageState extends State<FinishPage>
   }
 
   CoverLook _look(FinishData data) =>
-      CoverPalette.looks[data.workout.color.index];
+      context.art.covers.looks[data.workout.color.index];
 
   /// Kept in place but not drawn while the opening shows its own.
   Widget _later(Key key, Widget child) => Visibility(

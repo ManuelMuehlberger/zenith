@@ -51,7 +51,7 @@ class WorkoutCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final look = CoverPalette.looks[plan.color.index];
+    final look = context.art.covers.looks[plan.color.index];
     final content = SelectionBuilder<bool>(
       selection: cards.selection,
       select: () => cards.selection.openPlan == plan.id,
@@ -67,13 +67,13 @@ class WorkoutCard extends StatelessWidget {
           color: look.background,
           // The steel of the theme keeps its angle on any card.
           gradient: plan.color == CoverColor.steel
-              ? context.z.steel
+              ? look.gradientLike(context.z.steel)
               : look.gradient,
           borderRadius: corners,
-          boxShadow: ZShadows.stackedCard,
+          boxShadow: context.art.shadows.stackedCard,
         ),
         child: CustomPaint(
-          foregroundPainter: ZTopLight(context.z.card.withValues(alpha: 0.28)),
+          foregroundPainter: ZTopLight(context.art.shadows.cardEdge),
           child: DefaultTextStyle.merge(
             style: ZText.body.copyWith(color: look.ink),
             child: switch (reveal) {
@@ -144,7 +144,7 @@ class _Head extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final plan = card.plan;
-    final sub = CoverPalette.looks[plan.color.index].sub;
+    final sub = context.art.covers.looks[plan.color.index].sub;
     final day = plan.lastDone == null
         ? null
         : dayText(plan.lastDone!, card.cards.today);
@@ -212,16 +212,19 @@ class _Body extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final plan = card.plan;
-    final look = CoverPalette.looks[plan.color.index];
+    final look = context.art.covers.looks[plan.color.index];
+    final orange = plan.color == CoverColor.orange;
     final start = ZButton(
       'Start workout',
       onColor: true,
+      onOrange: orange,
       onPressed: () => card.cards.onStart(plan),
     );
     final edit = ZButton(
       'Edit',
       kind: ZButtonKind.second,
       onColor: true,
+      onOrange: orange,
       onPressed: () => card.cards.onEdit(plan),
     );
     return Padding(

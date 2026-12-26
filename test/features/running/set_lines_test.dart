@@ -4,9 +4,33 @@ import 'package:zenith/features/running/set_lines.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/icons.dart';
 
+import '../../helpers/contrast.dart';
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 
 void main() {
+  testWidgets('the check of a logged set can be seen in its circle', (
+    tester,
+  ) async {
+    for (final dark in [false, true]) {
+      for (final gold in [false, true]) {
+        await pumpZ(
+          tester,
+          inDark(SetMark(SetMarkKind.done, number: 1, gold: gold), dark: dark),
+        );
+        final circle = tester.widget<Container>(find.byType(Container));
+        final check = tester.widget<ZGlyph>(find.byType(ZGlyph));
+        expect(
+          contrastOf(
+            check.color!,
+            (circle.decoration! as BoxDecoration).color!,
+          ),
+          greaterThanOrEqualTo(3),
+        );
+      }
+    }
+  });
+
   testWidgets('a logged set has a check, another one its number', (
     tester,
   ) async {

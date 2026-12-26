@@ -4,7 +4,9 @@ import 'package:zenith/domain/insights.dart';
 import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/charts/bars.dart';
+import 'package:zenith/ui/surfaces.dart';
 
+import '../../helpers/contrast.dart';
 import '../../helpers/redesign_checks.dart';
 
 const _z = ZColors.light;
@@ -76,7 +78,7 @@ void main() {
       paints
         ..rect(
           rect: const Rect.fromLTWH(-18, 0, 136, 32.5),
-          color: ChartPalette.band,
+          color: ChartTones.light.band,
         )
         ..rrect(rrect: _bar(28, 44, 65)),
     );
@@ -141,7 +143,7 @@ void main() {
     expect(
       _paint,
       paints
-        ..rrect(color: ChartPalette.bar)
+        ..rrect(color: ChartTones.light.bar)
         ..rrect(color: _z.accent),
     );
 
@@ -159,7 +161,7 @@ void main() {
       _paint,
       paints
         ..rrect(color: _z.accent)
-        ..rrect(color: ChartPalette.bar),
+        ..rrect(color: ChartTones.light.bar),
     );
   });
 
@@ -200,5 +202,54 @@ void main() {
     );
     expect(find.text('Today'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('bar 0, bar 1')), findsOneWidget);
+  });
+
+  testWidgets('bars and their numbers fit the card they stand on', (
+    tester,
+  ) async {
+    for (final (dark, z) in [(false, _z), (true, ZColors.dark)]) {
+      final chart = dark ? ChartTones.dark : ChartTones.light;
+      for (final (surface, ground, bar, number, chosen) in [
+        (ZSurface.white, z.card, chart.bar, chart.onBar, z.accent),
+        (ZSurface.peach, z.peach, chart.barOnPeach, chart.onBar, z.accent),
+        (
+          ZSurface.orange,
+          z.accent,
+          chart.barOnOrange,
+          chart.onBarOnOrange,
+          z.paper,
+        ),
+      ]) {
+        await pumpZ(
+          tester,
+          ZCard(
+            surface: surface,
+            child: const ZBars(
+              values: [50, 50, 1],
+              highlighted: {1},
+              inside: ['50', '50', '1'],
+              below: ['a', 'b', 'c'],
+              describe: _say,
+            ),
+          ),
+          dark: dark,
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          _paint,
+          paints
+            ..rrect(color: bar)
+            ..rrect(color: chosen)
+            ..rrect(color: bar),
+          reason: '$surface, dark: $dark',
+        );
+        expect(contrastOf(bar, ground), greaterThan(3));
+        expect(contrastOf(number, bar), greaterThan(4.5));
+        // The number above a short bar has the same colour.
+        final below = tester.widget<Text>(find.text('c')).style!.color!;
+        expect(contrastOf(below, ground), greaterThan(4.5));
+      }
+    }
   });
 }

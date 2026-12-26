@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'dart:ui' show Offset;
 
+import '../../../theme/palettes.dart';
 import '../../solid/space.dart';
 import '../solid_plates.dart';
 import 'lock_motion.dart';
@@ -16,7 +17,7 @@ void _wheels(MachineKit kit, List<double> places, double z) {
           z + side * .19,
           z + side * .27,
           .28,
-          stuff: Parts.dark,
+          stuff: Parts.rubber(kit.tones),
         ),
       );
     }
@@ -53,32 +54,33 @@ abstract final class LegPress {
         Pose.turnX(side * .62 * (1 - motion.part(.1, .5)));
   }
 
-  static MachineModel model() => MachineModel(
-    high: 300,
-    eye: const Vec(0, 2.7, 21.6),
-    target: const Vec(0, -.05, 0),
-    floor: _ground - .27,
-    groups: [
-      MovingGroup(_frame(), (_) => _stand),
-      MovingGroup(_slide(), _sled),
-      for (final side in const [1.0, -1.0])
-        MovingGroup(_catch(side), (motion) => _tube(motion, side)),
-    ],
-    peg: Peg(
-      pose: (motion) => _sled(motion).moved(1.75, .85, _half + .1),
-      long: 2.1,
-      scale: .8,
-    ),
-    farPeg: Peg(
-      pose: (motion) =>
-          _sled(motion).moved(1.75, .85, -_half - .1) * Pose.turnY(pi),
-      long: 2.1,
-      scale: .8,
-    ),
-  );
+  static MachineModel model([PickerTones tones = PickerTones.light]) =>
+      MachineModel(
+        high: 300,
+        eye: const Vec(0, 2.7, 21.6),
+        target: const Vec(0, -.05, 0),
+        floor: _ground - .27,
+        groups: [
+          MovingGroup(_frame(tones), (_) => _stand),
+          MovingGroup(_slide(tones), _sled),
+          for (final side in const [1.0, -1.0])
+            MovingGroup(_catch(tones, side), (motion) => _tube(motion, side)),
+        ],
+        peg: Peg(
+          pose: (motion) => _sled(motion).moved(1.75, .85, _half + .1),
+          long: 2.1,
+          scale: .8,
+        ),
+        farPeg: Peg(
+          pose: (motion) =>
+              _sled(motion).moved(1.75, .85, -_half - .1) * Pose.turnY(pi),
+          long: 2.1,
+          scale: .8,
+        ),
+      );
 
-  static MachineKit _frame() {
-    final kit = MachineKit();
+  static MachineKit _frame(PickerTones tones) {
+    final kit = MachineKit(tones);
     for (final side in const [1.0, -1.0]) {
       final z = side * _half;
       kit
@@ -94,7 +96,7 @@ abstract final class LegPress {
             z + side * .21,
             z + side * .33,
             .26,
-            stuff: Parts.dark,
+            stuff: Parts.rubber(tones),
           );
         });
       }
@@ -135,7 +137,7 @@ abstract final class LegPress {
           side * _half + .15,
           side * _half + .19,
           .055,
-          stuff: Parts.dark,
+          stuff: Parts.rubber(kit.tones),
         );
       }
     });
@@ -145,14 +147,14 @@ abstract final class LegPress {
       y,
       side * _half,
       (.24, .62, .46),
-      stuff: Parts.dark,
+      stuff: Parts.rubber(kit.tones),
       turn: pi / 4,
     );
   }
 
   /// Built with x up the rails and y away from them.
-  static MachineKit _slide() {
-    final kit = MachineKit()
+  static MachineKit _slide(PickerTones tones) {
+    final kit = MachineKit(tones)
       ..block(0, 2.08, 0, (.26, 2.65, 2.75), stuff: Coat.board);
     kit.upon(() {
       for (var i = 0; i < 6; i++) {
@@ -175,7 +177,7 @@ abstract final class LegPress {
   }
 
   /// A tube with its handle and its catch. x runs up the rails.
-  static MachineKit _catch(double side) => MachineKit()
+  static MachineKit _catch(PickerTones tones, double side) => MachineKit(tones)
     ..rod((-.8, 0), (_locked - .3, 0), radius: .085)
     ..rod((-.78, 0), (-.78, 1.2), radius: .075)
     ..rod((-.78, 1.1), (-.78, 1.78), radius: .15, stuff: Parts.accent)
@@ -215,32 +217,33 @@ abstract final class HackSquat {
       _sled(motion).moved(_hook, .32, side * 1.74) *
       Pose.turnZ(-.62 * (1 - motion.part(.1, .55)));
 
-  static MachineModel model() => MachineModel(
-    high: 290,
-    eye: const Vec(0, 2, 21.6),
-    target: const Vec(0, -.1, 0),
-    floor: _ground - .22,
-    groups: [
-      MovingGroup(_frame(), (_) => _stand),
-      MovingGroup(_slide(), _sled),
-      for (final side in const [1.0, -1.0])
-        MovingGroup(_catch(), (motion) => _hooks(motion, side)),
-    ],
-    peg: Peg(
-      pose: (motion) => _sled(motion).moved(.1, .2, _half + .22),
-      long: 2.1,
-      scale: .72,
-    ),
-    farPeg: Peg(
-      pose: (motion) =>
-          _sled(motion).moved(.1, .2, -_half - .22) * Pose.turnY(pi),
-      long: 2.1,
-      scale: .72,
-    ),
-  );
+  static MachineModel model([PickerTones tones = PickerTones.light]) =>
+      MachineModel(
+        high: 290,
+        eye: const Vec(0, 2, 21.6),
+        target: const Vec(0, -.1, 0),
+        floor: _ground - .22,
+        groups: [
+          MovingGroup(_frame(tones), (_) => _stand),
+          MovingGroup(_slide(tones), _sled),
+          for (final side in const [1.0, -1.0])
+            MovingGroup(_catch(tones), (motion) => _hooks(motion, side)),
+        ],
+        peg: Peg(
+          pose: (motion) => _sled(motion).moved(.1, .2, _half + .22),
+          long: 2.1,
+          scale: .72,
+        ),
+        farPeg: Peg(
+          pose: (motion) =>
+              _sled(motion).moved(.1, .2, -_half - .22) * Pose.turnY(pi),
+          long: 2.1,
+          scale: .72,
+        ),
+      );
 
-  static MachineKit _frame() {
-    final kit = MachineKit();
+  static MachineKit _frame(PickerTones tones) {
+    final kit = MachineKit(tones);
     for (final side in const [1.0, -1.0]) {
       final z = side * _half;
       kit
@@ -296,7 +299,7 @@ abstract final class HackSquat {
           side * _half + .15,
           side * _half + .19,
           .05,
-          stuff: Parts.dark,
+          stuff: Parts.rubber(kit.tones),
         );
       }
     });
@@ -306,13 +309,13 @@ abstract final class HackSquat {
       y,
       side * _half,
       (.24, .62, .5),
-      stuff: Parts.dark,
+      stuff: Parts.rubber(kit.tones),
       turn: _steep,
     );
   }
 
-  static MachineKit _slide() {
-    final kit = MachineKit();
+  static MachineKit _slide(PickerTones tones) {
+    final kit = MachineKit(tones);
     for (final side in const [1.0, -1.0]) {
       final z = side * _half;
       kit
@@ -330,7 +333,7 @@ abstract final class HackSquat {
   }
 
   /// The hook and its handle, around the pin that both turn on.
-  static MachineKit _catch() => MachineKit()
+  static MachineKit _catch(PickerTones tones) => MachineKit(tones)
     ..sheet(
       const [
         Offset(.2, .16),

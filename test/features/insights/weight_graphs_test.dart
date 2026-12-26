@@ -1,8 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/features/insights/weight_graphs.dart';
+import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 
+import '../../helpers/dark.dart';
+import '../../helpers/redesign_checks.dart';
 import 'insights_harness.dart';
 
 Finder _paintIn(Type type) =>
@@ -74,6 +77,7 @@ void main() {
       values: [for (var i = 0; i < count; i++) 70.0 + i % 2],
       first: '70.0 kg',
       colors: ZColors.light,
+      tones: ChartTones.light,
       scaler: TextScaler.noScaling,
     );
 
@@ -92,6 +96,7 @@ void main() {
         values: values,
         first: '84.0 kg',
         colors: ZColors.light,
+        tones: ChartTones.light,
         scaler: TextScaler.noScaling,
       );
       // Points at 4, 24, 44 and 204, the weight ends at 42 + 2.
@@ -112,6 +117,7 @@ void main() {
         breaks: breaks,
         first: '84.0 kg',
         colors: ZColors.light,
+        tones: ChartTones.light,
         scaler: TextScaler.noScaling,
       );
       return painter.labelTop(painter.points(210), 102);
@@ -159,5 +165,26 @@ void main() {
         (method, arguments) => method == #drawPath && gap('$method', arguments),
       ),
     );
+  });
+
+  testWidgets('dots and lines are light on dark steel', (tester) async {
+    for (final graph in const [
+      SmallRuler(value: 78.4, earlier: [78, 78.2]),
+      WeightLine(days: [0, 9], values: [78, 78.4]),
+      WeightHistoryLine(days: [0, 9], values: [78, 78.4], first: '78.0 kg'),
+    ]) {
+      await pumpZ(tester, inDark(graph));
+
+      expect(
+        _paintIn(graph.runtimeType),
+        paints..something(
+          (method, arguments) => arguments.whereType<Paint>().any(
+            (paint) =>
+                paint.color.withValues(alpha: 1).toARGB32() ==
+                ChartTones.dark.bar.toARGB32(),
+          ),
+        ),
+      );
+    }
   });
 }

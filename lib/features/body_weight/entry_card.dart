@@ -203,10 +203,7 @@ class _StepButton extends StatelessWidget {
         width: ZSize.headerButton,
         height: ZSize.headerButton,
         alignment: Alignment.center,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: z.card.withValues(alpha: 0.6),
-        ),
+        decoration: BoxDecoration(shape: BoxShape.circle, color: z.steelButton),
         child: ZGlyph(icon, size: 22, color: onTap == null ? z.dashed : z.ink),
       ),
     );

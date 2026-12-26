@@ -267,7 +267,7 @@ class _NumberFieldState extends State<NumberField>
         height: widget.height,
         padding: const EdgeInsets.only(left: 14, right: 12),
         decoration: BoxDecoration(
-          color: z.card,
+          color: z.paper,
           borderRadius: const BorderRadius.all(
             Radius.circular(ZSize.trainingCorner),
           ),
@@ -288,7 +288,7 @@ class _NumberFieldState extends State<NumberField>
                 child: Text(
                   text,
                   textScaler: scaler,
-                  style: numberStyle.copyWith(color: z.ink),
+                  style: numberStyle.copyWith(color: z.onPaper),
                 ),
               ),
             ),
@@ -296,7 +296,7 @@ class _NumberFieldState extends State<NumberField>
             Text(
               widget.unit,
               textScaler: scaler,
-              style: ZText.small.copyWith(color: z.inkSoft),
+              style: ZText.small.copyWith(color: z.onPaperSoft),
             ),
             const SizedBox(width: 8),
             CustomPaint(size: const Size(14, 24), painter: _Arrows(z.dashed)),

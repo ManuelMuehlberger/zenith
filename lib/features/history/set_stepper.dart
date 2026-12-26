@@ -56,7 +56,7 @@ class SetStepper extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: onStep == null ? z.line : z.page,
+          color: onStep == null ? z.line : z.fill,
         ),
         child: ZGlyph(icon, size: 22, color: onStep == null ? z.dashed : z.ink),
       ),

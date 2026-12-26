@@ -149,7 +149,8 @@ class _ZRulerState extends State<ZRuler> with SingleTickerProviderStateMixin {
           earlier: widget.earlier,
           ink: z.ink,
           accent: z.accent,
-          dot: z.trainingRaised,
+          soft: context.art.chart.wheelNeighbour,
+          dot: context.art.chart.bar,
           scaler: scaler,
         ),
       ),
@@ -230,6 +231,7 @@ class _RulerPainter extends CustomPainter {
     required this.earlier,
     required this.ink,
     required this.accent,
+    required this.soft,
     required this.dot,
     required this.scaler,
   }) : scale = motion.scale,
@@ -243,6 +245,7 @@ class _RulerPainter extends CustomPainter {
   final List<double> earlier;
   final Color ink;
   final Color accent;
+  final Color soft;
   final Color dot;
   final TextScaler scaler;
 
@@ -287,7 +290,7 @@ class _RulerPainter extends CustomPainter {
     final from = max(motion.first, motion.position.value - reach).ceil();
     final to = min(motion.last, motion.position.value + reach).floor();
     final strong = Paint()..color = ink;
-    final soft = Paint()..color = ChartPalette.wheelNeighbour;
+    final short = Paint()..color = soft;
     for (var step = from; step <= to; step++) {
       final value = motion.valueAt(step.toDouble());
       // Long lines name round numbers, also where the step changes.
@@ -300,7 +303,7 @@ class _RulerPainter extends CustomPainter {
       final x = _x(width, step.toDouble());
       canvas.drawRRect(
         RRect.fromLTRBR(x - 1, size.top, x + 1, size.top + height, size.round),
-        long ? strong : soft,
+        long ? strong : short,
       );
       if (long) _paintLabel(canvas, x, value);
     }
@@ -343,6 +346,7 @@ class _RulerPainter extends CustomPainter {
       old.earlier != earlier ||
       old.ink != ink ||
       old.accent != accent ||
+      old.soft != soft ||
       old.dot != dot ||
       old.scaler != scaler;
 }

@@ -147,6 +147,7 @@ class WaveModel {
   WaveModel({
     required this.all,
     required this.span,
+    required this.tones,
     this.muscle,
     String? picked,
     this.overallOnly = false,
@@ -160,6 +161,7 @@ class WaveModel {
   /// Every exercise with weight.
   final List<ExerciseStrength> all;
   final WaveSpan span;
+  final WaveTones tones;
   final Muscle? muscle;
 
   /// The exercise that is shown alone.
@@ -259,7 +261,7 @@ class WaveModel {
           ),
       ],
       List.filled(gains.length, width),
-      color: WavePalette.faint,
+      color: tones.faint,
       ranked: false,
     );
   }

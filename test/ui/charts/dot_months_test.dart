@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/theme/palettes.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/charts/dot_months.dart';
 
 import '../../helpers/redesign_checks.dart';
@@ -56,14 +57,17 @@ void main() {
         ..circle(radius: 10, color: ChartPalette.todayHalo)
         ..circle(radius: 5, color: ChartPalette.todayGlow)
         ..circle(radius: 4)
-        ..circle(radius: 3, color: ChartPalette.dotAhead),
+        ..circle(radius: 3, color: ChartTones.light.dotAhead),
     );
   });
 
   testWidgets('a past day without a workout is a small dot', (tester) async {
     await pumpZ(tester, _months(const {}));
 
-    expect(_december, paints..circle(radius: 3, color: ChartPalette.dotOff));
+    expect(
+      _december,
+      paints..circle(radius: 3, color: ChartTones.light.dotOff),
+    );
   });
 
   testWidgets('large text fits', (tester) async {
@@ -88,6 +92,23 @@ void main() {
       paints..something(
         (method, arguments) => method == #drawCircle && arguments[1] == 5.5,
       ),
+    );
+  });
+
+  testWidgets('past and coming days stay apart in dark', (tester) async {
+    await pumpZ(tester, _months(const {}));
+    await pumpZ(tester, _months(const {}), dark: true);
+    await tester.pumpAndSettle();
+
+    expect(
+      _december,
+      paints
+        ..circle(color: ChartTones.dark.dotOff)
+        // Today and its two lights.
+        ..circle()
+        ..circle()
+        ..circle(color: ZColors.dark.accent)
+        ..circle(color: ChartTones.dark.dotAhead),
     );
   });
 }

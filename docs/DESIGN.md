@@ -22,43 +22,57 @@ Rules have codes (CO1, CH3, …) so that packages and reviews can refer to them.
 - **PR3** One subject per card, one main button per screen, one big number per card.
 - **PR4** No filler text. A line stays only if it changes what the user does or knows. No motivational phrases, no explanations of the interface.
 - **PR5** One look on iOS and Android. Only back gesture, scroll physics, text selection, share sheet and file picker follow the platform.
-- **PR6** Phone only, portrait only, light only. Dark mode comes later, so every colour is used by role from the start.
+- **PR6** Phone only, portrait only. Light and dark, by the phone or as chosen in Profile. Every colour is used by role.
 
 ## 2. Colour
 
-Values live in `ZColors` in `lib/theme/zenith_tokens.dart` and nowhere else.
+Values live in `ZColors` in `lib/theme/zenith_colors.dart` and nowhere else.
 
-| Role | Value | Used for |
-|---|---|---|
-| `page` | `#EFF0ED` | Page background. Quiet fills inside white cards: fields, second buttons, icon squares |
-| `card` | `#FFFFFF` | Lists, forms, sheets, Workouts topic, header circles |
-| `ink` | `#141515` | Text, main button, anything selected |
-| `inkSoft` | `#5A5D5A` | Second text on `page` and `card` |
-| `line` | `#D5D7D2` | 1 px dividers, disabled button |
-| `accent` | `#FF5330` | See CO2 |
-| `onAccent` | `#141515` | Text and icons on `accent` |
-| `peach` | `#FFD3C6` | Volume topic, improvements |
-| `onPeachSoft` | `#434646` | Second text on `peach` |
-| `steel` | 160° `#E9EBE8` → `#B9BEBA` | Body weight topic, awards |
-| `onSteelSoft` | `#343737` | Second text on `steel` |
-| `gold` | 160° `#FCEFD2` → `#EED7A3` | Very rare accent, as an area. Last resort, see CO7 |
-| `onGoldSoft` | `#343737` | Second text on `gold` |
-| `goldMark` | `#F3D48E` | Very rare accent, as a small mark on `night`, `accent` and dark covers. See CO7 |
-| `night` | `#262929` → `#131414` at 70% | Strength topic, calendar on Home |
-| `onNight`, `onNightSoft` | `#FFFFFF`, `#ADB1AD` | Text on dark surfaces |
-| `training`, `trainingRaised` | `#141515`, `#2C2E2E` | Open exercise in a running workout, its number fields |
-| `nightRaised` | `#3A3D3D` | Chips on `night` |
-| `noteButton` | `#434646` | Undo in the note, Pause on dark |
-| `folder` | `#D9DBD7` | Folder pocket |
-| `switchOff` | `#7A7E7B` | Track of a switch that is off |
-| `grabber` | `#C4C7C2` | Grabber of a sheet |
-| `dashed` | `#8D918C` | Dashed outlines, open marks |
-| `danger` | `#B3260A` | Text and icon of a deleting row |
-| `backdrop` | black 50% | Behind a sheet |
+| Role | Light | Dark | Used for |
+|---|---|---|---|
+| `page` | `#EFF0ED` | `#0E0F0F` | Page background |
+| `card` | `#FFFFFF` | `#1C1E1E` | Lists, forms, sheets, Workouts topic, header circles |
+| `ink` | `#141515` | `#F4F5F2` | Text, main button, anything selected |
+| `inkSoft` | `#5A5D5A` | `#A6ABA6` | Second text on `page` and `card` |
+| `line` | `#D5D7D2` | `#323535` | 1 px dividers, disabled button |
+| `accent` | `#FF5330` | same | See CO2 |
+| `onAccent` | `#141515` | same | Text and icons on `accent` |
+| `peach` | `#FFD3C6` | `#45190F` | Volume topic, improvements |
+| `onPeachSoft` | `#434646` | `#DDB0A2` | Second text on `peach` |
+| `steel` | 160° `#E9EBE8` → `#B9BEBA` | 160° `#3E4442` → `#272B2A` | Body weight topic, awards |
+| `onSteelSoft` | `#343737` | `#D0D4D0` | Second text on `steel` |
+| `gold` | 160° `#FCEFD2` → `#EED7A3` | 160° `#5A4622` → `#3A2D15` | Very rare accent, as an area. Last resort, see CO7 |
+| `onGoldSoft` | `#343737` | `#E6DBC2` | Second text on `gold` |
+| `goldMark` | `#F3D48E` | same | Very rare accent, as a small mark on `night`, `accent` and dark covers. See CO7 |
+| `night` | `#262929` → `#131414` at 70% | `#2E3333` → `#1A1C1C` at 70% | Strength topic, calendar on Home |
+| `onNight`, `onNightSoft` | `#FFFFFF`, `#ADB1AD` | `#FFFFFF`, `#B4B8B4` | Text on dark surfaces |
+| `training`, `trainingRaised` | `#141515`, `#2C2E2E` | `#2A2D2D`, `#414545` | Open exercise in a running workout, its number fields |
+| `nightRaised` | `#3A3D3D` | `#3E4343` | Chips on `night` |
+| `noteButton` | `#434646` | `#565B5B` | Undo in the note, Pause on dark |
+| `folder` | `#D9DBD7` | `#282B2B` | Folder pocket |
+| `switchOff` | `#7A7E7B` | `#656A68` | Track of a switch that is off |
+| `grabber` | `#C4C7C2` | `#4C5050` | Grabber of a sheet |
+| `dashed` | `#8D918C` | `#747A76` | Dashed outlines, open marks |
+| `danger` | `#B3260A` | `#FF8F7A` | Text and icon of a deleting row |
+| `backdrop` | black 50% | black 65% | Behind a sheet |
+| `fill` | as `page` | `#2C2F2F` | Quiet fills inside cards and sheets: fields, second buttons, steppers, chips, icon squares |
+| `paper` | `#FFFFFF` | `#F4F5F2` | What stays white in dark: number fields, the wheel, "Skip", what is chosen on a dark card, second button on orange |
+| `onPaper`, `onPaperSoft` | `#141515`, `#5A5D5A` | same | Text on `paper`. Also black buttons on orange |
+| `onPeach` | as `ink` | `#FFD3C6` | First text on `peach` |
+| `peachOnDark` | `#FFD3C6` | same | Peach as a text colour on the running card |
+| `selected`, `onSelected`, `onSelectedSoft` | `#141515`, `#FFFFFF`, `#ADB1AD` | `#F4F5F2`, `#141515`, `#5A5D5A` | What is chosen, and its text |
+| `note` | as `ink` | `#363A3A` | Ground of a note |
+| `shadow` | `#141515` | black | Every shadow |
+| `raised` | as `card` | `#414545` | Button that lies on `fill` |
+| `secondOnColour` | white 92% | `#2C2F2F` | Second button on a coloured card that is not orange |
+| `steelButton`, `steelArrow` | white 60%, `#434646` | white 12%, `#D0D4D0` | Round button and arrow on `steel` |
+| `onFolderSoft` | `#434646` | `#A6ABA6` | Second text on `folder` |
+| `goldFrame` | as `gold` | same as light | Gold that shines in both: frame of a day, circle with the initial, "50th time" |
+| `usualSwatch` | `#FFFFFF` | `#FFD3C6` 20% | Mark of the usual amount in a legend on `peach` |
 
 - **CO1** Text has a contrast of at least 4.5:1, large numbers and icons at least 3:1.
 - **CO2** `accent` means one of: logging a set, "now", the chosen time span in a chart, one single exercise, the main muscle, an orange workout. It is never decoration and never marks an error.
-- **CO3** Text on orange is ink. White on orange is forbidden.
+- **CO3** Text on orange is black (`onAccent`), in dark too. White on orange is forbidden.
 - **CO4** Topic colours are fixed: Volume peach, Strength night, Body weight steel, Workouts white, one exercise orange. The first card of a page has the colour of the card that opened it, on Body weight the card with the ruler.
 - **CO5** "Selected" is ink on light surfaces and white on dark ones. Orange does not mean "selected", except for the current number in the reps sheet.
 - **CO6** Colour is never the only signal. A tone, a mark or a word goes with it.
@@ -67,9 +81,21 @@ Values live in `ZColors` in `lib/theme/zenith_tokens.dart` and nowhere else.
   - At most one gold thing on a screen, and a small one. Afterwards the place goes back to its normal colour. Only medals keep their gold, so only the Achievements page may show several.
   - Never when another colour would do, never for buttons, text, icons, switches or selection, never to fill a chart, a cover or a topic, never for weekly goals or normal new bests, never as a line or mark on `page` or `card`.
   - A new place for gold needs a decision by the user first. When in doubt, no gold.
-  - The places so far: the day of every 50th workout on Home (7 days), the circle with the initial on the day of a full year, the set of a great jump in a running workout, its piece of the cover in the opening of Finish, and "50th time" on the page of a workout.
+  - The places so far: the day of every 50th workout on Home (7 days), the circle with the initial on the day of a full year (light gold in dark too), the set of a great jump in a running workout, its piece of the cover in the opening of Finish, and "50th time" on the page of a workout.
 
-**Palettes for drawings** (covers, figure, plates, medals) live in `lib/theme/palettes.dart`:
+**Dark mode.** The page is almost black, and what lies on it is lighter, not shadowed.
+
+- **DM1** Orange does not change and is the only large bright colour. Peach becomes ember with peach text, steel dark steel, white charcoal.
+- **DM2** What is entered, logged or chosen stays white with dark text (`paper`, `selected`).
+- **DM3** The main button is off-white. On an orange card it stays black with white text, in both modes (`ZButton.onOrange`).
+- **DM4** Covers, medals, plates and mouths keep their colours, only their ground changes. In dark every cover has a hairline, as black grounds would melt into the card.
+- **DM5** On dark more is brighter: muscles by amount and the strips of a muscle. In light more is darker.
+- **DM6** A shadow never takes the colour of text, or it glows in dark.
+- **DM7** The open exercise is lighter than the rows around it. Its white fields and the orange button carry the focus.
+- **DM8** The five colours of a workout have grounds of their own in dark (`ZArt.covers`), the same on its plan, Home, Progress and History: orange, ember, a light steel, nearly black and a flat grey.
+- **DM9** "Same as the phone" is the default. A choice in Profile counts at once. The start screen of the system always follows the phone.
+
+**Palettes for drawings** (covers, figure, plates, medals) live in `lib/theme/palettes`. What differs in dark is a set in `ZArt`, reached with `context.art`, and what is the same in both modes is a constant. The table has the light values, the dark ones stand beside them in the code:
 
 | Drawing | Values |
 |---|---|
@@ -155,7 +181,7 @@ Screens are built from these components. A screen must not draw its own button, 
 - **BT5** A button that cannot be used yet is `line` coloured and says what is missing: "Give it a name". It never just greys out.
 - **BT6** Dashed outline means empty or not reached yet: "Add exercises", open discs. An open medal shows how far it is as a ring of stripes instead: one for each week or workout up to 13, else 40.
 - **BT7** Pressed: scale 0.95 in 120 ms. No ripple. The running bar is joined to the tab bar and does not shrink: its background darkens instead.
-- **BT8** Keyboard or switch focus: 3 px ink outline with 2 px distance, orange on dark.
+- **BT8** Keyboard or switch focus: 3 px ink outline with 2 px distance, orange on the dark cards.
 - **BT9** Discarding ("Discard workout") is in every sheet a `quiet` button with `danger` text, below the others.
 
 ### Choices
@@ -579,7 +605,7 @@ Pictures: `profile`, `profile-edit`, `achievements`, `start-*`, and their states
 
 - **Rest timer** (picture `profile-training`): one switch for the whole app. When it is off, "Rest between sets" and "Vibrate when rest ends" are not shown.
 - **Gym equipment** (picture `profile-plates`): a page with the colours Zenith, Competition and Iron, and a switch for each plate size of the chosen unit, all on at first except 15 kg. The last one cannot be switched off. In all colours the number stands on the button of every plate. Below the plates are the dumbbells of the gym: "Up to 10 kg" and "Above 10 kg" with two steps each, "Heaviest", and "Other sizes", which are added one by one and removed with a tap. They are kept for kg and lb.
-- **Profile:** a list of settings. Each opens a sheet. "Appearance" is hidden until dark mode exists.
+- **Profile:** a list of settings. Each opens a sheet. "Appearance" offers "Same as the phone", "Light" and "Dark" (DM9), is kept on the phone and is in no backup.
 - **Backup:** "Save a backup" says in a second line when one was last saved, "Last one today", "Last one yesterday", "Last one 3 December" (the year if it is another), or "Never saved" once there is a workout. Kept on the phone only. Saving opens the share sheet. Restoring says what happens before the file picker: "This replaces everything in the app." with Choose file and Cancel. Wrong files: "This is not a Zenith backup", "This backup is from a newer version". Nothing is changed then. A backup is one file and also holds the pictures of own exercises, in a table that only the backup has.
 - **Health app:** "Apple Health" or "Health Connect" is the first row of "Your data", with "On" or "Off", and is off at first. It is hidden on a phone without one and before iOS 15.4. The sheet says what goes where or what is not allowed, and has one button to switch both directions on.
   - Only the body weight is read and written. New weights are read when the app starts and when it comes to the front, not in the background. One entered in Zenith is written at once.
@@ -655,4 +681,4 @@ On an iPhone a Live Activity on the lock screen and in the Dynamic Island, on An
 
 ## 11. Not decided yet
 
-Do not build these and do not leave visible gaps for them: dark mode, exercise pictures for the bundled list, moving workouts into folders by dragging.
+Do not build these and do not leave visible gaps for them: exercise pictures for the bundled list, moving workouts into folders by dragging.

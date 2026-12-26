@@ -4,6 +4,7 @@ import 'dart:ui' show PictureRecorder;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/profile.dart';
+import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/solid/solid_canvas.dart';
 import 'package:zenith/ui/solid/space.dart';
 import 'package:zenith/ui/training/bar_scene.dart';
@@ -156,5 +157,13 @@ void main() {
       free = next;
     }
     expect(free, closeTo(0, .05));
+  });
+
+  test('rubber is lighter on a dark sheet and made once', () {
+    final light = Parts.rubber(PickerTones.light);
+    final dark = Parts.rubber(PickerTones.dark);
+
+    expect(dark.green, greaterThan(light.green));
+    expect(Parts.rubber(PickerTones.dark), same(dark));
   });
 }

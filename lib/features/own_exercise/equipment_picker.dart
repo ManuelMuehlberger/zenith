@@ -67,7 +67,7 @@ class EquipmentPicker extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: 76),
         decoration: BoxDecoration(
-          color: on ? z.selected : z.page,
+          color: on ? z.selected : z.fill,
           borderRadius: const BorderRadius.all(
             Radius.circular(ZSize.fieldCorner),
           ),

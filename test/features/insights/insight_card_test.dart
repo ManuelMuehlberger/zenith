@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/features/insights/insight_card.dart';
 import 'package:zenith/ui/surfaces.dart';
 
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import 'insights_harness.dart';
 
@@ -66,5 +67,22 @@ void main() {
       tester.getBottomLeft(find.text('31 sets')).dy,
       closeTo(tester.getBottomLeft(find.text('a week')).dy, 4),
     );
+  });
+
+  testWidgets('the arrow stands out on every surface in dark', (tester) async {
+    for (final surface in ZSurface.values) {
+      await pumpCard(
+        tester,
+        inDark(
+          InsightCard(
+            surface: surface,
+            padding: EdgeInsets.zero,
+            onTap: () {},
+            child: const SizedBox(height: 60),
+          ),
+        ),
+      );
+      expectIconsRead(tester, find.byType(InsightCard));
+    }
   });
 }

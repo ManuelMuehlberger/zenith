@@ -6,10 +6,12 @@ import 'package:zenith/domain/volume_focus.dart';
 import 'package:zenith/features/home/home_data.dart';
 import 'package:zenith/features/home/insight_tiles.dart';
 import 'package:zenith/features/home/volume_figure.dart';
+import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/awards.dart';
 import 'package:zenith/ui/medals.dart';
 import 'package:zenith/ui/figure.dart';
 
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import 'home_harness.dart';
 
@@ -198,6 +200,30 @@ void main() {
         expect(words.didExceedMaxLines, isFalse, reason: '$width, $scale');
         expect(tester.takeException(), isNull);
       }
+    }
+  });
+
+  testWidgets('its words read on every medal ground in dark', (tester) async {
+    for (final look in [
+      MedalLook.newBest('62.5', count: 8),
+      MedalLook.weeks(3),
+      MedalLook.lifted('100', step: 1),
+    ]) {
+      final award = HomeAward(
+        heading: 'New medal',
+        title: 'A medal',
+        subtitle: 'today',
+        look: look,
+      );
+      await pumpPart(tester, inDark(tiles(award: award)));
+
+      final tile = find.bySemanticsLabel(award.label);
+      expect(
+        groundsOf(tester, find.text('A medal')),
+        look.ground.colorsIn(MedalTones.dark),
+      );
+      expectTextsRead(tester, tile);
+      expectIconsRead(tester, tile);
     }
   });
 }

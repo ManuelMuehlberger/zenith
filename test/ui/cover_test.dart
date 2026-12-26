@@ -99,4 +99,38 @@ void main() {
     expect(CoverImages.shared.length, 1);
     expect(CoverImages.shared.bytes, 144 * 144 * 4);
   });
+
+  testWidgets('in dark a small cover has the ring and keeps its picture', (
+    tester,
+  ) async {
+    await pumpZ(tester, const WorkoutCover(_spec, size: 48));
+    await pumpZ(tester, const WorkoutCover(_spec, size: 48), dark: true);
+    await tester.pumpAndSettle();
+
+    expect(_picture, paints..drrect(color: CoverPalette.hairline));
+    expect(CoverImages.shared.length, 1);
+  });
+
+  testWidgets('an own picture is read on the ground of the appearance', (
+    tester,
+  ) async {
+    const own = CoverSpec(
+      style: CoverStyle.rings,
+      color: CoverColor.peach,
+      image: 'cover_a.jpg',
+    );
+    for (final dark in [false, true]) {
+      await pumpZ(
+        tester,
+        CoverFolder(
+          folderOf: () => '/none',
+          child: const WorkoutCover(own, size: 48),
+        ),
+        dark: dark,
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      final looks = (dark ? CoverTones.dark : CoverTones.light).looks;
+      expect(_picture, paints..rect(color: looks[1].background));
+    }
+  });
 }

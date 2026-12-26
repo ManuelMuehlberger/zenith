@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/exercise.dart';
 import '../../domain/wording.dart';
+import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/training/step_motion.dart';
 
@@ -106,6 +107,7 @@ class NumberWheel extends StatelessWidget {
       painter: _WheelPainter(
         motion: motion,
         colors: context.z,
+        band: context.art.running.wheelBand,
         unit: unit,
         equipment: equipment,
         base: DefaultTextStyle.of(context).style,
@@ -141,6 +143,7 @@ class _WheelPainter extends CustomPainter {
   _WheelPainter({
     required this.motion,
     required this.colors,
+    required this.band,
     required this.unit,
     required this.equipment,
     required this.base,
@@ -149,6 +152,9 @@ class _WheelPainter extends CustomPainter {
 
   final StepMotion motion;
   final ZColors colors;
+
+  /// Behind the value in the middle.
+  final Color band;
   final String unit;
   final Equipment? equipment;
   final TextStyle base;
@@ -159,8 +165,8 @@ class _WheelPainter extends CustomPainter {
     const round = Radius.circular(ZSize.trainingCorner);
     final box = RRect.fromRectAndRadius(Offset.zero & size, round);
     canvas
-      ..drawShadow(Path()..addRRect(box), colors.ink, 12, false)
-      ..drawRRect(box, Paint()..color = colors.card)
+      ..drawShadow(Path()..addRRect(box), colors.shadow, 12, false)
+      ..drawRRect(box, Paint()..color = colors.paper)
       ..clipRRect(box)
       ..drawRRect(
         RRect.fromLTRBR(
@@ -170,10 +176,10 @@ class _WheelPainter extends CustomPainter {
           58 + _wheelSlot,
           const Radius.circular(ZSize.fieldCorner),
         ),
-        Paint()..color = colors.page,
+        Paint()..color = band,
       );
     // Where the unit begins, which a long number stops before.
-    final unitStyle = ZText.small.copyWith(color: colors.ink);
+    final unitStyle = ZText.small.copyWith(color: colors.onPaper);
     final room = size.width - 14 - 26 - 4 - _width(unit, unitStyle);
     final position = motion.position.value;
     final middle = motion.snap(position);
@@ -184,7 +190,7 @@ class _WheelPainter extends CustomPainter {
       final far = (y.abs() / _wheelSlot).clamp(0.0, 1.0);
       final text = loadText(motion.valueAt(slot), equipment);
       final style = numberStyle.copyWith(
-        color: colors.ink.withValues(alpha: 1 - 0.6 * far),
+        color: colors.onPaper.withValues(alpha: 1 - 0.6 * far),
       );
       _text(
         canvas,
@@ -239,6 +245,8 @@ class _WheelPainter extends CustomPainter {
   @override
   bool shouldRepaint(_WheelPainter old) =>
       old.motion != motion ||
+      old.colors != colors ||
+      old.band != band ||
       old.unit != unit ||
       old.equipment != equipment ||
       old.scaler != scaler;

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/plate_machine.dart';
 import 'package:zenith/domain/profile.dart';
+import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/training/bar_scene.dart';
 import 'package:zenith/ui/training/machines/machine_scene.dart';
 import 'package:zenith/ui/training/plate_face.dart';
@@ -458,5 +459,27 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('machine and plates follow a change of appearance', (
+    tester,
+  ) async {
+    Widget picker() => PlatePicker(
+      kg: 140,
+      unit: WeightUnit.kg,
+      rig: PlateRig.machine,
+      machine: PlateMachine.legPress,
+      onChanged: (_) {},
+    );
+    await pumpZ(tester, picker(), calm: true);
+    expect(_machine(tester).plates.tones, PickerTones.light);
+
+    await pumpZ(tester, picker(), calm: true, dark: true);
+    await tester.pumpAndSettle();
+    expect(_machine(tester).plates.tones, PickerTones.dark);
+    expect(
+      _machine(tester).model,
+      modelOf(PlateMachine.legPress, PickerTones.dark),
+    );
   });
 }

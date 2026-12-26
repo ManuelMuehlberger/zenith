@@ -19,7 +19,8 @@ class GreetingHeader extends StatelessWidget {
   final String initial;
   final VoidCallback onProfile;
 
-  /// The circle is gold on the day of a full year (CO7).
+  /// The circle is gold on the day of a full year (CO7), the light
+  /// one also on dark: dark gold is only for the ground of a medal.
   final bool gold;
 
   @override
@@ -64,14 +65,19 @@ class GreetingHeader extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: gold ? null : z.card,
-                gradient: gold ? z.gold : null,
+                gradient: gold ? z.goldFrame : null,
                 shape: BoxShape.circle,
-                boxShadow: gold ? ZShadows.goldCircle : ZShadows.header,
+                boxShadow: gold
+                    ? ZShadows.goldCircle
+                    : context.art.shadows.header,
               ),
               // The circle keeps its size, so large text shrinks to fit.
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(initial, style: ZText.label.copyWith(color: z.ink)),
+                child: Text(
+                  initial,
+                  style: ZText.label.copyWith(color: gold ? z.onPaper : z.ink),
+                ),
               ),
             ),
           ),

@@ -18,6 +18,7 @@ void main() {
     final model = WaveModel(
       all: list,
       span: WaveSpan(list, Timeframe.all, today),
+      tones: WaveTones.light,
     );
     final card = WaveScene.ofCard([
       (

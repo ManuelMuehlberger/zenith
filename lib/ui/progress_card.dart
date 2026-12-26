@@ -57,7 +57,7 @@ class ZProgressCard extends StatelessWidget {
       painter: _MiniBars(
         values: values.sublist(first),
         chosen: chosen - first,
-        color: ChartPalette.bar,
+        color: context.art.chart.bar,
         chosenColor: z.accent,
       ),
     );

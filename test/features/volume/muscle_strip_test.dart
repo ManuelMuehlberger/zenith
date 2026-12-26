@@ -3,16 +3,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/features/volume/muscle_strip.dart';
 import 'package:zenith/theme/palettes.dart';
 
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 
 void main() {
   test('goes from light to dark with the sets', () {
-    Color shade(double value) => MuscleStrip.shade(value, 10);
+    Color shade(double value) =>
+        MuscleStrip.shade(ChartTones.light.heat, value, 10);
 
-    expect(shade(0), ChartPalette.heat[0]);
-    expect(shade(1), ChartPalette.heat[1]);
-    expect(shade(5), ChartPalette.heat[2]);
-    expect(shade(10), ChartPalette.heat[3]);
+    expect(shade(0), ChartTones.light.heat[0]);
+    expect(shade(1), ChartTones.light.heat[1]);
+    expect(shade(5), ChartTones.light.heat[2]);
+    expect(shade(10), ChartTones.light.heat[3]);
   });
 
   test('says in how many weeks the muscle was trained', () {
@@ -44,9 +46,35 @@ void main() {
         matching: find.byType(CustomPaint),
       ),
       paints
-        ..rrect(color: ChartPalette.heat[0].withValues(alpha: 0.35))
-        ..rrect(color: ChartPalette.heat[2])
-        ..rrect(color: ChartPalette.heat[3].withValues(alpha: 0.35)),
+        ..rrect(color: ChartTones.light.heat[0].withValues(alpha: 0.35))
+        ..rrect(color: ChartTones.light.heat[2])
+        ..rrect(color: ChartTones.light.heat[3].withValues(alpha: 0.35)),
+    );
+  });
+
+  testWidgets('is brighter the more sets in dark', (tester) async {
+    await pumpZ(
+      tester,
+      inDark(const MuscleStrip(values: [0, 1, 5, 10], max: 10)),
+    );
+
+    final heat = ChartTones.dark.heat;
+    expect(
+      [for (final color in heat) color.computeLuminance()],
+      orderedEquals(
+        [for (final color in heat) color.computeLuminance()]..sort(),
+      ),
+    );
+    expect(
+      find.descendant(
+        of: find.byType(MuscleStrip),
+        matching: find.byType(CustomPaint),
+      ),
+      paints
+        ..rrect(color: heat[0])
+        ..rrect(color: heat[1])
+        ..rrect(color: heat[2])
+        ..rrect(color: heat[3]),
     );
   });
 }

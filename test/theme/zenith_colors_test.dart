@@ -48,6 +48,7 @@ void main() {
     expect([z.paper, z.usualSwatch], everyElement(z.card));
     expect([z.onPaper, z.onPeach, z.note, z.shadow], everyElement(z.ink));
     expect(z.onPaperSoft, z.inkSoft);
+    expect(z.onFolderSoft, z.onPeachSoft);
     expect(z.peachOnDark, z.peach);
     expect(z.onSelectedSoft, z.onNightSoft);
     expect(z.steelButton, z.card.withValues(alpha: 0.6));

@@ -30,7 +30,7 @@ void main() {
         ..rrect(rrect: _box(const Rect.fromLTWH(0, 7, 100, 4), 2))
         ..rrect(
           rrect: _box(const Rect.fromLTWH(20, 3, 40, 12), 4),
-          color: ChartPalette.usual,
+          color: ChartTones.light.usual,
         )
         ..rrect()
         ..rrect(rrect: _box(const Rect.fromLTWH(46, 0, 8, 18), 3)),
@@ -49,5 +49,26 @@ void main() {
         ..rrect()
         ..rrect(rrect: _box(const Rect.fromLTWH(-4, 0, 8, 18), 3)),
     );
+  });
+
+  testWidgets('follows a change of appearance', (tester) async {
+    for (final (dark, tones) in [
+      (false, ChartTones.light),
+      (true, ChartTones.dark),
+    ]) {
+      await pumpZ(
+        tester,
+        const UsualGauge(value: 50, max: 100, usual: UsualRange(20, 60)),
+        dark: dark,
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        _paint,
+        paints
+          ..rrect(color: tones.track)
+          ..rrect(color: tones.usual),
+      );
+    }
   });
 }

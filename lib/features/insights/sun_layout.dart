@@ -3,7 +3,6 @@ import 'dart:ui';
 
 import '../../domain/calendar.dart';
 import '../../domain/insights.dart';
-import '../../theme/palettes.dart';
 
 /// Where everything of the sun and the mountain is, for one width. Computed
 /// once for each change, the painter only draws it.
@@ -98,7 +97,7 @@ class SunLayout {
   void _pieces(SunRing ring, List<SunPiece> pieces, double gap) {
     const quarter = pi / 2;
     if (pieces.isEmpty) {
-      ring.arcs.add(const SunArc(-quarter, quarter, SunPalette.light));
+      ring.arcs.add(const SunArc(-quarter, quarter, 1));
       return;
     }
     // A workout without sets still has its piece.
@@ -109,19 +108,17 @@ class SunLayout {
       final end = start + max(1, piece.sets) / total * quarter;
       final from = index == 0 ? start : start + between / 2;
       final to = index == pieces.length - 1 ? end : end - between / 2;
-      ring.arcs.add(SunArc(from, max(0.001, to - from), toneOf(piece.day)));
+      ring.arcs.add(
+        SunArc(from, max(0.001, to - from), brightnessOf(piece.day)),
+      );
       start = end;
     }
   }
 
-  /// Four light tones, which only depend on the date.
-  static Color toneOf(DateTime day) {
+  /// One of four steps, which only depends on the date.
+  static double brightnessOf(DateTime day) {
     final step = ((day.month + 12) * 7 + day.day * 5) % 4;
-    return Color.lerp(
-      SunPalette.faint,
-      SunPalette.light,
-      0.15 + 0.85 * step / 3,
-    )!;
+    return 0.15 + 0.85 * step / 3;
   }
 
   double _yOf(double total) {
@@ -237,8 +234,10 @@ class SunRing {
 
 /// Angles as a canvas counts them.
 class SunArc {
-  const SunArc(this.start, this.sweep, this.color);
+  const SunArc(this.start, this.sweep, this.brightness);
   final double start;
   final double sweep;
-  final Color color;
+
+  /// From the faintest piece at 0 to the middle of the sun at 1.
+  final double brightness;
 }

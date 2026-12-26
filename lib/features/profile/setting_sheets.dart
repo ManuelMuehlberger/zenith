@@ -99,7 +99,7 @@ class _GoalCircle extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: selected ? z.selected : z.page,
+          color: selected ? z.selected : z.fill,
         ),
         child: Text(
           '$goal',
