@@ -11,6 +11,10 @@ class Slip extends StatelessWidget {
   /// What shows of a card in a closed folder.
   static const edge = 42.0;
 
+  /// How many cards peek out of a closed folder, so that a full one stays
+  /// small.
+  static const peeks = 4;
+
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: reveal,

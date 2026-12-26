@@ -169,17 +169,10 @@ class PlanDao {
       await _copyExercises(txn, id, copyId);
       final order = [
         for (final row in await _siblings(txn, source['folderId'] as String?))
-          if (row['id'] != copyId) row['id'],
+          if (row['id'] != copyId) row['id']! as String,
       ];
       order.insert(order.indexOf(id) + 1, copyId);
-      for (final (index, templateId) in order.indexed) {
-        await txn.update(
-          _templates.tableName,
-          {'orderIndex': index},
-          where: 'id = ?',
-          whereArgs: [templateId],
-        );
-      }
+      await _number(txn, _templates.tableName, order);
     });
     return copyId;
   }
@@ -242,6 +235,117 @@ class PlanDao {
         [id],
       ),
     );
+  }
+
+  /// Puts a template into a folder, or without one outside of them, before the
+  /// template [before] or to the end. Returns how to put it back.
+  Future<Future<void> Function()> movePlan(
+    String id, {
+    String? folderId,
+    String? before,
+  }) async {
+    final db = await _database;
+    late final Map<String, Object?> moved;
+    late final String? target;
+    late final List<Map<String, Object?>> siblings;
+    await db.transaction((txn) async {
+      moved = (await txn.query(
+        _templates.tableName,
+        columns: ['folderId', 'orderIndex'],
+        where: 'id = ?',
+        whereArgs: [id],
+      )).single;
+      target = await _existingFolder(txn, folderId);
+      siblings = [
+        for (final row in await _siblings(txn, target))
+          if (row['id'] != id) row,
+      ];
+      await txn.update(
+        _templates.tableName,
+        {'folderId': target},
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+      await _number(txn, _templates.tableName, _with(id, siblings, before));
+    });
+    return () => db.transaction((txn) async {
+      for (final row in siblings) {
+        // Not those that were moved elsewhere since.
+        await txn.update(
+          _templates.tableName,
+          {'orderIndex': row['orderIndex']},
+          where: 'id = ? AND folderId ${target == null ? 'IS NULL' : '= ?'}',
+          whereArgs: [row['id'], ?target],
+        );
+      }
+      // Its folder may have been removed in the meantime.
+      final home = await _existingFolder(txn, moved['folderId'] as String?);
+      await txn.update(
+        _templates.tableName,
+        {'folderId': home, 'orderIndex': moved['orderIndex']},
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+    });
+  }
+
+  /// Puts a folder before the folder [before], or to the end. Returns how to
+  /// put it back.
+  Future<Future<void> Function()> moveFolder(
+    String id, {
+    String? before,
+  }) async {
+    final db = await _database;
+    const table = 'WorkoutFolder';
+    late final List<Map<String, Object?>> folders;
+    await db.transaction((txn) async {
+      folders = await txn.query(
+        table,
+        columns: ['id', 'orderIndex'],
+        orderBy: 'orderIndex, name COLLATE NOCASE',
+      );
+      final others = [
+        for (final row in folders)
+          if (row['id'] != id) row,
+      ];
+      await _number(txn, table, _with(id, others, before));
+    });
+    return () => db.transaction((txn) async {
+      for (final row in folders) {
+        await txn.update(
+          table,
+          {'orderIndex': row['orderIndex']},
+          where: 'id = ?',
+          whereArgs: [row['id']],
+        );
+      }
+    });
+  }
+
+  /// The ids of [rows] with [id] before [before], or at the end.
+  List<String> _with(
+    String id,
+    List<Map<String, Object?>> rows,
+    String? before,
+  ) {
+    final order = [for (final row in rows) row['id']! as String];
+    final place = before == null ? -1 : order.indexOf(before);
+    return order..insert(place < 0 ? order.length : place, id);
+  }
+
+  Future<void> _number(
+    Transaction txn,
+    String table,
+    List<String> order,
+  ) async {
+    for (final (index, id) in order.indexed) {
+      await txn.update(
+        table,
+        {'orderIndex': index},
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+    }
   }
 
   /// Removes a folder. Its templates go to the end of those without a folder.

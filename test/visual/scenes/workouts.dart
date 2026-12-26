@@ -56,6 +56,52 @@ Future<void> _climbs(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Future<TestGesture> _lift(WidgetTester tester, String label) async {
+  final finger = await tester.startGesture(
+    tester.getCenter(find.bySemanticsLabel(label).first),
+  );
+  await tester.pump(const Duration(milliseconds: 400));
+  await tester.pumpAndSettle();
+  return finger;
+}
+
+/// A workout over a closed folder.
+Future<void> _carry(WidgetTester tester) async {
+  await _tab(tester);
+  await _tap(tester, 'Push day, Wed 16 Dec');
+  final finger = await _lift(tester, 'Pull day, Sat 19 Dec');
+  await finger.moveTo(
+    tester.getCenter(find.bySemanticsLabel('Travel, 2 workouts').first),
+  );
+  await tester.pump(const Duration(milliseconds: 16));
+  await tester.pump(const Duration(milliseconds: 400));
+}
+
+/// The folder has opened, and the workout goes between the two in it.
+Future<void> _carryOpen(WidgetTester tester) async {
+  await _carry(tester);
+  await tester.pump(const Duration(milliseconds: 800));
+  await tester.pump(const Duration(milliseconds: 500));
+  await tester.pumpAndSettle();
+}
+
+/// Out of the folder, which holds the room at its end.
+Future<void> _carryOut(WidgetTester tester) async {
+  await _tab(tester);
+  await _tap(tester, 'Travel, 2 workouts');
+  final finger = await _lift(tester, 'Holiday, no gym');
+  await finger.moveBy(const Offset(10, -170));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _carryFolder(WidgetTester tester) async {
+  await _tab(tester);
+  await _tap(tester, 'Push day, Wed 16 Dec');
+  final finger = await _lift(tester, 'Short days, 3 workouts');
+  await finger.moveBy(const Offset(20, -110));
+  await tester.pumpAndSettle();
+}
+
 const workoutsScenes = <Scene>[
   Scene('workouts--climbs-320', act: _climbs, width: 320),
   Scene('workouts', act: _tab),
@@ -63,5 +109,9 @@ const workoutsScenes = <Scene>[
   Scene('workouts--other-card', act: _other),
   Scene('workouts-folder', act: _folder),
   Scene('workouts-folder--edit-folder', act: _editFolder),
+  Scene('workouts--carry', act: _carry),
+  Scene('workouts--carry-open', act: _carryOpen),
+  Scene('workouts--carry-out', act: _carryOut),
+  Scene('workouts--carry-folder', act: _carryFolder),
   Scene('running-workouts', variant: SampleVariant.running, act: _tab),
 ];

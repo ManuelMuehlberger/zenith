@@ -50,6 +50,52 @@ class BottomTiles extends StatelessWidget {
   }
 }
 
+/// Where a workout is let go to make a folder for it. 64 high.
+class NewFolderSpot extends StatelessWidget {
+  const NewFolderSpot({required this.aimed, super.key});
+
+  /// What is carried would go here.
+  final bool aimed;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = context.z;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: ZMotion.calm(context) ? Duration.zero : ZMotion.sheet,
+      builder: (context, shown, child) => Opacity(opacity: shown, child: child),
+      child: ExcludeSemantics(
+        child: CustomPaint(
+          foregroundPainter: _Dashes(aimed ? z.accent : z.dashed, whole: aimed),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 64),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            decoration: BoxDecoration(
+              color: aimed ? z.card : null,
+              borderRadius: const BorderRadius.all(
+                Radius.circular(ZSize.cardCorner),
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: ZSize.gap,
+              children: [
+                ZGlyph(ZIcon.add, size: 22, stroke: 2.4, color: z.ink),
+                Flexible(
+                  child: Text(
+                    'New folder',
+                    style: ZText.name.copyWith(color: z.ink),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// 92 high, white or with a dashed outline.
 class _Tile extends StatelessWidget {
   const _Tile(
@@ -102,22 +148,24 @@ class _Tile extends StatelessWidget {
 
 /// The dashed outline of BT6 around a tile: 2 wide, dashes of 4 with gaps of 2.
 class _Dashes extends CustomPainter {
-  const _Dashes(this.color);
+  const _Dashes(this.color, {this.whole = false});
   final Color color;
+
+  /// 3 wide and without gaps.
+  final bool whole;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
+      ..strokeWidth = whole ? 3 : 2
       ..color = color;
-    final outline = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(
-          Offset.zero & size,
-          const Radius.circular(ZSize.cardCorner),
-        ).deflate(1),
-      );
+    final edge = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      const Radius.circular(ZSize.cardCorner),
+    ).deflate(paint.strokeWidth / 2);
+    if (whole) return canvas.drawRRect(edge, paint);
+    final outline = Path()..addRRect(edge);
     for (final line in outline.computeMetrics()) {
       for (var at = 0.0; at < line.length; at += 6) {
         canvas.drawPath(
@@ -129,5 +177,5 @@ class _Dashes extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Dashes old) => color != old.color;
+  bool shouldRepaint(_Dashes old) => color != old.color || whole != old.whole;
 }

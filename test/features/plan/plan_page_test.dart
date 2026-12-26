@@ -43,6 +43,12 @@ class _NoWayBack implements PlanStore {
   @override
   Future<WorkoutPlan> duplicatePlan(String id) => inner.duplicatePlan(id);
   @override
+  Future<Undo> movePlan(String id, {String? folderId, String? before}) =>
+      inner.movePlan(id, folderId: folderId, before: before);
+  @override
+  Future<Undo> moveFolder(String id, {String? before}) =>
+      inner.moveFolder(id, before: before);
+  @override
   Future<Undo> deletePlan(String id) async {
     await inner.deletePlan(id);
     return () async => throw const SampleFailure();

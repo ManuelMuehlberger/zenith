@@ -419,6 +419,43 @@ class SamplePlanStore extends SampleStore implements PlanStore {
     };
   }
 
+  @override
+  Future<Undo> movePlan(String id, {String? folderId, String? before}) async {
+    data.command();
+    final kept = [...data.plans];
+    data.plans.add(
+      data.plans.removeAt(data.plans.indexWhere((p) => p.id == id)),
+    );
+    _move({id}, folderId);
+    final place = data.plans.indexWhere((p) => p.id == before);
+    if (place >= 0) data.plans.insert(place, data.plans.removeLast());
+    data.changed();
+    return () async {
+      data.plans
+        ..clear()
+        ..addAll(kept);
+      data.changed();
+    };
+  }
+
+  @override
+  Future<Undo> moveFolder(String id, {String? before}) async {
+    data.command();
+    final kept = [...data.folders];
+    final folder = data.folders.removeAt(
+      data.folders.indexWhere((f) => f.id == id),
+    );
+    final place = data.folders.indexWhere((f) => f.id == before);
+    data.folders.insert(place < 0 ? data.folders.length : place, folder);
+    data.changed();
+    return () async {
+      data.folders
+        ..clear()
+        ..addAll(kept);
+      data.changed();
+    };
+  }
+
   void _move(Set<String> planIds, String? folderId) {
     for (var i = 0; i < data.plans.length; i++) {
       final plan = data.plans[i];

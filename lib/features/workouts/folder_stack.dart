@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
@@ -11,12 +12,13 @@ import '../../theme/zenith_tokens.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
+import 'carriable.dart';
+import 'carry.dart';
+import 'carry_steps.dart';
 import 'pile.dart';
+import 'slip.dart';
 import 'workout_card.dart';
 import 'workouts_selection.dart';
-
-/// How many cards peek out of a closed folder, so that a full one stays small.
-const _peeks = 4;
 
 /// How much narrower each card behind is.
 const _narrower = 5.0;
@@ -29,12 +31,20 @@ class FolderStack extends StatefulWidget {
     required this.plans,
     required this.cards,
     required this.onEdit,
+    this.hint = false,
+    this.lifted = false,
     super.key,
   });
   final PlanFolder folder;
   final List<WorkoutPlan> plans;
   final CardContext cards;
   final VoidCallback onEdit;
+
+  /// Whether it says how to fill it when it is empty and open.
+  final bool hint;
+
+  /// It is the one under the finger, with the shadow of that.
+  final bool lifted;
 
   @override
   State<FolderStack> createState() => _FolderStackState();
@@ -50,7 +60,9 @@ class _FolderStackState extends State<FolderStack>
   late final _reveal = CurvedAnimation(parent: _motion, curve: ZMotion.settle);
 
   WorkoutsSelection get _selection => widget.cards.selection;
-  bool get _open => _selection.openFolder == widget.folder.id;
+  bool get _open =>
+      widget.cards.carry?.isOpen(widget.folder.id) ??
+      _selection.openFolder == widget.folder.id;
 
   late bool _wasOpen;
 
@@ -61,8 +73,20 @@ class _FolderStackState extends State<FolderStack>
     _selection.addListener(_follow);
   }
 
+  @override
+  void didUpdateWidget(FolderStack old) {
+    super.didUpdateWidget(old);
+    _turnTo();
+  }
+
   /// A card that opens elsewhere leaves the folder as it is.
   void _follow() {
+    if (_open == _wasOpen) return;
+    _turnTo();
+    setState(() {});
+  }
+
+  void _turnTo() {
     if (_open == _wasOpen) return;
     _wasOpen = _open;
     final target = _open ? 1.0 : 0.0;
@@ -71,11 +95,13 @@ class _FolderStackState extends State<FolderStack>
     } else {
       _motion.animateTo(target);
     }
-    setState(() {});
   }
 
   /// A closed folder drops the cards that do not peek out.
-  void _settled(AnimationStatus status) => setState(() {});
+  void _settled(AnimationStatus status) {
+    if (status.isCompleted) widget.cards.carry?.aimAgain();
+    setState(() {});
+  }
 
   @override
   void dispose() {
@@ -85,17 +111,52 @@ class _FolderStackState extends State<FolderStack>
     super.dispose();
   }
 
+  /// Open, it always holds the room of a carried workout, at its end when that
+  /// is somewhere else.
+  PileSlot? _slot(List<WorkoutPlan> shown) {
+    final carry = widget.cards.carry;
+    final held = carry?.held;
+    if (held == null || held.isFolder || !_open) return null;
+    return (
+      index: carry!.childAt([
+        for (final plan in shown) plan.id,
+      ], folder: widget.folder.id),
+      lead: -ZSize.cardCorner,
+      height: held.size.height + ZSize.cardCorner,
+    );
+  }
+
+  /// The folder as it is carried: closed, and by itself.
+  Widget _carried(Carry carry) => CarriedCard(
+    carry: carry,
+    child: FolderStack(
+      folder: widget.folder,
+      plans: widget.plans,
+      cards: carriedCards(widget.cards),
+      onEdit: () {},
+      lifted: true,
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final plans = widget.plans;
-    final peeks = math.min(plans.length, _peeks);
+    final peeks = math.min(plans.length, Slip.peeks);
     final closed = !_open && _motion.value == 0;
     final shown = closed ? plans.sublist(plans.length - peeks) : plans;
+    final carry = widget.cards.carry;
+    final held = shown.indexWhere((plan) => plan.id == carry?.held?.id);
+    final slot = _slot(shown);
+    final above = slot == null
+        ? -1
+        : slot.index - (slot.index - 1 == held ? 2 : 1);
     return PileColumn(
-      leads: [
-        for (var i = 0; i < shown.length; i++) i == 0 ? 0 : -ZSize.cardCorner,
-        shown.isEmpty ? 0 : -ZSize.cardCorner,
-      ],
+      key: carry?.inside(widget.folder.id),
+      turn: carry?.turn ?? 0,
+      hidden: held < 0 ? null : held,
+      slot: slot,
+      // One for each card and one for the pocket.
+      leads: List.filled(shown.length + 1, -ZSize.cardCorner),
       children: [
         for (var i = 0; i < shown.length; i++)
           _Inset(
@@ -107,12 +168,30 @@ class _FolderStackState extends State<FolderStack>
               plan: shown[i],
               cards: widget.cards,
               reveal: _reveal,
+              uncovered: i == above,
             ),
           ),
         _Pocket(
           key: const ValueKey('pocket'),
           folder: widget.folder,
-          count: plans.length,
+          count: plans.length - (held < 0 ? 0 : 1),
+          aimed: carry?.aimsAt(widget.folder.id) ?? false,
+          hint: widget.hint,
+          lifted: widget.lifted,
+          carriable: (pocket) => carry == null
+              ? pocket
+              : Carriable(
+                  id: widget.folder.id,
+                  carry: carry,
+                  onPick: (context, at) => carry.pickFolder(
+                    widget.folder.id,
+                    context,
+                    at,
+                    (_) => _carried(carry),
+                  ),
+                  child: pocket,
+                ),
+          actions: carry == null ? null : folderSteps(carry, widget.folder.id),
           open: _open,
           reveal: _reveal,
           onTap: () => _selection.toggleFolder(widget.folder.id),
@@ -159,10 +238,24 @@ class _Pocket extends StatelessWidget {
     required this.onTap,
     required this.onEdit,
     required this.onCreate,
+    required this.carriable,
+    required this.actions,
+    required this.aimed,
+    required this.hint,
+    required this.lifted,
     super.key,
   });
   final PlanFolder folder;
   final int count;
+
+  /// Makes it one that can be carried.
+  final Widget Function(Widget pocket) carriable;
+  final Map<CustomSemanticsAction, VoidCallback>? actions;
+
+  /// What is carried would go into it.
+  final bool aimed;
+  final bool hint;
+  final bool lifted;
   final bool open;
   final Animation<double> reveal;
   final VoidCallback onTap;
@@ -181,6 +274,7 @@ class _Pocket extends StatelessWidget {
       label: '${folder.name}, $counted',
       onTap: onTap,
       corner: ZSize.cardCorner,
+      actions: actions,
       child: Padding(
         padding: EdgeInsets.fromLTRB(20, 12, open ? 0 : 18, 12),
         child: Row(
@@ -199,7 +293,9 @@ class _Pocket extends StatelessWidget {
                     style: ZText.label,
                   ),
                   Text(
-                    counted,
+                    count == 0 && hint && open
+                        ? 'Hold a workout to move it here'
+                        : counted,
                     style: ZText.small.copyWith(color: z.onFolderSoft),
                   ),
                 ],
@@ -210,17 +306,21 @@ class _Pocket extends StatelessWidget {
         ),
       ),
     );
-    return RepaintBoundary(
+    final pocket = RepaintBoundary(
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: z.folder,
           borderRadius: const BorderRadius.all(
             Radius.circular(ZSize.cardCorner),
           ),
-          boxShadow: context.art.shadows.folderPocket,
+          boxShadow: lifted
+              ? context.art.shadows.liftedRow
+              : context.art.shadows.folderPocket,
         ),
         child: CustomPaint(
-          foregroundPainter: ZTopLight(context.art.shadows.folderEdge),
+          foregroundPainter: aimed
+              ? _AimedRing(z.accent)
+              : ZTopLight(context.art.shadows.folderEdge),
           child: DefaultTextStyle.merge(
             style: ZText.body.copyWith(color: z.ink),
             child: ConstrainedBox(
@@ -267,5 +367,34 @@ class _Pocket extends StatelessWidget {
         ),
       ),
     );
+    // The mouth of the folder opens a little.
+    return carriable(
+      AnimatedSlide(
+        offset: Offset(0, aimed && !open ? 0.08 : 0),
+        duration: ZMotion.calm(context) ? Duration.zero : ZMotion.press,
+        child: pocket,
+      ),
+    );
   }
+}
+
+/// The outline of a folder that what is carried would go into.
+class _AimedRing extends CustomPainter {
+  const _AimedRing(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawRRect(
+    RRect.fromRectAndRadius(
+      Offset.zero & size,
+      const Radius.circular(ZSize.cardCorner),
+    ).deflate(1.5),
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..color = color,
+  );
+
+  @override
+  bool shouldRepaint(_AimedRing old) => color != old.color;
 }

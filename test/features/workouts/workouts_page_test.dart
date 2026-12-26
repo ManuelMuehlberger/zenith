@@ -246,7 +246,8 @@ void main() {
 
     expect(find.byType(FolderStack), findsNWidgets(3));
     expect(control('Edit folder Winter'), findsOneWidget);
-    expect(find.text('Empty'), findsOneWidget);
+    expect(find.text('Hold a workout to move it here'), findsOneWidget);
+    expect(control('Winter, Empty'), findsOneWidget);
     // Opening a folder closes the open card.
     expect(control('Start workout'), findsNothing);
   });

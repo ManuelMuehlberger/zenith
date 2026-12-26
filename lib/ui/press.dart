@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/zenith_tokens.dart';
@@ -19,6 +20,7 @@ class ZTap extends StatelessWidget {
     this.repeats = false,
     this.selected,
     this.toggled,
+    this.actions,
     super.key,
   });
   final String label;
@@ -36,6 +38,9 @@ class ZTap extends StatelessWidget {
   /// Set for a switch, which is then not read as a button.
   final bool? toggled;
 
+  /// What a screen reader can do with it besides a tap.
+  final Map<CustomSemanticsAction, VoidCallback>? actions;
+
   @override
   Widget build(BuildContext context) => Semantics(
     // Its own node, or it merges with the text around it.
@@ -47,6 +52,7 @@ class ZTap extends StatelessWidget {
     label: label,
     value: value,
     onTap: onTap,
+    customSemanticsActions: actions,
     excludeSemantics: true,
     child: ZPress(
       onTap: onTap,

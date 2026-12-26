@@ -35,6 +35,7 @@ Widget _folder(int count, {List<String>? edits}) {
         today: DateTime(2026, 12, 22),
         onStart: (_) {},
         onEdit: (_) {},
+        carry: null,
       ),
       onEdit: () => edits?.add('folder'),
     ),

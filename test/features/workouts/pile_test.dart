@@ -186,4 +186,70 @@ void main() {
     expect(_card(tester, 0).width, 300);
     expect(_card(tester, 1).top, -24);
   });
+
+  Widget column(int turn, {int? hidden, PileSlot? slot, bool calm = false}) =>
+      MaterialApp(
+        theme: zenithTheme(),
+        home: MediaQuery(
+          data: MediaQueryData(disableAnimations: calm),
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 300,
+              child: PileColumn(
+                turn: turn,
+                hidden: hidden,
+                slot: slot,
+                leads: const [-28, -28, 14],
+                children: [
+                  for (var i = 0; i < 3; i++)
+                    SizedBox(key: ValueKey(i), height: 104),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+  double top(WidgetTester tester, int i) =>
+      tester.getTopLeft(find.byKey(ValueKey(i))).dy;
+
+  testWidgets('a slot holds room open and a hidden child takes none', (
+    tester,
+  ) async {
+    await tester.pumpWidget(column(0));
+    expect([top(tester, 0), top(tester, 1), top(tester, 2)], [0, 76, 194]);
+
+    // The room of the first one is where that was.
+    const first = (index: 0, lead: -28.0, height: 104.0);
+    await tester.pumpWidget(column(0, hidden: 0, slot: first));
+    expect([top(tester, 1), top(tester, 2)], [76, 194]);
+    final pile = tester.renderObject(find.byType(PileColumn)) as RenderPile;
+    expect(pile.slotTop, 0);
+    expect(pile.spotOf(1), (top: 76, height: 104));
+
+    const second = (index: 2, lead: -28.0, height: 104.0);
+    await tester.pumpWidget(column(0, hidden: 0, slot: second));
+    expect([top(tester, 1), top(tester, 2)], [0, 194]);
+    expect(pile.slotTop, 76);
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('with another turn the children slide', (tester) async {
+    await tester.pumpWidget(column(0));
+    const slot = (index: 0, lead: 0.0, height: 100.0);
+    await tester.pumpWidget(column(1, slot: slot));
+    expect(top(tester, 0), 0);
+    await tester.pump(const Duration(milliseconds: 60));
+    final way = top(tester, 0);
+    expect(way, inExclusiveRange(0, 72));
+
+    // Another turn goes on from where they are.
+    await tester.pumpWidget(column(2));
+    expect(top(tester, 0), closeTo(way, 0.1));
+    await tester.pumpAndSettle();
+    expect(top(tester, 0), 0);
+
+    await tester.pumpWidget(column(3, slot: slot, calm: true));
+    expect(top(tester, 0), 72);
+  });
 }

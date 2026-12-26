@@ -173,6 +173,11 @@ abstract final class ZMotion {
   /// The body of the Volume tile going from one view to another.
   static const bodyGlide = Duration(milliseconds: 800);
   static const folder = Duration(milliseconds: 420);
+
+  /// How long a workout or folder is held until it can be carried, and how
+  /// long it waits over a closed folder until that opens.
+  static const lift = Duration(milliseconds: 350);
+  static const folderWaits = Duration(milliseconds: 750);
   static const coverShrink = Duration(milliseconds: 600);
 
   /// The cover of the first workout after a break comes up from the sea.

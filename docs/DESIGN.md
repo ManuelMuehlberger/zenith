@@ -390,6 +390,7 @@ Everything in 7.3 to 7.5 is tested against [sample_history.json](design/data/sam
 | Cards on Insights after a new timeframe | 320 ms `(.2,.9,.3,1)`, 50 ms apart |
 | Plate or disc drops in | 350 ms `(.3,1.4,.6,1)` |
 | Folder opens | 420 ms |
+| Workouts and folders make room for a carried one, and it lands | 250 ms, slows down |
 | Number wheel after a flick or tap | 200 ms, slows down |
 | "New best" below the name and its small medal | 220 ms fade |
 | Card of the open exercise changes its height, break begins or ends, cover shrinks into the header | 420 ms with slight overshoot |
@@ -400,7 +401,7 @@ Everything in 7.3 to 7.5 is tested against [sample_history.json](design/data/sam
 - **MO1** Motion shows where something comes from or that something was reached. Nothing loops, nothing moves while the user reads. The only exceptions are the rest line, the cover that sinks with the rest on Home and the cardio clock.
 - **MO2** With "reduce motion" every screen shows its end state at once. No replacement effects.
 - **MO3** An animation never blocks input. A tap skips it.
-- **MO4** Haptics: light on each step of a wheel, ruler or stepper; medium when a set is logged, when the workout clicks over to another exercise and when an exercise is picked up to be moved; light when a moved one changes places; strong when rest ends (if switched on) and when a workout is finished. None anywhere else.
+- **MO4** Haptics: light on each step of a wheel, ruler or stepper; medium when a set is logged, when the workout clicks over to another exercise and when an exercise, workout or folder is picked up to be moved; light when a moved one changes places; strong when rest ends (if switched on) and when a workout is finished. None anywhere else.
 - **MO5** While a ruler rolls, the number beside it is the line under the mark, and a light tick goes with the lines that pass. The value that counts is the one it stops at: that one is saved and read out, also when the page is left while the ruler still rolls.
 
 ## 9. Screens
@@ -512,6 +513,12 @@ Pictures: `workouts`, `workouts-folder`, and their states.
 - A stack of cards, one is open. A tap on another opens it. The open one lists exercises and has "Start workout" and "Edit".
 - While scrolling, cards slide under each other at the bottom as in the prototype. With reduced motion they scroll normally.
 - Folders are pockets that open in place. One level, workouts only. The three dots rename or remove a folder. Removing keeps its workouts and offers Undo.
+- **Moving:** held for 350 ms, a workout or folder is lifted: it closes, tilts a little and follows the finger. Taps and scrolling work as before.
+  - *Its room* is always open where it would land, and the others slide there (250 ms). What was pushed together at the top comes apart, and the page moves so that the room is below the finger. Near the upper or lower edge the page scrolls.
+  - *A workout* goes between others, inside and outside of folders. Over a closed folder it gets small and moves above the finger, the folder has an outline in `accent`, and letting go puts it at the end. After 750 ms there the folder opens, to choose the place. Below the folders is a dashed "New folder", which asks for a name. Until that is saved, the workout stays where it was.
+  - *A folder* only changes places with other folders, never into one. An open one closes.
+  - *Afterwards* a note: "Push day moved", "Push day moved to Travel", "Push day moved out of Travel", "Travel moved", with Undo. For a new folder, Undo removes that too. Let go in the old place, nothing happens. Of the folders only the one it was put into by place stays open, or else the one that was open.
+  - An open, empty folder says "Hold a workout to move it here". The workout page also has "Folder" in its menu. Screen readers have "Move up" and "Move down" on every workout and folder.
 - Plus: Workout or Folder.
 - Below: "Empty workout" starts without exercises, "Exercises" opens the library.
 - No workouts yet: the card "Create your first workout" as in `home-no-plan`.
@@ -713,4 +720,4 @@ On an iPhone a Live Activity on the lock screen and in the Dynamic Island, on An
 
 ## 11. Not decided yet
 
-Do not build these and do not leave visible gaps for them: exercise pictures for the bundled list, moving workouts into folders by dragging.
+Do not build these and do not leave visible gaps for them: exercise pictures for the bundled list.

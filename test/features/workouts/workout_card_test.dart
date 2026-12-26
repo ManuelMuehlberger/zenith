@@ -29,6 +29,7 @@ Widget _card(
       today: DateTime(2026, 12, 22),
       onStart: (plan) => actions?.add('start ${plan.id}'),
       onEdit: (plan) => actions?.add('edit ${plan.id}'),
+      carry: null,
     ),
   ),
 );

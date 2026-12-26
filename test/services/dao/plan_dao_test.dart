@@ -92,4 +92,21 @@ void main() {
     expect(await countRows('WorkoutSet'), 4);
     expect(await countRows('WorkoutExercise'), 2);
   });
+
+  test('a move numbers only the folder it goes to', () async {
+    await dao.save([plan('a'), plan('b'), plan('c')]);
+    Future<List<(String, int?)>> places() async => [
+      for (final p in await dao.readAll())
+        (p.template.id, p.template.orderIndex),
+    ];
+
+    final undo = await dao.movePlan('a', before: 'c');
+    expect(await places(), [('b', 0), ('a', 1), ('c', 2)]);
+    await undo();
+    expect(await places(), [('a', 0), ('b', 1), ('c', 2)]);
+
+    // Before one that is not there is the end.
+    await dao.movePlan('a', before: 'gone');
+    expect(await places(), [('b', 0), ('c', 1), ('a', 2)]);
+  });
 }

@@ -132,6 +132,26 @@ class WorkoutTemplateService extends ChangeNotifier {
     return _withUndo(restore);
   }
 
+  /// Puts a template before another one of a folder, or to its end.
+  Future<Future<void> Function()> movePlanWithUndo(
+    String id, {
+    String? folderId,
+    String? before,
+  }) async => _withUndo(
+    await PlanDao().movePlan(id, folderId: folderId, before: before),
+  );
+
+  /// Puts a folder before another one, or to the end.
+  Future<Future<void> Function()> moveFolderWithUndo(
+    String id, {
+    String? before,
+  }) async {
+    final restore = await PlanDao().moveFolder(id, before: before);
+    // Read again when they are next needed.
+    _foldersLoaded = false;
+    return _withUndo(restore);
+  }
+
   Future<void> Function() _withUndo(Future<void> Function() restore) {
     notifyListeners();
     return () async {
