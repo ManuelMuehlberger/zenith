@@ -10,6 +10,7 @@ import '../../domain/plan.dart';
 import '../../domain/profile.dart';
 import '../../domain/session.dart';
 import '../../domain/stores.dart';
+import '../../domain/volume_focus.dart';
 import '../../domain/wording.dart';
 import '../../ui/awards.dart';
 import '../../ui/medals.dart';
@@ -107,9 +108,33 @@ class GoldDay {
 
 /// The sets of the last 7 days.
 class HomeVolume {
-  const HomeVolume({required this.sets, required this.byMuscle});
+  const HomeVolume({
+    required this.sets,
+    required this.byMuscle,
+    this.focus = wholeBody,
+  });
   final double sets;
   final Map<Muscle, double> byMuscle;
+
+  /// How close the tile looks, and at what.
+  final VolumeFocus focus;
+
+  bool get _isWhole => focus.view == VolumeView.whole;
+  bool get _isLegs =>
+      focus.view == VolumeView.legs || focus.view == VolumeView.legsBack;
+
+  /// `39 sets`, in a close view those of the part shown.
+  String get title => countText(_isWhole ? sets : focus.partSets, 'set');
+
+  /// `last 7 days`, `upper body, 7 days`
+  String get subtitle =>
+      _isWhole ? 'last 7 days' : '${_isLegs ? 'legs' : 'upper body'}, 7 days';
+
+  /// What the whole tile says to screen readers.
+  String get label {
+    final part = _isWhole ? '' : ' for ${_isLegs ? 'legs' : 'the upper body'}';
+    return 'Volume, $title$part in the last 7 days';
+  }
 
   /// `Chest 7 sets, Back 11 sets` (FG4).
   String get muscleText => [
@@ -159,7 +184,9 @@ class HomeData {
       hasPlans: stores.plans.plans.isNotEmpty,
       deck: _deck(running, insights.suggestions(), today),
       history: history,
-      volume: history.isEmpty ? null : _volume(insights),
+      volume: history.isEmpty
+          ? null
+          : _volume(insights, volumeFocus(history, today)),
       award: history.isEmpty ? null : _award(stores, today, unit),
     );
   }
@@ -218,9 +245,10 @@ GoldDay? _goldDay(AppStores stores, List<GoldMoment> moments, DateTime today) {
   return GoldDay(day: moment.day, number: moment.number!, look: medal?.look);
 }
 
-HomeVolume _volume(InsightsReader insights) {
+HomeVolume _volume(InsightsReader insights, VolumeFocus focus) {
   final report = insights.volume(Timeframe.days7);
   return HomeVolume(
+    focus: focus,
     sets: report.total.value,
     byMuscle: {
       for (final MapEntry(:key, :value) in report.byMuscle.entries)

@@ -43,6 +43,16 @@ void main() {
     expect(data.bodyWeights.last.kg, 80);
   });
 
+  test('a past day gets another body weight or none', () {
+    final day = data.bodyWeights.first.date;
+
+    data.putBodyWeight(70, on: day);
+    expect(data.bodyWeights.first.kg, 70);
+
+    data.putBodyWeight(null, on: day);
+    expect(data.bodyWeights.first.date.isAfter(day), isTrue);
+  });
+
   test('ids do not repeat and listeners hear of changes', () {
     var heard = 0;
     data.addListener(() => heard++);

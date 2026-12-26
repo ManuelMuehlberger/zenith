@@ -22,6 +22,9 @@ abstract interface class ProfileStore implements Listenable {
 
   /// One entry per day. Saving again on the same day replaces it.
   Future<void> saveBodyWeight(double kg);
+
+  /// Gives a past [day] another weight, or none with null.
+  Future<Undo> changeBodyWeight(DateTime day, double? kg);
 }
 
 abstract interface class ExerciseStore implements Listenable {

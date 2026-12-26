@@ -10,6 +10,10 @@ import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/features/home/home_page.dart';
+import 'package:zenith/ui/surfaces.dart';
+import 'package:zenith/features/home/insight_tiles.dart';
+import 'package:zenith/features/home/home_data.dart';
+import 'package:zenith/domain/volume_focus.dart';
 
 import '../../helpers/gold.dart';
 import '../scene.dart';
@@ -159,6 +163,102 @@ Future<void> _closeBodyWeight(WidgetTester tester) =>
 Future<void> _closeLifted(WidgetTester tester) =>
     _history(tester, _days(3), (_) => 400);
 
+/// One workout yesterday of [sets] per exercise, for one view of the body in
+/// the Volume tile.
+Future<void> _volume(
+  WidgetTester tester,
+  Map<String, int> sets, {
+  bool male = true,
+}) async {
+  if (male) await _male(tester);
+  final stores = AppScope.of(tester.element(find.byType(HomePage)));
+  final data = (stores.session as SampleSessionStore).data;
+  data
+    ..history.clear()
+    ..history.add(
+      PastWorkout(
+        id: 'view',
+        name: 'Push day',
+        style: CoverStyle.mosaic,
+        color: CoverColor.orange,
+        startedAt: DateTime(2026, 12, 21, 17),
+        minutes: 50,
+        exercises: [
+          for (final MapEntry(key: id, value: count) in sets.entries)
+            PastExercise(
+              id: 'view-$id',
+              exercise: data.exercises.firstWhere((e) => e.id == id),
+              sets: [
+                for (var i = 0; i < count; i++)
+                  const SetEntry.strength(reps: 8, kg: 40),
+              ],
+            ),
+        ],
+      ),
+    )
+    ..changed();
+  await tester.pumpAndSettle();
+}
+
+const _views = {
+  'front': {'bench-press': 9, 'overhead-press': 4, 'incline-dumbbell': 3},
+  'back': {'barbell-row': 9, 'lat-pulldown': 7, 'face-pull': 3},
+  'legs': {'front-squat': 8, 'leg-press': 6},
+  'legs-back': {'romanian-deadlift': 8, 'calf-raise': 6},
+  'whole': {'bench-press': 6, 'front-squat': 6},
+};
+
+Future<void> _largeText(WidgetTester tester) async {
+  tester.platformDispatcher.textScaleFactorTestValue = 2;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  await _volume(tester, _views['front']!);
+}
+
+/// The Volume tile alone takes the full width, as without a medal.
+Widget _wide(VolumeView view, FigureShape shape) => ZPage(
+  header: const SizedBox(),
+  children: [
+    InsightTiles(
+      volume: HomeVolume(
+        sets: 14,
+        byMuscle: const {
+          Muscle.chest: 9,
+          Muscle.back: 6,
+          Muscle.quads: 12,
+          Muscle.hamstrings: 8,
+          Muscle.glutes: 5,
+          Muscle.calves: 3,
+          Muscle.biceps: 2,
+        },
+        focus: (view: view, partSets: 14),
+      ),
+      shape: shape,
+      onVolume: () {},
+      onAward: () {},
+    ),
+  ],
+);
+
+final _volumeScenes = <Scene>[
+  for (final MapEntry(key: view, value: sets) in _views.entries) ...[
+    Scene('home-volume-$view', act: (tester) => _volume(tester, sets)),
+    Scene(
+      'home-volume-$view-female',
+      act: (tester) => _volume(tester, sets, male: false),
+    ),
+  ],
+  const Scene('home-volume-large-text', act: _largeText),
+  for (final (view, shape) in const [
+    (VolumeView.front, FigureShape.male),
+    (VolumeView.legs, FigureShape.female),
+  ])
+    Scene(
+      'home-volume-wide-${view.name}',
+      page: () => _wide(view, shape),
+      grows: false,
+    ),
+];
+
 /// Changes the sample data below Home.
 Future<void> _gold(
   WidgetTester tester,
@@ -180,7 +280,8 @@ Future<void> _goldCalendar(WidgetTester tester) async {
 
 Future<void> _year(WidgetTester tester) => _gold(tester, yearToday);
 
-const homeScenes = <Scene>[
+final homeScenes = <Scene>[
+  ..._volumeScenes,
   Scene('home-gold-day', act: _goldDay),
   Scene('home-gold-calendar', act: _goldCalendar),
   Scene('home-gold-year', act: _year),

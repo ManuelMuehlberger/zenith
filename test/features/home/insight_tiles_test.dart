@@ -2,8 +2,10 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/muscle.dart';
+import 'package:zenith/domain/volume_focus.dart';
 import 'package:zenith/features/home/home_data.dart';
 import 'package:zenith/features/home/insight_tiles.dart';
+import 'package:zenith/features/home/volume_figure.dart';
 import 'package:zenith/ui/awards.dart';
 import 'package:zenith/ui/medals.dart';
 import 'package:zenith/ui/figure.dart';
@@ -52,10 +54,10 @@ void main() {
     expect((volumes, awards), (1, 1));
     expect(left.width, 178);
     expect(right.height, left.height);
-    expect(
-      tester.widget<BodyFigure>(find.byType(BodyFigure)).semanticLabel,
-      'Chest 7 sets',
-    );
+    final body = tester.widget<VolumeFigure>(find.byType(VolumeFigure));
+    expect(body.view, VolumeView.whole);
+    expect(body.tones, {Muscle.chest: MuscleTone.strong});
+    expect(tester.getSemantics(volumeTile()).value, 'Chest 7 sets');
     expect(
       tester.widget<Medal>(find.byType(Medal)).look,
       MedalLook.newBest('62.5', count: 8),
@@ -82,6 +84,65 @@ void main() {
       greaterThan(tester.getRect(volumeTile()).bottom),
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a close view says its part and its sets', (tester) async {
+    for (final (view, sets, words, said) in [
+      (
+        VolumeView.front,
+        25,
+        'upper body, 7 days',
+        '25 sets for the upper body',
+      ),
+      (VolumeView.legsBack, 1, 'legs, 7 days', '1 set for legs'),
+    ]) {
+      await pumpPart(
+        tester,
+        InsightTiles(
+          volume: HomeVolume(
+            sets: 39,
+            byMuscle: const {Muscle.chest: 7},
+            focus: (view: view, partSets: sets),
+          ),
+          shape: FigureShape.male,
+          onVolume: () {},
+          onAward: () {},
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(words), findsOneWidget);
+      expect(find.text(sets == 1 ? '1 set' : '$sets sets'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Volume, $said in the last 7 days'),
+        findsOneWidget,
+      );
+    }
+  });
+
+  testWidgets('the body does not start over when a medal tile comes', (
+    tester,
+  ) async {
+    const close = HomeVolume(
+      sets: 7,
+      byMuscle: {Muscle.chest: 7},
+      focus: (view: VolumeView.front, partSets: 7),
+    );
+    Widget beside(HomeAward? award) => InsightTiles(
+      volume: close,
+      shape: FigureShape.female,
+      award: award,
+      onVolume: () {},
+      onAward: () {},
+    );
+    await pumpPart(tester, beside(null));
+    await tester.pumpAndSettle();
+    final state = tester.state(find.byType(VolumeFigure));
+
+    await pumpPart(tester, beside(best));
+    await tester.pump();
+
+    expect(tester.state(find.byType(VolumeFigure)), same(state));
   });
 
   testWidgets('a close medal is a ring on white', (tester) async {

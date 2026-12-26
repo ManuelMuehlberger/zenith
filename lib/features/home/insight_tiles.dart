@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/muscle.dart';
-import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/awards.dart';
 import '../../ui/figure.dart';
@@ -12,14 +11,17 @@ import '../../ui/surfaces.dart';
 import '../../ui/text_scale.dart';
 import 'equal_height.dart';
 import 'home_data.dart';
+import 'volume_figure.dart';
 
-const _figure = Size(48, 104);
 const _medalSize = 128.0;
+
+/// As high as a medal and the room around it.
+const _bodyHeight = _medalSize + 16;
 const _ringSize = 112.0;
 
 /// Volume of the last 7 days beside a medal, new or close. They stack from 130%
 /// text on (TY7), and volume alone takes the full width.
-class InsightTiles extends StatelessWidget {
+class InsightTiles extends StatefulWidget {
   const InsightTiles({
     required this.volume,
     required this.shape,
@@ -35,11 +37,24 @@ class InsightTiles extends StatelessWidget {
   final VoidCallback onAward;
 
   @override
+  State<InsightTiles> createState() => _InsightTilesState();
+}
+
+class _InsightTilesState extends State<InsightTiles> {
+  /// The body keeps its view when a medal tile comes or goes beside it.
+  final _body = GlobalKey();
+
+  @override
   Widget build(BuildContext context) {
-    final first = _VolumeTile(volume: volume, shape: shape, onTap: onVolume);
-    final award = this.award;
+    final first = _VolumeTile(
+      volume: widget.volume,
+      shape: widget.shape,
+      onTap: widget.onVolume,
+      bodyKey: _body,
+    );
+    final award = widget.award;
     if (award == null) return first;
-    final second = _AwardTile(award: award, onTap: onAward);
+    final second = _AwardTile(award: award, onTap: widget.onAward);
     if (hasLargeText(context)) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -64,6 +79,7 @@ class _Tile extends StatelessWidget {
     required this.subtitle,
     this.value,
     this.ground,
+    this.wide = false,
   });
   final String label;
   final String? value;
@@ -77,46 +93,38 @@ class _Tile extends StatelessWidget {
   /// The colour of a reached medal, white without one.
   final MedalGround? ground;
 
+  /// The picture reaches from edge to edge and right up to the words.
+  final bool wide;
+
+  static Widget _inset(Widget child) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16),
+    child: child,
+  );
+
   Widget _content(BuildContext context) {
     final soft = ground == null ? context.z.inkSoft : context.z.onSteelSoft;
     return Stack(
       fit: StackFit.passthrough,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+          padding: const EdgeInsets.fromLTRB(0, 14, 0, 16),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 8,
+            spacing: wide ? 0 : 8,
             children: [
-              // Room for the arrow.
-              Padding(
-                padding: const EdgeInsets.only(right: 20),
-                child: Text(
-                  heading,
-                  style: ZText.label.copyWith(color: context.z.ink),
-                ),
-              ),
-              Center(child: picture),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    // The name of an exercise is often longer than half a
-                    // screen, and with larger text than two lines of it.
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
+              _inset(
+                // Room for the arrow.
+                Padding(
+                  padding: const EdgeInsets.only(right: 20),
+                  child: Text(
+                    heading,
                     style: ZText.label.copyWith(color: context.z.ink),
                   ),
-                  Text(
-                    subtitle,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: ZText.small.copyWith(color: soft),
-                  ),
-                ],
+                ),
               ),
+              wide ? picture : _inset(Center(child: picture)),
+              _inset(_words(context, soft)),
             ],
           ),
         ),
@@ -128,6 +136,26 @@ class _Tile extends StatelessWidget {
       ],
     );
   }
+
+  Widget _words(BuildContext context, Color soft) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        title,
+        // The name of an exercise is often longer than half a screen, and
+        // with larger text than two lines of it.
+        maxLines: 3,
+        overflow: TextOverflow.ellipsis,
+        style: ZText.label.copyWith(color: context.z.ink),
+      ),
+      Text(
+        subtitle,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: ZText.small.copyWith(color: soft),
+      ),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) => ZTap(
@@ -149,34 +177,33 @@ class _VolumeTile extends StatelessWidget {
     required this.volume,
     required this.shape,
     required this.onTap,
+    required this.bodyKey,
   });
   final HomeVolume volume;
   final FigureShape shape;
   final VoidCallback onTap;
+  final Key bodyKey;
 
   @override
-  Widget build(BuildContext context) {
-    final sets = countText(volume.sets, 'set');
-    final muscles = volume.muscleText;
-    return _Tile(
-      label: 'Volume, $sets in the last 7 days',
-      value: muscles,
-      arrowColor: context.z.inkSoft,
-      onTap: onTap,
-      heading: 'Volume',
-      picture: SizedBox.fromSize(
-        size: _figure,
-        child: BodyFigure(
-          shape: shape,
-          side: FigureSide.front,
-          tones: tonesFor(volume.byMuscle),
-          semanticLabel: muscles,
-        ),
+  Widget build(BuildContext context) => _Tile(
+    label: volume.label,
+    value: volume.muscleText,
+    arrowColor: context.z.inkSoft,
+    onTap: onTap,
+    heading: 'Volume',
+    wide: true,
+    picture: SizedBox(
+      height: _bodyHeight,
+      child: VolumeFigure(
+        key: bodyKey,
+        view: volume.focus.view,
+        shape: shape,
+        tones: tonesFor(volume.byMuscle),
       ),
-      title: sets,
-      subtitle: 'last 7 days',
-    );
-  }
+    ),
+    title: volume.title,
+    subtitle: volume.subtitle,
+  );
 }
 
 class _AwardTile extends StatelessWidget {

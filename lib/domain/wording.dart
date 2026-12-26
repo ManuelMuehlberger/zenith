@@ -252,6 +252,12 @@ String _year(DateTime day, DateTime today) =>
 /// `Monday`
 String weekdayName(DateTime day) => _weekdayNames[day.weekday - 1];
 
+/// `Mon`
+String shortWeekdayName(DateTime day) => _weekdays[day.weekday - 1];
+
+/// `Dec`
+String shortMonthName(DateTime day) => _months[day.month - 1];
+
 /// `December`
 String monthName(DateTime day) => _monthNames[day.month - 1];
 

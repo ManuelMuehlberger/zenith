@@ -133,6 +133,25 @@ void main() {
     expect(await countRows('WeightEntry'), 2);
   });
 
+  test('a day is put as given, which needs a profile and is told', () async {
+    await expectLater(
+      service.putWeightsOfDay(DateTime(2026, 6, 1), const []),
+      throwsStateError,
+    );
+    await service.saveUserProfile(
+      user(weights: [weight(1, 80), weight(2, 81)]),
+    );
+    var told = 0;
+    void listener() => told++;
+    service.addListener(listener);
+
+    await service.putWeightsOfDay(DateTime(2026, 6, 1), const []);
+
+    service.removeListener(listener);
+    expect(weights(), [81]);
+    expect(told, 1);
+  });
+
   test('weights of the health app need a profile and are told', () async {
     final entry = WeightEntry.fromHealth(
       'A',

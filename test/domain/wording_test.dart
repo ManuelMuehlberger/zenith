@@ -569,4 +569,9 @@ void main() {
     expect(goalText(set(11, 80), kg, reps: 8, top: 12), '8 to 12 reps');
     expect(goalText(set(11), kg, reps: 8), '8 reps');
   });
+
+  test('short names of weekdays and months', () {
+    expect(shortWeekdayName(DateTime(2026, 12, 20)), 'Sun');
+    expect(shortMonthName(DateTime(2026, 12, 20)), 'Dec');
+  });
 }

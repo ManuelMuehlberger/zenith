@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/exercise.dart';
+import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/domain/similarity.dart';
 import 'package:zenith/domain/plan.dart';
@@ -29,6 +30,23 @@ void main() {
     await stores.profile.saveBodyWeight(79);
     expect(heard, 3);
     expect(stores.profile.profile!.name, 'Sam');
+  });
+
+  test('a past body weight is changed, deleted and put back', () async {
+    List<double> kgs() => [
+      for (final entry in stores.insights.bodyWeight(Timeframe.all).entries)
+        entry.kg,
+    ];
+    final before = kgs();
+    final day = stores.insights.bodyWeight(Timeframe.all).entries.first.date;
+
+    final undo = await stores.profile.changeBodyWeight(day, 70);
+    expect(kgs(), [70, ...before.skip(1)]);
+    await undo();
+    expect(kgs(), before);
+
+    await stores.profile.changeBodyWeight(day, null);
+    expect(kgs(), [...before.skip(1)]);
   });
 
   test('own exercises are created, changed and deleted', () async {

@@ -470,6 +470,10 @@ abstract final class ChartPalette {
   static const foldLight = Color(0xFFDDE0DB);
   static const foldLightShade = Color(0xFFF4F5F3);
 
+  /// The same on a dark card.
+  static const foldNight = Color(0xFF3E4241);
+  static const foldNightShade = Color(0xFF101111);
+
   /// How much a muscle did in one week or month, from nothing to the most.
   static const heat = [
     Color(0xFFE3E5E1),

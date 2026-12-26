@@ -28,7 +28,8 @@ void main() {
     await tapLabel(tester, 'Save for today');
 
     expect(book.saved.single, closeTo(172.9 * 0.45359237, 1e-9));
-    expect(find.text('Saved for today'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^Saved for today')), findsOneWidget);
+    expect(onRuler('172.9 lb'), findsOneWidget);
   });
 
   for (final (kg, unit, label, shown) in [
@@ -92,19 +93,21 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(book.saved.single, greaterThan(between));
-    expect(shown(), closeTo(book.saved.single, 1e-9));
+    expect(
+      onRuler('${book.saved.single.toStringAsFixed(1)} kg'),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('turns with the ruler and brings the button back', (
-    tester,
-  ) async {
+  testWidgets('keeps the ruler away once today is saved', (tester) async {
     await pumpBook(tester, _page, book: WeightBook(entries: days(2, ago: 0)));
-    expect(find.text('Saved for today'), findsOneWidget);
+    expect(find.byType(ZRuler), findsNothing);
+    expect(find.text('Save for today'), findsNothing);
 
+    await tapLabel(tester, 'Change');
     await tester.drag(find.byType(ZRuler), const Offset(-60, 0));
     await tester.pumpAndSettle();
 
-    expect(find.text('Saved for today'), findsNothing);
     expect(find.text('Save for today'), findsOneWidget);
     expect(onRuler('78.4 kg'), findsNothing);
   });

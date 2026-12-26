@@ -12,6 +12,7 @@ void main() {
       older: {'a'},
       written: {'b': 7},
       seen: {'c'},
+      deleted: {'d'},
       token: 'next',
     ).save();
 
@@ -21,6 +22,7 @@ void main() {
     expect(read.older, {'a'});
     expect(read.written, {'b': 7});
     expect(read.seen, {'c'});
+    expect(read.deleted, {'d'});
     expect(read.token, 'next');
     await HealthMemory.erase();
     expect(await HealthMemory.read(), isNull);
@@ -39,5 +41,18 @@ void main() {
     SharedPreferences.setMockInitialValues({HealthMemory.key: '{"since": '});
 
     expect(await HealthMemory.read(), isNull);
+  });
+
+  test('reads what an earlier version of the app stored', () async {
+    SharedPreferences.setMockInitialValues({
+      HealthMemory.key:
+          '{"since":1798000000000,"older":[],"written":{},'
+          '"seen":["c"],"token":"next"}',
+    });
+
+    final read = (await HealthMemory.read())!;
+
+    expect(read.token, 'next');
+    expect(read.deleted, isEmpty);
   });
 }

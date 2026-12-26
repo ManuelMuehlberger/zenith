@@ -13,10 +13,12 @@ class HealthMemory {
     Set<String>? older,
     Map<String, int>? written,
     Set<String>? seen,
+    Set<String>? deleted,
     this.token,
   }) : older = older ?? {},
        written = written ?? {},
-       seen = seen ?? {};
+       seen = seen ?? {},
+       deleted = deleted ?? {};
 
   static const key = 'health_sync';
   static final _logger = Logger('HealthMemory');
@@ -35,6 +37,10 @@ class HealthMemory {
   /// as an older backup brings those back. A backup of another phone has more,
   /// which say nothing about what was deleted here.
   final Set<String> seen;
+
+  /// The ids of entries that were deleted in Zenith. The health app keeps them,
+  /// but must not bring them back.
+  final Set<String> deleted;
 
   /// Up to where the health app was read.
   String? token;
@@ -59,6 +65,7 @@ class HealthMemory {
           'older': [...older],
           'written': written,
           'seen': [...seen],
+          'deleted': [...deleted],
           'token': token,
         }),
       );
@@ -77,6 +84,8 @@ class HealthMemory {
         older: {...(map['older'] as List).cast<String>()},
         written: {...(map['written'] as Map).cast<String, int>()},
         seen: {...(map['seen'] as List).cast<String>()},
+        // Missing in what an earlier version of the app stored.
+        deleted: {...?(map['deleted'] as List?)?.cast<String>()},
         token: map['token'] as String?,
       );
     } on Object catch (error, stackTrace) {
