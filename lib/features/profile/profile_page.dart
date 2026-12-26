@@ -132,7 +132,6 @@ class _ProfilePageState extends State<ProfilePage> {
       onTap: () => showEditProfileSheet(context, _controller!),
     ),
     _training(profile),
-    // Appearance joins this group when dark mode exists.
     SettingsSection(
       'App',
       rows: [
@@ -141,6 +140,12 @@ class _ProfilePageState extends State<ProfilePage> {
           value: profile.unit.name,
           onTap: () => showUnitSheet(context, _controller!),
         ),
+        if (_stores!.phone case final phone?)
+          _row(
+            'Appearance',
+            value: phone.appearance.label,
+            onTap: () => showAppearanceSheet(context, phone),
+          ),
         _row(
           'Gym equipment',
           onTap: () => unawaited(Routes.plates(context)),

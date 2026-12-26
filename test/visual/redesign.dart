@@ -3,9 +3,11 @@
 // file name keeps it out of `flutter test`.
 //
 //   flutter test test/visual/redesign.dart
-//   flutter test test/visual/redesign.dart --dart-define=ONLY=home
+//   flutter test test/visual/redesign.dart --dart-define=ONLY=home,plan
+//   flutter test test/visual/redesign.dart --dart-define=DARK=true
 //
-// Then open build/redesign/compare.html.
+// Then open build/redesign/compare.html. The dark pictures are in
+// build/redesign-dark.
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -14,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/zenith_app.dart';
 import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/domain/appearance.dart';
 import 'package:zenith/ui/medals.dart';
 
 import '../helpers/medals.dart';
@@ -39,7 +42,10 @@ import 'scenes/volume.dart';
 import 'scenes/weight.dart';
 import 'scenes/workouts.dart';
 
-const _only = String.fromEnvironment('ONLY');
+final _only = const String.fromEnvironment(
+  'ONLY',
+).split(',').where((name) => name.isNotEmpty).toSet();
+const _dark = bool.fromEnvironment('DARK');
 
 final _features = <String, List<Scene>>{
   'achievements': achievementsScenes,
@@ -62,7 +68,7 @@ final _features = <String, List<Scene>>{
   'workouts': workoutsScenes,
 };
 
-final _out = Directory('build/redesign');
+final _out = Directory(_dark ? 'build/redesign-dark' : 'build/redesign');
 final _now = DateTime(2026, 12, 22, 18);
 
 /// Renders [scene] and returns it as a PNG, as high as its content.
@@ -72,14 +78,13 @@ Future<List<int>> _render(WidgetTester tester, Scene scene) async {
   tester.view.devicePixelRatio = 2;
   tester.view.physicalSize = Size(scene.width, height) * 2;
   addTearDown(tester.view.reset);
+  // A standing clock: every run draws the same picture.
+  final stores = SampleStores(variant: scene.variant, now: () => _now);
+  if (_dark) await stores.phone!.chooseAppearance(Appearance.dark);
   await tester.pumpWidget(
     RepaintBoundary(
       key: boundary,
-      child: ZenithApp(
-        // A standing clock: every run draws the same picture.
-        stores: SampleStores(variant: scene.variant, now: () => _now),
-        home: scene.page?.call(),
-      ),
+      child: ZenithApp(stores: stores, home: scene.page?.call()),
     ),
   );
   await tester.pumpAndSettle();
@@ -122,8 +127,9 @@ double _hiddenHeight(WidgetTester tester) {
 }
 
 void main() {
-  if (_only.isNotEmpty && !_features.containsKey(_only)) {
-    throw ArgumentError.value(_only, 'ONLY', 'Use one of ${_features.keys}');
+  final unknown = _only.difference(_features.keys.toSet());
+  if (unknown.isNotEmpty) {
+    throw ArgumentError.value(unknown, 'ONLY', 'Use some of ${_features.keys}');
   }
   setUpAll(() async {
     await loadZenithFonts();
@@ -134,7 +140,7 @@ void main() {
   );
 
   for (final MapEntry(key: feature, value: scenes) in _features.entries) {
-    if (_only.isNotEmpty && feature != _only) continue;
+    if (_only.isNotEmpty && !_only.contains(feature)) continue;
     for (final scene in scenes) {
       testWidgets('$feature: ${scene.name}', (tester) async {
         // Tests paint shadows as solid blocks unless told not to.

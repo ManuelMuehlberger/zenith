@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app/app_start.dart';
 import 'app/live_cover.dart';
 import 'data/backup_store.dart';
+import 'data/phone_store.dart';
 import 'data/real_stores.dart';
 import 'dev/debug_data.dart'; // policy: allow-boundary the debug section of Profile
 import 'domain/stores.dart';
@@ -22,6 +23,7 @@ void main() {
   runApp(
     const AppStart(
       open: openZenith,
+      readAppearance: StoredPhoneStore.readAppearance,
       saveBackup: saveDatabaseFile,
       restoreBackup: restoreDatabaseFile,
     ),

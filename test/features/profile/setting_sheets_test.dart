@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/domain/appearance.dart';
 import 'package:zenith/domain/profile.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/controls.dart';
 
 import '../../helpers/redesign_checks.dart';
@@ -68,6 +70,45 @@ void main() {
     expect(stores.profile.profile!.unit, WeightUnit.lb);
   });
 
+  testWidgets('an appearance counts at once and closes its sheet', (
+    tester,
+  ) async {
+    final stores = sampleStores();
+    await pumpProfile(tester, stores);
+
+    for (final (choice, label, colors) in [
+      ('Dark', 'Dark', ZColors.dark),
+      ('Light', 'Light', ZColors.light),
+      ('Same as the phone', 'Automatic', ZColors.light),
+    ]) {
+      await tap(tester, RegExp('^Appearance'));
+      expect(find.byType(ZRadio), findsNWidgets(3));
+
+      await tap(tester, RegExp('^$choice'));
+
+      expect(find.byType(ZRadio), findsNothing);
+      expect(stores.phone!.appearance.label, label);
+      expect(find.text(label), findsOneWidget);
+      expect(tester.element(find.text(label)).z, colors);
+    }
+  });
+
+  testWidgets('the sheet marks the appearance in use', (tester) async {
+    final stores = sampleStores();
+    await stores.phone!.chooseAppearance(Appearance.dark);
+    await pumpProfile(tester, stores);
+
+    await tap(tester, RegExp('^Appearance'));
+
+    expect(
+      [
+        for (final radio in tester.widgetList<ZRadio>(find.byType(ZRadio)))
+          radio.selected,
+      ],
+      [false, false, true],
+    );
+  });
+
   testWidgets('names where the exercises come from', (tester) async {
     await pumpProfile(tester);
 
@@ -82,6 +123,7 @@ void main() {
     'Weekly goal',
     'Rest between sets',
     'Weight unit',
+    'Appearance',
     'Exercise list',
   ]) {
     testWidgets('$row has accessible targets', (tester) async {

@@ -35,8 +35,9 @@ switches the data and opens every page and the component gallery.
 ## Pictures
 
 `flutter test --enable-impeller test/visual/redesign.dart` renders the scenes of
-`test/visual/scenes/` to `build/redesign/`; add `--dart-define=ONLY=home` for
-one feature. Phones draw with Impeller, which shows mistakes that the usual test
+`test/visual/scenes/` to `build/redesign/`; add `--dart-define=ONLY=home,plan`
+for some features and `--dart-define=DARK=true` for the dark appearance, which
+goes to `build/redesign-dark/`. Phones draw with Impeller, which shows mistakes that the usual test
 engine hides. Open `build/redesign/compare.html` to compare them with the design.
 The tool is not part of the test suite.
 

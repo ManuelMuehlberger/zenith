@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../domain/appearance.dart';
 import '../domain/insights.dart';
 import '../domain/stores.dart';
 
@@ -24,6 +25,15 @@ class SamplePhoneStore extends ChangeNotifier implements PhoneStore {
   @override
   Future<void> chooseTimeframe(Timeframe frame) async {
     timeframe = frame;
+    notifyListeners();
+  }
+
+  @override
+  Appearance appearance = Appearance.automatic;
+
+  @override
+  Future<void> chooseAppearance(Appearance chosen) async {
+    appearance = chosen;
     notifyListeners();
   }
 }

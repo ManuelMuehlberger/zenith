@@ -31,8 +31,10 @@ void main() {
     ]) {
       expect(find.text(text), findsOneWidget, reason: text);
     }
-    // There is no dark mode yet.
-    expect(find.text('Appearance'), findsNothing);
+    expect(find.text('Automatic'), findsOneWidget);
+    double top(String row) => tester.getTopLeft(find.text(row)).dy;
+    expect(top('Appearance'), greaterThan(top('Weight unit')));
+    expect(top('Appearance'), lessThan(top('Gym equipment')));
   });
 
   testWidgets('says when the last backup was saved', (tester) async {
