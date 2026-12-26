@@ -144,6 +144,17 @@ abstract final class ZText {
     letterSpacing: -0.8,
   );
 
+  /// A word behind [number], as in "76 kg max". It names its width, or it takes
+  /// on the one of the number.
+  static const numberWord = TextStyle(
+    fontFamily: _family,
+    fontVariations: [FontVariation('wdth', 100), FontVariation('wght', 650)],
+    fontSize: 20,
+    height: 1,
+    letterSpacing: 0,
+    wordSpacing: 4,
+  );
+
   /// The block letters of "Weight lifted", which are part of a picture and are
   /// scaled with it.
   static const lifted = TextStyle(
