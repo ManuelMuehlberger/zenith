@@ -76,6 +76,17 @@ void main() {
     }
   });
 
+  testWidgets('a swipe can start at the edge of the screen', (tester) async {
+    await pumpPart(tester, deck(3));
+    await tester.flingFrom(
+      Offset(388, tester.getCenter(find.byKey(const ValueKey(1))).dy),
+      const Offset(-80, 0),
+      800,
+    );
+    await tester.pumpAndSettle();
+    expect(left(tester, 1), 34);
+  });
+
   testWidgets('it goes back to the first card when that one changes', (
     tester,
   ) async {

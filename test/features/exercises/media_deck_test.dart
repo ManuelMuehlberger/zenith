@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/features/exercises/media_deck.dart';
+import 'package:zenith/ui/surfaces.dart';
 
 import '../../helpers/redesign_checks.dart';
 
@@ -8,19 +9,16 @@ void main() {
   Future<void> pump(WidgetTester tester, int count, {bool calm = false}) =>
       pumpZ(
         tester,
-        // The margin of a page.
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Column(
-            children: [
-              MediaDeck(
-                cards: [
-                  for (var i = 0; i < count; i++)
-                    SizedBox(key: ValueKey(i), height: 200.0 + 50 * i),
-                ],
-              ),
-            ],
-          ),
+        ZPage(
+          header: const SizedBox(),
+          children: [
+            MediaDeck(
+              cards: [
+                for (var i = 0; i < count; i++)
+                  SizedBox(key: ValueKey(i), height: 200.0 + 50 * i),
+              ],
+            ),
+          ],
         ),
         size: referenceSize,
         calm: calm,
@@ -34,6 +32,8 @@ void main() {
     await pump(tester, 1);
 
     expect(find.byType(SingleChildScrollView), findsNothing);
+    expect(card(tester, 0).left, 12);
+    expect(card(tester, 0).right, 378);
   });
 
   testWidgets('two stand side by side, equally high, as on Home', (
@@ -57,7 +57,8 @@ void main() {
   testWidgets('a tap on the edge of a card brings it in', (tester) async {
     await pump(tester, 3);
 
-    await tester.tapAt(card(tester, 1).centerLeft + const Offset(20, 0));
+    // Right at the edge of the screen.
+    await tester.tapAt(Offset(388, card(tester, 1).center.dy));
     await tester.pumpAndSettle();
     expect(card(tester, 1).left, 34);
 

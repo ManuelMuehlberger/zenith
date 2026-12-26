@@ -146,7 +146,7 @@ Archivo, one variable font, bundled with the app. "Wide" is width 118 at weight 
 
 | What | Size |
 |---|---|
-| Page margin on both sides | 12 |
+| Page margin on both sides | 12; cards side by side reach the screen edges, also for touches |
 | Gap between cards | 10 |
 | Padding inside a card | 18, in half-width tiles 16 |
 | Header | 68, in a running workout 60 with the progress line below |

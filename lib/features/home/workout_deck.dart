@@ -1,14 +1,14 @@
-import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/zenith_tokens.dart';
 import '../../ui/card_snap.dart';
+import '../../ui/surfaces.dart';
 import 'deck_card.dart';
 import 'deck_swipe.dart';
 
 /// The cards side by side, one after the other into the middle, the next one
-/// visible at the edge. It reaches over the page margin to the screen edges.
-class WorkoutDeck extends StatefulWidget {
+/// visible at the edge.
+class WorkoutDeck extends StatefulWidget implements ZEdgeToEdge {
   const WorkoutDeck({
     required this.cards,
     required this.last,
@@ -52,45 +52,40 @@ class _WorkoutDeckState extends State<WorkoutDeck> {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final width = constraints.maxWidth + 2 * ZSize.margin;
+      final width = constraints.maxWidth;
       final card = width - WorkoutDeck._rest;
       final stride = card + ZSize.gap;
       // Where the first card would have to scroll to be in the middle.
       final first = ZSize.margin + card / 2 - width / 2;
-      return OverflowBox(
-        minWidth: width,
-        maxWidth: width,
-        fit: OverflowBoxFit.deferToChild,
-        child: SingleChildScrollView(
-          key: const PageStorageKey('home-deck'),
-          controller: _scroll,
-          scrollDirection: Axis.horizontal,
-          // Keeps the focus outline whole.
-          clipBehavior: Clip.none,
-          padding: const EdgeInsets.symmetric(horizontal: ZSize.margin),
-          physics: CardSnapPhysics(
-            stride: stride,
-            count: widget.cards.length,
-            first: first,
-          ),
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: ZSize.gap,
-              children: [
-                for (final (i, child) in widget.cards.indexed)
-                  SizedBox(
-                    width: card,
-                    child: DeckSwipe(
-                      scroll: _scroll,
-                      stop: first + i * stride,
-                      stride: stride,
-                      child: child,
-                    ),
+      return SingleChildScrollView(
+        key: const PageStorageKey('home-deck'),
+        controller: _scroll,
+        scrollDirection: Axis.horizontal,
+        // Keeps the focus outline whole.
+        clipBehavior: Clip.none,
+        padding: const EdgeInsets.symmetric(horizontal: ZSize.margin),
+        physics: CardSnapPhysics(
+          stride: stride,
+          count: widget.cards.length,
+          first: first,
+        ),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: ZSize.gap,
+            children: [
+              for (final (i, child) in widget.cards.indexed)
+                SizedBox(
+                  width: card,
+                  child: DeckSwipe(
+                    scroll: _scroll,
+                    stop: first + i * stride,
+                    stride: stride,
+                    child: child,
                   ),
-                SizedBox(width: EmptyWorkoutCard.width, child: widget.last),
-              ],
-            ),
+                ),
+              SizedBox(width: EmptyWorkoutCard.width, child: widget.last),
+            ],
           ),
         ),
       );
