@@ -259,7 +259,7 @@ void main() {
       expect(helpsText, 'Helps, counts half');
       expect(
         strengthMeasureText,
-        'Estimated one-rep max, from weight and reps',
+        'Max is what you could lift once, estimated from weight and reps',
       );
       expect(withBodyWeightText, 'Pull-ups and dips count your body weight');
     });

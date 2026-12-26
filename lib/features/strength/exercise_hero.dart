@@ -40,15 +40,13 @@ class ExerciseHero extends StatelessWidget {
     today,
   );
 
-  String get _label => _measure == ExerciseMeasure.weight && report.withBody
-      ? 'One-rep max with body weight'
-      : _measure.label;
-
-  /// The mark before the word below the number.
-  static const _mark = 14.0;
-  static const _markGap = 7.0;
-  double get _markWidth =>
-      _measure == ExerciseMeasure.weight ? _mark + _markGap : 0;
+  /// What stands below the number. Nothing with weight, where the number itself
+  /// says that it is the max.
+  String? get _label => _measure != ExerciseMeasure.weight
+      ? _measure.label
+      : report.withBody
+      ? 'with body weight'
+      : null;
 
   @override
   Widget build(BuildContext context) {
@@ -85,18 +83,26 @@ class ExerciseHero extends StatelessWidget {
     final value = shown == null
         ? notYetText
         : _measure.text(_measure.valueOf(shown), unit);
-    final number = ZText.number.copyWith(
-      fontFeatures: const [FontFeature.tabularFigures()],
+    final label = _label;
+    final isMax = _measure == ExerciseMeasure.weight && shown != null;
+    final number = TextSpan(
+      text: value,
+      style: ZText.number.copyWith(
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+      children: [
+        if (isMax) const TextSpan(text: ' $maxText', style: ZText.numberWord),
+      ],
     );
     final scaler = MediaQuery.textScalerOf(context);
     final numberScaler = scaler.clamp(maxScaleFactor: 1.3);
     final gain = report.sessions.isEmpty ? null : _gain();
 
-    double width(String text, TextStyle style, TextScaler scaler) {
+    double width(InlineSpan text, TextScaler scaler) {
       final painter = TextPainter(
         text: TextSpan(
-          text: text,
-          style: DefaultTextStyle.of(context).style.merge(style),
+          style: DefaultTextStyle.of(context).style,
+          children: [text],
         ),
         textDirection: Directionality.of(context),
         textScaler: scaler,
@@ -109,14 +115,16 @@ class ExerciseHero extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final left = max(
-          width(value, number, numberScaler),
-          width(_label, ZText.small, scaler) + _markWidth,
+          width(number, numberScaler),
+          label == null
+              ? 0.0
+              : width(TextSpan(text: label, style: ZText.small), scaler),
         );
         final right = gain == null
             ? 0.0
             : max(
-                width(gain.$1, ZText.label, scaler),
-                width(gain.$2 ?? '', ZText.small, scaler),
+                width(TextSpan(text: gain.$1, style: ZText.label), scaler),
+                width(TextSpan(text: gain.$2, style: ZText.small), scaler),
               );
         final beside = left + 12 + right <= constraints.maxWidth;
         final first = Column(
@@ -124,8 +132,12 @@ class ExerciseHero extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 8,
           children: [
-            Text(value, style: number, textScaler: numberScaler),
-            _legend(context),
+            Text.rich(
+              number,
+              textScaler: numberScaler,
+              semanticsLabel: isMax ? '$value, ${_measure.label}' : null,
+            ),
+            if (label != null) Text(label, style: ZText.small),
           ],
         );
         final second = gain == null
@@ -155,24 +167,6 @@ class ExerciseHero extends StatelessWidget {
       },
     );
   }
-
-  /// The white mark stands for the line, which needs a weight.
-  Widget _legend(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    spacing: _markGap,
-    children: [
-      if (_measure == ExerciseMeasure.weight)
-        Container(
-          width: _mark,
-          height: 4,
-          decoration: BoxDecoration(
-            color: context.z.onNight,
-            borderRadius: const BorderRadius.all(Radius.circular(2)),
-          ),
-        ),
-      Flexible(child: Text(_label, style: ZText.small)),
-    ],
-  );
 
   /// The gain and what it is measured over. Null until there is something to
   /// compare.
@@ -244,7 +238,7 @@ class ExerciseHero extends StatelessWidget {
         ),
         semanticLabel: _measure == ExerciseMeasure.weight
             ? 'One-rep max and heaviest set'
-            : _label,
+            : _measure.label,
         describe: (index) {
           final session = charted[index];
           final day = dayText(session.workout.startedAt, today);

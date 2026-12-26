@@ -88,7 +88,8 @@ class _Lift extends StatelessWidget {
   final WeightUnit unit;
   final bool last;
 
-  static const double _weightWidth = 76;
+  /// Wide enough for three digits, so that the gains stand in one column.
+  static const double _weightWidth = 108;
 
   @override
   Widget build(BuildContext context) {
@@ -102,7 +103,10 @@ class _Lift extends StatelessWidget {
     return ZRow(
       title: strength.exercise.name,
       value: stacked
-          ? [gain, weight].where((text) => text.isNotEmpty).join(', ')
+          ? [
+              gain,
+              '$maxText $weight',
+            ].where((text) => text.isNotEmpty).join(', ')
           : null,
       trailing: stacked
           ? null
@@ -115,10 +119,17 @@ class _Lift extends StatelessWidget {
                 ),
                 ConstrainedBox(
                   constraints: const BoxConstraints(minWidth: _weightWidth),
-                  child: Text(
-                    weight,
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: '$maxText  ',
+                          style: ZText.small.copyWith(color: context.z.inkSoft),
+                        ),
+                        TextSpan(text: weight, style: ZText.label),
+                      ],
+                    ),
                     textAlign: TextAlign.right,
-                    style: ZText.label,
                   ),
                 ),
               ],

@@ -70,21 +70,26 @@ void main() {
 
     await pump(390);
     expect(of('+38 kg').right, of('since Nov 2026').right);
-    expect(of('+38 kg').left, greaterThan(of('76 kg').right));
+    expect(of('+38 kg').left, greaterThan(of('76 kg max').right));
 
     await pump(320);
-    expect(of('+38 kg').left, of('76 kg').left);
-    expect(of('since Nov 2026').left, of('76 kg').left);
-    expect(of('+38 kg').top, greaterThan(of('Estimated one-rep max').bottom));
+    expect(of('+38 kg').left, of('76 kg max').left);
+    expect(of('since Nov 2026').left, of('76 kg max').left);
+    expect(of('+38 kg').top, greaterThan(of('76 kg max').bottom));
   });
 
   testWidgets('shows the latest estimate and a loss', (tester) async {
     await _pump(tester, sessions: two, gainKg: -4, bestKg: 60);
 
-    expect(find.text('76 kg'), findsOneWidget);
+    expect(find.text('76 kg max'), findsOneWidget);
     expect(find.text('−4 kg'), findsOneWidget);
     expect(find.text('in 4 weeks'), findsOneWidget);
-    expect(find.text('Estimated one-rep max'), findsOneWidget);
+    // Below the number stands nothing, and a screen reader hears it in full.
+    expect(find.textContaining('one-rep'), findsNothing);
+    expect(
+      find.bySemanticsLabel(RegExp('^76 kg, Estimated one-rep max')),
+      findsOneWidget,
+    );
     expect(find.text('Heaviest set, Sun 20 Dec'), findsOneWidget);
     expect(find.text('60 kg × 8'), findsOneWidget);
     final chart = _chart(tester);
@@ -125,14 +130,14 @@ void main() {
       unit: WeightUnit.lb,
     );
 
-    expect(find.text('221 lb'), findsOneWidget);
+    expect(find.text('221 lb max'), findsOneWidget);
     expect(find.text('Same'), findsOneWidget);
   });
 
   testWidgets('shows the chosen day', (tester) async {
     await _pump(tester, sessions: two, gainKg: 0.2, bestKg: 60, selected: 0);
 
-    expect(find.text('80 kg'), findsOneWidget);
+    expect(find.text('80 kg max'), findsOneWidget);
     expect(find.text('Heaviest set, Thu 12 Nov'), findsOneWidget);
     expect(find.text('Same'), findsOneWidget);
     expect(_chart(tester).shown, 0);
@@ -162,7 +167,7 @@ void main() {
     // The big number and the set.
     expect(find.text('12 reps'), findsNWidgets(2));
     expect(find.text('Best set, Sun 20 Dec'), findsOneWidget);
-    expect(find.textContaining('one-rep'), findsNothing);
+    expect(find.textContaining('max'), findsNothing);
     expect(_chart(tester).points.single.line, isNull);
     expect(_chart(tester).points.single.step, 12);
   });
@@ -238,8 +243,8 @@ void main() {
       ),
     );
 
-    expect(find.text('108 kg'), findsOneWidget);
-    expect(find.text('One-rep max with body weight'), findsOneWidget);
+    expect(find.text('108 kg max'), findsOneWidget);
+    expect(find.text('with body weight'), findsOneWidget);
     expect(find.text('+12 kg'), findsOneWidget);
     final points = _chart(tester).points;
     expect(points.map((p) => (p.step, p.line)), [(0, 16), (10, 28)]);

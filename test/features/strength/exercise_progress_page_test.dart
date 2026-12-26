@@ -16,7 +16,7 @@ void main() {
   testWidgets('shows an exercise and switches to another', (tester) async {
     await pumpPage(tester, _page);
     expect(find.text('Bench press'), findsOneWidget);
-    expect(find.text('76 kg'), findsOneWidget);
+    expect(find.text('76 kg max'), findsOneWidget);
 
     await tapLabel(tester, 'Choose another lift');
     await tester.tap(find.text('Barbell row'));
@@ -90,7 +90,7 @@ void main() {
     await pumpPage(tester, _page, pounds: true);
 
     expect(find.textContaining(' kg'), findsNothing);
-    expect(find.text('168 lb'), findsOneWidget);
+    expect(find.text('168 lb max'), findsOneWidget);
   });
 
   testWidgets('has large enough, named targets', (tester) async {
