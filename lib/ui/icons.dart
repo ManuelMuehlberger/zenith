@@ -36,6 +36,7 @@ enum ZIcon {
   expand,
   figure,
   waves,
+  list,
   warmUp,
   windDown,
 }
@@ -148,7 +149,7 @@ class EquipmentIcon extends StatelessWidget {
   final Equipment equipment;
   final double size;
 
-  /// Of the square, the quiet fill where not given.
+  /// Of the square, the page colour where not given.
   final Color? color;
 
   @override
@@ -158,7 +159,7 @@ class EquipmentIcon extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: color ?? context.z.fill,
+        color: color ?? context.z.page,
         borderRadius: BorderRadius.circular(ZSize.iconCorner),
       ),
       alignment: Alignment.center,

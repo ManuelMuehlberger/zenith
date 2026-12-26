@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zenith/features/running/second_ticker.dart';
+import 'package:zenith/ui/second_ticker.dart';
 
-import 'running_harness.dart';
+import '../features/running/running_harness.dart';
 
 void main() {
   testWidgets('rebuilds on whole seconds since the anchor, unless paused', (

@@ -31,9 +31,7 @@ Future<Uint8List?> drawLiveCover(CoverSpec spec, String? folder) async {
     ghost: photo == null && cover.art.ghost,
     content: (canvas) {
       if (photo != null) return paintCoverPhoto(canvas, photo);
-      for (var step = 0; step < cover.art.steps; step++) {
-        cover.paintStep(canvas, step);
-      }
+      cover.paint(canvas);
     },
   );
   final picture = recorder.endRecording();

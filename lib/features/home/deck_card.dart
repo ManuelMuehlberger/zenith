@@ -4,64 +4,222 @@ import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/cover.dart';
+import '../../domain/session.dart';
+import '../../domain/stores.dart';
+import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
-import '../../ui/cover.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
+import '../../ui/second_ticker.dart';
 import '../../ui/surfaces.dart';
 import '../../ui/text_scale.dart';
-import 'home_data.dart';
+import 'deck_art.dart';
+import 'deck_swipe.dart';
+import 'home_deck.dart';
+import 'home_words.dart';
 
-/// A workout to start or continue. A tap on the card opens it.
-class DeckCard extends StatelessWidget {
+/// A workout to start, to continue or to look back at, with its cover over the
+/// whole card. A tap on the card opens it.
+class DeckCard extends StatefulWidget {
   const DeckCard({
     required this.workout,
+    required this.now,
     required this.onOpen,
-    required this.onStart,
+    required this.onAction,
     super.key,
   });
   final DeckWorkout workout;
+  final Clock now;
   final VoidCallback onOpen;
-  final VoidCallback onStart;
+
+  /// The button, see [DeckWorkout.action].
+  final VoidCallback onAction;
 
   static const double _side = 20;
 
+  /// Room for the picture and the buttons on it.
+  static const double _artHeight = 248;
+
   @override
-  Widget build(BuildContext context) => ZCard(
-    workout: workout.cover.color,
-    padding: const EdgeInsets.only(top: 18, bottom: 14),
-    onTap: onOpen,
-    semanticLabel: workout.name,
+  State<DeckCard> createState() => _DeckCardState();
+}
+
+class _DeckCardState extends State<DeckCard> {
+  /// The exercises are shown in place of the picture.
+  var _listed = false;
+
+  CoverColor get _color => widget.workout.cover.color;
+
+  @override
+  void didUpdateWidget(DeckCard old) {
+    super.didUpdateWidget(old);
+    final workout = widget.workout;
+    // The place in the deck may have another workout now.
+    final same =
+        workout.action == old.workout.action &&
+        workout.plan?.id == old.workout.plan?.id;
+    if (!same || workout.rows.isEmpty) _listed = false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final moment = widget.workout.moment;
+    final rest = moment is NextSetMoment ? moment.rest : null;
+    if (rest == null) return _card(context, null);
+    return SecondTicker(
+      anchor: rest.endsAt,
+      now: widget.now,
+      builder: (context) => _card(context, _shareOf(rest)),
+    );
+  }
+
+  /// What is left of [rest], null once it is over.
+  double? _shareOf(RestTimer rest) {
+    final left = rest.endsAt.difference(widget.now());
+    if (left <= Duration.zero) return null;
+    final whole = rest.endsAt.difference(rest.startedAt);
+    return (left.inMilliseconds / whole.inMilliseconds).clamp(0.0, 1.0);
+  }
+
+  Widget _card(BuildContext context, double? restLeft) {
+    final workout = widget.workout;
+    final usual = workout.note;
+    final note = usual == null || restLeft == null
+        ? usual
+        : 'Then ${midSentence(usual)}';
+    return ZCard(
+      workout: workout.cover.color,
+      padding: const EdgeInsets.only(top: 18),
+      onTap: widget.onOpen,
+      semanticLabel: workout.name,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: DeckCard._side),
+            child: _head(context, note),
+          ),
+          // Cards are as high as the highest, so the picture takes the rest.
+          Expanded(child: _body(context, restLeft)),
+        ],
+      ),
+    );
+  }
+
+  Widget _head(BuildContext context, String? note) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      // The card already has the name as its label.
+      ExcludeSemantics(
+        child: _WholeWords(
+          child: Text(
+            widget.workout.name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: ZText.title,
+            textScaler: MediaQuery.textScalerOf(
+              context,
+            ).clamp(maxScaleFactor: 1.3),
+          ),
+        ),
+      ),
+      if (note != null) Text(note, style: ZText.small),
+    ],
+  );
+
+  Widget _body(BuildContext context, double? restLeft) {
+    final time = ZMotion.calm(context) ? Duration.zero : ZMotion.note;
+    return Stack(
+      children: [
+        Positioned.fill(
+          top: 10,
+          child: AnimatedOpacity(
+            opacity: _listed ? 0 : 1,
+            duration: time,
+            child: DeckArt(
+              workout: widget.workout,
+              restLeft: restLeft,
+              swipe: DeckSwipe.of(context),
+            ),
+          ),
+        ),
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: DeckCard._artHeight),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AnimatedSwitcher(
+                duration: time,
+                child: _listed ? _list(context) : const SizedBox.shrink(),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
+                child: _buttons(context),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// With the colour of the card around a light [button], see [CardTones.rim].
+  Widget _rimmed(BuildContext context, Widget button) {
+    final CardTones(:rim, :looks) = context.art.cards;
+    if (rim == 0 || _color == CoverColor.orange) return button;
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        shape: const StadiumBorder(),
+        shadows: [
+          BoxShadow(color: looks[_color.index].flat, spreadRadius: rim),
+        ],
+      ),
+      child: button,
+    );
+  }
+
+  Widget _buttons(BuildContext context) => Row(
+    spacing: 8,
+    children: [
+      Expanded(
+        child: _rimmed(
+          context,
+          ZButton(
+            widget.workout.action.label,
+            onDark: _color == CoverColor.night,
+            onOrange: _color == CoverColor.orange,
+            onPressed: widget.onAction,
+          ),
+        ),
+      ),
+      if (widget.workout.rows.isNotEmpty)
+        _rimmed(
+          context,
+          _ListButton(
+            open: _listed,
+            color: _color,
+            onTap: () => setState(() => _listed = !_listed),
+          ),
+        ),
+    ],
+  );
+
+  Widget _list(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 12),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(_side, 0, 18, 0),
-          child: _head(context),
-        ),
-        const SizedBox(height: 12),
-        for (final row in workout.rows) _Line(child: _exercise(context, row)),
-        if (workout.footer case final footer?)
+        for (final row in widget.workout.rows)
+          _Line(child: _exercise(context, row)),
+        if (widget.workout.footer case final footer?)
           _Line(
             child: Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(footer, style: ZText.small),
             ),
           ),
-        const SizedBox(height: 21),
-        // Cards are as high as the highest, so the button stays at the end.
-        const Spacer(),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: ZButton(
-            workout.running ? 'Continue workout' : 'Start workout',
-            // Ink on a night card needs the light edge.
-            onColor: workout.cover.color == CoverColor.night,
-            onOrange: workout.cover.color == CoverColor.orange,
-            onPressed: onStart,
-          ),
-        ),
       ],
     ),
   );
@@ -97,36 +255,43 @@ class DeckCard extends StatelessWidget {
             ),
     );
   }
+}
 
-  Widget _head(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    spacing: 10,
-    children: [
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // The card already has the name as its label.
-            ExcludeSemantics(
-              child: _WholeWords(
-                child: Text(
-                  workout.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: ZText.title,
-                  textScaler: MediaQuery.textScalerOf(
-                    context,
-                  ).clamp(maxScaleFactor: 1.3),
-                ),
-              ),
-            ),
-            if (workout.note case final note?) Text(note, style: ZText.small),
-          ],
-        ),
+/// Turns between the picture and the exercises, round beside the main button.
+class _ListButton extends StatelessWidget {
+  const _ListButton({
+    required this.open,
+    required this.color,
+    required this.onTap,
+  });
+  final bool open;
+
+  /// Of the card.
+  final CoverColor color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = context.z;
+    final (ground, ink) = switch (color) {
+      CoverColor.night => (z.paper, z.onPaper),
+      CoverColor.orange => (z.onPaper, z.paper),
+      _ => (z.ink, z.onSelected),
+    };
+    return ZTap(
+      label: open ? 'Hide the exercises' : 'Show the exercises',
+      onTap: onTap,
+      corner: ZSize.button / 2,
+      onDark: color == CoverColor.night,
+      child: Container(
+        width: ZSize.button,
+        height: ZSize.button,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: ground),
+        child: ZGlyph(open ? ZIcon.close : ZIcon.list, color: ink),
       ),
-      WorkoutCover(workout.cover, size: ZSize.coverOnHome, ring: true),
-    ],
-  );
+    );
+  }
 }
 
 /// Draws a text smaller when its longest word is wider than the room, so that

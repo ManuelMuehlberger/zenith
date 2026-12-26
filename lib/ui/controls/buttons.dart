@@ -5,8 +5,8 @@ part of '../controls.dart';
 enum ZButtonKind { main, second, training, quiet, dashed }
 
 /// 56 high, dashed 60. With [onPressed] null, [label] says what is missing.
-/// [onColor] is for a button on a coloured card, [onDark] for a second or
-/// quiet one on dark.
+/// [onColor] is for a button on a coloured card, [onDark] for one on dark. A
+/// main button with both stays black, with a light edge.
 class ZButton extends StatelessWidget {
   const ZButton(
     this.label, {
@@ -36,6 +36,7 @@ class ZButton extends StatelessWidget {
   (Color?, Color) _colors(ZColors z) => switch (kind) {
     _ when onPressed == null => (z.line, z.inkSoft),
     ZButtonKind.main when onOrange => (z.onPaper, z.paper),
+    ZButtonKind.main when onDark && !onColor => (z.paper, z.onPaper),
     ZButtonKind.main => (z.ink, z.onSelected),
     ZButtonKind.second when onDark => (z.noteButton, z.onNight),
     ZButtonKind.quiet when onDark => (null, z.onNight),

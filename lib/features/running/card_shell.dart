@@ -4,9 +4,9 @@ import '../../domain/session.dart';
 import '../../domain/stores.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
+import '../../ui/second_ticker.dart';
 import 'card_face.dart';
 import 'card_sizes.dart';
-import 'second_ticker.dart';
 import 'window_places.dart';
 import 'workout_row.dart';
 

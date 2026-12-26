@@ -357,27 +357,53 @@ class _BuildPainter extends CustomPainter {
     );
   }
 
+  late final Map<int, Color> _tints = switch (gold) {
+    (:final exercise, :final set) => goldShapes(
+      spec,
+      exercise: exercise,
+      set: set,
+      gold: goldMark,
+    ),
+    null => const {},
+  };
+
   void _paintSteps(Canvas canvas, double time, double tint) {
-    final tints = switch (gold) {
-      (:final exercise, :final set) => goldShapes(
-        spec,
-        exercise: exercise,
-        set: set,
-        gold: goldMark,
-      ),
-      null => const <int, Color>{},
-    };
-    void paintStep(int step) =>
-        cover.paintStep(canvas, step, tints: tints, tint: tint);
-    for (var step = 0; step < cover.art.steps; step++) {
-      final appears = _lead + cover.art.setOfStep(step) * _gap(sets);
+    for (final run in cover.runs) {
+      final appears = _lead + cover.art.setOfStep(run.step) * _gap(sets);
       final progress = cover.art.ghost ? 1.0 : (time - appears) / _pop;
+      void paintRun() => cover.paintRun(canvas, run, tints: _tints, tint: tint);
       if (progress >= 1) {
-        paintStep(step);
+        paintRun();
+      } else if (progress > 0 && cover.art.strands) {
+        _paintDrawn(canvas, run.step, progress, paintRun);
       } else if (progress > 0) {
-        _paintPopping(canvas, step, progress, paintStep);
+        _paintPopping(canvas, run.step, progress, paintRun);
       }
     }
+  }
+
+  /// A strand is drawn from left to right.
+  void _paintDrawn(
+    Canvas canvas,
+    int step,
+    double progress,
+    VoidCallback paintRun,
+  ) {
+    // The bounds do not know the width of the strands.
+    final around = cover.boundsOfStep(step).inflate(10);
+    final eased = Curves.easeInOut.transform(progress);
+    canvas
+      ..save()
+      ..clipRect(
+        Rect.fromLTWH(
+          around.left,
+          around.top,
+          around.width * eased,
+          around.height,
+        ),
+      );
+    paintRun();
+    canvas.restore();
   }
 
   /// Grows from 0.3 past its size to 1.06 and settles, fading in on the way.
@@ -385,7 +411,7 @@ class _BuildPainter extends CustomPainter {
     Canvas canvas,
     int step,
     double progress,
-    void Function(int step) paintStep,
+    VoidCallback paintRun,
   ) {
     final growing = progress < 0.6;
     final eased = Curves.easeOut.transform(
@@ -402,7 +428,7 @@ class _BuildPainter extends CustomPainter {
       ..translate(center.dx, center.dy)
       ..scale(scale)
       ..translate(-center.dx, -center.dy);
-    paintStep(step);
+    paintRun();
     canvas.restore();
   }
 

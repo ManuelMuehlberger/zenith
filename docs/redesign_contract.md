@@ -56,7 +56,7 @@ enum FigureSide { front, back }
 ### `lib/domain/cover.dart`
 
 ```dart
-enum CoverStyle { mosaic, rings, horizon, bloom }
+enum CoverStyle { mosaic, rings, horizon, bloom, thread, braid }
 
 enum CoverColor { orange, peach, steel, night, white }
 

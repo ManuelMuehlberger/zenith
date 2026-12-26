@@ -21,8 +21,8 @@ void main() {
 
     final choices = tester
         .widgetList<WorkoutCover>(find.byType(WorkoutCover))
-        .where((cover) => cover.size == 76);
-    expect([for (final cover in choices) cover.corner], [16, 16, 16, 16]);
+        .where((cover) => cover.size == 88);
+    expect([for (final cover in choices) cover.corner], List.filled(6, 16));
     await tap(tester, 'Bloom');
     await tap(tester, 'night');
 
@@ -52,7 +52,14 @@ void main() {
 
     expect(pushDayOf(stores).coverImage, 'cover_0.bmp');
     expect(pushDayOf(stores).color, CoverColor.night);
-    for (final style in ['Mosaic', 'Rings', 'Horizon', 'Bloom']) {
+    for (final style in [
+      'Mosaic',
+      'Rings',
+      'Horizon',
+      'Bloom',
+      'Thread',
+      'Braid',
+    ]) {
       expect(
         tester.getSemantics(find.bySemanticsLabel(style)),
         isSemantics(isSelected: false),

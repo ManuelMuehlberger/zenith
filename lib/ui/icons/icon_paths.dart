@@ -299,6 +299,15 @@ final _waves = _Art(
     ..cubicTo(14, 13, 14.5, 18, 17.5, 18)
     ..cubicTo(20.5, 18, 20.5, 15, 22, 13),
 );
+final _list = _Art(
+  Path()
+    ..moveTo(5, 7)
+    ..lineTo(19, 7)
+    ..moveTo(5, 12)
+    ..lineTo(19, 12)
+    ..moveTo(5, 17)
+    ..lineTo(14, 17),
+);
 final _warmUp = _Art(
   Path()
     ..moveTo(5, 18)
@@ -566,6 +575,7 @@ _Art _iconArt(ZIcon icon) => switch (icon) {
   ZIcon.expand => _expand,
   ZIcon.figure => _figure,
   ZIcon.waves => _waves,
+  ZIcon.list => _list,
   ZIcon.warmUp => _warmUp,
   ZIcon.windDown => _windDown,
 };

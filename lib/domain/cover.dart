@@ -1,4 +1,4 @@
-enum CoverStyle { mosaic, rings, horizon, bloom }
+enum CoverStyle { mosaic, rings, horizon, bloom, thread, braid }
 
 enum CoverColor { orange, peach, steel, night, white }
 

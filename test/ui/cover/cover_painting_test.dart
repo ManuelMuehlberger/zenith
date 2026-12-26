@@ -139,9 +139,9 @@ void main() {
     final cover = PreparedCover.of(_spec(CoverStyle.horizon));
     Future<Color> sun(double tint) async {
       final recorder = ui.PictureRecorder();
-      cover.paintStep(
+      cover.paintRun(
         Canvas(recorder),
-        0,
+        cover.runs.first,
         tints: const {0: Color(0xFF00FF00)},
         tint: tint,
       );

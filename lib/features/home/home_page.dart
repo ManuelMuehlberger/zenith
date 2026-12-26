@@ -13,6 +13,7 @@ import '../../ui/surfaces.dart';
 import 'deck_card.dart';
 import 'greeting_header.dart';
 import 'home_data.dart';
+import 'home_deck.dart';
 import 'insight_tiles.dart';
 import 'month_card.dart';
 import 'workout_deck.dart';
@@ -92,12 +93,19 @@ class _HomePageState extends State<HomePage> {
 
   Widget _card(DeckWorkout workout) => DeckCard(
     workout: workout,
-    onOpen: () => unawaited(
-      workout.running
-          ? Routes.runningWorkout(context)
-          : Routes.plan(context, workout.plan!.id),
-    ),
-    onStart: () => unawaited(_start(workout.plan)),
+    now: _stores!.now,
+    onOpen: () => switch (workout.action) {
+      DeckAction.start => unawaited(Routes.plan(context, workout.plan!.id)),
+      DeckAction.resume => unawaited(Routes.runningWorkout(context)),
+      DeckAction.past => _openWorkout(workout.pastId!),
+      DeckAction.week => _openHistory(),
+    },
+    onAction: () => switch (workout.action) {
+      DeckAction.start => unawaited(_start(workout.plan)),
+      DeckAction.resume => unawaited(Routes.runningWorkout(context)),
+      DeckAction.past => _openWorkout(workout.pastId!),
+      DeckAction.week => _openHistory(),
+    },
   );
 
   @override
@@ -121,6 +129,7 @@ class _HomePageState extends State<HomePage> {
           )
         else
           WorkoutDeck(
+            front: data.deck.firstOrNull?.identity,
             cards: [for (final workout in data.deck) _card(workout)],
             last: EmptyWorkoutCard(onTap: () => unawaited(_start(null))),
           ),

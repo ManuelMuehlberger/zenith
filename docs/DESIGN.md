@@ -92,7 +92,7 @@ Values live in `ZColors` in `lib/theme/zenith_colors.dart` and nowhere else.
 - **DM5** On dark more is brighter: muscles by amount and the strips of a muscle. In light more is darker.
 - **DM6** A shadow never takes the colour of text, or it glows in dark.
 - **DM7** The open exercise is lighter than the rows around it. Its white fields and the orange button carry the focus.
-- **DM8** The five colours of a workout have grounds of their own in dark (`ZArt.covers`), the same on its plan, Home, Progress and History: orange, ember, a light steel, nearly black and a flat grey.
+- **DM8** The five colours of a workout have grounds of their own in dark (`ZArt.covers`), the same on its plan, Home, Progress and History: orange, ember, a light steel, nearly black and a flat grey. The picture over a card of Home (9.6) lies on that ground, so its black shapes are white, peach or grey there and what is still to come gets lighter (`ZArt.cards`). Its light buttons keep 3 px of the colour of the card around them, as white pieces can lie behind.
 - **DM9** "Same as the phone" is the default. A choice in Profile counts at once. The start screen of the system always follows the phone.
 - **DM10** The app paints the ground of the three Android buttons itself: `page` at 80%. The system would keep the colour of the start.
 
@@ -175,7 +175,7 @@ Screens are built from these components. A screen must not draw its own button, 
 
 ### Buttons
 
-- **BT1** One `ZButton` of kind `main` per screen, black, full width of its card. It stands inside the card it belongs to, or fixed at the bottom of the page on `page` colour with a 1 px `line` above.
+- **BT1** One `ZButton` of kind `main` per screen, black, full width of its card. On a night card of Home, where the picture reaches behind it, it is white. In dark it is white on every card but an orange one. It stands inside the card it belongs to, or fixed at the bottom of the page on `page` colour with a 1 px `line` above.
 - **BT2** `second`: `page` colour on white, white at 92% on a coloured card.
 - **BT3** `training`: orange, only inside a running workout.
 - **BT4** `quiet`: no fill, always below the others.
@@ -301,9 +301,13 @@ A cover is the picture of a workout, drawn from its exercises and sets. It is us
 - **CV1** The algorithm is `cover(style, w)` in [plan.html](design/prototypes/plan.html). The port must give the same paths as all 49 cases in [covers.json](design/data/covers.json), with a tolerance of 0.01.
 - **CV2** Input: style, colour, and for each exercise its muscle family, number of sets and first reps. Families: Biceps and Triceps → arms; Quads, Hamstrings, Glutes and Calves → legs; the rest as named; cardio has its own shape. An exercise without a muscle uses core.
 - **CV3** No exercises: the ghost cover at 38% opacity.
-- **CV4** New workouts rotate: style mosaic, horizon, rings, bloom; colour orange, peach, steel, night, white. Workout number n takes entry n of both lists, starting again at the end.
+- **CV4** New workouts rotate: style mosaic, horizon, rings, bloom, thread, braid; colour orange, peach, steel, night, white. Workout number n takes entry n of both lists, starting again at the end.
 - **CV5** A finished workout keeps the style, colour and sets it was done with. Changing the plan later does not change its history.
 - **CV6** A workout can have an own picture as its cover, for this workout only. It takes the place of the drawn style everywhere the cover appears, cropped to a square from the middle, with the same corners, hairline and shadow. The colour stays and colours the card. While the cover is built up, the picture is uncovered from the bottom to the top, set by set, and the rest shows at 25% opacity. A finished workout keeps its picture (CV5), and a copy of a workout has it too. A missing or broken file shows the drawn style. Pictures are shrunk to 1024 on the longest side and stored without place or other metadata, and backups hold them.
+- **CV7** Two styles are made of strands and are not in the prototype. Their colours follow the exercises as in the others.
+  - **Thread:** one line that makes a loop for each set. Loops are taller for large muscles (legs, back, chest) than for small ones (shoulders, arms, core). Up to 7 sets are one line, up to 16 two, up to 33 three, more are four. The far half of a loop is 42% mixed with the ground, ink on orange. Only cardio is a wave for each exercise.
+  - **Braid:** each exercise is a band with a stripe for each set. Neighbours change places, over and under in turn. Where stripes would be finer than 3 of 100 the band is whole. Cardio alone has four stripes.
+  - While the cover is built up, each loop or stripe is drawn from left to right.
 
 ### 7.3 Volume
 
@@ -393,7 +397,7 @@ Everything in 7.3 to 7.5 is tested against [sample_history.json](design/data/sam
 | The body weight chart goes to another timeframe, and its card for today folds | 900 ms `zoom`, `glide`: starts and ends softly |
 | Finished cover | See screen 9.2 |
 
-- **MO1** Motion shows where something comes from or that something was reached. Nothing loops, nothing moves while the user reads. The only exceptions are the rest line and the cardio clock.
+- **MO1** Motion shows where something comes from or that something was reached. Nothing loops, nothing moves while the user reads. The only exceptions are the rest line, the cover that sinks with the rest on Home and the cardio clock.
 - **MO2** With "reduce motion" every screen shows its end state at once. No replacement effects.
 - **MO3** An animation never blocks input. A tap skips it.
 - **MO4** Haptics: light on each step of a wheel, ruler or stepper; medium when a set is logged, when the workout clicks over to another exercise and when an exercise is picked up to be moved; light when a moved one changes places; strong when rest ends (if switched on) and when a workout is finished. None anywhere else.
@@ -488,7 +492,7 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
 Pictures: `finish`, `finish--keep`, `finish-short`, `finish-first`, and their states.
 
 - **Opening:** the cover builds up set by set in the middle of the screen. Starts after 420 ms, each set takes 1500 ÷ sets ms, limited to 55 to 120. Then 750 ms pause, then it shrinks into the card in 600 ms while the page appears. A tap skips it.
-- **Great jump** (CO7): the piece of its set is `goldMark` while the cover is built: rings the piece, mosaic the tile (ground ink), horizon the sun, bloom the outer petal of the exercise. On the peach ground (white workouts, all but mosaic) `#DDB26A`. An own picture gets a frame of 5 in `gold` with a soft glow. Once the cover is complete the name gives way to the exercise and "+9% in 6 weeks", centred, and the pause is 1.6 s. The gold fades while the cover shrinks. With reduced motion no gold. "Front squat, plus 9% in 6 weeks" is announced once (AX4).
+- **Great jump** (CO7): the piece of its set is `goldMark` while the cover is built: rings the piece, mosaic the tile (ground ink), horizon the sun, bloom the outer petal of the exercise, thread the loop, braid the stripe. On the peach ground (white workouts, all but mosaic) `#DDB26A`. An own picture gets a frame of 5 in `gold` with a soft glow. Once the cover is complete the name gives way to the exercise and "+9% in 6 weeks", centred, and the pause is 1.6 s. The gold fades while the cover shrinks. With reduced motion no gold. "Front squat, plus 9% in 6 weeks" is announced once (AX4).
 - Minutes can be changed (1 to 300). They start as the time from start to now, rounded up.
 - **New best** shows the exercise with the largest gain in percent and "and 2 more", on the peach of its medal. Without one, "This week" takes the full width, see `finish-short`.
 - **This week:** one disc per workout, the new one drops in. Goal reached says "Weekly goal reached". Above the goal it says "4 workouts".
@@ -536,7 +540,7 @@ Pictures: `plan`, `plan-new`, `plan-sets`, `plan-cover`, and their states. `plan
 - **Order:** drag by the handle. With a screen reader: "Move up", "Move down". The dragged row follows the finger and settles into its place, rows that change places slide there (250 ms). With reduced motion only the dragged row moves with the finger.
 - **New exercise:** 3 sets of 10, the rest from Profile, the best weight of last time, or 0, the way *Last time*. Cardio: 10 min.
 - **Swap** keeps the way of the weight, with the weight of the new exercise.
-- **Cover sheet:** four styles, five colours, visible at once behind the sheet. Below them one row for an own picture (CV6): "Your own picture" with an icon opens the photo library. With a picture it shows a thumbnail of 48, "Change" and "Remove", and no style is marked. A tap on a style, or "Remove", brings back a drawn cover. If a picture cannot be taken: "Couldn't use this picture".
+- **Cover sheet:** six styles of 88 in two rows of three, five colours, visible at once behind the sheet. Below them one row for an own picture (CV6): "Your own picture" with an icon opens the photo library. With a picture it shows a thumbnail of 48, "Change" and "Remove", and no style is marked. A tap on a style, or "Remove", brings back a drawn cover. If a picture cannot be taken: "Couldn't use this picture".
 - **Menu:** cover, folder, duplicate ("Push day copy"), delete.
 - Changing a plan while it is running does not change the running workout.
 
@@ -560,8 +564,16 @@ Pictures: `home`, `home-calendar`, `home-after-workout`, `home-no-plan`, `home-f
 - Greeting with first name, workouts this week against the goal, circle with the initial to Profile.
 - **A full year** since the first workout (CO7), on that day only: the circle is `gold` and the line says "One year today, 151 workouts", later "2 years today, 298 workouts".
 - **Every 50th workout** (CO7), for 7 days from its day, only the newest: in the dot months a `goldMark` dot of 11 with a glow, in the calendar a frame of 3 in `gold` around the cover of 38, instead of the ring of today. A first tap on that day in the open calendar chooses it: the row below says "50 workouts", the date and its medal (without one its cover) and opens the workout, as a second tap on the day does. A full year comes first: then, and for a 50th workout on such a day, the calendar stays as always.
-- **Cards** as suggested in 7.6, swipe sideways, next one visible at the edge. The card lists its first three exercises with sets and reps, "4 × 8", or the time for cardio, then "and 1 more, about 50 min", see `home-cards`. Reps that differ are written as "3 sets". The older pictures of Home still show a loaded bar there. The last card is "Empty workout".
-- Tap on a card opens its page, "Start workout" starts it.
+- **Cards** as suggested in 7.6, swipe sideways, next one visible at the edge. The older pictures of Home, also `home-cards`, still show a loaded bar or a list there. The last card is "Empty workout".
+- **Picture of a card:** the cover of the workout fills the card below the name, down to its edges and behind the buttons. It is drawn anew for that room from the same style, colour, exercises and sets, never in another style than the chosen one. An own picture fills the same room. Tiles start where the words end.
+- The round button beside "Start workout" fades from the picture to the first three exercises with sets and reps, "4 × 8", or the time for cardio, then "and 1 more, about 50 min", and back. Reps that differ are written as "3 sets".
+- **Swiping** moves the pieces of the picture, so that a card is whole when it is in the middle: tiles and rings turn, hills shift, petals open, the braid slides. The thread stands still. When the first card changes, such as when a workout starts or ends, the row goes back to it.
+- **Moments:** only the first card has one, the first of these that fits. It changes how the own cover is shown, not which.
+  1. A workout is running: the name of the exercise that is up and "Set 2 of 3, 50 kg × 8", with this set seen close in the own style, those done in full colour, those to come faint. While resting "Then set 2 of 3, …", and the cover sinks into a sea as the rest runs out. All sets done or no exercises: the usual picture.
+  2. Trained today: "Done for today", "Push day, 13 sets in 52 min", its cover as a large disc, "See workout". The workout that reaches the weekly goal: "Week complete", "3 of 3 workouts", the covers of the week as discs, "See the week", which opens History. The suggestions follow after it.
+  3. 10 days or more without a workout: "Start again, about 50 min", the cover rises from the sea once.
+  4. One workout is missing for a weekly goal of 2 or more: "One more makes 3 of 3 this week", the covers of the week as discs and that of the card faint in an outline.
+- Tap on a card opens its page, "Start workout" starts it. The cards for today do the same as their button.
 - **Volume** is a large body (VO9): "39 sets, last 7 days" with front and back whole, or close "25 sets, upper body, 7 days" and "14 sets, legs, 7 days" with one side. Close, the body fades into the card below the heading and above the words, legs at the sides too, so that no hands float. When Home opens with a close view, the body starts whole and glides there once, later from view to view. A screen reader hears "Volume, 14 sets for legs in the last 7 days" and the sets of each muscle.
 - **Volume** opens the volume page. The medal tile beside it opens achievements: heading, medal or ring, a strong and a small line. A reached medal stands on the colour of its card.
   - "New best": a new best of the last 30 days. "New medal": a milestone of the last 30 days that is newer (same day: the rarest first, as on Achievements).
@@ -656,7 +668,7 @@ Pictures: `running-bar`, `running-home`, `running-home-rest-over`, `running-work
 - Bar and tab bar are one white piece with one shadow above. Only when rest is over, the bar part is orange.
 - The bar above the tabs shows cover, current exercise, "Set 2 of 3" and the rest. When rest is over it turns orange and says "Go", after 10 s it shows the workout time.
 - **Bar and page are one:** a tap on the bar lets the page come up out of it. A pull up moves the page with the finger from the first pixel, a pull down on the page takes it back. Both open or close from a quarter of the way or with a flick, and fall back otherwise. A page on its way can be caught. A pull that falls back opens nothing: the screen is not kept on. With reduced motion the page only fades, and a swipe up opens it. Screen readers tap the bar.
-- The first card on Home belongs to the running workout: "5 of 13 sets done", "Continue workout". It lists the next three unfinished exercises with "1 of 3 sets".
+- The first card on Home belongs to the running workout, see Moments in 9.6: the next set and "Continue workout". Its round button lists the next three unfinished exercises with "1 of 3 sets". A warm-up or wind-down says its kind (ST11). The picture has no piece for a warm-up: while one is up, the first set that counts is in the middle.
 - Starting another one shows a sheet: "Push day is still open" with Continue Push day, Finish and start new, Discard and start new.
 - **Quiet time:** since the last logged set, else since the start. A running cardio clock counts from 3 hours after it was started, "Keep going" starts it anew.
 - **Notification** after 60 quiet minutes, also with the app closed: "Push day is still running", "Last set at 19:04. Finish it or keep going." or "Nothing logged yet.". It moves with every set, also one from the live card, and goes with the workout. It uses the permission that is there. Android: channel "Workout reminders", it may come some minutes late. A tap opens the workout.

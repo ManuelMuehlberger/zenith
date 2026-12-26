@@ -6,6 +6,8 @@
 library;
 
 // policy: allow-public-api redesign contract
+export 'palettes/card_art_palette.dart';
+// policy: allow-public-api redesign contract
 export 'palettes/chart_palette.dart';
 // policy: allow-public-api redesign contract
 export 'palettes/cover_palette.dart';

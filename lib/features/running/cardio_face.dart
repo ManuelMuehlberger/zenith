@@ -10,12 +10,12 @@ import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
 import '../../ui/press.dart';
+import '../../ui/second_ticker.dart';
 import '../../ui/training.dart';
 import 'card_face.dart';
 import 'card_sizes.dart';
 import 'face_context.dart';
 import 'number_field.dart';
-import 'second_ticker.dart';
 import 'value_sheets.dart';
 
 const _lowestLevel = 1;

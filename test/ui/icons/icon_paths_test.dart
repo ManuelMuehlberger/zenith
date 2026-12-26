@@ -194,6 +194,11 @@ void main() {
     }
   });
 
+  test('has the list of a workout card', () {
+    expect(icons.keys, contains('list'));
+    expect(ZIcon.values, contains(ZIcon.list));
+  });
+
   test('has the figure and the waves of the strength card', () {
     expect(icons.keys, containsAll(['figure', 'waves']));
     expect(ZIcon.values, containsAll([ZIcon.figure, ZIcon.waves]));

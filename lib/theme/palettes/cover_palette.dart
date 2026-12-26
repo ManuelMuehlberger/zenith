@@ -133,6 +133,9 @@ abstract final class CoverPalette {
   static const goldOnPeach = Color(0xFFDDB26A);
   static const goldTile = Color(0xFF141515);
 
+  /// The light on a thread.
+  static const strandLight = Color(0xFFFFFFFF);
+
   /// The ghost cover of a workout without exercises.
   static const ghostOpacity = 0.38;
 

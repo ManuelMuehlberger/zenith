@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'palettes/card_art_palette.dart';
 import 'palettes/chart_palette.dart';
 import 'palettes/cover_palette.dart';
 import 'palettes/figure_palette.dart';
@@ -19,6 +20,7 @@ class ZArt extends ThemeExtension<ZArt> {
     required this.running,
     required this.pickers,
     required this.covers,
+    required this.cards,
     required this.medals,
     required this.chart,
     required this.lifted,
@@ -33,6 +35,7 @@ class ZArt extends ThemeExtension<ZArt> {
     running: RunningTones.light,
     pickers: PickerTones.light,
     covers: CoverTones.light,
+    cards: CardTones.light,
     medals: MedalTones.light,
     chart: ChartTones.light,
     lifted: LiftedTones.light,
@@ -47,6 +50,7 @@ class ZArt extends ThemeExtension<ZArt> {
     running: RunningTones.dark,
     pickers: PickerTones.dark,
     covers: CoverTones.dark,
+    cards: CardTones.dark,
     medals: MedalTones.dark,
     chart: ChartTones.dark,
     lifted: LiftedTones.dark,
@@ -60,6 +64,7 @@ class ZArt extends ThemeExtension<ZArt> {
   final RunningTones running;
   final PickerTones pickers;
   final CoverTones covers;
+  final CardTones cards;
   final MedalTones medals;
   final ChartTones chart;
   final LiftedTones lifted;

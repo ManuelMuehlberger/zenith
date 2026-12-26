@@ -45,6 +45,24 @@ void main() {
     );
   });
 
+  testWidgets('a main button on dark is white, on a dark card black', (
+    tester,
+  ) async {
+    await pumpZ(
+      tester,
+      Column(
+        children: [
+          ZButton('Start', onDark: true, onPressed: () {}),
+          ZButton('Go', onDark: true, onColor: true, onPressed: () {}),
+        ],
+      ),
+    );
+
+    expect(_fill(tester, find.text('Start')), _z.onNight);
+    expect(tester.widget<Text>(find.text('Start')).style!.color, _z.ink);
+    expect(_fill(tester, find.text('Go')), _z.ink);
+  });
+
   testWidgets('a second button on dark is grey with white text', (
     tester,
   ) async {

@@ -11,8 +11,8 @@ import '../../domain/wording.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/cover.dart';
+import '../../ui/second_ticker.dart';
 import 'running_header.dart';
-import 'second_ticker.dart';
 
 /// The cover at the start and in the header.
 const _large = 148.0;

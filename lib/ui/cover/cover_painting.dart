@@ -119,6 +119,8 @@ class PreparedCover {
   final String key;
   final CoverArt art;
   final List<_Stroke> _strokes;
+  late final List<CoverRun> runs = art.runs;
+  final _bounds = <int, Rect>{};
 
   static const _limit = 200;
   static final _kept = <String, PreparedCover>{};
@@ -137,16 +139,22 @@ class PreparedCover {
     return cover;
   }
 
-  /// The shapes of [step] on the square of 100. Those in [tints] are that
+  /// The first [steps] steps, or all, on the square of 100.
+  void paint(Canvas canvas, {int? steps}) {
+    for (final run in runs) {
+      if (run.step < (steps ?? art.steps)) paintRun(canvas, run);
+    }
+  }
+
+  /// The shapes of [run] on the square of 100. Those in [tints] are that
   /// colour, as far as [tint] is towards it.
-  void paintStep(
+  void paintRun(
     Canvas canvas,
-    int step, {
+    CoverRun run, {
     Map<int, Color> tints = const {},
     double tint = 1,
   }) {
-    final end = math.min(_strokes.length, (step + 1) * art.shapesPerStep);
-    for (var i = step * art.shapesPerStep; i < end; i++) {
+    for (var i = run.from; i < run.to; i++) {
       final stroke = _strokes[i];
       final to = tints[i];
       canvas.drawPath(
@@ -159,13 +167,12 @@ class PreparedCover {
     }
   }
 
-  Rect boundsOfStep(int step) {
-    final end = math.min(_strokes.length, (step + 1) * art.shapesPerStep);
-    return [
-      for (var i = step * art.shapesPerStep; i < end; i++)
-        _strokes[i].path.getBounds(),
-    ].reduce((a, b) => a.expandToInclude(b));
-  }
+  /// Around the shapes of [step], which has at least one.
+  Rect boundsOfStep(int step) => _bounds[step] ??= [
+    for (final run in runs)
+      if (run.step == step)
+        for (var i = run.from; i < run.to; i++) _strokes[i].path.getBounds(),
+  ].reduce((a, b) => a.expandToInclude(b));
 }
 
 /// Paints [content], on the square of 100, into the rounded square [rect].
@@ -290,11 +297,7 @@ class CoverImages {
       corner,
       background: cover.art.background,
       ghost: cover.art.ghost,
-      content: (canvas) {
-        for (var step = 0; step < steps; step++) {
-          cover.paintStep(canvas, step);
-        }
-      },
+      content: (canvas) => cover.paint(canvas, steps: steps),
     );
     final picture = recorder.endRecording();
     final image = picture.toImageSync(pixels, pixels);

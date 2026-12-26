@@ -174,6 +174,9 @@ abstract final class ZMotion {
   static const bodyGlide = Duration(milliseconds: 800);
   static const folder = Duration(milliseconds: 420);
   static const coverShrink = Duration(milliseconds: 600);
+
+  /// The cover of the first workout after a break comes up from the sea.
+  static const coverRises = Duration(milliseconds: 900);
   static const settle = Cubic(.2, .9, .3, 1);
   static const overshoot = Cubic(.3, 1.4, .6, 1);
 

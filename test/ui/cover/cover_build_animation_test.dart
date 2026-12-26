@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/cover.dart';
@@ -91,6 +92,41 @@ void main() {
         expect(run.done, 1);
       }
     }
+  });
+
+  testWidgets('draws a stripe of the braid from left to right', (tester) async {
+    await _show(
+      tester,
+      RepaintBoundary(child: _Run().of(_spec(CoverStyle.braid, 1))),
+    );
+    await tester.pump();
+    // The lead, the wait for the first set and half of its way.
+    await _after(tester, 420 + 120 + 150);
+
+    final boundary = tester.renderObject<RenderRepaintBoundary>(
+      find
+          .ancestor(
+            of: find.byType(CoverBuildAnimation),
+            matching: find.byType(RepaintBoundary),
+          )
+          .first,
+    );
+    final data = (await tester.runAsync(() async {
+      final image = await boundary.toImage();
+      return (await image.toByteData(), image.width);
+    }))!;
+    // Whether the orange stripe crosses the column at [x] of the cover.
+    bool isDrawn(double x) {
+      final column = (60 + 270 * x).round();
+      return [
+        for (var y = 180; y < 400; y++)
+          data.$1!.getUint8((y * data.$2 + column) * 4),
+      ].any((red) => red > 200);
+    }
+
+    expect(isDrawn(0.2), isTrue);
+    expect(isDrawn(0.8), isFalse);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('a tap skips to the end', (tester) async {

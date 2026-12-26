@@ -10,6 +10,7 @@ import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/domain/volume_focus.dart';
 import 'package:zenith/features/home/home_data.dart';
+import 'package:zenith/features/home/home_deck.dart';
 import 'package:zenith/ui/medals.dart';
 
 import '../../helpers/gold.dart';
@@ -84,11 +85,12 @@ void main() {
   test('a running workout leads the deck', () {
     final data = HomeData.read(sample(SampleVariant.running));
     final first = data.deck.first;
-    expect(first.running, isTrue);
-    expect(first.note, '5 of 13 sets done');
+    expect(first.action, DeckAction.resume);
+    expect(first.name, 'Overhead press');
     expect(first.rows.first.amount, endsWith(' sets'));
     expect(first.rows, hasLength(3));
-    expect(data.deck.where((w) => w.name == 'Push day'), hasLength(1));
+    // Its plan is not suggested as well.
+    expect(data.deck.where((w) => w.name == 'Push day'), isEmpty);
     expect(data.deck[1].note, startsWith('Last trained'));
   });
 

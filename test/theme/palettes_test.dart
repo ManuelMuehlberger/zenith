@@ -37,6 +37,25 @@ void main() {
     }
   });
 
+  test('the pictures on the cards stand out from their ground', () {
+    for (final tones in [CardTones.light, CardTones.dark]) {
+      expect(tones.looks, hasLength(5));
+    }
+    for (final (i, look) in CardTones.dark.looks.indexed) {
+      for (final shape in [...look.art, look.done, look.now, look.far]) {
+        // The deep orange is quiet on every ground, also in light.
+        expect(contrastOf(shape, look.flat), greaterThan(1.6), reason: '$i');
+      }
+      // In dark what is still to come gets lighter, but on orange.
+      expect(look.ink == CardArtPalette.light, i != 0, reason: '$i');
+      expect(look.now, isNot(look.done), reason: '$i');
+    }
+    // Orange stays as it is.
+    final (light, dark) = (CardTones.light.looks[0], CardTones.dark.looks[0]);
+    expect(dark.art, light.art);
+    expect(dark.sea, light.sea);
+  });
+
   test('the cover tables hold every colour of covers.json', () {
     const order = ['orange', 'peach', 'steel', 'night', 'white'];
     final cases =

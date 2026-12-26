@@ -47,8 +47,8 @@ void main() {
       'horizon peach',
       'rings steel',
       'bloom night',
-      'mosaic white',
-      'horizon orange',
+      'thread white',
+      'braid orange',
     ]);
   });
 
