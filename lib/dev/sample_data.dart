@@ -12,6 +12,7 @@ import '../domain/plan_trace.dart';
 import '../domain/profile.dart';
 import '../domain/session.dart';
 import '../domain/set_drafts.dart';
+import '../domain/set_start.dart';
 import '../domain/similarity.dart';
 import '../domain/stores.dart';
 import '../services/bundled_exercises.dart';
@@ -94,14 +95,8 @@ class SampleData extends ChangeNotifier {
       .length;
 
   /// The sets of the newest workout with this exercise.
-  List<SetEntry> lastSets(String exerciseId) {
-    for (final workout in history) {
-      for (final exercise in workout.exercises) {
-        if (exercise.exercise.id == exerciseId) return exercise.sets;
-      }
-    }
-    return const [];
-  }
+  List<SetEntry> lastSets(String exerciseId, {String? planId}) =>
+      lastTime(history, exerciseId, planId: planId);
 
   /// Keeps [history] sorted.
   void addWorkout(PastWorkout workout) {

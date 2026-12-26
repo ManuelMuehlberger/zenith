@@ -1,3 +1,4 @@
+import 'package:zenith/domain/profile.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/data/session_mapping.dart';
 import 'package:zenith/domain/cover.dart';
@@ -123,5 +124,67 @@ void main() {
       [SetKind.normal, SetKind.warmUp, SetKind.windDown],
     );
     expect([for (final set in sets) set.last?.kg], [75, 30, null]);
+  });
+
+  test('a set from last time starts with it and keeps its goal', () {
+    const planned = PlannedExercise(
+      id: 'p',
+      exercise: ExerciseInfo(
+        id: 'bench-press',
+        name: 'Bench press',
+        kind: ExerciseKind.strength,
+        equipment: Equipment.barbell,
+      ),
+      sets: [SetEntry.strength(reps: 8, kg: 60)],
+      restSeconds: 90,
+      way: WeightWay.climbs,
+      topReps: 12,
+    );
+    final template = templateOfPlan(
+      const WorkoutPlan(
+        id: 'plan',
+        name: 'Push',
+        style: CoverStyle.bloom,
+        color: CoverColor.night,
+        exercises: [planned],
+      ),
+      prefill: (planned) => prefillsOf(
+        planned.sets,
+        exercise: planned.exercise,
+        way: planned.way,
+        topReps: planned.topReps,
+        last: const [SetEntry.strength(reps: 10, kg: 80)],
+        unit: WeightUnit.kg,
+      ),
+    );
+    final running = runningWorkoutOf(
+      template.copyWith(startedAt: DateTime(2026)),
+      currentExerciseId: null,
+      lastLoggedAt: null,
+      last: const {},
+      defaultRestSeconds: 60,
+    ).exercises.single;
+
+    final set = running.sets.single;
+    expect((set.planned.reps, set.planned.kg), (10, 80.0));
+    expect((set.goalReps, set.isPrefilled, running.topReps), (8, true, 12));
+  });
+
+  test('without a last time nothing is taken over', () {
+    final starts = prefillsOf(
+      const [SetEntry.strength(reps: 8, kg: 60)],
+      exercise: const ExerciseInfo(
+        id: 'bench-press',
+        name: 'Bench press',
+        kind: ExerciseKind.strength,
+        equipment: Equipment.barbell,
+      ),
+      way: WeightWay.last,
+      topReps: null,
+      last: const [],
+      unit: WeightUnit.kg,
+    );
+
+    expect(starts, [null]);
   });
 }

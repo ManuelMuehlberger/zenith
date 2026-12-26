@@ -280,11 +280,26 @@ class PlanController extends ChangeNotifier {
     if (planned == null) return;
     _replace(
       plannedId,
-      PlannedExercise(
-        id: planned.id,
-        exercise: planned.exercise,
-        sets: List.unmodifiable(sets),
-        restSeconds: planned.restSeconds,
+      planned.copyWith(sets: List.unmodifiable(sets)),
+      gather: true,
+    );
+  }
+
+  /// How the weight goes on, with the sets that go with that.
+  void setWay(
+    String plannedId,
+    WeightWay way, {
+    int? topReps,
+    List<SetEntry>? sets,
+  }) {
+    final planned = exercise(plannedId);
+    if (planned == null) return;
+    _replace(
+      plannedId,
+      planned.copyWith(
+        way: way,
+        topReps: topReps,
+        sets: sets == null ? null : List.unmodifiable(sets),
       ),
       gather: true,
     );
@@ -293,21 +308,13 @@ class PlanController extends ChangeNotifier {
   void setRest(String plannedId, int seconds) {
     final planned = exercise(plannedId);
     if (planned == null) return;
-    _replace(
-      plannedId,
-      PlannedExercise(
-        id: planned.id,
-        exercise: planned.exercise,
-        sets: planned.sets,
-        restSeconds: seconds,
-      ),
-      gather: true,
-    );
+    _replace(plannedId, planned.copyWith(restSeconds: seconds), gather: true);
   }
 
-  /// Puts another exercise in the place of one. Sets and rest stay between two
-  /// strength exercises. A bodyweight one starts without the weight, and a
-  /// change between strength and cardio takes the usual sets of the new one.
+  /// Puts another exercise in the place of one. Sets, rest and the way of the
+  /// weight stay between two strength exercises, the weight is that of the new
+  /// one. A change between strength and cardio takes the usual sets of the new
+  /// one.
   /// Returns what was there before.
   RemovedExercise? swap(String plannedId, String exerciseId) {
     final index = _plan.exercises.indexWhere((e) => e.id == plannedId);
@@ -318,20 +325,24 @@ class PlanController extends ChangeNotifier {
     final keep =
         next.kind == ExerciseKind.strength &&
         old.exercise.kind == ExerciseKind.strength;
+    final kg = next.equipment == Equipment.bodyweight
+        ? 0.0
+        : fresh.sets.firstOrNull?.kg ?? 0;
     _replace(
       plannedId,
       PlannedExercise(
         id: fresh.id,
         exercise: next,
         restSeconds: old.restSeconds,
+        way: keep ? old.way : WeightWay.last,
+        topReps: keep ? old.topReps : null,
         sets: !keep
             ? fresh.sets
-            : next.equipment == Equipment.bodyweight
-            ? [
+            : [
                 for (final set in old.sets)
-                  SetEntry.strength(reps: set.reps, kg: 0),
-              ]
-            : old.sets,
+                  // A warm-up or wind-down starts with its own of last time.
+                  set.copyWith(kg: set.kind.isMeasured ? kg : 0),
+              ],
       ),
     );
     return (exercise: old, index: index);

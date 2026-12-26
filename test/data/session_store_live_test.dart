@@ -1,3 +1,4 @@
+import 'package:zenith/services/dao/workout_dao.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/data/session_store.dart';
@@ -625,5 +626,36 @@ void main() {
     expect(target.value, LiveTarget.finish);
     phone.onOpened!('nonsense');
     expect(target.value, isNull);
+  });
+
+  test('the card and its taps go by what the sets start with', () async {
+    await WorkoutDao().saveWithExercises(
+      completedWorkout(
+        now.subtract(const Duration(days: 1)),
+        id: 'before',
+        exercises: [
+          exerciseWith([done(12, 80), done(11, 80)], workoutId: 'before'),
+        ],
+      ),
+    );
+    await start(
+      _plan([
+        _planned('bench-press', [_eight, _eight]),
+      ]),
+    );
+    expect(phone.faceAt(now)['big'], '80 kg × 12');
+
+    await kill();
+    pass(60);
+    expect(tap(LiveAction.log), isTrue);
+    pass(20);
+    expect(tap(LiveAction.skip), isTrue);
+    pass(40);
+    expect(tap(LiveAction.log), isTrue);
+    await reopen();
+
+    expect(logged(), [
+      [(12, 80.0), (11, 80.0)],
+    ]);
   });
 }

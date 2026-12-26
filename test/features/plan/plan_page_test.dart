@@ -336,4 +336,16 @@ void main() {
 
     expect(find.byType(ZProgressCard), findsNothing);
   });
+
+  testWidgets('a row and its sheet follow the way of the exercise', (
+    tester,
+  ) async {
+    await pumpPlan(tester, fixed: false);
+
+    await tap(tester, 'Bench press, 4 × 8, 60 kg');
+    await tap(tester, 'Climbs');
+    await closeSheet(tester);
+
+    expect(find.text('4 × 8 to 12, 60 kg'), findsOneWidget);
+  });
 }

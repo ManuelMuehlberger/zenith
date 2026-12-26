@@ -3,11 +3,12 @@ import '../../domain/profile.dart';
 import '../../domain/wording.dart';
 
 /// The two columns of an exercise on an open card: `4 × 8` and `62.5 kg`, in
-/// the words of the wording table.
+/// the words of the wording table. With [topReps] the reps are a range.
 ({String sets, String weight}) exerciseColumns(
   List<SetEntry> sets,
-  WeightUnit unit,
-) {
+  WeightUnit unit, {
+  int? topReps,
+}) {
   if (sets.isEmpty) return (sets: '', weight: '');
   sets = shownSets(sets);
   if (sets.any((set) => set.seconds > 0)) {
@@ -25,7 +26,7 @@ import '../../domain/wording.dart';
   ];
   final kg = sets.first.kg;
   return (
-    sets: setsText(bare, unit),
+    sets: setsText(bare, unit, topReps: topReps),
     weight: kg == 0 ? '' : weightText(kg, unit),
   );
 }

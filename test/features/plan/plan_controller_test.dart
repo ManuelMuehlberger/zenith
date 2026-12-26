@@ -219,7 +219,7 @@ void main() {
     expect(stores.plans.plans, hasLength(count));
   });
 
-  test('a swap keeps sets and rest, bodyweight starts without weight', () {
+  test('a swap keeps sets and rest, with the weight of the new one', () {
     final stores = sampleStores();
     final controller = controllerOf(stores);
     final bodyweight = stores.exercises.all.firstWhere(
@@ -232,7 +232,7 @@ void main() {
     final old = controller.swap(first.id, 'front-squat')!;
     var now = controller.plan.exercises.first;
     expect(now.exercise.name, 'Front squat');
-    expect(now.sets.map((s) => s.kg), everyElement(62.5));
+    expect(now.sets.map((s) => s.kg), everyElement(70));
     expect(now.restSeconds, first.restSeconds);
 
     controller.swap(now.id, bodyweight.id);

@@ -278,4 +278,14 @@ void main() {
     final page = Scrollable.of(tester.element(find.byType(ExerciseList)));
     expect(page.position.pixels, greaterThan(0));
   });
+
+  testWidgets('a row shows the weight of next time, not the planned one', (
+    tester,
+  ) async {
+    await pumpPlan(tester, fixed: false);
+
+    // Planned are 62.5 kg, lifted were 60.
+    expect(find.text('4 × 8, 60 kg'), findsOneWidget);
+    expect(find.text('4 × 8, 62.5 kg'), findsNothing);
+  });
 }

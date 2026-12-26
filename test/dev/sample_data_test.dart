@@ -61,4 +61,11 @@ void main() {
     expect(data.exerciseNamed('Leg press').loadsPlates, isTrue);
     expect(data.exerciseNamed('Bench press').loadsPlates, isFalse);
   });
+
+  test('the last time of an exercise is that of the same plan first', () {
+    final bench = data.exerciseNamed('Bench press').id;
+
+    expect(data.lastSets(bench, planId: 'push-day'), data.lastSets(bench));
+    expect(data.lastSets(bench, planId: 'gone'), data.lastSets(bench));
+  });
 }

@@ -4,6 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/app_scope.dart';
 import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/domain/exercise.dart';
+import 'package:zenith/domain/plan.dart';
+import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/plan/plan_page.dart';
 
 import '../../helpers/cover_picture.dart';
@@ -22,7 +25,7 @@ Future<void> _menu(WidgetTester tester) =>
     _tap(tester, 'Cover, folder and more');
 
 Future<void> _sets(WidgetTester tester) =>
-    _tap(tester, 'Bench press, 4 × 8, 62.5 kg');
+    _tap(tester, 'Bench press, 4 × 8, 60 kg');
 
 Future<void> _eachSet(WidgetTester tester) async {
   await _sets(tester);
@@ -32,7 +35,7 @@ Future<void> _eachSet(WidgetTester tester) async {
 Future<void> _kinds(WidgetTester tester) async {
   await addKinds(AppScope.of(tester.element(find.byType(PlanPage))));
   await tester.pumpAndSettle();
-  await _tap(tester, 'Bench press, 4 × 8, 62.5 kg');
+  await _tap(tester, 'Bench press, 4 × 8, 60 kg');
 }
 
 Future<void> _kindMenu(WidgetTester tester) async {
@@ -87,7 +90,88 @@ Future<void> _ownPicture(WidgetTester tester) async {
   await _read(tester);
 }
 
+Future<void> _climbs(WidgetTester tester) async {
+  await _sets(tester);
+  await _tap(tester, 'Climbs');
+}
+
+Future<void> _climbsEach(WidgetTester tester) async {
+  await _climbs(tester);
+  await _tap(tester, 'Each set');
+}
+
+Future<void> _range(WidgetTester tester) async {
+  await _climbs(tester);
+  await _tap(tester, '8 to 12 reps, change the range');
+}
+
+Future<void> _fixed(WidgetTester tester) async {
+  await _sets(tester);
+  await _tap(tester, 'Fixed');
+}
+
+/// The list of the page with a range, after the sheet is closed.
+Future<void> _climbsList(WidgetTester tester) async {
+  await _climbs(tester);
+  await tester.tapAt(const Offset(20, 20));
+  await tester.pumpAndSettle();
+}
+
+/// An exercise that was never done.
+Future<void> _neverDone(WidgetTester tester) async {
+  final stores = AppScope.of(tester.element(find.byType(PlanPage)));
+  final plan = stores.plans.plans.firstWhere((plan) => plan.id == 'push-day');
+  final squat = stores.exercises.all.firstWhere((e) => e.name == 'Plank');
+  await stores.plans.savePlan(
+    WorkoutPlan(
+      id: plan.id,
+      name: plan.name,
+      style: plan.style,
+      color: plan.color,
+      exercises: [
+        PlannedExercise(
+          id: 'new',
+          exercise: ExerciseInfo(
+            id: 'own',
+            name: 'Zercher squat',
+            kind: squat.kind,
+            equipment: Equipment.barbell,
+          ),
+          restSeconds: 120,
+          sets: List.filled(3, const SetEntry.strength(reps: 8, kg: 0)),
+        ),
+      ],
+    ),
+  );
+  await tester.pumpAndSettle();
+  await _tap(tester, 'Zercher squat, 3 × 8');
+}
+
+Future<void> _pounds(WidgetTester tester) async {
+  final profile = AppScope.of(tester.element(find.byType(PlanPage))).profile;
+  await profile.save(profile.profile!.copyWith(unit: WeightUnit.lb));
+  await tester.pumpAndSettle();
+  await _tap(tester, 'Bench press, 4 × 8, 132.5 lb');
+  await _tap(tester, 'Climbs');
+}
+
+Future<void> _largeText(WidgetTester tester) async {
+  tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  await tester.pumpAndSettle();
+  await _climbs(tester);
+}
+
 const planScenes = <Scene>[
+  Scene('plan-sets--climbs', page: _plan, act: _climbs),
+  Scene('plan-sets--climbs-320', page: _plan, act: _climbs, width: 320),
+  Scene('plan-sets--climbs-each', page: _plan, act: _climbsEach),
+  Scene('plan-sets--range', page: _plan, act: _range),
+  Scene('plan-sets--fixed', page: _plan, act: _fixed),
+  Scene('plan-sets--never-done', page: _plan, act: _neverDone),
+  Scene('plan-sets--climbs-lb', page: _plan, act: _pounds),
+  Scene('plan-sets--climbs-large', page: _plan, act: _largeText),
+  Scene('plan--climbs', page: _plan, act: _climbsList),
   Scene('plan', page: _plan),
   Scene('plan-new', page: _new, variant: SampleVariant.empty),
   Scene('plan--menu', page: _plan, act: _menu),

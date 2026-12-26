@@ -65,6 +65,25 @@ Future<void> _kinds(WidgetTester tester) async {
   await _start(tester);
 }
 
+/// Push day where the bench press climbs, started.
+Future<void> _climbing(WidgetTester tester) async {
+  final stores = _stores(tester);
+  final plan = stores.plans.plans.firstWhere((plan) => plan.id == 'push-day');
+  await stores.plans.savePlan(
+    WorkoutPlan(
+      id: plan.id,
+      name: plan.name,
+      style: plan.style,
+      color: plan.color,
+      exercises: [
+        plan.exercises.first.copyWith(way: WeightWay.climbs, topReps: 12),
+        ...plan.exercises.skip(1),
+      ],
+    ),
+  );
+  await _start(tester);
+}
+
 Future<void> _kindMenu(WidgetTester tester) async {
   await _kinds(tester);
   await _tap(tester, 'Warm-up, change the kind of set');
@@ -245,6 +264,14 @@ const runningScenes = <Scene>[
   ),
   Scene('workout', page: _page, variant: _running, act: _noRest),
   Scene('workout-start', page: _page, variant: _running, act: _start),
+  Scene('workout-climbs', page: _page, variant: _running, act: _climbing),
+  Scene(
+    'workout-climbs-320',
+    page: _page,
+    variant: _running,
+    act: _climbing,
+    width: 320,
+  ),
   Scene('workout-kinds', page: _page, variant: _running, act: _kinds),
   Scene('workout-kinds--menu', page: _page, variant: _running, act: _kindMenu),
   Scene(

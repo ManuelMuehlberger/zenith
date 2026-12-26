@@ -30,6 +30,7 @@ Widget _folder(int count, {List<String>? edits}) {
       cards: (
         selection: WorkoutsSelection(),
         unit: WeightUnit.kg,
+        next: (planId, planned) => planned.sets,
         today: DateTime(2026, 12, 22),
         onStart: (_) {},
         onEdit: (_) {},
