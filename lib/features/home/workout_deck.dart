@@ -10,8 +10,16 @@ import 'deck_swipe.dart';
 /// The cards side by side, one after the other into the middle, the next one
 /// visible at the edge. It reaches over the page margin to the screen edges.
 class WorkoutDeck extends StatefulWidget {
-  const WorkoutDeck({required this.cards, required this.last, super.key});
+  const WorkoutDeck({
+    required this.cards,
+    required this.last,
+    this.front,
+    super.key,
+  });
   final List<Widget> cards;
+
+  /// What the first card stands for. The deck goes back to it when it changes.
+  final Object? front;
 
   /// The narrow card at the end.
   final Widget last;
@@ -25,6 +33,16 @@ class WorkoutDeck extends StatefulWidget {
 
 class _WorkoutDeckState extends State<WorkoutDeck> {
   final _scroll = ScrollController();
+
+  @override
+  void didUpdateWidget(WorkoutDeck oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.front == widget.front) return;
+    // The cards listen to the scrolling, so not while they are built.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _scroll.hasClients) _scroll.jumpTo(0);
+    });
+  }
 
   @override
   void dispose() {

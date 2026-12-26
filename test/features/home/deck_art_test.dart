@@ -4,7 +4,9 @@ import 'package:zenith/domain/cover.dart';
 import 'package:zenith/features/home/deck_art.dart';
 import 'package:zenith/features/home/home_deck.dart';
 import 'package:zenith/ui/card_art/card_art.dart';
+import 'package:zenith/ui/card_art/card_canvas.dart';
 import 'package:zenith/ui/card_art/next_set.dart';
+import 'package:zenith/ui/card_art/sea.dart';
 import 'package:zenith/ui/cover.dart';
 
 import '../../helpers/redesign_checks.dart';
@@ -79,6 +81,29 @@ void main() {
     await tester.pump();
     expect(middle(tester), high);
     expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('its light stays below the words on every phone', (tester) async {
+    // Cards on screens of 320, 390, 411 and 430.
+    for (final width in [252.0, 322.0, 343.0, 362.0]) {
+      final highest = <(DeckMoment, double?)>[
+        (const NextSetMoment(_next), 1),
+        (const ReturnMoment(), null),
+      ];
+      for (final (moment, left) in highest) {
+        await tester.pumpWidget(const SizedBox());
+        await _pump(tester, moment, left: left, width: width);
+        await tester.pumpAndSettle();
+        final unit = width / cardArtWidth;
+        final glow = tester.widget<CardGlow>(find.byType(CardGlow));
+        final top = (glow.center.dy - glow.radius - glowReach) * unit;
+        // The words end 10 above the picture.
+        expect(top, greaterThan(-6), reason: '$moment on $width');
+        // The first two waves show above the buttons.
+        final sea = tester.widget<CardSea>(find.byType(CardSea)).y * unit;
+        expect(sea, lessThan(238 - 70 - 20 * unit), reason: '$width');
+      }
+    }
   });
 
   testWidgets('the covers of a week stay inside the card', (tester) async {

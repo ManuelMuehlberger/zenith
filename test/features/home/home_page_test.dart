@@ -194,6 +194,30 @@ void main() {
     expect(stores.session.current?.planId, open?.planId);
   });
 
+  testWidgets('a workout started from the second card shows at once', (
+    tester,
+  ) async {
+    final stores = sample();
+    await pumpHome(tester, stores);
+    await tester.fling(
+      find.byType(SingleChildScrollView),
+      const Offset(-80, 0),
+      800,
+    );
+    await tester.pumpAndSettle();
+    final cards = find.byType(DeckCard);
+    expect(tester.getTopLeft(cards.at(1)).dx, 34);
+
+    await stores.session.start(stores.plans.plans.last);
+    await tester.pumpAndSettle();
+
+    expect(tester.getTopLeft(cards.first).dx, 12);
+    expect(
+      find.descendant(of: cards.first, matching: find.text('Continue workout')),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('it reads once per change, not for swiping or the calendar', (
     tester,
   ) async {

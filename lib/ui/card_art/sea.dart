@@ -2,13 +2,17 @@ import 'dart:ui';
 
 import 'card_canvas.dart';
 
+/// How far the light around a cover reaches beyond it.
+// policy: allow-public-api part of the picture on a card.
+const glowReach = 26.0;
+
 /// The light around a cover that rises or sinks.
 // policy: allow-public-api part of the picture on a card.
 void paintGlow(CardCanvas card, Offset center, double radius) {
   final light = card.look.sun == card.look.flat
       ? card.look.art.first
       : card.look.sun;
-  for (final (wider, share) in const [(26.0, 0.12), (13.0, 0.26)]) {
+  for (final (wider, share) in const [(glowReach, 0.12), (13.0, 0.26)]) {
     card.fill(
       Path()..addOval(Rect.fromCircle(center: center, radius: radius + wider)),
       Color.lerp(card.look.flat, light, share)!,

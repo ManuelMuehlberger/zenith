@@ -6,7 +6,8 @@ import 'package:zenith/features/home/workout_deck.dart';
 import 'home_harness.dart';
 
 void main() {
-  Widget deck(int count) => WorkoutDeck(
+  Widget deck(int count, {Object? front}) => WorkoutDeck(
+    front: front,
     cards: [
       for (var i = 0; i < count; i++)
         SizedBox(key: ValueKey(i), height: 200, child: Text('card $i')),
@@ -62,6 +63,27 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(left(tester, 1), 34);
+  });
+
+  testWidgets('it goes back to the first card when that one changes', (
+    tester,
+  ) async {
+    await pumpPart(tester, deck(3, front: 'a'));
+    await tester.fling(
+      find.byType(SingleChildScrollView),
+      const Offset(-80, 0),
+      800,
+    );
+    await tester.pumpAndSettle();
+    expect(left(tester, 1), 34);
+
+    await pumpPart(tester, deck(3, front: 'a'));
+    await tester.pumpAndSettle();
+    expect(left(tester, 1), 34, reason: 'the first card is the same');
+
+    await pumpPart(tester, deck(3, front: 'b'));
+    await tester.pumpAndSettle();
+    expect(left(tester, 0), 12);
   });
 
   testWidgets('it ends with the last card at the right margin', (tester) async {

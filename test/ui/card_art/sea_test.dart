@@ -37,7 +37,7 @@ void main() {
     ];
     expect(rings, hasLength(2));
     expect(rings.first.center, center);
-    expect(rings.first.width, greaterThan(rings.last.width));
+    expect(rings.first.width, 2 * (50 + glowReach));
     expect(rings.last.width, greaterThan(100));
   });
 }

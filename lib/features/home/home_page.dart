@@ -129,6 +129,7 @@ class _HomePageState extends State<HomePage> {
           )
         else
           WorkoutDeck(
+            front: data.deck.firstOrNull?.identity,
             cards: [for (final workout in data.deck) _card(workout)],
             last: EmptyWorkoutCard(onTap: () => unawaited(_start(null))),
           ),

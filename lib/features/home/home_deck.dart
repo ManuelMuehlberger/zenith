@@ -98,6 +98,10 @@ class DeckWorkout {
   /// `and 1 more, about 50 min`
   final String? footer;
   final DeckMoment? moment;
+
+  /// The same as long as the card stands for the same thing, whatever its
+  /// cover and its next set are.
+  Object get identity => (action, plan?.id ?? pastId);
 }
 
 /// The cards on top of Home: what runs or was done today, then the suggestions.

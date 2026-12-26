@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/dev/sample_data.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/cover.dart';
-import 'package:zenith/domain/history.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/features/home/home_deck.dart';
 import 'package:zenith/ui/card_art/next_set.dart';
@@ -148,6 +147,19 @@ void main() {
       expect(first.note, 'All 13 sets done');
       expect(first.moment, isNull);
       expect(first.rows, isEmpty);
+    });
+
+    test('it stays the same card from set to set', () async {
+      final stores = sample();
+      final suggested = _deckOf(stores).first.identity;
+      await stores.session.start(stores.plans.plans.first);
+      final running = _deckOf(stores).first.identity;
+      expect(running, isNot(suggested));
+
+      final open = stores.session.current!;
+      final exercise = open.exercises.first;
+      await stores.session.logSet(exercise.id, exercise.sets.first.planned);
+      expect(_deckOf(stores).first.identity, running);
     });
 
     test('an empty workout has only its name', () async {

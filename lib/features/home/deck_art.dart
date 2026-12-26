@@ -8,6 +8,7 @@ import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/card_art/card_art.dart';
 import '../../ui/card_art/card_canvas.dart';
+import '../../ui/card_art/sea.dart';
 import '../../ui/cover.dart';
 import 'home_deck.dart';
 
@@ -34,6 +35,7 @@ class DeckArt extends StatelessWidget {
           cover: cover,
           radius: 58,
           sea: 120,
+          highest: 28,
           // From above the waves until it is all below them.
           rise: 28 - (1 - left) * 94,
         ),
@@ -45,7 +47,7 @@ class DeckArt extends StatelessWidget {
         duration: ZMotion.calm(context) ? Duration.zero : ZMotion.coverRises,
         curve: Curves.easeOutCubic,
         builder: (context, rise, _) =>
-            _OnSea(cover: cover, radius: 72, sea: 130, rise: rise),
+            _OnSea(cover: cover, radius: 72, sea: 130, highest: 14, rise: rise),
       ),
       WeekMoment(:final covers, :final open) => _Discs(
         [...covers, if (open) cover],
@@ -85,24 +87,32 @@ Widget _disc(CoverSpec cover, Offset center, double radius, double unit) =>
       ),
     );
 
-/// The cover as a sun over the sea, [rise] above its first waves.
+/// The cover as a sun over the sea, [rise] above its first waves. The sea is
+/// lower on a card with little room, so that the light stays below the words.
 class _OnSea extends StatelessWidget {
   const _OnSea({
     required this.cover,
     required this.radius,
     required this.sea,
+    required this.highest,
     required this.rise,
   });
   final CoverSpec cover;
   final double radius;
 
-  /// From the lower edge of the card up.
+  /// From the lower edge of the card up, if there is room.
   final double sea;
+
+  /// The most that [rise] is.
+  final double highest;
   final double rise;
+
+  /// How far the light may reach into the gap below the words.
+  static const _gap = 4.0;
 
   @override
   Widget build(BuildContext context) => _InUnits((unit, height) {
-    final y = height - sea;
+    final y = math.max(height - sea, highest + radius + glowReach - _gap);
     final center = Offset(cardArtWidth / 2, y - rise);
     return [
       Positioned.fill(
