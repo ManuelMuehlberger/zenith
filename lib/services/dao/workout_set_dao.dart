@@ -24,6 +24,8 @@ class WorkoutSetDao extends BaseDao<WorkoutSet> {
       'targetRestSeconds': workoutSet.targetRestSeconds,
       'targetDurationSeconds': workoutSet.targetDurationSeconds,
       'targetDifficulty': workoutSet.targetDifficulty,
+      'startReps': workoutSet.startReps,
+      'startWeight': workoutSet.startWeight,
       'actualReps': workoutSet.actualReps,
       'actualWeight': workoutSet.actualWeight,
       'actualDurationSeconds': workoutSet.actualDurationSeconds,

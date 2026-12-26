@@ -80,6 +80,8 @@ erDiagram
         String exerciseSlug FK
         String notes
         int orderIndex
+        String weightWay
+        int topReps
     }
 
     WorkoutSet {
@@ -93,6 +95,8 @@ erDiagram
         double actualWeight
         bool isCompleted
         String kind
+        int startReps
+        double startWeight
     }
 
     WorkoutAchievement {
@@ -206,6 +210,8 @@ Represents an exercise within a workout. Can belong to either a template (for de
 | `exerciseSlug` | String | Foreign Key (Exercise.slug) | The slug of the exercise being performed. |
 | `notes` | String | Nullable | Specific notes for this exercise within the workout. |
 | `orderIndex` | int | Nullable | The order index for sorting exercises within a workout. |
+| `weightWay` | String | Not Null, Default: 'last' | How the weight of a plan goes on: `last`, `climbs` or `fixed` (DESIGN 9.4). Anything else is read as `last`. A workout carries the one of its plan. |
+| `topReps` | int | Nullable | The upper number of reps of an exercise that climbs. The lower one is `targetReps` of its sets. |
 
 **Note**: Either `workoutTemplateId` or `workoutId` must be set, but not both. This allows the same table to store both template exercises and session exercises.
 
@@ -224,6 +230,8 @@ Represents a set of an exercise within a `WorkoutExercise`. Contains both target
 | `actualWeight` | double | Nullable | Actual weight used (logged during session). |
 | `isCompleted` | bool | Not Null, Default: false | Flag indicating if the set has been completed. |
 | `kind` | String | Not Null, Default: 'normal' | `warmUp`, `normal` or `windDown` (DESIGN ST11). Cardio is always `normal`. Anything else is read as `normal`. |
+| `startReps` | int | Nullable | In a workout: the reps the set starts with where they come from last time, else empty and `targetReps` counts. |
+| `startWeight` | double | Nullable | The same for the weight. `targetReps` stays what "Goal" names. |
 
 ### `WorkoutAchievement`
 Stores immutable achievement snapshots earned by a completed workout.
@@ -423,3 +431,8 @@ An app of an earlier version cannot open a version 21 database or restore a vers
 ## Version 25
 
 *   **WorkoutSet**: `kind` is added, `normal` for everything stored before. A backup of an earlier version is upgraded in the same way when it is restored.
+
+## Version 26
+
+*   **WorkoutExercise**: `weightWay` is added, `last` for everything stored before, and `topReps`, empty.
+*   **WorkoutSet**: `startReps` and `startWeight` are added, empty. A backup of an earlier version is upgraded in the same way when it is restored.

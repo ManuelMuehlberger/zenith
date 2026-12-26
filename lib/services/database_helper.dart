@@ -24,7 +24,7 @@ class DatabaseHelper {
   static const String _dbName = 'workout_tracker.db';
 
   /// Schema version this build creates and can upgrade to.
-  static const int schemaVersion = 25; // Warm-up and wind-down sets
+  static const int schemaVersion = 26; // How the weight goes on
 
   Future<String> get databasePath async {
     final documentsDirectory = await getApplicationDocumentsDirectory();
@@ -204,6 +204,8 @@ class DatabaseHelper {
           actualDifficulty INTEGER,
           isCompleted INTEGER DEFAULT 0, -- 0 for false, 1 for true
           kind TEXT NOT NULL DEFAULT 'normal', -- warmUp, normal, windDown
+          startReps INTEGER, -- of a running workout, from last time
+          startWeight REAL,
           FOREIGN KEY (workoutExerciseId) REFERENCES WorkoutExercise (id) ON DELETE CASCADE
         )
       ''');
@@ -568,6 +570,17 @@ class DatabaseHelper {
           'WorkoutSet',
           "kind TEXT NOT NULL DEFAULT 'normal'",
         );
+      }
+
+      if (oldVersion < 26) {
+        for (final (table, column) in const [
+          ('WorkoutExercise', "weightWay TEXT NOT NULL DEFAULT 'last'"),
+          ('WorkoutExercise', 'topReps INTEGER'),
+          ('WorkoutSet', 'startReps INTEGER'),
+          ('WorkoutSet', 'startWeight REAL'),
+        ]) {
+          await _addColumnIfMissing(db, table, column);
+        }
       }
 
       _logger.info('Database upgrade completed successfully');
