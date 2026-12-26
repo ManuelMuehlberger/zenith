@@ -4,6 +4,7 @@ import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/session.dart';
+import '../../domain/set_kind.dart';
 import '../../theme/zenith_tokens.dart';
 import 'card_face.dart';
 import 'card_shell.dart';
@@ -402,7 +403,7 @@ class _WorkoutWindowState extends State<WorkoutWindow>
         ? amountText(exercise, widget.controller.unit)
         : open == null
         ? 'All sets done'
-        : 'Set ${exercise.sets.indexOf(open) + 1} of ${exercise.sets.length}';
+        : setPlace(exercise.kinds, exercise.sets.indexOf(open));
     return CurrentRow(exercise: exercise, second: second);
   }
 

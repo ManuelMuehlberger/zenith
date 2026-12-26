@@ -88,9 +88,21 @@ class _Sets extends StatelessWidget {
 
   List<SetEntry> get _sets => done.sets;
 
+  /// A stepper changes values, which leaves the kind.
   void _set(int index, SetEntry next) => onChanged([
-    for (final (i, set) in _sets.indexed) i == index ? next : set,
+    for (final (i, set) in _sets.indexed)
+      i == index ? next.copyWith(kind: set.kind) : set,
   ]);
+
+  void _setKind(int index, SetKind kind) => onChanged([
+    for (final (i, set) in _sets.indexed)
+      i == index ? set.copyWith(kind: kind) : set,
+  ]);
+
+  List<SetKind> get _kinds => [for (final set in _sets) set.kind];
+
+  /// `Set 2` or `Warm-up`.
+  String _name(int index) => setName(_kinds, index);
 
   SetStepper _reps(int index) {
     final set = _sets[index];
@@ -98,7 +110,7 @@ class _Sets extends StatelessWidget {
         _set(index, SetEntry.strength(reps: reps, kg: set.kg));
     return SetStepper(
       value: '${set.reps}',
-      said: 'Set ${index + 1}, ${countText(set.reps, 'rep')}',
+      said: '${_name(index)}, ${countText(set.reps, 'rep')}',
       lessLabel: 'Fewer',
       width: 36,
       onLess: set.reps <= 1 ? null : () => change(set.reps - 1),
@@ -124,7 +136,7 @@ class _Sets extends StatelessWidget {
     final text = weightText(set.kg, unit, equipment: done.exercise.equipment);
     return SetStepper(
       value: text,
-      said: 'Set ${index + 1}, $text',
+      said: '${_name(index)}, $text',
       width: 74,
       onLess: shown <= 0 ? null : () => change(grid.next(shown, -1)),
       onMore: shown >= heaviestShown ? null : () => change(grid.next(shown, 1)),
@@ -139,7 +151,7 @@ class _Sets extends StatelessWidget {
         _set(index, SetEntry.cardio(seconds: seconds, level: level));
     return SetStepper(
       value: time,
-      said: 'Set ${index + 1}, $time',
+      said: '${_name(index)}, $time',
       width: 62,
       onLess: set.seconds <= 60 ? null : () => change(set.seconds - 60),
       onMore: set.seconds >= _mostSeconds
@@ -155,7 +167,7 @@ class _Sets extends StatelessWidget {
         _set(index, SetEntry.cardio(seconds: set.seconds, level: level));
     return SetStepper(
       value: value,
-      said: 'Set ${index + 1}, $value',
+      said: '${_name(index)}, $value',
       width: 62,
       onLess: set.level <= 1 ? null : () => change(set.level - 1),
       onMore: set.level >= _mostLevel ? null : () => change(set.level + 1),
@@ -177,15 +189,23 @@ class _Sets extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 39),
-                child: ExcludeSemantics(
-                  child: Text(
-                    '${index + 1}',
-                    style: ZText.name.copyWith(color: context.z.inkSoft),
+              if (cardio)
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 39),
+                  child: ExcludeSemantics(
+                    child: Text(
+                      '${index + 1}',
+                      style: ZText.name.copyWith(color: context.z.inkSoft),
+                    ),
                   ),
+                )
+              else
+                ZSetKindButton(
+                  kind: _sets[index].kind,
+                  number: measuredSets(_sets.take(index)).length + 1,
+                  name: _name(index),
+                  onChanged: (kind) => _setKind(index, kind),
                 ),
-              ),
               cardio ? _time(index) : _reps(index),
             ],
           ),
@@ -212,7 +232,7 @@ class _Sets extends StatelessWidget {
             Expanded(
               child: _SetButton(
                 'Add set',
-                onTap: () => onChanged([..._sets, _sets.last]),
+                onTap: () => onChanged(withNewSet(_sets, fallback: _sets.last)),
               ),
             ),
             Expanded(

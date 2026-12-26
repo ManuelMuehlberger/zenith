@@ -77,7 +77,9 @@ void main() {
     }
     expect(find.bySemanticsLabel('Less'), findsNothing);
     expect(find.bySemanticsLabel(RegExp('^Less (reps|sets)')), findsNothing);
-    expect(find.bySemanticsLabel('Fewer sets'), findsOneWidget);
+    // Sets are added and removed one by one here.
+    expect(find.bySemanticsLabel('Fewer sets'), findsNothing);
+    expect(find.bySemanticsLabel('Add a set'), findsOneWidget);
   });
 
   testWidgets('opens in each set mode when the sets differ', (tester) async {
@@ -272,5 +274,86 @@ void main() {
     await tap(tester, 'Each set');
 
     expect(tester.takeException(), isNull);
+  });
+
+  group('kinds of sets', () {
+    List<(SetKind, int)> kinds(SampleStores stores) => [
+      for (final set in pushDayOf(stores).exercises.first.sets)
+        (set.kind, set.reps),
+    ];
+
+    Future<void> makeWarmUp(WidgetTester tester) async {
+      await tap(tester, 'Each set');
+      await tap(tester, 'Set 1, change the kind of set');
+      await tap(tester, 'Warm-up, Does not count');
+    }
+
+    testWidgets('are chosen in "Each set" only', (tester) async {
+      final stores = await pumpPlan(tester);
+      await openBench(tester);
+      expect(
+        find.bySemanticsLabel(RegExp('change the kind of set')),
+        findsNothing,
+      );
+      expect(find.textContaining('Warm'), findsNothing);
+
+      await makeWarmUp(tester);
+
+      expect(kinds(stores).first, (SetKind.warmUp, 8));
+      expect(
+        find.bySemanticsLabel('Warm-up, change the kind of set'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('"Same sets" shows and changes the normal ones', (
+      tester,
+    ) async {
+      final stores = await pumpPlan(tester);
+      await openBench(tester);
+      await makeWarmUp(tester);
+      await tap(tester, 'More reps, warm-up');
+      await tap(tester, 'Same sets');
+      expect(find.textContaining('Warm'), findsNothing);
+
+      await tap(tester, 'More reps');
+      await tap(tester, 'Fewer sets');
+
+      expect(kinds(stores), [
+        (SetKind.warmUp, 9),
+        (SetKind.normal, 9),
+        (SetKind.normal, 9),
+      ]);
+    });
+
+    testWidgets('a plan with one opens on "Each set", its texts do not '
+        'count it', (tester) async {
+      await pumpPlan(tester);
+      await openBench(tester);
+      await makeWarmUp(tester);
+      await closeSheet(tester);
+
+      await tap(tester, 'Bench press, 3 × 8, 62.5 kg');
+
+      expect(find.bySemanticsLabel('Add a set'), findsOneWidget);
+    });
+
+    testWidgets('a set is added as a normal one and removed by its menu', (
+      tester,
+    ) async {
+      final stores = await pumpPlan(tester);
+      await openBench(tester);
+      await makeWarmUp(tester);
+
+      await tap(tester, 'Add a set');
+      expect(kinds(stores), hasLength(5));
+      expect(kinds(stores).last.$1, SetKind.normal);
+
+      await tap(tester, 'Warm-up, change the kind of set');
+      await tap(tester, 'Remove set');
+      expect(kinds(stores).map((set) => set.$1), [
+        for (var i = 0; i < 4; i++) SetKind.normal,
+      ]);
+    });
   });
 }

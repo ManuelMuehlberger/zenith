@@ -89,7 +89,7 @@ class PastExercisesCard extends StatelessWidget {
     if (changes.every((change) => change.isFirstTime)) return const {};
     return {
       for (final change in changes)
-        change.exercise.id: changeText(change, unit),
+        if (change.isCompared) change.exercise.id: changeText(change, unit),
     };
   }
 

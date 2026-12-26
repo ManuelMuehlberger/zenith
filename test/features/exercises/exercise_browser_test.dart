@@ -9,6 +9,7 @@ import 'package:zenith/features/own_exercise/own_exercise_page.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'exercises_harness.dart';
+import 'package:zenith/domain/plan.dart';
 
 const _add = ExerciseBrowser(mode: BrowserMode.add);
 
@@ -172,5 +173,26 @@ void main() {
     expect(tester.takeException(), isNull);
 
     await expectStillWhenCalm(tester, _add, stores: sampleStores());
+  });
+
+  testWidgets('"Last time" of a swap is about a normal set', (tester) async {
+    final stores = sampleStores();
+    final workout = stores.history.workouts.first;
+    final done = workout.exercises.first;
+    await stores.history.correctSets(workout.id, done.id, const [
+      SetEntry.strength(reps: 5, kg: 77.5),
+      SetEntry.strength(reps: 12, kg: 12.5, kind: SetKind.windDown),
+    ]);
+
+    await pumpExercises(
+      tester,
+      const ExerciseBrowser(mode: BrowserMode.swap, replacing: 'squat'),
+      stores: stores,
+    );
+    await tester.enterText(find.byType(TextField), done.exercise.name);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('77.5 kg'), findsOneWidget);
+    expect(find.textContaining('12.5 kg'), findsNothing);
   });
 }

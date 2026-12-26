@@ -218,4 +218,18 @@ void main() {
       0,
     );
   });
+
+  test('a new kind leaves the values the open set shows', () async {
+    start(SampleVariant.running);
+    final exercise = controller.workout!.exercises[1];
+    final set = exercise.sets[1];
+    final shown = controller.entryOf(set);
+
+    await controller.setKind(exercise.id, set.id, SetKind.warmUp);
+
+    final changed = controller.setOf(exercise.id, set.id)!;
+    expect(changed.kind, SetKind.warmUp);
+    final now = controller.entryOf(changed);
+    expect((now.kg, now.reps), (shown.kg, shown.reps));
+  });
 }

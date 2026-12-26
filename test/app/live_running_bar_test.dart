@@ -5,6 +5,7 @@ import 'package:zenith/ui/cover.dart';
 import 'package:zenith/ui/navigation.dart';
 
 import '../helpers/redesign_checks.dart';
+import 'package:zenith/domain/plan.dart';
 
 class _Clock {
   DateTime time = DateTime(2026, 12, 22, 18);
@@ -87,5 +88,28 @@ void main() {
 
     expect(find.text('Workout'), findsOneWidget);
     expect(find.text('0:00'), findsOneWidget);
+  });
+
+  testWidgets('names a warm-up in place of the number of its set', (
+    tester,
+  ) async {
+    final clock = _Clock();
+    final stores = await _pump(tester, clock);
+    final exercise = stores.session.current!.exercises[1];
+    final open = exercise.sets.firstWhere((set) => set.logged == null);
+
+    await stores.session.setKind(exercise.id, open.id, SetKind.warmUp);
+    await pumpZ(
+      tester,
+      LiveRunningBar(
+        workout: stores.session.current!,
+        session: stores.session,
+        now: clock.call,
+        onTap: () {},
+      ),
+      stores: stores,
+    );
+
+    expect(find.text('Warm-up'), findsOneWidget);
   });
 }

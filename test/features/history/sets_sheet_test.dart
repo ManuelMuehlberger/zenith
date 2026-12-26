@@ -226,4 +226,39 @@ void main() {
 
     expect(find.text('+12.5 kg'), findsOneWidget);
   });
+
+  testWidgets('changes the kind of a logged set and keeps its values', (
+    tester,
+  ) async {
+    final stores = sampleStores();
+    final id = december(stores, 16).id;
+    await _open(tester, stores, id);
+    final before = _bench(stores, id).first;
+
+    await tap(tester, 'Set 1, change the kind of set');
+    await tap(tester, 'Warm-up, Does not count');
+    await step(tester, 'More', 'Warm-up, ${before.reps} reps');
+
+    final after = _bench(stores, id).first;
+    expect(
+      (after.kind, after.reps, after.kg),
+      (SetKind.warmUp, before.reps + 1, before.kg),
+    );
+  });
+
+  testWidgets('adds a normal set before a wind-down', (tester) async {
+    final stores = sampleStores();
+    final id = december(stores, 16).id;
+    await _open(tester, stores, id);
+    final count = _bench(stores, id).length;
+    await tap(tester, 'Set $count, change the kind of set');
+    await tap(tester, 'Wind-down, Counts as volume only');
+
+    await tap(tester, 'Add set');
+
+    expect(
+      _bench(stores, id).map((set) => set.kind).toList().sublist(count - 1),
+      [SetKind.normal, SetKind.windDown],
+    );
+  });
 }

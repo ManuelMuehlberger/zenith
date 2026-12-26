@@ -159,4 +159,45 @@ void main() {
 
     expect(find.text('+9% in 6 weeks'), findsOneWidget);
   });
+
+  testWidgets('the circle of the open set changes its kind', (tester) async {
+    final page = await Running.pump(tester);
+    final semantics = tester.ensureSemantics();
+
+    await page.tap('Set 2, change the kind of set');
+    await page.tap('Warm-up, Does not count');
+
+    expect(
+      [for (final set in page.named('Overhead press').sets) set.kind],
+      [SetKind.normal, SetKind.warmUp, SetKind.normal],
+    );
+    expect(
+      find.bySemanticsLabel('Warm-up, change the kind of set'),
+      findsOneWidget,
+    );
+    expect(find.text('Log warm-up'), findsOneWidget);
+    expect(find.textContaining('Goal'), findsNothing);
+
+    await page.tap('Log warm-up');
+    page.stores.session.skipRest();
+    await tester.pumpAndSettle();
+
+    // The set after it is the second normal one.
+    expect(find.text('Log set 2'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('a wind-down is said, and fits large text', (tester) async {
+    final page = await Running.pump(
+      tester,
+      size: const Size(320, 700),
+      textScale: 2,
+    );
+
+    await page.tap('Set 2, change the kind of set');
+    await page.tap('Wind-down, Counts as volume only');
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Log wind-down'), findsOneWidget);
+  });
 }

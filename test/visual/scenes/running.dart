@@ -59,6 +59,17 @@ Future<void> _start(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Push day with a warm-up and a wind-down of the bench press, started.
+Future<void> _kinds(WidgetTester tester) async {
+  await addKinds(_stores(tester));
+  await _start(tester);
+}
+
+Future<void> _kindMenu(WidgetTester tester) async {
+  await _kinds(tester);
+  await _tap(tester, 'Warm-up, change the kind of set');
+}
+
 Future<void> _weight(WidgetTester tester) async {
   await _noRest(tester);
   await tester.pumpAndSettle();
@@ -234,6 +245,15 @@ const runningScenes = <Scene>[
   ),
   Scene('workout', page: _page, variant: _running, act: _noRest),
   Scene('workout-start', page: _page, variant: _running, act: _start),
+  Scene('workout-kinds', page: _page, variant: _running, act: _kinds),
+  Scene('workout-kinds--menu', page: _page, variant: _running, act: _kindMenu),
+  Scene(
+    'workout-kinds-320',
+    page: _page,
+    variant: _running,
+    act: _kinds,
+    width: 320,
+  ),
   Scene('workout-rest', page: _page, variant: _running, act: _rest),
   Scene('workout-weight', page: _page, variant: _running, act: _weight),
   Scene('workout-wheel', page: _page, variant: _running, act: _wheel),
