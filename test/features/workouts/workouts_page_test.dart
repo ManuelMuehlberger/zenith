@@ -312,4 +312,27 @@ void main() {
     expect(find.byType(WorkoutCover), findsNWidgets(5));
     expect(control('Holiday, no gym'), findsOneWidget);
   });
+
+  testWidgets('a card names the next weight and the range', (tester) async {
+    final stores = sampleStores();
+    final plan = stores.plans.plans.first;
+    await stores.plans.savePlan(
+      WorkoutPlan(
+        id: plan.id,
+        name: plan.name,
+        style: plan.style,
+        color: plan.color,
+        exercises: [
+          plan.exercises.first.copyWith(way: WeightWay.climbs, topReps: 12),
+          ...plan.exercises.skip(1),
+        ],
+      ),
+    );
+
+    await pumpWorkouts(tester, stores: stores, size: const Size(320, 1100));
+
+    expect(find.text('4 × 8 to 12'), findsOneWidget);
+    expect(find.text('60 kg'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

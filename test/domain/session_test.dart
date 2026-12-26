@@ -129,4 +129,28 @@ void main() {
     final back = clock.pausedAt(start.subtract(const Duration(hours: 1)));
     expect(back.elapsed.inSeconds, 5);
   });
+
+  test('what was taken from last time holds, also without a weight', () {
+    const set = SessionSet(
+      id: 's',
+      planned: SetEntry.strength(reps: 11, kg: 0),
+      goalReps: 8,
+      isPrefilled: true,
+      last: SetEntry.strength(reps: 11, kg: 40),
+    );
+    final entry = strengthStart(
+      const ExerciseInfo(
+        id: 'e',
+        name: 'Exercise',
+        kind: ExerciseKind.strength,
+        equipment: Equipment.barbell,
+      ),
+      set,
+      WeightUnit.kg,
+    );
+
+    expect((entry.reps, entry.kg), (11, 0));
+    expect(set.goalReps, 8);
+    expect(const SessionSet(id: 's', planned: SetEntry(reps: 5)).goalReps, 5);
+  });
 }

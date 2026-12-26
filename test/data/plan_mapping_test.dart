@@ -119,4 +119,23 @@ void main() {
     expect(read.exercises.single.exercise.name, 'bench-press');
     expect(() => draftPlanOf('no', infoOf: (_) => null), throwsFormatException);
   });
+
+  test('the way and the range are stored and read back', () {
+    final climbs = WorkoutPlan(
+      id: plan.id,
+      name: plan.name,
+      style: plan.style,
+      color: plan.color,
+      exercises: [
+        plan.exercises.single.copyWith(way: WeightWay.climbs, topReps: 12),
+      ],
+    );
+
+    final rows = storedPlanOf(climbs, stored: stored, defaultRestSeconds: 120);
+    final read = planOf(rows, infoOf: (_) => null, defaultRestSeconds: 120);
+
+    expect(rows.exercises.single.weightWay, WeightWay.climbs);
+    final exercise = read.exercises.single;
+    expect((exercise.way, exercise.topReps), (WeightWay.climbs, 12));
+  });
 }

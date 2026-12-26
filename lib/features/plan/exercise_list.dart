@@ -23,12 +23,16 @@ class ExerciseList extends StatefulWidget {
   const ExerciseList({
     required this.exercises,
     required this.unit,
+    required this.next,
     required this.onOpen,
     required this.onMove,
     super.key,
   });
   final List<PlannedExercise> exercises;
   final WeightUnit unit;
+
+  /// The sets of an exercise with the weight of next time.
+  final List<SetEntry> Function(PlannedExercise planned) next;
   final ValueChanged<String> onOpen;
   final void Function(int from, int to) onMove;
 
@@ -232,7 +236,12 @@ class _ExerciseListState extends State<ExerciseList> {
             lift: planned.id == _held ? _lift : null,
             child: _Row(
               planned: planned,
-              unit: widget.unit,
+              sets: setsText(
+                widget.next(planned),
+                widget.unit,
+                planned: true,
+                topReps: planned.range,
+              ),
               held: planned.id == _held,
               moves: _moves(index),
               onOpen: () => widget.onOpen(planned.id),
@@ -354,7 +363,7 @@ class _HandleDrag extends VerticalDragGestureRecognizer {
 class _Row extends StatelessWidget {
   const _Row({
     required this.planned,
-    required this.unit,
+    required this.sets,
     required this.held,
     required this.moves,
     required this.onOpen,
@@ -363,7 +372,9 @@ class _Row extends StatelessWidget {
     required this.onDrop,
   });
   final PlannedExercise planned;
-  final WeightUnit unit;
+
+  /// What is below the name.
+  final String sets;
   final bool held;
   final Map<CustomSemanticsAction, VoidCallback> moves;
   final VoidCallback onOpen;
@@ -378,7 +389,6 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) {
     final z = context.z;
     final name = planned.exercise.name;
-    final sets = setsText(planned.sets, unit, planned: true);
     final open = Padding(
       padding: const EdgeInsets.fromLTRB(14, 8, 0, 8),
       child: Row(

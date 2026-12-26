@@ -160,10 +160,10 @@ void main() {
       expect(workout.startedAt, now);
       expect(workout.currentExerciseId, exercise(0).id);
       expect([for (final e in workout.exercises) e.restSeconds], [90, 120]);
-      expect(
-        [for (final set in exercise(0).sets) set.planned.reps],
-        [10, 8, 8],
-      );
+      // The sets start with last time, and "Goal" keeps the planned reps.
+      expect([for (final set in exercise(0).sets) set.planned.reps], [5, 5, 5]);
+      expect(plannedKg(0), [40, 45, 45]);
+      expect([for (final set in exercise(0).sets) set.goalReps], [10, 8, 8]);
       expect(
         [for (final set in exercise(0).sets) set.last?.kg],
         [40, 45, null],
@@ -501,7 +501,8 @@ void main() {
 
       expect(names(), ['bench-press', 'deadlift']);
       expect(plannedKg(0), [40, 40]);
-      expect([for (final s in exercise(0).sets) s.planned.reps], [10, 8]);
+      expect([for (final s in exercise(0).sets) s.planned.reps], [5, 5]);
+      expect([for (final s in exercise(0).sets) s.goalReps], [10, 8]);
       expect(exercise(0).restSeconds, 90);
       expect(exercise(0).sets.first.last!.kg, 40);
       expect(store.current!.currentExerciseId, exercise(0).id);
@@ -1088,6 +1089,73 @@ void main() {
         [for (final set in exercise(0).sets) set.kind],
         [SetKind.warmUp, SetKind.normal, SetKind.normal, SetKind.windDown],
       );
+    });
+  });
+
+  group('the weight of the plan', () {
+    PlannedExercise bench(WeightWay way, {int? top}) =>
+        _planned(_bench, [_eight, _eight]).copyWith(way: way, topReps: top);
+
+    Future<void> benched(
+      String id, {
+      required int daysAgo,
+      required int reps,
+      required double kg,
+      String? templateId,
+    }) => WorkoutDao().saveWithExercises(
+      completedWorkout(
+        now.subtract(Duration(days: daysAgo)),
+        id: id,
+        exercises: [
+          exerciseWith([done(reps, kg), done(reps, kg)], workoutId: id),
+        ],
+      ).copyWith(templateId: templateId),
+    );
+
+    List<(int, double)> starts() => [
+      for (final set in exercise(0).sets) (set.planned.reps, set.planned.kg),
+    ];
+
+    test('the last time of the same plan counts before a newer one', () async {
+      await benched('own', daysAgo: 7, reps: 9, kg: 70, templateId: 'push');
+      await benched('other', daysAgo: 1, reps: 5, kg: 90);
+
+      await store.start(_plan([bench(WeightWay.last)]));
+
+      expect(starts(), [(9, 70.0), (9, 70.0)]);
+      expect(exercise(0).takesOverWeight, isTrue);
+      await log(0, const SetEntry.strength(reps: 9, kg: 75));
+      expect(starts()[1], (9, 75.0));
+    });
+
+    test('climbs once every set reached the upper number', () async {
+      await benched('a', daysAgo: 1, reps: 12, kg: 80);
+
+      await store.start(_plan([bench(WeightWay.climbs, top: 12)]));
+
+      expect(starts(), [(8, 82.5), (8, 82.5)]);
+      expect(exercise(0).topReps, 12);
+      expect([for (final set in exercise(0).sets) set.goalReps], [8, 8]);
+    });
+
+    test('a fixed weight stays', () async {
+      await benched('a', daysAgo: 1, reps: 12, kg: 80);
+
+      await store.start(_plan([bench(WeightWay.fixed)]));
+
+      expect(starts(), [(8, 60.0), (8, 60.0)]);
+    });
+
+    test('an added and a swapped in exercise start with last time', () async {
+      await benched('a', daysAgo: 1, reps: 11, kg: 80);
+      await store.startEmpty();
+
+      await store.addExercise(_bench);
+
+      expect(starts().first, (11, 80.0));
+      await store.swapExercise(exercise(0).id, _squat);
+      await store.swapExercise(exercise(0).id, _bench);
+      expect(starts().first, (11, 80.0));
     });
   });
 }

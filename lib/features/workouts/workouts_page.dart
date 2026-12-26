@@ -7,6 +7,7 @@ import '../../app/routes.dart';
 import '../../app/start_workout.dart';
 import '../../domain/plan.dart';
 import '../../domain/profile.dart';
+import '../../domain/set_start.dart';
 import '../../domain/stores.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
@@ -96,9 +97,15 @@ class _WorkoutsPageState extends State<WorkoutsPage> {
         if (!known.contains(plan.folderId)) plan,
     ];
     _selection.first = loose.firstOrNull?.id;
+    final unit = stores.profile.profile?.unit ?? WeightUnit.kg;
     final CardContext cards = (
       selection: _selection,
-      unit: stores.profile.profile?.unit ?? WeightUnit.kg,
+      unit: unit,
+      next: nextSetsOf(
+        stores.history.workouts,
+        unit,
+        dumbbells: stores.profile.profile?.dumbbells,
+      ),
       today: stores.now(),
       onStart: (plan) => unawaited(_start(plan)),
       onEdit: (plan) => unawaited(Routes.plan(context, plan.id)),

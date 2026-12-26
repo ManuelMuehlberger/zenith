@@ -1,3 +1,4 @@
+import 'package:zenith/domain/exercise.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/cover.dart';
@@ -43,5 +44,39 @@ void main() {
 
     expect(sameSets([set], [set.copyWith(kind: SetKind.windDown)]), isFalse);
     expect(sameSets([set], [set.copyWith()]), isTrue);
+  });
+
+  test('another way or range is a change of the plan', () {
+    WorkoutPlan of(WeightWay way, int? top) => WorkoutPlan(
+      id: 'p',
+      name: 'Push',
+      style: CoverStyle.rings,
+      color: CoverColor.night,
+      exercises: [
+        PlannedExercise(
+          id: 'e',
+          exercise: const ExerciseInfo(
+            id: 'bench',
+            name: 'Bench press',
+            kind: ExerciseKind.strength,
+            equipment: Equipment.barbell,
+          ),
+          sets: const [SetEntry.strength(reps: 8, kg: 60)],
+          restSeconds: 90,
+          way: way,
+          topReps: top,
+        ),
+      ],
+    );
+    final climbs = of(WeightWay.climbs, 12);
+
+    expect(samePlan(climbs, of(WeightWay.climbs, 12)), isTrue);
+    expect(samePlan(climbs, of(WeightWay.climbs, 10)), isFalse);
+    expect(samePlan(climbs, of(WeightWay.last, 12)), isFalse);
+    // An unused range says nothing.
+    expect(
+      samePlan(of(WeightWay.fixed, 12), of(WeightWay.fixed, null)),
+      isTrue,
+    );
   });
 }

@@ -23,6 +23,7 @@ Future<void> _twoWeights(SampleStores stores) => stores.session.start(
         id: 'press-1',
         exercise: catalogue(stores, 'Bench press'),
         restSeconds: 0,
+        way: WeightWay.fixed,
         sets: const [
           SetEntry.strength(reps: 8, kg: 40),
           SetEntry.strength(reps: 6, kg: 50),
@@ -199,5 +200,32 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('Log wind-down'), findsOneWidget);
+  });
+
+  testWidgets('a climbing exercise names its range as the goal', (
+    tester,
+  ) async {
+    final stores = SampleStores(now: () => DateTime(2026, 12, 22, 18));
+    final plan = stores.plans.plans.first;
+    await stores.session.start(
+      WorkoutPlan(
+        id: plan.id,
+        name: plan.name,
+        style: plan.style,
+        color: plan.color,
+        exercises: [
+          plan.exercises.first.copyWith(way: WeightWay.climbs, topReps: 12),
+        ],
+      ),
+    );
+
+    await pumpZ(tester, const RunningWorkoutPage(), stores: stores);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('Goal 8 to 12 reps', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel(RegExp('8 to 12 reps')), findsWidgets);
   });
 }

@@ -19,6 +19,28 @@ const pushDay = PlanPage(planId: 'push-day');
 WorkoutPlan pushDayOf(SampleStores stores) =>
     stores.plans.plans.firstWhere((plan) => plan.id == 'push-day');
 
+/// Gives every exercise of Push day a fixed weight, so that the planned one is
+/// shown and set. It is put into the data itself, not saved as a change.
+void fixWeights(SampleStores stores) {
+  final plans = stores.data.plans;
+  final at = plans.indexWhere((plan) => plan.id == 'push-day');
+  if (at < 0) return;
+  final plan = plans[at];
+  plans[at] = WorkoutPlan(
+    id: plan.id,
+    name: plan.name,
+    style: plan.style,
+    color: plan.color,
+    coverImage: plan.coverImage,
+    folderId: plan.folderId,
+    lastDone: plan.lastDone,
+    exercises: [
+      for (final exercise in plan.exercises)
+        exercise.copyWith(way: WeightWay.fixed),
+    ],
+  );
+}
+
 /// Waits until what was changed in small steps is stored.
 Future<void> stored(WidgetTester tester) async {
   await tester.pump(LaterWriter.pause);
@@ -53,8 +75,10 @@ Future<SampleStores> pumpPlan(
   Size size = referenceSize,
   double textScale = 1,
   bool calm = false,
+  bool fixed = true,
 }) async {
   final shown = stores ?? sampleStores();
+  if (fixed) fixWeights(shown);
   await pumpZ(
     tester,
     const SizedBox(key: Key('start')),

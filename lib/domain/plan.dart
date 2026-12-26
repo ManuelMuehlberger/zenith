@@ -1,8 +1,10 @@
 import 'cover.dart';
 import 'exercise.dart';
 import 'set_kind.dart';
+import 'weight_way.dart';
 
 export 'set_kind.dart'; // policy: allow-public-api sets carry it
+export 'weight_way.dart'; // policy: allow-public-api exercises carry it
 
 /// One set, planned or logged. Weights are kilograms everywhere.
 class SetEntry {
@@ -46,11 +48,39 @@ class PlannedExercise {
     required this.exercise,
     required this.sets,
     required this.restSeconds,
+    this.way = WeightWay.last,
+    this.topReps,
   });
   final String id;
   final ExerciseInfo exercise;
   final List<SetEntry> sets;
   final int restSeconds;
+
+  /// How the weight goes on. Cardio has none of this.
+  final WeightWay way;
+
+  /// The upper number of reps of one that climbs. The planned reps of its sets
+  /// are the lower one.
+  final int? topReps;
+
+  /// The upper number where it is used: the exercise climbs.
+  int? get range => way == WeightWay.climbs ? topReps : null;
+
+  PlannedExercise copyWith({
+    String? id,
+    ExerciseInfo? exercise,
+    List<SetEntry>? sets,
+    int? restSeconds,
+    WeightWay? way,
+    int? topReps,
+  }) => PlannedExercise(
+    id: id ?? this.id,
+    exercise: exercise ?? this.exercise,
+    sets: sets ?? this.sets,
+    restSeconds: restSeconds ?? this.restSeconds,
+    way: way ?? this.way,
+    topReps: topReps ?? this.topReps,
+  );
 }
 
 /// A workout the user can start. Stored as WorkoutTemplate.

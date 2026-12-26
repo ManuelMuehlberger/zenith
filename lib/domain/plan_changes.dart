@@ -344,12 +344,7 @@ WorkoutPlan withChanges(
 }
 
 PlannedExercise _withSets(PlannedExercise planned, PlanChange change) =>
-    PlannedExercise(
-      id: planned.id,
-      exercise: planned.exercise,
-      restSeconds: planned.restSeconds,
-      sets: _extended(planned.sets, change),
-    );
+    planned.copyWith(sets: _extended(planned.sets, change));
 
 /// [sets] with what [change] adds. New normal sets are like the last planned
 /// normal one. Further warm-ups follow the planned ones at the front, further
@@ -369,8 +364,8 @@ List<SetEntry> _extended(List<SetEntry> sets, PlanChange change) {
   ]);
 }
 
-/// Like a switch during a workout: between exercises of one kind the sets, reps
-/// and rest stay and the weight is that of last time.
+/// Like a switch during a workout: between exercises of one kind the sets, reps,
+/// rest and the way of the weight stay and the weight is that of last time.
 PlannedExercise _switchedTo(
   PlannedExercise old,
   PlanChange change,
@@ -393,5 +388,7 @@ PlannedExercise _switchedTo(
     exercise: change.exercise,
     restSeconds: old.restSeconds,
     sets: List.unmodifiable(sets),
+    way: old.way,
+    topReps: old.topReps,
   );
 }

@@ -17,6 +17,8 @@ void main() {
     targetRestSeconds: 3,
     targetDurationSeconds: 4,
     targetDifficulty: 5,
+    startReps: 2,
+    startWeight: 3.5,
     actualReps: 6,
     actualWeight: 7.5,
     actualDurationSeconds: 8,

@@ -300,7 +300,10 @@ DeckWorkout _suggested(
         : lastTrainedText(done, today),
     rows: [
       for (final planned in plan.exercises.take(_listed))
-        (name: planned.exercise.name, amount: planText(planned.sets)),
+        (
+          name: planned.exercise.name,
+          amount: planText(planned.sets, topReps: planned.range),
+        ),
     ],
     footer: minutes == 0
         ? null
