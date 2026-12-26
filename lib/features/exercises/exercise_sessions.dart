@@ -17,7 +17,7 @@ import 'exercise_measure.dart';
 /// The workouts with the exercise, newest first. More than a few unfold below
 /// the latest three.
 class ExerciseSessions extends StatelessWidget {
-  const ExerciseSessions({
+  ExerciseSessions({
     required this.sessions,
     required this.unit,
     required this.today,
@@ -92,8 +92,9 @@ class ExerciseSessions extends StatelessWidget {
     );
   }
 
-  /// Without any weight the reps or times stand at the right.
-  double get _weightWidth =>
+  /// Without any weight the reps or times stand at the right. Worked out once,
+  /// as it may go through all workouts.
+  late final double _weightWidth =
       sessions.any((s) => topWeightText(s.sets, unit).isNotEmpty) ? 78 : 0;
 
   Widget _row(
