@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/cover.dart';
 import 'package:zenith/features/home/deck_art.dart';
 import 'package:zenith/features/home/home_deck.dart';
+import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/card_art/card_art.dart';
 import 'package:zenith/ui/card_art/card_canvas.dart';
 import 'package:zenith/ui/card_art/next_set.dart';
@@ -27,6 +28,7 @@ Future<void> _pump(
   double? left,
   bool calm = false,
   double width = 322,
+  bool dark = false,
 }) => pumpZ(
   tester,
   SizedBox(
@@ -39,6 +41,7 @@ Future<void> _pump(
     ),
   ),
   calm: calm,
+  dark: dark,
 );
 
 void main() {
@@ -103,6 +106,46 @@ void main() {
         final sea = tester.widget<CardSea>(find.byType(CardSea)).y * unit;
         expect(sea, lessThan(238 - 70 - 20 * unit), reason: '$width');
       }
+    }
+  });
+
+  testWidgets('in dark the covers of a week lie on the dark card', (
+    tester,
+  ) async {
+    for (final (dark, tones) in [
+      (false, CardTones.light),
+      (true, CardTones.dark),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      await _pump(
+        tester,
+        const WeekMoment([_cover, _cover], open: true),
+        dark: dark,
+      );
+      final look = tones.looks[_cover.color.index];
+      final circles = [
+        for (final box in tester.widgetList<DecoratedBox>(
+          find.descendant(
+            of: find.byType(DeckArt),
+            matching: find.byType(DecoratedBox),
+          ),
+        ))
+          if (box.decoration case ShapeDecoration(
+            :final color,
+            shape: CircleBorder(:final side),
+          ))
+            (color, side),
+      ];
+      // The colour of the card around each cover, a line around the open one.
+      expect(
+        circles.map((circle) => circle.$1).nonNulls,
+        everyElement(look.flat),
+      );
+      final lines = circles.map((circle) => circle.$2);
+      expect(
+        lines.where((side) => side.width > 0 && side.color == look.ink),
+        hasLength(1),
+      );
     }
   });
 
