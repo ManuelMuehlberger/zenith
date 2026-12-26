@@ -39,11 +39,13 @@ List<SetEntry> measuredSets(Iterable<SetEntry> sets) => [
     if (set.kind.isMeasured) set,
 ];
 
-/// What a short text such as `4 × 8, 80 kg` is about: the normal sets, or all
-/// of them where there is no normal one.
+/// What a short text such as `4 × 8, 80 kg` is about: the normal sets. Without
+/// one it is about what counts, and with warm-ups alone about those.
 List<SetEntry> shownSets(List<SetEntry> sets) {
   final normal = measuredSets(sets);
-  return normal.isEmpty ? sets : normal;
+  if (normal.isNotEmpty) return normal;
+  final counted = countedSets(sets);
+  return counted.isEmpty ? sets : counted;
 }
 
 /// Which one of its kind the set at [index] is, from 1.

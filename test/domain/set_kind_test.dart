@@ -31,6 +31,8 @@ void main() {
 
     expect(shownSets([...warmUps, _set(SetKind.normal)]), hasLength(1));
     expect(shownSets(warmUps), warmUps);
+    final windDown = _set(SetKind.windDown);
+    expect(shownSets([...warmUps, windDown]), [windDown]);
   });
 
   test('what is stored is read back, anything else as normal', () {
