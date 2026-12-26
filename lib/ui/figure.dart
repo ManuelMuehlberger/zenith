@@ -33,6 +33,48 @@ Map<Muscle, MuscleTone> tonesFor(Map<Muscle, double> amounts) {
   };
 }
 
+/// The colour of a muscle in [tone].
+// policy: allow-public-api the Home tile paints the figure moving.
+Color figureFill(MuscleTone tone, {bool onDark = false}) => switch (tone) {
+  MuscleTone.none => onDark ? FigurePalette.noneOnDark : FigurePalette.none,
+  MuscleTone.light => FigurePalette.light,
+  MuscleTone.medium => FigurePalette.medium,
+  MuscleTone.strong => FigurePalette.strong,
+  MuscleTone.main => FigurePalette.main,
+  MuscleTone.helper => FigurePalette.helper,
+};
+
+/// Paints a figure in the coordinates of its view box. [muscles] paints them,
+/// between the body and the hair.
+// policy: allow-public-api the Home tile paints the figure moving.
+void paintFigure(
+  Canvas canvas,
+  FigureGeometry geometry, {
+  required VoidCallback muscles,
+  bool onDark = false,
+}) {
+  final tail = Paint()
+    ..color = onDark ? FigurePalette.ponytailOnDark : FigurePalette.ponytail;
+  canvas
+    ..drawPath(geometry.behind, tail)
+    ..drawPath(
+      geometry.body,
+      Paint()..color = onDark ? FigurePalette.bodyOnDark : FigurePalette.body,
+    )
+    ..drawPath(
+      geometry.detail,
+      Paint()
+        ..color = onDark ? FigurePalette.detailOnDark : FigurePalette.detail,
+    );
+  muscles();
+  canvas
+    ..drawPath(
+      geometry.hair,
+      Paint()..color = onDark ? FigurePalette.hairOnDark : FigurePalette.hair,
+    )
+    ..drawPath(geometry.ponytail, tail);
+}
+
 /// Fits its box, view box 180 × 392. With [onTap] every muscle is a button.
 /// A change of [side] turns the figure, a change of [tones] fades.
 class BodyFigure extends StatefulWidget {
@@ -86,21 +128,15 @@ class _BodyFigureState extends State<BodyFigure> with TickerProviderStateMixin {
 
   FigureGeometry get _geometry => FigureGeometry.of(widget.shape, widget.side);
 
-  static Color _colorOf(MuscleTone tone, bool onDark) => switch (tone) {
-    MuscleTone.none => onDark ? FigurePalette.noneOnDark : FigurePalette.none,
-    MuscleTone.light => FigurePalette.light,
-    MuscleTone.medium => FigurePalette.medium,
-    MuscleTone.strong => FigurePalette.strong,
-    MuscleTone.main => FigurePalette.main,
-    MuscleTone.helper => FigurePalette.helper,
-  };
-
   /// The fills in the order of [Muscle], then the glows in the same order, so
   /// that both fade together.
   static List<Color> _colorsOf(BodyFigure figure) => [
     for (final muscle in Muscle.values)
       figure.fills[muscle] ??
-          _colorOf(figure.tones[muscle] ?? MuscleTone.none, figure.onDark),
+          figureFill(
+            figure.tones[muscle] ?? MuscleTone.none,
+            onDark: figure.onDark,
+          ),
     for (final muscle in Muscle.values)
       figure.onDark && figure.tones[muscle] == MuscleTone.main
           ? FigurePalette.glowOnDark
@@ -343,26 +379,12 @@ class _FigurePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     _Fit(size).apply(canvas);
-    final tail = Paint()
-      ..color = onDark ? FigurePalette.ponytailOnDark : FigurePalette.ponytail;
-    canvas
-      ..drawPath(geometry.behind, tail)
-      ..drawPath(
-        geometry.body,
-        Paint()..color = onDark ? FigurePalette.bodyOnDark : FigurePalette.body,
-      )
-      ..drawPath(
-        geometry.detail,
-        Paint()
-          ..color = onDark ? FigurePalette.detailOnDark : FigurePalette.detail,
-      );
-    _paintMuscles(canvas);
-    canvas
-      ..drawPath(
-        geometry.hair,
-        Paint()..color = onDark ? FigurePalette.hairOnDark : FigurePalette.hair,
-      )
-      ..drawPath(geometry.ponytail, tail);
+    paintFigure(
+      canvas,
+      geometry,
+      onDark: onDark,
+      muscles: () => _paintMuscles(canvas),
+    );
   }
 
   void _paintMuscles(Canvas canvas) {

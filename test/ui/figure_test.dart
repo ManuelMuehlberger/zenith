@@ -110,6 +110,24 @@ void main() {
     );
   });
 
+  test('paintFigure lays the muscles between body and hair', () {
+    final geometry = FigureGeometry.of(FigureShape.female, FigureSide.back);
+    final order = <String>[];
+    expect(
+      (Canvas canvas) =>
+          paintFigure(canvas, geometry, muscles: () => order.add('muscles')),
+      paints
+        ..path(color: FigurePalette.ponytail)
+        ..path(color: FigurePalette.body)
+        ..path(color: FigurePalette.detail)
+        ..path(color: FigurePalette.hair)
+        ..path(color: FigurePalette.ponytail),
+    );
+    expect(order, isNotEmpty);
+    expect(figureFill(MuscleTone.strong), FigurePalette.strong);
+    expect(figureFill(MuscleTone.none, onDark: true), FigurePalette.noneOnDark);
+  });
+
   testWidgets('has its own tones on dark and glows a main muscle', (
     tester,
   ) async {
