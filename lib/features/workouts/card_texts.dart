@@ -9,6 +9,7 @@ import '../../domain/wording.dart';
   WeightUnit unit,
 ) {
   if (sets.isEmpty) return (sets: '', weight: '');
+  sets = shownSets(sets);
   if (sets.any((set) => set.seconds > 0)) {
     return (sets: setsText(sets, unit, planned: true), weight: '');
   }

@@ -37,6 +37,8 @@ enum ZIcon {
   figure,
   waves,
   list,
+  warmUp,
+  windDown,
 }
 
 /// A drawing on 24 × 24: strokes [width] wide and, for a few, filled shapes,

@@ -3,6 +3,7 @@ import 'package:zenith/dev/sample_data.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/cover.dart';
 import 'package:zenith/domain/plan.dart';
+import 'package:zenith/domain/set_kind.dart';
 import 'package:zenith/features/home/home_deck.dart';
 import 'package:zenith/ui/card_art/next_set.dart';
 
@@ -130,6 +131,40 @@ void main() {
       expect(first.name, cardio.name);
       expect(first.note, endsWith(' min'));
       expect(first.note, isNot(contains('of')));
+    });
+
+    test('a warm-up says so and is no piece of the picture', () async {
+      final stores = sample();
+      await stores.session.start(stores.plans.plans.first);
+      final exercise = stores.session.current!.exercises.first;
+      final sets = exercise.sets;
+      expect(sets.length, 4);
+      await stores.session.setKind(exercise.id, sets[0].id, SetKind.warmUp);
+      await stores.session.setKind(exercise.id, sets[3].id, SetKind.windDown);
+
+      final notes = <String>[];
+      final pieces = <(int, int)>[];
+      for (final set in stores.session.current!.exercises.first.sets) {
+        final first = _deckOf(stores).first;
+        notes.add(first.note!.split(',').first);
+        final next = (first.moment! as NextSetMoment).next;
+        pieces.add((next.done, next.sets));
+        await stores.session.logSet(exercise.id, set.planned);
+      }
+      expect(notes, ['Warm-up', 'Set 1 of 2', 'Set 2 of 2', 'Wind-down']);
+      expect(pieces, [(0, 3), (0, 3), (1, 3), (2, 3)]);
+    });
+
+    test('warm-ups alone still have a picture', () async {
+      final stores = sample();
+      await stores.session.start(stores.plans.plans.first);
+      final exercise = stores.session.current!.exercises.first;
+      for (final set in exercise.sets) {
+        await stores.session.setKind(exercise.id, set.id, SetKind.warmUp);
+      }
+      await stores.session.logSet(exercise.id, exercise.sets.first.planned);
+      final next = (_deckOf(stores).first.moment! as NextSetMoment).next;
+      expect((next.done, next.sets), (0, 1));
     });
 
     test('with all sets done it is the whole cover again', () async {

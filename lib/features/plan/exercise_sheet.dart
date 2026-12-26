@@ -14,6 +14,7 @@ import '../../ui/icons.dart';
 import '../../ui/surfaces.dart';
 import '../../ui/text_scale.dart';
 import 'plan_controller.dart';
+import 'set_list.dart';
 
 const _mostSets = 10;
 const _mostReps = 50;
@@ -21,9 +22,6 @@ const _restStep = 15;
 const _longestRest = 600;
 const _mostMinutes = 240;
 const _mostLevel = 10;
-
-/// How high the list of single sets gets before it scrolls on its own.
-const _setListHeight = 252.0;
 
 /// For an exercise that came without any set.
 const _firstSet = SetEntry.strength(reps: 10, kg: 0);
@@ -69,8 +67,13 @@ void showExerciseSheet(
 /// From 130% text on, a value stands below its name (TY7).
 bool _large(BuildContext context) => hasLargeText(context);
 
-bool _same(List<SetEntry> sets) =>
-    sets.every((s) => s.reps == sets.first.reps && s.kg == sets.first.kg);
+/// Whether [sets] can be shown as "Same sets": all normal and alike.
+bool _same(List<SetEntry> sets) => sets.every(
+  (s) =>
+      s.kind == SetKind.normal &&
+      s.reps == sets.first.reps &&
+      s.kg == sets.first.kg,
+);
 
 class _Content extends StatefulWidget {
   const _Content(
@@ -164,8 +167,7 @@ class _ContentState extends State<_Content> {
   }
 
   List<Widget> _strength(PlannedExercise planned) {
-    final sets = planned.sets;
-    final each = _each ??= !_same(sets);
+    final each = _each ??= !_same(planned.sets);
     final rest = planned.restSeconds;
     void setRest(int seconds) => widget.controller.setRest(
       widget.plannedId,
@@ -181,39 +183,10 @@ class _ContentState extends State<_Content> {
             ZChoice(true, 'Each set'),
           ],
           selected: each,
-          onChanged: (value) {
-            setState(() => _each = value);
-            // Every set takes over the first one.
-            if (!value && sets.isNotEmpty) {
-              _setSets(List.filled(sets.length, sets.first));
-            }
-          },
+          onChanged: (value) => _choose(planned, each: value),
         ),
       ),
-      _Line(
-        'Sets',
-        ZStepper(
-          value: '${sets.length}',
-          lessLabel: 'Fewer sets',
-          moreLabel: 'More sets',
-          onLess: sets.length <= 1
-              ? null
-              : () => _setSets(sets.sublist(0, sets.length - 1)),
-          onMore: sets.length >= _mostSets
-              ? null
-              : () => _setSets([...sets, sets.lastOrNull ?? _firstSet]),
-        ),
-      ),
-      if (sets.isEmpty)
-        const SizedBox.shrink()
-      else if (!each) ...[
-        _Line('Reps', _reps(planned, 0, all: true)),
-        _Line('Weight', _weight(planned, 0, all: true)),
-      ] else
-        _SetList([
-          for (var i = 0; i < sets.length; i++)
-            (reps: _reps(planned, i), weight: _weight(planned, i)),
-        ]),
+      if (each) _eachSet(planned) else ..._sameSets(planned),
       if (widget.restTimer)
         _Line(
           'Rest',
@@ -230,30 +203,113 @@ class _ContentState extends State<_Content> {
     ];
   }
 
-  /// Puts [next] in place of the set at [index], or of [all] of them.
+  void _choose(PlannedExercise planned, {required bool each}) {
+    setState(() => _each = each);
+    // Every normal set takes over the first one. The others stay.
+    final first = measuredSets(planned.sets).firstOrNull;
+    if (each || first == null) return;
+    _setSets([
+      for (final set in planned.sets) set.kind.isMeasured ? first : set,
+    ]);
+  }
+
+  /// The normal sets only, of which "Same sets" speaks.
+  List<Widget> _sameSets(PlannedExercise planned) {
+    final sets = planned.sets;
+    final normal = measuredSets(sets).length;
+    final first = sets.indexWhere((set) => set.kind.isMeasured);
+    return [
+      _count(
+        planned,
+        normal,
+        onLess: normal <= 1
+            ? null
+            : () => _setSets(
+                [...sets]
+                  ..removeAt(sets.lastIndexWhere((set) => set.kind.isMeasured)),
+              ),
+      ),
+      if (first >= 0) ...[
+        _Line('Reps', _reps(planned, first, all: true)),
+        _Line('Weight', _weight(planned, first, all: true)),
+      ],
+    ];
+  }
+
+  /// "Sets" with its stepper. More is a normal set like the last normal one.
+  Widget _count(
+    PlannedExercise planned,
+    int value, {
+    required VoidCallback? onLess,
+  }) => _Line(
+    'Sets',
+    ZStepper(
+      value: '$value',
+      lessLabel: 'Fewer sets',
+      moreLabel: 'More sets',
+      onLess: onLess,
+      onMore: _addSet(planned),
+    ),
+  );
+
+  /// Null when there are as many normal sets as there can be.
+  VoidCallback? _addSet(PlannedExercise planned) =>
+      measuredSets(planned.sets).length >= _mostSets
+      ? null
+      : () => _setSets(withNewSet(planned.sets, fallback: _firstSet));
+
+  Widget _eachSet(PlannedExercise planned) {
+    final sets = planned.sets;
+    final kinds = [for (final set in sets) set.kind];
+    return SetList(
+      [
+        for (var i = 0; i < sets.length; i++)
+          (
+            mark: ZSetKindButton(
+              kind: kinds[i],
+              number: measuredSets(sets.take(i)).length + 1,
+              name: setName(kinds, i),
+              onChanged: (kind) =>
+                  _change(planned, i, sets[i].copyWith(kind: kind), all: false),
+              onRemove: sets.length <= 1
+                  ? null
+                  : () => _setSets([...sets]..removeAt(i)),
+            ),
+            reps: _reps(planned, i),
+            weight: _weight(planned, i),
+          ),
+      ],
+      large: _large(context),
+      onAdd: _addSet(planned),
+    );
+  }
+
+  /// Puts [next] in place of the set at [index], or of [all] normal ones.
   void _change(
     PlannedExercise planned,
     int index,
     SetEntry next, {
     required bool all,
   }) => _setSets([
-    for (final (i, set) in planned.sets.indexed) all || i == index ? next : set,
+    for (final (i, set) in planned.sets.indexed)
+      (all ? set.kind.isMeasured : i == index) ? next : set,
   ]);
+
+  /// `set 2` or `warm-up`, for a screen reader.
+  String _spoken(PlannedExercise planned, int index) =>
+      setName([for (final set in planned.sets) set.kind], index).toLowerCase();
 
   ZStepper _reps(PlannedExercise planned, int index, {bool all = false}) {
     final set = planned.sets[index];
-    void change(int reps) => _change(
-      planned,
-      index,
-      SetEntry.strength(reps: reps, kg: set.kg),
-      all: all,
-    );
+    void change(int reps) =>
+        _change(planned, index, set.copyWith(reps: reps), all: all);
+    final name = _spoken(planned, index);
     return ZStepper(
       value: '${set.reps}',
       compact: !all,
       valueWidth: all ? null : 44,
-      lessLabel: all ? 'Fewer reps' : 'Fewer reps, set ${index + 1}',
-      moreLabel: all ? 'More reps' : 'More reps, set ${index + 1}',
+      lessLabel: all ? 'Fewer reps' : 'Fewer reps, $name',
+      moreLabel: all ? 'More reps' : 'More reps, $name',
       onLess: set.reps <= 1 ? null : () => change(set.reps - 1),
       onMore: set.reps >= _mostReps ? null : () => change(set.reps + 1),
     );
@@ -271,18 +327,16 @@ class _ContentState extends State<_Content> {
     void change(double next) => _change(
       planned,
       index,
-      SetEntry.strength(
-        reps: set.reps,
-        kg: next.clamp(0, heaviestShown) / weightIn(1, unit),
-      ),
+      set.copyWith(kg: next.clamp(0, heaviestShown) / weightIn(1, unit)),
       all: all,
     );
+    final name = _spoken(planned, index);
     return ZStepper(
       value: weightText(set.kg, unit),
       compact: !all,
       valueWidth: all ? null : 68,
-      lessLabel: all ? 'Less weight' : 'Less weight, set ${index + 1}',
-      moreLabel: all ? 'More weight' : 'More weight, set ${index + 1}',
+      lessLabel: all ? 'Less weight' : 'Less weight, $name',
+      moreLabel: all ? 'More weight' : 'More weight, $name',
       onLess: shown <= 0 ? null : () => change(grid.next(shown, -1)),
       onMore: shown >= heaviestShown ? null : () => change(grid.next(shown, 1)),
     );
@@ -347,76 +401,6 @@ class _Line extends StatelessWidget {
                 Expanded(child: name),
                 stepper,
               ],
-            ),
-    );
-  }
-}
-
-/// One row for each set: its number, repetitions and weight.
-class _SetList extends StatelessWidget {
-  const _SetList(this.sets);
-  final List<({Widget reps, Widget weight})> sets;
-
-  @override
-  Widget build(BuildContext context) {
-    final large = _large(context);
-    final rows = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final (i, set) in sets.indexed) _row(context, i + 1, set, large),
-      ],
-    );
-    return Container(
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: context.z.line)),
-      ),
-      // With large text the sheet alone scrolls.
-      child: large
-          ? rows
-          : ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: _setListHeight),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: rows,
-              ),
-            ),
-    );
-  }
-
-  Widget _row(
-    BuildContext context,
-    int number,
-    ({Widget reps, Widget weight}) set,
-    bool large,
-  ) {
-    final label = ConstrainedBox(
-      constraints: const BoxConstraints(minWidth: 24),
-      child: Text(
-        '$number',
-        style: ZText.name.copyWith(color: context.z.inkSoft),
-      ),
-    );
-    return Semantics(
-      container: true,
-      explicitChildNodes: true,
-      child: large
-          ? Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Align(alignment: Alignment.centerLeft, child: label),
-                  set.reps,
-                  set.weight,
-                ],
-              ),
-            )
-          : SizedBox(
-              height: 46,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [label, set.reps, set.weight],
-              ),
             ),
     );
   }

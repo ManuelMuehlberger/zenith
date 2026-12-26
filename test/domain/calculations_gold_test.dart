@@ -8,6 +8,7 @@ import 'package:zenith/domain/insights.dart';
 import '../helpers/gold.dart';
 import '../helpers/sample_history.dart';
 import '../helpers/workouts.dart';
+import 'package:zenith/domain/plan.dart';
 
 final _bench = info('bench');
 final _squat = info('squat');
@@ -184,5 +185,18 @@ void main() {
       ),
       isNull,
     );
+  });
+
+  test('a heavy warm-up or wind-down is no great jump', () {
+    for (final kind in [SetKind.warmUp, SetKind.windDown]) {
+      final history = [
+        ..._weekly(100),
+        workout(_day(105), {
+          _bench: [SetEntry.strength(reps: 1, kg: 150, kind: kind)],
+        }),
+      ];
+
+      expect(_jumps(history), isEmpty, reason: kind.name);
+    }
   });
 }

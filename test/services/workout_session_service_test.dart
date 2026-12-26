@@ -11,6 +11,7 @@ import 'package:zenith/services/workout_service.dart';
 import 'package:zenith/services/workout_session_service.dart';
 
 import '../helpers/test_database.dart';
+import 'package:zenith/domain/set_kind.dart';
 
 /// Starting, restoring, finishing and discarding a workout.
 void main() {
@@ -230,6 +231,7 @@ void main() {
         restSeconds: 120,
         durationSeconds: null,
         difficulty: null,
+        kind: SetKind.normal,
       );
 
       await Future.wait([

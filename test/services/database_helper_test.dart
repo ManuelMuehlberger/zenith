@@ -688,7 +688,7 @@ void main() {
 
     final upgraded = await openHelperDatabase();
 
-    expect(await upgraded.getVersion(), 24);
+    expect(await upgraded.getVersion(), DatabaseHelper.schemaVersion);
     expect(await columnNames(upgraded, 'ExerciseSwitch'), [
       'id',
       'workoutId',
@@ -697,6 +697,31 @@ void main() {
       'switchedAt',
     ]);
     expect(await upgraded.query('Workout'), hasLength(1));
+  });
+
+  test('upgrading from version 24 keeps every set as a normal one', () async {
+    final created = await openHelperDatabase();
+    await created.execute('ALTER TABLE WorkoutSet DROP COLUMN kind');
+    await created.insert('Workout', {'id': 'kept', 'name': 'Kept'});
+    await created.insert('WorkoutExercise', {
+      'id': 'entry',
+      'workoutId': 'kept',
+      'exerciseSlug': 'bench-press',
+    });
+    await created.insert('WorkoutSet', {
+      'id': 'set',
+      'workoutExerciseId': 'entry',
+      'setIndex': 0,
+      'actualReps': 8,
+    });
+    await created.setVersion(24);
+    await databaseHelper.close();
+
+    final upgraded = await openHelperDatabase();
+
+    expect(await upgraded.getVersion(), 25);
+    final set = (await upgraded.query('WorkoutSet')).single;
+    expect((set['kind'], set['actualReps']), ('normal', 8));
   });
 
   test('a fresh install has the columns of versions 22 and 23', () async {

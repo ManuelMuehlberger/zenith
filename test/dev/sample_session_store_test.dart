@@ -313,4 +313,23 @@ void main() {
     await session.startEmpty();
     expect(session.trace, isNull);
   });
+
+  test('a kind can be changed, and a warm-up passes no weight on', () async {
+    await session.start(push());
+    await session.setKind(
+      exercise(0).id,
+      exercise(0).sets.first.id,
+      SetKind.warmUp,
+    );
+    final planned = exercise(0).sets[1].planned.kg;
+    await session.logSet(
+      exercise(0).id,
+      const SetEntry.strength(reps: 8, kg: 30),
+    );
+
+    expect(exercise(0).sets.first.kind, SetKind.warmUp);
+    expect(exercise(0).sets[1].planned.kg, planned);
+    await session.addSet(exercise(0).id);
+    expect(exercise(0).sets.last.kind, SetKind.normal);
+  });
 }

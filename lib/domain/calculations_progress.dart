@@ -33,7 +33,8 @@ WorkoutProgress? progressOfWorkout(
   final infos = {
     for (final time in times)
       for (final done in time.exercises)
-        if (done.sets.isNotEmpty) done.exercise.id: done.exercise,
+        if (done.sets.any((set) => set.kind.isMeasured))
+          done.exercise.id: done.exercise,
   };
   return WorkoutProgress(
     planId: planId,

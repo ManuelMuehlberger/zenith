@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/models/workout_set.dart';
+import 'package:zenith/domain/set_kind.dart';
 
 void main() {
   group('WorkoutSet', () {
@@ -137,5 +138,25 @@ void main() {
       expect(updatedSet.targetWeight, 45.0);
       expect(updatedSet.isCompleted, isTrue);
     });
+  });
+
+  test('the kind is stored, anything unknown is a normal set', () {
+    final set = WorkoutSet(
+      workoutExerciseId: 'e',
+      setIndex: 0,
+      kind: SetKind.warmUp,
+    );
+
+    expect(set.toMap()['kind'], 'warmUp');
+    expect(WorkoutSet.fromMap(set.toMap()).kind, SetKind.warmUp);
+    expect(set.copyWith(setIndex: 1).kind, SetKind.warmUp);
+    expect(
+      WorkoutSet.fromMap({...set.toMap(), 'kind': null}).kind,
+      SetKind.normal,
+    );
+    expect(
+      WorkoutSet.fromMap({...set.toMap(), 'kind': 'drop'}).kind,
+      SetKind.normal,
+    );
   });
 }

@@ -203,4 +203,9 @@ void main() {
     expect(icons.keys, containsAll(['figure', 'waves']));
     expect(ZIcon.values, containsAll([ZIcon.figure, ZIcon.waves]));
   });
+
+  test('a warm-up is drawn rising and a wind-down falling', () {
+    expect(icons['warm_up'], 'M5 18 C11 18 13 6 19 6');
+    expect(icons['wind_down'], 'M5 6 C11 6 13 18 19 18');
+  });
 }

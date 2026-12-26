@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../domain/calendar.dart';
 import '../../domain/cover.dart';
 import '../../domain/cover_spec.dart';
@@ -250,23 +252,31 @@ DeckWorkout _running(AppStores stores, RunningWorkout workout) {
     footer: more > 0 ? 'and $more more' : null,
     moment: next == null
         ? null
-        : NextSetMoment(
-            NextSet(
-              family: coverFamilyOf(next.exercise),
-              done: _logged(next),
-              sets: next.sets.length,
-            ),
-            rest: stores.session.rest,
-          ),
+        : NextSetMoment(_pictureOf(next), rest: stores.session.rest),
   );
 }
 
 int _logged(SessionExercise exercise) =>
     exercise.sets.where((set) => set.logged != null).length;
 
-/// `Set 2 of 3, 50 kg × 8`, of a single set only what it is.
+/// The sets of [exercise] as its cover has them: a warm-up is no piece of it
+/// (ST11), so while one is up it is the first piece that comes.
+NextSet _pictureOf(SessionExercise exercise) {
+  final counted = exercise.sets.where((set) => set.kind.isCounted);
+  final sets = math.max(1, counted.length);
+  final logged = counted.where((set) => set.logged != null).length;
+  return NextSet(
+    family: coverFamilyOf(exercise.exercise),
+    done: math.min(logged, sets - 1),
+    sets: sets,
+  );
+}
+
+/// `Set 2 of 3, 50 kg × 8` or `Warm-up, 20 kg × 10`, of a single normal set
+/// only what it is.
 String _setText(AppStores stores, SessionExercise exercise) {
-  final set = exercise.sets.firstWhere((set) => set.logged == null);
+  final up = exercise.sets.indexWhere((set) => set.logged == null);
+  final set = exercise.sets[up];
   final unit = stores.profile.profile?.unit ?? WeightUnit.kg;
   final info = exercise.exercise;
   final entry =
@@ -275,8 +285,8 @@ String _setText(AppStores stores, SessionExercise exercise) {
           ? set.planned
           : strengthStart(info, set, unit));
   final amount = setText(entry, unit, planned: true, equipment: info.equipment);
-  if (exercise.sets.length == 1) return amount;
-  final place = 'Set ${_logged(exercise) + 1} of ${exercise.sets.length}';
+  if (exercise.sets.length == 1 && set.kind == SetKind.normal) return amount;
+  final place = setPlace(exercise.kinds, up);
   return entry.reps == 0 && entry.seconds == 0 ? place : '$place, $amount';
 }
 

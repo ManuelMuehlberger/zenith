@@ -216,7 +216,7 @@ class StoredPlanStore extends ChangeNotifier implements PlanStore {
     for (final workout in history.workouts) {
       final sets = [
         for (final done in workout.exercises)
-          if (done.exercise.id == exerciseId) ...done.sets,
+          if (done.exercise.id == exerciseId) ...measuredSets(done.sets),
       ];
       if (sets.isEmpty) continue;
       return sets.fold(0, (best, set) => set.kg > best ? set.kg : best);

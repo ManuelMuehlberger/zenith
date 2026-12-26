@@ -69,6 +69,8 @@ List<String> _lines(
       change.exercise.id,
       if (change.replaced case final old?) 'for ${old.id}',
       if (change.sets case final sets?) '$sets was ${change.was}',
+      for (final set in [...change.warmUps, ...change.windDowns])
+        '${set.kind.name} ${set.kg.round()}',
     ].join(' '),
 ];
 
@@ -372,6 +374,122 @@ void main() {
       final result = withChanges(_plan([]), changes, plannedFor: _fresh);
 
       expect(result.exercises.map((e) => e.exercise.id), ['fly']);
+    });
+  });
+
+  group('warm-ups and wind-downs', () {
+    const warmUp = SetEntry.strength(reps: 10, kg: 30, kind: SetKind.warmUp);
+    const windDown = SetEntry.strength(
+      reps: 12,
+      kg: 40,
+      kind: SetKind.windDown,
+    );
+    const normal = SetEntry.strength(reps: 8, kg: 60);
+
+    PlannedExercise planned(List<SetEntry> sets) => PlannedExercise(
+      id: 'p1',
+      exercise: _info('bench'),
+      sets: sets,
+      restSeconds: 90,
+    );
+
+    /// Every set of [sets] is logged.
+    SessionExercise logged(
+      List<SetEntry> sets, {
+      String exercise = 'bench',
+      String id = 'a',
+    }) => SessionExercise(
+      id: id,
+      exercise: _info(exercise),
+      restSeconds: 90,
+      sets: [
+        for (final (i, set) in sets.indexed)
+          SessionSet(id: '$id-$i', planned: set, logged: set),
+      ],
+    );
+
+    List<String> offered(List<SetEntry> plan, List<SetEntry> done) {
+      final push = _plan([planned(plan)]);
+      return _lines(
+        [logged(done)],
+        plan: push,
+        trace: PlanTrace.of(push, [logged(plan)]),
+      );
+    }
+
+    test('more of a kind than planned is offered with its values', () {
+      expect(offered([normal], [warmUp, normal]), ['sets bench warmUp 30']);
+      expect(offered([warmUp, normal], [warmUp, normal, windDown]), [
+        'sets bench windDown 40',
+      ]);
+    });
+
+    test('as planned, or left out, is no change', () {
+      expect(offered([warmUp, normal, windDown], [warmUp, normal]), isEmpty);
+      expect(
+        offered([warmUp, normal, windDown], [warmUp, normal, windDown]),
+        isEmpty,
+      );
+    });
+
+    test('counts by kind, together with further sets', () {
+      expect(offered([normal, normal], [warmUp, normal, normal, normal]), [
+        'sets bench 3 was 2 warmUp 30',
+      ]);
+      // As many sets as planned, one of them turned into a warm-up today.
+      expect(offered([normal, normal], [warmUp, normal]), [
+        'sets bench warmUp 30',
+      ]);
+    });
+
+    test('are kept in front and at the end', () {
+      final push = _plan([
+        planned([warmUp, normal]),
+      ]);
+      final done = [warmUp, warmUp.copyWith(kg: 45), normal, normal, windDown];
+      final trace = PlanTrace.of(push, [
+        logged([warmUp, normal]),
+      ]);
+
+      final kept = withChanges(
+        push,
+        planChanges(trace, [logged(done)], push),
+        plannedFor: _fresh,
+      );
+
+      expect(
+        [for (final set in kept.exercises.single.sets) (set.kind, set.kg)],
+        [
+          (SetKind.warmUp, 30),
+          (SetKind.warmUp, 45),
+          (SetKind.normal, 60),
+          (SetKind.normal, 60),
+          (SetKind.windDown, 40),
+        ],
+      );
+    });
+
+    test('a switched exercise keeps the kinds of the plan', () {
+      final push = _plan([
+        planned([warmUp, normal]),
+      ]);
+      final today = [
+        logged([warmUp, normal], exercise: 'press', id: 'b'),
+      ];
+      final trace = PlanTrace.of(push, [
+        logged([warmUp, normal]),
+      ]).switched('a', 'b', oldStays: false);
+
+      final kept = withChanges(
+        push,
+        planChanges(trace, today, push),
+        plannedFor: _fresh,
+      );
+
+      expect(
+        [for (final set in kept.exercises.single.sets) (set.kind, set.kg)],
+        [(SetKind.warmUp, 0), (SetKind.normal, 30)],
+      );
     });
   });
 }

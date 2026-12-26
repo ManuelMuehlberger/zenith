@@ -77,10 +77,16 @@ List<GoldMoment> goldMomentsOf(List<GoldMoment> moments, PastWorkout workout) =>
   if (moment == null) return null;
   ({int exercise, int set})? top;
   var kg = 0.0;
-  for (final (e, done) in workout.exercises.indexed) {
-    if (done.exercise.id != moment.exercise!.id) continue;
+  // The places are those of the cover: sets that count, and exercises with any.
+  final shown = [
+    for (final done in workout.exercises)
+      if (countedSets(done.sets) case final sets when sets.isNotEmpty)
+        (id: done.exercise.id, sets: sets),
+  ];
+  for (final (e, done) in shown.indexed) {
+    if (done.id != moment.exercise!.id) continue;
     for (final (s, set) in done.sets.indexed) {
-      if (set.kg <= kg) continue;
+      if (!set.kind.isMeasured || set.kg <= kg) continue;
       kg = set.kg;
       top = (exercise: e, set: s);
     }
@@ -154,7 +160,7 @@ Iterable<List<_Day>> _daysByExercise(List<PastWorkout> past) {
     final date = _dayOf(workout.startedAt);
     for (final done in workout.exercises) {
       if (done.exercise.weightHelps) continue;
-      for (final set in done.sets) {
+      for (final set in measuredSets(done.sets)) {
         if (set.kg <= 0) continue;
         final day = exercises
             .putIfAbsent(done.exercise.id, () => {})

@@ -5,6 +5,7 @@ import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/icons.dart';
 
 import '../../helpers/redesign_checks.dart';
+import 'package:zenith/domain/set_kind.dart';
 
 void main() {
   testWidgets('a logged set has a check, another one its number', (
@@ -48,11 +49,14 @@ void main() {
   testWidgets('stacked, "Last time" is below "Goal"', (tester) async {
     await pumpZ(
       tester,
-      const GoalLine(
+      GoalLine(
+        kind: SetKind.normal,
         number: 2,
+        name: 'Set 2',
         goal: '40 kg × 8',
         last: '37.5 kg × 8',
         stacked: true,
+        onKind: (_) {},
       ),
     );
 
@@ -92,5 +96,32 @@ void main() {
     expect((mark.decoration! as BoxDecoration).color, ZColors.light.goldMark);
     await pump(220);
     expect(find.text('+9% in 6 weeks'), findsNothing);
+  });
+
+  testWidgets('an open warm-up says so, with last time where it fits', (
+    tester,
+  ) async {
+    Future<void> pump(double width) => pumpZ(
+      tester,
+      SizedBox(
+        width: width,
+        child: GoalLine(
+          kind: SetKind.warmUp,
+          number: 1,
+          name: 'Warm-up',
+          goal: '20 kg × 10',
+          last: '20 kg × 10',
+          stacked: false,
+          onKind: (_) {},
+        ),
+      ),
+    );
+
+    await pump(360);
+    expect(find.text('Warm-up'), findsOneWidget);
+    expect(find.textContaining('Goal'), findsNothing);
+    expect(find.textContaining('Last time'), findsOneWidget);
+    await pump(200);
+    expect(find.textContaining('Last time'), findsNothing);
   });
 }

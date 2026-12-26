@@ -35,7 +35,10 @@ class ResultsCard extends StatelessWidget {
   }) {
     final exercise = change.exercise.exercise;
     // The first workout has nothing to compare with.
-    final text = data.isFirst ? null : changeText(change, data.unit);
+    // Nor do only warm-ups and wind-downs.
+    final text = data.isFirst || !change.isCompared
+        ? null
+        : changeText(change, data.unit);
     // With large text the change moves below the name (TY7).
     final below = hasLargeText(context);
     return MergeSemantics(

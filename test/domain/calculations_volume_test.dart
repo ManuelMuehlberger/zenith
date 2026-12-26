@@ -466,4 +466,32 @@ void main() {
       expect(all.total.value, 6);
     });
   });
+
+  test('a warm-up is no volume, a wind-down is', () {
+    final history = [
+      PastWorkout(
+        id: 'w',
+        name: 'Workout',
+        style: CoverStyle.mosaic,
+        color: CoverColor.orange,
+        startedAt: today,
+        minutes: 30,
+        exercises: [
+          PastExercise(
+            id: 'e',
+            exercise: bench,
+            sets: [
+              for (final kind in SetKind.values)
+                SetEntry.strength(reps: 10, kg: 10, kind: kind),
+            ],
+          ),
+        ],
+      ),
+    ];
+
+    double total(VolumeUnit unit) =>
+        report(Timeframe.days7, history: history, unit: unit).total.value;
+
+    expect((total(VolumeUnit.sets), total(VolumeUnit.kg)), (2, 200));
+  });
 }

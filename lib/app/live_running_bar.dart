@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../domain/cover_spec.dart';
 import '../domain/session.dart';
+import '../domain/set_kind.dart';
 import '../domain/stores.dart';
 import '../theme/zenith_tokens.dart';
 import '../ui/cover.dart';
@@ -36,8 +37,12 @@ class LiveRunningBar extends StatelessWidget {
     final current = workout.exercises
         .where((e) => e.id == workout.currentExerciseId)
         .firstOrNull;
-    final logged = current?.sets.where((s) => s.logged != null).length ?? 0;
-    final total = current?.sets.length ?? 0;
+    final sets = current?.sets ?? const <SessionSet>[];
+    final kinds = current?.kinds ?? const <SetKind>[];
+    // The open set, after the last one the last normal one.
+    var up = sets.indexWhere((s) => s.logged == null);
+    if (up < 0) up = kinds.lastIndexOf(SetKind.normal);
+    if (up < 0) up = sets.length - 1;
     final time = now();
     // The store drops a rest 10 s after it ended.
     final timer = session.rest;
@@ -46,9 +51,7 @@ class LiveRunningBar extends StatelessWidget {
     return ZRunningBar(
       workoutName: workout.name,
       title: current?.exercise.name ?? workout.name,
-      subtitle: total == 0
-          ? 'No exercises yet'
-          : 'Set ${(logged + 1).clamp(1, total)} of $total',
+      subtitle: sets.isEmpty ? 'No exercises yet' : setPlace(kinds, up),
       cover: WorkoutCover(workout.cover, size: ZSize.coverInRow),
       // Rounded up like the rest on the page, so that both show the same.
       rest: resting ? _wholeSeconds(left) : null,
