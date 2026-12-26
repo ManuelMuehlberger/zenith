@@ -69,9 +69,7 @@ class StoredProfileStore extends ChangeNotifier implements ProfileStore {
   }
 
   static Map<DateTime, WeightEntry> _byDay(Iterable<WeightEntry> entries) => {
-    for (final entry in entries)
-      if (entry.timestamp.toLocal() case final time)
-        DateTime(time.year, time.month, time.day): entry,
+    for (final entry in entries) _dayOf(entry): entry,
   };
 
   Profile _profileOf(UserData data) => Profile(
@@ -126,6 +124,68 @@ class StoredProfileStore extends ChangeNotifier implements ProfileStore {
   @override
   Future<void> saveBodyWeight(double kg) =>
       _queue.run(() => _service.saveDailyWeight(kg, now()));
+
+  /// Called with the ids of entries that were deleted here, before they are
+  /// gone, so that the health app does not bring them back.
+  Future<void> Function(Iterable<String> ids)? onWeightsDeleted;
+
+  @override
+  Future<Undo> changeBodyWeight(DateTime day, double? kg) =>
+      _queue.run(() async {
+        final before = _entriesOn(day);
+        if (kg == null) {
+          await _putDay(day, const []);
+        } else {
+          final last = before.where((entry) => !entry.isFromHealth).lastOrNull;
+          await _service.saveDailyWeight(
+            kg,
+            last == null
+                ? day.add(const Duration(hours: 12))
+                : last.timestamp.toLocal().add(_later),
+          );
+        }
+        return () => _queue.run(() => _putBack(day, before));
+      });
+
+  /// The health app only takes a change with a later time than before.
+  static const _later = Duration(milliseconds: 1);
+
+  List<WeightEntry> _entriesOn(DateTime day) => [
+    for (final entry in data?.weightHistory ?? const <WeightEntry>[])
+      if (_dayOf(entry) == day) entry,
+  ];
+
+  Future<void> _putBack(DateTime day, List<WeightEntry> before) {
+    final times = {
+      for (final entry in _entriesOn(day)) entry.id: entry.timestamp,
+    };
+    return _putDay(day, [
+      for (final entry in before)
+        if (times[entry.id] case final time? when time.isAfter(entry.timestamp))
+          WeightEntry(
+            id: entry.id,
+            timestamp: time.add(_later),
+            value: entry.value,
+          )
+        else
+          entry,
+    ]);
+  }
+
+  Future<void> _putDay(DateTime day, List<WeightEntry> entries) async {
+    final kept = {for (final entry in entries) entry.id};
+    final gone = [
+      for (final entry in _entriesOn(day))
+        if (!kept.contains(entry.id)) entry.id,
+    ];
+    if (gone.isNotEmpty) await onWeightsDeleted?.call(gone);
+    await _service.putWeightsOfDay(day, entries);
+  }
+
+  static DateTime _dayOf(WeightEntry entry) {
+    final time = entry.timestamp.toLocal();
+    return DateTime(time.year, time.month, time.day);
+  }
 
   /// Stores what was [found] in the health app and removes the entries with the
   /// ids [gone].

@@ -31,6 +31,10 @@ class Saved extends ChangeNotifier implements ProfileStore {
     writes.add('weight');
     bodyWeight = kg;
   }
+
+  @override
+  Future<Undo> changeBodyWeight(DateTime day, double? kg) =>
+      throw UnimplementedError();
 }
 
 class Plans extends ChangeNotifier implements PlanStore {

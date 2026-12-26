@@ -68,6 +68,18 @@ class UserService with ChangeNotifier {
     notifyListeners();
   }
 
+  /// Makes [entries] all there is of the local [day], also of what came from
+  /// the health app.
+  Future<void> putWeightsOfDay(DateTime day, List<WeightEntry> entries) async {
+    final profile = _currentProfile;
+    if (profile == null) {
+      throw StateError('No user profile loaded');
+    }
+    final history = await _weightEntryDao.putDay(profile.id, day, entries);
+    _currentProfile = profile.copyWith(weightHistory: history);
+    notifyListeners();
+  }
+
   /// Stores what was read from the health app of the phone.
   Future<void> keepHealthWeights(
     List<WeightEntry> found, {
