@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/app/zenith_app.dart';
 import 'package:zenith/dev/debug_app.dart';
 
 import '../helpers/redesign_checks.dart';
@@ -68,5 +69,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Debug'), findsOneWidget, reason: name);
     }
+  });
+
+  testWidgets('waits for a window with a size', (tester) async {
+    addTearDown(tester.view.reset);
+    tester.view.physicalSize = Size.zero;
+    await tester.pumpWidget(const DebugApp());
+    expect(find.byType(ZenithApp), findsNothing);
+
+    tester.view.reset();
+    await tester.pump();
+
+    expect(find.byType(ZenithApp), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

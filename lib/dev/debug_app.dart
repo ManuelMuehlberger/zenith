@@ -64,15 +64,19 @@ class _DebugAppState extends State<DebugApp> {
   });
 
   @override
-  Widget build(BuildContext context) => Listener(
-    onPointerDown: _down,
-    onPointerUp: _up,
-    onPointerCancel: _up,
-    child: ZenithApp(
-      // A new key drops all pages and the state of the tabs.
-      key: ObjectKey(_stores),
-      stores: _stores,
-      navigatorKey: _navigator,
-    ),
-  );
+  Widget build(BuildContext context) {
+    // The first frame of an iPhone can come before the window has a size.
+    if (MediaQuery.sizeOf(context).isEmpty) return const SizedBox.shrink();
+    return Listener(
+      onPointerDown: _down,
+      onPointerUp: _up,
+      onPointerCancel: _up,
+      child: ZenithApp(
+        // A new key drops all pages and the state of the tabs.
+        key: ObjectKey(_stores),
+        stores: _stores,
+        navigatorKey: _navigator,
+      ),
+    );
+  }
 }
