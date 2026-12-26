@@ -101,7 +101,8 @@ class _HomePageState extends State<HomePage> {
       DeckAction.week => _openHistory(),
     },
     onAction: () => switch (workout.action) {
-      DeckAction.start || DeckAction.resume => unawaited(_start(workout.plan)),
+      DeckAction.start => unawaited(_start(workout.plan)),
+      DeckAction.resume => unawaited(Routes.runningWorkout(context)),
       DeckAction.past => _openWorkout(workout.pastId!),
       DeckAction.week => _openHistory(),
     },

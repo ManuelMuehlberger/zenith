@@ -178,6 +178,22 @@ void main() {
     expect(other.session.current?.exercises, isEmpty);
   });
 
+  testWidgets('a workout started from a plan continues without a question', (
+    tester,
+  ) async {
+    final stores = sample();
+    await stores.session.start(stores.plans.plans.first);
+    final open = stores.session.current;
+    expect(open?.planId, isNotNull);
+    await pumpHome(tester, stores);
+
+    await tester.tap(find.text('Continue workout'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RunningWorkoutPage), findsOneWidget);
+    expect(stores.session.current?.planId, open?.planId);
+  });
+
   testWidgets('it reads once per change, not for swiping or the calendar', (
     tester,
   ) async {
