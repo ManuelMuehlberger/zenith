@@ -60,6 +60,8 @@ void main() {
     await pumpHome(tester, sample(SampleVariant.firstDay));
     expect(find.byType(DeckCard), findsNWidgets(3));
     // Never done workouts list their exercises like all others.
+    await tester.tap(find.bySemanticsLabel('Show the exercises').first);
+    await tester.pumpAndSettle();
     expect(find.text('and 1 more, about 50 min'), findsWidgets);
     expect(find.byType(InsightTiles), findsNothing);
     expect(find.byType(MonthCard), findsOneWidget);
@@ -124,6 +126,34 @@ void main() {
     expect(find.byType(HistoryPage), findsOneWidget);
   });
 
+  testWidgets('what was done today opens, and so does its week', (
+    tester,
+  ) async {
+    Future<void> opens(int workouts, String button, Type page) async {
+      final stores = sample();
+      stores.data
+        ..history.clear()
+        ..history.addAll([
+          for (var i = 0; i < workouts; i++)
+            workoutAt(DateTime(2026, 12, 22, 17 - i), id: 'w$i'),
+        ]);
+      await pumpHome(tester, stores);
+      await tester.tap(find.text(button));
+      await tester.pumpAndSettle();
+      expect(find.byType(page), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+
+      await pumpHome(tester, stores);
+      await tester.tap(find.byType(DeckCard).first, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.byType(page), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    }
+
+    await opens(1, 'See workout', PastWorkoutPage);
+    await opens(3, 'See the week', HistoryPage);
+  });
+
   testWidgets('the empty workout starts, a running one continues', (
     tester,
   ) async {
@@ -146,6 +176,46 @@ void main() {
     await tester.tap(find.text('Empty workout'));
     await tester.pumpAndSettle();
     expect(other.session.current?.exercises, isEmpty);
+  });
+
+  testWidgets('a workout started from a plan continues without a question', (
+    tester,
+  ) async {
+    final stores = sample();
+    await stores.session.start(stores.plans.plans.first);
+    final open = stores.session.current;
+    expect(open?.planId, isNotNull);
+    await pumpHome(tester, stores);
+
+    await tester.tap(find.text('Continue workout'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RunningWorkoutPage), findsOneWidget);
+    expect(stores.session.current?.planId, open?.planId);
+  });
+
+  testWidgets('a workout started from the second card shows at once', (
+    tester,
+  ) async {
+    final stores = sample();
+    await pumpHome(tester, stores);
+    await tester.fling(
+      find.byType(SingleChildScrollView),
+      const Offset(-80, 0),
+      800,
+    );
+    await tester.pumpAndSettle();
+    final cards = find.byType(DeckCard);
+    expect(tester.getTopLeft(cards.at(1)).dx, 34);
+
+    await stores.session.start(stores.plans.plans.last);
+    await tester.pumpAndSettle();
+
+    expect(tester.getTopLeft(cards.first).dx, 12);
+    expect(
+      find.descendant(of: cards.first, matching: find.text('Continue workout')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('it reads once per change, not for swiping or the calendar', (

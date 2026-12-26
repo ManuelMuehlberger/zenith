@@ -30,6 +30,8 @@ const _styles = [
   CoverStyle.horizon,
   CoverStyle.rings,
   CoverStyle.bloom,
+  CoverStyle.thread,
+  CoverStyle.braid,
 ];
 
 /// Plans and folders on top of [WorkoutTemplateService]. When a plan was last

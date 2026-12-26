@@ -2,10 +2,11 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../domain/stores.dart';
+import '../domain/stores.dart';
 
 /// Rebuilds [builder] each time a whole second has passed since [anchor], and
 /// nothing around it.
+// policy: allow-public-api for clocks that show seconds.
 class SecondTicker extends StatefulWidget {
   const SecondTicker({
     required this.anchor,

@@ -181,7 +181,7 @@ Represents a reusable workout template that users create to define their workout
 | `notes` | String | Nullable | Additional notes for the workout template. |
 | `lastUsed` | String | Nullable | ISO8601 timestamp of when the template was last used to start a workout. |
 | `orderIndex` | int | Nullable | The order index for sorting templates within a folder. |
-| `coverStyle` | String | Nullable | 'mosaic', 'rings', 'horizon' or 'bloom'. |
+| `coverStyle` | String | Nullable | 'mosaic', 'rings', 'horizon', 'bloom', 'thread' or 'braid'. |
 | `coverColor` | String | Nullable | 'orange', 'peach', 'steel', 'night' or 'white'. |
 
 ### `Workout`
@@ -396,7 +396,7 @@ The upgrade (`RedesignMigration.run`) adds the columns for the redesign.
 
 *   **Profile**: `figure` is 'male' if `gender` is 'male', else 'female'. `weeklyGoal`, `restSeconds` and `vibrate` get their defaults.
 *   **One level of folders**: everything in a nested folder moves to the outermost folder above it, listed as before (a folder's own workouts, then those of its subfolders), and the nested folders are removed. A folder whose parent is missing or that is part of a circle counts as outermost and goes to the end of the list. Workouts in a folder that does not exist move to no folder. No workout is deleted. Folders can no longer be created in or moved into another folder.
-*   **Covers** (`CoverAssignment`): templates rotate in list order through the styles mosaic, horizon, rings, bloom and the colours orange, peach, steel, night, white. A workout copies its template, or the workout it was started from. The others share one cover per name, continuing the rotation. New templates and workouts follow the same rules when the DAO inserts them. The models leave the two columns out of a write when they are unknown, so an update never erases a cover.
+*   **Covers** (`CoverAssignment`): templates rotate in list order through the styles mosaic, horizon, rings, bloom, thread, braid and the colours orange, peach, steel, night, white. A workout copies its template, or the workout it was started from. The others share one cover per name, continuing the rotation. New templates and workouts follow the same rules when the DAO inserts them. The models leave the two columns out of a write when they are unknown, so an update never erases a cover.
 
 ## Version 20
 

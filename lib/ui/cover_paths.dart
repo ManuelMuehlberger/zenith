@@ -8,6 +8,12 @@ import 'dart:ui';
 
 import '../domain/cover.dart';
 import '../theme/palettes.dart';
+import 'cover/cover_strands.dart';
+
+/// What a stroke of a thread or a braid is: a strand in front or behind, the
+/// gap around one that passes over others, or the light on it.
+// policy: allow-public-api part of the cover component.
+enum CoverPart { front, back, gap, shine }
 
 /// One path of a cover, filled or stroked.
 // policy: allow-public-api part of the cover component.
@@ -19,6 +25,8 @@ class CoverShape {
     this.strokeWidth = 0,
     this.transform,
     this.ringRadius,
+    this.step,
+    this.part = CoverPart.front,
   });
   final String d;
   final Color? fill;
@@ -31,7 +39,17 @@ class CoverShape {
   /// Set for the ring of an exercise with one set. Its arc starts and ends
   /// almost in the same point, so it is painted as a circle of this radius.
   final double? ringRadius;
+
+  /// The step that brings this shape, counted from 0, where the order of the
+  /// shapes does not tell it.
+  final int? step;
+  final CoverPart part;
 }
+
+/// Shapes [from] to [to] of a cover, without the last, that belong to one step
+/// and are painted after each other.
+// policy: allow-public-api part of the cover component.
+typedef CoverRun = ({int step, int from, int to});
 
 /// The geometry of one cover.
 // policy: allow-public-api part of the cover component.
@@ -41,6 +59,7 @@ class CoverArt {
     required this.shapes,
     required this.sets,
     required this.shapesPerStep,
+    this.strands = false,
     this.ghost = false,
   });
   final Color background;
@@ -50,11 +69,29 @@ class CoverArt {
   final int sets;
 
   /// Shapes that appear together while the cover is built up: a tile and its
-  /// ground, an arc, a hill or a petal.
+  /// ground, an arc, a hill or a petal. Not used for [strands].
   final int shapesPerStep;
+
+  /// A thread or a braid. Its shapes carry their own step, because they are not
+  /// painted in the order of the sets, and it has a step for each set.
+  final bool strands;
   final bool ghost;
 
-  int get steps => (shapes.length / shapesPerStep).ceil();
+  int get steps => strands ? sets : (shapes.length / shapesPerStep).ceil();
+
+  int stepOf(int shape) => shapes[shape].step ?? shape ~/ shapesPerStep;
+
+  /// All shapes in the order they are painted.
+  List<CoverRun> get runs {
+    final runs = <CoverRun>[];
+    var from = 0;
+    for (var i = 1; i <= shapes.length; i++) {
+      if (i < shapes.length && stepOf(i) == stepOf(from)) continue;
+      runs.add((step: stepOf(from), from: from, to: i));
+      from = i;
+    }
+    return runs;
+  }
 
   /// How many steps are there once [visibleSets] sets are. All of them without
   /// a number, and always for the ghost.
@@ -89,14 +126,25 @@ const _families = [
 /// Two units larger than its cell, so that no gap shows between tiles.
 const _tileGround = 'M0 0 H102 V102 H0 Z';
 
-/// Computes the picture of [spec].
+/// The exercises a cover is drawn from: those with sets, or without any the
+/// workout that stands in (CV3).
 // policy: allow-public-api part of the cover component.
-CoverArt coverArt(CoverSpec spec) {
+({List<CoverExercise> rows, bool isGhost}) coverRows(CoverSpec spec) {
   final own = [
     for (final e in spec.exercises)
       if (e.sets > 0) e,
   ];
-  final rows = own.isEmpty ? _ghost : own;
+  return (rows: own.isEmpty ? _ghost : own, isGhost: own.isEmpty);
+}
+
+/// The path data of the tile of [family] on a square of 100.
+// policy: allow-public-api part of the cover component.
+String familyShape(CoverFamily family) => _families[family.index];
+
+/// Computes the picture of [spec].
+// policy: allow-public-api part of the cover component.
+CoverArt coverArt(CoverSpec spec) {
+  final (:rows, :isGhost) = coverRows(spec);
   final sets = rows.fold(0, (sum, e) => sum + e.sets);
   final color = spec.color.index;
   final shapes = switch (spec.style) {
@@ -104,7 +152,11 @@ CoverArt coverArt(CoverSpec spec) {
     CoverStyle.rings => _rings(rows, color),
     CoverStyle.horizon => _horizon(rows, sets, color),
     CoverStyle.bloom => _bloom(rows, color),
+    CoverStyle.thread => threadShapes(rows, sets, color),
+    CoverStyle.braid => braidShapes(rows, color),
   };
+  final strands =
+      spec.style == CoverStyle.thread || spec.style == CoverStyle.braid;
   return CoverArt(
     background: CoverPalette.covers[color].first,
     shapes: shapes,
@@ -112,13 +164,14 @@ CoverArt coverArt(CoverSpec spec) {
     shapesPerStep: spec.style == CoverStyle.mosaic
         ? 2
         : math.max(1, (shapes.length / sets).ceil()),
-    ghost: own.isEmpty,
+    strands: strands,
+    ghost: isGhost,
   );
 }
 
 /// The shapes that are gold for set [set] of exercise [exercise], both counted
 /// from 0 among those with sets (CO7): the piece of the set, its tile and the
-/// shape on it, the sun or the petal of the exercise.
+/// shape on it, the sun, the petal of the exercise, the loop or the stripe.
 // policy: allow-public-api part of the cover component.
 Map<int, Color> goldShapes(
   CoverSpec spec, {
@@ -143,6 +196,12 @@ Map<int, Color> goldShapes(
     CoverStyle.rings => {piece: onPeach},
     CoverStyle.horizon => {0: onPeach},
     CoverStyle.bloom => {exercise: onPeach},
+    CoverStyle.thread || CoverStyle.braid => goldStrands(
+      coverArt(spec).shapes,
+      spec.color.index,
+      piece,
+      onPeach,
+    ),
   };
 }
 

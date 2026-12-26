@@ -36,6 +36,7 @@ enum ZIcon {
   expand,
   figure,
   waves,
+  list,
   warmUp,
   windDown,
 }

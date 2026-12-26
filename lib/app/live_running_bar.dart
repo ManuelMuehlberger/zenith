@@ -4,10 +4,10 @@ import '../domain/cover_spec.dart';
 import '../domain/session.dart';
 import '../domain/set_kind.dart';
 import '../domain/stores.dart';
-import '../features/running/second_ticker.dart';
 import '../theme/zenith_tokens.dart';
 import '../ui/cover.dart';
 import '../ui/navigation.dart';
+import '../ui/second_ticker.dart';
 
 /// The running bar with its clock. Only the bar is rebuilt each second.
 class LiveRunningBar extends StatelessWidget {
