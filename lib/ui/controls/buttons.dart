@@ -129,6 +129,7 @@ class ZSmallButton extends StatelessWidget {
 
   Color? _fill(ZColors z) => switch (kind) {
     _ when dashed || kind == ZSmallKind.quiet => null,
+    ZSmallKind.raised when onDark => z.onNight,
     _ when onDark => z.trainingRaised,
     _ when onPressed == null => z.line,
     ZSmallKind.raised => z.card,
@@ -141,7 +142,7 @@ class ZSmallButton extends StatelessWidget {
     final raised = kind == ZSmallKind.raised && !onDark;
     final color = onPressed == null
         ? (onDark ? z.onNightSoft : z.inkSoft)
-        : (onDark ? z.onNight : z.ink);
+        : (onDark && kind != ZSmallKind.raised ? z.onNight : z.ink);
     return ZTap(
       label: label,
       onTap: onPressed,
