@@ -9,7 +9,7 @@ void main() {
   test('three waves reach down to the edge of the card', () {
     final waves = [
       for (final call in callsOf((card) => paintSea(card, 110), #drawPath))
-        if ((call.positionalArguments[1] as Paint).maskFilter == null)
+        if ((call.positionalArguments[1] as Paint).style == PaintingStyle.fill)
           (
             (call.positionalArguments[1] as Paint).color.toARGB32(),
             (call.positionalArguments[0] as Path).getBounds(),

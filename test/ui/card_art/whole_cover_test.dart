@@ -69,6 +69,18 @@ void main() {
     expect(petals(const [3, 3, 3]), 6);
   });
 
+  test('nothing is blurred, that is too slow while swiping', () {
+    for (final style in CoverStyle.values) {
+      final paths = callsOf(
+        (card) => paintWholeCover(card, cover(style)),
+        #drawPath,
+      );
+      for (final call in paths) {
+        expect((call.positionalArguments[1] as Paint).maskFilter, isNull);
+      }
+    }
+  });
+
   test('cardio alone has soft hills', () {
     final hills = callsOf(
       (card) => paintWholeCover(
@@ -77,7 +89,11 @@ void main() {
       ),
       #drawPath,
     );
-    // The sun, then four hills with their soft edges.
-    expect(hills, hasLength(9));
+    final filled = hills.where(
+      (call) =>
+          (call.positionalArguments[1] as Paint).style == PaintingStyle.fill,
+    );
+    // The sun, then four hills.
+    expect(filled, hasLength(5));
   });
 }

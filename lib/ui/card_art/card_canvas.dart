@@ -71,16 +71,30 @@ class CardCanvas {
       ..blendMode = BlendMode.clear,
   );
 
-  /// With a soft edge on what is behind it.
+  /// With a soft edge on what is behind it: faint lines that add up to the
+  /// falloff of a blur. A blur itself is too slow for every frame of a swipe.
   void raised(Path path, Color color) {
-    canvas.drawPath(
-      path.shift(const Offset(0, -2)),
-      Paint()
-        ..color = CardArtPalette.edge
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5),
-    );
+    const edge = CardArtPalette.edge;
+    for (final (width, share) in _falloff) {
+      canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = width
+          ..color = edge.withValues(alpha: edge.a * share),
+      );
+    }
     fill(path, color);
   }
+
+  static const _falloff = [
+    (13.0, 0.05),
+    (10.0, 0.08),
+    (7.6, 0.13),
+    (5.2, 0.16),
+    (2.8, 0.19),
+  ];
 
   /// A round strand: a dark edge, its colour and the light on it.
   void tube(
