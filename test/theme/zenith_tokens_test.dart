@@ -53,6 +53,10 @@ void main() {
     },
   );
 
+  test('the body glides slowly enough to be followed', () {
+    expect(ZMotion.bodyGlide, const Duration(milliseconds: 800));
+  });
+
   test('gold is the pair of CO7', () {
     const z = ZColors.light;
     expect(z.goldMark, const Color(0xFFF3D48E));

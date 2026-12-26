@@ -8,6 +8,7 @@ import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/history.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
+import 'package:zenith/domain/volume_focus.dart';
 import 'package:zenith/features/home/home_data.dart';
 import 'package:zenith/ui/medals.dart';
 
@@ -62,6 +63,13 @@ void main() {
     expect(data.deck[1].note, 'Last trained on Saturday');
     expect(data.volume?.sets, 39);
     expect(data.volume?.muscleText, contains('Chest'));
+    // The latest day was a Leg day.
+    expect(data.volume?.focus.view, VolumeView.legs);
+    expect(data.volume?.subtitle, 'legs, 7 days');
+    expect(
+      data.volume?.label,
+      'Volume, ${data.volume?.title} for legs in the last 7 days',
+    );
     // Yesterday's body weight medal is the newest.
     expect(data.award?.heading, 'New medal');
     expect(data.award?.title, 'Your body weight');
