@@ -331,6 +331,8 @@ void main() {
       'Rings',
       'Horizon',
       'Bloom',
+      'Thread',
+      'Braid',
     ]);
   });
 }

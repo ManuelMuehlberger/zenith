@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/features/home/deck_swipe.dart';
 import 'package:zenith/features/home/workout_deck.dart';
 
 import 'home_harness.dart';
@@ -22,6 +23,23 @@ void main() {
     expect(left(tester, 0), 12);
     expect(tester.getSize(find.byKey(const ValueKey(0))).width, 322);
     expect(left(tester, 1), 344);
+  });
+
+  testWidgets('it tells its cards how far they are from the middle', (
+    tester,
+  ) async {
+    await pumpPart(tester, deck(3));
+    double place(int i) =>
+        DeckSwipe.of(tester.element(find.byKey(ValueKey(i)))).value;
+    await tester.fling(
+      find.byType(SingleChildScrollView),
+      const Offset(-80, 0),
+      800,
+    );
+    await tester.pumpAndSettle();
+    expect(place(0), greaterThan(0.8));
+    expect(place(1), closeTo(0, 0.001));
+    expect(place(2), lessThan(-0.8));
   });
 
   testWidgets('a swipe brings one card into the middle', (tester) async {

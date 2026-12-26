@@ -60,6 +60,8 @@ void main() {
     await pumpHome(tester, sample(SampleVariant.firstDay));
     expect(find.byType(DeckCard), findsNWidgets(3));
     // Never done workouts list their exercises like all others.
+    await tester.tap(find.bySemanticsLabel('Show the exercises').first);
+    await tester.pumpAndSettle();
     expect(find.text('and 1 more, about 50 min'), findsWidgets);
     expect(find.byType(InsightTiles), findsNothing);
     expect(find.byType(MonthCard), findsOneWidget);
@@ -122,6 +124,34 @@ void main() {
     await tester.tap(find.bySemanticsLabel('All workouts, 51'));
     await tester.pumpAndSettle();
     expect(find.byType(HistoryPage), findsOneWidget);
+  });
+
+  testWidgets('what was done today opens, and so does its week', (
+    tester,
+  ) async {
+    Future<void> opens(int workouts, String button, Type page) async {
+      final stores = sample();
+      stores.data
+        ..history.clear()
+        ..history.addAll([
+          for (var i = 0; i < workouts; i++)
+            workoutAt(DateTime(2026, 12, 22, 17 - i), id: 'w$i'),
+        ]);
+      await pumpHome(tester, stores);
+      await tester.tap(find.text(button));
+      await tester.pumpAndSettle();
+      expect(find.byType(page), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+
+      await pumpHome(tester, stores);
+      await tester.tap(find.byType(DeckCard).first, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.byType(page), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    }
+
+    await opens(1, 'See workout', PastWorkoutPage);
+    await opens(3, 'See the week', HistoryPage);
   });
 
   testWidgets('the empty workout starts, a running one continues', (

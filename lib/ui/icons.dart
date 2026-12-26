@@ -36,6 +36,7 @@ enum ZIcon {
   expand,
   figure,
   waves,
+  list,
 }
 
 /// A drawing on 24 × 24: strokes [width] wide and, for a few, filled shapes,

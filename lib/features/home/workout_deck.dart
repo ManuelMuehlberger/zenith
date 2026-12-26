@@ -5,10 +5,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../theme/zenith_tokens.dart';
 import 'deck_card.dart';
+import 'deck_swipe.dart';
 
 /// The cards side by side, one after the other into the middle, the next one
 /// visible at the edge. It reaches over the page margin to the screen edges.
-class WorkoutDeck extends StatelessWidget {
+class WorkoutDeck extends StatefulWidget {
   const WorkoutDeck({required this.cards, required this.last, super.key});
   final List<Widget> cards;
 
@@ -19,33 +20,58 @@ class WorkoutDeck extends StatelessWidget {
   static const double _rest = 68;
 
   @override
+  State<WorkoutDeck> createState() => _WorkoutDeckState();
+}
+
+class _WorkoutDeckState extends State<WorkoutDeck> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final width = constraints.maxWidth + 2 * ZSize.margin;
-      final card = width - _rest;
+      final card = width - WorkoutDeck._rest;
+      final stride = card + ZSize.gap;
+      // Where the first card would have to scroll to be in the middle.
+      final first = ZSize.margin + card / 2 - width / 2;
       return OverflowBox(
         minWidth: width,
         maxWidth: width,
         fit: OverflowBoxFit.deferToChild,
         child: SingleChildScrollView(
           key: const PageStorageKey('home-deck'),
+          controller: _scroll,
           scrollDirection: Axis.horizontal,
           // Keeps the focus outline whole.
           clipBehavior: Clip.none,
           padding: const EdgeInsets.symmetric(horizontal: ZSize.margin),
           physics: _SnapPhysics(
-            stride: card + ZSize.gap,
-            count: cards.length,
-            // Where the first card would have to scroll to be in the middle.
-            first: ZSize.margin + card / 2 - width / 2,
+            stride: stride,
+            count: widget.cards.length,
+            first: first,
           ),
           child: IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: ZSize.gap,
               children: [
-                for (final child in cards) SizedBox(width: card, child: child),
-                SizedBox(width: EmptyWorkoutCard.width, child: last),
+                for (final (i, child) in widget.cards.indexed)
+                  SizedBox(
+                    width: card,
+                    child: DeckSwipe(
+                      scroll: _scroll,
+                      stop: first + i * stride,
+                      stride: stride,
+                      child: child,
+                    ),
+                  ),
+                SizedBox(width: EmptyWorkoutCard.width, child: widget.last),
               ],
             ),
           ),

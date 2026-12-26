@@ -44,6 +44,11 @@ Future<void> _horizon(WidgetTester tester) =>
 
 Future<void> _rings(WidgetTester tester) => _coverAs(tester, 'Rings', 'steel');
 
+Future<void> _thread(WidgetTester tester) =>
+    _coverAs(tester, 'Thread', 'white');
+
+Future<void> _braid(WidgetTester tester) => _coverAs(tester, 'Braid', 'steel');
+
 /// A drawn landscape stands for a picture of one's own.
 Future<String?> _drawn() async {
   final path = '${Directory.systemTemp.path}/cover_scene.bmp';
@@ -87,4 +92,6 @@ const planScenes = <Scene>[
   Scene('plan-cover--bloom-peach', page: _plan, act: _bloom),
   Scene('plan-cover--horizon-night', page: _plan, act: _horizon),
   Scene('plan-cover--rings-steel', page: _plan, act: _rings),
+  Scene('plan-cover--thread-white', page: _plan, act: _thread),
+  Scene('plan-cover--braid-steel', page: _plan, act: _braid),
 ];

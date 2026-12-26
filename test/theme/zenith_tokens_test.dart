@@ -58,6 +58,10 @@ void main() {
     expect(ZMotion.bodyGlide, const Duration(milliseconds: 800));
   });
 
+  test('a cover rises calmly', () {
+    expect(ZMotion.coverRises, const Duration(milliseconds: 900));
+  });
+
   test('gold is the pair of CO7', () {
     const z = ZColors.light;
     expect(z.goldMark, const Color(0xFFF3D48E));

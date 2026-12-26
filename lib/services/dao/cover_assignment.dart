@@ -6,7 +6,14 @@ import 'package:sqflite/sqflite.dart';
 class CoverAssignment {
   const CoverAssignment._();
 
-  static const List<String> _styles = ['mosaic', 'horizon', 'rings', 'bloom'];
+  static const List<String> _styles = [
+    'mosaic',
+    'horizon',
+    'rings',
+    'bloom',
+    'thread',
+    'braid',
+  ];
   static const List<String> _colors = [
     'orange',
     'peach',

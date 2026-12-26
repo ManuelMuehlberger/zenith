@@ -6,12 +6,12 @@ import '../../domain/session.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/press.dart';
+import '../../ui/second_ticker.dart';
 import 'best_views.dart';
 import 'card_face.dart';
 import 'card_sizes.dart';
 import 'face_context.dart';
 import 'running_controller.dart';
-import 'second_ticker.dart';
 
 /// Between two sets the card is small: the time, what comes next, "+30 s" and
 /// "Skip". No set can be logged.

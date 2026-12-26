@@ -528,6 +528,16 @@ final _mood5 = _Art(
     ..quadraticBezierTo(12, 19.4, 16.5, 13.8),
 );
 
+final _list = _Art(
+  Path()
+    ..moveTo(5, 7)
+    ..lineTo(19, 7)
+    ..moveTo(5, 12)
+    ..lineTo(19, 12)
+    ..moveTo(5, 17)
+    ..lineTo(14, 17),
+);
+
 _Art _iconArt(ZIcon icon) => switch (icon) {
   ZIcon.back => _back,
   ZIcon.next => _next,
@@ -556,6 +566,7 @@ _Art _iconArt(ZIcon icon) => switch (icon) {
   ZIcon.expand => _expand,
   ZIcon.figure => _figure,
   ZIcon.waves => _waves,
+  ZIcon.list => _list,
 };
 
 _Art _equipmentArt(Equipment equipment) => switch (equipment) {

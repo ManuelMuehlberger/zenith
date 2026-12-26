@@ -302,8 +302,8 @@ void main() {
         't2': 'horizon peach',
         't3': 'rings steel',
         't4': 'bloom night',
-        't5': 'mosaic white',
-        't6': 'horizon orange',
+        't5': 'thread white',
+        't6': 'braid orange',
       });
     });
 

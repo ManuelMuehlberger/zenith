@@ -1,19 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/calendar.dart';
-import '../../domain/cover.dart';
-import '../../domain/cover_spec.dart';
 import '../../domain/history.dart';
 import '../../domain/insights.dart';
 import '../../domain/muscle.dart';
-import '../../domain/plan.dart';
 import '../../domain/profile.dart';
-import '../../domain/session.dart';
 import '../../domain/stores.dart';
 import '../../domain/volume_focus.dart';
 import '../../domain/wording.dart';
 import '../../ui/awards.dart';
 import '../../ui/medals.dart';
+import 'home_deck.dart';
 import 'home_words.dart';
 
 /// A new best or medal older than this gives way to the latest milestone.
@@ -30,40 +27,6 @@ const _usualWorkouts = 8;
 
 /// How long the day of every 50th workout stays gold.
 const _goldDays = 7;
-
-/// How many exercises a card lists.
-const _listed = 3;
-
-/// One exercise on a card: its name and how much of it.
-typedef CardRow = ({String name, String amount});
-
-/// A workout of the deck: a suggestion, or the one that is running.
-class DeckWorkout {
-  const DeckWorkout({
-    required this.name,
-    required this.cover,
-    this.plan,
-    this.running = false,
-    this.note,
-    this.rows = const [],
-    this.footer,
-  });
-  final String name;
-  final CoverSpec cover;
-
-  /// Null for a running workout.
-  final WorkoutPlan? plan;
-  final bool running;
-
-  /// The line below the name.
-  final String? note;
-
-  /// The first exercises, of a running workout the next unfinished ones.
-  final List<CardRow> rows;
-
-  /// `and 1 more, about 50 min`
-  final String? footer;
-}
 
 /// The medal tile: a new best or medal, or the next one when it is close.
 class HomeAward {
@@ -166,7 +129,6 @@ class HomeData {
     final profile = stores.profile.profile;
     final unit = profile?.unit ?? WeightUnit.kg;
     final history = stores.history.workouts;
-    final running = stores.session.current;
     final insights = stores.insights;
     final goal = countText(profile?.weeklyGoal ?? 3, 'workout');
     final moments = insights.goldMoments();
@@ -182,7 +144,7 @@ class HomeData {
       goldDay: year == null ? _goldDay(stores, moments, today) : null,
       figure: profile?.figure ?? FigureShape.female,
       hasPlans: stores.plans.plans.isNotEmpty,
-      deck: _deck(running, insights.suggestions(), today),
+      deck: readDeck(stores, today),
       history: history,
       volume: history.isEmpty
           ? null
@@ -256,90 +218,6 @@ HomeVolume _volume(InsightsReader insights, VolumeFocus focus) {
     },
   );
 }
-
-List<DeckWorkout> _deck(
-  RunningWorkout? running,
-  List<WorkoutSuggestion> suggestions,
-  DateTime today,
-) {
-  final rest = [
-    for (final suggestion in suggestions)
-      if (running?.planId == null || suggestion.plan.id != running!.planId)
-        suggestion,
-  ];
-  return [
-    if (running != null) _running(running),
-    for (final (index, suggestion) in rest.indexed)
-      _suggested(
-        suggestion,
-        today,
-        // Only the first card of the deck says why.
-        first: running == null && index == 0,
-      ),
-  ];
-}
-
-DeckWorkout _suggested(
-  WorkoutSuggestion suggestion,
-  DateTime today, {
-  required bool first,
-}) {
-  final plan = suggestion.plan;
-  final done = plan.lastDone;
-  final rested = suggestion.restedMuscles;
-  final more = plan.exercises.length - _listed;
-  final minutes = plannedMinutes(plan);
-  return DeckWorkout(
-    name: _name(plan.name),
-    cover: plan.cover,
-    plan: plan,
-    note: done == null
-        ? null
-        : first && rested.isNotEmpty
-        ? restedText(rested)
-        : lastTrainedText(done, today),
-    rows: [
-      for (final planned in plan.exercises.take(_listed))
-        (name: planned.exercise.name, amount: planText(planned.sets)),
-    ],
-    footer: minutes == 0
-        ? null
-        : more > 0
-        ? 'and $more more, about $minutes min'
-        : 'About $minutes min',
-  );
-}
-
-DeckWorkout _running(RunningWorkout workout) {
-  final sets = workout.exercises.expand((e) => e.sets);
-  final done = sets.where((set) => set.logged != null).length;
-  final open = [
-    for (final e in workout.exercises)
-      if (e.sets.any((set) => set.logged == null)) e,
-  ];
-  final more = open.length - _listed;
-  return DeckWorkout(
-    name: _name(workout.name),
-    cover: workout.cover,
-    running: true,
-    note: sets.isEmpty
-        ? null
-        : '$done of ${countText(sets.length, 'set')} done',
-    rows: [
-      for (final e in open.take(_listed))
-        (
-          name: e.exercise.name,
-          amount: partSetsText(
-            e.sets.where((set) => set.logged != null).length,
-            e.sets.length,
-          ),
-        ),
-    ],
-    footer: more > 0 ? 'and $more more' : null,
-  );
-}
-
-String _name(String name) => name.isEmpty ? 'Workout' : name;
 
 HomeAward? _award(AppStores stores, DateTime today, WeightUnit unit) {
   final data = AchievementData.read(stores);

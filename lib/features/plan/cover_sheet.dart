@@ -13,14 +13,15 @@ import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
 import 'plan_controller.dart';
 
-const _tile = 76.0;
+const _tile = 88.0;
+const _perRow = 3;
 const _dot = 46.0;
 const _thumbnail = 48.0;
 
 /// The corner of a choice, smaller than a cover of [_tile] has elsewhere.
 const _tileCorner = 16.0;
 
-/// Four styles and five colours, shown at once behind the sheet.
+/// Six styles in rows of three and five colours, shown at once behind the sheet.
 void showCoverSheet(BuildContext context, PlanController controller) =>
     unawaited(
       showZSheet<void>(
@@ -47,27 +48,28 @@ class _Content extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 10),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: 12,
-            runSpacing: 14,
-            children: [
-              for (final style in CoverStyle.values)
-                _StyleTile(
-                  CoverSpec(
-                    style: style,
-                    color: plan.color,
-                    exercises: exercises,
+        for (var first = 0; first < CoverStyle.values.length; first += _perRow)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 14),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 12,
+              runSpacing: 14,
+              children: [
+                for (final style in CoverStyle.values.skip(first).take(_perRow))
+                  _StyleTile(
+                    CoverSpec(
+                      style: style,
+                      color: plan.color,
+                      exercises: exercises,
+                    ),
+                    selected: plan.coverImage == null && style == plan.style,
+                    onTap: () => controller.setStyle(style),
                   ),
-                  selected: plan.coverImage == null && style == plan.style,
-                  onTap: () => controller.setStyle(style),
-                ),
-            ],
+              ],
+            ),
           ),
-        ),
-        const SizedBox(height: 26),
+        const SizedBox(height: 12),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Wrap(

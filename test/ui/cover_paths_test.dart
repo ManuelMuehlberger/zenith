@@ -146,6 +146,24 @@ void main() {
     }
   });
 
+  test('strands are painted over and under, a step for each set', () {
+    for (final style in [CoverStyle.thread, CoverStyle.braid]) {
+      final art = artOf(style, [4, 3, 3]);
+      final order = [for (final run in art.runs) run.step];
+
+      expect(art.steps, 10);
+      expect(order.toSet(), {for (var i = 0; i < 10; i++) i});
+      expect(order.length, greaterThan(10));
+      expect(art.runs.last.to, art.shapes.length);
+    }
+    final tiles = artOf(CoverStyle.mosaic, [2, 1]);
+    expect(tiles.runs, [
+      (step: 0, from: 0, to: 2),
+      (step: 1, from: 2, to: 4),
+      (step: 2, from: 4, to: 6),
+    ]);
+  });
+
   test('an exercise without sets leaves the ghost cover', () {
     final art = artOf(CoverStyle.horizon, [0]);
 

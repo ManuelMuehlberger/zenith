@@ -9,11 +9,15 @@ import 'package:zenith/domain/history.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/domain/plan.dart';
+import 'package:zenith/domain/session.dart';
+import 'package:zenith/domain/volume_focus.dart';
+import 'package:zenith/features/home/deck_card.dart';
+import 'package:zenith/features/home/home_deck.dart';
 import 'package:zenith/features/home/home_page.dart';
+import 'package:zenith/ui/card_art/next_set.dart';
 import 'package:zenith/ui/surfaces.dart';
 import 'package:zenith/features/home/insight_tiles.dart';
 import 'package:zenith/features/home/home_data.dart';
-import 'package:zenith/domain/volume_focus.dart';
 
 import '../../helpers/gold.dart';
 import '../scene.dart';
@@ -280,7 +284,238 @@ Future<void> _goldCalendar(WidgetTester tester) async {
 
 Future<void> _year(WidgetTester tester) => _gold(tester, yearToday);
 
+CoverSpec _cover(CoverStyle style, CoverColor color, List<int> sets) =>
+    CoverSpec(
+      style: style,
+      color: color,
+      exercises: [
+        for (final (i, count) in sets.indexed)
+          CoverExercise(
+            family: const [
+              CoverFamily.chest,
+              CoverFamily.shoulders,
+              CoverFamily.back,
+              CoverFamily.legs,
+            ][i % 4],
+            sets: count,
+            firstReps: 8 + i,
+          ),
+      ],
+    );
+
+/// Every moment of a card, a line for each style in a colour of its own.
+Widget _moments() {
+  final now = DateTime(2026, 12, 22, 18);
+  RestTimer rest(int left) => RestTimer(
+    startedAt: now.subtract(Duration(seconds: 120 - left)),
+    endsAt: now.add(Duration(seconds: left)),
+  );
+  final week = [
+    _cover(CoverStyle.mosaic, CoverColor.orange, const [4, 3, 3, 3]),
+    _cover(CoverStyle.horizon, CoverColor.peach, const [4, 3, 3]),
+  ];
+  const next = NextSet(family: CoverFamily.shoulders, done: 1, sets: 3);
+  const rows = [
+    (name: 'Bench press', amount: '4 × 8'),
+    (name: 'Overhead press', amount: '3 × 8'),
+    (name: 'Incline dumbbell press', amount: '3 × 10'),
+  ];
+  DeckWorkout card(
+    CoverSpec cover,
+    String name,
+    String note, [
+    DeckMoment? moment,
+    DeckAction action = DeckAction.start,
+  ]) => DeckWorkout(
+    name: name,
+    note: note,
+    cover: cover,
+    moment: moment,
+    action: action,
+    rows: action == DeckAction.past || action == DeckAction.week
+        ? const []
+        : rows,
+    footer: 'and 1 more, about 50 min',
+  );
+  const press = 'Overhead press';
+  const set = 'Set 2 of 3, 50 kg × 8';
+  return Material(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(12),
+      child: Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        children: [
+          for (final style in CoverStyle.values)
+            for (final cover in [
+              _cover(style, CoverColor.values[style.index % 5], const [
+                4,
+                3,
+                3,
+                3,
+              ]),
+            ])
+              for (final workout in [
+                card(cover, 'Push day', 'Chest and shoulders are rested'),
+                card(
+                  cover,
+                  press,
+                  set,
+                  const NextSetMoment(next),
+                  DeckAction.resume,
+                ),
+                for (final left in const [100, 30])
+                  card(
+                    cover,
+                    press,
+                    set,
+                    NextSetMoment(next, rest: rest(left)),
+                    DeckAction.resume,
+                  ),
+                card(
+                  cover,
+                  'Done for today',
+                  'Push day, 13 sets in 52 min',
+                  const DoneMoment(),
+                  DeckAction.past,
+                ),
+                card(
+                  cover,
+                  'Push day',
+                  'Start again, about 50 min',
+                  const ReturnMoment(),
+                ),
+                card(
+                  cover,
+                  'Push day',
+                  'One more makes 3 of 3 this week',
+                  WeekMoment(week, open: true),
+                ),
+                card(
+                  cover,
+                  'Week complete',
+                  '3 of 3 workouts',
+                  WeekMoment([...week, cover]),
+                  DeckAction.week,
+                ),
+              ])
+                SizedBox(
+                  width: 322,
+                  height: 320,
+                  child: DeckCard(
+                    workout: workout,
+                    now: () => now,
+                    onOpen: () {},
+                    onAction: () {},
+                  ),
+                ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Workouts on those days with the covers of the plans, newest last.
+Future<void> _daysOf(
+  WidgetTester tester,
+  List<(DateTime, CoverStyle, CoverColor)> days, {
+  int? goal,
+}) async {
+  await _male(tester);
+  final stores = AppScope.of(tester.element(find.byType(HomePage)));
+  if (goal != null) {
+    await stores.profile.save(
+      stores.profile.profile!.copyWith(weeklyGoal: goal),
+    );
+  }
+  final data = (stores.session as SampleSessionStore).data;
+  final base = data.history.first;
+  data
+    ..history.clear()
+    ..history.addAll([
+      for (final (i, (day, style, color)) in days.indexed.toList().reversed)
+        PastWorkout(
+          id: 'day-$i',
+          name: 'Push day',
+          style: style,
+          color: color,
+          startedAt: day,
+          minutes: 52,
+          exercises: base.exercises,
+        ),
+    ])
+    ..changed();
+  await tester.pumpAndSettle();
+}
+
+DateTime _at(int day, [int hour = 9]) => DateTime(2026, 12, day, hour);
+
+Future<void> _oneToGo(WidgetTester tester) => _daysOf(tester, [
+  (_at(21), CoverStyle.mosaic, CoverColor.orange),
+  (_at(21, 18), CoverStyle.bloom, CoverColor.night),
+]);
+Future<void> _doneToday(WidgetTester tester) =>
+    _daysOf(tester, [(_at(22), CoverStyle.thread, CoverColor.night)]);
+Future<void> _weekComplete(WidgetTester tester) => _daysOf(tester, [
+  (_at(21), CoverStyle.mosaic, CoverColor.orange),
+  (_at(21, 18), CoverStyle.bloom, CoverColor.night),
+  (_at(22), CoverStyle.braid, CoverColor.peach),
+]);
+Future<void> _break(WidgetTester tester) =>
+    _daysOf(tester, [(_at(2), CoverStyle.thread, CoverColor.night)]);
+
+/// The rest of the running workout is over.
+Future<void> _nextSet(WidgetTester tester) async {
+  await _male(tester);
+  final stores = AppScope.of(tester.element(find.byType(HomePage)));
+  stores.session.skipRest();
+  await tester.pumpAndSettle();
+}
+
+Future<void> _listed(WidgetTester tester) async {
+  await _male(tester);
+  await tester.tap(find.bySemanticsLabel('Show the exercises').first);
+  await tester.pumpAndSettle();
+}
+
+/// Between the first card and the next one.
+Future<void> _swiped(WidgetTester tester) async {
+  await _male(tester);
+  final deck = find.byKey(const PageStorageKey('home-deck'));
+  tester
+      .state<ScrollableState>(
+        find.descendant(of: deck, matching: find.byType(Scrollable)),
+      )
+      .position
+      .jumpTo(170);
+  await tester.pump();
+}
+
+Future<void> _listedLarge(WidgetTester tester) async {
+  tester.platformDispatcher.textScaleFactorTestValue = 2;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  await _listed(tester);
+}
+
+final _cardScenes = <Scene>[
+  const Scene('home-cards', page: _moments, width: 2660),
+  const Scene('home-card-one-to-go', act: _oneToGo),
+  const Scene('home-card-done', act: _doneToday),
+  const Scene('home-card-week', act: _weekComplete),
+  const Scene('home-card-return', act: _break),
+  const Scene(
+    'home-card-next-set',
+    variant: SampleVariant.running,
+    act: _nextSet,
+  ),
+  const Scene('home-card-list', act: _listed),
+  const Scene('home-card-list-large-text', act: _listedLarge, width: 360),
+  const Scene('home-card-narrow', act: _male, width: 320),
+  const Scene('home-card-swipe', act: _swiped, still: true),
+];
+
 final homeScenes = <Scene>[
+  ..._cardScenes,
   ..._volumeScenes,
   Scene('home-gold-day', act: _goldDay),
   Scene('home-gold-calendar', act: _goldCalendar),
