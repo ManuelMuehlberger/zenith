@@ -55,6 +55,7 @@ class _WavesCardState extends State<WavesCard> {
   /// Worked out again only when what is shown changed.
   WaveModel get _current {
     final controller = widget.controller;
+    final tones = context.art.waves;
     final made = (
       widget.exercises,
       widget.frame,
@@ -62,6 +63,7 @@ class _WavesCardState extends State<WavesCard> {
       controller.muscle,
       controller.picked,
       controller.overallOnly,
+      tones,
     );
     if (made != _made) {
       _made = made;
@@ -69,6 +71,7 @@ class _WavesCardState extends State<WavesCard> {
       _model = WaveModel(
         all: widget.exercises,
         span: WaveSpan(widget.exercises, widget.frame, widget.today),
+        tones: tones,
         muscle: controller.muscle,
         picked: controller.picked,
         overallOnly: controller.overallOnly,
@@ -114,7 +117,7 @@ class _WavesCardState extends State<WavesCard> {
   Widget _card(Widget child) => ClipRRect(
     borderRadius: const BorderRadius.all(Radius.circular(ZSize.cardCorner)),
     child: ColoredBox(
-      color: WavePalette.ground,
+      color: context.art.waves.ground,
       child: DefaultTextStyle.merge(
         style: ZText.body.copyWith(color: WavePalette.text),
         child: child,

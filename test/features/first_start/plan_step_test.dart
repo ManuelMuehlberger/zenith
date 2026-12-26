@@ -5,8 +5,12 @@ import 'package:zenith/domain/cover.dart';
 import 'package:zenith/domain/cover_spec.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/features/first_start/plan_step.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/cover.dart';
+import 'package:zenith/ui/icons.dart';
 
+import '../../helpers/contrast.dart';
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import '../../helpers/test_database.dart';
 import 'first_start_harness.dart';
@@ -85,5 +89,23 @@ void main() {
       tester,
       scrolling(PlanStep(next: next, selected: null, onSelected: (_) {})),
     );
+  });
+
+  testWidgets('the plus stands on a square lighter than a dark card', (
+    tester,
+  ) async {
+    await pumpZ(
+      tester,
+      inDark(
+        scrolling(PlanStep(next: next, selected: null, onSelected: (_) {})),
+      ),
+    );
+
+    final plus = find.byWidgetPredicate(
+      (w) => w is ZGlyph && w.icon == ZIcon.add,
+    );
+    final ground = groundsOf(tester, plus).single;
+    expect(contrastOf(ground, ZColors.dark.card), greaterThan(1.2));
+    expectTextsRead(tester, find.byType(PlanStep));
   });
 }

@@ -10,7 +10,7 @@ import 'package:zenith/features/profile/profile_page.dart';
 import '../../helpers/redesign_checks.dart';
 
 /// All rows are built at this height, so that each one can be tapped.
-const tallSize = Size(390, 1000);
+const tallSize = Size(390, 1080);
 const smallSize = Size(360, 780);
 
 SampleStores sampleStores([SampleVariant variant = SampleVariant.full]) =>

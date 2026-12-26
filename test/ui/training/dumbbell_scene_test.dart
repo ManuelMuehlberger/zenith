@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/theme/palettes.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/training/dumbbell_scene.dart';
 import 'package:zenith/ui/training/solid_plates.dart';
 
@@ -23,5 +25,34 @@ void main() {
       );
       expect(tester.takeException(), isNull);
     }
+  });
+
+  testWidgets('its scale can be read on a dark sheet', (tester) async {
+    final numbers = SolidNumbers();
+    addTearDown(numbers.dispose);
+    final scene = DumbbellScene(
+      marks: const [
+        (shown: 10, kg: 10, own: false),
+        (shown: 12, kg: 12, own: false),
+      ],
+      at: () => 1,
+      numbers: numbers,
+      tones: PickerTones.dark,
+      ink: ZColors.dark.ink,
+    );
+    await pumpZ(
+      tester,
+      CustomPaint(size: const Size(350, DumbbellScene.high), painter: scene),
+      dark: true,
+    );
+
+    expect(
+      find.byWidgetPredicate((w) => w is CustomPaint && w.painter == scene),
+      paints
+        ..rect(color: ZColors.dark.ink)
+        ..rect(color: PickerTones.dark.solidTick)
+        ..rect(color: PlatePalette.solidAccent)
+        ..path(color: PickerTones.dark.solidShade),
+    );
   });
 }

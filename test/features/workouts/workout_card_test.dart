@@ -5,8 +5,11 @@ import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/workouts/workout_card.dart';
 import 'package:zenith/features/workouts/workouts_selection.dart';
+import 'package:zenith/theme/palettes.dart';
+import 'package:zenith/ui/controls.dart';
 
 import '../../helpers/android_text_scaler.dart';
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import 'workouts_harness.dart';
 
@@ -69,6 +72,34 @@ void main() {
       await pumpZ(tester, _card(plan));
       expect(control('New'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('on dark only the orange card keeps its black button', (
+    tester,
+  ) async {
+    for (final color in CoverColor.values) {
+      final plan = _pushDay();
+      await pumpZ(
+        tester,
+        inDark(
+          _card(
+            WorkoutPlan(
+              id: plan.id,
+              name: plan.name,
+              style: plan.style,
+              color: color,
+              exercises: plan.exercises,
+            ),
+          ),
+        ),
+      );
+      for (final button in tester.widgetList<ZButton>(find.byType(ZButton))) {
+        expect(button.onOrange, color == CoverColor.orange);
+      }
+      final look = ZArt.dark.covers.looks[color.index];
+      final name = DefaultTextStyle.of(tester.element(find.text('Push day')));
+      expect(name.style.color, look.ink);
     }
   });
 

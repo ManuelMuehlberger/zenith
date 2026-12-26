@@ -108,7 +108,7 @@ class VolumeWeeksCard extends StatelessWidget {
               width: 16,
               height: 12,
               decoration: BoxDecoration(
-                color: context.z.card,
+                color: context.z.usualSwatch,
                 borderRadius: const BorderRadius.all(Radius.circular(3)),
               ),
             ),
@@ -128,7 +128,7 @@ class VolumeWeeksCard extends StatelessWidget {
     padding: const EdgeInsets.only(top: 12),
     decoration: BoxDecoration(
       border: Border(
-        top: BorderSide(color: context.z.ink.withValues(alpha: 0.16)),
+        top: BorderSide(color: context.z.onPeach.withValues(alpha: 0.16)),
       ),
     ),
     child: Wrap(

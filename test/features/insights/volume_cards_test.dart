@@ -1,9 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/features/insights/volume_cards.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/charts.dart';
 
+import '../../helpers/contrast.dart';
+import '../../helpers/dark.dart';
 import 'insights_harness.dart';
 
 final _later = DateTime(2027, 8, 1);
@@ -60,5 +64,24 @@ void main() {
       expect(find.text('0 sets'), findsOneWidget);
       expect(find.text('Not trained lately'), findsOneWidget);
     }
+  });
+
+  testWidgets('the usual amount can be told from the card in dark', (
+    tester,
+  ) async {
+    await pumpCard(
+      tester,
+      inDark(VolumeWeeksCard(data: read(Timeframe.weeks4), onTap: () {})),
+    );
+
+    final swatch = tester
+        .widgetList<Container>(find.byType(Container))
+        .map((box) => box.decoration)
+        .whereType<BoxDecoration>()
+        .singleWhere(
+          (d) => d.borderRadius == const BorderRadius.all(Radius.circular(3)),
+        );
+    expect(contrastOf(swatch.color!, ZColors.dark.peach), greaterThan(1.3));
+    expectTextsRead(tester, find.text('Less than usual'));
   });
 }

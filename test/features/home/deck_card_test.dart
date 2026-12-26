@@ -3,14 +3,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/cover.dart';
-import 'package:zenith/features/home/deck_card.dart';
+import 'package:zenith/domain/cover_spec.dart';
 import 'package:zenith/domain/session.dart';
 import 'package:zenith/domain/stores.dart';
 import 'package:zenith/features/home/deck_art.dart';
+import 'package:zenith/features/home/deck_card.dart';
 import 'package:zenith/features/home/home_data.dart';
 import 'package:zenith/features/home/home_deck.dart';
+import 'package:zenith/theme/palettes.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/card_art/next_set.dart';
+import 'package:zenith/ui/cover.dart';
+import 'package:zenith/ui/icons.dart';
 
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import 'home_harness.dart';
 
@@ -318,5 +324,50 @@ void main() {
 
     expect(taps, 1);
     await expectAccessibleTargets(tester);
+  });
+
+  testWidgets('its button is black on orange and white elsewhere in dark', (
+    tester,
+  ) async {
+    for (final color in CoverColor.values) {
+      final workout = DeckWorkout(
+        name: 'Push day',
+        cover: CoverSpec(
+          style: CoverStyle.rings,
+          color: color,
+          exercises: const [],
+        ),
+        rows: const [(name: 'Bench press', amount: '4 × 8')],
+      );
+      await pumpZ(
+        tester,
+        inDark(KeyedSubtree(key: ValueKey(color), child: card(workout))),
+      );
+
+      final z = ZColors.dark;
+      final ground = color == CoverColor.orange ? z.onPaper : z.paper;
+      final list = find.byWidgetPredicate(
+        (w) => w is ZGlyph && w.icon == ZIcon.list,
+      );
+      for (final button in [find.text('Start workout'), list]) {
+        expect(groundsOf(tester, button), [ground], reason: '$color');
+        // A light one keeps the colour of the card around it.
+        final rims = [
+          for (final box in tester.widgetList<DecoratedBox>(
+            find.ancestor(of: button, matching: find.byType(DecoratedBox)),
+          ))
+            if (box.decoration case ShapeDecoration(:final shadows?))
+              ...shadows.map((shadow) => shadow.color),
+        ];
+        expect(rims, [
+          if (color != CoverColor.orange)
+            CardTones.dark.looks[color.index].flat,
+        ], reason: '$color');
+      }
+      expectIconsRead(tester, find.byType(DeckCard));
+      expectTextsRead(tester, find.byType(DeckCard));
+      await showList(tester);
+      expectTextsRead(tester, find.byType(DeckCard));
+    }
   });
 }

@@ -5,10 +5,12 @@ import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/features/volume/muscle_card.dart';
 import 'package:zenith/features/volume/muscle_row.dart';
 import 'package:zenith/features/volume/muscle_strip.dart';
+import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/charts.dart';
 import 'package:zenith/features/volume/volume_controller.dart';
 import 'package:zenith/ui/figure.dart';
 
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import 'volume_harness.dart';
 
@@ -108,5 +110,35 @@ void main() {
       findsOneWidget,
     );
     semantics.dispose();
+  });
+
+  testWidgets('its legends have the dark colours of the rows', (tester) async {
+    for (final (frame, colors) in [
+      (Timeframe.days7, [ChartTones.dark.usual]),
+      (Timeframe.months6, ChartTones.dark.heat),
+    ]) {
+      await pumpZ(
+        tester,
+        inDark(
+          SingleChildScrollView(
+            child: MuscleCard(
+              sets: sampleStores().insights.volume(frame),
+              frame: frame,
+              shape: FigureShape.male,
+              controller: VolumeController(),
+            ),
+          ),
+        ),
+        size: const Size(390, 900),
+      );
+
+      final swatches = tester
+          .widgetList<Container>(find.byType(Container))
+          .map((box) => box.decoration)
+          .whereType<BoxDecoration>()
+          .map((d) => d.color);
+      expect(swatches, containsAll(colors), reason: '$frame');
+      expectTextsRead(tester, find.byType(MuscleCard));
+    }
   });
 }

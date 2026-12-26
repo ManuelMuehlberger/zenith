@@ -1,6 +1,6 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/appearance.dart';
 import '../domain/stores.dart';
 import '../features/first_start/first_start_page.dart';
 import '../theme/zenith_theme.dart';
@@ -8,6 +8,7 @@ import '../ui/cover.dart';
 import 'app_scope.dart';
 import 'app_shell.dart';
 import 'app_state.dart';
+import 'themed_app.dart';
 
 /// The new app on the given stores.
 class ZenithApp extends StatefulWidget {
@@ -37,6 +38,13 @@ class _ZenithAppState extends State<ZenithApp> {
     registerFontLicense();
   }
 
+  Widget get _start => ListenableBuilder(
+    listenable: widget.stores.profile,
+    builder: (context, _) => widget.stores.profile.profile == null
+        ? const FirstStartPage()
+        : const AppShell(),
+  );
+
   @override
   Widget build(BuildContext context) => AppScope(
     stores: widget.stores,
@@ -44,23 +52,13 @@ class _ZenithAppState extends State<ZenithApp> {
       folderOf: () => widget.stores.plans.coverFolder,
       child: AppStateScope(
         state: _state,
-        child: MaterialApp(
-          title: 'Zenith',
-          navigatorKey: widget.navigatorKey,
-          theme: zenithTheme(),
-          debugShowCheckedModeBanner: false,
-          builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-            value: zenithBars,
-            child: child!,
+        child: ListenableBuilder(
+          listenable: Listenable.merge([widget.stores.phone]),
+          builder: (context, _) => ThemedApp(
+            appearance: widget.stores.phone?.appearance ?? Appearance.automatic,
+            navigatorKey: widget.navigatorKey,
+            home: widget.home ?? _start,
           ),
-          home:
-              widget.home ??
-              ListenableBuilder(
-                listenable: widget.stores.profile,
-                builder: (context, _) => widget.stores.profile.profile == null
-                    ? const FirstStartPage()
-                    : const AppShell(),
-              ),
         ),
       ),
     ),

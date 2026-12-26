@@ -260,7 +260,7 @@ class ExerciseHero extends StatelessWidget {
     padding: const EdgeInsets.only(top: 12),
     decoration: BoxDecoration(
       border: Border(
-        top: BorderSide(color: context.z.ink.withValues(alpha: 0.22)),
+        top: BorderSide(color: context.z.onAccent.withValues(alpha: 0.22)),
       ),
     ),
     child: Wrap(
@@ -276,7 +276,7 @@ class ExerciseHero extends StatelessWidget {
               width: 12,
               height: 12,
               decoration: BoxDecoration(
-                color: context.z.ink,
+                color: context.z.onAccent,
                 borderRadius: const BorderRadius.all(Radius.circular(3)),
               ),
             ),

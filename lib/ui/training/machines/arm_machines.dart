@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'dart:ui' show Offset;
 
+import '../../../theme/palettes.dart';
 import '../../solid/space.dart';
 import '../solid_plates.dart';
 import 'lock_motion.dart';
@@ -26,27 +27,32 @@ abstract final class CalfRaise {
       _stand.moved(0, _ground + .2, _leverWide) *
       Pose.turnZ(-.17 * (1 - motion.part(.1, .5)));
 
-  static MachineModel model() => MachineModel(
-    high: 304,
-    eye: const Vec(0, 2.3, 18.4),
-    target: const Vec(0, -.3, 0),
-    floor: _ground - .25,
-    groups: [MovingGroup(_frame(), (_) => _stand), MovingGroup(_beam(), _arm)],
-    inFront: MovingGroup(_catch(), _lever),
-    peg: Peg(
-      pose: (motion) => _arm(motion).moved(-1.05, .5, .28),
-      long: 2.2,
-      scale: .66,
-    ),
-    farPeg: Peg(
-      pose: (motion) => _arm(motion).moved(-1.05, .5, -.28) * Pose.turnY(pi),
-      long: 2.2,
-      scale: .66,
-    ),
-  );
+  static MachineModel model([PickerTones tones = PickerTones.light]) =>
+      MachineModel(
+        high: 304,
+        eye: const Vec(0, 2.3, 18.4),
+        target: const Vec(0, -.3, 0),
+        floor: _ground - .25,
+        groups: [
+          MovingGroup(_frame(tones), (_) => _stand),
+          MovingGroup(_beam(tones), _arm),
+        ],
+        inFront: MovingGroup(_catch(tones), _lever),
+        peg: Peg(
+          pose: (motion) => _arm(motion).moved(-1.05, .5, .28),
+          long: 2.2,
+          scale: .66,
+        ),
+        farPeg: Peg(
+          pose: (motion) =>
+              _arm(motion).moved(-1.05, .5, -.28) * Pose.turnY(pi),
+          long: 2.2,
+          scale: .66,
+        ),
+      );
 
-  static MachineKit _frame() {
-    final kit = MachineKit()
+  static MachineKit _frame(PickerTones tones) {
+    final kit = MachineKit(tones)
       ..beam((-4.4, _ground), (4.2, _ground), wide: .5, deep: .6)
       ..across((-4.4, _ground), -1.6, 1.6, wide: .44)
       ..across((4.2, _ground), -1.6, 1.6, wide: .44)
@@ -64,8 +70,8 @@ abstract final class CalfRaise {
     return kit;
   }
 
-  static MachineKit _beam() {
-    final kit = MachineKit()
+  static MachineKit _beam(PickerTones tones) {
+    final kit = MachineKit(tones)
       ..beam((0, 0), (-3.62, 1.5), wide: .44, deep: .44)
       ..beam((-3.95, 1.2), (-3.95, 1.55), wide: .34, deep: 1.4);
     for (final side in const [1.0, -1.0]) {
@@ -83,7 +89,7 @@ abstract final class CalfRaise {
             side * .95,
             side * 1.36,
             .16,
-            stuff: Parts.dark,
+            stuff: Parts.rubber(tones),
           ),
         )
         ..pin((-3.95, 1.56), side * .7, side * 1.86, .1)
@@ -96,9 +102,9 @@ abstract final class CalfRaise {
     return kit;
   }
 
-  static MachineKit _catch() {
+  static MachineKit _catch(PickerTones tones) {
     final (x, y) = _bar;
-    return MachineKit()
+    return MachineKit(tones)
       ..pin((0, 0), -.16, .16, .22, stuff: Coat.joint)
       ..rod((0, 0), (x * .55 + .42, y * .62), radius: .1)
       ..rod((x * .55 + .42, y * .62), (x + .44, y + .1), radius: .1)
@@ -139,25 +145,29 @@ abstract final class LoadedArm {
   static Pose _arm(LockMotion motion) =>
       _stand.moved(0, .3 * (1 - motion.part(.2, .6)) - motion.give * .5, 0);
 
-  static MachineModel model() => MachineModel(
-    high: 290,
-    eye: const Vec(0, 1.4, 13.6),
-    target: const Vec(.15, -.05, 0),
-    goesOn: true,
-    groups: [MovingGroup(_frame(), (_) => _stand), MovingGroup(_beam(), _arm)],
-    peg: const Peg(pose: _arm, long: 3.35, start: .05),
-  );
+  static MachineModel model([PickerTones tones = PickerTones.light]) =>
+      MachineModel(
+        high: 290,
+        eye: const Vec(0, 1.4, 13.6),
+        target: const Vec(.15, -.05, 0),
+        goesOn: true,
+        groups: [
+          MovingGroup(_frame(tones), (_) => _stand),
+          MovingGroup(_beam(tones), _arm),
+        ],
+        peg: const Peg(pose: _arm, long: 3.35, start: .05),
+      );
 
   /// The post, and the stop that the arm lies on.
-  static MachineKit _frame() => MachineKit()
+  static MachineKit _frame(PickerTones tones) => MachineKit(tones)
     ..block(0, 0, -1.6, (1.05, 14, 1.05))
     ..block(0, -1.42, -.85, (1, .5, .7), stuff: Coat.joint)
-    ..block(0, -1.05, -.72, (.8, .26, .5), stuff: Parts.dark);
+    ..block(0, -1.05, -.72, (.8, .26, .5), stuff: Parts.rubber(tones));
 
-  static MachineKit _beam() {
-    final kit = MachineKit()
+  static MachineKit _beam(PickerTones tones) {
+    final kit = MachineKit(tones)
       ..block(0, 2.62, -.62, (1, 7, .5))
-      ..block(0, 0, -.3, (1.25, 1.25, .16), stuff: Parts.dark)
+      ..block(0, 0, -.3, (1.25, 1.25, .16), stuff: Parts.rubber(tones))
       ..pin((0, 0), -.22, -.02, .46, stuff: Parts.accent);
     kit.upon(() {
       for (final x in const [-.44, .44]) {

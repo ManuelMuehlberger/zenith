@@ -27,6 +27,7 @@ class SmallRuler extends StatelessWidget {
             value: value,
             earlier: earlier,
             colors: context.z,
+            tones: context.art.chart,
             scaler: scaler,
           ),
         ),
@@ -40,11 +41,13 @@ class _SmallRulerPainter extends CustomPainter {
     required this.value,
     required this.earlier,
     required this.colors,
+    required this.tones,
     required this.scaler,
   });
   final double value;
   final List<double> earlier;
   final ZColors colors;
+  final ChartTones tones;
   final TextScaler scaler;
 
   static const _perUnit = 42.0;
@@ -57,7 +60,7 @@ class _SmallRulerPainter extends CustomPainter {
     final middle = size.width / 2;
     double x(double of) => middle + (of - value) * _perUnit;
     canvas.saveLayer(bounds, Paint());
-    final line = Paint()..color = ChartPalette.wheelNeighbour;
+    final line = Paint()..color = tones.wheelNeighbour;
     final reach = middle / _perUnit + 1;
     final last = ((value + reach) * 5).floor();
     for (var step = ((value - reach) * 5).ceil(); step <= last; step++) {
@@ -80,8 +83,7 @@ class _SmallRulerPainter extends CustomPainter {
       canvas.drawCircle(
         Offset(x(entry), 7.5),
         2.5,
-        Paint()
-          ..color = colors.trainingRaised.withValues(alpha: 0.2 + 0.7 * age),
+        Paint()..color = tones.bar.withValues(alpha: 0.2 + 0.7 * age),
       );
     }
     // Fades the ends out.
@@ -134,6 +136,7 @@ class _SmallRulerPainter extends CustomPainter {
       value != old.value ||
       !listEquals(earlier, old.earlier) ||
       colors != old.colors ||
+      tones != old.tones ||
       scaler != old.scaler;
 }
 
@@ -171,18 +174,31 @@ class WeightLine extends StatelessWidget {
     child: RepaintBoundary(
       child: CustomPaint(
         size: const Size(double.infinity, 62),
-        painter: _WeightLinePainter(days, values, breaks, context.z),
+        painter: _WeightLinePainter(
+          days,
+          values,
+          breaks,
+          context.z,
+          context.art.chart,
+        ),
       ),
     ),
   );
 }
 
 class _WeightLinePainter extends CustomPainter {
-  _WeightLinePainter(this.days, this.values, this.breaks, this.colors);
+  _WeightLinePainter(
+    this.days,
+    this.values,
+    this.breaks,
+    this.colors,
+    this.tones,
+  );
   final List<int> days;
   final List<double> values;
   final Set<int> breaks;
   final ZColors colors;
+  final ChartTones tones;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -207,7 +223,7 @@ class _WeightLinePainter extends CustomPainter {
           ..strokeWidth = 3
           ..strokeJoin = StrokeJoin.round
           ..strokeCap = StrokeCap.round
-          ..color = ChartPalette.bar,
+          ..color = tones.bar,
       )
       ..drawCircle(at.last, 6, Paint()..color = colors.accent);
   }
@@ -217,7 +233,8 @@ class _WeightLinePainter extends CustomPainter {
       !listEquals(days, old.days) ||
       !listEquals(values, old.values) ||
       !setEquals(breaks, old.breaks) ||
-      colors != old.colors;
+      colors != old.colors ||
+      tones != old.tones;
 }
 
 /// The line of the body weight tile for "All", over the time of the entries,
@@ -257,6 +274,7 @@ class WeightHistoryLine extends StatelessWidget {
             breaks: breaks,
             first: first,
             colors: context.z,
+            tones: context.art.chart,
             scaler: scaler,
           ),
         ),
@@ -273,6 +291,7 @@ class WeightHistoryPainter extends CustomPainter {
     required this.values,
     required this.first,
     required this.colors,
+    required this.tones,
     required this.scaler,
     this.breaks = const {},
   });
@@ -281,6 +300,7 @@ class WeightHistoryPainter extends CustomPainter {
   final Set<int> breaks;
   final String first;
   final ZColors colors;
+  final ChartTones tones;
   final TextScaler scaler;
 
   List<Offset> points(double width) {
@@ -321,7 +341,7 @@ class WeightHistoryPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (values.isEmpty) return;
     final at = points(size.width);
-    final dot = Paint()..color = ChartPalette.bar;
+    final dot = Paint()..color = tones.bar;
     canvas.drawPath(
       _lineThrough(at, breaks),
       Paint()
@@ -329,7 +349,7 @@ class WeightHistoryPainter extends CustomPainter {
         ..strokeWidth = 2.5
         ..strokeJoin = StrokeJoin.round
         ..strokeCap = StrokeCap.round
-        ..color = ChartPalette.bar,
+        ..color = tones.bar,
     );
     if (hasDots) {
       for (var i = 1; i < at.length - 1; i++) {
@@ -361,5 +381,6 @@ class WeightHistoryPainter extends CustomPainter {
       !setEquals(breaks, old.breaks) ||
       first != old.first ||
       colors != old.colors ||
+      tones != old.tones ||
       scaler != old.scaler;
 }

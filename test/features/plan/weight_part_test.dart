@@ -3,7 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/features/plan/weight_part.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 
+import '../../helpers/contrast.dart';
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 
 Finder _tile(WeightWay way) => find.bySemanticsLabel(way.label);
@@ -91,5 +94,20 @@ void main() {
     expect(ranges, [(9, 9), (9, 10)]);
     await press('Done');
     expect(find.text('From'), findsNothing);
+  });
+
+  testWidgets('the pictures and words read in dark', (tester) async {
+    await pumpZ(tester, _part([]), dark: true);
+
+    expectTextsRead(tester, find.byType(WeightPart));
+    Color ground(WeightWay way) =>
+        groundsOf(tester, find.text(way.label)).single;
+    final chosen = ground(WeightWay.last);
+    expect(ground(WeightWay.fixed), ground(WeightWay.climbs));
+    expect(contrastOf(chosen, ground(WeightWay.fixed)), greaterThan(10));
+    // The grey bars of the workouts before are on both.
+    for (final way in WeightWay.values) {
+      expect(contrastOf(ZColors.dark.dashed, ground(way)), greaterThan(2.7));
+    }
   });
 }

@@ -38,7 +38,7 @@ class SetMark extends StatelessWidget {
         number: number,
         ink: active ? z.onAccent : z.onNightSoft,
         fill: active ? z.accent : null,
-        ring: active ? null : ChartPalette.rail,
+        ring: active ? null : context.art.running.openMark,
       );
     }
     return Container(
@@ -50,7 +50,12 @@ class SetMark extends StatelessWidget {
         boxShadow: gold ? ZShadows.goldGlow : null,
         color: gold ? z.goldMark : z.grabber,
       ),
-      child: ZGlyph(ZIcon.check, size: 14, color: z.onAccent, stroke: 3.4),
+      child: ZGlyph(
+        ZIcon.check,
+        size: 14,
+        color: gold ? z.onAccent : z.ink,
+        stroke: 3.4,
+      ),
     );
   }
 }

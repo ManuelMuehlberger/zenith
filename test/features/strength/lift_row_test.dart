@@ -1,8 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/features/strength/lift_row.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/icons.dart';
 
+import '../../helpers/contrast.dart';
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 
 Future<void> _pump(
@@ -74,5 +77,29 @@ void main() {
           tester.getTopRight(find.textContaining('Seated')).dx,
       greaterThanOrEqualTo(12),
     );
+  });
+
+  testWidgets('a chosen row reads on its ground in dark', (tester) async {
+    await pumpZ(
+      tester,
+      inDark(
+        LiftRow(
+          name: 'Face pull',
+          detail: '26 to 30 kg',
+          value: '+17%',
+          highlighted: true,
+          onTap: () {},
+        ),
+      ),
+    );
+
+    for (final text in ['Face pull', '26 to 30 kg', '+17%']) {
+      final color = tester.widget<Text>(find.text(text)).style!.color!;
+      expect(
+        contrastOf(color, ZColors.dark.peach),
+        greaterThan(4.5),
+        reason: text,
+      );
+    }
   });
 }

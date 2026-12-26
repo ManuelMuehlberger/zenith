@@ -3,8 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/body_weight/body_weight_page.dart';
+import 'package:zenith/features/body_weight/entry_card.dart';
 import 'package:zenith/ui/training.dart';
 
+import '../../helpers/dark.dart';
 import '../../ui/training/parent.dart';
 import 'body_weight_harness.dart';
 
@@ -110,5 +112,11 @@ void main() {
 
     expect(find.text('Save for today'), findsOneWidget);
     expect(onRuler('78.4 kg'), findsNothing);
+  });
+
+  testWidgets('the round buttons read on dark steel', (tester) async {
+    await pumpBook(tester, inDark(_page), book: WeightBook(entries: days(3)));
+
+    expectIconsRead(tester, find.byType(EntryCard));
   });
 }

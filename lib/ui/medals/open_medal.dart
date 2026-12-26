@@ -28,7 +28,11 @@ class OpenMedal extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ring = CustomPaint(
-      painter: _RingPainter(progress: progress, stripes: stripes),
+      painter: _RingPainter(
+        progress: progress,
+        stripes: stripes,
+        tones: context.art.medals,
+      ),
       child: SizedBox.square(
         dimension: size,
         child: Padding(
@@ -80,7 +84,12 @@ class OpenMedal extends StatelessWidget {
 }
 
 class _RingPainter extends CustomPainter {
-  const _RingPainter({required this.progress, required this.stripes});
+  const _RingPainter({
+    required this.progress,
+    required this.stripes,
+    required this.tones,
+  });
+  final MedalTones tones;
   final double progress;
   final int stripes;
 
@@ -104,12 +113,12 @@ class _RingPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 5 * unit
-          ..color = i < reached ? MedalPalette.progress : MedalPalette.track,
+          ..color = i < reached ? tones.progress : tones.track,
       );
     }
   }
 
   @override
   bool shouldRepaint(_RingPainter old) =>
-      progress != old.progress || stripes != old.stripes;
+      progress != old.progress || stripes != old.stripes || tones != old.tones;
 }

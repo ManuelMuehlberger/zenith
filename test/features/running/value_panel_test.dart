@@ -6,8 +6,10 @@ import 'package:zenith/domain/plate_machine.dart';
 import 'package:zenith/features/running/number_field.dart';
 import 'package:zenith/features/running/set_fields.dart';
 import 'package:zenith/features/running/value_panel.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/training.dart';
 
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import 'running_harness.dart';
 
@@ -107,6 +109,27 @@ void main() {
     expect(find.byType(ValuePanel), findsNothing);
     await page.tap('Log set 2');
     expect(page.logged('Overhead press').last.reps, 12);
+  });
+
+  testWidgets('on dark the chosen number stays dark on orange', (tester) async {
+    setPhoneDark(tester);
+    await Running.pump(tester);
+    await _open(tester, 'Reps');
+
+    Color? of(String number) => tester
+        .widget<Text>(
+          find.descendant(
+            of: find.byType(ValuePanel),
+            matching: find.text(number),
+          ),
+        )
+        .style!
+        .color;
+    await tester.tap(find.bySemanticsLabel('12 reps'));
+    await tester.pumpAndSettle();
+    await _open(tester, 'Reps');
+    expect(of('12'), ZColors.dark.onAccent);
+    expect(of('9'), ZColors.dark.ink);
   });
 
   testWidgets('a tap beside the card closes it', (tester) async {

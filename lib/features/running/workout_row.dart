@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/profile.dart';
 import '../../domain/session.dart';
 import '../../domain/wording.dart';
+import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
@@ -103,15 +104,7 @@ class WorkoutRow extends StatelessWidget {
             borderRadius: const BorderRadius.all(
               Radius.circular(ZSize.trainingCorner),
             ),
-            boxShadow: lifted
-                ? [
-                    BoxShadow(
-                      color: z.ink.withValues(alpha: 0.28),
-                      offset: const Offset(0, 10),
-                      blurRadius: 26,
-                    ),
-                  ]
-                : null,
+            boxShadow: lifted ? context.art.shadows.liftedRow : null,
           ),
           child: Stack(
             fit: StackFit.expand,

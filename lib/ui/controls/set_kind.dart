@@ -254,8 +254,12 @@ class _KindMenu extends StatelessWidget {
     child: DecoratedBox(
       decoration: BoxDecoration(
         color: context.z.card,
+        border: Border.all(
+          color: context.art.shadows.menuEdge,
+          strokeAlign: BorderSide.strokeAlignOutside,
+        ),
         borderRadius: BorderRadius.circular(ZSize.cardCorner),
-        boxShadow: ZShadows.note,
+        boxShadow: context.art.shadows.note,
       ),
       child: Material(
         type: MaterialType.transparency,
@@ -317,7 +321,7 @@ class _KindMenu extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 56),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: kind == current ? z.page : null,
+          color: kind == current ? z.fill : null,
           borderRadius: BorderRadius.circular(ZSize.fieldCorner),
         ),
         child: Row(

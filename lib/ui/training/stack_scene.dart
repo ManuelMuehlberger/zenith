@@ -86,6 +86,7 @@ class StackScene extends PickerDrawing {
     required this.count,
     required this.label,
     required this.numbers,
+    this.tones = PickerTones.light,
     double height = 380,
     super.repaint,
   }) : super(height);
@@ -97,6 +98,7 @@ class StackScene extends PickerDrawing {
   /// What is written on the plate at a place.
   final String Function(int place) label;
   final SolidNumbers numbers;
+  final PickerTones tones;
 
   /// The way from one plate to the next, in the drawing.
   static const pitch = _pitch * 659.8 / 15.6;
@@ -213,7 +215,7 @@ class StackScene extends PickerDrawing {
     final pose = _all.moved(0, heightOf(place), 0);
     final head = place < 0;
     final colour = head
-        ? PlatePalette.solidDark
+        ? tones.solidDark
         : Color.lerp(
             PlatePalette.solidIdle,
             PlatePalette.solidAccent,
@@ -249,7 +251,7 @@ class StackScene extends PickerDrawing {
     solid.canvas.drawPath(
       _camera.disc(_all.moved(_hole + .12, y - .22, _face + .02), .5),
       Paint()
-        ..color = PlatePalette.solidContact
+        ..color = tones.solidContact
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
     );
     solid
@@ -258,7 +260,7 @@ class StackScene extends PickerDrawing {
         pose.moved(0, 0, from) * Pose.size(.135, middle + 1.2 - from),
         Parts.steel,
       )
-      ..solid(_knob, pose.moved(0, 0, middle + 1.3), Parts.dark)
+      ..solid(_knob, pose.moved(0, 0, middle + 1.3), Parts.rubber(tones))
       ..solid(_band, pose.moved(0, 0, middle + 1.33), Parts.accent);
   }
 

@@ -2,10 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/features/running/best_views.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/medals/turning_medal.dart';
 
+import '../../helpers/contrast.dart';
+import '../../helpers/dark.dart';
 import '../../helpers/medals.dart';
 import 'new_best_harness.dart';
+import 'running_harness.dart';
 
 TurningMedal _medal(WidgetTester tester) =>
     tester.widget(find.byType(TurningMedal));
@@ -21,6 +25,17 @@ void main() {
     expect(find.text('+2.5 kg since 9 Dec'), findsOneWidget);
     expect(_medal(tester).before!.number, '60');
     expect(_medal(tester).look.number, '62.5');
+  });
+
+  testWidgets('on dark "New best" can be read on the card', (tester) async {
+    setPhoneDark(tester);
+    await logBench(tester);
+
+    final line = tester.widget<Text>(find.text('New best'));
+    expect(
+      contrastOf(line.style!.color!, ZColors.dark.training),
+      greaterThanOrEqualTo(4.5),
+    );
   });
 
   testWidgets('the medal does not enter again after a sheet', (tester) async {

@@ -150,6 +150,7 @@ class _WavesGraphState extends State<WavesGraph> with TickerProviderStateMixin {
               size: Size(width, widget.height),
               painter: WavePainter(
                 scene: _scene,
+                tones: widget.model.tones,
                 now: widget.now,
                 details: (_change.value * 3 - 2).clamp(0.0, 1.0),
                 dates: widget.dates,

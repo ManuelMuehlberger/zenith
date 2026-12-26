@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/cover.dart';
+import '../../theme/palettes.dart';
 import '../cover/cover_photo.dart';
 import 'card_canvas.dart';
 import 'next_set.dart';
@@ -39,6 +40,7 @@ class CardArt extends StatelessWidget {
           painter: isMissing
               ? _CardPainter(
                   color: spec.color,
+                  tones: context.art.cards,
                   content: (spec, next),
                   swipe: swipe,
                   draw: (card) => next == null
@@ -71,6 +73,7 @@ class CardGlow extends StatelessWidget {
     size: Size.infinite,
     painter: _CardPainter(
       color: color,
+      tones: context.art.cards,
       content: (center, radius),
       draw: (card) => paintGlow(card, center, radius),
     ),
@@ -89,6 +92,7 @@ class CardSea extends StatelessWidget {
     size: Size.infinite,
     painter: _CardPainter(
       color: color,
+      tones: context.art.cards,
       content: y,
       draw: (card) => paintSea(card, y),
     ),
@@ -99,11 +103,13 @@ class CardSea extends StatelessWidget {
 class _CardPainter extends CustomPainter {
   _CardPainter({
     required this.color,
+    required this.tones,
     required this.content,
     required this.draw,
     this.swipe,
   }) : super(repaint: swipe);
   final CoverColor color;
+  final CardTones tones;
   final Object content;
   final void Function(CardCanvas card) draw;
   final ValueListenable<double>? swipe;
@@ -115,13 +121,18 @@ class _CardPainter extends CustomPainter {
       ..save()
       // The card cuts what reaches over its edges.
       ..scale(size.width / cardArtWidth);
-    draw(CardCanvas(canvas, size, color, swipe: swipe?.value ?? 0));
+    draw(
+      CardCanvas(canvas, size, color, tones: tones, swipe: swipe?.value ?? 0),
+    );
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(_CardPainter old) =>
-      old.color != color || old.content != content || old.swipe != swipe;
+      old.color != color ||
+      old.tones != tones ||
+      old.content != content ||
+      old.swipe != swipe;
 }
 
 /// The middle of an own picture, as large as the card. Empty while it is read.

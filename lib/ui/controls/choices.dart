@@ -9,7 +9,7 @@ class ZChoice<T> {
 /// Two or three choices. Fills the width it gets, or with [hug] is only as
 /// wide as its labels need, with [labelPadding] beside each.
 ///
-/// The track is the page colour, for a white card. [onPage] makes it white,
+/// The track is the quiet fill, for a card. [onPage] makes it white,
 /// [onColor] see-through white for a coloured card.
 class ZSegments<T> extends StatelessWidget {
   const ZSegments({
@@ -35,7 +35,7 @@ class ZSegments<T> extends StatelessWidget {
   Color _track(ZColors z) {
     if (onDark) return z.trainingRaised;
     if (onColor) return z.card.withValues(alpha: 0.6);
-    return onPage ? z.card : z.page;
+    return onPage ? z.card : z.fill;
   }
 
   Widget _segment(BuildContext context, ZChoice<T> choice) {
@@ -46,9 +46,9 @@ class ZSegments<T> extends StatelessWidget {
       selected: on,
       onDark: onDark,
       onTap: () => onChanged(choice.value),
-      fill: on ? (onDark ? z.card : z.selected) : null,
+      fill: on ? (onDark ? z.paper : z.selected) : null,
       color: on
-          ? (onDark ? z.ink : z.onSelected)
+          ? (onDark ? z.onPaper : z.onSelected)
           : (onDark ? z.onNight : z.ink),
       padding: EdgeInsets.symmetric(horizontal: hug ? labelPadding : 8),
     );
@@ -134,10 +134,10 @@ class ZChip extends StatelessWidget {
       onTap: onPressed,
       icon: icon,
       fill: on
-          ? (onDark ? z.card : z.selected)
+          ? (onDark ? z.paper : z.selected)
           : (onDark ? z.nightRaised : z.card),
       color: on
-          ? (onDark ? z.ink : z.onSelected)
+          ? (onDark ? z.onPaper : z.onSelected)
           : (onDark ? z.onNight : z.ink),
       padding: icon == null
           ? const EdgeInsets.symmetric(horizontal: 15)
@@ -344,21 +344,22 @@ class ZSwitch extends StatelessWidget {
             height: 32,
             padding: const EdgeInsets.all(2),
             decoration: ShapeDecoration(
-              color: value ? z.ink : z.switchOff,
+              color: value ? z.selected : z.switchOff,
               shape: const StadiumBorder(),
             ),
             child: AnimatedAlign(
               duration: duration,
               alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-              child: Container(
+              child: AnimatedContainer(
+                duration: duration,
                 width: 28,
                 height: 28,
                 decoration: BoxDecoration(
-                  color: z.card,
+                  color: value ? z.onSelected : z.paper,
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: z.ink.withValues(alpha: 0.3),
+                      color: z.shadow.withValues(alpha: 0.3),
                       offset: const Offset(0, 1),
                       blurRadius: 4,
                     ),

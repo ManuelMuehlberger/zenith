@@ -1395,8 +1395,8 @@ Owned by F2.
 ```dart
 import 'package:material_ui/material_ui.dart';
 
-/// Colours by role. Widgets never name a colour value. A dark set can be
-/// added later without touching a screen.
+/// Colours by role. Widgets never name a colour value. The app has a
+/// light and a dark set.
 @immutable
 class ZColors extends ThemeExtension<ZColors> {
   const ZColors({

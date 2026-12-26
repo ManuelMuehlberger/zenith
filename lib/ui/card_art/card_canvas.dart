@@ -16,10 +16,15 @@ const cardArtFoot = 70.0;
 /// already scaled to it, [size] is what it covers on the screen.
 // policy: allow-public-api part of the picture on a card.
 class CardCanvas {
-  CardCanvas(this.canvas, Size size, CoverColor color, {this.swipe = 0})
-    : height = size.height / size.width * cardArtWidth,
-      look = CardArtPalette.looks[color.index],
-      tiles = CoverPalette.tiles[color.index];
+  CardCanvas(
+    this.canvas,
+    Size size,
+    CoverColor color, {
+    CardTones tones = CardTones.light,
+    this.swipe = 0,
+  }) : height = size.height / size.width * cardArtWidth,
+       look = tones.looks[color.index],
+       tiles = CoverPalette.tiles[color.index];
 
   final Canvas canvas;
 

@@ -86,6 +86,32 @@ void main() {
     expect(pressed, 1);
   });
 
+  testWidgets('the ring takes the colour for its ground', (tester) async {
+    const own = Color(0xFF123456);
+    for (final (ring, seen) in [(null, ZColors.dark.ink), (own, own)]) {
+      await pumpZ(
+        tester,
+        ZTap(
+          key: ValueKey(ring),
+          label: 'Go on',
+          onTap: () {},
+          corner: 8,
+          ring: ring,
+          child: const Text('x'),
+        ),
+        dark: true,
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+
+      final rings = tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((paint) => paint.foregroundPainter)
+          .whereType<ZFocusRing>();
+      expect(rings.single.color, seen);
+    }
+  });
+
   Widget bar({bool restOver = false}) => ZRunningBar(
     workoutName: 'Push day',
     title: 'Overhead press',

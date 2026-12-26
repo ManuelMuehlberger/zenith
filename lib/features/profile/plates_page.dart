@@ -99,7 +99,7 @@ class _PlatesPageState extends State<PlatesPage> {
         padding: const EdgeInsets.symmetric(horizontal: 6),
         alignment: Alignment.center,
         decoration: ShapeDecoration(
-          color: on ? z.selected : z.page,
+          color: on ? z.selected : z.fill,
           shape: const StadiumBorder(),
         ),
         child: FittedBox(

@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/features/first_start/goal_step.dart';
+import 'package:zenith/theme/palettes.dart';
 
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import 'first_start_harness.dart';
 
@@ -31,5 +33,17 @@ void main() {
 
   testWidgets('fits large text', (tester) async {
     await expectFitsLargeText(tester, _step());
+  });
+
+  testWidgets('a disc casts the black shadow of dark', (tester) async {
+    await pumpZ(tester, inDark(_step(1)));
+
+    final cast = ZArt.dark.shadows.medal.single;
+    expect(
+      find
+          .descendant(of: find.byType(Wrap), matching: find.byType(CustomPaint))
+          .first,
+      paints..circle(color: cast.color),
+    );
   });
 }

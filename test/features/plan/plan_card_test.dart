@@ -5,7 +5,11 @@ import 'package:zenith/domain/cover.dart';
 import 'package:zenith/features/plan/plan_card.dart';
 import 'package:zenith/features/plan/plan_page.dart';
 import 'package:zenith/theme/palettes.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
+import 'package:zenith/ui/controls.dart';
+import 'package:zenith/ui/icons.dart';
 
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import 'plan_harness.dart';
 import 'package:zenith/domain/plan.dart';
@@ -86,7 +90,41 @@ void main() {
     );
 
     final meta = tester.widget<Text>(find.textContaining('4 exercises'));
-    expect(meta.style!.color, CoverPalette.looks[3].sub);
+    expect(meta.style!.color, CoverTones.light.looks[3].sub);
+  });
+
+  testWidgets('on dark the pencil stays on white and only orange keeps its '
+      'black button', (tester) async {
+    setPhoneDark(tester);
+    final stores = sampleStores();
+    final controller = controllerOf(stores);
+    for (final color in CoverColor.values) {
+      controller.setColor(color);
+      await pumpZ(
+        tester,
+        PlanCard(
+          controller: controller,
+          onCover: () {},
+          onStart: () {},
+          onAdd: () {},
+        ),
+        stores: stores,
+      );
+
+      final pencil = find.byWidgetPredicate(
+        (w) => w is ZGlyph && w.icon == ZIcon.edit,
+      );
+      final circle = tester.widget<Container>(
+        find.ancestor(of: pencil, matching: find.byType(Container)).first,
+      );
+      expect((circle.decoration! as BoxDecoration).color, ZColors.dark.paper);
+      expect(tester.widget<ZGlyph>(pencil).color, ZColors.dark.onPaper);
+      expect(
+        tester.widget<ZButton>(find.byType(ZButton)).onOrange,
+        color == CoverColor.orange,
+      );
+    }
+    await stored(tester);
   });
 
   testWidgets('targets, labels and reduced motion', (tester) async {

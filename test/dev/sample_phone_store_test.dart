@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/dev/sample_phone_store.dart';
+import 'package:zenith/domain/appearance.dart';
 import 'package:zenith/domain/insights.dart';
 
 void main() {
@@ -23,5 +24,17 @@ void main() {
     await store.chooseTimeframe(Timeframe.all);
 
     expect(store.timeframe, Timeframe.all);
+  });
+
+  test('keeps the chosen appearance and says so', () async {
+    final store = SamplePhoneStore(DateTime.now);
+    var told = 0;
+    store.addListener(() => told++);
+    expect(store.appearance, Appearance.automatic);
+
+    await store.chooseAppearance(Appearance.dark);
+
+    expect(store.appearance, Appearance.dark);
+    expect(told, 1);
   });
 }

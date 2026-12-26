@@ -1,11 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/domain/appearance.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/domain/stores.dart';
 import 'package:zenith/features/profile/plates_page.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/controls.dart';
 import 'package:zenith/ui/training.dart';
 
+import '../../helpers/contrast.dart';
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import 'profile_harness.dart';
 
@@ -127,5 +131,19 @@ void main() {
     await _pump(tester, sampleStores());
 
     await expectAccessibleTargets(tester);
+  });
+
+  testWidgets('colours to choose from can be told from the dark card', (
+    tester,
+  ) async {
+    final stores = sampleStores();
+    await stores.phone!.chooseAppearance(Appearance.dark);
+    await _pump(tester, stores);
+
+    final ground = groundsOf(tester, find.text('Iron')).single;
+    expect(contrastOf(ground, ZColors.dark.card), greaterThan(1.2));
+    for (final label in ['Zenith', 'Competition', 'Iron']) {
+      expectTextsRead(tester, find.bySemanticsLabel(label).first);
+    }
   });
 }

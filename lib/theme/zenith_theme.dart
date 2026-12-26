@@ -2,21 +2,36 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'zenith_art.dart';
 import 'zenith_tokens.dart';
 
-/// Dark icons in both bars of the system, for the light pages.
-/// [SystemUiOverlayStyle.dark] has light ones in the lower bar of Android.
+/// The icons in both bars of the system on the pages of a theme: dark on light
+/// ones and light on dark ones. [SystemUiOverlayStyle.dark] has light ones in
+/// the lower bar of Android.
 // policy: allow-public-api used by the app and its start.
-const zenithBars = SystemUiOverlayStyle(
-  statusBarBrightness: Brightness.light,
-  statusBarIconBrightness: Brightness.dark,
-  systemNavigationBarIconBrightness: Brightness.dark,
-);
+SystemUiOverlayStyle zenithBars(Brightness theme) => switch (theme) {
+  Brightness.light => const SystemUiOverlayStyle(
+    statusBarBrightness: Brightness.light,
+    statusBarIconBrightness: Brightness.dark,
+    systemNavigationBarIconBrightness: Brightness.dark,
+    systemNavigationBarContrastEnforced: false,
+  ),
+  Brightness.dark => const SystemUiOverlayStyle(
+    statusBarBrightness: Brightness.dark,
+    statusBarIconBrightness: Brightness.light,
+    systemNavigationBarIconBrightness: Brightness.light,
+    systemNavigationBarContrastEnforced: false,
+  ),
+};
 
-/// The theme of the new app. Light only for now.
+/// The theme of the app in one of its two appearances. Its brightness also
+/// decides the keyboard and what the system draws over a text field.
 // policy: allow-public-api redesign contract
-ThemeData zenithTheme() {
-  const colors = ZColors.light;
+ThemeData zenithTheme([Brightness brightness = Brightness.light]) {
+  final (colors, art) = switch (brightness) {
+    Brightness.light => (ZColors.light, ZArt.light),
+    Brightness.dark => (ZColors.dark, ZArt.dark),
+  };
   final textTheme = const TextTheme(
     displayLarge: ZText.number,
     headlineMedium: ZText.title,
@@ -32,17 +47,9 @@ ThemeData zenithTheme() {
 
   return ThemeData(
     useMaterial3: true,
-    brightness: Brightness.light,
+    brightness: brightness,
     fontFamily: ZText.body.fontFamily,
-    colorScheme: ColorScheme.light(
-      primary: colors.ink,
-      onPrimary: colors.onSelected,
-      secondary: colors.accent,
-      onSecondary: colors.onAccent,
-      surface: colors.page,
-      onSurface: colors.ink,
-      error: colors.danger,
-    ),
+    colorScheme: _scheme(colors),
     scaffoldBackgroundColor: colors.page,
     canvasColor: colors.page,
     textTheme: textTheme,
@@ -68,9 +75,21 @@ ThemeData zenithTheme() {
             const PageTransitionsTheme().builders[TargetPlatform.iOS]!,
       },
     ),
-    extensions: const [colors],
+    extensions: [colors, art],
   );
 }
+
+ColorScheme _scheme(ZColors colors) => ColorScheme(
+  brightness: colors.brightness,
+  primary: colors.ink,
+  onPrimary: colors.onSelected,
+  secondary: colors.accent,
+  onSecondary: colors.onAccent,
+  surface: colors.page,
+  onSurface: colors.ink,
+  error: colors.danger,
+  onError: colors.onSelected,
+);
 
 /// Android: a page comes in from [distance] to the right and fades in.
 // policy: allow-public-api redesign contract

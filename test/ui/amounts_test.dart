@@ -46,7 +46,7 @@ void main() {
     var taps = 0;
     await pumpZ(
       tester,
-      ZAmount('48', 'minutes', color: CoverPalette.looks.first.ink),
+      ZAmount('48', 'minutes', color: CoverTones.light.looks.first.ink),
     );
     expect(find.byType(ZGlyph), findsNothing);
     expect(find.byType(ZTap), findsNothing);
@@ -56,7 +56,7 @@ void main() {
       ZAmount(
         '1394',
         'minutes',
-        color: CoverPalette.looks.first.ink,
+        color: CoverTones.light.looks.first.ink,
         pencil: true,
         changeLabel: 'Workout time, 1394 minutes, change',
         onChange: () => taps++,

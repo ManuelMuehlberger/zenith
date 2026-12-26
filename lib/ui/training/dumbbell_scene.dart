@@ -21,6 +21,8 @@ class DumbbellScene extends PickerDrawing {
     required this.marks,
     required this.at,
     required this.numbers,
+    this.tones = PickerTones.light,
+    this.ink = PlatePalette.solidInk,
     super.repaint,
   }) : super(high);
   final List<DumbbellMark> marks;
@@ -28,6 +30,10 @@ class DumbbellScene extends PickerDrawing {
   /// The place it is at, between two while it rolls.
   final double Function() at;
   final SolidNumbers numbers;
+  final PickerTones tones;
+
+  /// The long lines of the scale, which lie on the sheet.
+  final Color ink;
 
   static const high = 262.0;
 
@@ -95,7 +101,7 @@ class DumbbellScene extends PickerDrawing {
     final far = (_hand + _long(mark.kg)) / 2;
     final (head, ring) = _head(mark.kg);
     void side(Pose pose) => solid
-      ..solid(head, pose.moved(0, 0, far), Parts.dark)
+      ..solid(head, pose.moved(0, 0, far), Parts.rubber(tones))
       ..solid(ring, pose.moved(0, 0, _hand / 2 + .16), Parts.accent);
     side(pose * Pose.turnY(pi));
     solid.solid(_grip, pose, Parts.steel);
@@ -125,7 +131,7 @@ class DumbbellScene extends PickerDrawing {
     solid.canvas.drawPath(
       path,
       Paint()
-        ..color = PlatePalette.solidShade
+        ..color = tones.solidShade
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
     );
   }
@@ -153,14 +159,14 @@ class DumbbellScene extends PickerDrawing {
         own
             ? PlatePalette.solidAccent
             : round
-            ? PlatePalette.solidInk
-            : PlatePalette.solidTick,
+            ? ink
+            : tones.solidTick,
       );
       numbers.paint(
         canvas,
         numberText(shown),
         high: .46,
-        colour: own ? PlatePalette.solidOwn : PlatePalette.solidNumber,
+        colour: own ? tones.solidOwn : tones.solidNumber,
         at: Offset(x, 1),
         strong: own,
       );

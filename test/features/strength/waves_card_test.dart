@@ -1,3 +1,4 @@
+import '../../helpers/dark.dart';
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -7,9 +8,11 @@ import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/strength/strength_controller.dart';
+import 'package:zenith/features/strength/wave_painter.dart';
 import 'package:zenith/features/strength/waves_card.dart';
 import 'package:zenith/features/strength/waves_flight.dart';
 import 'package:zenith/features/strength/waves_graph.dart';
+import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/card_flight.dart';
 
 import '../../helpers/redesign_checks.dart';
@@ -104,5 +107,32 @@ void main() {
     expect(find.byType(WavesFlight), findsNothing);
     expect(find.text('leaving'), findsNothing);
     expect(find.byType(WavesGraph), findsOneWidget);
+  });
+
+  testWidgets('card and waves change with the appearance', (tester) async {
+    final controller = StrengthController();
+    final exercises = [strength('a', percent: 40), strength('b')];
+    for (final (brightness, tones) in [
+      (Brightness.light, WaveTones.light),
+      (Brightness.dark, WaveTones.dark),
+    ]) {
+      await pumpZ(
+        tester,
+        inDark(
+          SingleChildScrollView(child: _card(exercises, controller)),
+          dark: brightness == Brightness.dark,
+        ),
+        size: const Size(366, 900),
+      );
+      await tester.pumpAndSettle();
+
+      final painter = tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((paint) => paint.painter)
+          .whereType<WavePainter>()
+          .single;
+      expect(painter.tones, tones);
+      expect(groundsOf(tester, find.byType(WavesGraph)), [tones.ground]);
+    }
   });
 }

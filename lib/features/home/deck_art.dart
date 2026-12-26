@@ -142,6 +142,7 @@ class _Discs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _InUnits((unit, height) {
+    final look = context.art.cards.looks[ground.index];
     final count = covers.length;
     final radius = _radii[math.min(count, _radii.length) - 1];
     final y = math.max(radius + 6, (height - cardArtFoot) / 2 + 2);
@@ -154,6 +155,7 @@ class _Discs extends StatelessWidget {
           Offset(first + i * step, y),
           radius,
           unit,
+          look,
           faint: open && i == count - 1,
         ),
     ];
@@ -163,10 +165,10 @@ class _Discs extends StatelessWidget {
     CoverSpec cover,
     Offset center,
     double radius,
-    double unit, {
+    double unit,
+    CardLook look, {
     required bool faint,
   }) {
-    final look = CardArtPalette.looks[ground.index];
     Widget circle(double radius, {Color? fill, BorderSide? line}) => Positioned(
       left: (center.dx - radius) * unit,
       top: (center.dy - radius) * unit,

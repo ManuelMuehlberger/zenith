@@ -239,16 +239,28 @@ class _Surface extends InheritedWidget {
     ZSurface.night => context.z.onNightSoft,
   };
 
+  /// The colour of first text.
+  static Color ink(BuildContext context) => switch (of(context)) {
+    null || ZSurface.white || ZSurface.steel => context.z.ink,
+    ZSurface.orange => context.z.onAccent,
+    ZSurface.peach => context.z.onPeach,
+    ZSurface.night => context.z.onNight,
+  };
+
   /// The colour of dividers.
   static Color line(BuildContext context) => switch (of(context)) {
     null || ZSurface.white => context.z.line,
     ZSurface.night => context.z.onNight.withValues(alpha: 0.2),
-    _ => context.z.ink.withValues(alpha: 0.22),
+    _ => ink(context).withValues(alpha: 0.22),
   };
 
   @override
   bool updateShouldNotify(_Surface oldWidget) => surface != oldWidget.surface;
 }
+
+/// What the content of a card or sheet lies on, null on the page itself.
+// policy: allow-public-api a chart takes its colours from the card around it.
+ZSurface? surfaceAround(BuildContext context) => _Surface.of(context);
 
 /// The thin light along the top edge of a card.
 class ZTopLight extends CustomPainter {
@@ -282,14 +294,22 @@ class ZTopLight extends CustomPainter {
 class ZCard extends StatelessWidget {
   const ZCard({
     required this.child,
-    this.surface = ZSurface.white,
+    ZSurface surface = ZSurface.white,
+    this.workout,
     this.padding,
     this.onTap,
     this.semanticLabel,
     super.key,
-  });
+  }) : _surface = surface;
   final Widget child;
-  final ZSurface surface;
+  final ZSurface _surface;
+
+  /// Set for the card of a workout, which has the surface of this colour.
+  final CoverColor? workout;
+  ZSurface get surface => switch (workout) {
+    final color? => surfaceOf(color),
+    null => _surface,
+  };
   final EdgeInsets? padding;
   final VoidCallback? onTap;
   final String? semanticLabel;
@@ -300,16 +320,17 @@ class ZCard extends StatelessWidget {
     final (color, gradient, ink) = switch (surface) {
       ZSurface.white => (z.card, null, z.ink),
       ZSurface.orange => (z.accent, null, z.onAccent),
-      ZSurface.peach => (z.peach, null, z.ink),
+      ZSurface.peach => (z.peach, null, z.onPeach),
       ZSurface.steel => (null, z.steel, z.ink),
       ZSurface.night => (null, z.night, z.onNight),
     };
+    final look = context.art.covers.cardOf(workout);
     final night = surface == ZSurface.night;
     final card = Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: color,
-        gradient: gradient,
+        color: look?.background ?? color,
+        gradient: look == null ? gradient : look.gradient,
         borderRadius: BorderRadius.circular(ZSize.cardCorner),
       ),
       child: CustomPaint(
@@ -470,6 +491,7 @@ class ZRow extends StatelessWidget {
         onTap: onTap,
         corner: ZSize.iconCorner,
         onDark: _Surface.of(context) == ZSurface.night,
+        ring: _Surface.ink(context),
         child: content,
       );
     }
@@ -572,7 +594,7 @@ class ZChangePill extends StatelessWidget {
           ? context.z.peach
           : outlined
           ? context.z.card
-          : context.z.page,
+          : context.z.fill,
       shape: StadiumBorder(
         side: outlined
             ? BorderSide(color: context.z.dashed, width: 1.5)
@@ -586,7 +608,7 @@ class ZChangePill extends StatelessWidget {
         text,
         style: ZText.smallStrong.copyWith(
           fontVariations: const [FontVariation('wght', 750)],
-          color: context.z.ink,
+          color: better ? context.z.onPeach : context.z.ink,
         ),
       ),
     ),

@@ -109,7 +109,7 @@ class _ZTextFieldState extends State<ZTextField> {
       visualDensity: VisualDensity.standard,
       contentPadding: _padding,
       filled: _corner != 0,
-      fillColor: widget.kind == ZFieldKind.search ? z.card : z.page,
+      fillColor: widget.kind == ZFieldKind.search ? z.card : z.fill,
       border: border,
       enabledBorder: border,
       focusedBorder: border,

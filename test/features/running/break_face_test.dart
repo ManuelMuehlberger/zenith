@@ -5,6 +5,7 @@ import 'package:zenith/features/running/break_face.dart';
 import 'package:zenith/features/running/card_shell.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import 'running_harness.dart';
 
@@ -49,6 +50,7 @@ void main() {
   testWidgets('"Skip" is solid white, "+30 s" lets the filling through', (
     tester,
   ) async {
+    setPhoneDark(tester);
     await Running.pump(tester, resting: true);
 
     Color? under(String label) =>
@@ -65,7 +67,7 @@ void main() {
                 as BoxDecoration)
             .color;
 
-    expect(under('Skip'), ZColors.light.card);
+    expect(under('Skip'), ZColors.dark.paper);
     expect(under('+30 s')!.a, lessThan(0.2));
   });
 

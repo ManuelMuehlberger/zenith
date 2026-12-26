@@ -177,7 +177,7 @@ class MuscleCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: 1,
           children: [
-            for (final color in ChartPalette.heat)
+            for (final color in context.art.chart.heat)
               Container(
                 width: 7,
                 height: 12,
@@ -206,9 +206,9 @@ class MuscleCard extends StatelessWidget {
         Container(
           width: 18,
           height: 12,
-          decoration: const BoxDecoration(
-            color: ChartPalette.usual,
-            borderRadius: BorderRadius.all(Radius.circular(4)),
+          decoration: BoxDecoration(
+            color: context.art.chart.usual,
+            borderRadius: const BorderRadius.all(Radius.circular(4)),
           ),
         ),
         Flexible(

@@ -6,64 +6,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 
-double _contrast(Color foreground, Color background) {
-  final a = Color.alphaBlend(foreground, background).computeLuminance();
-  final b = background.computeLuminance();
-  return a > b ? (a + 0.05) / (b + 0.05) : (b + 0.05) / (a + 0.05);
-}
+import '../helpers/contrast.dart';
 
 void main() {
   const z = ZColors.light;
-  final white = z.card;
 
   test('the five mouths differ and the words on the mood card can be read', () {
     expect(MoodPalette.mouths.toSet(), hasLength(5));
-    expect(_contrast(z.ink, z.accent), greaterThanOrEqualTo(4.5));
+    expect(contrastOf(z.ink, z.accent), greaterThanOrEqualTo(4.5));
     // Behind a chosen mood.
-    expect(_contrast(z.ink, MoodPalette.chosen), greaterThanOrEqualTo(4.5));
-  });
-
-  /// Every text colour with every background chapter 2 of the design puts it
-  /// on.
-  final text = <String, (Color, List<Color>)>{
-    'ink': (
-      z.ink,
-      [z.page, z.card, z.peach, z.folder, ...z.steel.colors, z.accent],
-    ),
-    'inkSoft': (z.inkSoft, [z.page, z.card]),
-    'onAccent': (z.onAccent, [z.accent]),
-    'onPeachSoft': (z.onPeachSoft, [z.peach]),
-    'onSteelSoft': (z.onSteelSoft, z.steel.colors),
-    'onNight': (
-      z.onNight,
-      [...z.night.colors, z.training, z.trainingRaised, z.nightRaised],
-    ),
-    'onNightSoft': (z.onNightSoft, [...z.night.colors, z.training]),
-    'onSelected': (z.onSelected, [z.selected]),
-    'undo in the note': (white, [z.noteButton, z.ink]),
-    'danger': (z.danger, [z.card, z.page]),
-    'rest time': (z.accent, [z.training]),
-  };
-
-  for (final MapEntry(key: name, value: pair) in text.entries) {
-    test('$name is readable on its backgrounds (CO1)', () {
-      final (foreground, backgrounds) = pair;
-      for (final background in backgrounds) {
-        expect(
-          _contrast(foreground, background),
-          greaterThanOrEqualTo(4.5),
-          reason: '$name on $background',
-        );
-      }
-    });
-  }
-
-  test('marks and icons reach 3 to 1 (CO1)', () {
-    expect(_contrast(z.switchOff, z.card), greaterThanOrEqualTo(3));
-    expect(_contrast(z.dashed, z.card), greaterThanOrEqualTo(3));
-    for (final night in z.night.colors) {
-      expect(_contrast(z.accent, night), greaterThanOrEqualTo(3));
-    }
+    expect(contrastOf(z.ink, MoodPalette.chosen), greaterThanOrEqualTo(4.5));
   });
 
   test('plate numbers can be read', () {
@@ -77,7 +29,7 @@ void main() {
       expect(looks, hasLength(7));
       for (final (fill, number) in looks) {
         expect(
-          _contrast(number, fill),
+          contrastOf(number, fill),
           greaterThanOrEqualTo(3),
           reason: '$fill',
         );
@@ -85,13 +37,23 @@ void main() {
     }
   });
 
-  test('cover cards are readable', () {
-    for (final look in CoverPalette.looks) {
-      for (final background in look.gradient?.colors ?? [look.background]) {
-        expect(_contrast(look.ink, background), greaterThanOrEqualTo(4.5));
-        expect(_contrast(look.sub, background), greaterThanOrEqualTo(4.5));
-      }
+  test('the pictures on the cards stand out from their ground', () {
+    for (final tones in [CardTones.light, CardTones.dark]) {
+      expect(tones.looks, hasLength(5));
     }
+    for (final (i, look) in CardTones.dark.looks.indexed) {
+      for (final shape in [...look.art, look.done, look.now, look.far]) {
+        // The deep orange is quiet on every ground, also in light.
+        expect(contrastOf(shape, look.flat), greaterThan(1.6), reason: '$i');
+      }
+      // In dark what is still to come gets lighter, but on orange.
+      expect(look.ink == CardArtPalette.light, i != 0, reason: '$i');
+      expect(look.now, isNot(look.done), reason: '$i');
+    }
+    // Orange stays as it is.
+    final (light, dark) = (CardTones.light.looks[0], CardTones.dark.looks[0]);
+    expect(dark.art, light.art);
+    expect(dark.sea, light.sea);
   });
 
   test('the cover tables hold every colour of covers.json', () {
@@ -123,39 +85,18 @@ void main() {
     }
   });
 
-  test('white text is readable on the filling of a break', () {
-    const white = Color(0xFFFFFFFF);
-    expect(
-      _contrast(white, RunningPalette.restFill),
-      greaterThanOrEqualTo(4.5),
-    );
-  });
-
   test('a break can be made out on a dark card too', () {
     expect(
-      _contrast(ChartPalette.foldNight, ChartPalette.foldNightShade),
+      contrastOf(ChartPalette.foldNight, ChartPalette.foldNightShade),
       greaterThan(1.7),
     );
   });
 
   test('gives each of five waves a colour of its own on their ground', () {
     expect(WavePalette.ranked.toSet(), hasLength(5));
-    expect(WavePalette.ranked, isNot(contains(WavePalette.ground)));
-    expect(WavePalette.hill, hasLength(WavePalette.hillPast.length));
-  });
-
-  test('words on the card below a medal can be read', () {
-    for (final ground in [
-      MedalPalette.peachGround,
-      MedalPalette.steelGround,
-      MedalPalette.goldGround,
-    ]) {
-      for (final color in ground) {
-        expect(
-          _contrast(const Color(0xFF343737), color),
-          greaterThanOrEqualTo(4.5),
-        );
-      }
+    for (final waves in [ZArt.light.waves, ZArt.dark.waves]) {
+      expect(WavePalette.ranked, isNot(contains(waves.ground)));
+      expect(WavePalette.hill, hasLength(waves.hillPast.length));
     }
   });
 
@@ -166,13 +107,13 @@ void main() {
   });
 
   test('the line of the mood can be made out on its card', () {
-    expect(_contrast(MoodPalette.line, z.accent), greaterThan(2.5));
+    expect(contrastOf(MoodPalette.line, z.accent), greaterThan(2.5));
     expect(MoodPalette.mouths, isNot(contains(MoodPalette.line)));
   });
 
   test('a loss looks neither like a gain nor like no value', () {
     for (final loss in WavePalette.loss) {
-      expect(_contrast(loss, FigurePalette.noneOnDark), greaterThan(2));
+      expect(contrastOf(loss, FigureTones.onDark.none), greaterThan(2));
       // Steel has next to no colour, the gains have a lot.
       expect(HSVColor.fromColor(loss).saturation, lessThan(.15));
     }

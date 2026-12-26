@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/solid/space.dart';
 import 'package:zenith/ui/training/machines/lock_motion.dart';
 import 'package:zenith/ui/training/machines/machine_kit.dart';
@@ -34,7 +35,7 @@ void _expectBlock(
 void main() {
   test('each part stands where it is put', () {
     final parts = _around(
-      MachineKit()
+      MachineKit(PickerTones.light)
         ..block(1, 2, 3, (2, 1, .5))
         ..beam((0, 0), (4, 0), wide: .4, deep: .6)
         ..rod((0, 0), (0, 3), radius: .1)
@@ -53,11 +54,11 @@ void main() {
 
   test('parts can be put together in a pose of their own', () {
     final parts = _around(
-      MachineKit()
+      MachineKit(PickerTones.light)
         ..within(Pose.move(5, 0, 0), () {})
         ..block(0, 0, 0, (1, 1, 1)),
     );
-    final kit = MachineKit();
+    final kit = MachineKit(PickerTones.light);
     kit
       ..within(
         Pose.move(5, 0, 0),
@@ -72,7 +73,7 @@ void main() {
   });
 
   test('only what lies upon other parts counts as nearer', () {
-    final kit = MachineKit();
+    final kit = MachineKit(PickerTones.light);
     kit
       ..upon(() => kit.block(0, 0, 0, (1, 1, 1)))
       ..block(0, 0, 0, (1, 1, 1));
@@ -87,5 +88,15 @@ void main() {
 
     expect(peg.pose(LockMotion()).at.x, 0);
     expect(peg.room, closeTo(4, 1e-9));
+  });
+
+  test('a cushion has the rubber of the appearance', () {
+    double red(PickerTones tones) => MovingGroup(
+      MachineKit(tones)..cushion((0, 0), (2, 0), wide: 1),
+      (_) => Pose.none,
+    ).solids.parts.single.stuff.red;
+
+    // Lighter, as it stands on a dark sheet.
+    expect(red(PickerTones.dark), greaterThan(red(PickerTones.light)));
   });
 }

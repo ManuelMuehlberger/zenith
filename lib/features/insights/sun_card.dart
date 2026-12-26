@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/insights.dart';
 import '../../domain/profile.dart';
 import '../../domain/wording.dart';
+import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/press.dart';
 import 'sun_layout.dart';
@@ -188,7 +189,7 @@ class _SunCardState extends State<SunCard> {
       alignment: Alignment.centerRight,
       child: Text(
         text,
-        style: style.copyWith(color: context.z.ink),
+        style: style.copyWith(color: context.z.onPeach),
         textScaler: scaler,
         maxLines: 1,
       ),
@@ -212,7 +213,12 @@ class _SunCardState extends State<SunCard> {
     final drawing = RepaintBoundary(
       child: CustomPaint(
         size: Size(layout.width, layout.height),
-        painter: SunPainter(layout: layout, names: _names, picked: _picked),
+        painter: SunPainter(
+          layout: layout,
+          names: _names,
+          tones: context.art.sun,
+          picked: _picked,
+        ),
       ),
     );
     return _report.first == null ? drawing : _control(drawing);
@@ -261,7 +267,7 @@ class _SunCardState extends State<SunCard> {
           onHorizontalDragUpdate: (drag) => _pick(_at(drag.localPosition)),
           child: CustomPaint(
             foregroundPainter: _focused
-                ? ZFocusRing(context.z.ink, ZSize.cardCorner)
+                ? ZFocusRing(context.z.onPeach, ZSize.cardCorner)
                 : null,
             child: drawing,
           ),

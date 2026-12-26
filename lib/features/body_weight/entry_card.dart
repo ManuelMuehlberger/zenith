@@ -244,9 +244,7 @@ class _WeightRulerState extends State<WeightRuler> {
       label:
           '${numberText(data.step)} ${data.unit.name} '
           '${direction < 0 ? 'less' : 'more'}',
-      color: widget.onWhite
-          ? context.z.page
-          : context.z.card.withValues(alpha: 0.6),
+      color: widget.onWhite ? context.z.fill : context.z.steelButton,
       onTap: enabled ? () => _turn(_value + direction * data.step) : null,
     ),
   );

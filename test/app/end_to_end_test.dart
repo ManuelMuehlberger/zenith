@@ -14,6 +14,7 @@ import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/stores.dart';
 import 'package:zenith/features/first_start/first_start_page.dart';
 import 'package:zenith/data/backup_store.dart';
+import 'package:zenith/data/phone_store.dart';
 import 'package:zenith/main.dart';
 import 'package:zenith/services/bundled_exercises.dart';
 import 'package:zenith/services/database_helper.dart';
@@ -69,6 +70,7 @@ Future<void> _start(
       key: UniqueKey(),
       open: (failed) =>
           openZenith(failed, now: now, backupService: backupService),
+      readAppearance: StoredPhoneStore.readAppearance,
       saveBackup: () => saveDatabaseFile(service: backupService),
       restoreBackup: () => restoreDatabaseFile(service: backupService),
     ),

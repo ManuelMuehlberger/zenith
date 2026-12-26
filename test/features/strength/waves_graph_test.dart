@@ -5,6 +5,7 @@ import 'package:zenith/domain/strength_waves.dart';
 import 'package:zenith/features/strength/wave_painter.dart';
 import 'package:zenith/features/strength/wave_scene.dart';
 import 'package:zenith/features/strength/waves_graph.dart';
+import 'package:zenith/theme/palettes.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'strength_harness.dart';
@@ -14,6 +15,7 @@ final _list = [strength('a', percent: 40), strength('b')];
 WaveModel _model({String? picked}) => WaveModel(
   all: _list,
   span: WaveSpan(_list, Timeframe.all, today),
+  tones: WaveTones.light,
   picked: picked,
 );
 
@@ -109,6 +111,7 @@ void main() {
       painter.shouldRepaint(
         WavePainter(
           scene: painter.scene,
+          tones: WaveTones.light,
           now: 1,
           details: 1,
           dates: painter.dates,

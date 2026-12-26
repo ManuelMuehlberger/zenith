@@ -1,7 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/theme/palettes.dart';
+import 'package:zenith/ui/solid/light.dart';
 import 'package:zenith/ui/solid/space.dart';
 import 'package:zenith/ui/training/machines/bar_machines.dart';
 import 'package:zenith/ui/training/machines/lock_motion.dart';
+import 'package:zenith/ui/training/machines/machine_kit.dart';
+import 'package:zenith/ui/training/solid_plates.dart';
 
 void main() {
   test('Smith machine: the catches turn before the bar lies in the hooks', () {
@@ -51,5 +55,19 @@ void main() {
       model.peg.pose(motion).at.y,
       lessThan(FloorBar.model().peg.pose(LockMotion()).at.y),
     );
+  });
+
+  test('racks have no rubber and keep their materials in dark', () {
+    for (final build in [SmithMachine.model, FloorBar.model]) {
+      Set<Stuff> stuffs(MachineModel model) => {
+        for (final group in [...model.groups, ?model.inFront])
+          for (final part in group.solids.parts) part.stuff,
+      };
+
+      expect(stuffs(build(PickerTones.dark)), stuffs(build()));
+      for (final tones in [PickerTones.light, PickerTones.dark]) {
+        expect(stuffs(build(tones)), isNot(contains(Parts.rubber(tones))));
+      }
+    }
   });
 }

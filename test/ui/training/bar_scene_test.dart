@@ -3,10 +3,12 @@ import 'dart:ui' show PictureRecorder;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/profile.dart';
+import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/training/bar_scene.dart';
 import 'package:zenith/ui/training/plate_stack.dart';
 import 'package:zenith/ui/training/solid_plates.dart';
 
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 
 void main() {
@@ -74,5 +76,26 @@ void main() {
     final on = await clips(stack);
     expect(on, greaterThan(40));
     expect(coming, lessThan(on));
+  });
+
+  test('its shadows follow the appearance of the sheet', () {
+    final numbers = SolidNumbers();
+    addTearDown(numbers.dispose);
+    for (final tones in [PickerTones.light, PickerTones.dark]) {
+      final scene = BarScene(
+        SolidPlates(
+          stack: PlateStack(wide: (_) => .3, room: BarScene.room)
+            ..show([25], still: true),
+          unit: WeightUnit.kg,
+          colours: PlateColours.zenith,
+          numbers: numbers,
+          tones: tones,
+        ),
+      );
+      expect(
+        (Canvas canvas) => scene.paint(canvas, const Size(390, 270)),
+        paintsColour(tones.solidShade),
+      );
+    }
   });
 }

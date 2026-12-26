@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/wording.dart';
+import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/awards.dart';
 import '../../ui/charts.dart';
@@ -127,7 +128,11 @@ class _Tile extends StatelessWidget {
           ? ZCard(padding: padding, child: content)
           : Container(
               padding: padding,
-              decoration: medalGround(ground, ZSize.cardCorner),
+              decoration: medalGround(
+                ground,
+                ZSize.cardCorner,
+                tones: context.art.medals,
+              ),
               child: content,
             ),
     );
@@ -148,6 +153,12 @@ class _MedalTile extends StatelessWidget {
   final String title;
   final List<String> lines;
 
+  Color _title(ZColors z) => ground == MedalGround.peach ? z.onPeach : z.ink;
+  Color _line(ZColors z) => switch (ground) {
+    MedalGround.gold => z.onGoldSoft,
+    _ => z.onSteelSoft,
+  };
+
   @override
   Widget build(BuildContext context) => _Tile(
     ground: ground,
@@ -159,13 +170,13 @@ class _MedalTile extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: ZText.label.copyWith(color: context.z.ink)),
+          Text(title, style: ZText.label.copyWith(color: _title(context.z))),
           for (final line in lines)
             Text(
               line,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: ZText.small.copyWith(color: context.z.onSteelSoft),
+              style: ZText.small.copyWith(color: _line(context.z)),
             ),
         ],
       ),

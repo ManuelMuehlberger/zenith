@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/cover_spec.dart';
 import '../../domain/history.dart';
 import '../../domain/wording.dart';
+import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/cover.dart';
 import '../../ui/icons.dart';
@@ -116,12 +117,10 @@ class OpenCalendar extends StatelessWidget {
   );
 
   Widget _months(BuildContext context) {
-    final z = context.z;
     return DecoratedBox(
-      decoration: ShapeDecoration(
-        // Darker than the card: ink under the shade of a backdrop.
-        color: Color.alphaBlend(z.backdrop.withValues(alpha: 0.4), z.training),
-        shape: const StadiumBorder(),
+      decoration: const ShapeDecoration(
+        color: ChartPalette.calendarTrack,
+        shape: StadiumBorder(),
       ),
       child: Row(
         children: [
@@ -231,7 +230,7 @@ class _Month extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final z = context.z;
-    final ink = selected ? z.ink : z.onNight;
+    final ink = selected ? z.onPaper : z.onNight;
     return ZTap(
       label: '${monthName(month)}, ${countText(count, 'workout')}',
       selected: selected,
@@ -243,7 +242,7 @@ class _Month extends StatelessWidget {
         alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 6),
         decoration: selected
-            ? ShapeDecoration(color: z.card, shape: const StadiumBorder())
+            ? ShapeDecoration(color: z.paper, shape: const StadiumBorder())
             : null,
         child: FittedBox(
           fit: BoxFit.scaleDown,

@@ -5,8 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/app_shell.dart';
 import 'package:zenith/app/app_start.dart';
 import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/domain/appearance.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/stores.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/surfaces.dart';
 
 import '../helpers/redesign_checks.dart';
@@ -46,6 +48,10 @@ void main() {
     return saving.future;
   }
 
+  late Future<Appearance> appearance;
+
+  setUp(() => appearance = Future.value(Appearance.automatic));
+
   late int restores;
   late Completer<BackupResult> restoring;
 
@@ -60,7 +66,12 @@ void main() {
     saves = 0;
     restores = 0;
     await tester.pumpWidget(
-      AppStart(open: opener.open, saveBackup: save, restoreBackup: restore),
+      AppStart(
+        open: opener.open,
+        readAppearance: () => appearance,
+        saveBackup: save,
+        restoreBackup: restore,
+      ),
     );
   }
 
@@ -95,6 +106,57 @@ void main() {
       tester.widget<MaterialApp>(find.byType(MaterialApp)).title,
       'Zenith',
     );
+  });
+
+  Color pageColor(WidgetTester tester) =>
+      Theme.of(tester.element(find.byType(Scaffold))).scaffoldBackgroundColor;
+
+  testWidgets('draws nothing before it knows the appearance', (tester) async {
+    tester.binding.resetFirstFrameSent();
+    final reading = Completer<Appearance>();
+    appearance = reading.future;
+    await start(tester);
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.binding.sendFramesToEngine, isFalse);
+
+    reading.complete(Appearance.dark);
+    await tester.pump();
+    await tester.pump();
+
+    expect(tester.binding.sendFramesToEngine, isTrue);
+    expect(pageColor(tester), ZColors.dark.page);
+  });
+
+  testWidgets('follows the phone when the appearance cannot be read', (
+    tester,
+  ) async {
+    tester.binding.resetFirstFrameSent();
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    final reading = Completer<Appearance>();
+    appearance = reading.future;
+    await start(tester);
+    reading.completeError(StateError('unreadable'));
+    await tester.pump();
+
+    expect(tester.binding.sendFramesToEngine, isTrue);
+    expect(pageColor(tester), ZColors.dark.page);
+  });
+
+  testWidgets('the problem page keeps the appearance chosen since the start', (
+    tester,
+  ) async {
+    await start(tester);
+    final stores = SampleStores();
+    opener.succeed(stores);
+    await tester.pumpAndSettle();
+    await stores.phone!.chooseAppearance(Appearance.dark);
+
+    opener.readFailed!();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ZProblemCard), findsOneWidget);
+    expect(pageColor(tester), ZColors.dark.page);
   });
 
   testWidgets('opens the data without a window, and the pages with one', (

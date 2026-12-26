@@ -36,9 +36,11 @@ class VolumeAllTile extends StatelessWidget {
                 child: RepaintBoundary(
                   child: CustomPaint(
                     size: const Size(double.infinity, _height),
-                    painter: PeriodBarsPainter([
-                      for (final block in blocks) block.value,
-                    ], context.z.accent),
+                    painter: PeriodBarsPainter(
+                      [for (final block in blocks) block.value],
+                      now: context.z.accent,
+                      before: context.art.chart.barOnPeach,
+                    ),
                   ),
                 ),
               ),
@@ -52,9 +54,11 @@ class VolumeAllTile extends StatelessWidget {
 /// Thin bars from edge to edge, the running period orange.
 // policy: allow-public-api its tests read the bars.
 class PeriodBarsPainter extends CustomPainter {
-  PeriodBarsPainter(this.values, this.now);
+  PeriodBarsPainter(this.values, {required this.now, required this.before});
   final List<double> values;
-  final Color now;
+
+  /// The running period, and all before it.
+  final Color now, before;
 
   static const _widest = 12.0;
   static const _lowest = 3.0;
@@ -88,12 +92,12 @@ class PeriodBarsPainter extends CustomPainter {
     for (final (index, bar) in bars(size).indexed) {
       canvas.drawRRect(
         RRect.fromRectAndRadius(bar, Radius.circular(min(3, bar.width / 2))),
-        Paint()..color = index == values.length - 1 ? now : ChartPalette.bar,
+        Paint()..color = index == values.length - 1 ? now : before,
       );
     }
   }
 
   @override
   bool shouldRepaint(PeriodBarsPainter old) =>
-      values != old.values || now != old.now;
+      values != old.values || now != old.now || before != old.before;
 }

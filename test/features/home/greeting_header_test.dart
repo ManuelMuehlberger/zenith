@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/features/home/greeting_header.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 
 void main() {
@@ -48,5 +49,23 @@ void main() {
         .widgetList<Container>(find.byType(Container))
         .map((c) => (c.decoration as BoxDecoration?)?.gradient);
     expect(gradients, contains(ZColors.light.gold));
+  });
+
+  testWidgets('the circle keeps its light gold in dark', (tester) async {
+    await pumpZ(
+      tester,
+      inDark(
+        GreetingHeader(
+          greeting: 'Hey',
+          weekText: 'One year today, 151 workouts',
+          initial: 'A',
+          onProfile: () {},
+          gold: true,
+        ),
+      ),
+    );
+
+    expect(groundsOf(tester, find.text('A')), ZColors.light.gold.colors);
+    expectTextsRead(tester, find.bySemanticsLabel('Profile and settings'));
   });
 }

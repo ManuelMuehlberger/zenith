@@ -13,19 +13,21 @@ import 'lock_motion.dart';
 import 'machine_kit.dart';
 import 'sled_machines.dart';
 
-final _models = <PlateMachine, MachineModel>{};
+final _models = <(PlateMachine, PickerTones), MachineModel>{};
 
-/// The model of [machine]. It is built once.
+/// The model of [machine] in the colours of [tones]. It is built once for each.
 // policy: allow-public-api shared by the picker and its drawing
-MachineModel modelOf(PlateMachine machine) =>
-    _models[machine] ??= switch (machine) {
-      PlateMachine.arm => LoadedArm.model(),
-      PlateMachine.legPress => LegPress.model(),
-      PlateMachine.hackSquat => HackSquat.model(),
-      PlateMachine.calfRaise => CalfRaise.model(),
-      PlateMachine.smith => SmithMachine.model(),
-      PlateMachine.floorBar => FloorBar.model(),
-    };
+MachineModel modelOf(
+  PlateMachine machine, [
+  PickerTones tones = PickerTones.light,
+]) => _models[(machine, tones)] ??= switch (machine) {
+  PlateMachine.arm => LoadedArm.model(tones),
+  PlateMachine.legPress => LegPress.model(tones),
+  PlateMachine.hackSquat => HackSquat.model(tones),
+  PlateMachine.calfRaise => CalfRaise.model(tones),
+  PlateMachine.smith => SmithMachine.model(tones),
+  PlateMachine.floorBar => FloorBar.model(tones),
+};
 
 /// A machine with its plates.
 // policy: allow-public-api drawing of the plate machine picker
@@ -95,7 +97,7 @@ class MachineScene extends PickerDrawing {
     solid.canvas.drawPath(
       path,
       Paint()
-        ..color = PlatePalette.solidShade
+        ..color = plates.tones.solidShade
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
     );
   }
@@ -114,7 +116,7 @@ class MachineScene extends PickerDrawing {
   void _restOfPeg(SolidCanvas solid, Peg peg) {
     final pose = peg.pose(motion);
     final free = peg.clip
-        ? Parts.paintClip(solid, _peg, plates.stack)
+        ? Parts.paintClip(solid, _peg, plates.stack, tones: plates.tones)
         : plates.stack.end;
     final from = peg.start + free * peg.scale;
     solid
@@ -126,7 +128,7 @@ class MachineScene extends PickerDrawing {
       ..solid(
         Parts.rod,
         pose.moved(0, 0, peg.long - .02) * Pose.size(.29 * peg.scale, .08),
-        Parts.dark,
+        Parts.rubber(plates.tones),
       );
   }
 

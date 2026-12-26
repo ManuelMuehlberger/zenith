@@ -56,7 +56,7 @@ class PastMoodCard extends StatelessWidget {
         height: 48,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: context.z.page,
+          color: context.z.fill,
           borderRadius: const BorderRadius.all(
             Radius.circular(ZSize.iconCorner),
           ),

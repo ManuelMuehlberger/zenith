@@ -15,6 +15,7 @@ class ZTap extends StatelessWidget {
     required this.corner,
     required this.child,
     this.onDark = false,
+    this.ring,
     this.repeats = false,
     this.selected,
     this.toggled,
@@ -26,6 +27,9 @@ class ZTap extends StatelessWidget {
   final double corner;
   final Widget child;
   final bool onDark;
+
+  /// See [ZPress.ring].
+  final Color? ring;
   final bool repeats;
   final bool? selected;
 
@@ -48,6 +52,7 @@ class ZTap extends StatelessWidget {
       onTap: onTap,
       corner: corner,
       onDark: onDark,
+      ring: ring,
       repeats: repeats,
       child: child,
     ),
@@ -64,6 +69,7 @@ class ZPress extends StatefulWidget {
     required this.corner,
     required Widget this.child,
     this.onDark = false,
+    this.ring,
     this.repeats = false,
     super.key,
   }) : builder = null,
@@ -79,6 +85,7 @@ class ZPress extends StatefulWidget {
        stillBuilder = null,
        corner = 0,
        onDark = false,
+       ring = null,
        repeats = false;
 
   /// For a piece that is joined to its neighbour, which must not shrink away
@@ -92,11 +99,16 @@ class ZPress extends StatefulWidget {
        child = null,
        corner = 0,
        onDark = false,
+       ring = null,
        repeats = false;
 
   final VoidCallback? onTap;
   final double corner;
   final bool onDark;
+
+  /// The outline of keyboard focus on a card where the text colour of the page
+  /// would be hard to see. [onDark] has the accent.
+  final Color? ring;
   final bool repeats;
   final Widget? child;
   final Widget Function(bool focused)? builder;
@@ -188,7 +200,10 @@ class _ZPressState extends State<ZPress> {
     final z = context.z;
     return CustomPaint(
       foregroundPainter: _focused
-          ? ZFocusRing(widget.onDark ? z.accent : z.ink, widget.corner)
+          ? ZFocusRing(
+              widget.onDark ? z.accent : widget.ring ?? z.ink,
+              widget.corner,
+            )
           : null,
       child: widget.child,
     );

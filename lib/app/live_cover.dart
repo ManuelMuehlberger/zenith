@@ -26,7 +26,8 @@ Future<Uint8List?> drawLiveCover(CoverSpec spec, String? folder) async {
     0,
     background: photo == null
         ? cover.art.background
-        : CoverPalette.looks[spec.color.index].background,
+        // The phone draws the card around it, in light and dark.
+        : CoverTones.light.looks[spec.color.index].background,
     ghost: photo == null && cover.art.ghost,
     content: (canvas) {
       if (photo != null) return paintCoverPhoto(canvas, photo);

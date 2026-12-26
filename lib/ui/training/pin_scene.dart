@@ -69,7 +69,7 @@ class PinScene extends PickerDrawing {
     final solid = SolidCanvas(canvas, _camera);
     final hang = _hang;
     final peg = _peg;
-    solid.solid(_foot, peg.moved(0, 0, -.1), Parts.dark);
+    solid.solid(_foot, peg.moved(0, 0, -.1), Parts.rubber(plates.tones));
     plates.paint(solid, peg);
     final from = plates.stack.end;
     solid

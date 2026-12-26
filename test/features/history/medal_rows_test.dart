@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/features/history/medal_rows.dart';
+import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/awards.dart';
 import 'package:zenith/ui/medals.dart';
 
+import '../../helpers/dark.dart';
 import '../../helpers/medals.dart';
 import '../../helpers/redesign_checks.dart';
 import 'history_harness.dart';
@@ -142,5 +144,22 @@ void main() {
       width: 360,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the ground of the medals follows the appearance', (
+    tester,
+  ) async {
+    await pumpCard(tester, inDark(row((best: best, body: null))));
+
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is DecoratedBox &&
+            widget.decoration ==
+                medalGround(best.ground, 20, tones: MedalTones.dark),
+      ),
+      findsOneWidget,
+    );
+    expectTextsRead(tester, find.byType(MedalRow));
   });
 }

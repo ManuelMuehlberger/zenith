@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/cover.dart';
 import '../../domain/session.dart';
 import '../../domain/stores.dart';
+import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
 import '../../ui/icons.dart';
@@ -48,7 +49,7 @@ class _DeckCardState extends State<DeckCard> {
   /// The exercises are shown in place of the picture.
   var _listed = false;
 
-  bool get _dark => widget.workout.cover.color == CoverColor.night;
+  CoverColor get _color => widget.workout.cover.color;
 
   @override
   void didUpdateWidget(DeckCard old) {
@@ -88,7 +89,7 @@ class _DeckCardState extends State<DeckCard> {
         ? usual
         : 'Then ${midSentence(usual)}';
     return ZCard(
-      surface: surfaceOf(workout.cover.color),
+      workout: workout.cover.color,
       padding: const EdgeInsets.only(top: 18),
       onTap: widget.onOpen,
       semanticLabel: workout.name,
@@ -155,7 +156,7 @@ class _DeckCardState extends State<DeckCard> {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
-                child: _buttons(),
+                child: _buttons(context),
               ),
             ],
           ),
@@ -164,21 +165,43 @@ class _DeckCardState extends State<DeckCard> {
     );
   }
 
-  Widget _buttons() => Row(
+  /// With the colour of the card around a light [button], see [CardTones.rim].
+  Widget _rimmed(BuildContext context, Widget button) {
+    final CardTones(:rim, :looks) = context.art.cards;
+    if (rim == 0 || _color == CoverColor.orange) return button;
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        shape: const StadiumBorder(),
+        shadows: [
+          BoxShadow(color: looks[_color.index].flat, spreadRadius: rim),
+        ],
+      ),
+      child: button,
+    );
+  }
+
+  Widget _buttons(BuildContext context) => Row(
     spacing: 8,
     children: [
       Expanded(
-        child: ZButton(
-          widget.workout.action.label,
-          onDark: _dark,
-          onPressed: widget.onAction,
+        child: _rimmed(
+          context,
+          ZButton(
+            widget.workout.action.label,
+            onDark: _color == CoverColor.night,
+            onOrange: _color == CoverColor.orange,
+            onPressed: widget.onAction,
+          ),
         ),
       ),
       if (widget.workout.rows.isNotEmpty)
-        _ListButton(
-          open: _listed,
-          onDark: _dark,
-          onTap: () => setState(() => _listed = !_listed),
+        _rimmed(
+          context,
+          _ListButton(
+            open: _listed,
+            color: _color,
+            onTap: () => setState(() => _listed = !_listed),
+          ),
         ),
     ],
   );
@@ -238,33 +261,34 @@ class _DeckCardState extends State<DeckCard> {
 class _ListButton extends StatelessWidget {
   const _ListButton({
     required this.open,
-    required this.onDark,
+    required this.color,
     required this.onTap,
   });
   final bool open;
-  final bool onDark;
+
+  /// Of the card.
+  final CoverColor color;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final z = context.z;
+    final (ground, ink) = switch (color) {
+      CoverColor.night => (z.paper, z.onPaper),
+      CoverColor.orange => (z.onPaper, z.paper),
+      _ => (z.ink, z.onSelected),
+    };
     return ZTap(
       label: open ? 'Hide the exercises' : 'Show the exercises',
       onTap: onTap,
       corner: ZSize.button / 2,
-      onDark: onDark,
+      onDark: color == CoverColor.night,
       child: Container(
         width: ZSize.button,
         height: ZSize.button,
         alignment: Alignment.center,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: onDark ? z.onNight : z.ink,
-        ),
-        child: ZGlyph(
-          open ? ZIcon.close : ZIcon.list,
-          color: onDark ? z.ink : z.onSelected,
-        ),
+        decoration: BoxDecoration(shape: BoxShape.circle, color: ground),
+        child: ZGlyph(open ? ZIcon.close : ZIcon.list, color: ink),
       ),
     );
   }

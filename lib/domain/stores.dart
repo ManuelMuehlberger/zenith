@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'appearance.dart';
 import 'exercise.dart';
 import 'history.dart';
 import 'insights.dart';
@@ -283,6 +284,11 @@ abstract interface class PhoneStore implements Listenable {
   Timeframe? get timeframe;
 
   Future<void> chooseTimeframe(Timeframe frame);
+
+  /// Follows the phone until the person chooses.
+  Appearance get appearance;
+
+  Future<void> chooseAppearance(Appearance appearance);
 }
 
 /// What only the debug section of Profile can do with the data.

@@ -6,7 +6,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/weight_step.dart';
 import 'package:zenith/features/running/number_field.dart';
 import 'package:zenith/domain/exercise.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 
+import '../../helpers/contrast.dart';
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 
 class _Field {
@@ -58,6 +61,41 @@ Future<TestGesture> _turn(WidgetTester tester, double way) async {
 }
 
 void main() {
+  testWidgets('on dark it stays white with dark text', (tester) async {
+    await pumpZ(
+      tester,
+      inDark(
+        SizedBox(
+          width: 160,
+          child: NumberField(
+            value: 8,
+            grid: const StepGrid(1),
+            min: 1,
+            max: 10,
+            unit: 'reps',
+            label: 'Reps',
+            height: 72,
+            onChanged: (_) {},
+            onOpen: () {},
+          ),
+        ),
+      ),
+    );
+
+    final box = tester.widget<Container>(
+      find.descendant(
+        of: find.byType(NumberField),
+        matching: find.byType(Container),
+      ),
+    );
+    final ground = (box.decoration! as BoxDecoration).color!;
+    expect(ground, ZColors.dark.paper);
+    for (final text in ['8', 'reps']) {
+      final color = tester.widget<Text>(find.text(text)).style!.color!;
+      expect(contrastOf(color, ground), greaterThanOrEqualTo(4.5));
+    }
+  });
+
   testWidgets('dragging up turns one step per 48 px', (tester) async {
     final field = _Field();
     await field.pump(tester);

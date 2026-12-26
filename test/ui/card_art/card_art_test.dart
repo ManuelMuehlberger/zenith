@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/cover.dart';
+import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/card_art/card_art.dart';
 import 'package:zenith/ui/card_art/next_set.dart';
 
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import 'card_harness.dart';
 
@@ -38,6 +40,33 @@ void main() {
     );
     final close = tester.widget<CustomPaint>(paintOf(CardArt)).painter!;
     expect(close.shouldRepaint(whole), isTrue);
+  });
+
+  testWidgets('in dark it has the colours for dark and paints again', (
+    tester,
+  ) async {
+    CustomPainter painter() =>
+        tester.widget<CustomPaint>(paintOf(CardSea)).painter!;
+    const sea = SizedBox(
+      width: 322,
+      height: 238,
+      child: CardSea(color: CoverColor.steel, y: 100),
+    );
+    await pumpZ(tester, sea);
+    final light = painter();
+    await pumpZ(tester, inDark(sea));
+    final dark = painter();
+    expect(dark.shouldRepaint(light), isTrue);
+
+    final canvas = TestRecordingCanvas();
+    dark.paint(canvas, cardSize);
+    final colors = [
+      for (final call in canvas.invocations)
+        if (call.invocation.memberName == #drawPath)
+          (call.invocation.positionalArguments[1] as Paint).color.toARGB32(),
+    ];
+    final look = CardTones.dark.looks[CoverColor.steel.index];
+    expect(colors, containsAll([for (final c in look.sea) c.toARGB32()]));
   });
 
   testWidgets('the pictures grow with the card', (tester) async {

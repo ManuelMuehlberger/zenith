@@ -20,6 +20,7 @@ typedef WaveEnds = ({String first, String last});
 class WavePainter extends CustomPainter {
   const WavePainter({
     required this.scene,
+    required this.tones,
     required this.now,
     required this.details,
     required this.dates,
@@ -28,6 +29,7 @@ class WavePainter extends CustomPainter {
     this.solo = false,
   });
   final WaveScene scene;
+  final WaveTones tones;
 
   /// How far along the time the picture is shown, 1 is today.
   final double now;
@@ -86,7 +88,7 @@ class WavePainter extends CustomPainter {
     }
 
     draw(WavePalette.hill, -2, now * width);
-    draw(WavePalette.hillPast, now * width, width + 2);
+    draw(tones.hillPast, now * width, width + 2);
   }
 
   void _grid(Canvas canvas, double sx) {
@@ -97,7 +99,7 @@ class WavePainter extends CustomPainter {
         Offset(WaveLayout.width * sx, y),
         Paint()
           ..strokeWidth = 1
-          ..color = (label == null ? WavePalette.startLine : WavePalette.grid)
+          ..color = (label == null ? WavePalette.startLine : tones.grid)
               .withValues(alpha: details),
       );
     }
@@ -180,7 +182,7 @@ class WavePainter extends CustomPainter {
             ..style = PaintingStyle.stroke
             ..strokeWidth = 5
             ..strokeJoin = StrokeJoin.round
-            ..color = WavePalette.ground.withValues(alpha: details))
+            ..color = tones.ground.withValues(alpha: details))
         : null;
     for (final stroke in [?edge, null]) {
       final painter = layout(stroke);
@@ -199,7 +201,7 @@ class WavePainter extends CustomPainter {
   void _line(Canvas canvas, WaveLine line, double sx) {
     if (line.alpha < 0.02) return;
     Color on(Color color) =>
-        Color.lerp(WavePalette.ground, color, line.alpha.clamp(0, 1))!;
+        Color.lerp(tones.ground, color, line.alpha.clamp(0, 1))!;
     bool later(int k) => (k - 0.5) / waveSteps > now;
     final paint = Paint()
       ..style = PaintingStyle.stroke
@@ -217,13 +219,11 @@ class WavePainter extends CustomPainter {
           _at(line, k, sx),
           paint
             ..strokeWidth = line.widths[k] + 3
-            ..color = WavePalette.ground.withValues(
-              alpha: line.alpha * line.edge,
-            ),
+            ..color = tones.ground.withValues(alpha: line.alpha * line.edge),
         );
       }
     }
-    final (color, far) = (on(line.color), on(WavePalette.faint));
+    final (color, far) = (on(line.color), on(tones.faint));
     bool rests(int k) => line.rests.contains(k);
     for (var k = 0; k < line.points.length; k++) {
       final past = later(k);
@@ -280,7 +280,7 @@ class WavePainter extends CustomPainter {
 
     final width = line.widths.first;
     draw(0, split, line.color, width);
-    draw(split, waveSteps, WavePalette.faint, math.min(2, width));
+    draw(split, waveSteps, tones.faint, math.min(2, width));
   }
 
   void _cursor(Canvas canvas, double sx) {
@@ -302,6 +302,7 @@ class WavePainter extends CustomPainter {
   @override
   bool shouldRepaint(WavePainter old) =>
       scene != old.scene ||
+      tones != old.tones ||
       now != old.now ||
       details != old.details ||
       scaler != old.scaler ||

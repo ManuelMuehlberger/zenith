@@ -1,3 +1,4 @@
+import '../../helpers/dark.dart';
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -5,9 +6,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/card_route.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/mood.dart';
+import 'package:zenith/features/mood/mood_art.dart';
 import 'package:zenith/features/mood/mood_hero.dart';
 import 'package:zenith/features/mood/mood_view.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
+import 'package:zenith/ui/icons.dart';
 
 import '../../helpers/mood_history.dart';
 import '../../helpers/redesign_checks.dart';
@@ -105,5 +108,31 @@ void main() {
 
     expect(find.byType(MoodHero), findsOneWidget);
     expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('keeps dark words and a black button on orange in dark', (
+    tester,
+  ) async {
+    final view = MoodView()..toggle(5);
+    await pumpZ(
+      tester,
+      inDark(
+        SingleChildScrollView(
+          child: MoodHero(moods: _all, span: _span, view: view),
+        ),
+      ),
+      calm: true,
+    );
+    await tester.pump();
+
+    expectTextsRead(tester, find.byType(MoodHero));
+    expectIconsRead(tester, find.byType(MoodHero));
+    final painter = tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((paint) => paint.painter)
+        .whereType<MoodArtPainter>()
+        .single;
+    expect(painter.ink, ZColors.dark.onAccent);
+    expect(groundsOf(tester, find.byType(ZGlyph)), [ZColors.dark.onPaper]);
   });
 }

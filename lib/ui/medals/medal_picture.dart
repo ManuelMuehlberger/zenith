@@ -23,6 +23,7 @@ class MedalPicture extends ImageProvider<MedalPicture> {
     required this.size,
     required this.pixelRatio,
     this.shadow = true,
+    this.shadows = ShadowTones.light,
   });
   final MedalLook look;
 
@@ -31,10 +32,14 @@ class MedalPicture extends ImageProvider<MedalPicture> {
   final double pixelRatio;
   final bool shadow;
 
+  /// Of the appearance the medal is shown in.
+  final ShadowTones shadows;
+
   /// The room the shadow needs around the medal.
   static double marginFor({required bool shadow}) {
     if (!shadow) return 0;
-    final cast = ZShadows.medal.single;
+    // As far in both appearances.
+    final cast = ShadowTones.light.medal.single;
     return cast.offset.dy + cast.blurRadius;
   }
 
@@ -83,7 +88,7 @@ class MedalPicture extends ImageProvider<MedalPicture> {
   }
 
   Future<ui.Image> _withShadow(ui.Image medal) async {
-    final cast = ZShadows.medal.single;
+    final cast = shadows.medal.single;
     final margin = (marginFor(shadow: true) * pixelRatio).round();
     final at =
         Offset(margin.toDouble(), margin.toDouble()) &
@@ -128,8 +133,9 @@ class MedalPicture extends ImageProvider<MedalPicture> {
       other.look == look &&
       other.size == size &&
       other.pixelRatio == pixelRatio &&
-      other.shadow == shadow;
+      other.shadow == shadow &&
+      other.shadows == shadows;
 
   @override
-  int get hashCode => Object.hash(look, size, pixelRatio, shadow);
+  int get hashCode => Object.hash(look, size, pixelRatio, shadow, shadows);
 }

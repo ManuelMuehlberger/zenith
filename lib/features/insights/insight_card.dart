@@ -43,9 +43,10 @@ class InsightCard extends StatelessWidget {
         arrowColor ??
         switch (surface) {
           ZSurface.night => z.onNight,
-          ZSurface.steel => z.onPeachSoft,
+          ZSurface.steel => z.steelArrow,
           ZSurface.white => z.inkSoft,
-          _ => z.ink,
+          ZSurface.peach => z.onPeach,
+          ZSurface.orange => z.onAccent,
         };
     return ZCard(
       surface: surface,

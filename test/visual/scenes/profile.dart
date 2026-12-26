@@ -20,6 +20,9 @@ Future<void> _rest(WidgetTester tester) =>
 
 Future<void> _unit(WidgetTester tester) => _tap(tester, RegExp('^Weight unit'));
 
+Future<void> _appearance(WidgetTester tester) =>
+    _tap(tester, RegExp('^Appearance'));
+
 Future<void> _goal(WidgetTester tester) => _tap(tester, RegExp('^Weekly goal'));
 
 Future<void> _saved(WidgetTester tester) =>
@@ -36,6 +39,7 @@ const profileScenes = <Scene>[
   Scene('profile-edit', page: ProfilePage.new, act: _edit),
   Scene('profile--rest', page: ProfilePage.new, act: _rest),
   Scene('profile--unit', page: ProfilePage.new, act: _unit),
+  Scene('profile--appearance', page: ProfilePage.new, act: _appearance),
   Scene('profile--weekly-goal', page: ProfilePage.new, act: _goal),
   Scene('profile--saved', page: ProfilePage.new, act: _saved),
 ];

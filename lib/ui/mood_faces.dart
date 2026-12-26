@@ -43,7 +43,7 @@ class MoodFaces extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: chosen ? z.selected : z.page,
+          color: chosen ? z.selected : z.fill,
         ),
         child: DefaultTextStyle.merge(
           style: ZText.body.copyWith(color: chosen ? z.onSelected : z.ink),

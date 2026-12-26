@@ -135,6 +135,31 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('its buttons are no black holes in a dark card', (tester) async {
+    await pumpZ(
+      tester,
+      ZStepper(
+        value: '8',
+        lessLabel: 'Less',
+        moreLabel: 'More',
+        onLess: () {},
+        onMore: () {},
+      ),
+      dark: true,
+    );
+
+    final buttons = tester
+        .widgetList<Container>(find.byType(Container))
+        .map((box) => box.decoration)
+        .whereType<BoxDecoration>()
+        .map((box) => box.color!.computeLuminance());
+    expect(buttons, hasLength(2));
+    expect(
+      buttons,
+      everyElement(greaterThan(ZColors.dark.card.computeLuminance())),
+    );
+  });
+
   testWidgets('a value that can be tapped is a button of its own', (
     tester,
   ) async {

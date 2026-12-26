@@ -9,6 +9,7 @@ import '../../domain/plate_machine.dart';
 import '../../domain/profile.dart';
 import '../../domain/weight_step.dart';
 import '../../domain/wording.dart';
+import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../press.dart';
 import 'bar_scene.dart';
@@ -109,7 +110,7 @@ class _PlatePickerState extends State<PlatePicker>
 
   MachineModel? get _model => switch (widget.rig) {
     PlateRig.bar || PlateRig.belt => null,
-    _ => modelOf(widget.machine),
+    _ => modelOf(widget.machine, context.art.pickers),
   };
 
   /// The plates as they are, without a movement.
@@ -241,6 +242,7 @@ class _PlatePickerState extends State<PlatePicker>
       colours: widget.colours,
       numbers: _numbers,
       lying: _lying,
+      tones: context.art.pickers,
     );
     if (_model case final model?) {
       return MachineScene(

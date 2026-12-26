@@ -28,7 +28,9 @@ Future<void> loadZenithFonts() async {
 }
 
 /// Shows [child] in the app: a page as it is, a component in the middle of a
-/// scaffold. With [stores] the routes and `AppScope` work.
+/// scaffold. With [stores] the routes and `AppScope` work, and the appearance is
+/// theirs instead of [dark]. A second call with another [dark] is a change of
+/// appearance while the app runs, which has to settle.
 Future<void> pumpZ(
   WidgetTester tester,
   Widget child, {
@@ -36,6 +38,7 @@ Future<void> pumpZ(
   Size size = referenceSize,
   double textScale = 1,
   bool calm = false,
+  bool dark = false,
 }) async {
   // Outside the fake clock, so that the font is there before the first frame.
   await tester.runAsync(loadZenithFonts);
@@ -50,7 +53,7 @@ Future<void> pumpZ(
   await tester.pumpWidget(
     stores == null
         ? MaterialApp(
-            theme: zenithTheme(),
+            theme: zenithTheme(dark ? Brightness.dark : Brightness.light),
             home: Scaffold(body: Center(child: child)),
           )
         : ZenithApp(

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/ui/controls.dart';
 import 'package:zenith/ui/gallery/controls_gallery.dart';
 
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 
 void main() {
@@ -32,5 +33,25 @@ void main() {
       unorderedEquals(ZFieldKind.values),
     );
     await expectAccessibleTargets(tester);
+  });
+
+  testWidgets('every button on orange reads in both appearances', (
+    tester,
+  ) async {
+    for (final dark in [false, true]) {
+      await pumpZ(
+        tester,
+        SingleChildScrollView(
+          child: inDark(const ControlsGallery(), dark: dark),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final buttons = find.byWidgetPredicate(
+        (widget) => widget is ZButton && widget.onOrange,
+      );
+      expect(buttons, findsWidgets);
+      expectTextsRead(tester, buttons.first);
+    }
   });
 }

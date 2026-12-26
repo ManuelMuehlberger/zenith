@@ -1,8 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/set_kind.dart';
+import 'package:zenith/theme/palettes.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/controls.dart';
 
+import '../../helpers/contrast.dart';
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 
 const _label = 'Warm-up, change the kind of set';
@@ -138,5 +142,25 @@ void main() {
     final item = tester.getRect(find.text('Does not count'));
     expect(item.left, greaterThanOrEqualTo(0));
     expect(item.right, lessThanOrEqualTo(320));
+  });
+
+  testWidgets('the menu reads in dark and marks the current kind', (
+    tester,
+  ) async {
+    await pumpZ(tester, button(removes: true), dark: true);
+    await open(tester);
+
+    final menu = find.ancestor(
+      of: find.text('Does not count'),
+      matching: find.byType(IntrinsicWidth),
+    );
+    expectTextsRead(tester, menu);
+    expectIconsRead(tester, menu);
+    // On a sheet of the same colour only the edge tells them apart.
+    final edge = Color.alphaBlend(ShadowTones.dark.menuEdge, ZColors.dark.card);
+    expect(contrastOf(edge, ZColors.dark.card), greaterThan(1.5));
+    final current = groundsOf(tester, find.text('Does not count')).single;
+    final other = groundsOf(tester, find.text('Counts for everything')).single;
+    expect(current.computeLuminance(), greaterThan(other.computeLuminance()));
   });
 }

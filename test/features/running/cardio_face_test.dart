@@ -3,7 +3,9 @@ import 'package:zenith/features/running/value_panel.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/features/running/cardio_face.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import 'running_harness.dart';
 
@@ -39,6 +41,25 @@ void main() {
 
     final done = page.logged('Rowing machine').single;
     expect((done.seconds, done.level), (300, 5));
+  });
+
+  testWidgets('on dark the time stays on white', (tester) async {
+    setPhoneDark(tester);
+    await _rowing(tester);
+
+    final time = find.descendant(
+      of: find.bySemanticsLabel('Time, type it in'),
+      matching: find.text('0:00'),
+    );
+    final box = tester.widget<Container>(
+      find.ancestor(of: time, matching: find.byType(Container)).first,
+    );
+    expect((box.decoration! as BoxDecoration).color, ZColors.dark.paper);
+    expect(tester.widget<Text>(time).style!.color, ZColors.dark.onPaper);
+    expect(
+      tester.widget<Text>(find.text('min')).style!.color,
+      ZColors.dark.onPaperSoft,
+    );
   });
 
   testWidgets('a tap on the time stops the clock', (tester) async {

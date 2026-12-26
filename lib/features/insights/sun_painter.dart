@@ -7,9 +7,15 @@ import 'sun_names.dart';
 /// The sky, the sun in its bottom left corner and the mountain before it. With a
 /// [picked] period its ring and its part of the mountain are lit.
 class SunPainter extends CustomPainter {
-  SunPainter({required this.layout, required this.names, this.picked});
+  SunPainter({
+    required this.layout,
+    required this.names,
+    required this.tones,
+    this.picked,
+  });
   final SunLayout layout;
   final List<LayerName> names;
+  final SunTones tones;
   final int? picked;
 
   /// What the other rings keep of their colour.
@@ -17,7 +23,7 @@ class SunPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = SunPalette.sky);
+    canvas.drawRect(Offset.zero & size, Paint()..color = tones.sky);
     if (layout.report.first == null) return;
     _sun(canvas);
     for (var layer = SunPalette.layers.length - 1; layer >= 0; layer--) {
@@ -48,6 +54,9 @@ class SunPainter extends CustomPainter {
     }
   }
 
+  Color _pieceColor(SunArc arc) =>
+      Color.lerp(tones.faint, SunPalette.light, arc.brightness)!;
+
   void _sun(Canvas canvas) {
     final centre = layout.centre;
     canvas
@@ -61,7 +70,7 @@ class SunPainter extends CustomPainter {
       for (final arc in ring.arcs) {
         line.color = picked == index && !ring.empty
             ? SunPalette.picked
-            : arc.color.withValues(
+            : _pieceColor(arc).withValues(
                 alpha: picked == null || picked == index ? 1 : _dimmed,
               );
         canvas.drawArc(bounds, arc.start, arc.sweep, false, line);
@@ -72,5 +81,8 @@ class SunPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(SunPainter old) =>
-      layout != old.layout || names != old.names || picked != old.picked;
+      layout != old.layout ||
+      names != old.names ||
+      tones != old.tones ||
+      picked != old.picked;
 }

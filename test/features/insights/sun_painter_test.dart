@@ -10,9 +10,14 @@ import 'sun_fixtures.dart';
 
 final _layout = SunLayout(lifetime(DateTime(2026, 10, 1)), 366);
 
-SunPainter _painter({int? picked, SunLayout? layout}) => SunPainter(
+SunPainter _painter({
+  int? picked,
+  SunLayout? layout,
+  SunTones tones = SunTones.light,
+}) => SunPainter(
   layout: layout ?? _layout,
   names: layerNames(layout ?? _layout, TextScaler.noScaling),
+  tones: tones,
   picked: picked,
 );
 
@@ -36,7 +41,7 @@ void main() {
     expect(
       find.byKey(const Key('sun')),
       paints
-        ..rect(color: SunPalette.sky)
+        ..rect(color: SunTones.light.sky)
         ..circle(color: SunPalette.light)
         ..path(color: SunPalette.layers[3])
         ..path(color: SunPalette.layers[2])
@@ -74,13 +79,20 @@ void main() {
   testWidgets('is only sky without a workout', (tester) async {
     await _show(tester, _painter(layout: SunLayout(lifetime(null), 366)));
 
-    expect(find.byKey(const Key('sun')), paints..rect(color: SunPalette.sky));
+    expect(
+      find.byKey(const Key('sun')),
+      paints..rect(color: SunTones.light.sky),
+    );
     expect(find.byKey(const Key('sun')), isNot(paints..path()));
   });
 
   test('paints again for another choice only', () {
     final painter = _painter();
-    final same = SunPainter(layout: _layout, names: painter.names);
+    final same = SunPainter(
+      layout: _layout,
+      names: painter.names,
+      tones: SunTones.light,
+    );
 
     expect(same.shouldRepaint(painter), isFalse);
     expect(_painter(picked: 0).shouldRepaint(painter), isTrue);
@@ -92,15 +104,29 @@ void main() {
     // The lightest tone is the white of an empty ring too.
     final day = [
       for (var i = 1; i < 30; i++) DateTime(2026, 11, i),
-    ].firstWhere((day) => SunLayout.toneOf(day) == SunPalette.light);
+    ].firstWhere((day) => SunLayout.brightnessOf(day) == 1);
     final layout = SunLayout(lifetime(day, every: 400), 366);
     const index = 0;
 
-    expect(layout.rings[index].arcs.single.color, SunPalette.light);
+    expect(layout.rings[index].arcs.single.brightness, 1);
     expect(layout.rings[index].empty, isFalse);
     expect(layout.rings.last.empty, isTrue);
     await _show(tester, _painter(layout: layout, picked: index));
 
     expect(find.byKey(const Key('sun')), paints..arc(color: SunPalette.picked));
+  });
+
+  testWidgets('has another sky and other pieces in dark', (tester) async {
+    await _show(tester, _painter(tones: SunTones.dark));
+
+    final first = _layout.rings.first.arcs.first.brightness;
+    expect(
+      find.byKey(const Key('sun')),
+      paints
+        ..rect(color: SunTones.dark.sky)
+        ..circle(color: SunPalette.light)
+        ..arc(color: Color.lerp(SunTones.dark.faint, SunPalette.light, first)),
+    );
+    expect(_painter(tones: SunTones.dark).shouldRepaint(_painter()), isTrue);
   });
 }

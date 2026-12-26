@@ -63,13 +63,7 @@ class CardShell extends StatelessWidget {
         decoration: BoxDecoration(
           color: context.z.training,
           borderRadius: corner,
-          boxShadow: [
-            BoxShadow(
-              color: context.z.ink.withValues(alpha: 0.25),
-              offset: const Offset(0, 8),
-              blurRadius: 22,
-            ),
-          ],
+          boxShadow: context.art.shadows.openCard,
         ),
         child: ClipRRect(
           borderRadius: corner,
@@ -198,14 +192,14 @@ class CurrentRow extends StatelessWidget {
     );
   }
 
-  /// Turns the light square with its ink drawing into a dark one with a white
-  /// drawing.
+  /// Turns the square of a row on the list with its ink drawing into the one of
+  /// this card with a white drawing.
   ColorFilter _onDark(ZColors z) {
-    double slope(double light, double ink, double toLight, double toInk) =>
-        (toLight - toInk) / (light - ink);
-    final r = slope(z.page.r, z.ink.r, z.trainingRaised.r, z.onNight.r);
-    final g = slope(z.page.g, z.ink.g, z.trainingRaised.g, z.onNight.g);
-    final b = slope(z.page.b, z.ink.b, z.trainingRaised.b, z.onNight.b);
+    double slope(double fill, double ink, double toFill, double toInk) =>
+        (toFill - toInk) / (fill - ink);
+    final r = slope(z.fill.r, z.ink.r, z.trainingRaised.r, z.onNight.r);
+    final g = slope(z.fill.g, z.ink.g, z.trainingRaised.g, z.onNight.g);
+    final b = slope(z.fill.b, z.ink.b, z.trainingRaised.b, z.onNight.b);
     return ColorFilter.matrix([
       r, 0, 0, 0, (z.onNight.r - r * z.ink.r) * 255, //
       0, g, 0, 0, (z.onNight.g - g * z.ink.g) * 255, //

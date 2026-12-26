@@ -237,7 +237,7 @@ class _MoodHeroState extends State<MoodHero>
     span: widget.span,
     under: under,
     scaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
-    ink: context.z.ink,
+    ink: context.z.onAccent,
   );
 
   Widget _legend() => MoodLegend(
@@ -328,10 +328,10 @@ class _MoodHeroState extends State<MoodHero>
       height: ZSize.headerButton,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: context.z.selected,
+        color: context.z.onPaper,
         shape: BoxShape.circle,
       ),
-      child: ZGlyph(ZIcon.close, color: context.z.onSelected),
+      child: ZGlyph(ZIcon.close, color: context.z.paper),
     ),
   );
 }

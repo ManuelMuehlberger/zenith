@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/dumbbells.dart';
 import '../../domain/profile.dart';
 import '../../domain/wording.dart';
+import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../press.dart';
 import 'dumbbell_scene.dart';
@@ -144,6 +145,8 @@ class _DumbbellPickerState extends State<DumbbellPicker>
       marks: _marks,
       at: () => _at,
       numbers: _numbers,
+      tones: context.art.pickers,
+      ink: context.z.ink,
       repaint: _motion,
     );
     return Semantics(
@@ -219,7 +222,7 @@ class _SizesButton extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: ZSize.touch),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: ShapeDecoration(
-        color: context.z.page,
+        color: context.z.fill,
         shape: const StadiumBorder(),
       ),
       child: Center(

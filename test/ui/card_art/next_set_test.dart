@@ -34,7 +34,7 @@ void main() {
               color: color,
             ),
           };
-          final look = CardArtPalette.looks[color.index];
+          final look = CardTones.light.looks[color.index];
           // Hills are orange, as the sun above already has the other colour.
           final now = style == CoverStyle.horizon && look.art.first != look.ink
               ? look.art.first

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zenith/data/phone_store.dart';
+import 'package:zenith/domain/appearance.dart';
 import 'package:zenith/domain/insights.dart';
 
 void main() {
@@ -44,15 +45,43 @@ void main() {
     expect(store.timeframe, isNull);
   });
 
-  test('clearing forgets both', () async {
+  test('the chosen appearance is known at the next start', () async {
+    final store = StoredPhoneStore();
+    await store.load();
+    expect(store.appearance, Appearance.automatic);
+    var told = 0;
+    store.addListener(() => told++);
+
+    await store.chooseAppearance(Appearance.dark);
+    expect(store.appearance, Appearance.dark);
+    expect(told, 1);
+
+    expect(await StoredPhoneStore.readAppearance(), Appearance.dark);
+    final next = StoredPhoneStore();
+    await next.load();
+    expect(next.appearance, Appearance.dark);
+  });
+
+  test('an appearance that cannot be read follows the phone', () async {
+    for (final stored in ['sepia', 7]) {
+      SharedPreferences.setMockInitialValues({
+        StoredPhoneStore.appearanceKey: stored,
+      });
+      expect(await StoredPhoneStore.readAppearance(), Appearance.automatic);
+    }
+  });
+
+  test('clearing forgets everything', () async {
     final store = StoredPhoneStore();
     await store.noteBackup();
     await store.chooseTimeframe(Timeframe.all);
+    await store.chooseAppearance(Appearance.light);
 
     await StoredPhoneStore.erase();
     await store.load();
 
     expect(store.lastBackup, isNull);
     expect(store.timeframe, isNull);
+    expect(store.appearance, Appearance.automatic);
   });
 }

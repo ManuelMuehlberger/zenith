@@ -32,7 +32,7 @@ class PastHeaderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final look = CoverPalette.looks[workout.color.index];
+    final look = context.art.covers.looks[workout.color.index];
     // With large text the cover moves above the name.
     final stacked = hasLargeText(context);
     final title = Column(
@@ -61,7 +61,7 @@ class PastHeaderCard extends StatelessWidget {
     );
     final cover = WorkoutCover(workout.cover, size: ZSize.coverOnPlan);
     return ZCard(
-      surface: surfaceOf(workout.color),
+      workout: workout.color,
       padding: const EdgeInsets.fromLTRB(20, 18, 18, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

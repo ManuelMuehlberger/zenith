@@ -2,8 +2,10 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/training.dart';
 
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import 'parent.dart';
 
@@ -191,5 +193,23 @@ void main() {
       );
       expect(tester.getSize(ruler).height, 96);
     });
+  });
+
+  testWidgets('its short lines follow the appearance', (tester) async {
+    for (final dark in [false, true]) {
+      await pumpZ(tester, inDark(Parent(70).ruler(), dark: dark));
+
+      expect(
+        tester.renderObject(
+          find.descendant(
+            of: find.byType(ZRuler),
+            matching: find.byType(CustomPaint),
+          ),
+        ),
+        paintsColour(
+          (dark ? ChartTones.dark : ChartTones.light).wheelNeighbour,
+        ),
+      );
+    }
   });
 }

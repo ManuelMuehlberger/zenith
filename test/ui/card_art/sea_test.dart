@@ -17,7 +17,7 @@ void main() {
     ];
     expect(
       [for (final (color, _) in waves) color],
-      [for (final color in CardArtPalette.looks.first.sea) color.toARGB32()],
+      [for (final color in CardTones.light.looks.first.sea) color.toARGB32()],
     );
     for (final (_, area) in waves) {
       expect(area.bottom, greaterThan(cardSize.height));

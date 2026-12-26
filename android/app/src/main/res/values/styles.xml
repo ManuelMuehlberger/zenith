@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The app is light only, so there is no values-night variant. -->
-
-    <!-- Page colour with dark icons in both system bars. -->
+    <!-- Page colour with dark icons in both system bars. values-night has the
+         variant for a dark phone. It follows the phone: the choice in Profile
+         only counts from the first frame of Flutter on. -->
     <style name="ZenithWindow" parent="@android:style/Theme.Light.NoTitleBar">
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
         <item name="android:statusBarColor">@color/zenith_page</item>

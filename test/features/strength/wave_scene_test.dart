@@ -19,11 +19,13 @@ WaveModel _model({
   Muscle? muscle,
   String? picked,
   bool overallOnly = false,
+  WaveTones tones = WaveTones.light,
 }) {
   final list = all ?? _list;
   return WaveModel(
     all: list,
     span: WaveSpan(list, Timeframe.all, today),
+    tones: tones,
     muscle: muscle,
     picked: picked,
     overallOnly: overallOnly,
@@ -135,6 +137,7 @@ void main() {
     WaveScene scene(String? picked) => WaveModel(
       all: list,
       span: WaveSpan(list, Timeframe.all, today),
+      tones: WaveTones.light,
       picked: picked,
     ).scene;
 
@@ -175,5 +178,21 @@ void main() {
     expect(to.ranked, isFalse);
     expect(WaveLine.lerp(from, to, 0.9).ranked, isTrue);
     expect(WaveLine.lerp(from, to, 1).ranked, isFalse);
+  });
+
+  test('the others are as faint as the appearance wants', () {
+    final many = [
+      ..._list,
+      for (var i = 0; i < 4; i++)
+        strength('d$i', percent: 5, ago: const [60, 2]),
+    ];
+    for (final tones in [WaveTones.light, WaveTones.dark]) {
+      final faint = _model(
+        all: many,
+        tones: tones,
+      ).scene.lines.values.where((line) => !line.ranked);
+      expect(faint, isNotEmpty);
+      expect(faint.map((line) => line.color), everyElement(tones.faint));
+    }
   });
 }

@@ -11,7 +11,10 @@ import 'sample_stores.dart';
 /// debug page.
 // policy: allow-public-api part of the sample app.
 class DebugApp extends StatefulWidget {
-  const DebugApp({super.key});
+  const DebugApp({super.key, this.now});
+
+  /// The time of the sample data. Without it the time runs.
+  final Clock? now;
 
   /// How long the two fingers have to stay.
   static const hold = Duration(milliseconds: 600);
@@ -22,7 +25,7 @@ class DebugApp extends StatefulWidget {
 
 class _DebugAppState extends State<DebugApp> {
   var _variant = SampleVariant.full;
-  AppStores _stores = SampleStores();
+  late AppStores _stores = SampleStores(now: widget.now);
   var _navigator = GlobalKey<NavigatorState>();
   final _fingers = <int>{};
   Timer? _timer;
@@ -58,21 +61,25 @@ class _DebugAppState extends State<DebugApp> {
   /// Starts the app again with fresh data.
   void _show(SampleVariant variant) => setState(() {
     _variant = variant;
-    _stores = SampleStores(variant: variant);
+    _stores = SampleStores(variant: variant, now: widget.now);
     _navigator = GlobalKey<NavigatorState>();
     _open = false;
   });
 
   @override
-  Widget build(BuildContext context) => Listener(
-    onPointerDown: _down,
-    onPointerUp: _up,
-    onPointerCancel: _up,
-    child: ZenithApp(
-      // A new key drops all pages and the state of the tabs.
-      key: ObjectKey(_stores),
-      stores: _stores,
-      navigatorKey: _navigator,
-    ),
-  );
+  Widget build(BuildContext context) {
+    // The first frame of an iPhone can come before the window has a size.
+    if (MediaQuery.sizeOf(context).isEmpty) return const SizedBox.shrink();
+    return Listener(
+      onPointerDown: _down,
+      onPointerUp: _up,
+      onPointerCancel: _up,
+      child: ZenithApp(
+        // A new key drops all pages and the state of the tabs.
+        key: ObjectKey(_stores),
+        stores: _stores,
+        navigatorKey: _navigator,
+      ),
+    );
+  }
 }

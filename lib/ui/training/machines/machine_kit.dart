@@ -86,13 +86,17 @@ abstract final class Coat {
   static final frame = Stuff(PlatePalette.solidFrame);
   static final board = Stuff(PlatePalette.solidBoard);
   static final joint = Stuff(PlatePalette.solidJoint);
-  static final cushion = Stuff(PlatePalette.solidCushion, shine: .3);
 }
 
 /// Puts the parts of one group together. A machine lies in the plane x-y, z is
 /// its width.
 // policy: allow-public-api shared by the models of the machines
 class MachineKit {
+  MachineKit(this.tones);
+
+  /// The appearance the machine is built for.
+  final PickerTones tones;
+  late final _cushion = Stuff(tones.solidCushion, shine: .3);
   final _parts = <SolidPart>[];
   var _base = Pose.none;
   var _nearer = 0.0;
@@ -217,7 +221,7 @@ class MachineKit {
       rim: 5,
     ),
     _between(a, b, z) * Pose.turnX(-pi / 2),
-    Coat.cushion,
+    _cushion,
   );
 
   /// A part cut from a sheet, with its middle at [z].

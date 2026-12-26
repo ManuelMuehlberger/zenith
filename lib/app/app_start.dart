@@ -1,16 +1,16 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/appearance.dart';
 import '../domain/stores.dart';
 import '../features/first_start/first_start_save.dart';
 import '../features/plan/unsaved_changes.dart';
 import '../features/profile/backup_actions.dart';
-import '../theme/zenith_theme.dart';
 import '../ui/icons.dart';
 import '../ui/surfaces.dart';
+import 'themed_app.dart';
 import 'zenith_app.dart';
 
 /// The stores of one start, and how to let go of them.
@@ -25,11 +25,15 @@ typedef OpenApp = Future<OpenedApp> Function(VoidCallback onReadFailed);
 class AppStart extends StatefulWidget {
   const AppStart({
     required this.open,
+    required this.readAppearance,
     required this.saveBackup,
     required this.restoreBackup,
     super.key,
   });
   final OpenApp open;
+
+  /// Read before the stores, so that the first frame has the right colours.
+  final Future<Appearance> Function() readAppearance;
 
   /// Saves the stored file when it cannot be read.
   final Future<BackupResult> Function() saveBackup;
@@ -55,10 +59,27 @@ class _AppStartState extends State<AppStart> {
   /// stores take the tap over, but pages cannot be laid out without a size.
   var _hasWindow = false;
 
+  /// While there are no stores that know it.
+  var _appearance = Appearance.automatic;
+
   @override
   void initState() {
     super.initState();
+    unawaited(_readAppearance());
     unawaited(_open());
+  }
+
+  /// The start screen of the phone stays until the appearance is known.
+  Future<void> _readAppearance() async {
+    final binding = WidgetsBinding.instance..deferFirstFrame();
+    try {
+      final appearance = await widget.readAppearance();
+      if (mounted) setState(() => _appearance = appearance);
+    } catch (error, stackTrace) {
+      _logger.warning('Failed to read the appearance', error, stackTrace);
+    } finally {
+      binding.allowFirstFrame();
+    }
   }
 
   @override
@@ -140,6 +161,7 @@ class _AppStartState extends State<AppStart> {
     final app = _app;
     if (app == null || !mounted) return;
     setState(() {
+      _appearance = app.stores.phone?.appearance ?? _appearance;
       _app = null;
       _failed = true;
     });
@@ -163,14 +185,9 @@ class _AppStartState extends State<AppStart> {
       );
     }
     // Until then only the page colour of the start screen, so nothing flashes.
-    return MaterialApp(
-      title: 'Zenith',
-      theme: zenithTheme(),
-      debugShowCheckedModeBanner: false,
-      home: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: zenithBars,
-        child: Scaffold(body: _failed && _hasWindow ? _problem() : null),
-      ),
+    return ThemedApp(
+      appearance: _appearance,
+      home: Scaffold(body: _failed && _hasWindow ? _problem() : null),
     );
   }
 

@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../theme/palettes.dart';
 import '../solid/mesh.dart';
 import '../solid/solid_canvas.dart';
 import '../solid/space.dart';
@@ -45,7 +44,12 @@ class BarScene extends PickerDrawing {
       )
       ..solid(_stop, _bar.moved(0, 0, -.2), Parts.steel);
     plates.paint(solid, _peg);
-    final free = Parts.paintClip(solid, _peg, plates.stack);
+    final free = Parts.paintClip(
+      solid,
+      _peg,
+      plates.stack,
+      tones: plates.tones,
+    );
     solid
       ..solid(
         Parts.rod,
@@ -55,13 +59,13 @@ class BarScene extends PickerDrawing {
       ..solid(
         Parts.rod,
         _peg.moved(0, 0, 3.48) * Pose.size(.18, .03),
-        Parts.dark,
+        Parts.rubber(plates.tones),
       );
   }
 
   void _shadow(SolidCanvas solid) {
     final paint = Paint()
-      ..color = PlatePalette.solidShade
+      ..color = plates.tones.solidShade
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7);
     solid.canvas.drawPath(plates.fallen(solid, _peg, _floor), paint);
     solid.canvas.drawLine(

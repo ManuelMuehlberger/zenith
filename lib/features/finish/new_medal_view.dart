@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../theme/zenith_theme.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/awards.dart';
 import '../../ui/controls.dart';
@@ -40,7 +41,8 @@ class NewMedalView extends StatelessWidget {
       if (!didPop) onContinue();
     },
     child: AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      // Dark in both appearances.
+      value: zenithBars(Brightness.dark),
       child: Scaffold(
         backgroundColor: context.z.training,
         body: DecoratedBox(
@@ -59,11 +61,12 @@ class NewMedalView extends StatelessWidget {
                 spacing: 12,
                 children: [
                   Expanded(child: _content(context)),
-                  // The main button is dark, which would vanish here.
+                  // White in both appearances, like on orange.
                   ZButton(
                     'Continue',
                     kind: ZButtonKind.second,
                     onColor: true,
+                    onOrange: true,
                     onPressed: onContinue,
                   ),
                 ],

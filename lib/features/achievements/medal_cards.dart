@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/awards.dart';
 import '../../ui/medals.dart';
@@ -21,13 +22,23 @@ class NewestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final look = award.look!;
+    final z = context.z;
+    final (ink, soft) = switch (look.ground) {
+      MedalGround.peach => (z.onPeach, z.onSteelSoft),
+      MedalGround.steel => (z.ink, z.onSteelSoft),
+      MedalGround.gold => (z.ink, z.onGoldSoft),
+    };
     return ZTap(
       label: 'Newest medal, ${award.title}, ${award.line}',
       corner: ZSize.cardCorner,
       onTap: onOpen,
       child: Container(
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-        decoration: medalGround(look.ground, ZSize.cardCorner),
+        decoration: medalGround(
+          look.ground,
+          ZSize.cardCorner,
+          tones: context.art.medals,
+        ),
         child: Column(
           children: [
             Medal(look, size: _newestSize),
@@ -35,13 +46,13 @@ class NewestCard extends StatelessWidget {
             Text(
               award.title,
               textAlign: TextAlign.center,
-              style: ZText.heading.copyWith(color: context.z.ink),
+              style: ZText.heading.copyWith(color: ink),
             ),
             const SizedBox(height: 4),
             Text(
               award.line,
               textAlign: TextAlign.center,
-              style: ZText.small.copyWith(color: context.z.onSteelSoft),
+              style: ZText.small.copyWith(color: soft),
             ),
           ],
         ),

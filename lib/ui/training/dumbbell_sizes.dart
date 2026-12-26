@@ -239,7 +239,7 @@ class _OddSize extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: ZSize.touch),
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: ShapeDecoration(
-          color: z.page,
+          color: z.fill,
           shape: const StadiumBorder(),
         ),
         child: Row(

@@ -110,7 +110,7 @@ class _PictureRow extends StatelessWidget {
     final z = context.z;
     final plan = controller.plan;
     final row = BoxDecoration(
-      color: z.page,
+      color: z.fill,
       borderRadius: const BorderRadius.all(Radius.circular(ZSize.cardCorner)),
     );
     if (plan.coverImage == null) {
@@ -163,6 +163,7 @@ class _PictureRow extends StatelessWidget {
                 child: ZSmallButton(
                   'Change',
                   kind: ZSmallKind.raised,
+                  onFill: true,
                   onPressed: () => unawaited(_choose(context)),
                 ),
               ),
@@ -171,6 +172,7 @@ class _PictureRow extends StatelessWidget {
                 child: ZSmallButton(
                   'Remove',
                   kind: ZSmallKind.raised,
+                  onFill: true,
                   onPressed: controller.removePicture,
                 ),
               ),
@@ -235,7 +237,7 @@ class _ColorDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final z = context.z;
-    final look = CoverPalette.looks[color.index];
+    final look = context.art.covers.looks[color.index];
     return ZTap(
       label: color.name,
       selected: selected,
@@ -250,7 +252,9 @@ class _ColorDot extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: look.background,
-            gradient: color == CoverColor.steel ? z.steel : look.gradient,
+            gradient: color == CoverColor.steel
+                ? look.gradientLike(z.steel)
+                : look.gradient,
           ),
         ),
       ),

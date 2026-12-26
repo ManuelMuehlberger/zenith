@@ -6,6 +6,7 @@ import '../../domain/calendar.dart';
 import '../../domain/cover_spec.dart';
 import '../../domain/history.dart';
 import '../../domain/wording.dart';
+import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/charts.dart';
 import '../../ui/cover.dart';
@@ -244,7 +245,7 @@ class _WeekDots extends StatelessWidget {
   Widget build(BuildContext context) => ExcludeSemantics(
     child: CustomPaint(
       size: const Size(double.infinity, 62),
-      painter: _DotsPainter(weeks, context.z.trainingRaised, context.z.accent),
+      painter: _DotsPainter(weeks, context.art.chart.bar, context.z.accent),
     ),
   );
 }

@@ -1,8 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/features/exercises/exercise_row.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/icons.dart';
 
+import '../../helpers/contrast.dart';
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import 'exercises_harness.dart';
 
@@ -64,5 +68,34 @@ void main() {
     );
     await tap(tester, 'About ${bare.name}');
     expect(taps, 1);
+  });
+
+  testWidgets('its plus stands on a circle lighter than a dark card', (
+    tester,
+  ) async {
+    await pumpZ(
+      tester,
+      inDark(
+        Builder(
+          builder: (context) => ColoredBox(
+            color: context.z.card,
+            child: ExerciseRow(
+              exercise: bare,
+              added: false,
+              onTap: () {},
+              onInfo: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final plus = find.byWidgetPredicate(
+      (w) => w is ZGlyph && w.icon == ZIcon.add,
+    );
+    final ground = groundsOf(tester, plus).single;
+    expect(contrastOf(ground, ZColors.dark.card), greaterThan(1.2));
+    expectIconsRead(tester, find.byType(ExerciseRow));
+    expectTextsRead(tester, find.byType(ExerciseRow));
   });
 }

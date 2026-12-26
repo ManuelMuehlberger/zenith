@@ -58,7 +58,7 @@ class MuscleCard extends StatelessWidget {
       Semantics(header: true, child: const Text('Muscles', style: ZText.label)),
       _entry(context, FigurePalette.main, main.label, 'Main'),
       if (helpers.isNotEmpty)
-        _entry(context, FigurePalette.helper, _helping, helpsText),
+        _entry(context, context.art.figure.helper, _helping, helpsText),
     ],
   );
 

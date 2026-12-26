@@ -3,7 +3,9 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/appearance.dart';
 import '../../domain/profile.dart';
+import '../../domain/stores.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
@@ -97,7 +99,7 @@ class _GoalCircle extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: selected ? z.selected : z.page,
+          color: selected ? z.selected : z.fill,
         ),
         child: Text(
           '$goal',
@@ -143,13 +145,45 @@ void showUnitSheet(BuildContext context, ProfileController controller) => _show(
   context,
   controller,
   title: 'Weight unit',
-  builder: (context, profile) => Column(
+  builder: (context, profile) => _Choices(
+    const [(WeightUnit.kg, 'Kilograms (kg)'), (WeightUnit.lb, 'Pounds (lb)')],
+    selected: profile.unit,
+    onChosen: (unit) => controller.apply((p) => p.copyWith(unit: unit)),
+  ),
+);
+
+/// Like the unit: a choice counts at once and closes the sheet.
+void showAppearanceSheet(BuildContext context, PhoneStore phone) => unawaited(
+  showZSheet<void>(
+    context,
+    title: 'Appearance',
+    builder: (_) => _Choices(
+      [
+        for (final appearance in Appearance.values)
+          (appearance, appearance.choice),
+      ],
+      selected: phone.appearance,
+      onChosen: (appearance) => unawaited(phone.chooseAppearance(appearance)),
+    ),
+  ),
+);
+
+/// The rows of a sheet of which one is chosen. A tap closes the sheet.
+class _Choices<T> extends StatelessWidget {
+  const _Choices(
+    this.choices, {
+    required this.selected,
+    required this.onChosen,
+  });
+  final List<(T, String)> choices;
+  final T selected;
+  final ValueChanged<T> onChosen;
+
+  @override
+  Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
-      for (final (unit, name) in const [
-        (WeightUnit.kg, 'Kilograms (kg)'),
-        (WeightUnit.lb, 'Pounds (lb)'),
-      ])
+      for (final (value, name) in choices)
         DecoratedBox(
           decoration: BoxDecoration(
             border: Border(top: BorderSide(color: context.z.line)),
@@ -159,17 +193,17 @@ void showUnitSheet(BuildContext context, ProfileController controller) => _show(
               title: name,
               kind: ZRowKind.setting,
               divider: false,
-              trailing: ZRadio(selected: unit == profile.unit),
+              trailing: ZRadio(selected: value == selected),
               onTap: () {
-                controller.apply((p) => p.copyWith(unit: unit));
+                onChosen(value);
                 Navigator.of(context).pop();
               },
             ),
           ),
         ),
     ],
-  ),
-);
+  );
+}
 
 /// Where the bundled exercises come from.
 void showExerciseListSheet(BuildContext context) => unawaited(

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/theme/zenith_theme.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 
@@ -25,13 +26,41 @@ Widget _app({required bool calm, required TargetPlatform platform}) {
 }
 
 void main() {
-  test('the theme carries the colours and has no ripple', () {
-    final theme = zenithTheme();
+  for (final (brightness, colors, art) in const [
+    (Brightness.light, ZColors.light, ZArt.light),
+    (Brightness.dark, ZColors.dark, ZArt.dark),
+  ]) {
+    test('the ${brightness.name} theme carries its colours, no ripple', () {
+      final theme = zenithTheme(brightness);
 
-    expect(theme.extension<ZColors>(), ZColors.light);
-    expect(theme.scaffoldBackgroundColor, ZColors.light.page);
-    expect(theme.splashFactory, NoSplash.splashFactory);
-    expect(theme.textTheme.bodyMedium!.fontFamily, 'Archivo');
+      expect(theme.brightness, brightness);
+      expect(theme.colorScheme.brightness, brightness);
+      expect(theme.extension<ZColors>(), colors);
+      expect(theme.extension<ZArt>(), art);
+      expect(theme.scaffoldBackgroundColor, colors.page);
+      expect(theme.bottomSheetTheme.backgroundColor, colors.card);
+      expect(theme.textSelectionTheme.cursorColor, colors.ink);
+      expect(theme.splashFactory, NoSplash.splashFactory);
+      expect(theme.textTheme.bodyMedium!.fontFamily, 'Archivo');
+      expect(theme.textTheme.bodyMedium!.color, colors.ink);
+    });
+  }
+
+  test('is light unless told otherwise', () {
+    expect(zenithTheme().extension<ZColors>(), ZColors.light);
+  });
+
+  test('the bars of the system have icons that can be seen', () {
+    for (final (theme, icons) in const [
+      (Brightness.light, Brightness.dark),
+      (Brightness.dark, Brightness.light),
+    ]) {
+      final bars = zenithBars(theme);
+      // An iPhone is told the brightness of the bar, Android that of the icons.
+      expect(bars.statusBarBrightness, theme);
+      expect(bars.statusBarIconBrightness, icons);
+      expect(bars.systemNavigationBarIconBrightness, icons);
+    }
   });
 
   testWidgets('on Android a page comes from 28 to the right and fades in', (

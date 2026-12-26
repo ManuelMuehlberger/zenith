@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/controls.dart';
 
+import '../../helpers/contrast.dart';
 import '../../helpers/redesign_checks.dart';
 
 const _muscles = [
@@ -129,5 +131,60 @@ void main() {
       tester.getSemantics(_semantics('Give it a name')),
       isSemantics(hasEnabledState: true, isEnabled: false),
     );
+  });
+
+  testWidgets('the knob of a switch can be seen on both tracks in dark', (
+    tester,
+  ) async {
+    for (final on in [false, true]) {
+      await pumpZ(
+        tester,
+        ZSwitch(label: 'Sound', value: on, onChanged: (_) {}),
+        dark: true,
+      );
+      await tester.pumpAndSettle();
+
+      final [track, knob] = [
+        for (final box in tester.widgetList<DecoratedBox>(
+          find.descendant(
+            of: find.byType(ZSwitch),
+            matching: find.byType(DecoratedBox),
+          ),
+        ))
+          switch (box.decoration) {
+            ShapeDecoration(:final color) => color!,
+            BoxDecoration(:final color) => color!,
+            _ => fail('no colour'),
+          },
+      ];
+      expect(contrastOf(knob, track), greaterThan(3));
+      expect(contrastOf(track, ZColors.dark.card), greaterThan(2.5));
+    }
+  });
+
+  testWidgets('what is chosen stays white on dark in both appearances', (
+    tester,
+  ) async {
+    for (final dark in [false, true]) {
+      await pumpZ(
+        tester,
+        ZSegments<int>(
+          choices: const [ZChoice(1, 'kg'), ZChoice(2, 'lb')],
+          selected: 1,
+          onDark: true,
+          onChanged: (_) {},
+        ),
+        dark: dark,
+      );
+      await tester.pumpAndSettle();
+      Color text(String label) =>
+          tester.widget<Text>(find.text(label)).style!.color!;
+
+      expect(contrastOf(text('kg'), ZColors.dark.paper), greaterThan(15));
+      expect(
+        contrastOf(text('lb'), ZColors.dark.trainingRaised),
+        greaterThan(7),
+      );
+    }
   });
 }

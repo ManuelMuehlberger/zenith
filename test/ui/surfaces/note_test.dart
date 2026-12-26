@@ -1,10 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/icons.dart';
 import 'package:zenith/ui/surfaces.dart';
 
+import '../../helpers/contrast.dart';
 import '../../helpers/redesign_checks.dart';
 
 var _count = 0;
@@ -159,5 +162,24 @@ void main() {
     expect(tester.hasRunningAnimations, isFalse);
     semantics.dispose();
     await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('it is seen on a dark page, with white text', (tester) async {
+    await pumpZ(tester, _trigger(), dark: true);
+    await _show(tester);
+
+    final text = find.text('note $_count');
+    final box = tester.widget<Container>(
+      find.ancestor(of: text, matching: find.byType(Container)).first,
+    );
+    final ground = (box.decoration! as BoxDecoration).color!;
+    final colour = tester
+        .renderObject<RenderParagraph>(text)
+        .text
+        .style!
+        .color!;
+    expect(contrastOf(colour, ground), greaterThan(7));
+    expect(contrastOf(ground, ZColors.dark.page), greaterThan(1.5));
+    await tester.pump(const Duration(seconds: 6));
   });
 }

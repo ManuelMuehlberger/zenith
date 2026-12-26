@@ -18,7 +18,7 @@ SummaryStats _stats({
   sets: sets,
   lifted: lifted,
   unit: 'kg',
-  look: CoverPalette.looks[3],
+  look: CoverTones.light.looks[3],
   onEditMinutes: onEdit,
   inColumns: inColumns,
 );
@@ -80,7 +80,7 @@ void main() {
         child: SummaryTitle(
           name: 'Chest, shoulders and a very long afternoon of arms',
           date: 'Tuesday 22 December',
-          look: CoverPalette.looks.first,
+          look: CoverTones.light.looks.first,
         ),
       ),
       textScale: 2,

@@ -18,6 +18,7 @@ export 'cover/cover_photo.dart' show CoverFolder, CoverPhoto;
 /// picture is uncovered from the bottom instead.
 ///
 /// [ring] draws a hairline outside the cover, for dark and coloured surfaces.
+/// In dark every cover has it.
 /// From the size on the workout page on, a cover always has it and its shadow.
 // policy: allow-public-api redesign contract
 class WorkoutCover extends StatelessWidget {
@@ -41,6 +42,7 @@ class WorkoutCover extends StatelessWidget {
     final large = size >= ZSize.coverOnPlan;
     final ratio = MediaQuery.devicePixelRatioOf(context);
     final sets = cover.art.sets;
+    final art = context.art;
     return ExcludeSemantics(
       child: SizedBox.square(
         dimension: size,
@@ -53,15 +55,15 @@ class WorkoutCover extends StatelessWidget {
               steps: cover.art.stepsFor(visibleSets),
               ground: isMissing
                   ? null
-                  : CoverPalette.looks[spec.color.index].background,
+                  : art.covers.looks[spec.color.index].background,
               photo: photo,
               shown: visibleSets == null || sets == 0 ? 1 : visibleSets! / sets,
               pixelRatio: ratio,
               corner: corner ?? coverCorner(size),
-              shadow: large,
+              shadow: large ? art.shadows.largeCover.single : null,
               ring: large
                   ? CoverPalette.largeHairline
-                  : ring
+                  : ring || art.covers.alwaysRing
                   ? CoverPalette.hairline
                   : null,
             ),
@@ -94,7 +96,7 @@ class _CoverPainter extends CustomPainter {
   final double shown;
   final double pixelRatio;
   final double corner;
-  final bool shadow;
+  final BoxShadow? shadow;
   final Color? ring;
 
   @override

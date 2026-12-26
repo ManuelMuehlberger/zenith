@@ -8,27 +8,33 @@ import 'package:zenith/features/progress/progress_axis.dart';
 import 'package:zenith/features/progress/progress_hero.dart';
 import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
+import 'package:zenith/ui/icons.dart';
 
 import '../../helpers/progress_fixtures.dart';
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 
 Future<ProgressBarsPainter> _pump(
   WidgetTester tester,
-  List<PastWorkout> history,
-) async {
+  List<PastWorkout> history, {
+  bool dark = false,
+}) async {
   final today = DateTime(2026, 12, 22);
   final progress = progressOfWorkout(history, 'mixed', today: today)!;
   final chosen = history.length - 1;
   await pumpZ(
     tester,
-    ProgressHero(
-      progress: progress,
-      axis: ProgressAxis.around(total: history.length, chosen: chosen),
-      chosen: chosen,
-      unit: WeightUnit.kg,
-      today: today,
-      onChosen: (_) {},
-      onPage: (_) {},
+    inDark(
+      ProgressHero(
+        progress: progress,
+        axis: ProgressAxis.around(total: history.length, chosen: chosen),
+        chosen: chosen,
+        unit: WeightUnit.kg,
+        today: today,
+        onChosen: (_) {},
+        onPage: (_) {},
+      ),
+      dark: dark,
     ),
   );
   return tester
@@ -44,12 +50,34 @@ void main() {
   ) async {
     const z = ZColors.light;
     for (final (color, bar, chosen) in [
-      (CoverColor.orange, ChartPalette.bar, z.card),
+      (CoverColor.orange, ChartTones.light.bar, z.card),
       (CoverColor.night, z.dashed, z.card),
-      (CoverColor.white, ChartPalette.bar, z.accent),
+      (CoverColor.white, ChartTones.light.bar, z.accent),
     ]) {
       final painter = await _pump(tester, weekly(3, color: color));
       expect((painter.color, painter.chosenColor), (bar, chosen));
+    }
+  });
+
+  testWidgets('on dark orange keeps its bars, its white one and its arrows', (
+    tester,
+  ) async {
+    const z = ZColors.dark;
+    for (final (color, bar, chosen) in [
+      (CoverColor.orange, ZArt.light.chart.bar, z.paper),
+      (CoverColor.peach, ZArt.dark.chart.barOnPeach, z.accent),
+      (CoverColor.night, z.dashed, z.paper),
+      (CoverColor.steel, ZArt.dark.chart.bar, z.accent),
+    ]) {
+      final painter = await _pump(tester, weekly(60, color: color), dark: true);
+      expect((painter.color, painter.chosenColor), (bar, chosen));
+      final earlier = tester.widget<ZGlyph>(
+        find.descendant(
+          of: find.bySemanticsLabel('Earlier times'),
+          matching: find.byType(ZGlyph),
+        ),
+      );
+      expect(earlier.color, ZArt.dark.covers.looks[color.index].ink);
     }
   });
 

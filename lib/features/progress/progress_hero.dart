@@ -11,9 +11,9 @@ import '../../domain/wording.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/charts/scrub.dart';
-import '../../ui/controls.dart';
 import '../../ui/cover.dart';
 import '../../ui/icons.dart';
+import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
 import 'progress_axis.dart';
 
@@ -56,7 +56,7 @@ class ProgressHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = progress.cover.color;
-    final look = CoverPalette.looks[color.index];
+    final look = context.art.covers.looks[color.index];
     final time = progress.times[chosen];
     final day = dayText(time.startedAt, today);
     final number = Column(
@@ -89,7 +89,7 @@ class ProgressHero extends StatelessWidget {
       ],
     );
     return ZCard(
-      surface: surfaceOf(color),
+      workout: color,
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -103,13 +103,7 @@ class ProgressHero extends StatelessWidget {
                   borderRadius: const BorderRadius.all(
                     Radius.circular(_coverSize / 4),
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: context.z.ink.withValues(alpha: 0.2),
-                      offset: const Offset(0, 4),
-                      blurRadius: 10,
-                    ),
-                  ],
+                  boxShadow: context.art.shadows.smallCover,
                 ),
                 child: WorkoutCover(progress.cover, size: _coverSize),
               ),
@@ -138,13 +132,13 @@ class ProgressHero extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 28),
             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
             decoration: ShapeDecoration(
-              gradient: z.gold,
+              gradient: z.goldFrame,
               shape: const StadiumBorder(),
             ),
             child: Text(
               milestone,
               style: ZText.smallStrong.copyWith(
-                color: z.ink,
+                color: z.onAccent,
                 fontVariations: ZText.label.fontVariations,
               ),
             ),
@@ -157,11 +151,13 @@ class ProgressHero extends StatelessWidget {
 
   Widget _bars(BuildContext context, CoverColor color) {
     final z = context.z;
+    final chart = context.art.chart;
     // The chosen bar is white on orange and night, else orange (GR1).
     final (bar, lit) = switch (color) {
-      CoverColor.orange => (ChartPalette.bar, z.card),
-      CoverColor.night => (z.dashed, z.card),
-      _ => (ChartPalette.bar, z.accent),
+      CoverColor.orange => (chart.barOnOrange, z.paper),
+      CoverColor.night => (z.dashed, z.paper),
+      CoverColor.peach => (chart.barOnPeach, z.accent),
+      _ => (chart.bar, z.accent),
     };
     final values = progress.bars;
     return ChartScrub(
@@ -175,7 +171,7 @@ class ProgressHero extends StatelessWidget {
         return '${dayText(time.startedAt, today)}, ${_amount(time)}';
       },
       label: 'Every time',
-      focusColor: CoverPalette.looks[color.index].ink,
+      focusColor: context.art.covers.looks[color.index].ink,
       indexAt: axis.indexAt,
       child: RepaintBoundary(
         child: CustomPaint(
@@ -218,22 +214,58 @@ class ProgressHero extends StatelessWidget {
     return Row(
       spacing: 4,
       children: [
-        ZIconButton(
+        _PageButton(
           ZIcon.back,
           label: 'Earlier times',
+          ink: look.ink,
           onDark: dark,
           onPressed: axis.first == 0 ? null : () => onPage(-1),
         ),
         dates,
-        ZIconButton(
+        _PageButton(
           ZIcon.next,
           label: 'Later times',
+          ink: look.ink,
           onDark: dark,
           onPressed: axis.end == axis.total ? null : () => onPage(1),
         ),
       ],
     );
   }
+}
+
+/// An icon button in the text colour of the card, which is not the one of the
+/// appearance on orange.
+class _PageButton extends StatelessWidget {
+  const _PageButton(
+    this.icon, {
+    required this.label,
+    required this.ink,
+    required this.onDark,
+    required this.onPressed,
+  });
+  final ZIcon icon;
+  final String label;
+  final Color ink;
+  final bool onDark;
+
+  /// Null at the end of the times.
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => ZTap(
+    label: label,
+    onTap: onPressed,
+    corner: ZSize.headerButton / 2,
+    onDark: onDark,
+    ring: onDark ? null : ink,
+    child: SizedBox.square(
+      dimension: ZSize.headerButton,
+      child: Center(
+        child: ZGlyph(icon, color: onPressed == null ? context.z.dashed : ink),
+      ),
+    ),
+  );
 }
 
 class ProgressBarsPainter extends CustomPainter {

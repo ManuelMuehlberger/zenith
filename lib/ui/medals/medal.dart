@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import 'medal_look.dart';
 import 'medal_picture.dart';
@@ -34,6 +35,7 @@ class Medal extends StatelessWidget {
             size: size,
             pixelRatio: MediaQuery.devicePixelRatioOf(context),
             shadow: shadow,
+            shadows: context.art.shadows,
           ),
           width: whole,
           height: whole,

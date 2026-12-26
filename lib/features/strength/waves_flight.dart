@@ -29,6 +29,7 @@ class WavesFlight extends StatelessWidget {
       size: const Size(double.infinity, WaveLayout.graphHeight),
       painter: WavePainter(
         scene: WaveScene.lerp(from, model.scene, at.value),
+        tones: model.tones,
         now: 1,
         details: (at.value * 5 - 4).clamp(0.0, 1.0),
         dates: dates,

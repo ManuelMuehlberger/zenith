@@ -307,7 +307,7 @@ class _CardioFields extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-            color: z.card,
+            color: z.paper,
             borderRadius: const BorderRadius.all(
               Radius.circular(ZSize.trainingCorner),
             ),
@@ -322,7 +322,7 @@ class _CardioFields extends StatelessWidget {
                     clockText(elapsed),
                     textScaler: scaler,
                     style: ZText.number.copyWith(
-                      color: z.ink,
+                      color: z.onPaper,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
@@ -331,7 +331,7 @@ class _CardioFields extends StatelessWidget {
               Text(
                 'min',
                 textScaler: scaler,
-                style: ZText.small.copyWith(color: z.inkSoft),
+                style: ZText.small.copyWith(color: z.onPaperSoft),
               ),
             ],
           ),

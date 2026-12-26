@@ -12,14 +12,16 @@ enum MedalShape { ripples, bloom, horizon, cut, twist }
 /// The colour of the card below a medal.
 // policy: allow-public-api part of the medal component.
 enum MedalGround {
-  peach(MedalPalette.peachGround),
-  steel(MedalPalette.steelGround),
-  gold(MedalPalette.goldGround);
-
-  const MedalGround(this.colors);
+  peach,
+  steel,
+  gold;
 
   /// From the top to the bottom of the card.
-  final List<Color> colors;
+  List<Color> colorsIn(MedalTones tones) => switch (this) {
+    peach => tones.peachGround,
+    steel => tones.steelGround,
+    gold => tones.goldGround,
+  };
 }
 
 /// How a medal is held and what moves on it. The defaults are its rest.

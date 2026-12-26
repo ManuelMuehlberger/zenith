@@ -36,7 +36,7 @@ class PlateFace extends StatelessWidget {
         child: CustomPaint(
           painter: off
               ? _Outline(z.dashed)
-              : _Face(fill, light: ink == z.ink, shadow: z.ink),
+              : _Face(fill, light: ink == z.onPaper, shadow: z.shadow),
           child: Padding(
             padding: const EdgeInsets.all(6),
             child: Center(

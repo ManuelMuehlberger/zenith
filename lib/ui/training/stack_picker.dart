@@ -8,6 +8,7 @@ import '../../domain/exercise.dart';
 import '../../domain/profile.dart';
 import '../../domain/weight_step.dart';
 import '../../domain/wording.dart';
+import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import 'choice_pill.dart';
 import 'fading_edges.dart';
@@ -193,6 +194,7 @@ class _StackPickerState extends State<StackPicker>
       count: _count,
       label: (place) => numberText((place + 1) * _step),
       numbers: _numbers,
+      tones: context.art.pickers,
       height: _height,
       repaint: _motion,
     );

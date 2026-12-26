@@ -62,7 +62,7 @@ class ValuePanel extends StatelessWidget {
           child: Material(
             color: z.card,
             elevation: 12,
-            shadowColor: z.ink,
+            shadowColor: z.shadow,
             borderRadius: const BorderRadius.vertical(
               top: Radius.circular(ZSize.cardCorner),
             ),
@@ -336,14 +336,17 @@ class _Cell extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: smallFieldHeight),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: selected ? z.accent : z.page,
+          color: selected ? z.accent : z.fill,
           borderRadius: const BorderRadius.all(
             Radius.circular(ZSize.trainingCorner),
           ),
         ),
         child: FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text('$number', style: ZText.heading.copyWith(color: z.ink)),
+          child: Text(
+            '$number',
+            style: ZText.heading.copyWith(color: selected ? z.onAccent : z.ink),
+          ),
         ),
       ),
     );

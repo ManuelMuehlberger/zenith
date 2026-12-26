@@ -81,4 +81,24 @@ void main() {
       expect(png, isNot(ghost));
     });
   });
+
+  testWidgets('every style has all of its exercises', (tester) async {
+    CoverSpec of(CoverStyle style, int exercises) => CoverSpec(
+      style: style,
+      color: CoverColor.steel,
+      exercises: [
+        for (final family in CoverFamily.values.take(exercises))
+          CoverExercise(family: family, sets: 3, firstReps: 8),
+      ],
+    );
+    final pictures = <String>{};
+    for (final style in CoverStyle.values) {
+      for (final exercises in [2, 3]) {
+        await drawn(tester, of(style, exercises), null, (png) async {
+          pictures.add(png.join(','));
+        });
+      }
+    }
+    expect(pictures, hasLength(CoverStyle.values.length * 2));
+  });
 }

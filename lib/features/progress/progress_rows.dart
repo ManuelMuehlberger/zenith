@@ -202,7 +202,7 @@ class _Row extends StatelessWidget {
             weaker: [for (final entry in row.entries) entry?.weaker ?? false],
             axis: axis,
             chosen: chosen,
-            line: ChartPalette.bar,
+            line: context.art.chart.bar,
             ground: z.card,
             accent: z.accent,
             marker: ChartPalette.chosenTime,

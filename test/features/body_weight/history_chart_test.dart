@@ -8,6 +8,8 @@ import 'package:zenith/features/body_weight/weight_scene.dart';
 import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 
+import '../../helpers/contrast.dart';
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import 'body_weight_harness.dart';
 
@@ -218,5 +220,29 @@ void main() {
       expect(_chart, paints..path(color: ChartPalette.foldNightShade));
       semantics.dispose();
     });
+  });
+
+  test('its line and dots stand out on the dark card of both appearances', () {
+    final data = _data(_weekly(200, 1));
+    final scene = data.scene(null);
+    for (final colors in [ZColors.light, ZColors.dark]) {
+      final painter = HistoryPainter(
+        from: scene,
+        to: scene,
+        at: const AlwaysStoppedAnimation(1),
+        breaks: data.breaks,
+        colors: colors,
+        scaler: TextScaler.noScaling,
+      );
+      for (final ground in colors.night.colors) {
+        expect(contrastOf(colors.onNight, ground), greaterThan(10));
+        expect(contrastOf(colors.onNightSoft, ground), greaterThan(4.5));
+        expect(contrastOf(colors.accent, ground), greaterThan(3));
+      }
+      expect(
+        (Canvas canvas) => painter.paint(canvas, const Size(_width, 200)),
+        paintsColour(colors.accent),
+      );
+    }
   });
 }

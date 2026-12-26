@@ -66,7 +66,7 @@ class FigureStep extends StatelessWidget {
         decoration: BoxDecoration(color: context.z.card, borderRadius: corner),
         foregroundDecoration: chosen
             ? BoxDecoration(
-                border: Border.all(color: context.z.ink, width: 3),
+                border: Border.all(color: context.z.selected, width: 3),
                 borderRadius: corner,
               )
             : null,
@@ -92,15 +92,17 @@ class FigureStep extends StatelessWidget {
     painter: _GreyFigure(
       FigureGeometry.of(shape, FigureSide.front),
       context.z.onNightSoft,
+      context.art.figure,
     ),
   );
 }
 
 /// The front of a figure with every muscle grey.
 class _GreyFigure extends CustomPainter {
-  const _GreyFigure(this.geometry, this.muscles);
+  const _GreyFigure(this.geometry, this.muscles, this.tones);
   final FigureGeometry geometry;
   final Color muscles;
+  final FigureTones tones;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -114,17 +116,17 @@ class _GreyFigure extends CustomPainter {
       ..scale(scale);
     void fill(Path path, Color color) =>
         canvas.drawPath(path, Paint()..color = color);
-    fill(geometry.behind, FigurePalette.ponytail);
-    fill(geometry.body, FigurePalette.body);
-    fill(geometry.detail, FigurePalette.detail);
+    fill(geometry.behind, tones.ponytail);
+    fill(geometry.body, tones.body);
+    fill(geometry.detail, tones.detail);
     for (final path in geometry.muscles.values) {
       fill(path, muscles);
     }
-    fill(geometry.hair, FigurePalette.hair);
-    fill(geometry.ponytail, FigurePalette.ponytail);
+    fill(geometry.hair, tones.hair);
+    fill(geometry.ponytail, tones.ponytail);
   }
 
   @override
   bool shouldRepaint(_GreyFigure old) =>
-      geometry != old.geometry || muscles != old.muscles;
+      geometry != old.geometry || muscles != old.muscles || tones != old.tones;
 }

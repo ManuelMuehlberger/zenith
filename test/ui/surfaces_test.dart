@@ -3,10 +3,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/cover.dart';
+import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/press.dart';
 import 'package:zenith/ui/surfaces.dart';
 
+import '../helpers/contrast.dart';
 import '../helpers/redesign_checks.dart';
 
 const _z = ZColors.light;
@@ -331,5 +333,92 @@ void main() {
 
     final title = tester.widget<Text>(find.text('Push day'));
     expect(title.style!.fontSize, ZText.heading.fontSize);
+  });
+
+  testWidgets('first text and dividers fit every card in both appearances', (
+    tester,
+  ) async {
+    for (final (dark, z) in [(false, _z), (true, ZColors.dark)]) {
+      await pumpZ(
+        tester,
+        Column(
+          children: [
+            for (final surface in ZSurface.values)
+              ZCard(
+                surface: surface,
+                child: ZRow(title: surface.name),
+              ),
+          ],
+        ),
+        dark: dark,
+      );
+      await tester.pumpAndSettle();
+
+      for (final (surface, ground) in [
+        (ZSurface.orange, z.accent),
+        (ZSurface.peach, z.peach),
+        (ZSurface.steel, z.steel.colors.first),
+        (ZSurface.night, z.night.colors.first),
+      ]) {
+        final text = _colorOf(tester, surface.name)!;
+        final row = find.ancestor(
+          of: find.text(surface.name),
+          matching: find.byType(DecoratedBox),
+        );
+        final line =
+            (tester.widget<DecoratedBox>(row.first).decoration as BoxDecoration)
+                .border!
+                .bottom
+                .color;
+        expect(contrastOf(text, ground), greaterThan(4.5), reason: '$surface');
+        expect(contrastOf(line, ground), greaterThan(1.3), reason: '$surface');
+        // Both are lighter than the ground, or both are darker.
+        final light = ground.computeLuminance();
+        expect(
+          Color.alphaBlend(line, ground).computeLuminance() > light,
+          text.computeLuminance() > light,
+          reason: '$surface',
+        );
+      }
+    }
+  });
+
+  testWidgets('in dark each card of a workout has the ground of its plan', (
+    tester,
+  ) async {
+    for (final dark in [false, true]) {
+      await pumpZ(
+        tester,
+        Column(
+          children: [
+            for (final color in CoverColor.values)
+              ZCard(workout: color, child: Text(color.name)),
+          ],
+        ),
+        dark: dark,
+      );
+      await tester.pumpAndSettle();
+      final looks = tester.element(find.byType(Column).first).art.covers.looks;
+      for (final color in CoverColor.values) {
+        final card = tester.widget<Container>(
+          find
+              .ancestor(
+                of: find.text(color.name),
+                matching: find.byType(Container),
+              )
+              .last,
+        );
+        final ground = card.decoration! as BoxDecoration;
+        if (dark) {
+          final look = looks[color.index];
+          expect(ground.gradient, look.gradient, reason: color.name);
+          expect(ground.color, look.background, reason: color.name);
+        }
+        expect(
+          tester.widget<ZCard>(find.byType(ZCard).at(color.index)).surface,
+          surfaceOf(color),
+        );
+      }
+    }
   });
 }

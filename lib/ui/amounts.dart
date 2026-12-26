@@ -305,7 +305,7 @@ class _Step extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: step == null ? z.line : z.page,
+          color: step == null ? z.line : z.fill,
         ),
         child: ZGlyph(icon, size: 22, color: step == null ? z.dashed : z.ink),
       ),

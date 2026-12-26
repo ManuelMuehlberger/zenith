@@ -1,10 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/insights.dart';
+import 'package:zenith/features/insights/insight_card.dart';
 import 'package:zenith/features/insights/insights_data.dart';
 import 'package:zenith/features/insights/strength_all_card.dart';
 import 'package:zenith/features/insights/strength_card_waves.dart';
+import 'package:zenith/theme/palettes.dart';
 
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import 'insights_harness.dart';
 
@@ -78,5 +81,17 @@ void main() {
       tester.getSize(find.byType(StrengthAllCard)).height,
       greaterThan(180),
     );
+  });
+
+  testWidgets('lies on charcoal in dark, also around its arrow', (
+    tester,
+  ) async {
+    await pumpCard(
+      tester,
+      inDark(StrengthAllCard(data: read(Timeframe.all), onTap: () {})),
+    );
+
+    expect(groundsOf(tester, find.text('Strength')), [WaveTones.dark.ground]);
+    expect(groundsOf(tester, find.byType(CardArrow)), [WaveTones.dark.ground]);
   });
 }

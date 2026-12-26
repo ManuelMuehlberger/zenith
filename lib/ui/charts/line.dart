@@ -81,6 +81,7 @@ class ZLine extends StatelessWidget {
             selected: selected,
             onDark: onDark,
             colors: z,
+            tones: context.art.chart,
           ),
           child: SizedBox(height: total, width: double.infinity),
         ),
@@ -202,12 +203,14 @@ class _LinePainter extends CustomPainter {
     required this.selected,
     required this.onDark,
     required this.colors,
+    required this.tones,
   });
   final _Plot plot;
   final DateTime highlightFrom;
   final int? selected;
   final bool onDark;
   final ZColors colors;
+  final ChartTones tones;
 
   Paint _stroke(Color color, double width) => Paint()
     ..style = PaintingStyle.stroke
@@ -234,7 +237,7 @@ class _LinePainter extends CustomPainter {
     for (final other in plot.others) {
       canvas.drawPath(
         _path(other, width),
-        _stroke(ChartPalette.usual, 2)..strokeCap = StrokeCap.butt,
+        _stroke(tones.usual, 2)..strokeCap = StrokeCap.butt,
       );
     }
     onDark ? _glowing(canvas, width) : _split(canvas, width);
@@ -263,7 +266,7 @@ class _LinePainter extends CustomPainter {
   }
 
   void _split(Canvas canvas, double width) {
-    canvas.drawPath(_path(plot.points, width), _stroke(ChartPalette.bar, 3));
+    canvas.drawPath(_path(plot.points, width), _stroke(tones.bar, 3));
     final lit = plot.since(highlightFrom);
     if (lit.length > 1) {
       canvas.drawPath(_path(lit, width), _stroke(colors.accent, 3));
@@ -348,5 +351,6 @@ class _LinePainter extends CustomPainter {
       highlightFrom != old.highlightFrom ||
       selected != old.selected ||
       onDark != old.onDark ||
-      colors != old.colors;
+      colors != old.colors ||
+      tones != old.tones;
 }

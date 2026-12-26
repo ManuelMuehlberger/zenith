@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/muscle.dart';
 import '../../domain/volume_focus.dart';
+import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/figure.dart';
 import '../../ui/figure/geometry.dart';
@@ -60,7 +61,11 @@ class _Look {
     required this.fills,
   });
 
-  factory _Look.of(VolumeView view, Map<Muscle, MuscleTone> tones) {
+  factory _Look.of(
+    VolumeView view,
+    Map<Muscle, MuscleTone> tones,
+    FigureTones palette,
+  ) {
     final (front, back) = _places[view]!;
     final isLegs = view == VolumeView.legs || view == VolumeView.legsBack;
     return _Look(
@@ -70,7 +75,7 @@ class _Look {
       sides: isLegs ? 1 : 0,
       fills: [
         for (final muscle in Muscle.values)
-          figureFill(tones[muscle] ?? MuscleTone.none),
+          figureFill(tones[muscle] ?? MuscleTone.none, palette: palette),
       ],
     );
   }
@@ -124,8 +129,9 @@ class _VolumeFigureState extends State<VolumeFigure>
     vsync: this,
     duration: ZMotion.bodyGlide,
   );
-  late _Look _from = _Look.of(VolumeView.whole, widget.tones);
-  late _Look _to = _Look.of(widget.view, widget.tones);
+  late _Look _from;
+  late _Look _to;
+  FigureTones? _palette;
 
   /// A glide that has not started yet.
   late var _waiting = widget.view != VolumeView.whole;
@@ -150,6 +156,14 @@ class _VolumeFigureState extends State<VolumeFigure>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final palette = context.art.figure;
+    // Another appearance shows at once, without a glide.
+    if (palette != _palette) {
+      _palette = palette;
+      final view = _waiting ? VolumeView.whole : widget.view;
+      _from = _Look.of(view, widget.tones, palette);
+      _to = _Look.of(widget.view, widget.tones, palette);
+    }
     _start();
   }
 
@@ -158,7 +172,7 @@ class _VolumeFigureState extends State<VolumeFigure>
     super.didUpdateWidget(old);
     if (widget.view == old.view && mapEquals(widget.tones, old.tones)) return;
     _from = _now;
-    _to = _Look.of(widget.view, widget.tones);
+    _to = _Look.of(widget.view, widget.tones, context.art.figure);
     _glide.value = 0;
     _waiting = true;
     _start();
@@ -183,6 +197,7 @@ class _VolumeFigureState extends State<VolumeFigure>
           front: FigureGeometry.of(widget.shape, FigureSide.front),
           back: FigureGeometry.of(widget.shape, FigureSide.back),
           ground: context.z.card,
+          palette: context.art.figure,
         ),
       ),
     );
@@ -197,6 +212,7 @@ class _VolumePainter extends CustomPainter {
     required this.front,
     required this.back,
     required this.ground,
+    required this.palette,
   }) : super(repaint: glide);
   final Animation<double> glide;
   final _Look from;
@@ -206,6 +222,7 @@ class _VolumePainter extends CustomPainter {
 
   /// The colour of the tile, which the figure fades into.
   final Color ground;
+  final FigureTones palette;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -242,6 +259,7 @@ class _VolumePainter extends CustomPainter {
       paintFigure(
         canvas,
         geometry,
+        palette: palette,
         muscles: () => _paintMuscles(canvas, geometry, look.fills),
       );
       canvas.restore();
@@ -340,5 +358,6 @@ class _VolumePainter extends CustomPainter {
       to != old.to ||
       front != old.front ||
       back != old.back ||
-      ground != old.ground;
+      ground != old.ground ||
+      palette != old.palette;
 }

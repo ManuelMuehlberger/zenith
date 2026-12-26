@@ -175,7 +175,7 @@ class WayPictures extends StatelessWidget {
           onTap: () => onChanged(choice),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: on ? z.selected : z.page,
+              color: on ? z.selected : z.fill,
               borderRadius: const BorderRadius.all(
                 Radius.circular(ZSize.iconCorner + 4),
               ),

@@ -161,7 +161,7 @@ class _NoteState extends State<_Note> {
             child: Semantics(
               container: true,
               liveRegion: true,
-              child: _pill(z),
+              child: _pill(context, z),
             ),
           ),
         ),
@@ -169,13 +169,13 @@ class _NoteState extends State<_Note> {
     );
   }
 
-  Widget _pill(ZColors z) => Container(
+  Widget _pill(BuildContext context, ZColors z) => Container(
     constraints: const BoxConstraints(minHeight: ZSize.button),
     padding: EdgeInsets.fromLTRB(20, 6, widget.onUndo == null ? 20 : 6, 6),
     decoration: BoxDecoration(
-      color: z.ink,
+      color: z.note,
       borderRadius: BorderRadius.circular(ZSize.cardCorner),
-      boxShadow: ZShadows.note,
+      boxShadow: context.art.shadows.note,
     ),
     child: DefaultTextStyle(
       style: ZText.body.copyWith(color: z.onNight),

@@ -17,8 +17,15 @@ void main() {
     );
     expect(card.height, closeTo(238, 0.001));
     expect(card.foot, closeTo(238 - cardArtFoot, 0.001));
-    expect(card.look, CardArtPalette.looks[CoverColor.night.index]);
+    expect(card.look, CardTones.light.looks[CoverColor.night.index]);
     expect(card.colorOf(4), card.colorOf(0));
+    final dark = CardCanvas(
+      TestRecordingCanvas(),
+      cardSize,
+      CoverColor.white,
+      tones: CardTones.dark,
+    );
+    expect(dark.look, CardTones.dark.looks[CoverColor.white.index]);
     expect(card.tone(0), card.look.flat);
     expect(card.tone(1), card.look.ink);
   });

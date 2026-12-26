@@ -14,6 +14,7 @@ class ZButton extends StatelessWidget {
     this.kind = ZButtonKind.main,
     this.icon,
     this.onColor = false,
+    this.onOrange = false,
     this.onDark = false,
     this.danger = false,
     super.key,
@@ -23,6 +24,9 @@ class ZButton extends StatelessWidget {
   final ZButtonKind kind;
   final ZIcon? icon;
   final bool onColor;
+
+  /// On an orange card, where buttons are black and white in both appearances.
+  final bool onOrange;
   final bool onDark;
   final bool danger;
 
@@ -31,14 +35,16 @@ class ZButton extends StatelessWidget {
 
   (Color?, Color) _colors(ZColors z) => switch (kind) {
     _ when onPressed == null => (z.line, z.inkSoft),
-    ZButtonKind.main when onDark && !onColor => (z.onNight, z.ink),
+    ZButtonKind.main when onOrange => (z.onPaper, z.paper),
+    ZButtonKind.main when onDark && !onColor => (z.paper, z.onPaper),
     ZButtonKind.main => (z.ink, z.onSelected),
     ZButtonKind.second when onDark => (z.noteButton, z.onNight),
     ZButtonKind.quiet when onDark => (null, z.onNight),
-    ZButtonKind.second => (
-      onColor ? z.card.withValues(alpha: 0.92) : z.page,
-      z.ink,
+    ZButtonKind.second when onOrange => (
+      z.paper.withValues(alpha: 0.92),
+      z.onPaper,
     ),
+    ZButtonKind.second => (onColor ? z.secondOnColour : z.fill, z.ink),
     ZButtonKind.training => (z.accent, z.onAccent),
     ZButtonKind.quiet || ZButtonKind.dashed => (null, z.ink),
   };
@@ -46,8 +52,10 @@ class ZButton extends StatelessWidget {
   /// The thin edge that sets a button off from a coloured card.
   BorderSide _edge(ZColors z) => switch (kind) {
     _ when !onColor || onPressed == null => BorderSide.none,
-    ZButtonKind.main => BorderSide(color: z.card.withValues(alpha: 0.22)),
-    ZButtonKind.second => BorderSide(color: z.ink.withValues(alpha: 0.12)),
+    ZButtonKind.main => BorderSide(color: z.paper.withValues(alpha: 0.22)),
+    ZButtonKind.second => BorderSide(
+      color: (onOrange ? z.onPaper : z.ink).withValues(alpha: 0.12),
+    ),
     _ => BorderSide.none,
   };
 
@@ -68,6 +76,7 @@ class ZButton extends StatelessWidget {
       onTap: onPressed,
       corner: _corner,
       onDark: onDark,
+      ring: onOrange ? z.onAccent : null,
       child: CustomPaint(
         foregroundPainter: dashed ? _Dashes(z.dashed, _corner) : null,
         child: Container(
@@ -106,7 +115,7 @@ class ZButton extends StatelessWidget {
   );
 }
 
-/// filled: a quiet fill. raised: white with a shadow, such as Finish. quiet:
+/// filled: a quiet fill. raised: the colour of a card with a shadow, such as Finish. quiet:
 /// no fill, such as +30 s.
 enum ZSmallKind { filled, raised, quiet }
 
@@ -118,6 +127,7 @@ class ZSmallButton extends StatelessWidget {
     this.kind = ZSmallKind.filled,
     this.onDark = false,
     this.dashed = false,
+    this.onFill = false,
     super.key,
   });
   final String label;
@@ -126,15 +136,18 @@ class ZSmallButton extends StatelessWidget {
   final bool onDark;
   final bool dashed;
 
+  /// For a raised one on a quiet area instead of the page.
+  final bool onFill;
+
   static const double _corner = 22;
 
   Color? _fill(ZColors z) => switch (kind) {
     _ when dashed || kind == ZSmallKind.quiet => null,
-    ZSmallKind.raised when onDark => z.onNight,
+    ZSmallKind.raised when onDark => z.paper,
     _ when onDark => z.trainingRaised,
     _ when onPressed == null => z.line,
-    ZSmallKind.raised => z.card,
-    _ => z.page,
+    ZSmallKind.raised => onFill ? z.raised : z.card,
+    _ => z.fill,
   };
 
   @override
@@ -143,7 +156,10 @@ class ZSmallButton extends StatelessWidget {
     final raised = kind == ZSmallKind.raised && !onDark;
     final color = onPressed == null
         ? (onDark ? z.onNightSoft : z.inkSoft)
-        : (onDark && kind != ZSmallKind.raised ? z.onNight : z.ink);
+        : switch (kind) {
+            ZSmallKind.raised when onDark => z.onPaper,
+            _ => onDark ? z.onNight : z.ink,
+          };
     return ZTap(
       label: label,
       onTap: onPressed,
@@ -161,7 +177,7 @@ class ZSmallButton extends StatelessWidget {
           ),
           decoration: BoxDecoration(
             color: _fill(z),
-            boxShadow: raised ? ZShadows.header : null,
+            boxShadow: raised ? context.art.shadows.header : null,
             borderRadius: BorderRadius.circular(_corner),
           ),
           child: Center(
@@ -216,7 +232,7 @@ class ZIconButton extends StatelessWidget {
               : onDark
               ? z.trainingRaised
               : z.card,
-          boxShadow: filled && !onDark ? ZShadows.header : null,
+          boxShadow: filled && !onDark ? context.art.shadows.header : null,
         ),
         child: ZGlyph(
           icon,

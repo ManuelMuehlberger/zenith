@@ -8,6 +8,7 @@ import 'package:zenith/features/mood/mood_cards.dart';
 import 'package:zenith/features/mood/mood_hero.dart';
 import 'package:zenith/features/mood/mood_page.dart';
 
+import '../../helpers/dark.dart';
 import '../../helpers/mood_history.dart';
 import '../../helpers/redesign_checks.dart';
 
@@ -189,5 +190,20 @@ void main() {
     await _pump(tester, longMoods());
 
     await expectAccessibleTargets(tester);
+  });
+
+  testWidgets('every word reads in dark', (tester) async {
+    final stores = moodStores(longMoods());
+    await pumpZ(
+      tester,
+      inDark(const MoodPage()),
+      stores: stores,
+      size: const Size(390, 2400),
+      calm: true,
+    );
+    _state(tester).timeframe.value = Timeframe.all;
+    await tester.pumpAndSettle();
+
+    expectTextsRead(tester, find.byType(MoodPage));
   });
 }
