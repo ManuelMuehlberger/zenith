@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/app_scope.dart';
 import '../../app/routes.dart';
 import '../../domain/profile.dart';
+import '../../domain/set_kind.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
@@ -208,9 +209,10 @@ class _ExerciseBrowserState extends State<ExerciseBrowser> {
     final lines = <String, String>{};
     for (final workout in stores.history.workouts) {
       for (final done in workout.exercises) {
-        if (done.sets.isEmpty) continue;
+        final normal = measuredSets(done.sets);
+        if (normal.isEmpty) continue;
         final set = setText(
-          done.sets.last,
+          normal.last,
           unit,
           equipment: done.exercise.equipment,
         );

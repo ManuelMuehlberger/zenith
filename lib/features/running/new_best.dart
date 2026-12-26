@@ -55,7 +55,8 @@ BreakBest? breakBest(RunningController controller, RestTimer? rest) {
     final info = exercise.exercise;
     final before = controller.bestOf(info.id);
     if (info.kind == ExerciseKind.cardio || before == null) return null;
-    final top = max(before.kg, _heaviest(workout, info.id, until: set!.id));
+    if (!set!.kind.isMeasured) return null;
+    final top = max(before.kg, _heaviest(workout, info.id, until: set.id));
     if (!isNewBest(entry.kg, top, controller.unit)) return null;
     return BreakBest(
       logged: logged,
@@ -84,7 +85,9 @@ double _heaviest(
     if (exercise.exercise.id != exerciseId) continue;
     for (final set in exercise.sets) {
       if (set.id == until) break;
-      if (set.id != without) top = max(top, set.logged?.kg ?? 0);
+      if (set.id != without && set.kind.isMeasured) {
+        top = max(top, set.logged?.kg ?? 0);
+      }
     }
   }
   return top;
@@ -104,8 +107,13 @@ double _heaviest(
   if (before == null || workout == null) return null;
   final kg = controller.entryOf(set).kg;
   if (kg == 0) return null;
-  final top = max(before.kg, _heaviest(workout, info.id, without: set.id));
-  final isNew = isNewBest(kg, top, controller.unit);
+  // A warm-up or wind-down is no new best. It keeps the best below the name.
+  final counted = set.kind.isMeasured;
+  final top = max(
+    before.kg,
+    _heaviest(workout, info.id, without: counted ? set.id : null),
+  );
+  final isNew = counted && isNewBest(kg, top, controller.unit);
   if (!isNew && top == 0) return null;
   final best = weightText(top, controller.unit, equipment: info.equipment);
   return (

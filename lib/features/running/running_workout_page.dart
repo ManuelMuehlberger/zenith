@@ -105,7 +105,9 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage>
         exercise.kind != ExerciseKind.cardio &&
         stores.history.workouts.any(
           (workout) => workout.exercises.any(
-            (past) => past.exercise.id == exercise.id && past.sets.isNotEmpty,
+            (past) =>
+                past.exercise.id == exercise.id &&
+                past.sets.any((set) => set.kind.isMeasured),
           ),
         );
     unawaited(

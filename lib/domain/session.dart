@@ -19,8 +19,11 @@ class SessionSet {
   final SetEntry planned;
   final SetEntry? logged;
 
-  /// The same set number the last time this exercise was done.
+  /// The set of the same kind and number the last time this exercise was done.
   final SetEntry? last;
+
+  /// Planned and logged values are of one set, so they are of one kind.
+  SetKind get kind => planned.kind;
 }
 
 class SessionExercise {
@@ -41,6 +44,8 @@ class SessionExercise {
   final bool takesOverWeight;
 
   bool get isDone => sets.every((set) => set.logged != null);
+
+  List<SetKind> get kinds => [for (final set in sets) set.kind];
 }
 
 /// The effort a cardio set starts with when there is no last time.
@@ -69,7 +74,7 @@ SetEntry strengthStart(ExerciseInfo exercise, SessionSet set, WeightUnit unit) {
   final bar = exercise.equipment == Equipment.barbell
       ? barWeight(unit) / weightIn(1, unit)
       : 0.0;
-  return SetEntry.strength(reps: planned.reps, kg: last > 0 ? last : bar);
+  return planned.copyWith(kg: last > 0 ? last : bar);
 }
 
 class RunningWorkout {

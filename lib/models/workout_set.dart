@@ -1,4 +1,5 @@
 import 'package:uuid/uuid.dart';
+import '../domain/set_kind.dart';
 import 'typedefs.dart';
 
 // policy: allow-public-api names the logged values a user can empty again.
@@ -22,6 +23,9 @@ class WorkoutSet {
   final int? actualDifficulty;
   final bool isCompleted;
 
+  /// Warm-up, normal or wind-down.
+  final SetKind kind;
+
   WorkoutSet({
     WorkoutSetId? id,
     required this.workoutExerciseId,
@@ -36,6 +40,7 @@ class WorkoutSet {
     this.actualDurationSeconds,
     this.actualDifficulty,
     this.isCompleted = false,
+    this.kind = SetKind.normal,
   }) : id = id ?? const Uuid().v4();
 
   Map<String, dynamic> toMap() {
@@ -53,6 +58,7 @@ class WorkoutSet {
       'actualDurationSeconds': actualDurationSeconds,
       'actualDifficulty': actualDifficulty,
       'isCompleted': isCompleted ? 1 : 0,
+      'kind': kind.name,
     };
   }
 
@@ -71,6 +77,7 @@ class WorkoutSet {
       actualDurationSeconds: _readNullableInt(map, 'actualDurationSeconds'),
       actualDifficulty: _readNullableInt(map, 'actualDifficulty'),
       isCompleted: _readBool(map, 'isCompleted'),
+      kind: SetKind.read(map['kind']),
     );
   }
 
@@ -88,6 +95,7 @@ class WorkoutSet {
     Object? actualDurationSeconds = _undefined,
     Object? actualDifficulty = _undefined,
     Object? isCompleted = _undefined,
+    SetKind? kind,
   }) {
     return WorkoutSet(
       id: id ?? this.id,
@@ -123,6 +131,7 @@ class WorkoutSet {
       isCompleted: isCompleted == _undefined
           ? this.isCompleted
           : (isCompleted as bool?) ?? this.isCompleted,
+      kind: kind ?? this.kind,
     );
   }
 }

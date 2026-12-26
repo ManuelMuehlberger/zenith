@@ -140,7 +140,7 @@ Set<Muscle> _trainedSinceYesterday(List<PastWorkout> history, DateTime today) =>
       for (final workout in history)
         if (const [0, 1].contains(daysBetween(workout.startedAt, today)))
           for (final done in workout.exercises)
-            if (done.sets.isNotEmpty) ?done.exercise.main,
+            if (countedSets(done.sets).isNotEmpty) ?done.exercise.main,
     };
 
 /// In the order of the exercises, each once.

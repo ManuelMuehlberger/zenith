@@ -33,6 +33,7 @@ ExerciseInfo _infoOf(WorkoutExercise exercise) {
 }
 
 SetEntry plannedEntryOf(WorkoutSet set) => SetEntry(
+  kind: set.kind,
   reps: set.targetReps ?? 0,
   kg: set.targetWeight ?? 0,
   seconds: set.targetDurationSeconds ?? 0,
@@ -47,6 +48,7 @@ SetEntry _plannedInSession(WorkoutExercise exercise, int index) =>
     );
 
 SetEntry loggedEntryOf(WorkoutSet set) => SetEntry(
+  kind: set.kind,
   reps: set.actualReps ?? 0,
   kg: set.actualWeight ?? 0,
   seconds: set.actualDurationSeconds ?? 0,
@@ -71,6 +73,7 @@ SetTarget setTargetOf(
   restSeconds: restSeconds,
   durationSeconds: isCardio ? entry.seconds : null,
   difficulty: isCardio && entry.level > 0 ? entry.level : null,
+  kind: entry.kind,
 );
 
 WorkoutExercise _templateExercise(
@@ -93,6 +96,7 @@ WorkoutExercise _templateExercise(
           targetRestSeconds: target.restSeconds,
           targetDurationSeconds: target.durationSeconds,
           targetDifficulty: target.difficulty,
+          kind: target.kind,
         ),
     ],
   );
@@ -170,18 +174,23 @@ RunningWorkout runningWorkoutOf(
         restSeconds:
             exercise.sets.firstOrNull?.targetRestSeconds ?? defaultRestSeconds,
         takesOverWeight: exercise.isPlannedUniform,
-        sets: List.unmodifiable([
-          for (final (index, set) in exercise.sets.indexed)
-            SessionSet(
-              id: set.id,
-              planned: _plannedInSession(exercise, index),
-              logged: set.isCompleted ? loggedEntryOf(set) : null,
-              last: last[exercise.exerciseSlug]?.elementAtOrNull(index),
-            ),
-        ]),
+        sets: _sessionSets(exercise, last[exercise.exerciseSlug] ?? const []),
       ),
   ]),
 );
+
+List<SessionSet> _sessionSets(WorkoutExercise exercise, List<SetEntry> last) {
+  final kinds = [for (final set in exercise.sets) set.kind];
+  return List.unmodifiable([
+    for (final (index, set) in exercise.sets.indexed)
+      SessionSet(
+        id: set.id,
+        planned: _plannedInSession(exercise, index),
+        logged: set.isCompleted ? loggedEntryOf(set) : null,
+        last: sameSetOf(last, kinds, index),
+      ),
+  ]);
+}
 
 /// The logged sets of [workout]. Exercises without any are left out.
 // policy: allow-public-api also maps finished workouts for the history.

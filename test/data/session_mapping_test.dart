@@ -84,4 +84,44 @@ void main() {
     expect([for (final set in sets) set.planned.kg], [60, 65]);
     expect(running.exercises.single.takesOverWeight, isTrue);
   });
+
+  test('last time is the set of the same kind and number', () {
+    WorkoutExercise bench(String id, List<(String, double)> sets) {
+      final exercise = exerciseWith([
+        for (final (_, kg) in sets) done(8, kg),
+      ], workoutId: id);
+      return exercise.copyWith(
+        sets: [
+          for (final (i, set) in exercise.sets.indexed)
+            set.copyWith(kind: SetKind.read(sets[i].$1)),
+        ],
+      );
+    }
+
+    final running = runningWorkoutOf(
+      completedWorkout(
+        DateTime(2026),
+        id: 'w',
+        exercises: [
+          bench('w', [('normal', 80), ('warmUp', 40), ('windDown', 50)]),
+        ],
+      ),
+      currentExerciseId: null,
+      lastLoggedAt: null,
+      last: const {
+        'bench-press': [
+          SetEntry.strength(reps: 8, kg: 30, kind: SetKind.warmUp),
+          SetEntry.strength(reps: 8, kg: 75),
+        ],
+      },
+      defaultRestSeconds: 60,
+    );
+
+    final sets = running.exercises.single.sets;
+    expect(
+      [for (final set in sets) set.kind],
+      [SetKind.normal, SetKind.warmUp, SetKind.windDown],
+    );
+    expect([for (final set in sets) set.last?.kg], [75, 30, null]);
+  });
 }

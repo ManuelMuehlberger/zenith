@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/session.dart';
+import '../../domain/set_kind.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/press.dart';
@@ -137,8 +138,7 @@ class _Next extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final number = exercise.sets.indexOf(set) + 1;
-    final place = 'Set $number of ${exercise.sets.length}';
+    final place = setPlace(exercise.kinds, exercise.sets.indexOf(set));
     return ListenableBuilder(
       listenable: face.controller.drafts,
       builder: (context, _) {

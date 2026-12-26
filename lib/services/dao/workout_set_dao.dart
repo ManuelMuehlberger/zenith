@@ -29,6 +29,7 @@ class WorkoutSetDao extends BaseDao<WorkoutSet> {
       'actualDurationSeconds': workoutSet.actualDurationSeconds,
       'actualDifficulty': workoutSet.actualDifficulty,
       'isCompleted': workoutSet.isCompleted ? 1 : 0,
+      'kind': workoutSet.kind.name,
     };
   }
 

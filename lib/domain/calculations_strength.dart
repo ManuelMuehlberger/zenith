@@ -180,7 +180,8 @@ Map<String, List<_Session>> _sessionsByExercise(
     if (daysBetween(workout.startedAt, today) < 0) continue;
     final exercises = {
       for (final done in workout.exercises)
-        if (done.sets.isNotEmpty && (only == null || done.exercise.id == only))
+        if (done.sets.any((set) => set.kind.isMeasured) &&
+            (only == null || done.exercise.id == only))
           done.exercise.id: done.exercise,
     };
     for (final MapEntry(key: id, value: exercise) in exercises.entries) {

@@ -32,4 +32,32 @@ void main() {
     expect(workout.setCount, 4);
     expect(workout.totalKg, 1710);
   });
+
+  test('a warm-up is no set and lifts nothing, a wind-down does both', () {
+    final workout = PastWorkout(
+      id: 'w',
+      name: 'Push day',
+      style: CoverStyle.mosaic,
+      color: CoverColor.orange,
+      startedAt: DateTime(2026, 12, 16),
+      minutes: 52,
+      exercises: [
+        PastExercise(
+          id: 'e',
+          exercise: ExerciseInfo(
+            id: 'bench',
+            name: 'Bench press',
+            kind: ExerciseKind.strength,
+            equipment: Equipment.barbell,
+          ),
+          sets: [
+            for (final kind in SetKind.values)
+              SetEntry.strength(reps: 10, kg: 10, kind: kind),
+          ],
+        ),
+      ],
+    );
+
+    expect((workout.setCount, workout.totalKg), (2, 200));
+  });
 }

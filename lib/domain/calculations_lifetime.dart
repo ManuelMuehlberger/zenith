@@ -94,9 +94,10 @@ class _Workout {
   _Workout(PastWorkout workout) : start = workout.startedAt {
     for (final done in workout.exercises) {
       if (done.exercise.kind == ExerciseKind.cardio) continue;
-      sets += done.sets.length;
+      final counted = countedSets(done.sets);
+      sets += counted.length;
       var own = 0.0;
-      for (final SetEntry set in done.sets) {
+      for (final set in counted) {
         own += set.reps * set.kg;
       }
       kg += own;
@@ -109,12 +110,12 @@ class _Workout {
       ];
       if (shares.every((share) => share == 0)) {
         // An exercise without a muscle counts as core, as on a cover.
-        _looseSets += done.sets.length;
+        _looseSets += counted.length;
         _looseKg += own;
         continue;
       }
       for (final (layer, share) in shares.indexed) {
-        _muscled[layer] += done.sets.length * share;
+        _muscled[layer] += counted.length * share;
       }
     }
   }

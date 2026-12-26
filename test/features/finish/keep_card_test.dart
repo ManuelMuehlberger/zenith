@@ -10,6 +10,7 @@ import 'package:zenith/ui/controls.dart';
 
 import 'finish_harness.dart';
 import 'keep_harness.dart';
+import 'package:zenith/domain/plan.dart';
 
 const _bench = ExerciseInfo(
   id: 'bench',
@@ -38,6 +39,24 @@ void main() {
       line(PlanChangeKind.switched, sets: 5, was: 4),
       'Instead of Bench press, 5 sets, was 4',
     );
+  });
+
+  test('further warm-ups and wind-downs are named after the sets', () {
+    const set = SetEntry.strength(reps: 8, kg: 40);
+    String line({int? sets, int warmUps = 0, int windDowns = 0}) => changeLine(
+      PlanChange(
+        kind: PlanChangeKind.sets,
+        exercise: _bench,
+        sets: sets,
+        was: 4,
+        warmUps: List.filled(warmUps, set),
+        windDowns: List.filled(windDowns, set),
+      ),
+    );
+
+    expect(line(warmUps: 1), '1 more warm-up');
+    expect(line(windDowns: 2), '2 more wind-downs');
+    expect(line(sets: 5, warmUps: 1), '5 sets, was 4, 1 more warm-up');
   });
 
   testWidgets('all switches are off and a row turns its own', (tester) async {

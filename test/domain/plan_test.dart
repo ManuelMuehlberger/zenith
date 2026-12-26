@@ -39,4 +39,13 @@ void main() {
     expect(plan.lastDone, isNull);
     expect(folder.name, 'Travel');
   });
+
+  test('a set is a normal one unless it says otherwise', () {
+    const set = SetEntry.strength(reps: 8, kg: 40);
+
+    expect(set.kind, SetKind.normal);
+    expect(set.copyWith(kind: SetKind.warmUp).kind, SetKind.warmUp);
+    expect(set.copyWith(kg: 50).kg, 50);
+    expect(const SetEntry.cardio(seconds: 60, level: 1).kind, SetKind.normal);
+  });
 }

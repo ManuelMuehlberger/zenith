@@ -149,6 +149,8 @@ String setsText(
   Equipment? equipment,
 }) {
   if (sets.isEmpty) return '';
+  // Short texts are about the normal sets.
+  sets = shownSets(sets);
   if (sets.any((set) => set.seconds > 0)) {
     return _cardioText(sets, planned: planned);
   }
@@ -173,6 +175,7 @@ String setsText(
 /// differ, or the time of cardio.
 String planText(List<SetEntry> sets) {
   if (sets.isEmpty) return '';
+  sets = shownSets(sets);
   if (sets.any((set) => set.seconds > 0)) {
     return _cardioText(sets, planned: true);
   }

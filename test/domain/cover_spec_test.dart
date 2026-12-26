@@ -157,4 +157,26 @@ void main() {
       [image, image, image],
     );
   });
+
+  test('a warm-up is no piece of the cover', () {
+    CoverSpec cover(List<SetEntry> sets) => WorkoutPlan(
+      id: 'p',
+      name: 'Push day',
+      style: CoverStyle.rings,
+      color: CoverColor.steel,
+      exercises: [
+        PlannedExercise(
+          id: 'e',
+          exercise: _exercise(Muscle.chest),
+          sets: sets,
+          restSeconds: 90,
+        ),
+      ],
+    ).cover;
+    const warmUp = SetEntry.strength(reps: 12, kg: 20, kind: SetKind.warmUp);
+
+    expect(cover([warmUp, _set(8)]).exercises.single.sets, 1);
+    expect(cover([warmUp, _set(8)]).exercises.single.firstReps, 8);
+    expect(cover([warmUp]).exercises, isEmpty);
+  });
 }

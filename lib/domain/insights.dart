@@ -281,6 +281,9 @@ class ExerciseChange {
   final int reps;
   final int seconds;
   final bool isFirstTime;
+
+  /// False for only warm-ups and wind-downs, of which no change is said.
+  bool get isCompared => sets.any((set) => set.kind.isMeasured);
 }
 
 class NewBest {
@@ -621,7 +624,7 @@ class WorkoutProgress {
   List<ExerciseProgress> rowsAt(int index) => [
     for (final id in {
       for (final done in times[index].exercises)
-        if (done.sets.isNotEmpty) done.exercise.id,
+        if (done.sets.any((set) => set.kind.isMeasured)) done.exercise.id,
     })
       exercises[id]!,
   ];

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/app/app_scope.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/features/plan/plan_page.dart';
 
@@ -26,6 +27,17 @@ Future<void> _sets(WidgetTester tester) =>
 Future<void> _eachSet(WidgetTester tester) async {
   await _sets(tester);
   await _tap(tester, 'Each set');
+}
+
+Future<void> _kinds(WidgetTester tester) async {
+  await addKinds(AppScope.of(tester.element(find.byType(PlanPage))));
+  await tester.pumpAndSettle();
+  await _tap(tester, 'Bench press, 4 × 8, 62.5 kg');
+}
+
+Future<void> _kindMenu(WidgetTester tester) async {
+  await _kinds(tester);
+  await _tap(tester, 'Warm-up, change the kind of set');
 }
 
 Future<void> _cover(WidgetTester tester) =>
@@ -81,6 +93,8 @@ const planScenes = <Scene>[
   Scene('plan--menu', page: _plan, act: _menu),
   Scene('plan-sets', page: _plan, act: _sets),
   Scene('plan-sets--each-set', page: _plan, act: _eachSet),
+  Scene('plan-sets--kinds', page: _plan, act: _kinds),
+  Scene('plan-sets--kinds-menu', page: _plan, act: _kindMenu),
   Scene('plan-cover', page: _plan, act: _cover),
   Scene('plan-cover--own-picture', page: _pictured, act: _ownPictureSheet),
   Scene('plan--own-picture', page: _pictured, act: _ownPicture),

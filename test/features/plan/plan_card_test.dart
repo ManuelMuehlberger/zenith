@@ -8,6 +8,7 @@ import 'package:zenith/theme/palettes.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'plan_harness.dart';
+import 'package:zenith/domain/plan.dart';
 
 void main() {
   testWidgets('sums up the workout and keeps the typed name', (tester) async {
@@ -24,6 +25,36 @@ void main() {
     expect(pushDayOf(stores).name, 'Chest and shoulders day');
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.style!.fontSize, 22);
+  });
+
+  testWidgets('does not count warm-ups among the sets', (tester) async {
+    final stores = sampleStores();
+    final plan = pushDayOf(stores);
+    final bench = plan.exercises.first;
+    await stores.plans.savePlan(
+      WorkoutPlan(
+        id: plan.id,
+        name: plan.name,
+        style: plan.style,
+        color: plan.color,
+        exercises: [
+          PlannedExercise(
+            id: bench.id,
+            exercise: bench.exercise,
+            restSeconds: bench.restSeconds,
+            sets: [
+              bench.sets.first.copyWith(kind: SetKind.warmUp),
+              ...bench.sets,
+            ],
+          ),
+          ...plan.exercises.skip(1),
+        ],
+      ),
+    );
+
+    await pumpPlan(tester, stores: stores);
+
+    expect(find.textContaining('4 exercises, 13 sets'), findsOneWidget);
   });
 
   testWidgets('a new workout asks for a name and exercises', (tester) async {

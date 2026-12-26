@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/models/workout.dart';
 import 'package:zenith/models/workout_exercise.dart';
 import 'package:zenith/models/workout_set.dart';
+import 'package:zenith/domain/set_kind.dart';
 
 void main() {
   group('Workout', () {
@@ -315,5 +316,30 @@ void main() {
       expect(old, isNot(contains('coverColor')));
       expect(Workout.fromMap(old).coverColor, isNull);
     });
+  });
+
+  test('a warm-up is not among the sets and weight of a workout', () {
+    final workout = Workout(
+      name: 'Kinds',
+      exercises: [
+        WorkoutExercise(
+          workoutId: 'w',
+          exerciseSlug: 'bench-press',
+          sets: [
+            for (final kind in SetKind.values)
+              WorkoutSet(
+                workoutExerciseId: 'e',
+                setIndex: kind.index,
+                actualReps: 10,
+                actualWeight: 10,
+                isCompleted: true,
+                kind: kind,
+              ),
+          ],
+        ),
+      ],
+    );
+
+    expect((workout.completedSets, workout.totalWeight), (2, 200));
   });
 }

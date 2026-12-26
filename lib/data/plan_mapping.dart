@@ -67,7 +67,8 @@ bool _sameSet(SetEntry a, SetEntry b) =>
     a.reps == b.reps &&
     a.kg == b.kg &&
     a.seconds == b.seconds &&
-    a.level == b.level;
+    a.level == b.level &&
+    a.kind == b.kind;
 
 /// Whether [planned] says nothing else than what is [stored].
 bool _isUnchanged(
@@ -138,6 +139,7 @@ WorkoutSet _setRow(
     targetRestSeconds: target.restSeconds,
     targetDurationSeconds: target.durationSeconds,
     targetDifficulty: target.difficulty,
+    kind: target.kind,
   );
 }
 

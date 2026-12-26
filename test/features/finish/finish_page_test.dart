@@ -16,6 +16,7 @@ import '../../helpers/medals.dart';
 import '../../helpers/redesign_checks.dart';
 import 'finish_harness.dart';
 import 'keep_harness.dart';
+import 'package:zenith/domain/plan.dart';
 
 void main() {
   testWidgets('shows what was done', (tester) async {
@@ -353,5 +354,33 @@ void main() {
     );
 
     expect(find.textContaining('Keep this in'), findsNothing);
+  });
+
+  testWidgets('a workout of warm-ups only can be finished', (tester) async {
+    final page = await Finishing.pump(
+      tester,
+      prepare: (stores) async {
+        final session = stores.session;
+        await session.discard();
+        await session.startEmpty();
+        await session.addExercise(
+          stores.exercises.all.firstWhere((e) => e.name == 'Bench press'),
+        );
+        final bench = session.current!.exercises.single;
+        await session.setKind(bench.id, bench.sets.first.id, SetKind.warmUp);
+        await session.logSet(
+          bench.id,
+          const SetEntry.strength(reps: 10, kg: 20),
+        );
+      },
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('NaN'), findsNothing);
+    final before = page.stores.history.workouts.length;
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(page.stores.history.workouts, hasLength(before + 1));
+    expect(page.stores.history.workouts.first.setCount, 0);
   });
 }

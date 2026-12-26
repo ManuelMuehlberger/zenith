@@ -500,4 +500,41 @@ void main() {
     expect(isNewBest(60.1, 60, WeightUnit.kg), isFalse);
     expect(isNewBest(62.5, 60, WeightUnit.kg), isTrue);
   });
+
+  group('kinds of sets', () {
+    SetEntry set(SetKind kind, double kg, [int reps = 8]) =>
+        SetEntry.strength(reps: reps, kg: kg, kind: kind);
+
+    PastWorkout at(int date, List<SetEntry> sets) =>
+        _workout(day(date), {bench: sets});
+
+    test('only normal sets give changes and new bests', () {
+      final history = [
+        at(16, [set(SetKind.warmUp, 90), set(SetKind.normal, 60)]),
+      ];
+      final now = at(22, [
+        set(SetKind.normal, 62.5),
+        set(SetKind.windDown, 100),
+      ]);
+
+      final summary = workoutSummary(history, now);
+
+      expect(summary.changes.single.previousKg, 60);
+      expect(summary.changes.single.kg, 2.5);
+      expect(summary.newBests.single.kg, 62.5);
+    });
+
+    test('warm-ups alone compare nothing and are no record', () {
+      final history = [
+        at(16, [set(SetKind.normal, 60)]),
+      ];
+      final now = at(22, [set(SetKind.warmUp, 80)]);
+
+      final summary = workoutSummary(history, now);
+
+      expect(summary.changes.where((c) => c.isCompared), isEmpty);
+      expect(summary.newBests, isEmpty);
+      expect(achievements([now]).newBests, isEmpty);
+    });
+  });
 }

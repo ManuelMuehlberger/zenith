@@ -131,12 +131,13 @@ class CardSizes {
   /// The line with "Goal" and "Last time".
   double goal(String goal, String? last) {
     final lines = stacksGoal(goal, last) ? 2 : 1;
-    return max(markSize, lines * line(ZText.small));
+    // The circle is a button.
+    return max(ZSize.touch, lines * line(ZText.small));
   }
 
   /// The active set: goal, fields and the room around them.
   double activeSet(String goalText, String? last) =>
-      max(140, goal(goalText, last) + 10 + fieldHeight + 30);
+      max(140, goal(goalText, last) + 10 + fieldHeight + 14);
 
   /// The break: the large time, with the next set beside it.
   double get clock => max(76, line(ZText.small) + line(ZText.label) + 16);
