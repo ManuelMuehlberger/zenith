@@ -15,6 +15,12 @@ import 'text_scale.dart';
 part 'surfaces/note.dart';
 part 'surfaces/sheet.dart';
 
+/// A child of [ZPage] that reaches the screen edges and brings its own margin,
+/// like cards side by side. Drawn beyond the page margin instead, it would not
+/// notice a touch there.
+// policy: allow-public-api the decks of Home and of an exercise
+abstract interface class ZEdgeToEdge implements Widget {}
+
 /// Page background plus header, scrolling content and an optional fixed
 /// bottom. The content has the page margin on both sides and the gap between
 /// cards between its [children]. A page adds neither itself.
@@ -51,14 +57,21 @@ class ZPage extends StatelessWidget {
   /// last one stands at the bottom, where a thumb reaches it.
   final bool fills;
 
-  Widget _centred(Widget child) => Align(
+  Widget _centred(Widget child, {double margins = 0}) => Align(
     alignment: Alignment.topCenter,
     heightFactor: 1,
     child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: ZSize.maxContentWidth),
+      constraints: BoxConstraints(maxWidth: ZSize.maxContentWidth + margins),
       child: SizedBox(width: double.infinity, child: child),
     ),
   );
+
+  Widget _inList(Widget child) => child is ZEdgeToEdge
+      ? _centred(child, margins: 2 * ZSize.margin)
+      : Padding(
+          padding: const EdgeInsets.symmetric(horizontal: ZSize.margin),
+          child: _centred(child),
+        );
 
   Widget _card(BuildContext context, double end) => LayoutBuilder(
     builder: (context, box) {
@@ -132,11 +145,11 @@ class ZPage extends StatelessWidget {
                   ? _filled(padding)
                   : ListView.separated(
                       controller: controller,
-                      padding: padding,
+                      padding: EdgeInsets.only(bottom: padding.bottom),
                       itemCount: children.length,
                       separatorBuilder: (_, _) =>
                           const SizedBox(height: ZSize.gap),
-                      itemBuilder: (_, index) => _centred(children[index]),
+                      itemBuilder: (_, index) => _inList(children[index]),
                     ),
             ),
             if (bottom case final bottom?)

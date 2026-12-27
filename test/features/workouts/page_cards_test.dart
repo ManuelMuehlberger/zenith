@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/features/workouts/page_cards.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
+import 'package:zenith/ui/dashes.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'workouts_harness.dart';
@@ -26,6 +27,13 @@ void main() {
       await tap(tester, label);
     }
     expect(actions, ['empty', 'exercises']);
+    // Only the one that is not there yet is dashed.
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.foregroundPainter is ZDashes,
+      ),
+      findsOneWidget,
+    );
     // Side by side, as high as drawn.
     expect(tester.getSize(find.byType(BottomTiles)).height, 92);
     await expectAccessibleTargets(tester);

@@ -283,6 +283,11 @@ void main() {
     });
   });
 
+  test('an estimate is written in whole numbers of the unit', () {
+    expect(wholeWeightText(75.999, WeightUnit.kg), '76 kg');
+    expect(wholeWeightText(100, WeightUnit.lb), '220 lb');
+  });
+
   group('a change between two estimates', () {
     test('is the difference of the two shown numbers', () {
       // 101.4 to 101.4 is nothing, though the estimate rose.

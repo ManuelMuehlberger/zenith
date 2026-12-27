@@ -1,13 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zenith/features/strength/exercise_chart.dart';
-import 'package:zenith/features/strength/exercise_chart_layout.dart';
+import 'package:zenith/features/exercises/exercise_chart.dart';
+import 'package:zenith/features/exercises/exercise_chart_layout.dart';
 import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 
 import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
-import 'strength_harness.dart';
+import '../strength/strength_harness.dart';
 
 final _points = [
   for (var i = 0; i < 4; i++)

@@ -7,7 +7,6 @@ import '../../domain/insights.dart';
 import '../../domain/plan.dart';
 import '../../domain/profile.dart';
 import '../../domain/wording.dart';
-import 'strength_texts.dart';
 
 /// What an exercise is measured by: its one-rep max, without weight its reps
 /// (ST6), for cardio its time.

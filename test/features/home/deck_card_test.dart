@@ -1,6 +1,7 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/ui/dashes.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/cover.dart';
 import 'package:zenith/domain/cover_spec.dart';
@@ -319,6 +320,10 @@ void main() {
         height: 240,
         child: EmptyWorkoutCard(onTap: () => taps++),
       ),
+    );
+    expect(
+      find.byWidgetPredicate((w) => w is CustomPaint && w.painter is ZDashes),
+      findsOneWidget,
     );
     await tester.tap(find.bySemanticsLabel('Empty workout'));
 

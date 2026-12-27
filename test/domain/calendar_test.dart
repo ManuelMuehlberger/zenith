@@ -29,4 +29,12 @@ void main() {
   test('a change looks back the length of its timeframe', () {
     expect(Timeframe.values.map(daysBack), [7, 28, 182, 100000]);
   });
+
+  test('a workout of 7 days ago lies outside of 7 days', () {
+    final today = DateTime(2026, 12, 22);
+    final dates = [DateTime(2026, 12, 15)];
+
+    expect(trainedIn(dates, Timeframe.days7, today), isFalse);
+    expect(trainedIn(dates, Timeframe.weeks4, today), isTrue);
+  });
 }

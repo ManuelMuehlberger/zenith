@@ -50,7 +50,6 @@ void main() {
       'Exercise info',
       'Own exercise',
       'Strength',
-      'Exercise progress',
       'Volume',
       'Body weight',
       'History',

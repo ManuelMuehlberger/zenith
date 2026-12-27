@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
 import '../../app/routes.dart';
-import '../../domain/exercise.dart';
 import '../../domain/session.dart';
 import '../../domain/stores.dart';
 import '../../theme/zenith_tokens.dart';
@@ -94,27 +93,13 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage>
     showAddExerciseSheet(context, _controller!);
   }
 
-  /// Its results, or how it is done for one that was never done. Cardio has no
-  /// page of results. An own exercise that was deleted meanwhile has neither.
+  /// The page of the exercise. An own one that was deleted meanwhile has none.
   void _openExercise(String id) {
     final controller = _controller!;
-    final stores = controller.stores;
     final exercise = controller.exercise(id)?.exercise;
-    if (exercise == null || stores.exercises.byId(exercise.id) == null) return;
-    final done =
-        exercise.kind != ExerciseKind.cardio &&
-        stores.history.workouts.any(
-          (workout) => workout.exercises.any(
-            (past) =>
-                past.exercise.id == exercise.id &&
-                past.sets.any((set) => set.kind.isMeasured),
-          ),
-        );
-    unawaited(
-      done
-          ? Routes.exerciseProgress(context, exercise.id)
-          : Routes.exerciseInfo(context, exercise.id),
-    );
+    if (exercise == null) return;
+    if (controller.stores.exercises.byId(exercise.id) == null) return;
+    unawaited(Routes.exerciseInfo(context, exercise.id));
   }
 
   void _say(String failure) {

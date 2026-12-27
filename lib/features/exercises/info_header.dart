@@ -33,6 +33,9 @@ class InfoHeader extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: ZText.heading.copyWith(color: context.z.ink),
+              textScaler: MediaQuery.textScalerOf(
+                context,
+              ).clamp(maxScaleFactor: 1.3),
             ),
           ),
         ),

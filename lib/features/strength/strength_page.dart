@@ -100,8 +100,7 @@ class _StrengthPageState extends State<StrengthPage> {
           BelowCard(
             child: ZButton(
               'Open exercise',
-              onPressed: () =>
-                  unawaited(Routes.exerciseProgress(context, picked)),
+              onPressed: () => unawaited(Routes.exerciseInfo(context, picked)),
             ),
           ),
         if (listed.isNotEmpty)

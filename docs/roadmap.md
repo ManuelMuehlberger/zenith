@@ -52,7 +52,7 @@ The body weight goes both ways between Zenith and Apple Health or Health Connect
 
 ## 4. How-to animations
 
-A figure shows how an exercise is done on its machine, locks included, for example on the exercise page or from the weight sheet. The [prototype](https://claude.ai/artifact/Bh9g3WmNeq4rrp2K43Fz6H) (private) moves for 7 of the 17 exercises that have a machine: leg press, hack squat, Smith squat, Smith bench press, T-bar row, landmine press and seated calf raise. The machines are in the app already (`lib/ui/training/machines`), the figure and its movements are not.
+A figure shows how an exercise is done on its machine, locks included, for example on the exercise page or from the weight sheet. The page of an exercise is ready for them: a video becomes the first of the cards at the top (`MediaDeck`), before the muscles. With the times at which its steps start, a tap on a step could hold the video there. The [prototype](https://claude.ai/artifact/Bh9g3WmNeq4rrp2K43Fz6H) (private) moves for 7 of the 17 exercises that have a machine: leg press, hack squat, Smith squat, Smith bench press, T-bar row, landmine press and seated calf raise. The machines are in the app already (`lib/ui/training/machines`), the figure and its movements are not.
 
 - **Movements:** the main work. They have to look natural and be right, checked by someone who coaches them.
 - **Figure:** a design of its own, so far it is a plain dummy.

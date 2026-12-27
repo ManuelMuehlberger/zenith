@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/domain/wording.dart';
-import 'package:zenith/features/strength/lift_row.dart';
+import 'package:zenith/ui/lift_row.dart';
 import 'package:zenith/features/strength/strength_list.dart';
 
 import '../../helpers/redesign_checks.dart';

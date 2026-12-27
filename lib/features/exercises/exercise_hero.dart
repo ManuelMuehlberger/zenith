@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/calendar.dart';
 import '../../domain/insights.dart';
 import '../../domain/profile.dart';
 import '../../domain/wording.dart';
@@ -10,7 +11,7 @@ import '../../ui/surfaces.dart';
 import 'exercise_chart.dart';
 import 'exercise_chart_layout.dart';
 import 'exercise_measure.dart';
-import 'strength_texts.dart';
+import 'span_button.dart';
 
 /// The number of an exercise, its stairs and line over time and the set behind
 /// them.
@@ -22,6 +23,7 @@ class ExerciseHero extends StatelessWidget {
     required this.today,
     required this.selected,
     required this.onSelected,
+    required this.onFrame,
     super.key,
   });
   final ExerciseReport report;
@@ -32,6 +34,7 @@ class ExerciseHero extends StatelessWidget {
   /// The workout picked by dragging, see [ExerciseMeasure.charted].
   final int? selected;
   final ValueChanged<int?> onSelected;
+  final ValueChanged<Timeframe> onFrame;
 
   /// Worked out once, as it goes through all workouts.
   late final ExerciseMeasure _measure = ExerciseMeasure.of(
@@ -96,7 +99,7 @@ class ExerciseHero extends StatelessWidget {
     );
     final scaler = MediaQuery.textScalerOf(context);
     final numberScaler = scaler.clamp(maxScaleFactor: 1.3);
-    final gain = report.sessions.isEmpty ? null : _gain();
+    final span = _span();
 
     double width(InlineSpan text, TextScaler scaler) {
       final painter = TextPainter(
@@ -120,12 +123,19 @@ class ExerciseHero extends StatelessWidget {
               ? 0.0
               : width(TextSpan(text: label, style: ZText.small), scaler),
         );
-        final right = gain == null
+        final right = span == null
             ? 0.0
-            : max(
-                width(TextSpan(text: gain.$1, style: ZText.label), scaler),
-                width(TextSpan(text: gain.$2, style: ZText.small), scaler),
-              );
+            : 2 * SpanButton.side +
+                  max(
+                    width(
+                      TextSpan(text: span.gain, style: ZText.label),
+                      scaler,
+                    ),
+                    width(
+                      TextSpan(text: span.words, style: ZText.small),
+                      scaler,
+                    ),
+                  );
         final beside = left + 12 + right <= constraints.maxWidth;
         final first = Column(
           mainAxisSize: MainAxisSize.min,
@@ -140,18 +150,15 @@ class ExerciseHero extends StatelessWidget {
             if (label != null) Text(label, style: ZText.small),
           ],
         );
-        final second = gain == null
+        final second = span == null
             ? null
-            : Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: beside
-                    ? CrossAxisAlignment.end
-                    : CrossAxisAlignment.start,
-                spacing: 3,
-                children: [
-                  Text(gain.$1, style: ZText.label),
-                  if (gain.$2 case final note?) Text(note, style: ZText.small),
-                ],
+            : SpanButton(
+                frame: span.frame,
+                choices: span.choices,
+                gain: span.gain,
+                words: span.words,
+                atEnd: beside,
+                onChanged: onFrame,
               );
         return beside
             ? Row(
@@ -168,27 +175,45 @@ class ExerciseHero extends StatelessWidget {
     );
   }
 
-  /// The gain and what it is measured over. Null until there is something to
-  /// compare.
-  (String, String?)? _gain() {
-    final dates = report.sessions.map((s) => s.workout.startedAt);
-    if (!trainedIn(dates, frame, today)) {
-      return (notTrainedText, null);
-    }
-    final gain = report.gainKg;
-    if (gain == null || _measure != ExerciseMeasure.weight) return null;
-    final last = report.sessions.lastWhere((s) => s.oneRepMaxKg > 0);
+  /// The timeframe and the gain in it. Null until there is something to
+  /// compare. Reps and time have no gain and always show six months or more, so
+  /// that is what they can choose from.
+  ({Timeframe frame, List<Timeframe> choices, String? gain, String words})?
+  _span() {
+    final sessions = report.sessions;
+    if (sessions.isEmpty) return null;
+    final weight = _measure == ExerciseMeasure.weight;
+    final shown = weight || frame == Timeframe.all ? frame : Timeframe.months6;
+    final trained = trainedIn(
+      sessions.map((s) => s.workout.startedAt),
+      shown,
+      today,
+    );
+    if (trained && sessions.length < 2) return null;
+    final gainKg = weight && trained ? report.gainKg : null;
+    final gain = gainKg == null ? null : _gainText(gainKg);
+    // The gain starts with the first workout with weight.
+    final start = sessions.firstWhere((s) => gain == null || s.oneRepMaxKg > 0);
     return (
-      estimateChangeText(last.oneRepMaxKg - gain, last.oneRepMaxKg, unit),
-      // The gain starts with the first workout with weight.
-      frame == Timeframe.all
-          ? sinceMonthText(
-              report.sessions
-                  .firstWhere((s) => s.oneRepMaxKg > 0)
-                  .workout
-                  .startedAt,
-            )
-          : 'in ${frame.label}',
+      frame: shown,
+      choices: weight
+          ? Timeframe.values
+          : const [Timeframe.months6, Timeframe.all],
+      gain: trained ? gain : 'Not trained',
+      words: shown == Timeframe.all
+          ? sinceMonthText(start.workout.startedAt)
+          : trained && gain == null
+          ? shown.label
+          : 'in ${shown.label}',
+    );
+  }
+
+  String _gainText(double gainKg) {
+    final last = report.sessions.lastWhere((s) => s.oneRepMaxKg > 0);
+    return estimateChangeText(
+      last.oneRepMaxKg - gainKg,
+      last.oneRepMaxKg,
+      unit,
     );
   }
 

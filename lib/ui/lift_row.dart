@@ -1,12 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../theme/zenith_tokens.dart';
-import '../../ui/icons.dart';
-import '../../ui/press.dart';
-import '../../ui/text_scale.dart';
+import '../theme/zenith_tokens.dart';
+import 'icons.dart';
+import 'press.dart';
+import 'text_scale.dart';
 
 /// A row of 52 with a detail, a value in a column of its own and an arrow. A
 /// [highlighted] one lies on peach.
+// policy: allow-public-api rows of the strength page and of an exercise
 class LiftRow extends StatelessWidget {
   const LiftRow({
     required this.name,
