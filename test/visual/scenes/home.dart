@@ -514,7 +514,15 @@ final _cardScenes = <Scene>[
   const Scene('home-card-swipe', act: _swiped, still: true),
 ];
 
+/// The first card held.
+Future<void> _held(WidgetTester tester) async {
+  final card = tester.getTopLeft(find.byType(DeckCard).first);
+  await tester.longPressAt(card + const Offset(60, 130));
+  await tester.pumpAndSettle();
+}
+
 final homeScenes = <Scene>[
+  const Scene('home--held', act: _held, grows: false),
   ..._cardScenes,
   ..._volumeScenes,
   Scene('home-gold-day', act: _goldDay),

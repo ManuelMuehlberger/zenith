@@ -172,7 +172,7 @@ Widget _finish() => const _Finished(_full, minutes: 48);
 Widget _firstWorkout() => const _Finished(_first, minutes: 52);
 Widget _shortWorkout() => const _Finished(_short, minutes: 19, weekBefore: 1);
 
-Future<void> _tap(WidgetTester tester, String label) async {
+Future<void> _tap(WidgetTester tester, Pattern label) async {
   final target = find.bySemanticsLabel(label);
   // The list builds only what is near the screen.
   await tester.scrollUntilVisible(
@@ -194,6 +194,13 @@ Future<void> _moodNote(WidgetTester tester) async {
   await _tap(tester, 'Good');
   await _tap(tester, 'Add a note');
   FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pumpAndSettle();
+}
+
+/// The medal of the tile in its sheet.
+Future<void> _tileMedal(WidgetTester tester) async {
+  await _tap(tester, RegExp('^New best'));
+  await drawMedals(tester);
   await tester.pumpAndSettle();
 }
 
@@ -289,6 +296,13 @@ final finishScenes = <Scene>[
     page: _newMedal,
     variant: _variant,
     act: _done,
+    grows: false,
+  ),
+  Scene(
+    'finish--medal',
+    page: _finish,
+    variant: _variant,
+    act: _tileMedal,
     grows: false,
   ),
   Scene('finish--keep', page: _keep, variant: _variant),
