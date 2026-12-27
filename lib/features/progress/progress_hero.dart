@@ -10,6 +10,7 @@ import '../../domain/profile.dart';
 import '../../domain/wording.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
+import '../../ui/charts/fold.dart';
 import '../../ui/charts/scrub.dart';
 import '../../ui/cover.dart';
 import '../../ui/icons.dart';
@@ -287,6 +288,18 @@ class ProgressBarsPainter extends CustomPainter {
     // Of all times, so that paging keeps the scale.
     final top = values.fold<double>(0, math.max);
     final width = axis.barWidth(size.width);
+    for (final after in axis.folds) {
+      paintFold(
+        canvas,
+        Rect.fromCenter(
+          center: Offset(axis.foldCenter(after, size.width), size.height / 2),
+          width: axis.pleat(size.width),
+          height: size.height,
+        ),
+        stripe: color,
+        shade: color.withValues(alpha: .25),
+      );
+    }
     for (var index = axis.first; index < axis.end; index++) {
       final height = top <= 0
           ? _lowestBar
@@ -311,6 +324,7 @@ class ProgressBarsPainter extends CustomPainter {
       chosen != old.chosen ||
       axis.first != old.axis.first ||
       axis.count != old.axis.count ||
+      !setEquals(axis.folds, old.axis.folds) ||
       color != old.color ||
       chosenColor != old.chosenColor ||
       !listEquals(values, old.values);

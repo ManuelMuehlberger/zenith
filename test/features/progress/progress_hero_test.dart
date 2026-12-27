@@ -18,6 +18,7 @@ Future<ProgressBarsPainter> _pump(
   WidgetTester tester,
   List<PastWorkout> history, {
   bool dark = false,
+  List<int> breaks = const [],
 }) async {
   final today = DateTime(2026, 12, 22);
   final progress = progressOfWorkout(history, 'mixed', today: today)!;
@@ -27,7 +28,11 @@ Future<ProgressBarsPainter> _pump(
     inDark(
       ProgressHero(
         progress: progress,
-        axis: ProgressAxis.around(total: history.length, chosen: chosen),
+        axis: ProgressAxis.around(
+          total: history.length,
+          chosen: chosen,
+          breaks: breaks,
+        ),
         chosen: chosen,
         unit: WeightUnit.kg,
         today: today,
@@ -45,6 +50,13 @@ Future<ProgressBarsPainter> _pump(
 }
 
 void main() {
+  testWidgets('a gap changes the bars even at equal weights', (tester) async {
+    final plain = await _pump(tester, weekly(3));
+    final folded = await _pump(tester, weekly(3), breaks: [0, 2]);
+    expect(folded.shouldRepaint(plain), isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the chosen bar is white on orange, orange on light cards', (
     tester,
   ) async {

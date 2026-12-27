@@ -75,7 +75,7 @@ class ProgressLinePainter extends CustomPainter {
         continue;
       }
       final point = at(index);
-      if (open) {
+      if (open && !axis.folds.contains(index - 1)) {
         path.lineTo(point.dx, point.dy);
       } else {
         path.moveTo(point.dx, point.dy);
@@ -127,6 +127,7 @@ class ProgressLinePainter extends CustomPainter {
       chosen != old.chosen ||
       axis.first != old.axis.first ||
       axis.count != old.axis.count ||
+      !setEquals(axis.folds, old.axis.folds) ||
       line != old.line ||
       ground != old.ground ||
       accent != old.accent ||

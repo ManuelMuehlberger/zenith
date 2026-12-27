@@ -60,6 +60,21 @@ Future<void> _at(WidgetTester tester, String label, double share) async {
 }
 
 void main() {
+  testWidgets('a long break folds between workouts', (tester) async {
+    await _pump(
+      tester,
+      stores: _stores([
+        timeOf(DateTime(2025), {
+          bench: lifted(40, [8]),
+        }),
+        ...weekly(3),
+      ]),
+    );
+    expect(tester.widget<ProgressHero>(find.byType(ProgressHero)).axis.folds, {
+      0,
+    });
+  });
+
   testWidgets('opens on the latest time with a row for each exercise', (
     tester,
   ) async {

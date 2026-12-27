@@ -7,17 +7,24 @@ const _line = Color(0xFF000001);
 const _ground = Color(0xFFFFFFFF);
 const _accent = Color(0xFF000002);
 
-ProgressLinePainter _painter(List<double?> values, {int chosen = 0}) =>
-    ProgressLinePainter(
-      values: values,
-      weaker: [for (final value in values) value == 10],
-      axis: ProgressAxis.around(total: values.length, chosen: chosen),
-      chosen: chosen,
-      line: _line,
-      ground: _ground,
-      accent: _accent,
-      marker: _accent,
-    );
+ProgressLinePainter _painter(
+  List<double?> values, {
+  int chosen = 0,
+  List<int> breaks = const [],
+}) => ProgressLinePainter(
+  values: values,
+  weaker: [for (final value in values) value == 10],
+  axis: ProgressAxis.around(
+    total: values.length,
+    chosen: chosen,
+    breaks: breaks,
+  ),
+  chosen: chosen,
+  line: _line,
+  ground: _ground,
+  accent: _accent,
+  marker: _accent,
+);
 
 Widget _chart(ProgressLinePainter painter) => Center(
   child: SizedBox(
@@ -28,6 +35,22 @@ Widget _chart(ProgressLinePainter painter) => Center(
 );
 
 void main() {
+  testWidgets('a line stops across a folded interval', (tester) async {
+    final split = _painter([1, 2, 3, 4], breaks: [1]);
+    expect(split.shouldRepaint(_painter([1, 2, 3, 4])), isTrue);
+    await tester.pumpWidget(_chart(split));
+    var paths = 0;
+    expect(
+      find.byType(CustomPaint).last,
+      paints..everything((method, args) {
+        if (method == #drawPath)
+          paths = (args.first as Path).computeMetrics().length;
+        return true;
+      }),
+    );
+    expect(paths, 2);
+  });
+
   testWidgets('breaks at a gap and marks weak and chosen times', (
     tester,
   ) async {

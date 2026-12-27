@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
+import '../../domain/breaks.dart';
 import '../../domain/calculations_gold.dart';
 import '../../domain/history.dart';
 import '../../domain/insights.dart';
@@ -54,6 +55,9 @@ class _WorkoutProgressPageState extends State<WorkoutProgressPage> {
       total: times.length,
       chosen: chosen,
       wanted: _first,
+      breaks: breaksIn([
+        for (final time in times) time.startedAt,
+      ], today).map((gap) => gap.after),
     );
     void choose(int index) => setState(() {
       _first = axis.first;
