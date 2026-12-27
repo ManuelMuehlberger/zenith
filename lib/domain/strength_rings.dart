@@ -93,12 +93,14 @@ const _ringDays = 28;
 const _mostRings = 6;
 
 /// The rings from the strength of all exercises, the new bests and the moments
-/// that may be gold.
+/// that may be gold. [trained] are the main muscles of the last 7 days, also of
+/// exercises without weight.
 StrengthRings strengthRings(
   StrengthReport report, {
   required DateTime today,
   required Iterable<NewBest> newBests,
   required Iterable<GoldMoment> gold,
+  Iterable<Muscle> trained = const [],
 }) {
   final lifts = [for (final e in report.exercises) _Lift(e, today)];
   final week = [
@@ -106,7 +108,10 @@ StrengthRings strengthRings(
       if (lift.week != null) lift,
   ];
   final ages = _ringAges(lifts.fold(0, (most, l) => max(most, l.oldest)));
-  final dots = _dots(week, today, newBests, gold);
+  final dots = {
+    for (final muscle in trained) muscle: RingDot.trained,
+    ..._dots(week, today, newBests, gold),
+  };
   return StrengthRings(
     isFirst: week.isNotEmpty && lifts.every((lift) => lift.oldest < _weekDays),
     muscles: List.unmodifiable([

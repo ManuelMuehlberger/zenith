@@ -241,6 +241,25 @@ void main() {
     expect(_of(_rings(history), Muscle.back).dot, RingDot.notTrained);
   });
 
+  test('a muscle trained without weight counts as trained', () {
+    final rings = strengthRings(
+      strengthReport(
+        [_done(_bench, 1, 100)],
+        today: _today,
+        frame: Timeframe.all,
+      ),
+      today: _today,
+      newBests: [_best(_bench, 1)],
+      gold: const [],
+      trained: const [Muscle.core, Muscle.chest],
+    );
+
+    expect(_of(rings, Muscle.core).dot, RingDot.trained);
+    expect(_of(rings, Muscle.core).now, 1);
+    expect(rings.gainPercent(Muscle.core), isNull);
+    expect(_of(rings, Muscle.chest).dot, RingDot.newBest);
+  });
+
   test('there is at most one great jump, the latest', () {
     final rings = _rings(
       [_done(_bench, 5, 100), _done(_squat, 1, 100)],
