@@ -65,7 +65,10 @@ class StackMotion {
       at += left * min(1, share * 1.1);
       if (left.abs() < .004) at = _goal.toDouble();
     }
-    if (held || _hung != _goal || left.abs() > .03) return true;
+    // A held stack can sit still with the pin out. Moving or releasing
+    // the finger starts the ticker again.
+    if (held) return pin != 0 || lift != 0 || at != _goal;
+    if (_hung != _goal || left.abs() > .03) return true;
     if (pin < 1 || (_lifted - lift).abs() >= .004) return true;
     _rest();
     return false;

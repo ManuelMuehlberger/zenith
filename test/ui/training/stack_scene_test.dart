@@ -39,10 +39,14 @@ void main() {
 
   test('the pin stays out while a finger holds the stack', () {
     final motion = StackMotion(3)..held = true;
-    for (var i = 0; i < 60; i++) {
-      expect(motion.step(.2), isTrue);
+    for (final plate in [3, 5]) {
+      motion.go(plate);
+      for (var i = 0; motion.step(.2); i++) {
+        expect(i, lessThan(60));
+      }
+      expect(motion.pin, 0);
+      expect(motion.at, plate);
     }
-    expect(motion.pin, 0);
     motion.held = false;
     for (var i = 0; motion.step(.2); i++) {
       expect(i, lessThan(200));
