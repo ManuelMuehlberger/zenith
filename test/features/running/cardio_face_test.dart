@@ -26,6 +26,20 @@ double _share(WidgetTester tester) => tester
     .share;
 
 void main() {
+  testWidgets('a finished set only needs saving while changed', (tester) async {
+    final page = await _rowing(tester);
+    await page.tap('Start');
+    await page.pass(const Duration(seconds: 45));
+    await page.tap('Done');
+    await page.tap('Rowing machine');
+    expect(find.text('Save set 1'), findsNothing);
+    final semantics = tester.ensureSemantics();
+    tester.semantics.increase(find.semantics.byLabel('Level'));
+    await tester.pumpAndSettle();
+    expect(find.text('Save set 1'), findsOneWidget);
+    semantics.dispose();
+  });
+
   testWidgets('start, pause, resume and done log the time', (tester) async {
     final page = await _rowing(tester);
     expect(find.text('0:00'), findsNWidgets(2));

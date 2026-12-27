@@ -144,7 +144,12 @@ class RunningController extends ChangeNotifier {
       cardioEntry(exercise.exercise, set, entryOf(set));
 
   void change(SessionSet set, SetEntry entry) {
+    final hadDraft = session.draftOf(set) != null;
     session.keepDraft(set, entry);
+    // Only the first change or a return to the logged values resizes the card.
+    if (set.logged != null && hadDraft != (session.draftOf(set) != null)) {
+      notifyListeners();
+    }
     _drafts._changed();
   }
 

@@ -13,7 +13,15 @@ void main() {
 
     await page.tap('Bench press');
 
+    expect(find.text('Save set 4'), findsNothing);
+    final semantics = tester.ensureSemantics();
+    tester.semantics.increase(find.semantics.byLabel('Reps'));
+    await tester.pumpAndSettle();
     expect(find.text('Save set 4'), findsOneWidget);
+    tester.semantics.decrease(find.semantics.byLabel('Reps'));
+    await tester.pumpAndSettle();
+    expect(find.text('Save set 4'), findsNothing);
+    semantics.dispose();
   });
 
   testWidgets('knows which field has its sheet open', (tester) async {

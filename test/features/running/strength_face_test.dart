@@ -34,6 +34,17 @@ Future<void> _twoWeights(SampleStores stores) => stores.session.start(
 );
 
 void main() {
+  testWidgets('a finished set only needs saving while changed', (tester) async {
+    final page = await Running.pump(tester);
+    await page.tap('Bench press');
+    final semantics = tester.ensureSemantics();
+    tester.semantics.increase(find.semantics.byLabel('Reps'));
+    await tester.pumpAndSettle();
+    await page.tap('Save set 4');
+    expect(find.text('Save set 4'), findsNothing);
+    semantics.dispose();
+  });
+
   testWidgets('logging rolls the next unfinished exercise in', (tester) async {
     final page = await Running.pump(tester);
 

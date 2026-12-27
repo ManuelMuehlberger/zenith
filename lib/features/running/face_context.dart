@@ -83,6 +83,12 @@ class FaceContext {
   SessionSet? activeSet(SessionExercise exercise) =>
       controller.activeSet(exercise) ?? exercise.sets.lastOrNull;
 
+  /// An explicit correction still needs a way back to the next open set.
+  bool needsButton(SessionExercise exercise, SessionSet set) =>
+      set.logged == null ||
+      controller.correctingIn(exercise) != null ||
+      controller.session.draftOf(set) != null;
+
   /// How [set] would be opened now.
   OpenRow rowOf(SessionExercise exercise, SessionSet set) => (
     setId: set.id,
