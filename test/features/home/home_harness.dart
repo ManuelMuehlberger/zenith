@@ -53,13 +53,19 @@ Future<void> pumpPart(
   textScale: textScale,
 );
 
-PastWorkout workoutAt(DateTime start, {String id = 'w', String name = 'Run'}) {
+PastWorkout workoutAt(
+  DateTime start, {
+  String id = 'w',
+  String name = 'Run',
+  String? planId,
+}) {
   final base = sample().history.workouts.first;
   return PastWorkout(
     id: id,
     name: name,
     style: base.style,
     color: base.color,
+    planId: planId,
     startedAt: start,
     minutes: 40,
     exercises: base.exercises,
