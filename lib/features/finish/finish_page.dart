@@ -247,12 +247,16 @@ class _FinishPageState extends State<FinishPage>
 
   Widget _page(FinishData data) {
     final draft = _draft!;
+    // Above the keyboard "Done" would look as if it ends typing, but it saves.
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     return ZPage(
       header: _header(),
-      bottom: SlideUp(
-        reveal: _reveal,
-        child: ZButton('Done', onPressed: () => unawaited(_save())),
-      ),
+      bottom: typing
+          ? null
+          : SlideUp(
+              reveal: _reveal,
+              child: ZButton('Done', onPressed: () => unawaited(_save())),
+            ),
       children: [
         _summary(data, draft),
         ValueListenableBuilder(

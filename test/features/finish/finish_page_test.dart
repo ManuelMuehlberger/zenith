@@ -189,6 +189,42 @@ void main() {
     expect(tester.testTextInput.isVisible, isFalse);
   });
 
+  testWidgets('the button makes way for the keyboard of the note', (
+    tester,
+  ) async {
+    final page = await Finishing.pump(tester, size: const Size(360, 780));
+    addTearDown(tester.view.resetViewInsets);
+    await tester.scrollUntilVisible(
+      find.text('Add a note'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await page.tap('Add a note');
+    final field = find.byType(TextField);
+    bool focused() => tester
+        .state<EditableTextState>(find.byType(EditableText))
+        .widget
+        .focusNode
+        .hasFocus;
+    expect(focused(), isTrue);
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+    await tester.pumpAndSettle();
+    expect(find.text('Done'), findsNothing);
+    // The field is above the keyboard.
+    expect(tester.getRect(field).bottom, lessThanOrEqualTo(780 - 320));
+    expect(tester.getRect(field).top, greaterThanOrEqualTo(0));
+
+    // A tap beside the field ends typing.
+    await tester.tapAt(Offset(4, tester.getRect(field).center.dy));
+    await tester.pump();
+    expect(focused(), isFalse);
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(find.text('Done'), findsOneWidget);
+    expect(page.stores.session.current, isNotNull);
+  });
+
   testWidgets('without a running workout there is nothing', (tester) async {
     await Finishing.pump(tester, variant: SampleVariant.full);
 
