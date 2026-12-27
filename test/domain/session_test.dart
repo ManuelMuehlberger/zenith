@@ -178,6 +178,6 @@ void main() {
   test('a set is not changed ahead unless said', () {
     const set = SessionSet(id: 's', planned: SetEntry.strength(reps: 8, kg: 0));
 
-    expect((set.isChanged, set.hasOwnReps), (false, false));
+    expect((set.hasOwnWeight, set.hasOwnReps), (false, false));
   });
 }

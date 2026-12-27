@@ -242,7 +242,7 @@ List<SessionSet> _sessionSets(WorkoutExercise exercise, List<SetEntry> last) {
         planned: _plannedInSession(exercise, index),
         goalReps: set.changedReps ?? set.targetReps ?? 0,
         isPrefilled: set.startWeight != null || set.changedWeight != null,
-        isChanged: set.changedWeight != null,
+        hasOwnWeight: set.changedWeight != null,
         hasOwnReps: set.changedReps != null,
         logged: set.isCompleted ? loggedEntryOf(set) : null,
         last: sameSetOf(last, kinds, index),

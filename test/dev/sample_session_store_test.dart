@@ -397,6 +397,25 @@ void main() {
       expect(session.current!.lastLoggedAt, time);
     });
 
+    test('with only the reps changed it takes the weight over', () async {
+      final last = exercise(0).sets.last;
+      await session.changeSet(
+        exercise(0).id,
+        last.id,
+        SetEntry.strength(reps: 4, kg: last.planned.kg),
+      );
+      await session.addSet(exercise(0).id);
+      expect(exercise(0).sets.last.hasOwnWeight, isFalse);
+      await session.logSet(
+        exercise(0).id,
+        const SetEntry.strength(reps: 6, kg: 65),
+      );
+
+      expect(kg().skip(1).toSet(), {65});
+      await session.removeSet(exercise(0).id, setId: exercise(0).sets.first.id);
+      expect(exercise(0).sets.last.planned.reps, 4);
+    });
+
     test('one changed ahead keeps its values', () async {
       final last = exercise(0).sets.last;
       await session.changeSet(

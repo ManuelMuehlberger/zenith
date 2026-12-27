@@ -243,7 +243,7 @@ void main() {
 
     expect((set.planned.kg, set.planned.reps, set.goalReps), (0, 5, 5));
     expect(
-      (set.isChanged, set.hasOwnReps, set.isPrefilled),
+      (set.hasOwnWeight, set.hasOwnReps, set.isPrefilled),
       (true, true, true),
     );
   });

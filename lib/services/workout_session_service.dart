@@ -407,27 +407,21 @@ class WorkoutSessionService extends ChangeNotifier {
   ) {
     final like = _likeForNewSet(exercise);
     final added = _nextSetFor(exercise, like);
+    if (like == null) return added;
+    // After an open one it holds what was changed ahead on that one.
+    if (!like.isCompleted) {
+      return added.copyWith(
+        changedReps: like.changedReps,
+        changedWeight: like.changedWeight,
+      );
+    }
+    final kept = added.copyWith(startReps: like.changedReps ?? added.startReps);
     // Where all were planned the same, the new one is planned so too and
     // takes over the logged weight like the others.
-    if (like?.changedWeight != null) return _likeChanged(added, like!);
-    if (takeOverLoggedWeight &&
-        like != null &&
-        like.isCompleted &&
-        !exercise.isPlannedUniform) {
-      return added.copyWith(targetWeight: like.actualWeight, startWeight: null);
-    }
-    return added;
+    return takeOverLoggedWeight && !exercise.isPlannedUniform
+        ? kept.copyWith(targetWeight: like.actualWeight, startWeight: null)
+        : kept;
   }
-
-  /// [added] after a set that was changed ahead. After an open one it holds the
-  /// same values. After a logged one it keeps the reps and takes over the
-  /// weight as the others do.
-  WorkoutSet _likeChanged(WorkoutSet added, WorkoutSet like) => like.isCompleted
-      ? added.copyWith(startReps: like.changedReps ?? added.startReps)
-      : added.copyWith(
-          changedReps: like.changedReps,
-          changedWeight: like.changedWeight,
-        );
 
   /// A warm-up or wind-down, planned with the values it starts with.
   WorkoutSet _newOtherSet(
@@ -513,11 +507,11 @@ class WorkoutSessionService extends ChangeNotifier {
   });
 
   /// Stores what was entered ahead for a set that is not logged. Without
-  /// [reps] they stay as they are.
+  /// [weight] or [reps] that one stays as it is.
   Future<void> changeSet(
     String exerciseId,
     String setId, {
-    required double weight,
+    double? weight,
     int? reps,
   }) => _serialized(() async {
     final exerciseIndex = _indexOf(exerciseId);
@@ -534,7 +528,7 @@ class WorkoutSessionService extends ChangeNotifier {
       exerciseIndex,
       setIndex,
       sets[setIndex].copyWith(
-        changedWeight: weight,
+        changedWeight: weight ?? sets[setIndex].changedWeight,
         changedReps: reps ?? sets[setIndex].changedReps,
       ),
     );

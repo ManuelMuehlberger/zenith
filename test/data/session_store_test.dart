@@ -1248,7 +1248,7 @@ void main() {
           set.goalReps,
           set.logged?.kg,
           set.logged?.reps,
-          set.isChanged,
+          set.hasOwnWeight,
         ),
     ];
 
@@ -1425,7 +1425,7 @@ void main() {
       expect(plannedKg(0), [20, 60, 62.5, 60]);
       expect(plannedReps(), [10, 8, 5, 8]);
       expect(at(2).goalReps, 5);
-      expect((at(2).isChanged, at(2).hasOwnReps), (true, true));
+      expect((at(2).hasOwnWeight, at(2).hasOwnReps), (true, true));
       expect(at(2).logged, isNull);
     });
 
@@ -1437,16 +1437,44 @@ void main() {
     });
 
     test('a changed one takes over no logged weight, the others do', () async {
-      // Only the reps of one, only the weight of the other.
-      await change(2, const SetEntry.strength(reps: 6, kg: 60));
+      await change(2, const SetEntry.strength(reps: 6, kg: 55));
       await change(3, const SetEntry.strength(reps: 8, kg: 50));
       await log(0, warmUp);
 
       await log(0, heavy);
 
-      expect(plannedKg(0), [20, 60, 60, 50]);
+      expect(plannedKg(0), [20, 60, 55, 50]);
       await store.correctSet(exercise(0).id, at(1).id, _ten);
-      expect(plannedKg(0), [20, 60, 60, 50]);
+      expect(plannedKg(0), [20, 60, 55, 50]);
+    });
+
+    test('with only the reps changed a set still takes it over', () async {
+      await change(2, const SetEntry.strength(reps: 6, kg: 60));
+      expect((at(2).hasOwnWeight, at(2).hasOwnReps), (false, true));
+      await log(0, warmUp);
+      await log(0, heavy);
+      await reopen();
+
+      expect(
+        (at(2).planned.kg, at(2).planned.reps, at(2).goalReps),
+        (70, 6, 6),
+      );
+      // The same weight as it starts with now is again the reps only.
+      await change(2, const SetEntry.strength(reps: 5, kg: 70));
+      await store.correctSet(exercise(0).id, at(1).id, _ten);
+      expect((at(2).planned.kg, at(2).planned.reps), (60, 5));
+    });
+
+    test('a set added after one with changed reps takes over', () async {
+      await change(3, const SetEntry.strength(reps: 5, kg: 60));
+      await store.addSet(exercise(0).id);
+      expect((at(4).planned.reps, at(4).hasOwnWeight), (5, false));
+
+      await log(0, warmUp);
+      await log(0, heavy);
+
+      expect(plannedKg(0), [20, 60, 70, 70, 70]);
+      expect(at(4).planned.reps, 5);
     });
 
     test('the unchanged sets go on taking it over', () async {
@@ -1513,7 +1541,7 @@ void main() {
 
       await change(0, heavy);
 
-      expect((at(0).logged!.kg, at(0).isChanged), (20, false));
+      expect((at(0).logged!.kg, at(0).hasOwnWeight), (20, false));
     });
 
     test('a new kind keeps what was changed', () async {
@@ -1556,7 +1584,7 @@ void main() {
       await store.addSet(exercise(0).id);
 
       expect((at(4).planned.kg, at(4).planned.reps), (45, 5));
-      expect(at(4).isChanged, isFalse);
+      expect(at(4).hasOwnWeight, isFalse);
     });
 
     test('finishing and the plan see only what was logged', () async {

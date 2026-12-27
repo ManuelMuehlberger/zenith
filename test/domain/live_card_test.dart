@@ -469,7 +469,7 @@ void main() {
             takesOverWeight: true,
             sets: [
               SessionSet(id: '1', planned: open),
-              SessionSet(id: '2', planned: own, isChanged: true),
+              SessionSet(id: '2', planned: own, hasOwnWeight: true),
               SessionSet(id: '3', planned: open),
             ],
           ),

@@ -215,7 +215,7 @@ class SampleSessionStore extends SampleStore implements SessionStore {
         else if (i > index &&
             takesOver &&
             set.kind.isMeasured &&
-            !set.isChanged)
+            !set.hasOwnWeight)
           _taking(set, entry.kg)
         else
           set,
@@ -240,8 +240,8 @@ class SampleSessionStore extends SampleStore implements SessionStore {
             if (set.kind.isMeasured) kg = logged.kg;
             return set;
           }()
-        else if (data.untaken[set.id] case final own? when !set.isChanged)
-          _copySet(set, planned: own.copyWith(kg: kg))
+        else if (data.untaken[set.id] case final own? when !set.hasOwnWeight)
+          _copySet(set, planned: set.planned.copyWith(kg: kg ?? own.kg))
         else
           set,
     ];
@@ -279,9 +279,9 @@ class SampleSessionStore extends SampleStore implements SessionStore {
       planned: planned.copyWith(kind: kind),
       goalReps: normal ? before?.goalReps : planned.reps,
       last: last,
-      isPrefilled: normal && (before?.isChanged ?? false),
-      isChanged:
-          normal && before?.logged == null && (before?.isChanged ?? false),
+      isPrefilled: normal && (before?.hasOwnWeight ?? false),
+      hasOwnWeight:
+          normal && before?.logged == null && (before?.hasOwnWeight ?? false),
       hasOwnReps:
           normal && before?.logged == null && (before?.hasOwnReps ?? false),
     );
@@ -413,16 +413,19 @@ class SampleSessionStore extends SampleStore implements SessionStore {
       set,
       data.profile?.unit ?? WeightUnit.kg,
     );
-    final isSame = entry.kg == shown.kg && entry.reps == shown.reps;
-    if (isSame && !set.isChanged) return data.changed();
+    final isNewWeight = entry.kg != shown.kg;
+    if (!isNewWeight && entry.reps == shown.reps) return data.changed();
     final changed = SessionSet(
       id: set.id,
-      planned: set.planned.copyWith(kg: entry.kg, reps: entry.reps),
+      planned: set.planned.copyWith(
+        kg: isNewWeight ? entry.kg : null,
+        reps: entry.reps,
+      ),
       goalReps: entry.reps == shown.reps ? set.goalReps : entry.reps,
       hasOwnReps: set.hasOwnReps || entry.reps != shown.reps,
       last: set.last,
-      isPrefilled: true,
-      isChanged: true,
+      isPrefilled: set.isPrefilled || isNewWeight,
+      hasOwnWeight: set.hasOwnWeight || isNewWeight,
     );
     _update(
       _replaced(
@@ -454,7 +457,7 @@ class SampleSessionStore extends SampleStore implements SessionStore {
               logged: set.logged?.copyWith(kind: kinds[index]),
               goalReps: set.goalReps,
               isPrefilled: set.isPrefilled,
-              isChanged: set.isChanged,
+              hasOwnWeight: set.hasOwnWeight,
               hasOwnReps: set.hasOwnReps,
               last: sameSetOf(history, kinds, index),
             ),
@@ -870,6 +873,6 @@ SessionSet _copySet(SessionSet set, {SetEntry? planned, SetEntry? logged}) =>
       last: set.last,
       goalReps: set.goalReps,
       isPrefilled: set.isPrefilled,
-      isChanged: set.isChanged,
+      hasOwnWeight: set.hasOwnWeight,
       hasOwnReps: set.hasOwnReps,
     );

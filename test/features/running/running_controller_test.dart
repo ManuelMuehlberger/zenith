@@ -263,7 +263,7 @@ void main() {
 
     final changed = controller.setOf(exercise.id, set.id)!;
     expect(controller.entryOf(changed).kg, 42.5);
-    expect((changed.planned.reps, changed.isChanged), (3, true));
+    expect((changed.planned.reps, changed.hasOwnWeight), (3, true));
     expect(drawn, 1);
   });
 

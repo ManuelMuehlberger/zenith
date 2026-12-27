@@ -258,6 +258,19 @@ void main() {
       expect(phone.step['set'], setId(1));
     });
 
+    test('a tap for a removed set starts no break', () async {
+      await start(_push);
+      final gone = setId(0);
+      tap(LiveAction.log);
+      // Removed before the tap is taken over.
+      await store.removeSet(get(), setId: gone);
+      await pumpEventQueue();
+
+      expect(store.rest, isNull);
+      expect(store.current!.lastLoggedAt, isNull);
+      expect(phone.modeAt(now), 'work');
+    });
+
     test('removing the set of the break shows the next one', () async {
       await start(_push);
       await store.logSet(get(), _ten);

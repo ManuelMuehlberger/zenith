@@ -319,6 +319,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
         _liveCard()?.card.steps.first.setId == tap.setId;
     if (tap.isLog) {
       final set = exercise?.sets.where((s) => s.id == tap.setId).firstOrNull;
+      // One that was removed starts no break.
       if (set == null) {
         _logger.warning('The set ${tap.setId} of a tap is gone');
       } else {
@@ -711,15 +712,11 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     if (exercise!.exercise.kind == ExerciseKind.cardio) return;
     _drafts.drop([set]);
     final shown = strengthStart(exercise.exercise, set, _unit());
-    // Else nothing was entered, and the set still takes over a logged weight.
-    final isSame = entry.kg == shown.kg && entry.reps == shown.reps;
-    if (isSame && !set.isChanged) return notifyListeners();
-    await _service.changeSet(
-      exerciseId,
-      setId,
-      weight: entry.kg,
-      reps: entry.reps == shown.reps ? null : entry.reps,
-    );
+    // Only an entered weight stops the set from taking over a logged one.
+    final weight = entry.kg == shown.kg ? null : entry.kg;
+    final reps = entry.reps == shown.reps ? null : entry.reps;
+    if (weight == null && reps == null) return notifyListeners();
+    await _service.changeSet(exerciseId, setId, weight: weight, reps: reps);
   }
 
   @override
