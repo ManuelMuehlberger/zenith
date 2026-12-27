@@ -59,7 +59,11 @@ class SetValues extends StatelessWidget {
     final shown = shownWeight(kg, unit);
     final change = onKg;
     if (change == null) {
-      return _Flat(loadText(shown, equipment), unit.name);
+      return _Flat(
+        loadText(shown, equipment),
+        unit: unit.name,
+        below: 'next time',
+      );
     }
     return NumberField(
       value: shown,
@@ -78,7 +82,7 @@ class SetValues extends StatelessWidget {
   Widget _reps() {
     final change = onCount;
     if (change == null) {
-      return _Flat(repsText(reps, top), 'reps', onTap: onReps);
+      return _Flat(repsText(reps, top), below: 'reps', onTap: onReps);
     }
     return NumberField(
       value: reps.toDouble(),
@@ -95,19 +99,18 @@ class SetValues extends StatelessWidget {
   }
 }
 
-/// A value that the next workout brings along, with "next time" below it. With
-/// [onTap] it is a button.
+/// A value that is not turned here, with what it is [below] it. With [onTap]
+/// it is a button.
 class _Flat extends StatelessWidget {
-  const _Flat(this.value, this.unit, {this.onTap});
+  const _Flat(this.value, {required this.below, this.unit, this.onTap});
   final String value;
-  final String unit;
+  final String? unit;
+  final String below;
   final VoidCallback? onTap;
-
-  static const _when = 'next time';
 
   @override
   Widget build(BuildContext context) {
-    final label = '$value $unit $_when';
+    final label = [value, ?unit, below].join(' ');
     final content = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: fieldHeight),
       child: _written(context),
@@ -146,11 +149,12 @@ class _Flat extends StatelessWidget {
               spacing: 6,
               children: [
                 Text(value, textScaler: scaler, style: numberStyle),
-                Text(unit, textScaler: scaler, style: soft),
+                if (unit case final unit?)
+                  Text(unit, textScaler: scaler, style: soft),
               ],
             ),
           ),
-          Text(_when, textScaler: scaler, style: soft),
+          Text(below, textScaler: scaler, style: soft),
         ],
       ),
     );

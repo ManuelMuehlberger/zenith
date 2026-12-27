@@ -58,8 +58,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(NumberField), findsNothing);
-      expect(find.text('next time'), findsNWidgets(2));
-      await tester.tap(find.bySemanticsLabel('8 to 12 reps next time'));
+      expect(find.text('next time'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('8 to 12 reps'));
     }
     expect(range, 2);
     expect(find.bySemanticsLabel('60 kg next time'), findsOneWidget);
