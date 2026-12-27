@@ -1,5 +1,6 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/cover.dart';
@@ -450,5 +451,25 @@ void main() {
         );
       }
     }
+  });
+
+  testWidgets('a card can have actions for a screen reader', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpZ(
+      tester,
+      ZCard(
+        semanticLabel: 'Push day',
+        onTap: () {},
+        actions: {const CustomSemanticsAction(label: 'Delete workout'): () {}},
+        child: const SizedBox(height: 40),
+      ),
+    );
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Push day')),
+      containsSemantics(
+        customActions: const [CustomSemanticsAction(label: 'Delete workout')],
+      ),
+    );
+    semantics.dispose();
   });
 }

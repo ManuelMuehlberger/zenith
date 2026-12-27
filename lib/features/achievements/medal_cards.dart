@@ -68,12 +68,16 @@ class KindCard extends StatelessWidget {
     required this.title,
     required this.awards,
     required this.onOpen,
+    this.note,
     this.all,
     this.onAll,
     this.below,
     super.key,
   });
   final String title;
+
+  /// A soft line below the title.
+  final String? note;
   final List<Award> awards;
   final ValueChanged<Award> onOpen;
 
@@ -104,7 +108,11 @@ class KindCard extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 2),
+        if (note case final note?) ...[
+          Text(note, style: ZText.small.copyWith(color: context.z.inkSoft)),
+          const SizedBox(height: 12),
+        ] else
+          const SizedBox(height: 2),
         MedalGrid(awards: awards, onOpen: onOpen),
         if (below case final below?) ...[const SizedBox(height: 16), below],
       ],

@@ -5,8 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../theme/palettes.dart';
 
-/// One small field for each block of the chart, further from the card the more
-/// sets.
+/// One small field for each block of the chart, in the tones of the figure.
 class MuscleStrip extends StatelessWidget {
   const MuscleStrip({
     required this.values,
@@ -19,7 +18,7 @@ class MuscleStrip extends StatelessWidget {
   /// Sets a week, oldest first.
   final List<double> values;
 
-  /// The strongest grey is near this, the same in every row.
+  /// The strongest tone is near this, the same in every row.
   final double max;
 
   /// The block picked in the chart. The others step back.
@@ -49,7 +48,7 @@ class MuscleStrip extends StatelessWidget {
           values: values,
           max: max,
           picked: picked,
-          heat: context.art.chart.heat,
+          heat: context.art.figure.heat,
         ),
         child: const SizedBox(height: 18, width: double.infinity),
       ),

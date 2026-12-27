@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/plan.dart';
+import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/profile.dart';
+import 'package:zenith/features/finish/finish_page.dart';
 import 'package:zenith/features/finish/highlight_cards.dart';
 import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/charts.dart';
@@ -39,7 +41,7 @@ void main() {
           stores.profile.save(const Profile(name: 'Alex', unit: WeightUnit.lb)),
     );
 
-    expect(tester.widget<Medal>(find.byType(Medal)).label, endsWith(' lb'));
+    expect(find.bySemanticsLabel(RegExp(r'^New best, .* lb$')), findsOneWidget);
     expect(find.text('lb lifted'), findsOneWidget);
   });
 
@@ -113,10 +115,59 @@ void main() {
     await expectAccessibleTargets(tester);
   });
 
+  testWidgets('a tap on the tile turns its medal, saving nothing', (
+    tester,
+  ) async {
+    final page = await Finishing.pump(
+      tester,
+      prepare: heavier({'Bench press': 90, 'Overhead press': 45}),
+    );
+    final saved = page.stores.history.workouts.length;
+    final semantics = tester.ensureSemantics();
+
+    await page.tap('New best, Bench press, and 1 more, 90 kg');
+
+    final medal = tester.widget<TurningMedal>(find.byType(TurningMedal));
+    expect(medal.look.number, '90');
+    expect(medal.before, isNotNull);
+    expect(find.text('90 kg'), findsOneWidget);
+    expect(find.textContaining('new bests since'), findsOneWidget);
+    await page.tap('Done');
+    expect(find.byType(TurningMedal), findsNothing);
+    expect(find.byType(FinishPage), findsOneWidget);
+    expect(page.stores.history.workouts.length, saved);
+    expect(page.stores.session.current, isNotNull);
+    semantics.dispose();
+  });
+
+  testWidgets('the first workout opens its medal too', (tester) async {
+    final page = await Finishing.pump(
+      tester,
+      variant: SampleVariant.firstDay,
+      prepare: (stores) async {
+        await stores.session.startEmpty();
+        await stores.session.addExercise(stores.exercises.all.first);
+        await stores.session.logSet(
+          stores.session.current!.exercises.single.id,
+          const SetEntry.strength(reps: 8, kg: 40),
+        );
+      },
+      size: const Size(360, 780),
+      textScale: 2,
+    );
+    final semantics = tester.ensureSemantics();
+
+    await page.tap('First workout, Well done');
+
+    expect(find.byType(TurningMedal), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    semantics.dispose();
+  });
+
   testWidgets('a best with added weight has a plus', (tester) async {
     await Finishing.pump(tester, prepare: weightedPullUps);
 
-    expect(tester.widget<Medal>(find.byType(Medal)).label, '+12.5 kg');
+    expect(find.bySemanticsLabel(RegExp(r', \+12\.5 kg$')), findsOneWidget);
   });
 
   testWidgets('the medal stands on its colour, dim on dark', (tester) async {

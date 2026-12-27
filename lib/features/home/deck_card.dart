@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/cover.dart';
@@ -19,15 +22,18 @@ import 'deck_art.dart';
 import 'deck_swipe.dart';
 import 'home_deck.dart';
 import 'home_words.dart';
+import 'plan_hold_sheet.dart';
 
 /// A workout to start, to continue or to look back at, with its cover over the
-/// whole card. A tap on the card opens it.
+/// whole card. A tap on the card opens it, holding it shows its [held]
+/// actions.
 class DeckCard extends StatefulWidget {
   const DeckCard({
     required this.workout,
     required this.now,
     required this.onOpen,
     required this.onAction,
+    this.held,
     super.key,
   });
   final DeckWorkout workout;
@@ -36,6 +42,9 @@ class DeckCard extends StatefulWidget {
 
   /// The button, see [DeckWorkout.action].
   final VoidCallback onAction;
+
+  /// Null for a card that stands for no workout plan.
+  final PlanActions? held;
 
   static const double _side = 20;
 
@@ -49,6 +58,9 @@ class DeckCard extends StatefulWidget {
 class _DeckCardState extends State<DeckCard> {
   /// The exercises are shown in place of the picture.
   var _listed = false;
+
+  /// Where holding is left to the buttons.
+  final _buttonRow = GlobalKey();
 
   CoverColor get _color => widget.workout.cover.color;
 
@@ -89,11 +101,12 @@ class _DeckCardState extends State<DeckCard> {
     final note = usual == null || restLeft == null
         ? usual
         : 'Then ${midSentence(usual)}';
-    return ZCard(
+    final card = ZCard(
       workout: workout.cover.color,
       padding: const EdgeInsets.only(top: 18),
       onTap: widget.onOpen,
       semanticLabel: workout.name,
+      actions: _actions,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -106,7 +119,35 @@ class _DeckCardState extends State<DeckCard> {
         ],
       ),
     );
+    return widget.held == null ? card : _holdable(context, card);
   }
+
+  Map<CustomSemanticsAction, VoidCallback>? get _actions {
+    final held = widget.held;
+    if (held == null) return null;
+    return {
+      const CustomSemanticsAction(label: editPlanLabel): held.edit,
+      const CustomSemanticsAction(label: deletePlanLabel): held.delete,
+    };
+  }
+
+  Widget _holdable(BuildContext context, Widget card) => RawGestureDetector(
+    excludeFromSemantics: true,
+    gestures: {
+      _CardHold: GestureRecognizerFactoryWithHandlers<_CardHold>(
+        () => _CardHold(_buttonRow),
+        (recognizer) => recognizer.onLongPress = () {
+          unawaited(HapticFeedback.mediumImpact());
+          showPlanHoldSheet(
+            context,
+            name: widget.workout.name,
+            actions: widget.held!,
+          );
+        },
+      ),
+    },
+    child: card,
+  );
 
   Widget _head(BuildContext context, String? note) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -182,6 +223,7 @@ class _DeckCardState extends State<DeckCard> {
   }
 
   Widget _buttons(BuildContext context) => Row(
+    key: _buttonRow,
     spacing: 8,
     children: [
       Expanded(
@@ -255,6 +297,23 @@ class _DeckCardState extends State<DeckCard> {
               ],
             ),
     );
+  }
+}
+
+/// Holding the card, but not [except]: a button that is held a while and let
+/// go still does what it says.
+class _CardHold extends LongPressGestureRecognizer {
+  _CardHold(this.except);
+  final GlobalKey except;
+
+  @override
+  bool isPointerAllowed(PointerDownEvent event) {
+    final box = except.currentContext?.findRenderObject() as RenderBox?;
+    if (box != null &&
+        box.paintBounds.contains(box.globalToLocal(event.position))) {
+      return false;
+    }
+    return super.isPointerAllowed(event);
   }
 }
 

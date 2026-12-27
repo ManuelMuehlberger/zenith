@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/ui/awards.dart';
 import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/profile.dart';
 
 import '../../features/achievements/achievements_harness.dart';
@@ -9,6 +10,32 @@ Future<void> _inPounds(SampleStores stores) =>
     stores.profile.save(const Profile(name: 'Alex', unit: WeightUnit.lb));
 
 void main() {
+  test('only the kind that needs it says more below its title', () {
+    expect(AwardKind.bodyWeight.title, 'Lifts and your body weight');
+    expect(
+      [for (final kind in AwardKind.values) ?kind.note],
+      ['Your heaviest lift, compared with what you weigh'],
+    );
+  });
+
+  test('the medal of a best that is not saved counts from its own day', () {
+    final stores = sampleStores();
+    final plank = stores.exercises.all.firstWhere((e) => e.name == 'Plank');
+    final award = AchievementData.recordOf(
+      stores,
+      NewBest(
+        exercise: plank,
+        kg: 20,
+        previousKg: 15,
+        date: stores.now(),
+        count: 1,
+      ),
+    );
+
+    expect(award.about, '1 new best since December');
+    expect((award.big, award.gain), ('+20 kg', '+5 kg'));
+  });
+
   test('a card shows the latest new bests or the last two and the next', () {
     final data = AchievementData.read(sampleStores());
 

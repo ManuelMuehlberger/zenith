@@ -97,6 +97,7 @@ class WaveScene {
     required this.hill,
     required this.hillAlpha,
     this.grid = const [],
+    this.crest,
   });
 
   /// By the id of the exercise, in the order in which they are drawn.
@@ -106,6 +107,9 @@ class WaveScene {
   final List<double> hill;
   final double hillAlpha;
   final List<WaveGrid> grid;
+
+  /// The line of "Overall" while it is chosen, in front of all others.
+  final WaveLine? crest;
 
   /// The waves of the card on Insights, without edges, hill and lines.
   factory WaveScene.ofCard(List<CardWave> waves) => WaveScene(
@@ -139,6 +143,12 @@ class WaveScene {
     ],
     hillAlpha: a.hillAlpha + (b.hillAlpha - a.hillAlpha) * t,
     grid: b.grid,
+    crest: switch ((a.crest, b.crest)) {
+      (final old?, final line?) => WaveLine.lerp(old, line, t),
+      (final old?, null) => old.fade(old.alpha * (1 - t)),
+      (null, final line?) => line.fade(line.alpha * t),
+      _ => null,
+    },
   );
 }
 
@@ -250,6 +260,26 @@ class WaveModel {
     );
   }
 
+  /// The other waves step back further behind the line of "Overall".
+  static const _behindCrest = 0.5;
+
+  /// As thick at each step as the strongest wave, and never thinner than 3.5.
+  WaveLine _crest() {
+    final strongest = ranked.isEmpty ? null : _ranked(ranked.first, 0).widths;
+    return WaveLine(
+      [
+        for (final (k, g) in overall.indexed)
+          Offset(_x(k), yOf(g).clamp(WaveLayout.top - 8, WaveLayout.bottom)),
+      ],
+      [
+        for (var k = 0; k < overall.length; k++)
+          math.max(3.5, strongest?[k] ?? 0),
+      ],
+      color: WavePalette.ranked.first,
+      ranked: true,
+    );
+  }
+
   WaveLine _faint(ExerciseStrength e, {double width = 1.4}) {
     final gains = _gains(e);
     return WaveLine(
@@ -263,6 +293,7 @@ class WaveModel {
       List.filled(gains.length, width),
       color: tones.faint,
       ranked: false,
+      alpha: overallOnly ? _behindCrest : 1,
     );
   }
 
@@ -316,6 +347,7 @@ class WaveModel {
     ],
     hillAlpha: picked != null || !grown ? 0 : 1,
     grid: _grid(),
+    crest: overallOnly && picked == null && grown ? _crest() : null,
   );
 
   List<WaveGrid> _grid() {

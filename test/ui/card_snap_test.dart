@@ -36,4 +36,18 @@ void main() {
     final applied = physics.applyTo(const ClampingScrollPhysics());
     expect((applied.stride, applied.count, applied.first), (332, 3, -22));
   });
+
+  test('a row takes the new physics when its cards change', () {
+    bool takes({double stride = 332, int count = 3, double first = -22}) =>
+        CardSnapPhysics(
+          stride: stride,
+          count: count,
+          first: first,
+        ).shouldUpdate(physics);
+
+    expect(takes(), isFalse);
+    expect(takes(count: 4), isTrue);
+    expect(takes(stride: 300), isTrue);
+    expect(takes(first: -10), isTrue);
+  });
 }

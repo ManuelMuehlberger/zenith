@@ -65,6 +65,37 @@ void main() {
     expect(left(tester, 1), 34);
   });
 
+  testWidgets('it still stops at each card after more of them came', (
+    tester,
+  ) async {
+    await pumpPart(tester, deck(1));
+    await pumpPart(tester, deck(4));
+    final strip = find.byType(SingleChildScrollView);
+
+    await tester.fling(strip, const Offset(-120, 0), 6000);
+    await tester.pumpAndSettle();
+    expect(left(tester, 1), 34);
+  });
+
+  testWidgets('the row keeps its place when the number of cards changes', (
+    tester,
+  ) async {
+    await pumpPart(tester, deck(4));
+    final strip = find.byType(SingleChildScrollView);
+    await tester.fling(strip, const Offset(-80, 0), 800);
+    await tester.pumpAndSettle();
+
+    for (final count in [6, 3]) {
+      await pumpPart(tester, deck(count));
+      expect(left(tester, 1), 34);
+      await tester.pumpAndSettle();
+      expect(left(tester, 1), 34);
+    }
+    await tester.fling(strip, const Offset(-120, 0), 6000);
+    await tester.pumpAndSettle();
+    expect(left(tester, 2), 34);
+  });
+
   testWidgets('even a hard swipe passes only one card', (tester) async {
     await pumpPart(tester, deck(10));
     final strip = find.byType(SingleChildScrollView);

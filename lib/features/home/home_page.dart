@@ -16,6 +16,7 @@ import 'home_data.dart';
 import 'home_deck.dart';
 import 'insight_tiles.dart';
 import 'month_card.dart';
+import 'plan_hold_sheet.dart';
 import 'workout_deck.dart';
 import 'workouts_card.dart';
 
@@ -87,12 +88,47 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  /// Deletes at once, as the workout page does, and offers Undo (NT2).
+  Future<void> _delete(WorkoutPlan plan) async {
+    final Undo undo;
+    try {
+      undo = await _stores!.plans.deletePlan(plan.id);
+    } catch (error, stackTrace) {
+      _logger.severe("Couldn't delete the workout", error, stackTrace);
+      if (mounted) showZNote(context, "Couldn't delete the workout");
+      return;
+    }
+    if (!mounted) return;
+    showZNote(
+      context,
+      '${plan.name.isEmpty ? 'Workout' : plan.name} deleted',
+      onUndo: () => unawaited(_takeBack(undo)),
+    );
+  }
+
+  Future<void> _takeBack(Undo undo) async {
+    try {
+      await undo();
+    } catch (error, stackTrace) {
+      _logger.severe("Couldn't undo", error, stackTrace);
+      if (mounted) showZNote(context, "Couldn't undo");
+    }
+  }
+
+  PlanActions? _held(WorkoutPlan? plan) => plan == null
+      ? null
+      : (
+          edit: () => unawaited(Routes.plan(context, plan.id)),
+          delete: () => unawaited(_delete(plan)),
+        );
+
   void _openWorkout(String id) => unawaited(Routes.pastWorkout(context, id));
 
   void _openHistory() => unawaited(Routes.history(context));
 
   Widget _card(DeckWorkout workout) => DeckCard(
     workout: workout,
+    held: _held(workout.plan),
     now: _stores!.now,
     onOpen: () => switch (workout.action) {
       DeckAction.start => unawaited(Routes.plan(context, workout.plan!.id)),

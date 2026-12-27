@@ -5,15 +5,19 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/calendar.dart';
 import '../../domain/insights.dart';
 import '../../domain/muscle.dart';
+import '../../domain/profile.dart';
 import '../../domain/wording.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
+import '../../ui/controls.dart';
 import '../../ui/figure.dart';
+import '../../ui/icons.dart';
 import '../../ui/surfaces.dart';
 import '../../ui/text_scale.dart';
 import 'muscle_row.dart';
 import 'muscle_strip.dart';
 import 'volume_controller.dart';
+import 'volume_help_sheet.dart';
 
 /// The figure beside the ten muscles.
 class MuscleCard extends StatelessWidget {
@@ -23,6 +27,7 @@ class MuscleCard extends StatelessWidget {
     required this.controller,
     required this.frame,
     this.first = 0,
+    this.weightUnit = WeightUnit.kg,
     super.key,
   });
 
@@ -34,6 +39,9 @@ class MuscleCard extends StatelessWidget {
 
   /// The oldest block of the report that gets a field, like the bars.
   final int first;
+
+  /// Of the chart, which can show weight instead of sets.
+  final WeightUnit weightUnit;
 
   static const double _figureWidth = 171;
   static const double _figureHeight = 372;
@@ -65,7 +73,7 @@ class MuscleCard extends StatelessWidget {
           if (large) {
             return Column(
               children: [
-                _figure(_figureWidth),
+                _figure(context, _figureWidth),
                 const SizedBox(height: _between),
                 _rows(context),
               ],
@@ -75,7 +83,7 @@ class MuscleCard extends StatelessWidget {
           return Row(
             spacing: _between,
             children: [
-              _figure(min(_figureWidth, room)),
+              _figure(context, min(_figureWidth, room)),
               Expanded(child: _rows(context)),
             ],
           );
@@ -84,7 +92,7 @@ class MuscleCard extends StatelessWidget {
     );
   }
 
-  Widget _figure(double width) {
+  Widget _figure(BuildContext context, double width) {
     final height = width * _figureHeight / _figureWidth;
     return SizedBox(
       width: width,
@@ -116,6 +124,21 @@ class MuscleCard extends StatelessWidget {
             child: FigureTurnButton(
               side: controller.side,
               onTap: controller.turn,
+            ),
+          ),
+          Positioned(
+            right: 0,
+            bottom: 0,
+            child: ZIconButton(
+              ZIcon.info,
+              label: volumeHelpTitle,
+              onPressed: () => showVolumeHelp(
+                context,
+                usual: !_strips,
+                weightUnit: controller.unit == VolumeUnit.kg
+                    ? weightUnit.name
+                    : null,
+              ),
             ),
           ),
         ],
@@ -159,15 +182,12 @@ class MuscleCard extends StatelessWidget {
             onTap: () => controller.chooseRow(muscle),
             strip: _strips ? _strip(muscle, most) : null,
           ),
-        if (_strips)
-          if (most > 0) _shades(context, most) else const SizedBox.shrink()
-        else if (Muscle.values.any((muscle) => _of(muscle).usual != null))
-          _key(context),
+        if (!_strips) _key(context) else if (most > 0) _shades(context, most),
       ],
     );
   }
 
-  /// What the greys of the strips mean.
+  /// What the tones of the strips mean, those of the figure.
   Widget _shades(BuildContext context, double most) => Padding(
     padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
     child: Row(
@@ -177,7 +197,7 @@ class MuscleCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: 1,
           children: [
-            for (final color in context.art.chart.heat)
+            for (final color in context.art.figure.heat)
               Container(
                 width: 7,
                 height: 12,
@@ -198,26 +218,59 @@ class MuscleCard extends StatelessWidget {
     ),
   );
 
-  Widget _key(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
-    child: Row(
-      spacing: 8,
-      children: [
-        Container(
-          width: 18,
-          height: 12,
-          decoration: BoxDecoration(
-            color: context.art.chart.usual,
-            borderRadius: const BorderRadius.all(Radius.circular(4)),
+  /// What the two parts of a gauge are.
+  Widget _key(BuildContext context) {
+    final chart = context.art.chart;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 4,
+        children: [
+          _named(context, _amountName, color: context.z.accent, width: 8),
+          if (Muscle.values.any((muscle) => _of(muscle).usual != null))
+            _named(context, 'your usual', color: chart.usual, width: 18),
+        ],
+      ),
+    );
+  }
+
+  /// What the mark of a gauge stands for.
+  String get _amountName => controller.block != null
+      ? 'chosen week'
+      : frame == Timeframe.days7
+      ? 'last ${frame.label}'
+      : '${frame.blocks} week average';
+
+  Widget _named(
+    BuildContext context,
+    String name, {
+    required Color color,
+    required double width,
+  }) => Row(
+    spacing: 8,
+    children: [
+      SizedBox(
+        width: 18,
+        child: Center(
+          child: Container(
+            width: width,
+            height: width < 12 ? 14 : 12,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: width < 12
+                  ? const BorderRadius.all(Radius.circular(3))
+                  : const BorderRadius.all(Radius.circular(4)),
+            ),
           ),
         ),
-        Flexible(
-          child: Text(
-            'your usual',
-            style: ZText.small.copyWith(color: context.z.inkSoft),
-          ),
+      ),
+      Flexible(
+        child: Text(
+          name,
+          style: ZText.small.copyWith(color: context.z.inkSoft),
         ),
-      ],
-    ),
+      ),
+    ],
   );
 }

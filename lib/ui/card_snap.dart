@@ -27,6 +27,14 @@ class CardSnapPhysics extends ScrollPhysics {
     parent: buildParent(ancestor),
   );
 
+  /// Flutter keeps the old physics of a row when the new ones have the same
+  /// type, unless this says otherwise: after a change of the cards they would
+  /// still come to rest where the old ones were.
+  @override
+  bool shouldUpdate(CardSnapPhysics old) =>
+      super.shouldUpdate(old) ||
+      (old.stride, old.count, old.first) != (stride, count, first);
+
   double _target(ScrollMetrics position, double velocity) {
     final end = position.maxScrollExtent;
     final stops = [

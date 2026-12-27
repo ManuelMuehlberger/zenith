@@ -34,6 +34,11 @@ Future<void> _all(WidgetTester tester) async {
       Timeframe.all;
 }
 
+Future<void> _help(WidgetTester tester) async {
+  await _kg(tester);
+  await _tap(tester, 'How volume is counted');
+}
+
 const volumeScenes = <Scene>[
   Scene('volume-7d', page: _page),
   Scene('volume-7d--back', page: _page, act: _back),
@@ -41,5 +46,6 @@ const volumeScenes = <Scene>[
   Scene('volume-7d--kg', page: _page, act: _kg),
   Scene('volume-4w', page: _page, act: _weeks),
   Scene('volume-6m', page: _page, act: _months),
+  Scene('volume--help', page: _page, act: _help, grows: false),
   Scene('volume-all', page: _page, act: _all),
 ];
