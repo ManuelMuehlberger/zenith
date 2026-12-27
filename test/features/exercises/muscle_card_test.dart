@@ -2,21 +2,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/features/exercises/muscle_card.dart';
-import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/figure.dart';
 
 import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 
-const _card = MuscleCard(
-  main: Muscle.chest,
-  helpers: [Muscle.triceps, Muscle.shoulders],
-  shape: FigureShape.male,
-);
+MuscleCard _card(List<Muscle> helpers) =>
+    MuscleCard(main: Muscle.chest, helpers: helpers, shape: FigureShape.male);
 
 void main() {
   testWidgets('both figures are read once, with their content', (tester) async {
-    await pumpZ(tester, _card);
+    await pumpZ(tester, _card(const [Muscle.triceps, Muscle.shoulders]));
 
     expect(find.byType(BodyFigure), findsNWidgets(2));
     expect(
@@ -27,43 +23,41 @@ void main() {
     );
   });
 
-  testWidgets('without helpers only the main muscle is named', (tester) async {
+  testWidgets('names the helping muscles in the order of the groups', (
+    tester,
+  ) async {
+    await pumpZ(tester, _card(const [Muscle.triceps, Muscle.shoulders]));
+    expect(find.text('Chest'), findsOneWidget);
+    expect(find.text('with shoulders and triceps'), findsOneWidget);
+
+    await pumpZ(tester, _card(const [Muscle.core]));
+    expect(find.text('with core'), findsOneWidget);
+
     await pumpZ(
       tester,
-      const MuscleCard(
-        main: Muscle.calves,
-        helpers: [],
-        shape: FigureShape.female,
-      ),
+      _card(const [Muscle.core, Muscle.triceps, Muscle.shoulders]),
     );
+    expect(find.text('with shoulders, triceps and core'), findsOneWidget);
 
-    expect(find.text('Helps, counts half'), findsNothing);
-    expect(find.bySemanticsLabel('Calves: Main'), findsOneWidget);
+    await pumpZ(tester, _card(const []));
+    expect(find.textContaining('with '), findsNothing);
+    expect(find.bySemanticsLabel('Chest: Main'), findsOneWidget);
   });
 
-  testWidgets('large text puts the figures below', (tester) async {
-    await expectFitsLargeText(
-      tester,
-      const SingleChildScrollView(child: _card),
-    );
+  testWidgets('the figures shrink in a narrow card, large text has room', (
+    tester,
+  ) async {
+    final card = _card(const [Muscle.triceps, Muscle.shoulders]);
+    await pumpZ(tester, SizedBox(width: 230, child: card));
+    expect(tester.takeException(), isNull);
+    expect(tester.getRect(find.byType(BodyFigure).last).width, lessThan(102));
 
-    expect(
-      tester.getTopLeft(find.byType(BodyFigure).first).dy,
-      greaterThan(tester.getBottomLeft(find.text('Helps, counts half')).dy),
-    );
+    await expectFitsLargeText(tester, SingleChildScrollView(child: card));
   });
 
-  testWidgets('the legend has the colours of the dark figure', (tester) async {
-    await pumpZ(tester, inDark(_card));
+  testWidgets('its words read well in dark', (tester) async {
+    await pumpZ(tester, inDark(_card(const [Muscle.triceps])));
 
-    final dots = tester
-        .widgetList<Container>(find.byType(Container))
-        .map((box) => box.decoration)
-        .whereType<BoxDecoration>()
-        .map((d) => d.color);
-    expect(
-      dots,
-      containsAllInOrder([FigurePalette.main, FigureTones.inDark.helper]),
-    );
+    expectTextsRead(tester, find.byType(MuscleCard));
   });
 }

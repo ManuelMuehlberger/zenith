@@ -18,7 +18,6 @@ import '../features/profile/plates_page.dart';
 import '../features/profile/profile_page.dart';
 import '../features/progress/workout_progress_page.dart';
 import '../features/running/running_workout_page.dart';
-import '../features/strength/exercise_progress_page.dart';
 import '../features/strength/strength_page.dart';
 import '../features/volume/volume_page.dart';
 import '../theme/zenith_tokens.dart';
@@ -114,8 +113,6 @@ abstract final class Routes {
       _fly(context, const StrengthPage());
   static Future<void> moodCard(BuildContext context) =>
       _fly(context, const MoodPage());
-  static Future<void> exerciseProgress(BuildContext context, String id) =>
-      _push(context, ExerciseProgressPage(id: id));
   static Future<void> volume(BuildContext context, {Muscle? muscle}) =>
       _push(context, VolumePage(muscle: muscle));
   static Future<void> bodyWeight(BuildContext context) =>

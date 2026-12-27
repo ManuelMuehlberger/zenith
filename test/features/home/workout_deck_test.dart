@@ -65,6 +65,28 @@ void main() {
     expect(left(tester, 1), 34);
   });
 
+  testWidgets('even a hard swipe passes only one card', (tester) async {
+    await pumpPart(tester, deck(10));
+    final strip = find.byType(SingleChildScrollView);
+
+    for (final i in [1, 2]) {
+      await tester.fling(strip, const Offset(-120, 0), 6000);
+      await tester.pumpAndSettle();
+      expect(left(tester, i), 34);
+    }
+  });
+
+  testWidgets('a swipe can start at the edge of the screen', (tester) async {
+    await pumpPart(tester, deck(3));
+    await tester.flingFrom(
+      Offset(388, tester.getCenter(find.byKey(const ValueKey(1))).dy),
+      const Offset(-80, 0),
+      800,
+    );
+    await tester.pumpAndSettle();
+    expect(left(tester, 1), 34);
+  });
+
   testWidgets('it goes back to the first card when that one changes', (
     tester,
   ) async {

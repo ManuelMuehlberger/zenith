@@ -34,6 +34,13 @@ double _scaleAbove(WidgetTester tester, String text) => tester
 Color? _colorOf(WidgetTester tester, String text) =>
     tester.renderObject<RenderParagraph>(find.text(text)).text.style!.color;
 
+class _Wide extends StatelessWidget implements ZEdgeToEdge {
+  const _Wide();
+
+  @override
+  Widget build(BuildContext context) => const SizedBox(height: 40);
+}
+
 void main() {
   testWidgets('a page shows header, children and bottom', (tester) async {
     var taps = 0;
@@ -57,6 +64,29 @@ void main() {
     final card = tester.getRect(find.byType(ZCard).first);
     expect(card.width, 480);
     expect(card.center.dx, 350);
+  });
+
+  testWidgets('a child can reach the screen edges', (tester) async {
+    for (final (width, left, right) in const [
+      (390.0, 0.0, 390.0),
+      (800.0, 148.0, 652.0),
+    ]) {
+      await pumpZ(
+        tester,
+        const ZPage(
+          header: SizedBox(),
+          children: [
+            _Wide(),
+            SizedBox(key: Key('other'), height: 20),
+          ],
+        ),
+        size: Size(width, 844),
+      );
+      final wide = tester.getRect(find.byType(_Wide));
+      final other = tester.getRect(find.byKey(const Key('other')));
+      expect((wide.left, wide.right), (left, right));
+      expect((other.left, other.right), (left + 12, right - 12));
+    }
   });
 
   testWidgets('one card builds only the rows in sight', (tester) async {

@@ -9,6 +9,7 @@ import '../../domain/stores.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
+import '../../ui/dashes.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
 import '../../ui/second_ticker.dart';
@@ -391,7 +392,7 @@ class EmptyWorkoutCard extends StatelessWidget {
       onTap: onTap,
       corner: ZSize.cardCorner,
       child: CustomPaint(
-        painter: _Dashes(z.dashed),
+        painter: ZDashes(z.dashed),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(
@@ -410,36 +411,4 @@ class EmptyWorkoutCard extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The dashed outline of something not there yet (BT6), as on dashed buttons.
-class _Dashes extends CustomPainter {
-  const _Dashes(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..color = color;
-    final outline = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(
-          Offset.zero & size,
-          const Radius.circular(ZSize.cardCorner),
-        ).deflate(1),
-      );
-    for (final line in outline.computeMetrics()) {
-      for (var at = 0.0; at < line.length; at += 6) {
-        canvas.drawPath(
-          line.extractPath(at, math.min(at + 4, line.length)),
-          paint,
-        );
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Dashes old) => color != old.color;
 }

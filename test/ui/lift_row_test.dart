@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zenith/features/strength/lift_row.dart';
+import 'package:zenith/ui/lift_row.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/icons.dart';
 
-import '../../helpers/contrast.dart';
-import '../../helpers/dark.dart';
-import '../../helpers/redesign_checks.dart';
+import '../helpers/contrast.dart';
+import '../helpers/dark.dart';
+import '../helpers/redesign_checks.dart';
 
 Future<void> _pump(
   WidgetTester tester, {

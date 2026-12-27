@@ -1,23 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/strength/strength_texts.dart';
 
 void main() {
-  test('writes estimates in whole numbers of the unit', () {
-    expect(wholeWeightText(75.999, WeightUnit.kg), '76 kg');
-    expect(wholeWeightText(100, WeightUnit.lb), '220 lb');
+  test('writes a span with the unit once', () {
     expect(spanText(25.8, 30, WeightUnit.kg), '26 to 30 kg');
     expect(spanText(30.1, 30, WeightUnit.kg), '30 kg');
     expect(spanText(3, 30, WeightUnit.kg), '3 to 30 kg');
-  });
-
-  test('knows whether the timeframe has a workout', () {
-    final today = DateTime(2026, 12, 22);
-    final dates = [DateTime(2026, 12, 15)];
-
-    expect(trainedIn(dates, Timeframe.days7, today), isFalse);
-    expect(trainedIn(dates, Timeframe.weeks4, today), isTrue);
   });
 
   test('writes shares and dates for the waves', () {

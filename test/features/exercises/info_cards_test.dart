@@ -2,14 +2,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/features/exercises/info_cards.dart';
 
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 
+const _steps = ['Hang from a bar.', 'Raise your legs to hip height.'];
 const _cards = SingleChildScrollView(
   child: Column(
     children: [
-      StepsCard(['Hang from a bar.', 'Raise your legs to hip height.']),
+      StepsCard(_steps),
       NoteCard('Seat on 4'),
       PictureCard('/nowhere.jpg'),
+      ChartStartsCard(),
     ],
   ),
 );
@@ -26,5 +29,47 @@ void main() {
     expect(find.bySemanticsLabel('Picture'), findsOneWidget);
     expect(tester.getSize(find.byType(PictureCard)).height, 200);
     await expectFitsLargeText(tester, _cards);
+  });
+
+  testWidgets('steps that can fold show only their title until a tap', (
+    tester,
+  ) async {
+    var open = false;
+    final card = StatefulBuilder(
+      builder: (context, setState) => StepsCard(
+        _steps,
+        open: open,
+        onToggle: () => setState(() => open = !open),
+      ),
+    );
+    await pumpZ(tester, Column(children: [card]));
+
+    expect(find.text('1'), findsNothing);
+    expect(find.text(_steps.first), findsNothing);
+    expect(tester.getSize(find.byType(StepsCard)).height, 60);
+
+    await tester.tap(find.text('How to'));
+    await tester.pumpAndSettle();
+    expect(find.text(_steps.first), findsOneWidget);
+
+    await tester.tap(find.text('How to'));
+    await tester.pumpAndSettle();
+    expect(find.text(_steps.first), findsNothing);
+  });
+
+  testWidgets('says where the chart will be, also in dark', (tester) async {
+    await pumpZ(
+      tester,
+      inDark(
+        Builder(
+          builder: (context) => ColoredBox(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            child: const ChartStartsCard(),
+          ),
+        ),
+      ),
+    );
+
+    expectTextsRead(tester, find.byType(ChartStartsCard));
   });
 }

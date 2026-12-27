@@ -27,3 +27,7 @@ int daysBack(Timeframe frame) => switch (frame) {
   // Further back than any history.
   Timeframe.all => 100000,
 };
+
+/// Whether any of [dates] lies in the timeframe that ends [today].
+bool trainedIn(Iterable<DateTime> dates, Timeframe frame, DateTime today) =>
+    dates.any((date) => daysBetween(date, today) < daysBack(frame));

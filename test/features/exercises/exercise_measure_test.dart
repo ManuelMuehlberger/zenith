@@ -3,9 +3,9 @@ import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
-import 'package:zenith/features/strength/exercise_measure.dart';
+import 'package:zenith/features/exercises/exercise_measure.dart';
 
-import 'strength_harness.dart';
+import '../strength/strength_harness.dart';
 
 ExerciseReport _report({
   double? bestKg,

@@ -4,8 +4,8 @@ import '../../domain/insights.dart';
 import '../../domain/profile.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
+import '../../ui/lift_row.dart';
 import '../../ui/surfaces.dart';
-import 'lift_row.dart';
 import 'strength_texts.dart';
 
 /// Every exercise with its estimate from the start of the timeframe to today

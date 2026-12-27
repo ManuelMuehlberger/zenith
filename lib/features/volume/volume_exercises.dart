@@ -121,8 +121,7 @@ class VolumeExercises extends StatelessWidget {
           : null,
       trailing: stacked ? null : _numbers(context, sets, weight),
       divider: !last,
-      onTap: () =>
-          unawaited(Routes.exerciseProgress(context, done.exercise.id)),
+      onTap: () => unawaited(Routes.exerciseInfo(context, done.exercise.id)),
     );
   }
 

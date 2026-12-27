@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/muscle.dart';
-import 'package:zenith/features/strength/exercise_progress_page.dart';
+import 'package:zenith/features/exercises/exercise_info_page.dart';
 import 'package:zenith/features/volume/volume_page.dart';
 import 'package:zenith/ui/charts.dart';
 import 'package:zenith/ui/figure.dart';
@@ -152,7 +152,7 @@ void main() {
 
     await tapLabel(tester, RegExp('Bench press'));
 
-    expect(find.byType(ExerciseProgressPage), findsOneWidget);
+    expect(find.byType(ExerciseInfoPage), findsOneWidget);
   });
 
   testWidgets('has large enough, named targets', (tester) async {

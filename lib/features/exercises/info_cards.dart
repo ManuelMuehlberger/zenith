@@ -3,46 +3,104 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/zenith_tokens.dart';
+import '../../ui/dashes.dart';
+import '../../ui/fold_row.dart';
 import '../../ui/icons.dart';
 import '../../ui/surfaces.dart';
+import '../../ui/unfold.dart';
 
-/// The numbered instructions.
+/// The numbered instructions. With [onToggle] they fold away below their title,
+/// for someone who has done the exercise before.
 class StepsCard extends StatelessWidget {
-  const StepsCard(this.steps, {super.key});
+  const StepsCard(this.steps, {this.open = true, this.onToggle, super.key});
   final List<String> steps;
+  final bool open;
+  final VoidCallback? onToggle;
+
+  static const _title = 'How to';
+  static const double _foldedHeight = 60;
 
   @override
-  Widget build(BuildContext context) => ZCard(
-    padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(
-          header: true,
-          child: const Text('How to', style: ZText.label),
-        ),
-        const SizedBox(height: 6),
-        for (final (index, step) in steps.indexed)
-          MergeSemantics(
+  Widget build(BuildContext context) {
+    final onToggle = this.onToggle;
+    return ZCard(
+      padding: EdgeInsets.symmetric(
+        horizontal: ZSize.cardPadding,
+        vertical: onToggle == null ? 8 : 0,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (onToggle == null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8, bottom: 6),
+              child: Semantics(
+                header: true,
+                child: const Text(_title, style: ZText.label),
+              ),
+            )
+          else
+            ZFoldRow(
+              _title,
+              open: open,
+              onTap: onToggle,
+              minHeight: _foldedHeight,
+            ),
+          ZUnfold(
+            open: open || onToggle == null,
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              padding: EdgeInsets.only(bottom: onToggle == null ? 0 : 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SizedBox(
-                    width: MediaQuery.textScalerOf(context).scale(18),
-                    child: Text(
-                      '${index + 1}',
-                      style: ZText.heading.copyWith(height: 1),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(child: Text(step)),
+                  for (final (index, step) in steps.indexed)
+                    _step(context, index, step),
                 ],
               ),
             ),
           ),
-      ],
+        ],
+      ),
+    );
+  }
+
+  Widget _step(BuildContext context, int index, String step) => MergeSemantics(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: MediaQuery.textScalerOf(context).scale(18),
+            child: Text(
+              '${index + 1}',
+              style: ZText.heading.copyWith(height: 1),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(child: Text(step)),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Where the chart of an exercise that was never done will be.
+class ChartStartsCard extends StatelessWidget {
+  const ChartStartsCard({super.key});
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: ZDashes(context.z.dashed),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: ZSize.cardPadding + 2,
+        vertical: 18,
+      ),
+      child: Text(
+        'Your chart starts here with your first workout.',
+        style: ZText.body.copyWith(color: context.z.inkSoft),
+      ),
     ),
   );
 }
@@ -66,7 +124,7 @@ class NoteCard extends StatelessWidget {
   );
 }
 
-/// The picture of an own exercise.
+/// The picture of an own exercise. Beside the muscles it is as high as they are.
 class PictureCard extends StatelessWidget {
   const PictureCard(this.path, {super.key});
   final String path;
