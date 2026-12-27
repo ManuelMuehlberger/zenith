@@ -43,6 +43,14 @@ class _EdgeCanvas extends TestRecordingCanvas {
   }
 }
 
+class _ColorCanvas extends TestRecordingCanvas {
+  final colors = <int>[];
+
+  @override
+  void drawLine(Offset from, Offset to, Paint paint) =>
+      colors.add(paint.color.toARGB32());
+}
+
 void main() {
   testWidgets('draws a white line at a day in the past', (tester) async {
     await _pump(
@@ -114,6 +122,34 @@ void main() {
       ),
       174,
     );
+  });
+
+  test('draws the line of Overall last, also back in time', () {
+    final list = [strength('a', percent: 40), strength('b')];
+    final scene = WaveModel(
+      all: list,
+      span: WaveSpan(list, Timeframe.all, today),
+      tones: WaveTones.dark,
+      overallOnly: true,
+    ).scene;
+    for (final now in [1.0, 0.5]) {
+      final canvas = _ColorCanvas();
+      WavePainter(
+        scene: scene,
+        tones: WaveTones.dark,
+        now: now,
+        details: 0,
+        dates: const [],
+        scaler: TextScaler.noScaling,
+      ).paint(canvas, const Size(366, 400));
+      final orange = WavePalette.ranked.first.toARGB32();
+      expect(canvas.colors, contains(orange), reason: '$now');
+      // Only the white line of the day is drawn over it.
+      expect(
+        canvas.colors.last,
+        now == 1 ? orange : WavePalette.text.toARGB32(),
+      );
+    }
   });
 
   test('draws a faint line as two paths while dragged', () {
