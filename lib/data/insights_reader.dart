@@ -13,6 +13,7 @@ import '../domain/insights.dart';
 import '../domain/muscle.dart';
 import '../domain/profile.dart';
 import '../domain/stores.dart';
+import '../domain/strength_rings.dart';
 import 'exercise_store.dart';
 import 'plan_store.dart';
 import 'profile_store.dart';
@@ -57,7 +58,8 @@ class StoredInsightsReader extends ChangeNotifier implements InsightsReader {
       _results.clear();
       _sources = sources;
     }
-    return _results.putIfAbsent(key, compute) as T;
+    // Not putIfAbsent: the rings ask for other results while they are made.
+    return (_results[key] ??= compute()) as T;
   }
 
   @override
@@ -88,6 +90,20 @@ class StoredInsightsReader extends ChangeNotifier implements InsightsReader {
       frame: frame,
       muscle: muscle,
       bodyWeights: profile.bodyWeights,
+    ),
+  );
+
+  @override
+  StrengthRings rings() => _cached(
+    'rings',
+    () => strengthRings(
+      strength(Timeframe.all),
+      today: _today,
+      newBests: achievements().newBests,
+      gold: goldMoments(),
+      trained: {
+        for (final e in volume(Timeframe.days7).exercises) ?e.exercise.main,
+      },
     ),
   );
 

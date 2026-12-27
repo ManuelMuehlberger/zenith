@@ -107,6 +107,24 @@ abstract final class ZText {
     height: 1.25,
     letterSpacing: 0,
   );
+
+  /// A muscle around the growth rings. Its weight says more, see there.
+  static const ringName = TextStyle(
+    fontFamily: _family,
+    fontSize: 14,
+    height: 1.25,
+    letterSpacing: 0,
+  );
+
+  /// The sentences beside the picture of the rings, and their marked words.
+  static const explain = TextStyle(
+    fontFamily: _family,
+    fontVariations: [FontVariation('wght', 400)],
+    fontSize: 16,
+    height: 1.25,
+    letterSpacing: 0,
+  );
+  static const marked = TextStyle(fontVariations: [FontVariation('wght', 750)]);
   static const tiny = TextStyle(
     fontFamily: _family,
     fontVariations: [FontVariation('wght', 400)],
@@ -131,6 +149,9 @@ abstract final class ZSize {
   static const double touch = 44;
   static const double cardCorner = 28;
   static const double fieldCorner = 16;
+
+  /// The small picture of the growth rings.
+  static const double pictureCorner = 24;
   static const double iconCorner = 12;
   static const double trainingCorner = 20;
   static const double rowWithPicture = 68;
@@ -158,6 +179,12 @@ abstract final class ZMotion {
   static const waveTurn = Duration(milliseconds: 360);
   static const waveMorph = Duration(milliseconds: 480);
   static const waveReturn = Duration(milliseconds: 320);
+
+  /// The growth rings open from the middle, each one a little after the one
+  /// inside it.
+  static const ringGrows = Duration(milliseconds: 600);
+  static const ringStagger = Duration(milliseconds: 45);
+  static const ringCurve = Cubic(.2, .85, .25, 1);
 
   /// A card that becomes its page, and the way back.
   static const cardOpens = Duration(milliseconds: 620);

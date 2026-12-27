@@ -81,4 +81,15 @@ void main() {
     expect(z.onGoldSoft, const Color(0xFF343737));
     expect(z.gold.colors, const [Color(0xFFFCEFD2), Color(0xFFEED7A3)]);
   });
+
+  test('the rings open in about 0.6 s', () {
+    expect(ZMotion.ringGrows, const Duration(milliseconds: 600));
+    expect(ZMotion.ringStagger * 6, lessThan(ZMotion.ringGrows));
+  });
+
+  test('the rings have their own text', () {
+    expect(ZText.ringName.fontSize, 14);
+    expect(ZText.explain.fontSize, 16);
+    expect(ZSize.pictureCorner, lessThan(ZSize.cardCorner));
+  });
 }

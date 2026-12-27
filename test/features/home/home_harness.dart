@@ -6,6 +6,7 @@ import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/stores.dart';
+import 'package:zenith/domain/strength_rings.dart';
 import 'package:zenith/features/home/home_page.dart';
 import 'package:zenith/ui/surfaces.dart';
 
@@ -70,6 +71,9 @@ class CountingInsights implements InsightsReader {
   CountingInsights(this.inner);
   final InsightsReader inner;
   int reads = 0;
+
+  @override
+  StrengthRings rings() => inner.rings();
 
   @override
   List<WorkoutSuggestion> suggestions() {

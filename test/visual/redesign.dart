@@ -35,6 +35,7 @@ import 'scenes/own_exercise.dart';
 import 'scenes/plan.dart';
 import 'scenes/profile.dart';
 import 'scenes/progress.dart';
+import 'scenes/rings.dart';
 import 'scenes/running.dart';
 import 'scenes/shell.dart';
 import 'scenes/strength.dart';
@@ -60,6 +61,7 @@ final _features = <String, List<Scene>>{
   'plan': planScenes,
   'profile': profileScenes,
   'progress': progressScenes,
+  'rings': ringsScenes,
   'running': runningScenes,
   'shell': shellScenes,
   'strength': strengthScenes,

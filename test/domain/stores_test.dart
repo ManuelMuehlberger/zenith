@@ -78,6 +78,7 @@ void main() {
     final InsightsReader insights = SampleStores().insights;
 
     expect(insights.bestOf('never'), isNull);
+    expect(insights.rings().muscles, isNotEmpty);
   });
 
   test('the insights tell the jump of a workout not saved yet', () {

@@ -152,6 +152,20 @@ Object _gold(List<GoldMoment> moments) => [
 void main() {
   useTestDatabase();
 
+  test('keeps the rings until the data changes', () async {
+    final stores = await openStores();
+    final insights = stores.insights;
+    final before = insights.rings();
+    expect(identical(insights.rings(), before), isTrue);
+    expect(before.exercises, isEmpty);
+
+    await _write(stores, SampleHistory.load());
+
+    final after = insights.rings();
+    expect(identical(after, before), isFalse);
+    expect(after.muscles.where((m) => m.trained), isNotEmpty);
+  });
+
   test('the database gives the insights of the pure functions', () async {
     final sample = SampleHistory.load();
     final stores = await openStores();
