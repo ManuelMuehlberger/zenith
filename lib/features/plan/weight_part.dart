@@ -49,11 +49,15 @@ class WeightPart extends StatelessWidget {
     padding: EdgeInsets.only(top: _explains ? 2 : 14, bottom: 14),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 12,
       children: [
         _title(context),
+        // The button of the title brings its own room below it.
+        if (!_explains) const SizedBox(height: 12),
         if (onWay case final onWay?) WayPictures(way, onChanged: onWay),
-        ?_under(context),
+        if (_under(context) case final under?) ...[
+          if (onWay != null) const SizedBox(height: 12),
+          under,
+        ],
       ],
     ),
   );
@@ -64,7 +68,6 @@ class WeightPart extends StatelessWidget {
   Widget _title(BuildContext context) {
     const name = Text('Weight', style: ZText.name);
     if (!_explains) return name;
-    // The button brings its own room, so the gap below it is taken back.
     return Row(
       spacing: 2,
       children: [

@@ -137,6 +137,11 @@ void main() {
       ),
     );
     await pumpZ(tester, part(pictures: true));
+    // Its room is the gap to the pictures.
+    expect(
+      tester.getTopLeft(_tile(WeightWay.last)).dy,
+      tester.getBottomLeft(find.bySemanticsLabel('What the three mean')).dy,
+    );
     await tester.tap(find.bySemanticsLabel('What the three mean'));
     expect(asked, 1);
     await expectAccessibleTargets(tester);
