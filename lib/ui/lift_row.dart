@@ -116,7 +116,10 @@ class LiftRow extends StatelessWidget {
       if (stacked)
         Wrap(
           spacing: _between,
-          children: [_detail(context), if (value.isNotEmpty) _value(context)],
+          children: [
+            if (detail.isNotEmpty) _detail(context),
+            if (value.isNotEmpty) _value(context),
+          ],
         ),
     ],
   );

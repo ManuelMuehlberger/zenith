@@ -235,3 +235,43 @@ class WaveTones {
   /// The chosen "Overall".
   final Color chosen;
 }
+
+/// The growth rings of Strength over 7 days, see 9.7.
+// policy: allow-public-api the rings of the strength page and its card.
+abstract final class RingPalette {
+  /// The earlier rings from the oldest to the newest.
+  static const tones = [
+    Color(0xFF2F1610),
+    Color(0xFF451D12),
+    Color(0xFF5C2413),
+    Color(0xFF752C16),
+    Color(0xFF8F3519),
+    Color(0xFFAB3F1C),
+    Color(0xFFC84A20),
+  ];
+
+  /// The average of the last 8 weeks.
+  static const average = Color(0xFFFFFFFF);
+
+  /// The same circle before there is an average.
+  static const firstLine = Color(0xFF565C59);
+
+  static const openDot = Color(0xFFA6ABA6);
+  static const name = Color(0xFFFFFFFF);
+  static const nameUntrained = Color(0xFF8B918D);
+
+  /// The words below the headline.
+  static const note = Color(0xFFC3C7C2);
+}
+
+/// The ground of the rings: the card, the gaps between rings and the dents.
+@immutable
+// policy: allow-public-api a palette of ZArt.
+class RingTones {
+  const RingTones({required this.ground});
+
+  static const light = RingTones(ground: Color(0xFF1A1C1C));
+  static const dark = RingTones(ground: Color(0xFF1F2222));
+
+  final Color ground;
+}
