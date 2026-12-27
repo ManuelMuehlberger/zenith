@@ -21,6 +21,16 @@ Future<void> _tap(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
+/// A new workout with a name and two exercises, not yet saved by its button.
+Future<void> _named(WidgetTester tester) async {
+  await tester.enterText(find.byType(TextField), 'Push day');
+  await tester.pumpAndSettle();
+  await _tap(tester, 'Add exercises');
+  await _tap(tester, 'Add Bench press');
+  await _tap(tester, 'Add Front squat');
+  await _tap(tester, 'Add 2 exercises');
+}
+
 Future<void> _menu(WidgetTester tester) =>
     _tap(tester, 'Cover, folder and more');
 
@@ -110,6 +120,11 @@ Future<void> _range(WidgetTester tester) async {
   await _tap(tester, '8 to 12 reps, change the range');
 }
 
+Future<void> _ways(WidgetTester tester) async {
+  await _sets(tester);
+  await _tap(tester, 'What the three mean');
+}
+
 Future<void> _fixed(WidgetTester tester) async {
   await _sets(tester);
   await _tap(tester, 'Fixed');
@@ -173,12 +188,14 @@ const planScenes = <Scene>[
   Scene('plan-sets--climbs-each', page: _plan, act: _climbsEach),
   Scene('plan-sets--range', page: _plan, act: _range),
   Scene('plan-sets--fixed', page: _plan, act: _fixed),
+  Scene('plan-sets--ways', page: _plan, act: _ways),
   Scene('plan-sets--never-done', page: _plan, act: _neverDone),
   Scene('plan-sets--climbs-lb', page: _plan, act: _pounds),
   Scene('plan-sets--climbs-large', page: _plan, act: _largeText),
   Scene('plan--climbs', page: _plan, act: _climbsList),
   Scene('plan', page: _plan),
   Scene('plan-new', page: _new, variant: SampleVariant.empty),
+  Scene('plan-new--named', page: _new, act: _named),
   Scene('plan--menu', page: _plan, act: _menu),
   Scene('plan-sets', page: _plan, act: _sets),
   Scene('plan-sets--each-set', page: _plan, act: _eachSet),

@@ -4,6 +4,7 @@ import 'exercise.dart';
 import 'plan.dart';
 import 'plan_trace.dart';
 import 'session.dart';
+import 'usual_sets.dart';
 
 // policy: allow-public-api the card of the finish page names each.
 enum PlanChangeKind { sets, added, removed, switched }
@@ -371,9 +372,14 @@ PlannedExercise _switchedTo(
   PlanChange change,
   PlannedExercise fresh,
 ) {
-  var sets = fresh.sets;
+  final kg = measuredSets(fresh.sets).firstOrNull?.kg ?? 0;
+  // Not the usual sets: a switch is not an added exercise.
+  var sets = plainSets(
+    change.exercise,
+    kg: kg,
+    level: change.exercise.logsLevel ? 5 : 0,
+  );
   if (old.exercise.kind == change.exercise.kind) {
-    final kg = fresh.sets.firstOrNull?.kg ?? 0;
     sets = change.exercise.kind == ExerciseKind.cardio
         ? old.sets
         : [

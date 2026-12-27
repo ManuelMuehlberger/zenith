@@ -86,8 +86,8 @@ void main() {
       withChanges(plan, changes, plannedFor: stores.plans.plannedFor),
     );
 
-    // Each with the weight of today.
-    expect(workouts(), ['leg-press 3 x 140.0', 'squat 3 x 90.0']);
+    // Each with the weight of today, the new one as it was done.
+    expect(workouts(), ['leg-press 3 x 140.0', 'squat 1 x 90.0']);
     await ExerciseSwitchService.instance.load();
     final learned = ExerciseSwitchService.instance.switches.length;
 

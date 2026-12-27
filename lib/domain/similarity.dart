@@ -67,7 +67,7 @@ List<ExerciseInfo> rankedBySimilarity(
   }
 
   double indexOf(ExerciseInfo other) {
-    var index = _known(exercise, other);
+    var index = likeness(exercise, other);
     if (index > 0) index += _habit(uses[other.id], now);
     return index + (learned[other.id] ?? 0);
   }
@@ -85,8 +85,10 @@ List<ExerciseInfo> rankedBySimilarity(
   return List.unmodifiable([for (final entry in rated) entry.other]);
 }
 
-/// 0 when the two share nothing. Cardio only replaces cardio.
-double _known(ExerciseInfo a, ExerciseInfo b) {
+/// How alike two exercises are by muscles and equipment, 0 when they share
+/// nothing. Cardio is only like cardio.
+// policy: allow-public-api what a new exercise learns from.
+double likeness(ExerciseInfo a, ExerciseInfo b) {
   final cardio = a.kind == ExerciseKind.cardio;
   if (cardio != (b.kind == ExerciseKind.cardio)) return 0;
   var score = cardio || a.main != null && a.main == b.main ? _sameMain : 0.0;

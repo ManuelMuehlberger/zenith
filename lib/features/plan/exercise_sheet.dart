@@ -32,7 +32,9 @@ const _firstSet = SetEntry.strength(reps: 10, kg: 0);
 /// The sets, weight and rest of one exercise, for cardio its time and level.
 /// [last] holds the logged sets of last time. Changes
 /// show on the page at once. Without [restTimer] there is no rest to set.
-/// [onSwap] and [onRemove] are called after the sheet is closed.
+/// [onSwap] and [onRemove] are called after the sheet is closed. The sheet
+/// comes back when what was opened from it is closed, also when [onSwap]
+/// answers that nothing was swapped.
 void showExerciseSheet(
   BuildContext context,
   PlanController controller, {
@@ -41,7 +43,7 @@ void showExerciseSheet(
   required bool restTimer,
   Dumbbells? dumbbells,
   List<SetEntry> last = const [],
-  required VoidCallback onSwap,
+  required Future<bool> Function() onSwap,
   required VoidCallback onRemove,
   bool? each,
 }) {
@@ -59,18 +61,11 @@ void showExerciseSheet(
         dumbbells: dumbbells,
         last: last,
         each: each,
-        onRange: (from, to, each) {
+        onAway: (open, each) {
           Navigator.of(sheet).pop();
           unawaited(
-            showRangeSheet(
-              context,
-              from: from,
-              to: to,
-              most: _mostReps,
-              onChanged: (from, to) =>
-                  _setRange(controller, plannedId, from, to),
-            ).then((_) {
-              if (!context.mounted) return;
+            open(context).then((back) {
+              if (!back || !context.mounted) return;
               showExerciseSheet(
                 context,
                 controller,
@@ -86,10 +81,7 @@ void showExerciseSheet(
             }),
           );
         },
-        onSwap: () {
-          Navigator.of(sheet).pop();
-          onSwap();
-        },
+        onSwap: () async => !await onSwap(),
         onRemove: () {
           Navigator.of(sheet).pop();
           onRemove();
@@ -98,6 +90,10 @@ void showExerciseSheet(
     ),
   );
 }
+
+/// Opens something in place of the sheet, on the page. True brings the sheet
+/// back once it is closed.
+typedef _Away = Future<bool> Function(BuildContext page);
 
 /// The sets with [reps] for every normal one.
 List<SetEntry> _withReps(List<SetEntry> sets, int reps) => [
@@ -135,7 +131,7 @@ class _Content extends StatefulWidget {
     required this.dumbbells,
     required this.last,
     required this.each,
-    required this.onRange,
+    required this.onAway,
     required this.onSwap,
     required this.onRemove,
   });
@@ -147,9 +143,11 @@ class _Content extends StatefulWidget {
   final List<SetEntry> last;
   final bool? each;
 
-  /// A tap on the range of reps.
-  final void Function(int from, int to, bool each) onRange;
-  final VoidCallback onSwap;
+  /// Leaves the sheet for another one or for a page.
+  final void Function(_Away open, bool each) onAway;
+
+  /// Swaps the exercise. True if the sheet shall come back.
+  final Future<bool> Function() onSwap;
   final VoidCallback onRemove;
 
   @override
@@ -302,6 +300,7 @@ class _ContentState extends State<_Content> {
     return WeightPart(
       way: planned.way,
       onWay: bare ? null : (way) => _setWay(planned, way, starts),
+      onInfo: () => _openWays(planned, top),
       caption: never
           ? 'The weight to start with'
           : bare
@@ -314,6 +313,33 @@ class _ContentState extends State<_Content> {
     );
   }
 
+  /// How much [planned] climbs from [kg], such as `2.5 kg`.
+  String _step(PlannedExercise planned, double kg) {
+    final grid = weightGrid(
+      planned.exercise.equipment,
+      widget.unit,
+      dumbbells: widget.dumbbells,
+    );
+    final step = grid.stepAt(shownWeight(kg, widget.unit));
+    return '${numberText(step)} ${widget.unit.name}';
+  }
+
+  /// Explains the ways with the numbers of [planned], whose weight is [kg].
+  void _openWays(PlannedExercise planned, double kg) {
+    final (:from, :to) = _rangeOf(planned);
+    final step = _step(planned, kg);
+    widget.onAway((page) async {
+      await showWaysSheet(
+        page,
+        from: from,
+        // The range it would get, where it has none yet.
+        to: planned.range == null ? min(_mostReps, from + climbRange) : to,
+        step: step,
+      );
+      return true;
+    }, _each ?? false);
+  }
+
   String _caption(PlannedExercise planned, double kg) {
     switch (planned.way) {
       case WeightWay.last:
@@ -321,14 +347,8 @@ class _ContentState extends State<_Content> {
       case WeightWay.fixed:
         return 'The same in every workout';
       case WeightWay.climbs:
-        final grid = weightGrid(
-          planned.exercise.equipment,
-          widget.unit,
-          dumbbells: widget.dumbbells,
-        );
-        final step = grid.stepAt(shownWeight(kg, widget.unit));
-        return '${numberText(step)} ${widget.unit.name} more once every set '
-            'has ${planned.range} reps';
+        return '${_step(planned, kg)} more once every set has '
+            '${planned.range} reps';
     }
   }
 
@@ -376,10 +396,26 @@ class _ContentState extends State<_Content> {
       lessLabel: 'Fewer reps',
       moreLabel: 'More reps',
       valueLabel: '$text reps, change the range',
-      onValue: () => widget.onRange(from, to, _each ?? false),
+      onValue: () => _openRange(from, to),
       onLess: from <= 1 ? null : () => move(-1),
       onMore: to >= _mostReps ? null : () => move(1),
     );
+  }
+
+  void _openRange(int from, int to) {
+    // The sheet and this state are gone when it opens.
+    final controller = widget.controller;
+    final plannedId = widget.plannedId;
+    widget.onAway((page) async {
+      await showRangeSheet(
+        page,
+        from: from,
+        to: to,
+        most: _mostReps,
+        onChanged: (from, to) => _setRange(controller, plannedId, from, to),
+      );
+      return true;
+    }, _each ?? false);
   }
 
   void _choose(PlannedExercise planned, {required bool each}) {
@@ -553,7 +589,10 @@ class _ContentState extends State<_Content> {
       'Swap',
       kind: ZButtonKind.second,
       icon: ZIcon.swap,
-      onPressed: widget.onSwap,
+      onPressed: () {
+        final swap = widget.onSwap;
+        widget.onAway((_) => swap(), _each ?? false);
+      },
     );
     final remove = ZButton(
       'Remove',

@@ -103,7 +103,7 @@ void main() {
     await page.stores.session.selectExercise(page.named('Pull-up').id);
     await tester.pumpAndSettle();
 
-    expect(find.text('+12.5 kg × 10'), findsOneWidget);
+    expect(find.text('+12.5 kg × 9'), findsOneWidget);
   });
 
   testWidgets('without a new best the filling covers the card', (tester) async {
