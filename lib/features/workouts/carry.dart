@@ -119,6 +119,10 @@ class Carry extends ChangeNotifier {
   /// The page moves by itself or is not laid out yet.
   var _waits = false;
   var _start = Offset.zero;
+
+  /// The page goes on below the bar of a running workout by this much. Its
+  /// lower edge is where the bar begins.
+  var _covered = 0.0;
   var _moved = false;
   Timer? _timer;
   EdgeDraggingAutoScroller? _scroller;
@@ -242,6 +246,7 @@ class Carry extends ChangeNotifier {
     finger.value = at;
     settling.value = 0;
     if (Scrollable.maybeOf(context) case final scrollable?) {
+      _covered = MediaQuery.paddingOf(scrollable.context).bottom;
       _scroller = EdgeDraggingAutoScroller(
         scrollable,
         velocityScalar: _scrollSpeed,
@@ -289,7 +294,7 @@ class Carry extends ChangeNotifier {
     _moved = _moved || (at - _start).distance > _still;
     if (_moved) {
       _scroller?.startAutoScrollIfNecessary(
-        Rect.fromCenter(center: at, width: 1, height: _edge),
+        Rect.fromLTWH(at.dx, at.dy - _edge / 2, 1, _edge + _covered),
       );
     }
     final place = _placeAt(at);

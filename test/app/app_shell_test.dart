@@ -37,10 +37,10 @@ Future<void> _tab(WidgetTester tester, String name) async {
   await tester.pumpAndSettle();
 }
 
-/// Holds the first folder until it is lifted.
-Future<TestGesture> _lift(WidgetTester tester) async {
+/// Holds a workout or folder until it is lifted.
+Future<TestGesture> _lift(WidgetTester tester, RegExp label) async {
   final finger = await tester.startGesture(
-    tester.getCenter(find.bySemanticsLabel(RegExp('^Travel, '))),
+    tester.getCenter(find.bySemanticsLabel(label).first),
   );
   await tester.pump(const Duration(milliseconds: 400));
   await tester.pumpAndSettle();
@@ -255,7 +255,7 @@ void main() {
   testWidgets('back puts down a workout that is carried', (tester) async {
     await pumpShell(tester);
     await _tab(tester, 'Workouts');
-    final finger = await _lift(tester);
+    final finger = await _lift(tester, RegExp('^Travel, '));
     ZTab selected() => tester.widget<ZTabBar>(find.byType(ZTabBar)).selected;
     expect(find.byType(CarriedCard), findsOneWidget);
 
@@ -270,12 +270,40 @@ void main() {
     expect(selected(), ZTab.home);
   });
 
+  testWidgets('the page follows above the bar of a running workout', (
+    tester,
+  ) async {
+    await pumpShell(tester, size: const Size(390, 700));
+    await _tab(tester, 'Workouts');
+    final finger = await _lift(tester, RegExp('^Pull day'));
+    final page = tester
+        .state<ScrollableState>(
+          find.descendant(
+            of: find.byType(WorkoutsPage),
+            matching: find.byType(Scrollable),
+          ),
+        )
+        .position;
+    expect(page.pixels, 0);
+    final bar = tester.getTopLeft(find.byType(ZRunningBar));
+    await finger.moveTo(bar + const Offset(200, -60));
+    await tester.pump(const Duration(seconds: 1));
+    expect(page.pixels, 0);
+    await finger.moveTo(bar + const Offset(200, -10));
+    for (var i = 0; i < 100; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(page.pixels, page.maxScrollExtent);
+    await finger.cancel();
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('a carried workout does not come along to another tab', (
     tester,
   ) async {
     await pumpShell(tester);
     await _tab(tester, 'Workouts');
-    final finger = await _lift(tester);
+    final finger = await _lift(tester, RegExp('^Travel, '));
     expect(find.byType(CarriedCard), findsOneWidget);
 
     await tester.tap(find.text('Insights').last, pointer: 9);
