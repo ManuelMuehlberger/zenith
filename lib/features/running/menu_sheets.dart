@@ -9,9 +9,6 @@ import '../../ui/icons.dart';
 import '../../ui/surfaces.dart';
 import 'running_controller.dart';
 
-/// How many exercises the add sheet offers before "All exercises".
-const _offered = 5;
-
 typedef _Action = ({ZIcon icon, String text, bool danger, VoidCallback onTap});
 
 Set<String> _inWorkout(RunningController controller) => {
@@ -109,30 +106,11 @@ Future<void> _remove(
   );
 }
 
-/// The most used exercises that are not in the workout, and the picker.
-void showAddExerciseSheet(BuildContext page, RunningController controller) {
-  final inWorkout = _inWorkout(controller);
-  _showActions(page, 'Add exercise', [
-    for (final exercise
-        in controller.stores.exercises.all
-            .where((e) => !inWorkout.contains(e.id))
-            .take(_offered))
-      (
-        icon: ZIcon.add,
-        text: exercise.name,
-        danger: false,
-        onTap: () => unawaited(controller.add(exercise)),
-      ),
-    (
-      icon: ZIcon.search,
-      text: 'All exercises',
-      danger: false,
-      onTap: () => unawaited(_pick(page, controller)),
-    ),
-  ]);
-}
-
-Future<void> _pick(BuildContext page, RunningController controller) async {
+/// "Add exercise": the exercise picker, where the most used come first.
+Future<void> addExercises(
+  BuildContext page,
+  RunningController controller,
+) async {
   final chosen = await Routes.pickExercises(page);
   await controller.addChosen(chosen);
 }

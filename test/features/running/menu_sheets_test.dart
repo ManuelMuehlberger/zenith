@@ -73,7 +73,9 @@ void main() {
     await page.expireNotes();
   });
 
-  testWidgets('adds an exercise to an empty workout', (tester) async {
+  testWidgets('"Add exercise" of an empty workout opens the picker', (
+    tester,
+  ) async {
     final page = await Running.pump(
       tester,
       variant: SampleVariant.full,
@@ -82,19 +84,23 @@ void main() {
     final first = page.stores.exercises.all.first.name;
 
     await page.tap('Add exercise');
-    await page.tap(first);
+    expect(find.text('Add exercises'), findsOneWidget);
+    await tester.tap(find.text(first).first);
+    await tester.pumpAndSettle();
+    await page.tap('Add 1 exercise');
 
     expect(page.openName, first);
   });
 
-  testWidgets('offers five exercises and the picker', (tester) async {
+  testWidgets('"Add exercise" below the exercises opens the picker', (
+    tester,
+  ) async {
     final page = await Running.pump(tester);
 
     await page.tap('Add exercise');
-    expect(find.bySemanticsLabel('All exercises'), findsOneWidget);
-    await page.tap('All exercises');
 
     expect(find.text('Add exercises'), findsOneWidget);
+    expect(find.bySemanticsLabel('All exercises'), findsNothing);
     await page.tap('Back');
     expect(page.workout.exercises, hasLength(4));
   });

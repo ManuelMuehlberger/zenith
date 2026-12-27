@@ -69,6 +69,9 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage>
   /// is empty while it is left.
   var _hadWorkout = false;
 
+  /// The picker of "Add exercise" is open.
+  var _adding = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -85,12 +88,23 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage>
     _motion?.calm = ZMotion.calm(context);
   }
 
-  /// "Add exercise" on the live card opens this page with its sheet.
+  /// "Add exercise" on the live card opens this page with the picker.
   void _addFromCard() {
     final target = _controller?.stores.liveTarget;
     if (!mounted || target?.value != LiveTarget.addExercise) return;
     target!.value = null;
-    showAddExerciseSheet(context, _controller!);
+    unawaited(_add());
+  }
+
+  /// One picker at a time, also when the live card asks while it is open.
+  Future<void> _add() async {
+    if (_adding) return;
+    _adding = true;
+    try {
+      await addExercises(context, _controller!);
+    } finally {
+      _adding = false;
+    }
   }
 
   /// The page of the exercise. An own one that was deleted meanwhile has none.
@@ -322,7 +336,7 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage>
                 onClosePick: _closePick,
                 onOptions: (id) => showOptionsSheet(context, controller, id),
                 onOpen: _openExercise,
-                onAdd: () => showAddExerciseSheet(context, controller),
+                onAdd: () => unawaited(_add()),
                 onFinish: () => askToFinish(context, controller),
                 sheet: pick == null
                     ? null

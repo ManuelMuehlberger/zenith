@@ -139,9 +139,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(running.stores.liveTarget!.value, isNull);
-    expect(find.text('Add exercise'), findsWidgets);
+    expect(find.text('Add exercises'), findsOneWidget);
+    // A second tap on the card while it is open adds no second picker.
+    running.stores.liveTarget!.value = LiveTarget.addExercise;
+    await tester.pumpAndSettle();
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
+    expect(find.text('Add exercises'), findsNothing);
     expect(find.byType(RunningWorkoutPage), findsOneWidget);
   });
 

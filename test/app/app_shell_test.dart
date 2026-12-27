@@ -508,8 +508,7 @@ void main() {
 
       await open(tester, stores, LiveTarget.addExercise);
 
-      expect(find.text('Add exercise'), findsWidgets);
-      expect(find.byType(RunningWorkoutPage), findsOneWidget);
+      expect(find.text('Add exercises'), findsOneWidget);
     });
 
     testWidgets('asks over the workout when the last set is long ago', (

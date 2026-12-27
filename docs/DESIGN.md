@@ -470,7 +470,7 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
 - **Options** (three dots): Do later, Switch out for, Add a set, Remove from today (with Undo).
 - **Switch out for** opens the exercise picker for one choice: a tap on a row takes it and returns. Without search or filter the list is "Closest to Bench press": the main muscle counts by far the most, then the helping muscles, a little the equipment and how often and lately it is done, and above all what was switched out for it before (half as much after 90 days). Cardio only replaces cardio, and what shares no muscle only moves up by switches (`lib/domain/similarity.dart`). Exercises done before show "Last time 30 kg × 10" as their second line. What is in the workout is left out of this list and says "In this workout" in a search.
 - **Swap** keeps logged sets under the old exercise. If there are any, the new exercise is added after it instead. Each switch is noted: two in a row count as one, switching back counts nothing, and a discarded workout counts nothing.
-- **Add exercise:** a sheet with the five most used exercises that are not in the workout, and "All exercises" for the picker.
+- **Add exercise:** opens the exercise picker at once, in an empty workout, below the exercises and from the live card.
 
 **Order**
 
@@ -701,7 +701,7 @@ On an iPhone a Live Activity on the lock screen and in the Dynamic Island, on An
 | Rest is over | The whole card is orange with black text: "Rest is over", "Log set 3" | The picture is orange, "Rest is over", "Log set 3" |
 | Cardio | "Goal 10 min", clock, "Start", then "Pause" and "Done", line up to the goal | The same |
 | All sets done | Name of the workout, "Finish workout", which opens Finish | The same |
-| No exercises yet | "Add exercise", which opens the sheet | The same |
+| No exercises yet | "Add exercise", which opens the picker | The same |
 
 - **A cardio clock that runs** goes on while the sets of other exercises are logged, and the card shows it when the cardio is up. Starting another one stops it.
 - **Log** stores the values that the card shows. Other values are entered in the app.
