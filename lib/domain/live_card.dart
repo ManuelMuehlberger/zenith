@@ -402,7 +402,9 @@ class _Steps {
       );
     }
     final start = strengthStart(exercise.exercise, set, unit);
-    if (before == null || !set.kind.isMeasured) return draftOf(set) ?? start;
+    if (before == null || !set.kind.isMeasured || set.isChanged) {
+      return draftOf(set) ?? start;
+    }
     return exercise.takesOverWeight
         ? SetEntry.strength(reps: set.planned.reps, kg: before.kg)
         : start;

@@ -138,6 +138,7 @@ class SampleSessionStore extends SampleStore implements SessionStore {
       ..askedFor = null
       ..clocks.clear()
       ..drafts.clear()
+      ..untaken.clear()
       ..plates.clear()
       ..changed();
   }
@@ -168,6 +169,7 @@ class SampleSessionStore extends SampleStore implements SessionStore {
         (data.profile?.restTimer ?? true) &&
         exercises.any((e) => !e.isDone);
     data.rest = rests ? restFrom(now, exercise.restSeconds) : null;
+    data.restSetId = exercise.sets[open].id;
     data.clocks.remove(exerciseId);
     _update(
       exercises,
@@ -210,8 +212,36 @@ class SampleSessionStore extends SampleStore implements SessionStore {
       for (final (i, set) in exercise.sets.indexed)
         if (i == index)
           _copySet(set, logged: entry.copyWith(kind: set.kind))
-        else if (i > index && takesOver && set.kind.isMeasured)
-          _copySet(set, planned: set.planned.copyWith(kg: entry.kg))
+        else if (i > index &&
+            takesOver &&
+            set.kind.isMeasured &&
+            !set.isChanged)
+          _taking(set, entry.kg)
+        else
+          set,
+    ];
+  }
+
+  SessionSet _taking(SessionSet set, double kg) {
+    if (set.logged == null) {
+      data.untaken.putIfAbsent(set.id, () => set.planned);
+    }
+    return _copySet(set, planned: set.planned.copyWith(kg: kg));
+  }
+
+  /// The open sets after a logged one was removed: each takes over the weight
+  /// still logged before it, else it has its own again.
+  List<SessionSet> _withoutTakenOver(List<SessionSet> sets) {
+    double? kg;
+    return [
+      for (final set in sets)
+        if (set.logged case final logged?)
+          () {
+            if (set.kind.isMeasured) kg = logged.kg;
+            return set;
+          }()
+        else if (data.untaken[set.id] case final own? when !set.isChanged)
+          _copySet(set, planned: own.copyWith(kg: kg))
         else
           set,
     ];
@@ -249,6 +279,11 @@ class SampleSessionStore extends SampleStore implements SessionStore {
       planned: planned.copyWith(kind: kind),
       goalReps: normal ? before?.goalReps : planned.reps,
       last: last,
+      isPrefilled: normal && (before?.isChanged ?? false),
+      isChanged:
+          normal && before?.logged == null && (before?.isChanged ?? false),
+      hasOwnReps:
+          normal && before?.logged == null && (before?.hasOwnReps ?? false),
     );
     _update(
       _replaced(
@@ -258,34 +293,144 @@ class SampleSessionStore extends SampleStore implements SessionStore {
   }
 
   @override
-  Future<Undo> removeSet(String exerciseId) async {
+  Future<Undo> removeSet(String exerciseId, {String? setId}) async {
     data.command();
     final exercise = _exercise(exerciseId);
-    final set = removableSet(exercise);
-    if (set == null) return () async {};
+    final set = setId == null
+        ? removableSet(exercise)
+        : exercise.sets.where((set) => set.id == setId).firstOrNull;
+    if (set == null || exercise.sets.length < 2) return () async {};
     final at = exercise.sets.indexOf(set);
     final before = data.running!.currentExerciseId;
-    final left = _copyExercise(exercise, [...exercise.sets]..removeAt(at));
+    var sets = [...exercise.sets]..removeAt(at);
+    if (set.logged != null && set.kind.isMeasured) {
+      sets = _withoutTakenOver(sets);
+    }
+    final left = _copyExercise(exercise, sets);
     final exercises = _replaced(left);
+    final draft = data.drafts.of(set);
     data.drafts.drop([set]);
+    final finished = set.logged == null && left.isDone;
+    final putBack = _afterRemoval(exercises, exercise, set);
     _update(
       exercises,
-      currentId: before == exerciseId && left.isDone
+      currentId: before == exerciseId && finished
           ? _nextOpen(exercises, exerciseId)
           : before,
     );
+    final session = data.running!.id;
     return () async {
+      if (data.running?.id != session) return;
       final now = _exercise(exerciseId);
+      if (now.sets.any((s) => s.id == set.id)) return;
+      final back = [...now.sets]..insert(min(at, now.sets.length), set);
+      data.drafts.keep(set, draft);
+      putBack();
       _update(
         _replaced(
           _copyExercise(
             now,
-            [...now.sets]..insert(min(at, now.sets.length), set),
+            set.logged != null && set.kind.isMeasured
+                ? _takenOverAgain(now, back, at)
+                : back,
           ),
         ),
         currentId: before,
       );
     };
+  }
+
+  /// [sets] with the weight of the logged set at [index] passed on again.
+  List<SessionSet> _takenOverAgain(
+    SessionExercise exercise,
+    List<SessionSet> sets,
+    int index,
+  ) {
+    final place = min(index, sets.length - 1);
+    return _withTakenOver(
+      _copyExercise(exercise, sets),
+      place,
+      sets[place].logged!,
+    );
+  }
+
+  /// Like the real store: ends the clock of the removed set, the break after it
+  /// or after the last open one, and the time of the last set.
+  void Function() _afterRemoval(
+    List<SessionExercise> exercises,
+    SessionExercise before,
+    SessionSet set,
+  ) {
+    final sets = exercises.expand((e) => e.sets);
+    final isUp = before.sets.where((s) => s.logged == null).firstOrNull == set;
+    final clock = isUp ? data.clocks.remove(before.id) : null;
+    final ends =
+        set.id == data.restSetId || sets.every((s) => s.logged != null);
+    final rest = ends ? data.rest : null;
+    if (ends) data.rest = null;
+    final lastLoggedAt = data.running!.lastLoggedAt;
+    final isNoneLogged = sets.every((s) => s.logged == null);
+    if (isNoneLogged) _forgetLastLogged();
+    final after = data.running!.lastLoggedAt;
+
+    return () {
+      if (clock != null) data.clocks.putIfAbsent(before.id, () => clock);
+      if (data.running!.lastLoggedAt != after) return;
+      _update(data.running!.exercises, lastLoggedAt: lastLoggedAt);
+      data.rest ??= rest;
+    };
+  }
+
+  void _forgetLastLogged() {
+    final workout = data.running!;
+    data.running = RunningWorkout(
+      id: workout.id,
+      planId: workout.planId,
+      name: workout.name,
+      style: workout.style,
+      color: workout.color,
+      coverImage: workout.coverImage,
+      startedAt: workout.startedAt,
+      exercises: workout.exercises,
+      currentExerciseId: workout.currentExerciseId,
+    );
+  }
+
+  @override
+  Future<void> changeSet(
+    String exerciseId,
+    String setId,
+    SetEntry entry,
+  ) async {
+    data.command();
+    final exercise = _exercise(exerciseId);
+    final set = exercise.sets.where((set) => set.id == setId).firstOrNull;
+    if (set == null || set.logged != null) return;
+    if (exercise.exercise.kind == ExerciseKind.cardio) return;
+    data.drafts.drop([set]);
+    final shown = strengthStart(
+      exercise.exercise,
+      set,
+      data.profile?.unit ?? WeightUnit.kg,
+    );
+    final isSame = entry.kg == shown.kg && entry.reps == shown.reps;
+    if (isSame && !set.isChanged) return data.changed();
+    final changed = SessionSet(
+      id: set.id,
+      planned: set.planned.copyWith(kg: entry.kg, reps: entry.reps),
+      goalReps: entry.reps == shown.reps ? set.goalReps : entry.reps,
+      hasOwnReps: set.hasOwnReps || entry.reps != shown.reps,
+      last: set.last,
+      isPrefilled: true,
+      isChanged: true,
+    );
+    _update(
+      _replaced(
+        _copyExercise(exercise, [
+          for (final s in exercise.sets) s.id == setId ? changed : s,
+        ]),
+      ),
+    );
   }
 
   @override
@@ -309,6 +454,8 @@ class SampleSessionStore extends SampleStore implements SessionStore {
               logged: set.logged?.copyWith(kind: kinds[index]),
               goalReps: set.goalReps,
               isPrefilled: set.isPrefilled,
+              isChanged: set.isChanged,
+              hasOwnReps: set.hasOwnReps,
               last: sameSetOf(history, kinds, index),
             ),
         ]),
@@ -553,6 +700,7 @@ class SampleSessionStore extends SampleStore implements SessionStore {
       ..askedFor = null
       ..clocks.clear()
       ..drafts.clear()
+      ..untaken.clear()
       ..plates.clear()
       ..changed();
   }
@@ -722,4 +870,6 @@ SessionSet _copySet(SessionSet set, {SetEntry? planned, SetEntry? logged}) =>
       last: set.last,
       goalReps: set.goalReps,
       isPrefilled: set.isPrefilled,
+      isChanged: set.isChanged,
+      hasOwnReps: set.hasOwnReps,
     );

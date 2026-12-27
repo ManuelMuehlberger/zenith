@@ -152,8 +152,15 @@ abstract interface class SessionStore implements Listenable {
   /// else like the last of its kind, else like the last normal set.
   Future<void> addSet(String exerciseId, {SetKind kind = SetKind.normal});
 
-  /// Takes out [removableSet], and does nothing without one.
-  Future<Undo> removeSet(String exerciseId);
+  /// Takes out the set [setId], logged or not, without it [removableSet]. The
+  /// only set of an exercise stays. A break ends with the set it follows, and
+  /// when no set is open anymore.
+  Future<Undo> removeSet(String exerciseId, {String? setId});
+
+  /// Changes a set that is not logged: what it starts with. It no longer takes
+  /// over a logged weight. For a logged one there is [correctSet]. Cardio sets
+  /// stay as they are.
+  Future<void> changeSet(String exerciseId, String setId, SetEntry entry);
 
   /// Changes the kind of a set, logged or not. It keeps its place and values.
   Future<void> setKind(String exerciseId, String setId, SetKind kind);

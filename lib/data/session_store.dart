@@ -25,6 +25,7 @@ import '../services/user_service.dart';
 import '../services/workout_session_service.dart';
 import 'live_sync.dart';
 import 'rest_timer.dart';
+import 'serial_queue.dart';
 import 'session_mapping.dart';
 
 /// Sets, reps and cardio time of an exercise that joins a running workout.
@@ -158,6 +159,9 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   /// Unlike [rest] this stays after the end, for the live card: until the next
   /// set is logged, the rest is skipped or a cardio clock starts.
   RestTimer? _lastRest;
+
+  /// The set that [_lastRest] follows.
+  String? _restSetId;
   PlanTrace? _trace;
 
   /// The number of the last tap on the live card that is stored.
@@ -176,6 +180,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   /// By exercise id. At most one of them runs.
   final Map<String, CardioClock> _clocks = {};
   final SetDrafts _drafts = SetDrafts();
+  final _aheads = SerialQueue();
   final Map<String, List<SetEntry>> _last = {};
   final Map<String, List<double>> _plates = {};
   Future<PastWorkout>? _finishing;
@@ -320,6 +325,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
         await _logTapped(exercise!, set, tap);
         if (isNewest) {
           _lastLoggedAt = tap.at;
+          _restSetId = tap.setId;
           _restore(tap.rest);
         }
       }
@@ -402,6 +408,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
       _keptAt = memory.keptAt;
       _askedFor = memory.askedFor;
       _trace = memory.trace;
+      _restSetId = memory.restSetId;
       _restore(memory.rest);
       if (memory.currentExerciseId case final id?) {
         await _service.selectExercise(id);
@@ -544,6 +551,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     if (logged == null) return;
 
     _lastLoggedAt = now();
+    _restSetId = open.id;
     _clocks.remove(exerciseId);
     if (isCardio || !logged.hasOpenSets || !_isRestTimerOn()) {
       _countdown.clear();
@@ -625,17 +633,93 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   }
 
   @override
-  Future<Undo> removeSet(String exerciseId) async {
-    final exercise = _exercise(exerciseId);
-    final set = exercise == null ? null : removableSet(exercise);
-    if (set != null) _drafts.drop([set]);
-    final removed = await _service.removeSet(exerciseId);
-    await _remember();
-    return () async {
-      if (removed == null) return;
-      await _service.restoreSet(removed);
-      await _remember();
+  Future<Undo> removeSet(String exerciseId, {String? setId}) =>
+      _together(() async {
+        final exercise = _exercise(exerciseId);
+        final set = exercise == null
+            ? null
+            : setId == null
+            ? removableSet(exercise)
+            : exercise.sets.where((set) => set.id == setId).firstOrNull;
+        final draft = set == null ? null : _drafts.of(set);
+        final removed = set == null
+            ? null
+            : await _service.removeSet(exerciseId, setId: set.id);
+        if (removed == null) return () async {};
+        _drafts.drop([set!]);
+        final putBack = _afterRemoval(exercise!, set);
+        notifyListeners();
+        await _remember();
+        return () => _together(() async {
+          if (_service.currentSession?.id != removed.sessionId) return;
+          await _service.restoreSet(removed);
+          final restored = _exercise(
+            exerciseId,
+          )?.sets.where((s) => s.id == set.id).firstOrNull;
+          if (restored == null) return;
+          _drafts.keep(restored, draft);
+          putBack();
+          notifyListeners();
+          await _remember();
+        });
+      });
+
+  /// Ends what went with the removed [set] of [before]: the clock of its cardio
+  /// set, the break after it or after the last open set, and the time of the
+  /// last set when none is logged anymore. Returns what puts that back, as far
+  /// as nothing else happened since.
+  VoidCallback _afterRemoval(SessionExercise before, SessionSet set) {
+    final exercises = current!.exercises;
+    final sets = exercises.expand((e) => e.sets);
+    final isUp = before.sets.where((s) => s.logged == null).firstOrNull == set;
+    final clock = isUp ? _clocks.remove(before.id) : null;
+    final ends = set.id == _restSetId || sets.every((s) => s.logged != null);
+    final rest = ends ? _lastRest : null;
+    if (ends) {
+      _countdown.clear();
+      _lastRest = null;
+    }
+    final lastLoggedAt = _lastLoggedAt;
+    final isNoneLogged = sets.every((s) => s.logged == null);
+    if (isNoneLogged) _lastLoggedAt = null;
+    final after = _lastLoggedAt;
+
+    return () {
+      if (clock != null && !_clocks.containsKey(before.id)) {
+        _clocks[before.id] = cardio == null ? clock : clock.pausedAt(now());
+      }
+      if (_lastLoggedAt != after) return;
+      _lastLoggedAt = lastLoggedAt;
+      if (rest != null && _lastRest == null && cardio == null) _restore(rest);
     };
+  }
+
+  /// A turning wheel changes a set faster than it is written, so each change
+  /// is compared with the one before.
+  @override
+  Future<void> changeSet(String exerciseId, String setId, SetEntry entry) =>
+      _aheads.run(() => _changeSet(exerciseId, setId, entry));
+
+  Future<void> _changeSet(
+    String exerciseId,
+    String setId,
+    SetEntry entry,
+  ) async {
+    final exercise = _exercise(exerciseId);
+    final set = exercise?.sets.where((set) => set.id == setId).firstOrNull;
+    if (set == null || set.logged != null) return;
+    if (exercise!.exercise.kind == ExerciseKind.cardio) return;
+    _drafts.drop([set]);
+    final shown = strengthStart(exercise.exercise, set, _unit());
+    // Else nothing was entered, and the set still takes over a logged weight.
+    final isSame = entry.kg == shown.kg && entry.reps == shown.reps;
+    if (isSame && !set.isChanged) return notifyListeners();
+    await _service.changeSet(
+      exerciseId,
+      setId,
+      weight: entry.kg,
+      reps: entry.reps == shown.reps ? null : entry.reps,
+    );
   }
 
   @override
@@ -712,7 +796,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
                 // A warm-up or wind-down takes no weight: it starts with its
                 // own of last time.
                 : SetEntry.strength(
-                    reps: set.targetReps ?? _newReps,
+                    reps: set.changedReps ?? set.targetReps ?? _newReps,
                     kg: set.kind.isMeasured ? kg : 0,
                     kind: set.kind,
                   ),
@@ -903,6 +987,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     currentExerciseId: _currentExerciseId,
     lastLoggedAt: _lastLoggedAt,
     rest: _lastRest,
+    restSetId: _restSetId,
     clocks: _clocks.values.toList(),
     appliedTap: appliedTap ?? _appliedTap,
     keptAt: _keptAt,
@@ -914,6 +999,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   void _forget() {
     _countdown.clear();
     _lastRest = null;
+    _restSetId = null;
     _appliedTap = 0;
     _clocks.clear();
     _drafts.clear();

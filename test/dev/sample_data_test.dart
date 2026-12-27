@@ -78,4 +78,9 @@ void main() {
     expect(data.lastSets(bench, planId: 'push-day'), data.lastSets(bench));
     expect(data.lastSets(bench, planId: 'gone'), data.lastSets(bench));
   });
+
+  test('no set has taken over a weight yet', () {
+    expect(data.untaken, isEmpty);
+    expect(data.restSetId, isNull);
+  });
 }

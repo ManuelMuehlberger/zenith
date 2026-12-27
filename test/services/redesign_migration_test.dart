@@ -403,6 +403,8 @@ void main() {
       'topReps',
       'startReps',
       'startWeight',
+      'changedReps',
+      'changedWeight',
     };
 
     Map<String, Object?> kept(Map<String, Object?> row) => {

@@ -6,6 +6,7 @@ import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/models/workout.dart';
 import 'package:zenith/models/workout_exercise.dart';
+import 'package:zenith/models/workout_set.dart';
 
 import '../helpers/test_database.dart';
 
@@ -207,5 +208,43 @@ void main() {
     );
 
     expect(starts, [null]);
+  });
+
+  test('a set changed ahead starts with that and names it as goal', () {
+    final workout = Workout(
+      id: 'w',
+      name: 'Push day',
+      startedAt: DateTime(2026, 6, 1),
+      exercises: [
+        WorkoutExercise(
+          workoutId: 'w',
+          exerciseSlug: 'bench-press',
+          sets: [
+            WorkoutSet(
+              workoutExerciseId: 'e',
+              setIndex: 0,
+              targetReps: 8,
+              targetWeight: 60,
+              changedReps: 5,
+              changedWeight: 0,
+            ),
+          ],
+        ),
+      ],
+    );
+
+    final set = runningWorkoutOf(
+      workout,
+      currentExerciseId: null,
+      lastLoggedAt: null,
+      last: const {},
+      defaultRestSeconds: 90,
+    ).exercises.single.sets.single;
+
+    expect((set.planned.kg, set.planned.reps, set.goalReps), (0, 5, 5));
+    expect(
+      (set.isChanged, set.hasOwnReps, set.isPrefilled),
+      (true, true, true),
+    );
   });
 }

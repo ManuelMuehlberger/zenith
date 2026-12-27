@@ -179,4 +179,11 @@ void main() {
       expect(await SessionMemory.read(), isNull);
     });
   });
+
+  test('keeps the set the rest follows', () async {
+    SharedPreferences.setMockInitialValues({});
+    await const SessionMemory(workoutId: 'w', restSetId: 's').write();
+
+    expect((await SessionMemory.read())!.restSetId, 's');
+  });
 }

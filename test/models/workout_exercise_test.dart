@@ -217,4 +217,24 @@ void main() {
     expect((even.isPlannedUniform, even.plannedWeightOf(1)), (true, 70.0));
     expect(ramp.isPlannedUniform, isFalse);
   });
+
+  test('a weight changed ahead holds, the others take over as before', () {
+    WorkoutSet set(int index, {bool done = false, double? changed}) =>
+        WorkoutSet(
+          workoutExerciseId: 'e',
+          setIndex: index,
+          targetWeight: 60,
+          actualWeight: done ? 70 : null,
+          changedWeight: changed,
+          isCompleted: done,
+        );
+    final exercise = WorkoutExercise(
+      workoutTemplateId: 't',
+      exerciseSlug: 'bench-press',
+      sets: [set(0, done: true), set(1, changed: 50), set(2)],
+    );
+
+    expect(exercise.plannedWeightOf(1), 50);
+    expect(exercise.plannedWeightOf(2), 70);
+  });
 }

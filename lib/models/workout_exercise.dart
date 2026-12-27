@@ -66,6 +66,9 @@ class WorkoutExercise {
   /// one. What is stored stays, so that this is still known after a restart.
   double? plannedWeightOf(int index) {
     final set = sets[index];
+    // One entered ahead holds. It does not count for [isPlannedUniform], so
+    // the others go on as before.
+    if (set.changedWeight != null) return set.changedWeight;
     if (!set.isCompleted && set.kind.isMeasured && isPlannedUniform) {
       for (var i = index - 1; i >= 0; i--) {
         final before = sets[i];

@@ -69,6 +69,12 @@ class SampleData extends ChangeNotifier {
   final plates = <String, List<double>>{};
   final drafts = SetDrafts();
 
+  /// By set id: what an open set had before it took over a logged weight.
+  final untaken = <String, SetEntry>{};
+
+  /// The set the rest follows.
+  String? restSetId;
+
   /// The exercises that were switched out, oldest first.
   final switches = <ExerciseSwitch>[];
   int _ids = 0;

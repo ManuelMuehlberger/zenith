@@ -294,15 +294,28 @@ class RunningController extends ChangeNotifier {
     );
   }
 
-  /// Null when it did not work.
-  Future<Undo?> removeSet(String exerciseId) async {
-    _correct(null);
+  /// Null when it did not work. Without [setId] the last open set goes.
+  Future<Undo?> removeSet(String exerciseId, {String? setId}) async {
+    if (setId == null || setId == _correcting) _correct(null);
     Undo? undo;
     await _run(
-      () async => undo = await session.removeSet(exerciseId),
+      () async => undo = await session.removeSet(exerciseId, setId: setId),
       "Couldn't remove the set",
     );
     return undo;
+  }
+
+  /// Changes what a set that is not logged starts with.
+  Future<void> changeAhead(
+    String exerciseId,
+    SessionSet set,
+    SetEntry entry,
+  ) async {
+    await _run(
+      () => session.changeSet(exerciseId, set.id, entry),
+      "Couldn't change the set",
+    );
+    _drafts._changed();
   }
 
   Future<void> add(ExerciseInfo exercise) =>

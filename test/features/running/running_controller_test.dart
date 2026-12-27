@@ -234,4 +234,53 @@ void main() {
     final now = controller.entryOf(changed);
     expect((now.kg, now.reps), (shown.kg, shown.reps));
   });
+
+  test('removes any set by its id, and Undo brings it back', () async {
+    start(SampleVariant.running);
+    final exercise = controller.workout!.exercises[1];
+    final first = exercise.sets.first.id;
+
+    final undo = await controller.removeSet(exercise.id, setId: first);
+
+    expect(controller.setOf(exercise.id, first), isNull);
+    await controller.undo(undo!);
+    expect(controller.setOf(exercise.id, first), isNotNull);
+    expect(failures, isEmpty);
+  });
+
+  test('changes a coming set and tells what shows its numbers', () async {
+    start(SampleVariant.running);
+    var drawn = 0;
+    controller.drafts.addListener(() => drawn++);
+    final exercise = controller.workout!.exercises[1];
+    final set = exercise.sets.last;
+
+    await controller.changeAhead(
+      exercise.id,
+      set,
+      const SetEntry.strength(reps: 3, kg: 42.5),
+    );
+
+    final changed = controller.setOf(exercise.id, set.id)!;
+    expect(controller.entryOf(changed).kg, 42.5);
+    expect((changed.planned.reps, changed.isChanged), (3, true));
+    expect(drawn, 1);
+  });
+
+  testWidgets('the great jump goes with its removed set', (tester) async {
+    start(SampleVariant.running);
+    greatJump((stores.session as SampleSessionStore).data, logged: 0);
+    final squat = controller.workout!.exercises.first;
+    await stores.session.logSet(
+      squat.id,
+      const SetEntry.strength(reps: 5, kg: 100),
+    );
+    await tester.pump();
+    expect(controller.jump!.setId, squat.sets.first.id);
+
+    await controller.removeSet(squat.id, setId: squat.sets.first.id);
+    await tester.pump();
+
+    expect(controller.jump, isNull);
+  });
 }

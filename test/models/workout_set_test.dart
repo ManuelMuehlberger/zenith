@@ -177,4 +177,18 @@ void main() {
     expect((started.targetReps, started.targetWeight), (8, 60.0));
     expect(started.copyWith(startWeight: null).weight, 60);
   });
+
+  test('keeps what was changed ahead', () {
+    final set = WorkoutSet(
+      workoutExerciseId: 'e',
+      setIndex: 0,
+      changedReps: 5,
+      changedWeight: 62.5,
+    );
+    final read = WorkoutSet.fromMap(set.toMap());
+
+    expect((read.changedReps, read.changedWeight), (5, 62.5));
+    expect(read.copyWith(setIndex: 1).changedWeight, 62.5);
+    expect(read.copyWith(changedWeight: null).changedWeight, isNull);
+  });
 }

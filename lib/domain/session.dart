@@ -13,6 +13,8 @@ class SessionSet {
     this.last,
     int? goalReps,
     this.isPrefilled = false,
+    this.isChanged = false,
+    this.hasOwnReps = false,
   }) : _goalReps = goalReps;
   final String id;
 
@@ -24,6 +26,14 @@ class SessionSet {
 
   /// Whether [planned] holds what was taken from last time, see `setStarts`.
   final bool isPrefilled;
+
+  /// Whether [planned] holds what was entered ahead. It then does not take over
+  /// a logged weight.
+  final bool isChanged;
+
+  /// Whether the reps were among it. [goalReps] are those then, and the goal
+  /// is no range.
+  final bool hasOwnReps;
 
   /// The planned reps, which "Goal" names. They can be others than those the
   /// set starts with.

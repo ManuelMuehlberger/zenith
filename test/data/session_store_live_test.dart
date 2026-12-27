@@ -218,6 +218,64 @@ void main() {
     });
   });
 
+  group('a changed or removed set', () {
+    String setId(int index) => store.current!.exercises.first.sets[index].id;
+    String get() => store.current!.exercises.first.id;
+
+    test('the lock screen shows and logs the changed values', () async {
+      await start(_push);
+      await store.changeSet(
+        get(),
+        setId(1),
+        const SetEntry.strength(reps: 5, kg: 40),
+      );
+      tap(LiveAction.log);
+      await pumpEventQueue();
+      pass(1);
+      expect(tap(LiveAction.skip), isTrue);
+      await pumpEventQueue();
+      expect(phone.faceAt(now)['big'], '40 kg × 5');
+      await kill();
+
+      pass(1);
+      expect(tap(LiveAction.log), isTrue);
+      await reopen();
+
+      expect(logged().first, [(10, 60.0), (5, 40.0), null]);
+      // The third one took over the first, not the changed one.
+      expect(store.current!.exercises.first.sets[2].planned.kg, 40);
+    });
+
+    test('a removed next set leaves the card and ends nothing', () async {
+      await start(_push);
+      await store.logSet(get(), _ten);
+      await pumpEventQueue();
+
+      await store.removeSet(get(), setId: setId(1));
+      await pumpEventQueue();
+
+      expect(phone.modeAt(now), 'rest');
+      expect(phone.step['set'], setId(1));
+    });
+
+    test('removing the set of the break shows the next one', () async {
+      await start(_push);
+      await store.logSet(get(), _ten);
+      await pumpEventQueue();
+      phone.shown.clear();
+
+      final undo = await store.removeSet(get(), setId: setId(0));
+      await pumpEventQueue();
+
+      expect(phone.shown, hasLength(1));
+      expect(phone.modeAt(now), 'work');
+      expect(phone.step['set'], setId(0));
+      await undo();
+      await pumpEventQueue();
+      expect(phone.modeAt(now), 'rest');
+    });
+  });
+
   group('taps with the app closed', () {
     test('log sets across exercises, at their times', () async {
       await start(_push);
@@ -265,7 +323,8 @@ void main() {
       tap(LiveAction.log);
       pass(100);
       expect(phone.faceAt(now)['big'], '62.5 kg × 8');
-      tap(LiveAction.log);
+      pass(1);
+      expect(tap(LiveAction.log), isTrue);
       await reopen();
 
       expect(logged().first, [(9, 62.5), (8, 62.5), null]);

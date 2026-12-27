@@ -444,4 +444,48 @@ void main() {
       expect(steps.take(4).map((step) => step.entry.kg), [20, 40, 40, 30]);
     });
   });
+
+  test('a set changed ahead takes no weight of the set before it', () {
+    const open = SetEntry.strength(reps: 8, kg: 60);
+    const own = SetEntry.strength(reps: 5, kg: 40);
+    final card = liveCardOf(
+      RunningWorkout(
+        id: 'w',
+        name: 'Push day',
+        style: CoverStyle.rings,
+        color: CoverColor.steel,
+        startedAt: DateTime(2026, 6, 1),
+        currentExerciseId: 'e',
+        exercises: const [
+          SessionExercise(
+            id: 'e',
+            exercise: ExerciseInfo(
+              id: 'bench',
+              name: 'Bench',
+              kind: ExerciseKind.strength,
+              equipment: Equipment.barbell,
+            ),
+            restSeconds: 90,
+            takesOverWeight: true,
+            sets: [
+              SessionSet(id: '1', planned: open),
+              SessionSet(id: '2', planned: own, isChanged: true),
+              SessionSet(id: '3', planned: open),
+            ],
+          ),
+        ],
+      ),
+      unit: WeightUnit.kg,
+      restTimer: true,
+      clockOf: (_) => null,
+      draftOf: (set) =>
+          set.id == '1' ? const SetEntry.strength(reps: 8, kg: 70) : null,
+    );
+
+    // The third one follows the changed one, which passes its weight on.
+    expect(
+      [for (final step in card.steps.take(3)) step.entry.kg],
+      [70, 40, 40],
+    );
+  });
 }
