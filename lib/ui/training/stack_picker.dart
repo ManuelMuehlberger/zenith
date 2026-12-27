@@ -116,10 +116,10 @@ class _StackPickerState extends State<StackPicker>
     super.dispose();
   }
 
-  void _send(double shown) {
+  void _send(double shown, {bool vibrate = true}) {
     final next = shown.clamp(0.0, heaviestShown);
     if (next == _shown) return;
-    unawaited(Haptics.lightImpact());
+    if (vibrate) unawaited(Haptics.lightImpact());
     widget.onChanged(next / weightIn(1, widget.unit));
   }
 
@@ -128,7 +128,7 @@ class _StackPickerState extends State<StackPicker>
   /// The plates follow the finger: upwards leads to the heavier ones.
   void _go(int places) {
     if (places == 0) return;
-    _pin((places < 0 ? _under : _pinned) + places);
+    _send(_at((places < 0 ? _under : _pinned) + places), vibrate: false);
   }
 
   void _hold(bool held) {
@@ -146,7 +146,9 @@ class _StackPickerState extends State<StackPicker>
 
   void _end(DragEndDetails details) {
     _hold(false);
-    _go(-_drag.flick(details.primaryVelocity ?? 0));
+    // Keep direct dragging one to one and limit the glide after release.
+    final speed = (details.primaryVelocity ?? 0) * .4;
+    _go(-_drag.flick(speed).clamp(-3, 3));
   }
 
   @override

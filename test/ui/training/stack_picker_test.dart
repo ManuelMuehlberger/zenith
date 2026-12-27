@@ -1,4 +1,5 @@
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/exercise.dart';
@@ -105,13 +106,27 @@ void main() {
     expect((_scene(tester).motion.at, _scene(tester).motion.pin), (7, 1));
   });
 
-  testWidgets('a flick goes on', (tester) async {
+  testWidgets('a flick glides only a few plates without repeated buzzes', (
+    tester,
+  ) async {
+    final felt = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'HapticFeedback.vibrate') felt.add(call.arguments);
+        return null;
+      },
+    );
     await pumpZ(tester, const _Parent());
 
     await tester.flingFrom(_plate(tester, 0), const Offset(0, -80), 1500);
     await tester.pumpAndSettle();
 
-    expect(_kg(tester), greaterThan(60));
+    expect(_kg(tester), inInclusiveRange(55, 65));
+    expect(felt, isEmpty);
+    await tester.tapAt(_plate(tester, 1));
+    await tester.pumpAndSettle();
+    expect(felt, hasLength(1));
   });
 
   testWidgets('the pin is out while a finger holds the stack', (tester) async {
