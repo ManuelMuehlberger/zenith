@@ -12,11 +12,17 @@ enum AwardKind {
   record('New bests'),
   workouts('Workouts'),
   weeks('Weeks in a row'),
-  bodyWeight('Times your body weight'),
+  bodyWeight(
+    'Lifts and your body weight',
+    'Your heaviest lift, compared with what you weigh',
+  ),
   lifted('Weight lifted');
 
-  const AwardKind(this.title);
+  const AwardKind(this.title, [this.note]);
   final String title;
+
+  /// Says what the kind is for, where its title does not.
+  final String? note;
 }
 
 /// Of two medals of the same day the rarer one is the newest.
@@ -131,6 +137,14 @@ class AchievementData {
   /// The medals one workout reached, rarest first. New bests are not in it.
   static List<Award> reachedBy(AppStores stores, WorkoutMilestones reached) =>
       _Reader(stores, first: reached.first).reachedBy(reached);
+
+  /// The medal of [best], the newest of its exercise, also of a workout that is
+  /// not saved yet.
+  static Award recordOf(AppStores stores, NewBest best) => _Reader(
+    stores,
+    first: null,
+    report: stores.insights.achievements(),
+  )._record(best, {best});
 
   /// The newest new best of each exercise, newest first.
   final List<Award> latest;
@@ -281,7 +295,8 @@ class _Reader {
       day: best.date,
       line: '${weight(best.kg)}, ${_after(best.date)}',
       about: latest.contains(best)
-          ? '${countText(best.count, 'new best')} ${_since(_firstBests[best.exercise.id]!)}'
+          ? '${countText(best.count, 'new best')} '
+                '${_since(_firstBests[best.exercise.id] ?? best.date)}'
           : 'New best number ${best.count}',
       big: weight(best.kg),
       under: dayText(best.date, today),

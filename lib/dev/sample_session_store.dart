@@ -340,7 +340,7 @@ class SampleSessionStore extends SampleStore implements SessionStore {
     // A switched exercise keeps the way, with its own weight.
     final added = sessionExercise(
       data,
-      plannedExercise(data, replacement).copyWith(
+      plannedExercise(data, replacement, usual: false).copyWith(
         way: old.topReps == null ? null : WeightWay.climbs,
         topReps: old.topReps,
       ),

@@ -118,15 +118,14 @@ void main() {
     expect(stores.plans.draftPlan().style, isNot(draft.style));
   });
 
-  test('a new exercise gets 3 sets of 10 at the best weight', () {
+  test('a new exercise is done as usual, at the best weight', () {
     PlannedExercise planned(String id) =>
         stores.plans.plannedFor(stores.exercises.byId(id)!);
 
-    expect(planned('bench-press').sets.map((s) => (s.reps, s.kg)), [
-      (10, 60),
-      (10, 60),
-      (10, 60),
-    ]);
+    expect(
+      planned('bench-press').sets.map((s) => (s.reps, s.kg)),
+      List.filled(4, (8, 60)),
+    );
     expect(planned('plank').sets.first.kg, 0);
     expect(planned('treadmill').sets.single.seconds, 600);
     expect(planned('treadmill').sets.single.level, 5);

@@ -96,4 +96,27 @@ void main() {
     expect(fill, ZColors.dark.fill);
     expect(fill, isNot(ZColors.dark.card));
   });
+
+  testWidgets('a field of several lines keeps them all in view', (
+    tester,
+  ) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    Future<double> below(int lines, {double textScale = 1}) async {
+      await pumpZ(
+        tester,
+        ZTextField(label: 'Note', controller: controller, maxLines: lines),
+        textScale: textScale,
+      );
+      return tester
+          .widget<EditableText>(find.byType(EditableText))
+          .scrollPadding
+          .bottom;
+    }
+
+    expect(await below(1), 20);
+    final three = await below(3);
+    expect(three, greaterThan(20 + 2 * 17));
+    expect(await below(3, textScale: 2), greaterThan(three + 2 * 17));
+  });
 }

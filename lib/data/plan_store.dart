@@ -8,6 +8,7 @@ import '../domain/history.dart';
 import '../domain/plan.dart';
 import '../domain/plan_saving.dart';
 import '../domain/stores.dart';
+import '../domain/usual_sets.dart';
 import '../models/workout_folder.dart';
 import '../services/dao/plan_dao.dart';
 import '../services/dao/plan_draft_dao.dart';
@@ -17,12 +18,6 @@ import 'exercise_store.dart';
 import 'plan_mapping.dart';
 import 'serial_queue.dart';
 import 'starter_plans.dart';
-
-/// Sets, reps and cardio values of an exercise that joins a plan.
-const _newSets = 3;
-const _newReps = 10;
-const _newCardioSeconds = 600;
-const _newLevel = 5;
 
 // The order in which new workouts get their covers (CV4).
 const _styles = [
@@ -43,7 +38,9 @@ class StoredPlanStore extends ChangeNotifier implements PlanStore {
     required this.history,
     required this.profile,
     WorkoutTemplateService? service,
-  }) : _service = service ?? WorkoutTemplateService.instance {
+    DateTime Function()? now,
+  }) : _service = service ?? WorkoutTemplateService.instance,
+       _now = now ?? DateTime.now {
     history.addListener(notifyListeners);
   }
 
@@ -51,6 +48,7 @@ class StoredPlanStore extends ChangeNotifier implements PlanStore {
   final HistoryStore history;
   final ProfileStore profile;
   final WorkoutTemplateService _service;
+  final DateTime Function() _now;
   final Logger _logger = Logger('StoredPlanStore');
   final SerialQueue _queue = SerialQueue();
   final PlanDraftDao _drafts = PlanDraftDao();
@@ -192,23 +190,25 @@ class StoredPlanStore extends ChangeNotifier implements PlanStore {
   );
 
   @override
-  PlannedExercise plannedFor(ExerciseInfo exercise) => PlannedExercise(
-    id: const Uuid().v4(),
-    exercise: exercise,
-    restSeconds: _restSeconds,
-    sets: List.unmodifiable(
-      exercise.kind == ExerciseKind.cardio
-          ? [
-              SetEntry.cardio(
-                seconds: _newCardioSeconds,
-                level: exercise.logsLevel ? _newLevel : 0,
-              ),
-            ]
-          : List.filled(
-              _newSets,
-              SetEntry.strength(reps: _newReps, kg: _lastBestKg(exercise.id)),
-            ),
-    ),
+  PlannedExercise plannedFor(ExerciseInfo exercise) {
+    final usual = usualFor(exercise, newLevel: exercise.logsLevel ? 5 : 0);
+    return PlannedExercise(
+      id: const Uuid().v4(),
+      exercise: exercise,
+      restSeconds: usual.restSeconds,
+      sets: usual.sets,
+    );
+  }
+
+  /// How the person does [exercise], see [usualSets].
+  UsualSets usualFor(ExerciseInfo exercise, {int newLevel = 0}) => usualSets(
+    exercise,
+    history: history.workouts,
+    today: _now(),
+    usualRest: _restSeconds,
+    plans: plans,
+    kg: _lastBestKg(exercise.id),
+    newLevel: newLevel,
   );
 
   /// The heaviest set of the last workout with this exercise.

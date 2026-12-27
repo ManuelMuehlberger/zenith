@@ -46,6 +46,27 @@ void main() {
     expect((set.targetReps, set.targetWeight), (null, null));
   });
 
+  test('a past exercise knows its rest and how many sets it had', () {
+    final open = exerciseWith([done(8, 60), unticked(8, 60)]);
+    final past = pastWorkoutOf(
+      completedWorkout(
+        DateTime(2026),
+        id: 'w',
+        exercises: [
+          open.copyWith(
+            sets: [
+              for (final set in open.sets) set.copyWith(targetRestSeconds: 150),
+            ],
+          ),
+        ],
+      ),
+      minutes: 30,
+    ).exercises.single;
+
+    // A set that was not finished is not among the logged ones.
+    expect((past.sets.length, past.plannedSets, past.restSeconds), (1, 2, 150));
+  });
+
   test('an exercise without details is shown under its slug', () {
     final past = pastWorkoutOf(
       Workout(

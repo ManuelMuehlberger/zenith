@@ -333,7 +333,9 @@ void main() {
         final added = stores.session.current!.exercises.single;
         await stores.session.logSet(added.id, added.sets.first.planned);
         stores.session.skipRest();
-        await stores.session.removeSet(added.id);
+        while (stores.session.current!.exercises.single.sets.length > 2) {
+          await stores.session.removeSet(added.id);
+        }
       },
     );
 

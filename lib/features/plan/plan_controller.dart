@@ -9,6 +9,7 @@ import '../../domain/later_writer.dart';
 import '../../domain/plan.dart';
 import '../../domain/plan_saving.dart';
 import '../../domain/stores.dart';
+import '../../domain/usual_sets.dart';
 
 /// The name of [style] as the screen says it.
 String styleName(CoverStyle style) =>
@@ -76,6 +77,9 @@ class PlanController extends ChangeNotifier {
   );
 
   WorkoutPlan get plan => _plan;
+
+  /// Whether the workout was made on this page.
+  bool get isNew => _before == null;
 
   /// Whether the workout is stored, or about to be.
   bool get stored => _holds(_plan);
@@ -327,7 +331,7 @@ class PlanController extends ChangeNotifier {
         old.exercise.kind == ExerciseKind.strength;
     final kg = next.equipment == Equipment.bodyweight
         ? 0.0
-        : fresh.sets.firstOrNull?.kg ?? 0;
+        : measuredSets(fresh.sets).firstOrNull?.kg ?? 0;
     _replace(
       plannedId,
       PlannedExercise(
@@ -336,8 +340,9 @@ class PlanController extends ChangeNotifier {
         restSeconds: old.restSeconds,
         way: keep ? old.way : WeightWay.last,
         topReps: keep ? old.topReps : null,
+        // Not the usual sets: a swap is not an added exercise.
         sets: !keep
-            ? fresh.sets
+            ? plainSets(next, kg: kg, level: next.logsLevel ? 5 : 0)
             : [
                 for (final set in old.sets)
                   // A warm-up or wind-down starts with its own of last time.

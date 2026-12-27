@@ -72,6 +72,9 @@ class FigureTones {
   /// Tones of the amounts, by share of the largest group.
   final Color none, light, medium, strong;
 
+  /// From nothing to the most.
+  List<Color> get heat => [none, light, medium, strong];
+
   /// The role of a muscle that helps. The main one is [FigurePalette.main].
   final Color helper;
 

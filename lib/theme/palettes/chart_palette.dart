@@ -61,7 +61,6 @@ class ChartTones {
     required this.onChosenBar,
     required this.foldLight,
     required this.foldLightShade,
-    required this.heat,
     required this.band,
     required this.usual,
     required this.track,
@@ -80,12 +79,6 @@ class ChartTones {
     onChosenBar: Color(0xFF141515),
     foldLight: Color(0xFFDDE0DB),
     foldLightShade: Color(0xFFF4F5F3),
-    heat: [
-      Color(0xFFE3E5E1),
-      Color(0xFFB4B9B4),
-      Color(0xFF737977),
-      ChartPalette.stair,
-    ],
     band: Color(0xB8FFFFFF),
     usual: Color(0xFFADB1AD),
     track: Color(0xFFE4E6E2),
@@ -104,12 +97,6 @@ class ChartTones {
     onChosenBar: Color(0xFF141515),
     foldLight: Color(0xFF2B2E2E),
     foldLightShade: Color(0xFF232626),
-    heat: [
-      Color(0xFF2C3030),
-      Color(0xFF5A605E),
-      Color(0xFF9AA09C),
-      Color(0xFFF4F5F2),
-    ],
     band: Color(0x2EFFD3C6),
     usual: Color(0xFF7C827E),
     track: Color(0xFF363A3A),
@@ -129,9 +116,6 @@ class ChartTones {
 
   /// The stripes of a time without an entry on a card, and every second pleat.
   final Color foldLight, foldLightShade;
-
-  /// How much a muscle did in one week or month, from nothing to the most.
-  final List<Color> heat;
 
   /// The usual amount behind bars, on peach.
   final Color band;

@@ -17,6 +17,7 @@ import '../domain/session.dart';
 import '../domain/set_drafts.dart';
 import '../domain/still_on.dart';
 import '../domain/stores.dart';
+import '../domain/usual_sets.dart';
 import '../models/workout_set.dart';
 import '../services/exercise_switch_service.dart';
 import '../services/live_activity_service.dart';
@@ -58,7 +59,9 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     Listenable? exerciseEdits,
     Future<void> Function(double kg)? saveBodyWeight,
     WorkoutPlan? Function(String id)? planOf,
+    UsualSets Function(ExerciseInfo exercise)? usual,
   }) : _planOf = planOf,
+       _usual = usual,
        _dumbbells = dumbbells ?? (() => null),
        _service = service ?? WorkoutSessionService.instance,
        _live = live ?? LiveActivityService.instance,
@@ -115,6 +118,9 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   final int Function() _defaultRestSeconds;
   final bool Function() _isRestTimerOn;
   final WeightUnit Function() _unit;
+
+  /// How an added exercise is usually done.
+  final UsualSets Function(ExerciseInfo exercise)? _usual;
 
   /// The sizes of the gym, by which a weight climbs.
   final Dumbbells? Function() _dumbbells;
@@ -641,17 +647,19 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   Future<void> addExercise(ExerciseInfo exercise) async {
     await _readLast({exercise.id}, planId: _planId);
     final isCardio = exercise.kind == ExerciseKind.cardio;
-    final target = setTargetOf(
-      isCardio
-          ? const SetEntry.cardio(seconds: _newCardioSeconds, level: 0)
-          : SetEntry.strength(reps: _newReps, kg: _bestLastKg(exercise.id)),
-      isCardio: isCardio,
-      restSeconds: _defaultRestSeconds(),
-    );
-    await _service.addPlannedExercise(
-      exercise.id,
-      List.filled(isCardio ? 1 : _newSets, target),
-    );
+    final usual =
+        _usual?.call(exercise) ??
+        (sets: plainSets(exercise), restSeconds: _defaultRestSeconds());
+    final kg = _bestLastKg(exercise.id);
+    await _service.addPlannedExercise(exercise.id, [
+      for (final set in usual.sets)
+        setTargetOf(
+          // A warm-up or wind-down starts with its own of last time.
+          isCardio ? set : set.copyWith(kg: set.kind.isMeasured ? kg : 0),
+          isCardio: isCardio,
+          restSeconds: usual.restSeconds,
+        ),
+    ]);
     await _fill(current?.exercises.lastOrNull);
     await _remember();
   }

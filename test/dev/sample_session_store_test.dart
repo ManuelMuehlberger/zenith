@@ -110,6 +110,18 @@ void main() {
     );
   });
 
+  test('an added exercise is done as usual, a swapped one is not', () async {
+    await session.startEmpty();
+    await session.addExercise(stores.exercises.byId('bench-press')!);
+    expect(exercise(0).sets, hasLength(4));
+
+    await session.swapExercise(
+      exercise(0).id,
+      stores.exercises.byId('barbell-row')!,
+    );
+    expect(exercise(0).sets, hasLength(3));
+  });
+
   test('an exercise is added, removed and restored', () async {
     await session.startEmpty();
     expect(session.current!.currentExerciseId, isNull);

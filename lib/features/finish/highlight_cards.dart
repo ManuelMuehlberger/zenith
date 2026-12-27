@@ -6,6 +6,7 @@ import '../../theme/zenith_tokens.dart';
 import '../../ui/awards.dart';
 import '../../ui/charts.dart';
 import '../../ui/medals.dart';
+import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
 import '../../ui/text_scale.dart';
 import 'finish_data.dart';
@@ -25,11 +26,15 @@ class Highlights extends StatelessWidget {
     required this.data,
     required this.reveal,
     required this.disc,
+    required this.onMedal,
     super.key,
   });
   final FinishData data;
   final Animation<double> reveal;
   final DiscPhase disc;
+
+  /// A tap on the medal tile.
+  final VoidCallback onMedal;
 
   Widget? _medal() {
     if (data.isFirst) {
@@ -40,6 +45,7 @@ class Highlights extends StatelessWidget {
         medal: Medal(look, size: _medalSize),
         title: 'First workout',
         lines: const ['Well done'],
+        onTap: onMedal,
       );
     }
     final bests = data.summary.newBests;
@@ -52,15 +58,18 @@ class Highlights extends StatelessWidget {
       equipment: best.exercise.equipment,
     );
     final look = MedalLook.newBest(value, count: best.count);
+    final amount = '$value ${data.unit.name}';
     return _MedalTile(
       reveal: reveal,
       ground: look.ground,
-      medal: Medal(look, size: _medalSize, label: '$value ${data.unit.name}'),
+      medal: Medal(look, size: _medalSize),
+      said: amount,
       title: 'New best',
       lines: [
         best.exercise.name,
         if (bests.length > 1) 'and ${bests.length - 1} more',
       ],
+      onTap: onMedal,
     );
   }
 
@@ -146,12 +155,18 @@ class _MedalTile extends StatelessWidget {
     required this.medal,
     required this.title,
     required this.lines,
+    required this.onTap,
+    this.said,
   });
   final Animation<double> reveal;
   final MedalGround ground;
   final Widget medal;
   final String title;
   final List<String> lines;
+  final VoidCallback onTap;
+
+  /// What a screen reader adds for the number on the medal.
+  final String? said;
 
   Color _title(ZColors z) => ground == MedalGround.peach ? z.onPeach : z.ink;
   Color _line(ZColors z) => switch (ground) {
@@ -160,7 +175,14 @@ class _MedalTile extends StatelessWidget {
   };
 
   @override
-  Widget build(BuildContext context) => _Tile(
+  Widget build(BuildContext context) => ZTap(
+    label: [title, ...lines, ?said].join(', '),
+    corner: ZSize.cardCorner,
+    onTap: onTap,
+    child: _content(context),
+  );
+
+  Widget _content(BuildContext context) => _Tile(
     ground: ground,
     children: [
       Center(

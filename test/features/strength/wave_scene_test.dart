@@ -78,6 +78,27 @@ void main() {
     expect(line.points.last.dy, closeTo(WaveLayout.top + 30, 1e-6));
   });
 
+  test('draws the line of Overall only while it is chosen', () {
+    expect(_model().scene.crest, isNull);
+    expect(_model(overallOnly: true, picked: 'a').scene.crest, isNull);
+
+    final model = _model(overallOnly: true);
+    final crest = model.scene.crest!;
+    expect(crest.color, WavePalette.ranked.first);
+    expect(crest.points.last.dy, closeTo(model.yOf(0.3), 1e-9));
+    expect(crest.widths.last, _model().scene.lines['a']!.widths.last);
+    expect(crest.widths.first, 3.5);
+    expect(model.scene.lines.values.map((l) => l.alpha), everyElement(0.5));
+  });
+
+  test('the line of Overall fades in and out with the change', () {
+    final (off, on) = (_model().scene, _model(overallOnly: true).scene);
+    expect(WaveScene.lerp(off, on, 0.25).crest!.alpha, 0.25);
+    expect(WaveScene.lerp(on, off, 0.25).crest!.alpha, 0.75);
+    expect(WaveScene.lerp(on, on, 0.5).crest!.alpha, 1);
+    expect(WaveScene.lerp(off, off, 0.5).crest, isNull);
+  });
+
   test('draws losses below the start line', () {
     final model = _model(
       all: [

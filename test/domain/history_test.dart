@@ -5,6 +5,21 @@ import 'package:zenith/domain/history.dart';
 import 'package:zenith/domain/plan.dart';
 
 void main() {
+  test('rest and planned sets of a past exercise can be unknown', () {
+    const exercise = PastExercise(
+      id: 'e',
+      exercise: ExerciseInfo(
+        id: 'bench',
+        name: 'Bench press',
+        kind: ExerciseKind.strength,
+        equipment: Equipment.barbell,
+      ),
+      sets: [],
+    );
+
+    expect((exercise.restSeconds, exercise.plannedSets), (null, null));
+  });
+
   test('a past workout adds up its sets and weight', () {
     final exercise = PastExercise(
       id: 'e',

@@ -10,6 +10,8 @@ Internal list of what comes after the redesign. Nothing here is in the app yet. 
 | **4** | [How-to animations](#4-how-to-animations) | Prototype, needs a lot of work | Better movements |
 | **5** | [Later ideas](#5-later-ideas) | Open | See there |
 
+What people said in tests, and what still needs a sketch, is in [user_testing.md](user_testing.md).
+
 ## 1. Before the first release
 
 - **Exercise list:** clarify the source and licence. The profile names "strengthlog.com/exercise-directory", the texts may not be free to use. Otherwise write new ones.
@@ -70,4 +72,6 @@ A figure shows how an exercise is done on its machine, locks included, for examp
 - Choosing the part of an own cover picture that is shown. Today it is the middle.
 - Entering a forgotten workout from the calendar.
 - Completing a past workout: add or remove an exercise, change the date, use the weight picker.
+- Perceived exertion of a finished workout, or of a set (user testing round 1, point 18).
+- Widgets for the home screen (user testing round 1, point 33). The weekly goal, the next workout and the calendar are the first candidates.
 - One answer to "am I getting stronger" across the finish page, Insights, Strength and the exercise page. Needs research first.

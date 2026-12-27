@@ -30,6 +30,7 @@ switches the data and opens every page and the component gallery.
 - [docs/design](docs/design/README.md): pictures, measurements, prototypes, data
 - [docs/redesign_contract.md](docs/redesign_contract.md): the shared code interface and what each folder may import
 - [docs/roadmap.md](docs/roadmap.md): what comes later, for example health sync
+- [docs/user_testing.md](docs/user_testing.md): what people said in tests, and what became of it
 - [docs/database_schema.md](docs/database_schema.md): the database and its upgrades
 
 ## Pictures

@@ -53,6 +53,7 @@ class WavePainter extends CustomPainter {
     for (final line in scene.lines.values) {
       _line(canvas, line, sx);
     }
+    _crest(canvas, sx);
     _labels(canvas, sx);
     _dates(canvas, sx);
     if (_past) _cursor(canvas, sx);
@@ -198,17 +199,30 @@ class WavePainter extends CustomPainter {
   Offset _at(WaveLine line, int k, double sx) =>
       Offset(line.points[k].dx * sx, line.points[k].dy);
 
+  /// It fades as a whole, so that nothing below it gets darker meanwhile.
+  void _crest(Canvas canvas, double sx) {
+    final crest = scene.crest;
+    if (crest == null || crest.alpha < 0.02) return;
+    canvas.saveLayer(
+      null,
+      Paint()..color = WavePalette.text.withValues(alpha: crest.alpha),
+    );
+    _line(canvas, crest.fade(1), sx);
+    canvas.restore();
+  }
+
   void _line(Canvas canvas, WaveLine line, double sx) {
     if (line.alpha < 0.02) return;
-    Color on(Color color) =>
-        Color.lerp(tones.ground, color, line.alpha.clamp(0, 1))!;
+    final alpha = line.alpha.clamp(0.0, 1.0);
+    Color on(Color color) => Color.lerp(tones.ground, color, alpha)!;
     bool later(int k) => (k - 0.5) / waveSteps > now;
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     if (!line.ranked) {
-      _faint(canvas, line, sx, paint, on);
+      // Seen through, or it would be a dark line across the hill.
+      _faint(canvas, line, sx, paint, (c) => c.withValues(alpha: alpha));
       return;
     }
     // An edge of the card's colour sets a shown wave off from the others.

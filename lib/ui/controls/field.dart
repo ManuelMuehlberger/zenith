@@ -116,6 +116,18 @@ class _ZTextFieldState extends State<ZTextField> {
     );
   }
 
+  /// Room kept in view around the caret. Below it, that of the other lines, so
+  /// that the keyboard covers no part of a field of several.
+  EdgeInsets _roomAround(BuildContext context) {
+    const around = EdgeInsets.all(20);
+    if (widget.maxLines == 1) return around;
+    final line =
+        MediaQuery.textScalerOf(context).scale(_style.fontSize!) *
+        _style.height!;
+    final below = (widget.maxLines - 1) * line + _padding.bottom;
+    return around + EdgeInsets.only(bottom: below);
+  }
+
   /// The ring is for keyboard and switch. A finger sees the cursor.
   void _onFocus(bool focused) => setState(() {
     _focused =
@@ -135,6 +147,7 @@ class _ZTextFieldState extends State<ZTextField> {
           maxLines: widget.maxLines,
           maxLength: widget.maxLength,
           onChanged: widget.onChanged,
+          scrollPadding: _roomAround(context),
           style: _style.copyWith(color: z.ink),
           decoration: _decoration(z),
         ),

@@ -10,6 +10,7 @@ import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/plan_changes.dart';
 import 'package:zenith/domain/session.dart';
+import 'package:zenith/domain/usual_sets.dart';
 import 'package:zenith/services/dao/workout_dao.dart';
 import 'package:zenith/services/workout_service.dart';
 import 'package:zenith/services/workout_session_service.dart';
@@ -70,6 +71,7 @@ void main() {
   RunningSessionStore newStore({
     Future<void> Function(double)? saveWeight,
     WorkoutPlan? Function(String id)? planOf,
+    UsualSets Function(ExerciseInfo exercise)? usual,
   }) {
     final created = RunningSessionStore(
       now: () => now,
@@ -81,6 +83,7 @@ void main() {
       settings: restTimer,
       saveBodyWeight: saveWeight,
       planOf: planOf,
+      usual: usual,
     );
     stores.add(created);
     return created;
@@ -617,6 +620,31 @@ void main() {
       expect(plannedKg(0), [40, 40, 40]);
       expect(exercise(0).restSeconds, 75);
       expect(store.current!.currentExerciseId, exercise(0).id);
+    });
+
+    test('an added exercise is done as the person usually does it', () async {
+      await benchedBefore([40, 45]);
+      final usual = newStore(
+        usual: (_) => (
+          sets: const [
+            SetEntry.strength(reps: 12, kg: 0, kind: SetKind.warmUp),
+            SetEntry.strength(reps: 8, kg: 0),
+            SetEntry.strength(reps: 6, kg: 0),
+          ],
+          restSeconds: 150,
+        ),
+      );
+      await usual.load();
+
+      await usual.addExercise(_bench);
+
+      // The fields start with last time, the goal is the usual one.
+      final added = usual.current!.exercises.last;
+      expect(
+        [for (final set in added.sets) (set.kind, set.goalReps)],
+        [(SetKind.warmUp, 12), (SetKind.normal, 8), (SetKind.normal, 6)],
+      );
+      expect(added.restSeconds, 150);
     });
 
     test('an added exercise waits until the open one is done', () async {

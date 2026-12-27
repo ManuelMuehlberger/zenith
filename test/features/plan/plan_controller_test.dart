@@ -121,7 +121,34 @@ void main() {
       (plan) => plan.id == controller.plan.id,
     );
     expect((saved.name, saved.folderId), ('Workout', folder));
-    expect(saved.exercises.single.sets, hasLength(3));
+    // As bench press is usually done.
+    expect(saved.exercises.single.sets, hasLength(4));
+  });
+
+  test('cardio swapped for strength starts with 3 sets of 10', () {
+    final controller = controllerOf(sampleStores());
+    controller.addExercises(['treadmill']);
+    final ride = controller.plan.exercises.last;
+
+    controller.swap(ride.id, 'front-squat');
+
+    expect(
+      [for (final set in controller.plan.exercises.last.sets) set.reps],
+      [10, 10, 10],
+    );
+  });
+
+  test('knows whether the workout was made on the page', () async {
+    final stores = sampleStores();
+    final controller = controllerOf(stores, planId: null);
+    expect((controller.isNew, controller.stored), (true, false));
+
+    controller.addExercises(['bench-press']);
+    expect((controller.isNew, controller.stored), (true, true));
+
+    await controller.duplicate();
+    expect(controller.isNew, isFalse);
+    expect(controllerOf(stores).isNew, isFalse);
   });
 
   test('a folder that is gone is not stored', () async {

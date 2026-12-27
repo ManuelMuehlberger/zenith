@@ -45,6 +45,9 @@ class _PlanPageState extends State<PlanPage> {
 
   late final AppLifecycleListener _lifecycle;
 
+  /// "Save workout" closed the page.
+  var _saved = false;
+
   /// Shows notes once the page is gone.
   OverlayState? _overlay;
 
@@ -92,7 +95,7 @@ class _PlanPageState extends State<PlanPage> {
     if (left == null) return;
     showZNote(
       context,
-      left.text,
+      _saved ? '${_controller!.name} saved' : left.text,
       onUndo: () => unawaited(_takeBack(left.undo)),
     );
   }
@@ -107,6 +110,16 @@ class _PlanPageState extends State<PlanPage> {
 
   void _note(String text, {VoidCallback? onUndo}) {
     if (mounted) showZNote(context, text, onUndo: onUndo);
+  }
+
+  /// Keeps a new workout and closes the page, which says so.
+  Future<void> _save() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (!await _controller!.flush() || !mounted) return;
+    // A second tap, or Back in the meantime, has closed it already.
+    if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
+    _saved = true;
+    Navigator.of(context).pop();
   }
 
   Future<void> _start() async {
@@ -126,17 +139,19 @@ class _PlanPageState extends State<PlanPage> {
     if (mounted) _controller!.addExercises(ids);
   }
 
-  Future<void> _swap(String plannedId) async {
+  /// Whether another exercise took its place.
+  Future<bool> _swap(String plannedId) async {
     final ids = await Routes.pickExercises(context, single: true);
-    if (ids.isEmpty || !mounted) return;
+    if (ids.isEmpty || !mounted) return false;
     final controller = _controller!;
     final old = controller.swap(plannedId, ids.first);
-    if (old == null) return;
+    if (old == null) return false;
     final name = controller.plan.exercises[old.index].exercise.name;
     _note(
       'Swapped for $name',
       onUndo: () => unawaited(controller.restore(old, replacing: true)),
     );
+    return true;
   }
 
   void _remove(String plannedId) {
@@ -166,7 +181,7 @@ class _PlanPageState extends State<PlanPage> {
               planId: _controller!.plan.id,
             ),
       restTimer: AppScope.of(context).profile.profile?.restTimer ?? true,
-      onSwap: () => unawaited(_swap(plannedId)),
+      onSwap: () => _swap(plannedId),
       onRemove: () => _remove(plannedId),
     );
   }
@@ -231,6 +246,14 @@ class _PlanPageState extends State<PlanPage> {
         final progress = stores.insights.workoutProgress(plan.id);
         final page = ZPage(
           controller: _scroll,
+          bottom: controller.isNew
+              ? ZButton(
+                  'Save workout',
+                  onPressed: controller.stored
+                      ? () => unawaited(_save())
+                      : null,
+                )
+              : null,
           header: ZHeader(
             trailing: ZIconButton(
               ZIcon.moreHorizontal,

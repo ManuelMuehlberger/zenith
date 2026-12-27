@@ -493,6 +493,28 @@ void main() {
     });
   });
 
+  test('switched between kinds starts plain, not as usually done', () {
+    final push = _plan([_planned('a', 'bench', 1)]);
+    final ride = [_done('b', 'press', 1)];
+    final trace = PlanTrace.of(push, [
+      _done('a', 'bench', 0, sets: 1),
+    ]).switched('a', 'b', oldStays: false);
+    final changed = withChanges(
+      push,
+      planChanges(trace, ride, push),
+      plannedFor: (exercise) => PlannedExercise(
+        id: 'new',
+        exercise: exercise,
+        sets: List.filled(5, const SetEntry.strength(reps: 5, kg: 30)),
+        restSeconds: 90,
+      ),
+    ).exercises.single;
+
+    // Between two strength exercises the old sets stay.
+    expect(changed.sets, hasLength(1));
+    expect(changed.sets.single.kg, 30);
+  });
+
   test('a switched exercise keeps the way and the range of the plan', () {
     final push = _plan([
       _planned('a', 'bench', 1).copyWith(way: WeightWay.climbs, topReps: 12),
