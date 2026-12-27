@@ -5,11 +5,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/profile.dart';
 import '../../domain/session.dart';
+import '../../domain/stores.dart';
 import '../../domain/wording.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
+import '../../ui/second_ticker.dart';
 import 'window_places.dart';
 
 /// A row without large text.
@@ -70,12 +72,14 @@ class WorkoutRow extends StatelessWidget {
     required this.exercise,
     required this.unit,
     required this.onTap,
+    this.cardio,
     this.lifted = false,
     this.handle,
     super.key,
   });
   final SessionExercise exercise;
   final WeightUnit unit;
+  final ({CardioClock clock, Clock now})? cardio;
   final VoidCallback onTap;
 
   /// It is being moved.
@@ -86,9 +90,36 @@ class WorkoutRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final timer = cardio;
+    if (timer == null || exercise.isDone) {
+      return _row(context, amountText(exercise, unit));
+    }
+    final clock = timer.clock;
+    final since = clock.runningSince;
+    final goal = exercise.sets
+        .firstWhere((s) => s.logged == null)
+        .planned
+        .seconds;
+    return SecondTicker(
+      now: timer.now,
+      anchor: (since ?? timer.now()).subtract(clock.elapsed),
+      running: since != null,
+      builder: (context) {
+        final time = clockText(clock.pausedAt(timer.now()).elapsed);
+        final target = goal > 0
+            ? ' / ${clockText(Duration(seconds: goal))}'
+            : '';
+        return _row(
+          context,
+          '${since == null ? "Paused" : "Active"} $time$target',
+        );
+      },
+    );
+  }
+
+  Widget _row(BuildContext context, String amount) {
     final z = context.z;
     final done = exercise.isDone;
-    final amount = amountText(exercise, unit);
     final name = exercise.exercise.name;
     return Padding(
       padding: const EdgeInsets.symmetric(

@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/running/workout_row.dart';
 
@@ -10,6 +11,28 @@ import '../../helpers/redesign_checks.dart';
 import 'running_harness.dart';
 
 void main() {
+  testWidgets('a row keeps time against its goal away from the card', (
+    tester,
+  ) async {
+    final page = await Running.pump(
+      tester,
+      variant: SampleVariant.full,
+      prepare: (stores) async {
+        await stores.session.start(
+          cardioPlan(catalogue(stores, 'Rowing machine')),
+        );
+        await stores.session.addExercise(catalogue(stores, 'Bench press'));
+      },
+    );
+    await page.tap('Start');
+    await page.tap('Bench press');
+    await page.pass(const Duration(seconds: 43));
+    expect(find.text('Active 0:43 / 10:00'), findsOneWidget);
+    await page.stores.session.pauseCardio();
+    await page.pass(const Duration(seconds: 7));
+    expect(find.text('Paused 0:43 / 10:00'), findsOneWidget);
+  });
+
   testWidgets('rows say their amount, finished ones have no handle', (
     tester,
   ) async {
