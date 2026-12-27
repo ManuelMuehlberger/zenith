@@ -28,6 +28,21 @@ class WorkoutsSelection extends ChangeNotifier {
 
   void showFolder(String id) => _showFolder(id);
 
+  /// The card that is open stays the open one, also when another one becomes
+  /// the first. With [closing] that one is closed.
+  void settle({String? closing}) {
+    final open = openPlan ?? '';
+    _plan = open == closing ? '' : open;
+    notifyListeners();
+  }
+
+  /// Opens the folder [id], or none, and leaves the cards as they are.
+  void swapFolder(String? id) {
+    if (id == _folder) return;
+    _folder = id;
+    notifyListeners();
+  }
+
   void _showFolder(String? id) {
     _folder = id;
     _plan = '';

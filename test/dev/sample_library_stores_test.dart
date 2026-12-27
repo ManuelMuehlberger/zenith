@@ -259,4 +259,27 @@ void main() {
 
     expect((name, stores.plans.coverFolder), ('a.jpg', '/pictures'));
   });
+
+  test('workouts and folders change places and back', () async {
+    final stores = SampleStores(now: () => DateTime(2026, 12, 22));
+    List<String> loose() => [
+      for (final plan in stores.plans.plans)
+        if (plan.folderId == null) plan.id,
+    ];
+    List<String> folders() => [for (final f in stores.plans.folders) f.id];
+    final before = loose();
+
+    final undo = await stores.plans.movePlan(before.last, before: before.first);
+    expect(loose(), [before.last, ...before.take(before.length - 1)]);
+    await undo();
+    expect(loose(), before);
+
+    final [first, ...rest] = folders();
+    final back = await stores.plans.moveFolder(first);
+    expect(folders(), [...rest, first]);
+    await back();
+    expect(folders(), [first, ...rest]);
+    await stores.plans.moveFolder(rest.last, before: first);
+    expect(folders().first, rest.last);
+  });
 }

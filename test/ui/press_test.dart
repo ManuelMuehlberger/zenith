@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -153,4 +154,27 @@ void main() {
       },
     );
   }
+
+  testWidgets('a screen reader finds what else it can do', (tester) async {
+    final semantics = tester.ensureSemantics();
+    var moved = 0;
+    await pumpZ(
+      tester,
+      ZTap(
+        label: 'Push day',
+        onTap: () {},
+        corner: 0,
+        actions: {const CustomSemanticsAction(label: 'Move up'): () => moved++},
+        child: const SizedBox.square(dimension: 60),
+      ),
+    );
+    final node = tester.getSemantics(find.bySemanticsLabel('Push day'));
+    node.owner!.performAction(
+      node.id,
+      SemanticsAction.customAction,
+      node.getSemanticsData().customSemanticsActionIds!.single,
+    );
+    expect(moved, 1);
+    semantics.dispose();
+  });
 }

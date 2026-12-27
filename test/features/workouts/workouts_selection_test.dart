@@ -64,4 +64,25 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     second.togglePlan('a');
   });
+
+  test('the open card stays open when another one becomes the first', () {
+    final selection = WorkoutsSelection()..first = 'a';
+    selection.settle();
+    selection.first = 'b';
+    expect(selection.openPlan, 'a');
+    selection.settle(closing: 'a');
+    expect(selection.openPlan, isNull);
+  });
+
+  test('another folder opens without closing the card', () {
+    final selection = WorkoutsSelection()
+      ..toggleFolder('f')
+      ..togglePlan('a');
+    var changes = 0;
+    selection.addListener(() => changes++);
+    selection.swapFolder('g');
+    expect((selection.openFolder, selection.openPlan), ('g', 'a'));
+    selection.swapFolder('g');
+    expect(changes, 1);
+  });
 }

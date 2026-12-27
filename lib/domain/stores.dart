@@ -81,6 +81,13 @@ abstract interface class PlanStore implements Listenable {
   /// The workouts inside move out of the folder. They are not deleted.
   Future<Undo> removeFolder(String id);
 
+  /// Puts the workout [id] into the folder [folderId], or outside of all
+  /// folders without one. It goes before the workout [before], or to the end.
+  Future<Undo> movePlan(String id, {String? folderId, String? before});
+
+  /// Puts the folder [id] before the folder [before], or to the end.
+  Future<Undo> moveFolder(String id, {String? before});
+
   /// Puts the workout [id] back as it is now, with everything that is stored
   /// of it. Null for one that is not stored.
   Undo? restorerOf(String id);

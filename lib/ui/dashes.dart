@@ -8,22 +8,24 @@ import '../theme/zenith_tokens.dart';
 /// wide, dashes of 4 with gaps of 2.
 // policy: allow-public-api shared by cards of several features
 class ZDashes extends CustomPainter {
-  const ZDashes(this.color);
+  const ZDashes(this.color, {this.whole = false});
   final Color color;
+
+  /// 3 wide and without gaps, as something carried would go here.
+  final bool whole;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
+      ..strokeWidth = whole ? 3 : 2
       ..color = color;
-    final outline = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(
-          Offset.zero & size,
-          const Radius.circular(ZSize.cardCorner),
-        ).deflate(1),
-      );
+    final edge = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      const Radius.circular(ZSize.cardCorner),
+    ).deflate(paint.strokeWidth / 2);
+    if (whole) return canvas.drawRRect(edge, paint);
+    final outline = Path()..addRRect(edge);
     for (final line in outline.computeMetrics()) {
       for (var at = 0.0; at < line.length; at += 6) {
         canvas.drawPath(
@@ -35,5 +37,5 @@ class ZDashes extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(ZDashes old) => color != old.color;
+  bool shouldRepaint(ZDashes old) => color != old.color || whole != old.whole;
 }

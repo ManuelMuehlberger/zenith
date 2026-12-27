@@ -8,6 +8,7 @@ import 'package:zenith/domain/stores.dart';
 import 'package:zenith/features/exercises/exercise_library_page.dart';
 import 'package:zenith/features/plan/plan_page.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
+import 'package:zenith/features/workouts/carriable.dart';
 import 'package:zenith/features/workouts/folder_stack.dart';
 import 'package:zenith/features/workouts/page_cards.dart';
 import 'package:zenith/features/workouts/workout_card.dart';
@@ -246,7 +247,8 @@ void main() {
 
     expect(find.byType(FolderStack), findsNWidgets(3));
     expect(control('Edit folder Winter'), findsOneWidget);
-    expect(find.text('Empty'), findsOneWidget);
+    expect(find.text('Hold a workout to move it here'), findsOneWidget);
+    expect(control('Winter, Empty'), findsOneWidget);
     // Opening a folder closes the open card.
     expect(control('Start workout'), findsNothing);
   });
@@ -334,5 +336,27 @@ void main() {
     expect(find.text('4 × 8 to 12'), findsOneWidget);
     expect(find.text('60 kg'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('back puts down what is carried, at its old place', (
+    tester,
+  ) async {
+    final stores = await pumpWorkouts(tester);
+    final before = placesOf(stores);
+    final finger = await lift(tester, 'Leg day, Yesterday');
+    await carryTo(
+      tester,
+      finger,
+      tester.getCenter(control('Travel, 2 workouts')),
+    );
+    expect(find.byType(CarriedCard), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(CarriedCard), findsNothing);
+    await finger.moveBy(const Offset(0, 30));
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(placesOf(stores), before);
   });
 }

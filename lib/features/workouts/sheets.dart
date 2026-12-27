@@ -99,7 +99,7 @@ void showFolderSheet(
       showZNote(
         page,
         'Folder removed, workouts kept',
-        onUndo: () => unawaited(_takeBack(page, undo)),
+        onUndo: () => unawaited(takeBack(page, undo)),
       );
     }
     if (sheet.mounted) Navigator.of(sheet).pop();
@@ -145,7 +145,8 @@ void showFolderSheet(
   );
 }
 
-Future<void> _takeBack(BuildContext page, Undo undo) async {
+/// Undoes something, or says that it did not work.
+Future<void> takeBack(BuildContext page, Undo undo) async {
   try {
     await undo();
   } catch (_) {

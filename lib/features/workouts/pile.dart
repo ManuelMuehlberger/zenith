@@ -7,24 +7,42 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../theme/zenith_tokens.dart';
 
+/// Room for a child that is on its way: [lead] below what is before the child
+/// at [index], as if it lay there.
+typedef PileSlot = ({int index, double lead, double height});
+
 /// A column whose children may overlap, each painted above the ones before.
 ///
 /// The first [piled] of them slide under each other: they stay near the top
 /// while the page scrolls and the next one moves over them, as `pile` in the
 /// prototype does. Only the paint changes while scrolling, so nothing is built
 /// or laid out again.
-class PileColumn extends MultiChildRenderObjectWidget {
+class PileColumn extends StatefulWidget {
   const PileColumn({
     required this.leads,
     this.piled = 0,
-    super.children,
+    this.hidden,
+    this.slot,
+    this.turn = 0,
+    this.children = const [],
     super.key,
   });
 
   /// The room before each child, one for each. Negative overlaps the one
-  /// before.
+  /// before. The first one that shows has none.
   final List<double> leads;
   final int piled;
+
+  /// The child that is carried: it takes no room and does not show, but stays
+  /// where it is in the tree.
+  final int? hidden;
+
+  /// Room that is held open.
+  final PileSlot? slot;
+
+  /// With another number, the children slide to their new places.
+  final int turn;
+  final List<Widget> children;
 
   /// Scrolls back to the piled card around [context] when it is held at the
   /// top, so that what it shows once opened is not under the next ones.
@@ -36,24 +54,74 @@ class PileColumn extends MultiChildRenderObjectWidget {
     if (child is RenderBox) (child.parent! as RenderPile)._reveal(child);
   }
 
+  @override
+  State<PileColumn> createState() => _PileColumnState();
+}
+
+class _PileColumnState extends State<PileColumn>
+    with SingleTickerProviderStateMixin {
+  /// At 1 every child is in its place.
+  late final _slide = AnimationController(
+    vsync: this,
+    duration: ZMotion.sheet,
+    value: 1,
+  );
+
+  @override
+  void didUpdateWidget(PileColumn old) {
+    super.didUpdateWidget(old);
+    if (widget.turn == old.turn) return;
+    if (ZMotion.calm(context)) {
+      _slide.value = 1;
+    } else {
+      unawaited(_slide.forward(from: 0));
+    }
+  }
+
+  @override
+  void dispose() {
+    _slide.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _Pile(widget, _slide);
+}
+
+class _Pile extends MultiChildRenderObjectWidget {
+  _Pile(this.pile, this.slide) : super(children: pile.children);
+  final PileColumn pile;
+  final Animation<double> slide;
+
   ScrollPosition? _scrollOf(BuildContext context) =>
-      piled == 0 || ZMotion.calm(context)
+      pile.piled == 0 || ZMotion.calm(context)
       ? null
       : Scrollable.maybeOf(context)?.position;
 
   @override
-  RenderObject createRenderObject(BuildContext context) =>
-      RenderPile(leads: leads, piled: piled, scroll: _scrollOf(context));
+  RenderObject createRenderObject(BuildContext context) => RenderPile(
+    leads: pile.leads,
+    piled: pile.piled,
+    scroll: _scrollOf(context),
+    slide: slide,
+  )..arrange(hidden: pile.hidden, slot: pile.slot, turn: pile.turn);
 
   @override
   void updateRenderObject(BuildContext context, RenderPile renderObject) =>
       renderObject
-        ..leads = leads
-        ..piled = piled
-        ..scroll = _scrollOf(context);
+        ..leads = pile.leads
+        ..piled = pile.piled
+        ..scroll = _scrollOf(context)
+        ..arrange(hidden: pile.hidden, slot: pile.slot, turn: pile.turn);
 }
 
-class _PileData extends ContainerBoxParentData<RenderBox> {}
+class _PileData extends ContainerBoxParentData<RenderBox> {
+  /// Where its top was last painted, null when it did not show.
+  double? painted;
+
+  /// How far from its place it starts to slide.
+  var from = 0.0;
+}
 
 /// Where a child is painted right now.
 typedef PilePlace = ({
@@ -76,9 +144,13 @@ class RenderPile extends RenderBox
     required List<double> leads,
     required int piled,
     required ScrollPosition? scroll,
+    this.slide = kAlwaysCompleteAnimation,
   }) : _leads = leads,
        _piled = piled,
        _scroll = scroll;
+
+  /// At 1 every child is in its place.
+  final Animation<double> slide;
 
   /// Cards stay this far apart at the top, for the first few of them.
   static const _step = 7.0;
@@ -120,6 +192,29 @@ class RenderPile extends RenderBox
     _moved();
   }
 
+  int? _hidden;
+  PileSlot? _slot;
+  int? _turn;
+
+  /// The children slide to where the next layout puts them.
+  var _slides = false;
+
+  /// See [PileColumn.hidden], [PileColumn.slot] and [PileColumn.turn].
+  void arrange({
+    required int? hidden,
+    required PileSlot? slot,
+    required int turn,
+  }) {
+    if (_turn != null && turn != _turn) {
+      _slides = true;
+      markNeedsLayout();
+    }
+    if (hidden != _hidden || slot != _slot) markNeedsLayout();
+    _turn = turn;
+    _hidden = hidden;
+    _slot = slot;
+  }
+
   void _moved() {
     markNeedsPaint();
     markNeedsSemanticsUpdate();
@@ -129,10 +224,12 @@ class RenderPile extends RenderBox
   void attach(PipelineOwner owner) {
     super.attach(owner);
     _scroll?.addListener(_moved);
+    slide.addListener(_moved);
   }
 
   @override
   void detach() {
+    slide.removeListener(_moved);
     _scroll?.removeListener(_moved);
     super.detach();
   }
@@ -144,25 +241,66 @@ class RenderPile extends RenderBox
 
   @override
   void performLayout() {
-    var bottom = 0.0;
+    double? bottom;
     var index = 0;
+    slotTop = null;
     var child = firstChild;
     while (child != null) {
+      if (_slot case final slot? when slot.index == index) {
+        final top = bottom == null ? 0.0 : bottom + slot.lead;
+        slotTop = top;
+        bottom = top + slot.height;
+      }
       child.layout(
         BoxConstraints.tightFor(width: constraints.maxWidth),
         parentUsesSize: true,
       );
       final data = child.parentData! as _PileData;
-      data.offset = Offset(0, bottom + _leads[index]);
-      bottom = data.offset.dy + child.size.height;
+      if (index == _hidden) {
+        data.offset = Offset(0, bottom ?? 0);
+      } else {
+        data.offset = Offset(0, bottom == null ? 0 : bottom + _leads[index]);
+        bottom = data.offset.dy + child.size.height;
+      }
+      if (_slides) _slideFrom(child, index);
       index++;
       child = data.nextSibling;
     }
-    size = constraints.constrain(Size(constraints.maxWidth, bottom));
+    _slides = false;
+    size = constraints.constrain(Size(constraints.maxWidth, bottom ?? 0));
+  }
+
+  /// Where [PileColumn.slot] is, from the top of the column.
+  double? slotTop;
+
+  /// The place of the child at [index], from the top of the column, without
+  /// any slide or pile.
+  ({double top, double height}) spotOf(int index) {
+    var child = firstChild!;
+    for (var i = 0; i < index; i++) {
+      child = childAfter(child)!;
+    }
+    final top = (child.parentData! as _PileData).offset.dy;
+    return (top: top, height: child.size.height);
+  }
+
+  void _slideFrom(RenderBox child, int index) {
+    final data = child.parentData! as _PileData;
+    final painted = data.painted;
+    data.from = painted == null ? 0 : painted - _place(child, index);
+  }
+
+  /// The top of a child on its way to its place.
+  double _top(RenderBox child, int index) {
+    final place = _place(child, index);
+    final from = (child.parentData! as _PileData).from;
+    return slide.value == 1 || from == 0
+        ? place
+        : place + from * (1 - ZMotion.settle.transform(slide.value));
   }
 
   /// The top of a child while the page is scrolled.
-  double _top(RenderBox child, int index) {
+  double _place(RenderBox child, int index) {
     final natural = (child.parentData! as _PileData).offset.dy;
     final scroll = _scroll;
     if (index >= _piled || scroll == null || !scroll.hasViewportDimension) {
@@ -234,8 +372,24 @@ class RenderPile extends RenderBox
   void paint(PaintingContext context, Offset offset) {
     var index = 0;
     for (var child = firstChild; child != null; child = childAfter(child)) {
-      _paintChild(context, offset, child, placeOf(child, index++));
+      final data = child.parentData! as _PileData;
+      if (index == _hidden) {
+        data.painted = null;
+        index++;
+        continue;
+      }
+      final place = placeOf(child, index++);
+      data.painted = place.top;
+      _paintChild(context, offset, child, place);
     }
+  }
+
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) {
+    var index = 0;
+    visitChildren((child) {
+      if (index++ != _hidden) visitor(child);
+    });
   }
 
   void _paintChild(
@@ -287,6 +441,7 @@ class RenderPile extends RenderBox
     var index = childCount;
     for (var child = lastChild; child != null; child = childBefore(child)) {
       final place = placeOf(child, --index);
+      if (index == _hidden) continue;
       final seen = place.seen;
       final hit = result.addWithPaintTransform(
         transform: _transformOf(child, place),

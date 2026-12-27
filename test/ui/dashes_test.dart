@@ -15,10 +15,21 @@ void main() {
     );
   });
 
-  test('is only painted again in another colour', () {
+  test('whole, it is one line inside the card', () {
+    final color = ZColors.light.accent;
+    expect(
+      (Canvas canvas) =>
+          ZDashes(color, whole: true).paint(canvas, const Size(100, 60)),
+      paints..rrect(color: color, strokeWidth: 3, style: PaintingStyle.stroke),
+    );
+  });
+
+  test('is only painted again in another look', () {
     final one = ZDashes(ZColors.light.dashed);
 
     expect(one.shouldRepaint(ZDashes(ZColors.light.dashed)), isFalse);
     expect(one.shouldRepaint(ZDashes(ZColors.light.ink)), isTrue);
+    final whole = ZDashes(ZColors.light.dashed, whole: true);
+    expect(one.shouldRepaint(whole), isTrue);
   });
 }

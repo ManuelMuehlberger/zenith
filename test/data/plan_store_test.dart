@@ -122,6 +122,99 @@ void main() {
     ]);
   });
 
+  List<String> names(List<WorkoutPlan> plans, [String? folderId]) => [
+    for (final plan in plans)
+      if (plan.folderId == folderId) plan.name,
+  ];
+
+  test('a plan goes to any place, in and out of folders', () async {
+    final stores = await openStores();
+    final folder = await stores.plans.createFolder('Travel');
+    final ids = <String, String>{};
+    for (final name in ['A', 'B', 'C']) {
+      ids[name] = (await savedPlan(stores, name)).id;
+    }
+    for (final name in ['X', 'Y']) {
+      final plan = await savedPlan(stores, name, folderId: folder.id);
+      ids[name] = plan.id;
+    }
+    final before = await allRows();
+
+    var undo = await stores.plans.movePlan(ids['C']!, before: ids['A']);
+    expect(names(stores.plans.plans), ['C', 'A', 'B']);
+    await undo();
+    expect(await allRows(), before);
+
+    undo = await stores.plans.movePlan(
+      ids['A']!,
+      folderId: folder.id,
+      before: ids['Y'],
+    );
+    expect(names(stores.plans.plans), ['B', 'C']);
+    expect(names(stores.plans.plans, folder.id), ['X', 'A', 'Y']);
+    expect(names((await restart()).plans.plans, folder.id), ['X', 'A', 'Y']);
+    await undo();
+    expect(await allRows(), before);
+
+    undo = await stores.plans.movePlan(ids['X']!);
+    expect(names(stores.plans.plans), ['A', 'B', 'C', 'X']);
+    await undo();
+    expect(await allRows(), before);
+  });
+
+  test('a move is undone after its folder was removed', () async {
+    final stores = await openStores();
+    final folder = await stores.plans.createFolder('Travel');
+    final plan = await savedPlan(stores, 'A', folderId: folder.id);
+    final undo = await stores.plans.movePlan(plan.id);
+    await stores.plans.removeFolder(folder.id);
+
+    await undo();
+
+    expect(stores.plans.plans.single.folderId, isNull);
+    // One to a folder that is not there goes outside of folders.
+    await stores.plans.movePlan(plan.id, folderId: folder.id);
+    expect(stores.plans.plans.single.folderId, isNull);
+  });
+
+  test('folders change places and back', () async {
+    final stores = await openStores();
+    final ids = [
+      for (final name in ['A', 'B', 'C'])
+        (await stores.plans.createFolder(name)).id,
+    ];
+    final before = await allRows();
+    List<String> shown() => [for (final f in stores.plans.folders) f.name];
+
+    final undo = await stores.plans.moveFolder(ids[2], before: ids[0]);
+    expect(shown(), ['C', 'A', 'B']);
+    await undo();
+    expect(await allRows(), before);
+
+    await stores.plans.moveFolder(ids[0]);
+    expect(shown(), ['B', 'C', 'A']);
+    expect((await restart()).plans.folders.map((f) => f.name), ['B', 'C', 'A']);
+    // A new one still goes to the end.
+    await stores.plans.createFolder('D');
+    expect(shown(), ['B', 'C', 'A', 'D']);
+  });
+
+  test('a refused move leaves everything as before', () async {
+    final stores = await openStores();
+    final folder = await stores.plans.createFolder('Travel');
+    final plan = await savedPlan(stores, 'A');
+    await savedPlan(stores, 'B');
+    final before = await allRows();
+    await failWritesTo('WorkoutTemplate', operation: 'UPDATE');
+
+    await expectLater(
+      stores.plans.movePlan(plan.id, folderId: folder.id),
+      throwsException,
+    );
+    expect(await allRows(), before);
+    expect(names(stores.plans.plans), ['A', 'B']);
+  });
+
   test('a moved plan goes to the end of its folder', () async {
     final stores = await openStores();
     final folder = await stores.plans.createFolder('Travel');

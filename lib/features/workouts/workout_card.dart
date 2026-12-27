@@ -14,6 +14,9 @@ import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
 import '../../ui/text_scale.dart';
 import 'card_texts.dart';
+import 'carriable.dart';
+import 'carry.dart';
+import 'carry_steps.dart';
 import 'pile.dart';
 import 'slip.dart';
 import 'workouts_selection.dart';
@@ -26,6 +29,9 @@ typedef CardContext = ({
   DateTime today,
   ValueChanged<WorkoutPlan> onStart,
   ValueChanged<WorkoutPlan> onEdit,
+
+  /// Null for a card that cannot be carried.
+  Carry? carry,
 });
 
 /// One workout of the stack: cover, name and day, and when open its exercises
@@ -37,6 +43,7 @@ class WorkoutCard extends StatelessWidget {
     this.tail = ZSize.cardCorner,
     this.foot = 44,
     this.reveal,
+    this.uncovered = false,
     super.key,
   });
   final WorkoutPlan plan;
@@ -51,6 +58,9 @@ class WorkoutCard extends StatelessWidget {
   /// Set for a card in a folder, which only shows its upper edge at 0.
   final Animation<double>? reveal;
 
+  /// A card in a folder with room below it, where nothing hides its lower edge.
+  final bool uncovered;
+
   @override
   Widget build(BuildContext context) {
     final look = context.art.covers.looks[plan.color.index];
@@ -60,7 +70,7 @@ class WorkoutCard extends StatelessWidget {
       builder: (context, open) => _Content(this, open),
     );
     const round = Radius.circular(ZSize.cardCorner);
-    final corners = reveal == null
+    final corners = reveal == null || uncovered
         ? const BorderRadius.all(round)
         : const BorderRadius.vertical(top: round);
     return RepaintBoundary(
@@ -160,7 +170,8 @@ class _Head extends StatelessWidget {
     final date = day == null
         ? null
         : Text(day, style: ZText.small.copyWith(color: sub));
-    return Semantics(
+    final carry = card.cards.carry;
+    final head = Semantics(
       expanded: open,
       child: ZTap(
         label: day == null ? plan.name : '${plan.name}, $day',
@@ -170,6 +181,7 @@ class _Head extends StatelessWidget {
         },
         corner: ZSize.cardCorner,
         onDark: plan.color == CoverColor.night,
+        actions: carry == null ? null : planSteps(carry, plan.id),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 76),
           child: Padding(
@@ -203,8 +215,54 @@ class _Head extends StatelessWidget {
         ),
       ),
     );
+    if (carry == null) return head;
+    return Carriable(
+      carry: carry,
+      id: plan.id,
+      onPick: (context, at) =>
+          carry.pickPlan(plan.id, context, at, (_) => _carried(carry)),
+      child: head,
+    );
   }
+
+  /// The card as it is carried: closed, and by itself.
+  Widget _carried(Carry carry) => CarriedCard(
+    carry: carry,
+    child: _Lifted(
+      child: WorkoutCard(
+        plan: card.plan,
+        cards: carriedCards(card.cards),
+        tail: 0,
+      ),
+    ),
+  );
 }
+
+/// The shadow of what is lifted.
+class _Lifted extends StatelessWidget {
+  const _Lifted({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      borderRadius: const BorderRadius.all(Radius.circular(ZSize.cardCorner)),
+      boxShadow: context.art.shadows.liftedRow,
+    ),
+    child: child,
+  );
+}
+
+/// [cards] for one that is carried: closed and without any use.
+CardContext carriedCards(CardContext cards) => (
+  selection: WorkoutsSelection()..settle(),
+  unit: cards.unit,
+  next: cards.next,
+  today: cards.today,
+  onStart: (_) {},
+  onEdit: (_) {},
+  carry: null,
+);
 
 /// The exercises and the two buttons.
 class _Body extends StatelessWidget {

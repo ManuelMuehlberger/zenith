@@ -313,6 +313,20 @@ class StoredPlanStore extends ChangeNotifier implements PlanStore {
       _undoable(await _change(() => _service.removeFolderWithUndo(id)));
 
   @override
+  Future<Undo> movePlan(String id, {String? folderId, String? before}) async =>
+      _undoable(
+        await _change(
+          () =>
+              _service.movePlanWithUndo(id, folderId: folderId, before: before),
+        ),
+      );
+
+  @override
+  Future<Undo> moveFolder(String id, {String? before}) async => _undoable(
+    await _change(() => _service.moveFolderWithUndo(id, before: before)),
+  );
+
+  @override
   void dispose() {
     history.removeListener(notifyListeners);
     super.dispose();

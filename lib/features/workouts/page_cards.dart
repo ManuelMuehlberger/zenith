@@ -49,6 +49,52 @@ class BottomTiles extends StatelessWidget {
   }
 }
 
+/// Where a workout is let go to make a folder for it. 64 high.
+class NewFolderSpot extends StatelessWidget {
+  const NewFolderSpot({required this.aimed, super.key});
+
+  /// What is carried would go here.
+  final bool aimed;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = context.z;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: ZMotion.calm(context) ? Duration.zero : ZMotion.sheet,
+      builder: (context, shown, child) => Opacity(opacity: shown, child: child),
+      child: ExcludeSemantics(
+        child: CustomPaint(
+          foregroundPainter: ZDashes(aimed ? z.accent : z.dashed, whole: aimed),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 64),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            decoration: BoxDecoration(
+              color: aimed ? z.card : null,
+              borderRadius: const BorderRadius.all(
+                Radius.circular(ZSize.cardCorner),
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: ZSize.gap,
+              children: [
+                ZGlyph(ZIcon.add, size: 22, stroke: 2.4, color: z.ink),
+                Flexible(
+                  child: Text(
+                    'New folder',
+                    style: ZText.name.copyWith(color: z.ink),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// 92 high, white or with a dashed outline.
 class _Tile extends StatelessWidget {
   const _Tile(

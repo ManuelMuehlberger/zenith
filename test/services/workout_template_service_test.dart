@@ -50,6 +50,36 @@ void main() {
       expect(service.getFolderById('missing'), isNull);
     });
 
+    test('change places, and workouts in and out of them', () async {
+      final folder = await service.createFolder('First');
+      final other = await service.createFolder('Second');
+      await service.savePlans([plan('a'), plan('b', folderId: folder.id)]);
+      var told = 0;
+      void tell() => told++;
+      service.addListener(tell);
+      addTearDown(() => service.removeListener(tell));
+
+      final back = await service.moveFolderWithUndo(
+        other.id,
+        before: folder.id,
+      );
+      await service.reloadFolders();
+      expect(folderNames(), ['Second', 'First']);
+      final out = await service.movePlanWithUndo(
+        'a',
+        folderId: folder.id,
+        before: 'b',
+      );
+      expect(await namesIn(folder.id), ['a', 'b']);
+
+      await out();
+      await back();
+      await service.reloadFolders();
+      expect(folderNames(), ['First', 'Second']);
+      expect(await namesIn(null), ['a']);
+      expect(told, 4);
+    });
+
     test('unreadable folders leave the list empty', () async {
       await service.createFolder('Folder');
       await dropTable('WorkoutFolder');

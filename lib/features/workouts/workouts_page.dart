@@ -14,10 +14,12 @@ import '../../ui/controls.dart';
 import '../../ui/first_workout.dart';
 import '../../ui/icons.dart';
 import '../../ui/surfaces.dart';
+import 'carry.dart';
 import 'folder_stack.dart';
 import 'page_cards.dart';
 import 'pile.dart';
 import 'sheets.dart';
+import 'shelves.dart';
 import 'workout_card.dart';
 import 'workouts_selection.dart';
 
@@ -30,12 +32,38 @@ class WorkoutsPage extends StatefulWidget {
   State<WorkoutsPage> createState() => _WorkoutsPageState();
 }
 
-class _WorkoutsPageState extends State<WorkoutsPage> {
+class _WorkoutsPageState extends State<WorkoutsPage>
+    with TickerProviderStateMixin {
   final _selection = WorkoutsSelection();
+  late final _carry = Carry(
+    vsync: this,
+    selection: _selection,
+    onMove: (move) => unawaited(_store(move)),
+    onNewFolder: _folderFor,
+  );
   var _starting = false;
+
+  PlanStore get _plans => AppScope.of(context).plans;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Another tab or page came up below the finger.
+    final shows =
+        Visibility.of(context) && TickerMode.valuesOf(context).enabled;
+    if (!shows) _endCarry();
+  }
+
+  void _endCarry() {
+    if (_carry.held == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _carry.end();
+    });
+  }
 
   @override
   void dispose() {
+    _carry.dispose();
     _selection.dispose();
     super.dispose();
   }
@@ -49,6 +77,85 @@ class _WorkoutsPageState extends State<WorkoutsPage> {
       if (mounted) showZNote(context, "Couldn't start the workout");
     } finally {
       _starting = false;
+    }
+  }
+
+  /// Stores the new place of a workout or folder and says what happened.
+  Future<void> _store(Move move) async {
+    final (:text, :failed) = _wordsFor(move);
+    try {
+      final undo = await switch (move) {
+        PlanMove(:final id, :final folderId, :final before) => _plans.movePlan(
+          id,
+          folderId: folderId,
+          before: before,
+        ),
+        FolderMove(:final id, :final before) => _plans.moveFolder(
+          id,
+          before: before,
+        ),
+      };
+      if (mounted) showZNote(context, text, onUndo: () => _undo(undo));
+    } catch (_) {
+      if (mounted) showZNote(context, failed);
+    } finally {
+      if (mounted) _carry.stored();
+    }
+  }
+
+  ({String text, String failed}) _wordsFor(Move move) {
+    String folder(String? id) =>
+        _plans.folders.firstWhere((folder) => folder.id == id).name;
+    switch (move) {
+      case FolderMove(:final id):
+        final name = folder(id);
+        return (text: '$name moved', failed: "Couldn't move $name");
+      case PlanMove(:final id, :final folderId):
+        final plan = _plans.plans.firstWhere((plan) => plan.id == id);
+        final known = _plans.folders.any((f) => f.id == plan.folderId);
+        final from = known ? plan.folderId : null;
+        final where = from == folderId
+            ? ''
+            : folderId == null
+            ? ' out of ${folder(from)}'
+            : ' to ${folder(folderId)}';
+        return (
+          text: '${plan.name} moved$where',
+          failed: "Couldn't move ${plan.name}",
+        );
+    }
+  }
+
+  void _undo(Undo undo) {
+    if (!mounted) return;
+    _carry.slideNext();
+    unawaited(takeBack(context, undo));
+  }
+
+  /// Names a folder for the workout [id], which then moves into it.
+  void _folderFor(String id) => showFolderSheet(
+    context,
+    _plans,
+    onCreated: (folder) => unawaited(_moveInto(folder, id)),
+  );
+
+  Future<void> _moveInto(PlanFolder folder, String id) async {
+    final name = _plans.plans.where((plan) => plan.id == id).firstOrNull?.name;
+    if (name == null) return;
+    _carry.slideNext();
+    try {
+      final undo = await _plans.movePlan(id, folderId: folder.id);
+      if (!mounted) return;
+      showZNote(
+        context,
+        '$name moved to ${folder.name}',
+        onUndo: () => _undo(() async {
+          await undo();
+          await _plans.removeFolder(folder.id);
+        }),
+      );
+    } catch (_) {
+      if (mounted) showZNote(context, "Couldn't move $name");
     }
   }
 
@@ -66,36 +173,41 @@ class _WorkoutsPageState extends State<WorkoutsPage> {
   Widget build(BuildContext context) {
     final stores = AppScope.of(context);
     return ListenableBuilder(
-      listenable: Listenable.merge([stores.plans, stores.profile]),
-      builder: (context, _) => ZPage(
-        inTab: true,
-        header: ZHeader(
-          title: 'Workouts',
-          back: false,
-          trailing: ZIconButton(
-            ZIcon.add,
-            label: 'New workout or folder',
-            filled: true,
-            onPressed: () => showCreateSheet(
-              context,
-              onWorkout: _create,
-              onFolder: () => _newFolder(stores.plans),
+      listenable: Listenable.merge([stores.plans, stores.profile, _carry]),
+      builder: (context, _) => PopScope(
+        // Back puts down what is carried.
+        canPop: _carry.held == null,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _carry.giveUp();
+        },
+        child: ZPage(
+          inTab: true,
+          header: ZHeader(
+            title: 'Workouts',
+            back: false,
+            trailing: ZIconButton(
+              ZIcon.add,
+              label: 'New workout or folder',
+              filled: true,
+              onPressed: () => showCreateSheet(
+                context,
+                onWorkout: _create,
+                onFolder: () => _newFolder(stores.plans),
+              ),
             ),
           ),
+          children: [_stack(stores)],
         ),
-        children: [_stack(stores)],
       ),
     );
   }
 
   Widget _stack(AppStores stores) {
     final plans = stores.plans.plans;
-    final folders = stores.plans.folders;
-    final known = {for (final folder in folders) folder.id};
-    final loose = [
-      for (final plan in plans)
-        if (!known.contains(plan.folderId)) plan,
-    ];
+    final shelves = shelvesOf(plans, stores.plans.folders, _carry.pending);
+    final (:loose, :folders) = _carry.shelves = shelves;
+    final held = _carry.held;
+    if (held != null && !_has(shelves, held)) _endCarry();
     _selection.first = loose.firstOrNull?.id;
     final unit = stores.profile.profile?.unit ?? WeightUnit.kg;
     final CardContext cards = (
@@ -109,17 +221,19 @@ class _WorkoutsPageState extends State<WorkoutsPage> {
       today: stores.now(),
       onStart: (plan) => unawaited(_start(plan)),
       onEdit: (plan) => unawaited(Routes.plan(context, plan.id)),
+      carry: _carry,
     );
 
     final children = <Widget>[];
     final leads = <double>[];
     void add(Widget child, double lead) {
-      leads.add(children.isEmpty ? 0 : lead);
+      leads.add(lead);
       children.add(child);
     }
 
-    for (final (i, plan) in loose.indexed) {
-      final last = i == loose.length - 1;
+    final lowest = loose.where((plan) => plan.id != held?.id).lastOrNull;
+    for (final plan in loose) {
+      final last = plan == lowest;
       add(
         WorkoutCard(
           key: ValueKey(plan.id),
@@ -132,16 +246,14 @@ class _WorkoutsPageState extends State<WorkoutsPage> {
       );
     }
     const gap = 14.0;
-    for (final folder in folders) {
+    for (final (:folder, plans: inside) in folders) {
       add(
         FolderStack(
           key: ValueKey('folder ${folder.id}'),
           folder: folder,
-          plans: [
-            for (final plan in plans)
-              if (plan.folderId == folder.id) plan,
-          ],
+          plans: inside,
           cards: cards,
+          hint: plans.isNotEmpty,
           onEdit: () => showFolderSheet(context, stores.plans, folder: folder),
         ),
         gap,
@@ -157,14 +269,79 @@ class _WorkoutsPageState extends State<WorkoutsPage> {
         gap,
       );
     }
+    if (held != null && !held.isFolder) {
+      add(
+        NewFolderSpot(
+          key: const ValueKey('new folder'),
+          aimed: _carry.target?.kind == PlaceKind.newFolder,
+        ),
+        gap,
+      );
+    }
     add(
-      BottomTiles(
+      AnimatedOpacity(
         key: const ValueKey('tiles'),
-        onEmpty: () => unawaited(_start()),
-        onExercises: () => unawaited(Routes.exerciseLibrary(context)),
+        opacity: held == null ? 1 : 0.35,
+        duration: ZMotion.calm(context) ? Duration.zero : ZMotion.sheet,
+        child: BottomTiles(
+          onEmpty: () => unawaited(_start()),
+          onExercises: () => unawaited(Routes.exerciseLibrary(context)),
+        ),
       ),
       gap,
     );
-    return PileColumn(leads: leads, piled: loose.length, children: children);
+    return IgnorePointer(
+      ignoring: held != null,
+      child: PileColumn(
+        key: _carry.page,
+        leads: leads,
+        // The cards pushed together at the top come apart.
+        piled: held == null ? loose.length : 0,
+        hidden: held == null ? null : _hiddenOf(shelves, held),
+        slot: held == null ? null : _slotOf(shelves, held),
+        turn: _carry.turn,
+        children: children,
+      ),
+    );
+  }
+
+  bool _has(Shelves shelves, Held held) => held.isFolder
+      ? shelves.folders.any((shelf) => shelf.folder.id == held.id)
+      : [
+          shelves.loose,
+          for (final shelf in shelves.folders) shelf.plans,
+        ].any((plans) => plans.any((plan) => plan.id == held.id));
+
+  int? _hiddenOf(Shelves shelves, Held held) {
+    final ids = [
+      for (final plan in shelves.loose) plan.id,
+      if (held.isFolder)
+        for (final shelf in shelves.folders) shelf.folder.id,
+    ];
+    final at = ids.indexOf(held.id);
+    return at < 0 ? null : at;
+  }
+
+  /// The room for what is carried, among the folders or the workouts outside
+  /// of them. Only the lowest of those has no card that reaches over it.
+  PileSlot? _slotOf(Shelves shelves, Held held) {
+    if (held.isFolder) {
+      final ids = [for (final shelf in shelves.folders) shelf.folder.id];
+      return (
+        index: shelves.loose.length + _carry.childAt(ids, folders: true),
+        lead: 14,
+        height: held.size.height,
+      );
+    }
+    if (!_carry.looseOpen) return null;
+    final ids = [for (final plan in shelves.loose) plan.id];
+    final at = _carry.childAt(ids);
+    return at == ids.length
+        ? (index: at, lead: 0, height: held.size.height)
+        : (
+            index: at,
+            lead: -ZSize.cardCorner,
+            height: held.size.height + ZSize.cardCorner,
+          );
   }
 }
