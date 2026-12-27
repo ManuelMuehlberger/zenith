@@ -95,6 +95,7 @@ RealStores realStores({
     exercises: exercises,
     history: history,
     profile: profile,
+    now: now,
   );
   final phone = StoredPhoneStore(now: now);
   final liveTarget = ValueNotifier<LiveTarget?>(null);
@@ -118,6 +119,7 @@ RealStores realStores({
       exerciseEdits: exercises.edits,
       saveBodyWeight: profile.saveBodyWeight,
       liveTarget: liveTarget,
+      usual: plans.usualFor,
       planOf: (id) => storedPlan(plans, id),
       dumbbells: () => profile.profile?.dumbbells,
       drawCover: drawCover == null

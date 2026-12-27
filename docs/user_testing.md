@@ -24,9 +24,9 @@ First round with the redesigned app on a phone, partly with the made up history 
 |---|---|---|---|
 | **5** | The page pushes to start the workout instead of just keeping it. It should be possible to create a workout and save it with an obvious button | A new workout gets "Save workout" as its main button, "Start workout" steps back. Existing workouts stay as they are | Now |
 | **6** | "Last time", "Climbs" and "Fixed" are unclear | An info button beside "Weight" explains the three with an example each | Now |
-| **7** | "Each set" has a button to add a set but none to remove one. Warm-up and wind-down are hidden too well | Remove button, and own buttons to add a warm-up or a wind-down | Now |
+| **7** | "Each set" has a button to add a set but none to remove one. Warm-up and wind-down are hidden too well | Together with point 15: seeing, adding, removing and marking sets | Sketch B |
 | **8** | Exercise sheet, Swap, then Back: lands on the page instead of the sheet | Back returns to the sheet | Now |
-| **16** | A new exercise always gets 3 sets. Make it a setting, or learn from earlier | It learns: as many sets, reps and rest as the last time it was done, else 3 sets of 10 | Now |
+| **16** | A new exercise always gets 3 sets. Make it a setting, or learn from earlier | It learns how you usually do it: sets, reps, rest and warm-ups, from your last times with newer ones counting more, for a new exercise from similar ones, else 3 sets of 10 | Now |
 
 ### Running workout
 
@@ -86,7 +86,7 @@ First round with the redesigned app on a phone, partly with the made up history 
 | | What | Points | How much |
 |---|---|---|---|
 | **A** | The bar: colours of the small plates, taking plates off, less than the bar, bars of other weights | 1, 12, 14 | Medium |
-| **B** | Changing the sets of an exercise during a workout, also those to come | 15 | Medium |
+| **B** | The sets of an exercise, while creating a workout and during one: add, remove, mark as warm-up or wind-down, change those still to come | 7, 15 | Medium |
 | **C** | What Back does on the finish page | 19 | Small |
 | **D** | Two workouts on a day, and gold in the calendar | 21, 27 | Medium |
 | **E** | Trapezius on the front, forearms | 22 | Medium |

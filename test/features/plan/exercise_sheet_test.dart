@@ -460,7 +460,7 @@ void main() {
       debugPrint(
         'PLAN ${pushDayOf(stores).exercises.first.sets.map((s) => s.kg).toList()} ${find.textContaining('New press').evaluate().length} ${find.textContaining('×').evaluate().map((e) => (e.widget as Text).data).toList()}',
       );
-      await tap(tester, 'New press, 3 × 10');
+      await tap(tester, 'New press, 3 × 9');
 
       expect(find.text('The weight to start with'), findsOneWidget);
       expect(find.text('Next time'), findsNothing);

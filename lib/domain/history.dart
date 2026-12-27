@@ -7,12 +7,21 @@ class PastExercise {
     required this.id,
     required this.exercise,
     required this.sets,
+    this.restSeconds,
+    this.plannedSets,
   });
   final String id;
   final ExerciseInfo exercise;
 
   /// Logged sets only, of every kind.
   final List<SetEntry> sets;
+
+  /// The rest it had, if known.
+  final int? restSeconds;
+
+  /// How many normal sets it had, logged or not, if known. A workout that is
+  /// finished now keeps the logged ones only.
+  final int? plannedSets;
 }
 
 class PastWorkout {

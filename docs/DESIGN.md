@@ -546,7 +546,12 @@ Pictures: `plan`, `plan-new`, `plan-sets`, `plan-cover`, and their states. `plan
 - **Exercise sheet:** "Same sets" or "Each set". 1 to 10 normal sets, reps 1 to 50, rest 0 to 10 min in steps of 15 s, not shown while the rest timer is off in Profile. Swap opens the picker for one exercise. Remove offers Undo. Cardio has time and level instead.
 - **Kinds in the sheet:** only in "Each set", where the circle of each row opens the menu of 9.1, with "Remove set" below it while there is more than one, and "Add a set" adds a normal one. "Same sets" does not mention kinds: it shows and changes the normal sets and leaves the others. A plan with another kind opens on "Each set". Switching from "Each set" to "Same sets" takes over the first normal set. Short texts of a plan are about its normal sets.
 - **Order:** drag by the handle. With a screen reader: "Move up", "Move down". The dragged row follows the finger and settles into its place, rows that change places slide there (250 ms). With reduced motion only the dragged row moves with the finger.
-- **New exercise:** 3 sets of 10, the rest from Profile, the best weight of last time, or 0, the way *Last time*. Cardio: 10 min.
+- **New exercise**, added to a workout or a running one, starts as the person usually does it, else 3 sets of 10. The weight is the best of last time, or 0, the way *Last time*.
+  - From its last 10 times within a year. A time counts half after every 3 newer ones and every 60 days, and half again if it was broken off.
+  - Normal sets: the number with the most weight. Reps: set by set where they mostly go down or up, else one number for all (weighted median). Warm-ups and wind-downs from two thirds of the weight and 3 times on. Rest: from the history, else from the plans with this exercise, else from Profile.
+  - Done once or never: as the 4 most similar exercises that were done 3 times, the one time counting with them. Nothing similar: the habit over all strength exercises of at least 5 workouts.
+  - Cardio: the usual time and level, else 10 min.
+  - A swapped or switched in exercise is not an added one: it keeps the sets as before.
 - **Swap** keeps the way of the weight, with the weight of the new exercise.
 - **Cover sheet:** six styles of 88 in two rows of three, five colours, visible at once behind the sheet. Below them one row for an own picture (CV6): "Your own picture" with an icon opens the photo library. With a picture it shows a thumbnail of 48, "Change" and "Remove", and no style is marked. A tap on a style, or "Remove", brings back a drawn cover. If a picture cannot be taken: "Couldn't use this picture".
 - **Menu:** cover, folder, duplicate ("Push day copy"), delete.

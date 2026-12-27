@@ -14,6 +14,7 @@ import '../domain/profile.dart';
 import '../domain/session.dart';
 import '../domain/similarity.dart';
 import '../domain/stores.dart';
+import '../domain/usual_sets.dart';
 import 'sample_data.dart';
 
 /// Listeners of any sample store hear of every change.
@@ -476,18 +477,33 @@ class SamplePlanStore extends SampleStore implements PlanStore {
 
 /// 3 sets of 10 with the best weight of last time, or 10 minutes of cardio.
 // policy: allow-public-api new plans and running workouts share it.
-PlannedExercise plannedExercise(SampleData data, ExerciseInfo exercise) {
+PlannedExercise plannedExercise(
+  SampleData data,
+  ExerciseInfo exercise, {
+  bool usual = true,
+}) {
   var best = 0.0;
   for (final set in data.lastSets(exercise.id)) {
     if (set.kg > best) best = set.kg;
   }
+  final rest = data.profile?.restSeconds ?? 120;
+  final level = exercise.logsLevel ? 5 : 0;
+  final starts = usual
+      ? usualSets(
+          exercise,
+          history: data.history,
+          today: data.now(),
+          usualRest: rest,
+          plans: data.plans,
+          kg: best,
+          newLevel: level,
+        )
+      : (sets: plainSets(exercise, kg: best, level: level), restSeconds: rest);
   return PlannedExercise(
     id: data.nextId('planned'),
     exercise: exercise,
-    restSeconds: data.profile?.restSeconds ?? 120,
-    sets: exercise.kind == ExerciseKind.cardio
-        ? [SetEntry.cardio(seconds: 600, level: exercise.logsLevel ? 5 : 0)]
-        : List.filled(3, SetEntry.strength(reps: 10, kg: best)),
+    restSeconds: starts.restSeconds,
+    sets: starts.sets,
   );
 }
 
@@ -666,4 +682,6 @@ PastExercise copyPastExercise(PastExercise exercise, List<SetEntry> sets) =>
       id: exercise.id,
       exercise: exercise.exercise,
       sets: List.unmodifiable(sets),
+      restSeconds: exercise.restSeconds,
+      plannedSets: exercise.plannedSets,
     );

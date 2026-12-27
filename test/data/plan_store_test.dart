@@ -28,25 +28,29 @@ void main() {
     expect(stores.plans.draftPlan().color, CoverColor.peach);
   });
 
-  test('new exercises take the rest and the last best weight', () async {
-    final stores = await openStores();
-    await saveProfile(
-      stores,
-      profile: const Profile(name: 'Alex', restSeconds: 90),
-    );
-    final bench = bundled(stores, 'bench-press');
-    expect(stores.plans.plannedFor(bench).sets.first.kg, 0);
-    final plan = await savedPlan(stores, 'Push');
-    await finishWorkout(stores, plan, kg: 62.5);
+  test(
+    'new exercises take the rest, the reps and the last best weight',
+    () async {
+      final stores = await openStores();
+      await saveProfile(
+        stores,
+        profile: const Profile(name: 'Alex', restSeconds: 90),
+      );
+      final bench = bundled(stores, 'bench-press');
+      expect(stores.plans.plannedFor(bench).sets.first.kg, 0);
+      final plan = await savedPlan(stores, 'Push');
+      await finishWorkout(stores, plan, kg: 62.5);
 
-    final planned = stores.plans.plannedFor(bench);
-    final ride = stores.plans.plannedFor(bundled(stores, 'stationary-bike'));
+      final planned = stores.plans.plannedFor(bench);
+      final ride = stores.plans.plannedFor(bundled(stores, 'stationary-bike'));
 
-    expect(planned.restSeconds, 90);
-    expect([for (final set in planned.sets) set.reps], [10, 10, 10]);
-    expect(planned.sets.first.kg, 62.5);
-    expect((ride.sets.single.seconds, ride.sets.single.level), (600, 5));
-  });
+      expect(planned.restSeconds, 90);
+      // The one set of 8 that was logged.
+      expect([for (final set in planned.sets) set.reps], [8]);
+      expect(planned.sets.first.kg, 62.5);
+      expect((ride.sets.single.seconds, ride.sets.single.level), (600, 5));
+    },
+  );
 
   test('a duplicate follows its original with all its sets', () async {
     final stores = await openStores();
