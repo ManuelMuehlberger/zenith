@@ -489,7 +489,7 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
 - With a screen reader: "Move up", "Move down". With a keyboard the arrow keys.
 - The order, like every change here, counts for today. The plan changes only if the person says so on the finish page (9.2).
 
-**Cardio** in the same card: 60 lines against the planned time, orange while it fills, over it they turn white from the start. Fields for time and level (1 to 10). Start, then Pause and Done. A tap on the time stops the clock and opens the time ruler. Done logs it. An own exercise with "Log a level" switched off shows no level and is logged without one. Each cardio exercise has its own clock. It stays with its exercise when another one is looked at, and starting another one pauses it with its time.
+**Cardio** in the same card: 60 lines against the planned time, orange while it fills, over it they turn white from the start. Fields for time and level (1 to 10). Start, then Pause and Done. A tap on the time stops the clock and opens the time ruler. Done logs it. An own exercise with "Log a level" switched off shows no level and is logged without one. Each cardio exercise has its own clock. Its row shows active or paused time and the target, if any. It stays with its exercise when another one is looked at, and starting another one pauses it with its time.
 
 **Leaving**
 

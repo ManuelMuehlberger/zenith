@@ -443,6 +443,10 @@ class _WorkoutWindowState extends State<WorkoutWindow>
       WorkoutRow(
         exercise: exercise,
         unit: widget.controller.unit,
+        cardio: switch (widget.controller.session.cardioOf(exercise.id)) {
+          final clock? => (clock: clock, now: widget.controller.stores.now),
+          null => null,
+        },
         lifted: _move?.from == i && (_move?.held ?? false),
         onTap: () => _go(i),
         handle: exercise.isDone
