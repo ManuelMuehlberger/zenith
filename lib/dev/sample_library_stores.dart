@@ -475,7 +475,8 @@ class SamplePlanStore extends SampleStore implements PlanStore {
   }
 }
 
-/// 3 sets of 10 with the best weight of last time, or 10 minutes of cardio.
+/// [exercise] with its [usual] sets, or else 3 sets of 10 or 10 minutes, and
+/// with the best weight of last time.
 // policy: allow-public-api new plans and running workouts share it.
 PlannedExercise plannedExercise(
   SampleData data,

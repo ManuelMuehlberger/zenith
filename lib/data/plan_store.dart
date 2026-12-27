@@ -19,8 +19,6 @@ import 'plan_mapping.dart';
 import 'serial_queue.dart';
 import 'starter_plans.dart';
 
-/// Sets, reps and cardio values of an exercise that joins a plan.
-
 // The order in which new workouts get their covers (CV4).
 const _styles = [
   CoverStyle.mosaic,
