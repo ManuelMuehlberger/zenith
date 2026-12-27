@@ -7,14 +7,14 @@ import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 
 void main() {
-  test('goes from light to dark with the sets', () {
+  test('goes from grey to the strong tone of the figure', () {
     Color shade(double value) =>
-        MuscleStrip.shade(ChartTones.light.heat, value, 10);
+        MuscleStrip.shade(FigureTones.inLight.heat, value, 10);
 
-    expect(shade(0), ChartTones.light.heat[0]);
-    expect(shade(1), ChartTones.light.heat[1]);
-    expect(shade(5), ChartTones.light.heat[2]);
-    expect(shade(10), ChartTones.light.heat[3]);
+    expect(shade(0), FigureTones.inLight.heat[0]);
+    expect(shade(1), FigureTones.inLight.heat[1]);
+    expect(shade(5), FigureTones.inLight.heat[2]);
+    expect(shade(10), FigureTones.inLight.heat[3]);
   });
 
   test('says in how many weeks the muscle was trained', () {
@@ -46,9 +46,9 @@ void main() {
         matching: find.byType(CustomPaint),
       ),
       paints
-        ..rrect(color: ChartTones.light.heat[0].withValues(alpha: 0.35))
-        ..rrect(color: ChartTones.light.heat[2])
-        ..rrect(color: ChartTones.light.heat[3].withValues(alpha: 0.35)),
+        ..rrect(color: FigureTones.inLight.heat[0].withValues(alpha: 0.35))
+        ..rrect(color: FigureTones.inLight.heat[2])
+        ..rrect(color: FigureTones.inLight.heat[3].withValues(alpha: 0.35)),
     );
   });
 
@@ -58,7 +58,7 @@ void main() {
       inDark(const MuscleStrip(values: [0, 1, 5, 10], max: 10)),
     );
 
-    final heat = ChartTones.dark.heat;
+    final heat = FigureTones.inDark.heat;
     expect(
       [for (final color in heat) color.computeLuminance()],
       orderedEquals(

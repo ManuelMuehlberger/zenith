@@ -102,6 +102,7 @@ class _VolumePageState extends State<VolumePage> {
           controller: _controller,
           frame: frame,
           first: first,
+          weightUnit: weightUnit,
         ),
         VolumeExercises(
           report: sets,

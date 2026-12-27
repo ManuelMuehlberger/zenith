@@ -48,7 +48,7 @@ void main() {
     expect(dark, [...dark]..sort());
     expect(light.reversed, [...light]..sort());
     final heat = [
-      for (final color in ZArt.dark.chart.heat) color.computeLuminance(),
+      for (final color in ZArt.dark.figure.heat) color.computeLuminance(),
     ];
     expect(heat, [...heat]..sort());
   });

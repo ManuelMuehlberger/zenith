@@ -47,6 +47,7 @@ void main() {
     expect(figure.semanticLabel, startsWith('Chest 7 sets, Back 11 sets, '));
     expect(figure.tones[Muscle.shoulders], MuscleTone.strong);
     expect(tester.getSize(find.byType(BodyFigure)).width, 171);
+    expect(find.text('last 7 days'), findsOneWidget);
     expect(find.text('your usual'), findsOneWidget);
     // All rows share the scale of the largest amount.
     expect(
@@ -96,6 +97,21 @@ void main() {
 
     expect(find.byType(MuscleStrip), findsNothing);
     expect(find.byType(UsualGauge), findsNWidgets(10));
+    expect(find.text('4 week average'), findsOneWidget);
+    expect(find.text('your usual'), findsOneWidget);
+  });
+
+  testWidgets('a button says how volume is counted', (tester) async {
+    await _pump(tester, size: const Size(360, 780), textScale: 2);
+    final button = find.bySemanticsLabel('How volume is counted');
+    expect(tester.getSize(button).shortestSide, greaterThanOrEqualTo(48));
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('however many reps'), findsOneWidget);
+    expect(find.textContaining('average of the four weeks'), findsOneWidget);
+    expect(find.textContaining('reps times weight'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('shows a field for each month with All', (tester) async {
@@ -115,7 +131,7 @@ void main() {
   testWidgets('its legends have the dark colours of the rows', (tester) async {
     for (final (frame, colors) in [
       (Timeframe.days7, [ChartTones.dark.usual]),
-      (Timeframe.months6, ChartTones.dark.heat),
+      (Timeframe.months6, FigureTones.inDark.heat),
     ]) {
       await pumpZ(
         tester,
