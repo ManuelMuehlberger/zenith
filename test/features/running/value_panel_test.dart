@@ -43,6 +43,11 @@ void _turnReps(WidgetTester tester, double reps) => tester
     )
     .onChanged(reps);
 
+/// What moves under a pulling finger.
+final _sheet = find
+    .descendant(of: find.byType(ValuePanel), matching: find.byType(Material))
+    .first;
+
 /// One exercise for each kind of picker.
 const _kinds = [
   'Overhead press',
@@ -248,6 +253,59 @@ void main() {
       const Offset(0, 200),
       1000,
     );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ValuePanel), findsNothing);
+  });
+
+  testWidgets('a short or slanted pull keeps the sheet, which comes back', (
+    tester,
+  ) async {
+    await Running.pump(tester);
+    await _open(tester, 'Weight');
+    final grabber = tester.getRect(_sheet).topCenter + const Offset(0, 20);
+    final top = tester.getTopLeft(_sheet).dy;
+    final height = tester.getSize(_sheet).height;
+
+    // A small twitch, a short slow pull and a slant.
+    await tester.flingFrom(grabber, const Offset(0, 40), 1500);
+    await tester.pumpAndSettle();
+    await tester.timedDragFrom(
+      grabber,
+      Offset(0, height / 3 - 20),
+      const Duration(seconds: 2),
+    );
+    await tester.pumpAndSettle();
+    await tester.timedDragFrom(
+      grabber - const Offset(150, 0),
+      Offset(300, height / 2),
+      const Duration(seconds: 2),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ValuePanel), findsOneWidget);
+    expect(tester.getTopLeft(_sheet).dy, top);
+  });
+
+  testWidgets('the sheet follows the finger and closes from a third', (
+    tester,
+  ) async {
+    await Running.pump(tester);
+    await _open(tester, 'Reps');
+    final top = tester.getTopLeft(_sheet);
+    final height = tester.getSize(_sheet).height;
+    final finger = await tester.startGesture(top + const Offset(60, 8));
+    await finger.moveBy(const Offset(0, 30));
+    await finger.moveBy(
+      Offset(0, height / 3 + 2),
+      timeStamp: const Duration(seconds: 1),
+    );
+    await tester.pump();
+    expect(
+      tester.getTopLeft(_sheet).dy,
+      moreOrLessEquals(top.dy + height / 3 + 2, epsilon: 1),
+    );
+    await finger.up(timeStamp: const Duration(seconds: 2));
     await tester.pumpAndSettle();
 
     expect(find.byType(ValuePanel), findsNothing);

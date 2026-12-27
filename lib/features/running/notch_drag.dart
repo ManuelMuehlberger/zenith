@@ -3,16 +3,17 @@ import 'dart:math';
 /// Finger movement for one exercise, as in `workout.html`.
 const notchExtent = 170.0;
 
-/// Movements below this do nothing.
-const notchSlop = 14.0;
+/// Movements below this do nothing. Longer than the 14 px of the prototype, as
+/// a finger that only meant to tap moved the exercises.
+const notchSlop = 22.0;
 
 /// How far before a notch the list clicks over to it.
 const _pull = 0.4;
 
 /// A flick is faster than this, in pixels per millisecond, and at least this
-/// long.
-const _flickSpeed = 0.7;
-const _flickWay = 45.0;
+/// long. Both above the prototype, so that a twitch of the thumb is none.
+const _flickSpeed = 0.9;
+const _flickWay = 70.0;
 
 /// One finger on the window. A position counts exercises: 0 is the start with
 /// the cover, 1 the first exercise.

@@ -42,6 +42,15 @@ const _leastPeek = 16.0;
 const _mostPeek = 48.0;
 const _fairPeek = 40.0;
 
+/// Dragged down this share of its height, or flicked faster than this and at
+/// least this far, the sheet closes. Less was often not meant.
+const _closeShare = 1 / 3;
+const _closeSpeed = 900.0;
+const _closeWay = 48.0;
+
+/// And it goes this much further down than sideways.
+const _closeSteepness = 1.5;
+
 /// The sheet of the workout page. It leaves the card above in use, so it is
 /// not a modal one. "Done", a tap outside, a swipe down and back close it.
 class ValuePanel extends StatelessWidget {
@@ -65,12 +74,8 @@ class ValuePanel extends StatelessWidget {
         translation: Offset(0, 1 - shown.value),
         child: child,
       ),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        excludeFromSemantics: true,
-        onVerticalDragEnd: (details) {
-          if ((details.primaryVelocity ?? 0) > 0) onClose();
-        },
+      child: _PullToClose(
+        onClose: onClose,
         child: Semantics(
           scopesRoute: true,
           explicitChildNodes: true,
@@ -158,6 +163,67 @@ class ValuePanel extends StatelessWidget {
       onPick(n);
       onClose();
     },
+  );
+}
+
+/// The sheet follows a finger that pulls it down and closes after a clear pull.
+/// What scrolls or turns in it takes its drags itself.
+class _PullToClose extends StatefulWidget {
+  const _PullToClose({required this.onClose, required this.child});
+  final VoidCallback onClose;
+  final Widget child;
+
+  @override
+  State<_PullToClose> createState() => _PullToCloseState();
+}
+
+class _PullToCloseState extends State<_PullToClose> {
+  var _down = Offset.zero;
+  var _last = Offset.zero;
+  var _from = 0.0;
+  var _pulled = 0.0;
+  var _held = false;
+
+  void _end(double velocity) {
+    final way = _last - _down;
+    final clear =
+        way.dy >= _closeSteepness * way.dx.abs() &&
+        (_pulled >= context.size!.height * _closeShare ||
+            velocity > _closeSpeed && _pulled >= _closeWay);
+    // Closing, it leaves from where it is.
+    if (clear) return widget.onClose();
+    _back();
+  }
+
+  void _back() => setState(() {
+    _held = false;
+    _pulled = 0;
+  });
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    excludeFromSemantics: true,
+    onVerticalDragDown: (details) => _down = details.globalPosition,
+    onVerticalDragStart: (details) {
+      _held = true;
+      _from = details.globalPosition.dy;
+      _last = details.globalPosition;
+    },
+    onVerticalDragUpdate: (details) => setState(() {
+      _last = details.globalPosition;
+      _pulled = max(0, _last.dy - _from);
+    }),
+    onVerticalDragEnd: (details) => _end(details.primaryVelocity ?? 0),
+    onVerticalDragCancel: _back,
+    child: TweenAnimationBuilder(
+      tween: Tween<double>(end: _pulled),
+      duration: _held || ZMotion.calm(context) ? Duration.zero : ZMotion.sheet,
+      curve: ZMotion.settle,
+      builder: (context, y, child) =>
+          Transform.translate(offset: Offset(0, y), child: child),
+      child: widget.child,
+    ),
   );
 }
 

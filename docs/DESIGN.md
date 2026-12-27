@@ -415,7 +415,7 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
 **The window**
 
 - One dark card stands still and the exercises roll through it. The exercise before it is a row above the card, the following ones are rows below it, then "Add exercise". The card always shows exactly one whole exercise.
-- **Notches:** 170 px of finger movement for each exercise. The list follows slowly at first and pulls back until 0.6 of a notch, then it clicks over with a medium vibration. Let go earlier, it springs back. A flick (over 0.7 px per ms and at least 45 px) moves exactly one exercise. A long slow drag can pass several, one click each. The card shrinks by up to 4.5% between two exercises. Movements below 14 px do nothing. The constants of the prototype are the reference.
+- **Notches:** 170 px of finger movement for each exercise. The list follows slowly at first and pulls back until 0.6 of a notch, then it clicks over with a medium vibration. Let go earlier, it springs back. A flick (over 0.9 px per ms and at least 70 px) moves exactly one exercise. A long slow drag can pass several, one click each. The card shrinks by up to 4.5% between two exercises. Movements below 22 px do nothing. The constants of the prototype are the reference, except these three, which are longer against accidents.
 - A tap on the name on the dark card opens the page of the exercise (9.5) above the workout. Read out as "Bench press, open exercise".
 - A tap on a row rolls it into the card. Every row can be reached this way without dragging (AX3).
 - **Height:** the card is as high as its sets need. If all sets do not fit above the bottom edge, logged ones fold into one row "3 sets done", then following ones into "and 2 more". The active set, its fields and the button are always complete. A tap on such a row unfolds it, the card then scrolls inside. With very large text the card scrolls inside as well.
@@ -425,7 +425,7 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
 - A new workout starts with its cover (large), name and "5 exercises, about 50 min" above the first exercise. The header then shows only the time.
 - With the first logged set, or when scrolling down, cover and name shrink into the header. Scrolling back up brings them out again as long as no set is logged.
 - **Progress line:** one piece for each exercise, as wide as its number of sets. Done is ink, the current exercise orange on the darker peach (`#FFB9A6`), the others `line`. Read out as "5 of 13 sets done".
-- Pulling down at the very top minimises the page.
+- Pulling down at the very top minimises the page. The pull starts after 32 px and only when it goes clearly down (1.5 times as far down as sideways). Let go, it minimises from a third of the way, or with a fling over 900 px per s after 40 px.
 
 **Sets**
 
@@ -457,7 +457,7 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
 
 **Sheets**
 
-- **Only closing:** while a sheet or the open wheel is there, a tap or drag anywhere outside only closes it. Nothing below reacts, the header included. Back, Escape and the arrow down close it first. A sheet can also be pulled down. A screen reader finds only the sheet and a button "Close". The prototype leaves the page in use, this differs on purpose.
+- **Only closing:** while a sheet or the open wheel is there, a tap or drag anywhere outside only closes it. Nothing below reacts, the header included. Back, Escape and the arrow down close it first. A sheet can also be pulled down: the sheet of a value follows the finger and closes from a third of its height, or with a flick over 900 px per s after 48 px, and springs back else. Never while its content scrolls or a picker is turned. A screen reader finds only the sheet and a button "Close". The prototype leaves the page in use, this differs on purpose.
 - **Darkening:** a sheet darkens everything behind it, header and status bar included, as strongly as the other sheets of the app. Only the exercise card stays bright, because its number changes while the sheet is used. The darkening fades and the sheet slides in and out together, at once with reduced motion. No blur. The open wheel darkens nothing.
 - **Weight:** the card shrinks to name and fields, without a button, so that nothing looks usable that is not. The sheet has the picker for the equipment, and below it minus, "Done" and plus. The number stands in the card only.
 - **Pickers:** pictures `weight-*`, there with their own title and number, which are left out in the workout.

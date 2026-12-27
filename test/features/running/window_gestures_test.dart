@@ -176,6 +176,20 @@ void main() {
     expect(motion.aim, 2);
   });
 
+  testWidgets('a twitch of the thumb rolls nothing', (tester) async {
+    final motion = await _pump(tester);
+
+    // Shorter than a flick, however fast.
+    await tester.timedDrag(
+      find.byType(WindowGestures),
+      const Offset(0, -65),
+      const Duration(milliseconds: 40),
+    );
+    await tester.pumpAndSettle();
+
+    expect(motion.aim, 1);
+  });
+
   testWidgets('does nothing while a row is moved', (tester) async {
     final motion = await _pump(tester, enabled: false);
 

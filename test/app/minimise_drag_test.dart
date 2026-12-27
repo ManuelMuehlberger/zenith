@@ -37,4 +37,12 @@ void main() {
   testWidgets('a page outside of it cannot', (tester) async {
     expect(await _found(tester), isNull);
   });
+
+  test('only a clear way down pulls', () {
+    expect(isPull(const Offset(0, pullSlop)), isTrue);
+    expect(isPull(const Offset(0, pullSlop - 1)), isFalse);
+    expect(isPull(const Offset(30, 45)), isTrue);
+    expect(isPull(const Offset(-40, 45)), isFalse);
+    expect(isPull(const Offset(0, -100)), isFalse);
+  });
 }
