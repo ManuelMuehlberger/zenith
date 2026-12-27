@@ -75,6 +75,7 @@ class WorkoutRow extends StatelessWidget {
     this.cardio,
     this.lifted = false,
     this.handle,
+    this.timer,
     super.key,
   });
   final SessionExercise exercise;
@@ -87,6 +88,7 @@ class WorkoutRow extends StatelessWidget {
 
   /// Null for a finished exercise, which cannot be moved.
   final Widget? handle;
+  final Widget? timer;
 
   @override
   Widget build(BuildContext context) {
@@ -150,7 +152,10 @@ class WorkoutRow extends StatelessWidget {
                   child: Row(
                     spacing: 14,
                     children: [
-                      RowPicture(exercise: exercise, done: done),
+                      if (timer case final clock?)
+                        SizedBox.square(dimension: _picture, child: clock)
+                      else
+                        RowPicture(exercise: exercise, done: done),
                       Expanded(
                         child: RowTexts(
                           name: name,

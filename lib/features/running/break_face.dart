@@ -94,9 +94,15 @@ class _TimeRow extends StatelessWidget {
 
 /// The large time of the rest. Only this is rebuilt each second.
 class RestClock extends StatelessWidget {
-  const RestClock({required this.rest, required this.controller, super.key});
+  const RestClock({
+    required this.rest,
+    required this.controller,
+    this.small = false,
+    super.key,
+  });
   final RestTimer rest;
   final RunningController controller;
+  final bool small;
 
   @override
   Widget build(BuildContext context) => SecondTicker(
@@ -118,8 +124,8 @@ class RestClock extends StatelessWidget {
           child: Text(
             text,
             textScaler: TextScaler.noScaling,
-            style: ZText.clock.copyWith(
-              color: context.z.onNight,
+            style: (small ? ZText.smallStrong : ZText.clock).copyWith(
+              color: small ? context.z.ink : context.z.onNight,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),

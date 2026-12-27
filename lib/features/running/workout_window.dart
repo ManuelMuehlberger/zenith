@@ -8,6 +8,7 @@ import '../../domain/session.dart';
 import '../../domain/set_kind.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/close_layer.dart';
+import 'break_face.dart';
 import 'card_face.dart';
 import 'card_shell.dart';
 import 'card_sizes.dart';
@@ -59,7 +60,7 @@ class WorkoutWindow extends StatefulWidget {
   /// The first position: 0 while the large cover can come out, else 1.
   final int first;
 
-  /// The running rest. No set can be logged while there is one.
+  /// The break before the next set on its own card.
   final RestTimer? rest;
   final ValuePick? pick;
   final ValueChanged<ValuePick> onPick;
@@ -106,6 +107,28 @@ class _WorkoutWindowState extends State<WorkoutWindow>
   var _height = 0.0;
 
   MoveOrder? get _move => _mover.move;
+
+  // Keep the first recipient across scrolling, extensions and reopening the
+  // page. A different set can start a fresh break even in the same second.
+  static final _rests =
+      Expando<({DateTime start, LoggedSet? logged, String id})>();
+
+  String? get _restId {
+    final rest = widget.rest;
+    if (rest == null || _exercises.isEmpty) return null;
+    final session = widget.controller.session;
+    final logged = widget.controller.lastLogged;
+    final saved = _rests[session];
+    if (saved != null &&
+        saved.start == rest.startedAt &&
+        saved.logged == logged &&
+        _exercises.any((e) => e.id == saved.id)) {
+      return saved.id;
+    }
+    final id = widget.workout.currentExerciseId ?? _exercises.first.id;
+    _rests[session] = (start: rest.startedAt, logged: logged, id: id);
+    return id;
+  }
 
   /// The card at rest, to see when its height changes.
   (int, double, double)? _standing;
@@ -307,6 +330,7 @@ class _WorkoutWindowState extends State<WorkoutWindow>
       _face(sizes, room, open),
       _exercises,
       rest: widget.rest,
+      restId: _restId,
       onAdd: widget.onAdd,
       onFinish: widget.onFinish,
     );
@@ -346,9 +370,12 @@ class _WorkoutWindowState extends State<WorkoutWindow>
   }
 
   Widget _stack(BuildContext context, List<CardFace> faces, double width) {
-    final rows = _rows(context);
+    final rows = _rows(_restId);
     final add = AddExerciseRow(onTap: widget.onAdd);
-    final fill = widget.rest == null || _shown >= _exercises.length
+    final fill =
+        widget.rest == null ||
+            _shown >= _exercises.length ||
+            _exercises[_shown].id != _restId
         ? null
         : RestFill(rest: widget.rest!, now: widget.controller.stores.now);
     final current = _currentRow();
@@ -438,7 +465,7 @@ class _WorkoutWindowState extends State<WorkoutWindow>
     );
   }
 
-  List<Widget> _rows(BuildContext context) => [
+  List<Widget> _rows(String? restId) => [
     for (final (i, exercise) in _exercises.indexed)
       WorkoutRow(
         exercise: exercise,
@@ -449,6 +476,13 @@ class _WorkoutWindowState extends State<WorkoutWindow>
         },
         lifted: _move?.from == i && (_move?.held ?? false),
         onTap: () => _go(i),
+        timer: exercise.id == restId && i != _shown
+            ? RestClock(
+                rest: widget.rest!,
+                controller: widget.controller,
+                small: true,
+              )
+            : null,
         handle: exercise.isDone
             ? null
             : MoveHandle(

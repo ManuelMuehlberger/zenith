@@ -77,6 +77,16 @@ void _expectCut(WidgetTester tester) {
 }
 
 void main() {
+  testWidgets('a new set takes over the single rest', (tester) async {
+    final page = await Running.pump(tester, resting: true);
+    await page.tap('Incline dumbbell');
+    await page.tap('Log set 1');
+    expect(page.logged('Incline dumbbell'), hasLength(1));
+    expect(find.text('Skip'), findsOneWidget);
+    await page.tap('Overhead press');
+    expect(find.text('Log set 2'), findsOneWidget);
+  });
+
   testWidgets('one notch moves one exercise, the store follows', (
     tester,
   ) async {
