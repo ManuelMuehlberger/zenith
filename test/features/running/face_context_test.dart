@@ -1,6 +1,6 @@
 import 'package:zenith/features/running/best_views.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zenith/features/running/number_field.dart';
+import 'package:zenith/ui/training/number_field.dart';
 
 import 'running_harness.dart';
 

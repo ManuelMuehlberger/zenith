@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../domain/appearance.dart';
 import '../theme/zenith_theme.dart';
 import '../theme/zenith_tokens.dart';
+import '../ui/close_layer.dart';
 
 /// The app around the pages, light or dark. The start and the app itself share
 /// it, so that nothing changes its colour between them.
@@ -36,7 +37,9 @@ class ThemedApp extends StatelessWidget {
     // The theme in use decides, which need not be the one of the phone.
     builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
       value: zenithBars(Theme.of(context).brightness),
-      child: _ButtonStrip(child: child!),
+      // For what opens over a sheet, such as the standing wheel of a field. A
+      // page with a layer of its own goes before it.
+      child: _ButtonStrip(child: CloseLayerHost(child: child!)),
     ),
     home: home,
   );

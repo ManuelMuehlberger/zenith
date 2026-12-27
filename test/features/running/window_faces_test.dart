@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zenith/features/running/number_field.dart';
+import 'package:zenith/ui/training/number_field.dart';
 import 'package:zenith/dev/sample_stores.dart';
 
 import 'running_harness.dart';

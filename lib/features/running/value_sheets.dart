@@ -12,7 +12,6 @@ import '../../ui/icons.dart';
 import '../../ui/surfaces.dart';
 import '../../ui/training.dart';
 import 'running_controller.dart';
-import 'step_button.dart';
 
 /// The minus and plus of a sheet about one number.
 const _stepSize = 52.0;

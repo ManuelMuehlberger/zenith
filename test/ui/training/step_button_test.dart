@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zenith/features/running/step_button.dart';
+import 'package:zenith/ui/training/step_button.dart';
 import 'package:zenith/ui/icons.dart';
 
 import '../../helpers/redesign_checks.dart';

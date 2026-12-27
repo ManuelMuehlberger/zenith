@@ -5,14 +5,20 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/exercise.dart';
+import '../../domain/weight_step.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
-import '../../ui/haptics.dart';
-import '../../ui/press.dart';
-import '../../ui/training.dart';
-import '../../ui/training/step_motion.dart';
-import 'close_layer.dart';
+import '../close_layer.dart';
+import '../haptics.dart';
+import '../press.dart';
 import 'number_wheel.dart';
+import 'step_motion.dart';
+
+/// The height of the number fields.
+const fieldHeight = 72.0;
+
+/// The height of the fields while a sheet is open, and in a list.
+const smallFieldHeight = 64.0;
 
 /// The right end of a field, where a tap on the arrows opens the wheel. It
 /// reaches over the unit, so that the number keeps its room.
@@ -20,6 +26,7 @@ const _arrowsRoom = 48.0;
 
 /// A number to enter: a large white field. Dragging up or down turns it, a tap
 /// opens its sheet with [onOpen], and a tap on its arrows opens the wheel.
+// policy: allow-public-api the running workout and the plan sheet
 class NumberField extends StatefulWidget {
   const NumberField({
     required this.value,

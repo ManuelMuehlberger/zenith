@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zenith/features/running/number_field.dart';
-import 'package:zenith/features/running/number_wheel.dart';
+import 'package:zenith/ui/training/number_field.dart';
+import 'package:zenith/ui/training/number_wheel.dart';
 import 'package:zenith/features/running/window_gestures.dart';
 
 import 'running_harness.dart';
