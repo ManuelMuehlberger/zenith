@@ -271,6 +271,13 @@ PastWorkout pastWorkoutOf(Workout workout, {required int minutes}) =>
                 for (final set in exercise.sets)
                   if (set.isCompleted) loggedEntryOf(set),
               ]),
+              restSeconds: exercise.sets
+                  .map((set) => set.targetRestSeconds)
+                  .nonNulls
+                  .firstOrNull,
+              plannedSets: exercise.sets
+                  .where((set) => set.kind.isMeasured)
+                  .length,
             ),
       ]),
     );

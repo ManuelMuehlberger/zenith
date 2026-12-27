@@ -43,6 +43,14 @@ void main() {
 
   List<String> ids(List<ExerciseInfo> list) => [for (final e in list) e.id];
 
+  test('likeness is none without a shared muscle', () {
+    expect(likeness(named('squat'), named('dumbbell-curl')), 0);
+    expect(
+      likeness(named('bench-press'), named('incline-bench-press')),
+      greaterThan(likeness(named('bench-press'), named('squat'))),
+    );
+  });
+
   test('every other exercise is there once', () {
     final list = ids(ranked('bench-press'));
 
