@@ -11,6 +11,7 @@ import '../domain/insights.dart';
 import '../domain/muscle.dart';
 import '../domain/profile.dart';
 import '../domain/stores.dart';
+import '../domain/strength_rings.dart';
 import 'sample_library_stores.dart';
 
 /// The real calculations over the sample data.
@@ -43,6 +44,17 @@ class SampleInsightsReader extends SampleStore implements InsightsReader {
     frame: frame,
     muscle: muscle,
     bodyWeights: data.bodyWeights,
+  );
+
+  @override
+  StrengthRings rings() => strengthRings(
+    strength(Timeframe.all),
+    today: data.today,
+    newBests: achievements().newBests,
+    gold: goldMoments(),
+    trained: {
+      for (final e in volume(Timeframe.days7).exercises) ?e.exercise.main,
+    },
   );
 
   @override
