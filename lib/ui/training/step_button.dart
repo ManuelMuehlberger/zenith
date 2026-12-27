@@ -3,13 +3,14 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/zenith_tokens.dart';
-import '../../ui/haptics.dart';
-import '../../ui/icons.dart';
-import '../../ui/press.dart';
+import '../haptics.dart';
+import '../icons.dart';
+import '../press.dart';
 
 /// Minus or plus where the value beside it is not the one of a `ZStepper`: a
 /// number with a small unit across a sheet, or the level on dark. Holding
 /// repeats (CH5).
+// policy: allow-public-api minus and plus beside a large number
 class StepButton extends StatelessWidget {
   const StepButton({
     required this.icon,

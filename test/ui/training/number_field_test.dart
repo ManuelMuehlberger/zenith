@@ -1,10 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zenith/features/running/close_layer.dart';
-import 'package:zenith/features/running/number_wheel.dart';
+import 'package:zenith/ui/close_layer.dart';
+import 'package:zenith/ui/training/number_wheel.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/weight_step.dart';
-import 'package:zenith/features/running/number_field.dart';
+import 'package:zenith/ui/training/number_field.dart';
 import 'package:zenith/features/running/value_panel.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
@@ -12,7 +12,7 @@ import 'package:zenith/theme/zenith_tokens.dart';
 import '../../helpers/contrast.dart';
 import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
-import 'running_harness.dart';
+import '../../features/running/running_harness.dart';
 
 class _Field {
   var value = 8.0;

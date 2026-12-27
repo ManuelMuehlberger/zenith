@@ -7,6 +7,7 @@ import 'package:zenith/domain/appearance.dart';
 import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/theme/zenith_theme.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
+import 'package:zenith/ui/close_layer.dart';
 
 const _page = Key('page');
 
@@ -53,6 +54,27 @@ void main() {
       );
     });
   }
+
+  testWidgets('a layer opens over what has none of its own', (tester) async {
+    var closed = 0;
+    await tester.pumpWidget(
+      ThemedApp(
+        appearance: Appearance.light,
+        home: CloseLayerPortal(
+          open: true,
+          onClose: () => closed++,
+          builder: (_) =>
+              const Positioned(top: 0, left: 0, child: Text('over')),
+          child: const SizedBox(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('over'), findsOneWidget);
+    await tester.tapAt(const Offset(200, 300));
+    expect(closed, 1);
+  });
 
   testWidgets('follows the phone while it runs', (tester) async {
     await _show(tester, Appearance.automatic, Brightness.light);

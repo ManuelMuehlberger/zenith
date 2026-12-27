@@ -7,7 +7,7 @@ import '../../domain/exercise.dart';
 import '../../domain/wording.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
-import '../../ui/training/step_motion.dart';
+import 'step_motion.dart';
 
 /// Finger movement for one step.
 const turnExtent = 48.0;
@@ -23,6 +23,7 @@ final numberStyle = ZText.number.copyWith(
 
 /// Turns a value by a vertical drag. It takes the drag after 6 px, before the
 /// window does.
+// policy: allow-public-api the field and its wheel
 class TurnGestures extends StatelessWidget {
   const TurnGestures({
     required this.motion,
@@ -73,6 +74,7 @@ class TurnGestures extends StatelessWidget {
 /// [link]. While the field turns it, [passing] takes the drags over all of it,
 /// and taps reach what lies below. With [open] instead it takes drags and taps,
 /// and a tap in its middle closes it.
+// policy: allow-public-api the wheel of a number field
 class NumberWheel extends StatelessWidget {
   const NumberWheel({
     required this.motion,

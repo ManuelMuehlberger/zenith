@@ -1,9 +1,9 @@
-import 'package:zenith/features/running/close_layer.dart';
+import 'package:zenith/ui/close_layer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/plate_machine.dart';
-import 'package:zenith/features/running/number_field.dart';
+import 'package:zenith/ui/training/number_field.dart';
 import 'package:zenith/features/running/set_fields.dart';
 import 'package:zenith/features/running/value_panel.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
@@ -478,7 +478,7 @@ void main() {
 
   testWidgets('the sheet slides in and out with the darkening', (tester) async {
     await Running.pump(tester);
-    final height = tester.getSize(find.byType(CloseLayerHost)).height;
+    final height = tester.getSize(find.byType(CloseLayerHost).last).height;
     double top() => tester
         .getRect(
           find

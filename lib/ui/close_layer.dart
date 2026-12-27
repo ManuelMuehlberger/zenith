@@ -1,10 +1,11 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../theme/zenith_tokens.dart';
+import '../theme/zenith_tokens.dart';
 
 /// Darkens the page behind what a [CloseLayerPortal] opens, in the colour of
 /// the other sheets. [lit] stays as bright as it is.
+// policy: allow-public-api the layer over a page
 class CloseLayerDim {
   const CloseLayerDim({
     required this.lit,
@@ -22,6 +23,7 @@ class CloseLayerDim {
 ///
 /// It is no [OverlayPortal]: screen readers would lose what that shows together
 /// with the page it has to hide.
+// policy: allow-public-api the layer over a page
 class CloseLayerHost extends StatefulWidget {
   const CloseLayerHost({required this.child, super.key});
   final Widget child;
@@ -134,6 +136,7 @@ class _CloseLayerHostState extends State<CloseLayerHost>
 }
 
 /// How far the layer above is there, for what slides in and out with it.
+// policy: allow-public-api the layer over a page
 class CloseLayerShown extends InheritedWidget {
   const CloseLayerShown({
     required this.animation,
@@ -175,6 +178,7 @@ class _Backdrop extends StatelessWidget {
 /// Reads where the lit part lies while painting, after the page was laid out,
 /// so that the hole is never a frame behind.
 @visibleForTesting
+// policy: allow-public-api the layer over a page
 class BackdropPainter extends CustomPainter {
   BackdropPainter({
     required this.color,
@@ -226,6 +230,7 @@ class _Host extends InheritedWidget {
 
 /// Opens what [builder] gives, a [Positioned], over the page of the
 /// [CloseLayerHost] above, while [open]. Without a host nothing shows.
+// policy: allow-public-api the layer over a page
 class CloseLayerPortal extends StatefulWidget {
   const CloseLayerPortal({
     required this.open,
@@ -275,6 +280,7 @@ class _CloseLayerPortalState extends State<CloseLayerPortal> {
 
 /// [child], a [Positioned], and under it a barrier over everything else. A touch
 /// beside [child] only closes it, and so does Escape.
+// policy: allow-public-api the layer over a page
 class CloseLayer extends StatefulWidget {
   const CloseLayer({
     required this.onClose,

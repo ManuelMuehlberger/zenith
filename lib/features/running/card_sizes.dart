@@ -3,18 +3,16 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/zenith_tokens.dart';
+import '../../ui/training/number_field.dart';
+
+// policy: allow-public-api the card sizes by these heights
+export '../../ui/training/number_field.dart' show fieldHeight, smallFieldHeight;
 
 /// The padding of the card left and right of its content.
 const cardPad = 20.0;
 
 /// Above the name of the exercise.
 const cardTopPad = 18.0;
-
-/// The height of the number fields.
-const fieldHeight = 72.0;
-
-/// The height of the fields while a sheet is open.
-const smallFieldHeight = 64.0;
 
 /// The circle with the number of a set, and the room beside it.
 const markSize = 28.0;

@@ -4,9 +4,9 @@ import '../../domain/plan.dart';
 import '../../domain/session.dart';
 import '../../domain/weight_step.dart';
 import '../../domain/wording.dart';
+import '../../ui/training/number_field.dart';
 import 'card_sizes.dart';
 import 'face_context.dart';
-import 'number_field.dart';
 import 'window_gestures.dart';
 
 /// The two large fields of a strength set, weight and reps.

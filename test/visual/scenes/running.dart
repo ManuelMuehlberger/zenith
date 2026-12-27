@@ -5,7 +5,7 @@ import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/stores.dart';
-import 'package:zenith/features/running/number_field.dart';
+import 'package:zenith/ui/training/number_field.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
 
 import '../../helpers/medals.dart';
