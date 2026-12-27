@@ -445,6 +445,35 @@ void main() {
       expect(find.bySemanticsLabel('More weight, set 1'), findsOneWidget);
     });
 
+    testWidgets('explains the three ways and comes back', (tester) async {
+      await open(tester);
+
+      await tap(tester, 'What the three mean');
+
+      expect(
+        find.text(
+          'You start with the weight you lifted last. Change it whenever you '
+          'like.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'Reps are a range, such as 8 to 12. Once every set reached 12, next '
+          'time starts 2.5 kg heavier with 8 reps.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Always the weight you set here, whatever you lifted last.'),
+        findsOneWidget,
+      );
+      await expectAccessibleTargets(tester);
+
+      await tap(tester, 'Done');
+      expect(find.text('Swap'), findsOneWidget);
+    });
+
     testWidgets('never done, the weight to start with is stepped', (
       tester,
     ) async {

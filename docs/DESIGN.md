@@ -537,6 +537,7 @@ Pictures: `plan`, `plan-new`, `plan-sets`, `plan-cover`, and their states. `plan
 - Without a name a workout is called "Workout".
 - **Duration:** for each set 60 s plus rest, for each exercise 3 min, for cardio its planned time, rounded to 5 min.
 - **Weight of an exercise** has one of three ways, chosen with three pictures of small bars (never gold) under "Weight", one below the other from 130% text on:
+  - A round info button beside "Weight", "What the three mean", opens a sheet with each way, its bars and one or two sentences with an example, the climbing one with the step and unit of the exercise. Closing it returns to the exercise.
   - *Last time* (the default): the weight lifted last. "What you lifted last".
   - *Climbs:* reps are a range, "8 to 12". Once every normal set of the plan reached the upper number last time, each starts one step heavier (UN2) with the lower number, else as last time. "2.5 kg more once every set has 12 reps". Minus and plus move both numbers, a tap on the range opens a sheet with "From" and "To", 1 to 50, never crossed. Choosing it starts with the planned reps to planned reps plus 4, leaving it keeps the lower number.
   - *Fixed:* the weight set here, in every workout, with a stepper. Reps as last time if it was the same weight, else as planned. "The same in every workout".

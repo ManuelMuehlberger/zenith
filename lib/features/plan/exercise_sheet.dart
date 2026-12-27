@@ -300,6 +300,7 @@ class _ContentState extends State<_Content> {
     return WeightPart(
       way: planned.way,
       onWay: bare ? null : (way) => _setWay(planned, way, starts),
+      onInfo: () => _openWays(planned, top),
       caption: never
           ? 'The weight to start with'
           : bare
@@ -312,6 +313,33 @@ class _ContentState extends State<_Content> {
     );
   }
 
+  /// How much [planned] climbs from [kg], such as `2.5 kg`.
+  String _step(PlannedExercise planned, double kg) {
+    final grid = weightGrid(
+      planned.exercise.equipment,
+      widget.unit,
+      dumbbells: widget.dumbbells,
+    );
+    final step = grid.stepAt(shownWeight(kg, widget.unit));
+    return '${numberText(step)} ${widget.unit.name}';
+  }
+
+  /// Explains the ways with the numbers of [planned], whose weight is [kg].
+  void _openWays(PlannedExercise planned, double kg) {
+    final (:from, :to) = _rangeOf(planned);
+    final step = _step(planned, kg);
+    widget.onAway((page) async {
+      await showWaysSheet(
+        page,
+        from: from,
+        // The range it would get, where it has none yet.
+        to: planned.range == null ? min(_mostReps, from + climbRange) : to,
+        step: step,
+      );
+      return true;
+    }, _each ?? false);
+  }
+
   String _caption(PlannedExercise planned, double kg) {
     switch (planned.way) {
       case WeightWay.last:
@@ -319,14 +347,8 @@ class _ContentState extends State<_Content> {
       case WeightWay.fixed:
         return 'The same in every workout';
       case WeightWay.climbs:
-        final grid = weightGrid(
-          planned.exercise.equipment,
-          widget.unit,
-          dumbbells: widget.dumbbells,
-        );
-        final step = grid.stepAt(shownWeight(kg, widget.unit));
-        return '${numberText(step)} ${widget.unit.name} more once every set '
-            'has ${planned.range} reps';
+        return '${_step(planned, kg)} more once every set has '
+            '${planned.range} reps';
     }
   }
 

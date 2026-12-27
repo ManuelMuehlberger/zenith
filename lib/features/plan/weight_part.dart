@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/plan.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
+import '../../ui/icons.dart';
 import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
 import '../../ui/text_scale.dart';
@@ -17,6 +18,7 @@ class WeightPart extends StatelessWidget {
   const WeightPart({
     required this.way,
     this.onWay,
+    this.onInfo,
     this.caption,
     this.next,
     this.stepper,
@@ -26,6 +28,9 @@ class WeightPart extends StatelessWidget {
 
   /// Null leaves the pictures out.
   final ValueChanged<WeightWay>? onWay;
+
+  /// Explains the three ways, from a button beside "Weight".
+  final VoidCallback? onInfo;
 
   /// What the way means, `What you lifted last`.
   final String? caption;
@@ -41,17 +46,43 @@ class WeightPart extends StatelessWidget {
     decoration: BoxDecoration(
       border: Border(top: BorderSide(color: context.z.line)),
     ),
-    padding: const EdgeInsets.symmetric(vertical: 14),
+    padding: EdgeInsets.only(top: _explains ? 2 : 14, bottom: 14),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
       children: [
-        const Text('Weight', style: ZText.name),
+        _title(context),
         if (onWay case final onWay?) WayPictures(way, onChanged: onWay),
         ?_under(context),
       ],
     ),
   );
+
+  /// Without the pictures there is nothing to explain.
+  bool get _explains => onWay != null && onInfo != null;
+
+  Widget _title(BuildContext context) {
+    const name = Text('Weight', style: ZText.name);
+    if (!_explains) return name;
+    // The button brings its own room, so the gap below it is taken back.
+    return Row(
+      spacing: 2,
+      children: [
+        const Flexible(child: name),
+        ZTap(
+          label: 'What the three mean',
+          corner: ZSize.touch / 2,
+          onTap: onInfo,
+          child: SizedBox.square(
+            dimension: ZSize.touch,
+            child: Center(
+              child: ZGlyph(ZIcon.info, size: 20, color: context.z.inkSoft),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 
   Widget? _under(BuildContext context) {
     final soft = ZText.small.copyWith(color: context.z.inkSoft);
@@ -249,6 +280,81 @@ class _BarsPainter extends CustomPainter {
   @override
   bool shouldRepaint(_BarsPainter old) =>
       old.heights != heights || old.before != before || old.coming != coming;
+}
+
+/// What each of the three ways means, with its picture. The example of the
+/// climbing one goes [from] so many reps [to] so many and a [step] such as
+/// `2.5 kg`.
+// policy: allow-public-api opened from the exercise sheet
+Future<void> showWaysSheet(
+  BuildContext context, {
+  required int from,
+  required int to,
+  required String step,
+}) {
+  final meanings = {
+    WeightWay.last:
+        'You start with the weight you lifted last. Change it whenever you '
+        'like.',
+    WeightWay.climbs:
+        'Reps are a range, such as $from to $to. Once every set reached $to, '
+        'next time starts $step heavier with $from reps.',
+    WeightWay.fixed:
+        'Always the weight you set here, whatever you lifted last.',
+  };
+  return showZSheet<void>(
+    context,
+    title: 'Weight',
+    builder: (context) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final way in WeightWay.values) _Meaning(way, meanings[way]!),
+        const SizedBox(height: 10),
+      ],
+    ),
+    bottom: (sheet) =>
+        ZButton('Done', onPressed: () => Navigator.of(sheet).pop()),
+  );
+}
+
+/// One way: its name, its picture and what it means. From 130% text on the
+/// words stand below the picture.
+class _Meaning extends StatelessWidget {
+  const _Meaning(this.way, this.words);
+  final WeightWay way;
+  final String words;
+
+  @override
+  Widget build(BuildContext context) {
+    final picture = SizedBox(width: 80, child: _Bars(_bars[way]!));
+    final text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 4,
+      children: [
+        Text(way.label, style: ZText.name),
+        Text(words, style: ZText.body.copyWith(color: context.z.inkSoft)),
+      ],
+    );
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: hasLargeText(context)
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 10,
+                children: [picture, text],
+              )
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 16,
+                children: [
+                  picture,
+                  Expanded(child: text),
+                ],
+              ),
+      ),
+    );
+  }
 }
 
 /// The range of an exercise that climbs, on two steppers that never cross.

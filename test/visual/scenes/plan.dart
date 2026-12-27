@@ -110,6 +110,11 @@ Future<void> _range(WidgetTester tester) async {
   await _tap(tester, '8 to 12 reps, change the range');
 }
 
+Future<void> _ways(WidgetTester tester) async {
+  await _sets(tester);
+  await _tap(tester, 'What the three mean');
+}
+
 Future<void> _fixed(WidgetTester tester) async {
   await _sets(tester);
   await _tap(tester, 'Fixed');
@@ -173,6 +178,7 @@ const planScenes = <Scene>[
   Scene('plan-sets--climbs-each', page: _plan, act: _climbsEach),
   Scene('plan-sets--range', page: _plan, act: _range),
   Scene('plan-sets--fixed', page: _plan, act: _fixed),
+  Scene('plan-sets--ways', page: _plan, act: _ways),
   Scene('plan-sets--never-done', page: _plan, act: _neverDone),
   Scene('plan-sets--climbs-lb', page: _plan, act: _pounds),
   Scene('plan-sets--climbs-large', page: _plan, act: _largeText),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -94,6 +96,53 @@ void main() {
     expect(ranges, [(9, 9), (9, 10)]);
     await press('Done');
     expect(find.text('From'), findsNothing);
+  });
+
+  testWidgets('the sheet of the ways takes large text and dark', (
+    tester,
+  ) async {
+    await pumpZ(
+      tester,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () =>
+              unawaited(showWaysSheet(context, from: 6, to: 10, step: '5 lb')),
+          child: const Text('Explain'),
+        ),
+      ),
+      textScale: 2,
+      size: const Size(360, 800),
+      dark: true,
+      calm: true,
+    );
+
+    await tester.tap(find.text('Explain'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('5 lb heavier with 6 reps'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    expectTextsRead(tester, find.byType(BottomSheet));
+    await expectAccessibleTargets(tester);
+  });
+
+  testWidgets('the button to explain is there only with the pictures', (
+    tester,
+  ) async {
+    var asked = 0;
+    Widget part({required bool pictures}) => Material(
+      child: WeightPart(
+        way: WeightWay.last,
+        onWay: pictures ? (_) {} : null,
+        onInfo: () => asked++,
+      ),
+    );
+    await pumpZ(tester, part(pictures: true));
+    await tester.tap(find.bySemanticsLabel('What the three mean'));
+    expect(asked, 1);
+    await expectAccessibleTargets(tester);
+
+    await pumpZ(tester, part(pictures: false));
+    expect(find.bySemanticsLabel('What the three mean'), findsNothing);
   });
 
   testWidgets('the pictures and words read in dark', (tester) async {
