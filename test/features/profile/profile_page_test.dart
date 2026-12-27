@@ -37,6 +37,22 @@ void main() {
     expect(top('Appearance'), lessThan(top('Gym equipment')));
   });
 
+  testWidgets('"Vibrate on touch" is on at first and can be switched off', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final stores = sampleStores();
+    await pumpProfile(tester, stores);
+
+    expect(stores.phone!.vibratesOnTouch, isTrue);
+    await tester.tap(find.text('Vibrate on touch'));
+    await tester.pumpAndSettle();
+
+    expect(stores.phone!.vibratesOnTouch, isFalse);
+    expect(find.bySemanticsLabel('Vibrate on touch'), findsOneWidget);
+    semantics.dispose();
+  });
+
   testWidgets('says when the last backup was saved', (tester) async {
     final stores = sampleStores();
     await pumpProfile(tester, stores);

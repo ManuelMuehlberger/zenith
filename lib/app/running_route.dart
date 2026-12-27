@@ -72,8 +72,15 @@ class RunningWorkoutRoute extends PageRoute<void> implements MinimiseDrag {
   /// A fling faster than this decides, in pixels per second.
   static const flingVelocity = 700.0;
 
-  /// The share of the way to the bar from which a slow pull minimises.
+  /// The share of the way from the bar at which a slow pull up opens.
   static const minimiseShare = 0.25;
+
+  /// Down is harder than up, as it happened by accident: the share of the way
+  /// from which a slow pull minimises, and how fast and far a fling is. With
+  /// [pullSlop] that way is as long as a flick of the exercises.
+  static const downShare = 0.33;
+  static const downFlingVelocity = 900.0;
+  static const downFlingWay = 40.0;
 
   /// How far the system back gesture previews the way down.
   static const _preview = 0.25;
@@ -86,6 +93,9 @@ class RunningWorkoutRoute extends PageRoute<void> implements MinimiseDrag {
 
   var _pulling = false;
   var _gesture = false;
+
+  /// Where the finger on the page came down.
+  var _down = Offset.zero;
 
   /// The page that was popped last, while it is still there.
   static RunningWorkoutRoute? _leaving;
@@ -161,10 +171,12 @@ class RunningWorkoutRoute extends PageRoute<void> implements MinimiseDrag {
 
   @override
   void endDrag(double velocity) {
+    if (!_pulling) return;
+    final gone = 1 - controller!.value;
+    final way = isCurrent ? gone * travel(navigator!.context) : 0;
     final down =
-        velocity > flingVelocity ||
-        velocity > -flingVelocity &&
-            1 - (controller?.value ?? 1) > minimiseShare;
+        velocity > downFlingVelocity && way > downFlingWay ||
+        velocity > -flingVelocity && gone > downShare;
     _release(minimise: down);
   }
 
@@ -288,11 +300,17 @@ class RunningWorkoutRoute extends PageRoute<void> implements MinimiseDrag {
   );
 
   /// The pull on the page itself must never win over what is on it, above all
-  /// the window of the exercises. So it keeps the slop of an iPhone: with the
-  /// short one of Android it would take the finger before the window does.
+  /// the window of the exercises, so its slop is the longest: [pullSlop]. It
+  /// starts only when it goes clearly down.
   void _listen(VerticalDragGestureRecognizer drag) => drag
-    ..gestureSettings = const DeviceGestureSettings(touchSlop: kTouchSlop)
-    ..onStart = ((_) => startDrag())
+    ..gestureSettings = const DeviceGestureSettings(touchSlop: pullSlop)
+    // Else it wins at once where nothing else wants the finger, as on the
+    // header, and the slop counts for nothing.
+    ..onlyAcceptDragOnThreshold = true
+    ..onDown = ((details) => _down = details.globalPosition)
+    ..onStart = ((details) {
+      if (isPull(details.globalPosition - _down)) startDrag();
+    })
     ..onUpdate = ((details) => updateDrag(details.delta.dy))
     ..onEnd = ((details) => endDrag(details.velocity.pixelsPerSecond.dy))
     ..onCancel = (() => endDrag(0));

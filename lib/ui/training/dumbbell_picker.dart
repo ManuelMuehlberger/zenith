@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/dumbbells.dart';
@@ -9,6 +8,7 @@ import '../../domain/profile.dart';
 import '../../domain/wording.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
+import '../haptics.dart';
 import '../press.dart';
 import 'dumbbell_scene.dart';
 import 'solid_motion.dart';
@@ -120,7 +120,7 @@ class _DumbbellPickerState extends State<DumbbellPicker>
   void _pick(int place) {
     final next = place.clamp(0, _marks.length - 1);
     if (next == _chosen) return;
-    unawaited(HapticFeedback.lightImpact());
+    unawaited(Haptics.lightImpact());
     widget.onChanged(_marks[next].kg);
   }
 

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/domain/set_kind.dart';
 
 import 'running_harness.dart';
 
@@ -73,7 +74,9 @@ void main() {
     await page.expireNotes();
   });
 
-  testWidgets('adds an exercise to an empty workout', (tester) async {
+  testWidgets('"Add exercise" of an empty workout opens the picker', (
+    tester,
+  ) async {
     final page = await Running.pump(
       tester,
       variant: SampleVariant.full,
@@ -82,19 +85,23 @@ void main() {
     final first = page.stores.exercises.all.first.name;
 
     await page.tap('Add exercise');
-    await page.tap(first);
+    expect(find.text('Add exercises'), findsOneWidget);
+    await tester.tap(find.text(first).first);
+    await tester.pumpAndSettle();
+    await page.tap('Add 1 exercise');
 
     expect(page.openName, first);
   });
 
-  testWidgets('offers five exercises and the picker', (tester) async {
+  testWidgets('"Add exercise" below the exercises opens the picker', (
+    tester,
+  ) async {
     final page = await Running.pump(tester);
 
     await page.tap('Add exercise');
-    expect(find.bySemanticsLabel('All exercises'), findsOneWidget);
-    await page.tap('All exercises');
 
     expect(find.text('Add exercises'), findsOneWidget);
+    expect(find.bySemanticsLabel('All exercises'), findsNothing);
     await page.tap('Back');
     expect(page.workout.exercises, hasLength(4));
   });
@@ -106,6 +113,82 @@ void main() {
     await page.tap('Add a set');
 
     expect(page.named('Overhead press').sets, hasLength(4));
+  });
+
+  testWidgets('adds a warm-up and a wind-down from the options', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester);
+
+    await page.tap('Exercise options');
+    await page.tap('Add a warm-up');
+    await page.tap('Exercise options');
+    await page.tap('Add a wind-down');
+
+    expect(page.named('Overhead press').kinds, [
+      SetKind.normal,
+      SetKind.warmUp,
+      SetKind.normal,
+      SetKind.normal,
+      SetKind.windDown,
+    ]);
+    // The warm-up is the set that is open now.
+    expect(find.text('Log warm-up'), findsOneWidget);
+  });
+
+  testWidgets('removes the last open set, and undo brings it back', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester);
+    final last = page.named('Overhead press').sets.last.id;
+
+    await page.tap('Exercise options');
+    await page.tap('Remove a set');
+
+    expect(page.named('Overhead press').sets, hasLength(2));
+    expect(find.text('Set 3 removed'), findsOneWidget);
+    await page.tap('Undo');
+    expect(page.named('Overhead press').sets.last.id, last);
+    await page.expireNotes();
+  });
+
+  testWidgets('removing the last open set moves on', (tester) async {
+    final page = await Running.pump(tester);
+
+    for (var i = 0; i < 2; i++) {
+      await page.tap('Exercise options');
+      await page.tap('Remove a set');
+    }
+
+    expect(page.named('Overhead press').isDone, isTrue);
+    expect(page.openName, 'Incline dumbbell');
+    await page.expireNotes();
+  });
+
+  testWidgets('nothing to remove is not offered', (tester) async {
+    final page = await Running.pump(tester);
+    // Every set of the bench press is logged.
+    await page.tap('Bench press');
+
+    await page.tap('Exercise options');
+
+    expect(find.text('Add a set'), findsOneWidget);
+    expect(find.text('Remove a set'), findsNothing);
+  });
+
+  testWidgets('the options fit a small phone with large text', (tester) async {
+    final page = await Running.pump(
+      tester,
+      size: const Size(360, 640),
+      textScale: 2,
+    );
+
+    await page.tap('Exercise options');
+    expect(tester.takeException(), isNull);
+    await page.tap('Remove from today');
+
+    expect(page.workout.exercises, hasLength(3));
+    await page.expireNotes();
   });
 
   testWidgets('offers no exercise that is in the workout already', (
@@ -139,6 +222,9 @@ void main() {
         'Do later',
         'Switch out for',
         'Add a set',
+        'Remove a set',
+        'Add a warm-up',
+        'Add a wind-down',
         'Remove from today',
       ])
         tester.getTopLeft(find.text(text)).dy,

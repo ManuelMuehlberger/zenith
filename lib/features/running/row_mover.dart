@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/session.dart';
 import '../../theme/zenith_tokens.dart';
+import '../../ui/haptics.dart';
 import 'move_order.dart';
 import 'running_controller.dart';
 import 'window_motion.dart';
@@ -63,7 +63,7 @@ class RowMover {
     required bool calm,
   }) {
     if (move != null) return;
-    unawaited(HapticFeedback.mediumImpact());
+    unawaited(Haptics.mediumImpact());
     _moving = exerciseId;
     _before = _ids;
     move = MoveOrder(
@@ -99,7 +99,7 @@ class RowMover {
   }
 
   void _moved(bool placed) {
-    if (placed) unawaited(HapticFeedback.lightImpact());
+    if (placed) unawaited(Haptics.lightImpact());
     moved.value++;
   }
 
@@ -167,7 +167,7 @@ class RowMover {
     ];
     final to = open.indexOf(exerciseId) + step;
     if (move != null || to < 0 || to >= open.length) return;
-    unawaited(HapticFeedback.lightImpact());
+    unawaited(Haptics.lightImpact());
     final done = _exercises.length - open.length;
     unawaited(controller.move(exerciseId, done + to));
   }

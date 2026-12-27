@@ -126,33 +126,41 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
+  Widget _app(Profile profile) => SettingsSection(
+    'App',
+    rows: [
+      _row(
+        'Weight unit',
+        value: profile.unit.name,
+        onTap: () => showUnitSheet(context, _controller!),
+      ),
+      if (_stores!.phone case final phone?) ...[
+        _row(
+          'Appearance',
+          value: phone.appearance.label,
+          onTap: () => showAppearanceSheet(context, phone),
+        ),
+        SwitchRow(
+          title: 'Vibrate on touch',
+          value: phone.vibratesOnTouch,
+          onChanged: (on) => unawaited(phone.chooseVibration(on)),
+        ),
+      ],
+      _row(
+        'Gym equipment',
+        onTap: () => unawaited(Routes.plates(context)),
+        divider: false,
+      ),
+    ],
+  );
+
   List<Widget> _sections(Profile profile) => [
     ProfileHead(
       name: profile.name,
       onTap: () => showEditProfileSheet(context, _controller!),
     ),
     _training(profile),
-    SettingsSection(
-      'App',
-      rows: [
-        _row(
-          'Weight unit',
-          value: profile.unit.name,
-          onTap: () => showUnitSheet(context, _controller!),
-        ),
-        if (_stores!.phone case final phone?)
-          _row(
-            'Appearance',
-            value: phone.appearance.label,
-            onTap: () => showAppearanceSheet(context, phone),
-          ),
-        _row(
-          'Gym equipment',
-          onTap: () => unawaited(Routes.plates(context)),
-          divider: false,
-        ),
-      ],
-    ),
+    _app(profile),
     SettingsSection(
       'Your data',
       rows: [

@@ -100,6 +100,7 @@ void main() {
     final id = controller.workout!.exercises[1].id;
 
     await controller.addSet(id);
+    expect(await controller.removeSet(id), isNull);
     await controller.extendRest();
     await controller.skipRest();
     expect(await controller.remove(id), isNull);
@@ -107,6 +108,7 @@ void main() {
 
     expect(failures, [
       "Couldn't add a set",
+      "Couldn't remove the set",
       "Couldn't extend the rest",
       "Couldn't skip the rest",
       "Couldn't remove the exercise",

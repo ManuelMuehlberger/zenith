@@ -4,13 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../domain/exercise.dart';
+import '../../domain/session.dart';
+import '../../domain/set_kind.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/icons.dart';
 import '../../ui/surfaces.dart';
 import 'running_controller.dart';
-
-/// How many exercises the add sheet offers before "All exercises".
-const _offered = 5;
 
 typedef _Action = ({ZIcon icon, String text, bool danger, VoidCallback onTap});
 
@@ -18,8 +17,8 @@ Set<String> _inWorkout(RunningController controller) => {
   for (final e in controller.workout?.exercises ?? const []) e.exercise.id,
 };
 
-/// Do later, switch out, add a set, remove from today. Changes here never
-/// change the plan.
+/// Do later, switch out, the sets, remove from today. Changes here never change
+/// the plan.
 void showOptionsSheet(
   BuildContext page,
   RunningController controller,
@@ -44,13 +43,7 @@ void showOptionsSheet(
       danger: false,
       onTap: () => unawaited(_switchOut(page, controller, exerciseId)),
     ),
-    if (!cardio)
-      (
-        icon: ZIcon.add,
-        text: 'Add a set',
-        danger: false,
-        onTap: () => unawaited(controller.addSet(exerciseId)),
-      ),
+    if (!cardio) ..._setActions(page, controller, exerciseId),
     (
       icon: ZIcon.delete,
       text: 'Remove from today',
@@ -58,6 +51,56 @@ void showOptionsSheet(
       onTap: () => unawaited(_remove(page, controller, exerciseId)),
     ),
   ]);
+}
+
+/// The sets of a strength exercise: one more or less, a warm-up, a wind-down.
+List<_Action> _setActions(
+  BuildContext page,
+  RunningController controller,
+  String exerciseId,
+) {
+  _Action add(ZIcon icon, String text, SetKind kind) => (
+    icon: icon,
+    text: text,
+    danger: false,
+    onTap: () => unawaited(controller.addSet(exerciseId, kind)),
+  );
+  final exercise = controller.exercise(exerciseId);
+  final removable = exercise == null ? null : removableSet(exercise);
+  return [
+    add(ZIcon.add, 'Add a set', SetKind.normal),
+    if (removable != null)
+      (
+        icon: ZIcon.less,
+        text: 'Remove a set',
+        danger: false,
+        onTap: () => unawaited(
+          _removeSet(
+            page,
+            controller,
+            exerciseId,
+            setName(exercise!.kinds, exercise.sets.indexOf(removable)),
+          ),
+        ),
+      ),
+    add(ZIcon.warmUp, 'Add a warm-up', SetKind.warmUp),
+    add(ZIcon.windDown, 'Add a wind-down', SetKind.windDown),
+  ];
+}
+
+Future<void> _removeSet(
+  BuildContext page,
+  RunningController controller,
+  String exerciseId,
+  String name,
+) async {
+  final undo = await controller.removeSet(exerciseId);
+  if (undo == null || !page.mounted) return;
+  showZNote(
+    page,
+    '$name removed',
+    onUndo: () => unawaited(controller.undo(undo)),
+  );
 }
 
 Future<void> _switchOut(
@@ -109,30 +152,11 @@ Future<void> _remove(
   );
 }
 
-/// The most used exercises that are not in the workout, and the picker.
-void showAddExerciseSheet(BuildContext page, RunningController controller) {
-  final inWorkout = _inWorkout(controller);
-  _showActions(page, 'Add exercise', [
-    for (final exercise
-        in controller.stores.exercises.all
-            .where((e) => !inWorkout.contains(e.id))
-            .take(_offered))
-      (
-        icon: ZIcon.add,
-        text: exercise.name,
-        danger: false,
-        onTap: () => unawaited(controller.add(exercise)),
-      ),
-    (
-      icon: ZIcon.search,
-      text: 'All exercises',
-      danger: false,
-      onTap: () => unawaited(_pick(page, controller)),
-    ),
-  ]);
-}
-
-Future<void> _pick(BuildContext page, RunningController controller) async {
+/// "Add exercise": the exercise picker, where the most used come first.
+Future<void> addExercises(
+  BuildContext page,
+  RunningController controller,
+) async {
   final chosen = await Routes.pickExercises(page);
   await controller.addChosen(chosen);
 }

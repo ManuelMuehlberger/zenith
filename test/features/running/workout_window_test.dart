@@ -101,8 +101,8 @@ void main() {
 
     await tester.fling(
       find.text('Overhead press').last,
-      const Offset(0, -60),
-      900,
+      const Offset(0, -90),
+      1200,
     );
     await tester.pumpAndSettle();
 

@@ -1,6 +1,6 @@
 import 'dart:async';
+import 'dart:math';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/exercise.dart';
@@ -12,6 +12,7 @@ import '../../domain/weight_step.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
+import '../../ui/haptics.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
 import '../../ui/training.dart';
@@ -21,11 +22,34 @@ import 'face_context.dart';
 import 'running_controller.dart';
 import 'step_button.dart';
 
-/// The repetitions and levels offered as a grid. More repetitions go through
-/// the field.
-const _gridReps = 15;
+/// The repetitions and levels offered as a grid. Reps go as far as those of a
+/// plan, more goes through the field.
+const _gridReps = 50;
 const _gridLevels = 10;
 const _gridColumns = 5;
+
+/// The height of a number of the grid with the gap below it.
+const _rowGap = 8.0;
+const _rowStride = smallFieldHeight + _rowGap;
+
+/// The rows that show before the grid scrolls, as many as 15 numbers need.
+const _gridRows = 3;
+
+/// How much of the next row shows, so that it is seen that there is more. Less
+/// than [_leastPeek] looks like a gap, more than [_mostPeek] like a whole row.
+const _peek = 20.0;
+const _leastPeek = 16.0;
+const _mostPeek = 48.0;
+const _fairPeek = 40.0;
+
+/// Dragged down this share of its height, or flicked faster than this and at
+/// least this far, the sheet closes. Less was often not meant.
+const _closeShare = 1 / 3;
+const _closeSpeed = 900.0;
+const _closeWay = 48.0;
+
+/// And it goes this much further down than sideways.
+const _closeSteepness = 1.5;
 
 /// The sheet of the workout page. It leaves the card above in use, so it is
 /// not a modal one. "Done", a tap outside, a swipe down and back close it.
@@ -50,12 +74,8 @@ class ValuePanel extends StatelessWidget {
         translation: Offset(0, 1 - shown.value),
         child: child,
       ),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        excludeFromSemantics: true,
-        onVerticalDragEnd: (details) {
-          if ((details.primaryVelocity ?? 0) > 0) onClose();
-        },
+      child: _PullToClose(
+        onClose: onClose,
         child: Semantics(
           scopesRoute: true,
           explicitChildNodes: true,
@@ -133,32 +153,164 @@ class ValuePanel extends StatelessWidget {
     required int chosen,
     required String noun,
     required ValueChanged<int> onPick,
-  }) => SingleChildScrollView(
-    padding: const EdgeInsets.symmetric(horizontal: ZSize.margin),
-    child: Column(
-      spacing: 8,
-      children: [
-        for (var row = 0; row < count; row += _gridColumns)
-          Row(
-            spacing: 8,
-            children: [
-              for (var n = row + 1; n <= row + _gridColumns; n++)
-                Expanded(
-                  child: _Cell(
-                    number: n,
-                    label: noun == 'level' ? 'Level $n' : countText(n, noun),
-                    selected: n == chosen,
-                    onTap: () {
-                      unawaited(HapticFeedback.lightImpact());
-                      onPick(n);
-                      onClose();
-                    },
-                  ),
-                ),
-            ],
-          ),
-      ],
+  }) => _Grid(
+    key: ValueKey((pick.setId, pick.kind)),
+    count: count,
+    chosen: chosen,
+    noun: noun,
+    onPick: (n) {
+      unawaited(Haptics.lightImpact());
+      onPick(n);
+      onClose();
+    },
+  );
+}
+
+/// The sheet follows a finger that pulls it down and closes after a clear pull.
+/// What scrolls or turns in it takes its drags itself.
+class _PullToClose extends StatefulWidget {
+  const _PullToClose({required this.onClose, required this.child});
+  final VoidCallback onClose;
+  final Widget child;
+
+  @override
+  State<_PullToClose> createState() => _PullToCloseState();
+}
+
+class _PullToCloseState extends State<_PullToClose> {
+  var _down = Offset.zero;
+  var _last = Offset.zero;
+  var _from = 0.0;
+  var _pulled = 0.0;
+  var _held = false;
+
+  void _end(double velocity) {
+    final way = _last - _down;
+    final clear =
+        way.dy >= _closeSteepness * way.dx.abs() &&
+        (_pulled >= context.size!.height * _closeShare ||
+            velocity > _closeSpeed && _pulled >= _closeWay);
+    // Closing, it leaves from where it is.
+    if (clear) return widget.onClose();
+    _back();
+  }
+
+  void _back() => setState(() {
+    _held = false;
+    _pulled = 0;
+  });
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    excludeFromSemantics: true,
+    onVerticalDragDown: (details) => _down = details.globalPosition,
+    onVerticalDragStart: (details) {
+      _held = true;
+      _from = details.globalPosition.dy;
+      _last = details.globalPosition;
+    },
+    onVerticalDragUpdate: (details) => setState(() {
+      _last = details.globalPosition;
+      _pulled = max(0, _last.dy - _from);
+    }),
+    onVerticalDragEnd: (details) => _end(details.primaryVelocity ?? 0),
+    onVerticalDragCancel: _back,
+    child: TweenAnimationBuilder(
+      tween: Tween<double>(end: _pulled),
+      duration: _held || ZMotion.calm(context) ? Duration.zero : ZMotion.sheet,
+      curve: ZMotion.settle,
+      builder: (context, y, child) =>
+          Transform.translate(offset: Offset(0, y), child: child),
+      child: widget.child,
     ),
+  );
+}
+
+/// The numbers in rows of five. More than three rows scroll, opened where the
+/// chosen one shows.
+class _Grid extends StatefulWidget {
+  const _Grid({
+    required this.count,
+    required this.chosen,
+    required this.noun,
+    required this.onPick,
+    super.key,
+  });
+  final int count;
+  final int chosen;
+  final String noun;
+  final ValueChanged<int> onPick;
+
+  @override
+  State<_Grid> createState() => _GridState();
+}
+
+class _GridState extends State<_Grid> {
+  ScrollController? _scroll;
+
+  int get _rows => (widget.count / _gridColumns).ceil();
+  double get _height => _rows * _rowStride - _rowGap;
+
+  /// The height in [room] that shows whole rows and a cut one.
+  double _view(double room) {
+    final most = min(room, _gridRows * _rowStride + _peek);
+    if (_height <= most) return _height;
+    final cut = most % _rowStride;
+    if (cut >= _leastPeek && cut <= _mostPeek) return most;
+    final less = most - cut + _fairPeek - (cut < _leastPeek ? _rowStride : 0);
+    return less > _fairPeek ? less : most;
+  }
+
+  /// The first rows as they are, a later number in the middle.
+  double _openAt(double view) {
+    final row = ((widget.chosen - 1) ~/ _gridColumns).clamp(0, _rows - 1);
+    final top = row * _rowStride;
+    if (top + smallFieldHeight <= view) return 0;
+    return (top + (smallFieldHeight - view) / 2).clamp(0, _height - view);
+  }
+
+  @override
+  void dispose() {
+    _scroll?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, room) {
+      final view = _view(room.maxHeight);
+      _scroll ??= ScrollController(initialScrollOffset: _openAt(view));
+      return SizedBox(
+        height: view,
+        child: SingleChildScrollView(
+          controller: _scroll,
+          padding: const EdgeInsets.symmetric(horizontal: ZSize.margin),
+          child: _numbers(),
+        ),
+      );
+    },
+  );
+
+  Widget _numbers() => Column(
+    spacing: _rowGap,
+    children: [
+      for (var row = 0; row < widget.count; row += _gridColumns)
+        Row(
+          spacing: _rowGap,
+          children: [
+            for (var n = row + 1; n <= row + _gridColumns; n++)
+              Expanded(child: _cell(n)),
+          ],
+        ),
+    ],
+  );
+
+  Widget _cell(int n) => _Cell(
+    number: n,
+    label: widget.noun == 'level' ? 'Level $n' : countText(n, widget.noun),
+    selected: n == widget.chosen,
+    onTap: () => widget.onPick(n),
   );
 }
 
@@ -333,7 +485,7 @@ class _Cell extends StatelessWidget {
       corner: ZSize.trainingCorner,
       onTap: onTap,
       child: Container(
-        constraints: const BoxConstraints(minHeight: smallFieldHeight),
+        height: smallFieldHeight,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: selected ? z.accent : z.fill,

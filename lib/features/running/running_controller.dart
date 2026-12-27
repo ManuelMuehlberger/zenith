@@ -283,9 +283,26 @@ class RunningController extends ChangeNotifier {
     }
   }
 
-  Future<void> addSet(String exerciseId) async {
+  Future<void> addSet(
+    String exerciseId, [
+    SetKind kind = SetKind.normal,
+  ]) async {
     _correct(null);
-    await _run(() => session.addSet(exerciseId), "Couldn't add a set");
+    await _run(
+      () => session.addSet(exerciseId, kind: kind),
+      "Couldn't add a set",
+    );
+  }
+
+  /// Null when it did not work.
+  Future<Undo?> removeSet(String exerciseId) async {
+    _correct(null);
+    Undo? undo;
+    await _run(
+      () async => undo = await session.removeSet(exerciseId),
+      "Couldn't remove the set",
+    );
+    return undo;
   }
 
   Future<void> add(ExerciseInfo exercise) =>

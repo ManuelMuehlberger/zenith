@@ -153,4 +153,25 @@ void main() {
     expect(set.goalReps, 8);
     expect(const SessionSet(id: 's', planned: SetEntry(reps: 5)).goalReps, 5);
   });
+
+  test('the set to remove is the last open one of several', () {
+    SessionSet set(String id, {bool logged = false}) => SessionSet(
+      id: id,
+      planned: const SetEntry(),
+      logged: logged ? const SetEntry() : null,
+    );
+    String? removable(List<SessionSet> sets) => removableSet(
+      SessionExercise(
+        id: 'e',
+        exercise: exercise(null).exercise,
+        sets: sets,
+        restSeconds: 0,
+      ),
+    )?.id;
+
+    expect(removable([set('a'), set('b')]), 'b');
+    expect(removable([set('a'), set('b', logged: true)]), 'a');
+    expect(removable([set('a', logged: true), set('b', logged: true)]), isNull);
+    expect(removable([set('a')]), isNull);
+  });
 }

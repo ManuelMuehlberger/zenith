@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/plate_machine.dart';
@@ -11,6 +10,7 @@ import '../../domain/weight_step.dart';
 import '../../domain/wording.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
+import '../haptics.dart';
 import '../press.dart';
 import 'bar_scene.dart';
 import 'choice_pill.dart';
@@ -201,7 +201,7 @@ class _PlatePickerState extends State<PlatePicker>
     final load = [...plates]..sort((a, b) => b.compareTo(a));
     final shown = _rig.total(load, widget.unit);
     if (shown > heaviestShown) return;
-    unawaited(HapticFeedback.lightImpact());
+    unawaited(Haptics.lightImpact());
     widget.onPlates?.call(load);
     widget.onChanged(shown / weightIn(1, widget.unit));
   }

@@ -9,10 +9,10 @@ bool _move(NotchDrag drag, double up, {int after = 500}) =>
     drag.move(500 - up, Duration(milliseconds: after));
 
 void main() {
-  test('movements below 14 px do nothing', () {
+  test('movements below 22 px do nothing', () {
     final drag = _drag();
 
-    expect(_move(drag, 13), isFalse);
+    expect(_move(drag, 21), isFalse);
 
     expect(drag.slid, isFalse);
     expect(drag.target, 2);
@@ -45,16 +45,24 @@ void main() {
 
   test('a flick moves exactly one exercise', () {
     final drag = _drag();
-    _move(drag, 60, after: 40);
+    _move(drag, 75, after: 40);
 
-    expect(drag.end(440), (to: 3, clicked: true));
+    expect(drag.end(425), (to: 3, clicked: true));
   });
 
-  test('a fast movement shorter than 45 px is no flick', () {
+  test('a fast movement shorter than 70 px is no flick', () {
     final drag = _drag();
-    _move(drag, 40, after: 20);
+    _move(drag, 65, after: 20);
 
-    expect(drag.end(460).to, 2);
+    expect(drag.end(435).to, 2);
+  });
+
+  test('a long movement slower than 0.9 px per ms is no flick', () {
+    final drag = _drag();
+    // 0.6 of the speed counts for the first move: 0.75 px per ms.
+    _move(drag, 80, after: 64);
+
+    expect(drag.end(420).to, 2);
   });
 
   test('a quick drag passes one exercise, a long slow one several', () {

@@ -2,13 +2,13 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/cover.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/cover.dart';
+import '../../ui/haptics.dart';
 
 /// Where the opening ends: the parts of the card on the page.
 typedef OpeningKeys = ({
@@ -136,7 +136,7 @@ class _FinishOpeningState extends State<FinishOpening>
   void _count(int sets) {
     // The workout is complete (MO4).
     if (sets == widget.sets && _shown.value != sets) {
-      HapticFeedback.heavyImpact();
+      Haptics.heavyImpact();
     }
     _shown.value = sets;
   }

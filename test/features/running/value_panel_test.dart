@@ -21,6 +21,33 @@ Future<void> _open(WidgetTester tester, String field) async {
   await tester.pumpAndSettle();
 }
 
+final _grid = find.descendant(
+  of: find.byType(ValuePanel),
+  matching: find.byType(SingleChildScrollView),
+);
+
+/// The cell of a number of the grid.
+Finder _number(String number) => find
+    .ancestor(
+      of: find.descendant(
+        of: find.byType(ValuePanel),
+        matching: find.text(number),
+      ),
+      matching: find.byType(Container),
+    )
+    .first;
+
+void _turnReps(WidgetTester tester, double reps) => tester
+    .widget<NumberField>(
+      find.byWidgetPredicate((w) => w is NumberField && w.label == 'Reps'),
+    )
+    .onChanged(reps);
+
+/// What moves under a pulling finger.
+final _sheet = find
+    .descendant(of: find.byType(ValuePanel), matching: find.byType(Material))
+    .first;
+
 /// One exercise for each kind of picker.
 const _kinds = [
   'Overhead press',
@@ -111,6 +138,81 @@ void main() {
     expect(page.logged('Overhead press').last.reps, 12);
   });
 
+  testWidgets('reps go up to 50, further down the grid', (tester) async {
+    final page = await Running.pump(tester);
+    await _open(tester, 'Reps');
+
+    // Three rows and a cut one.
+    final view = tester.getRect(_grid);
+    expect(tester.getRect(_number('15')).bottom, lessThan(view.bottom));
+    expect(tester.getRect(_number('16')).top, lessThan(view.bottom));
+    expect(tester.getRect(_number('16')).bottom, greaterThan(view.bottom));
+    await page.tap('50 reps');
+    await page.tap('Log set 2');
+
+    expect(page.logged('Overhead press').last.reps, 50);
+  });
+
+  for (final reps in [1.0, 33.0, 50.0]) {
+    testWidgets('the grid opens with $reps in sight', (tester) async {
+      await Running.pump(tester);
+      _turnReps(tester, reps);
+      await tester.pumpAndSettle();
+      await _open(tester, 'Reps');
+
+      final view = tester.getRect(_grid);
+      final chosen = tester.getRect(_number('${reps.round()}'));
+      expect(chosen.top, greaterThanOrEqualTo(view.top));
+      expect(chosen.bottom, lessThanOrEqualTo(view.bottom));
+    });
+  }
+
+  testWidgets('more than 50 reps marks none and shows the end', (tester) async {
+    await Running.pump(tester);
+    _turnReps(tester, 72);
+    await tester.pumpAndSettle();
+    await _open(tester, 'Reps');
+
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getRect(_number('50')).bottom,
+      closeTo(tester.getRect(_grid).bottom, 0.1),
+    );
+  });
+
+  testWidgets('dragging the grid keeps the sheet and the exercise', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester);
+    final open = page.openName;
+    await _open(tester, 'Reps');
+
+    // Down at the very top, up, and down again.
+    for (final way in [200.0, -300.0, 120.0]) {
+      await tester.fling(_grid, Offset(0, way), 1500);
+      await tester.pumpAndSettle();
+      expect(find.byType(ValuePanel), findsOneWidget);
+    }
+    expect(page.openName, open);
+  });
+
+  testWidgets('50 reps fit 200% text on a narrow phone, without motion', (
+    tester,
+  ) async {
+    await Running.pump(
+      tester,
+      size: const Size(360, 640),
+      textScale: 2,
+      calm: true,
+    );
+    _turnReps(tester, 50);
+    await tester.pumpAndSettle();
+    await _open(tester, 'Reps');
+
+    expect(tester.takeException(), isNull);
+    expect(find.bySemanticsLabel('50 reps'), findsOneWidget);
+  });
+
   testWidgets('on dark the chosen number stays dark on orange', (tester) async {
     setPhoneDark(tester);
     await Running.pump(tester);
@@ -151,6 +253,59 @@ void main() {
       const Offset(0, 200),
       1000,
     );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ValuePanel), findsNothing);
+  });
+
+  testWidgets('a short or slanted pull keeps the sheet, which comes back', (
+    tester,
+  ) async {
+    await Running.pump(tester);
+    await _open(tester, 'Weight');
+    final grabber = tester.getRect(_sheet).topCenter + const Offset(0, 20);
+    final top = tester.getTopLeft(_sheet).dy;
+    final height = tester.getSize(_sheet).height;
+
+    // A small twitch, a short slow pull and a slant.
+    await tester.flingFrom(grabber, const Offset(0, 40), 1500);
+    await tester.pumpAndSettle();
+    await tester.timedDragFrom(
+      grabber,
+      Offset(0, height / 3 - 20),
+      const Duration(seconds: 2),
+    );
+    await tester.pumpAndSettle();
+    await tester.timedDragFrom(
+      grabber - const Offset(150, 0),
+      Offset(300, height / 2),
+      const Duration(seconds: 2),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ValuePanel), findsOneWidget);
+    expect(tester.getTopLeft(_sheet).dy, top);
+  });
+
+  testWidgets('the sheet follows the finger and closes from a third', (
+    tester,
+  ) async {
+    await Running.pump(tester);
+    await _open(tester, 'Reps');
+    final top = tester.getTopLeft(_sheet);
+    final height = tester.getSize(_sheet).height;
+    final finger = await tester.startGesture(top + const Offset(60, 8));
+    await finger.moveBy(const Offset(0, 30));
+    await finger.moveBy(
+      Offset(0, height / 3 + 2),
+      timeStamp: const Duration(seconds: 1),
+    );
+    await tester.pump();
+    expect(
+      tester.getTopLeft(_sheet).dy,
+      moreOrLessEquals(top.dy + height / 3 + 2, epsilon: 1),
+    );
+    await finger.up(timeStamp: const Duration(seconds: 2));
     await tester.pumpAndSettle();
 
     expect(find.byType(ValuePanel), findsNothing);

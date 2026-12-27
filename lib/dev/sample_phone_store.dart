@@ -36,4 +36,13 @@ class SamplePhoneStore extends ChangeNotifier implements PhoneStore {
     appearance = chosen;
     notifyListeners();
   }
+
+  @override
+  bool vibratesOnTouch = true;
+
+  @override
+  Future<void> chooseVibration(bool onTouch) async {
+    vibratesOnTouch = onTouch;
+    notifyListeners();
+  }
 }

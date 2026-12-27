@@ -218,31 +218,74 @@ class SampleSessionStore extends SampleStore implements SessionStore {
   }
 
   @override
-  Future<void> addSet(String exerciseId) async {
+  Future<void> addSet(
+    String exerciseId, {
+    SetKind kind = SetKind.normal,
+  }) async {
     data.command();
     final exercise = _exercise(exerciseId);
+    final normal = kind == SetKind.normal;
     final before =
+        (normal
+            ? exercise.sets.where((set) => set.kind.isMeasured).lastOrNull
+            : exercise.sets.where((set) => set.kind == kind).lastOrNull) ??
         exercise.sets.where((set) => set.kind.isMeasured).lastOrNull ??
         exercise.sets.lastOrNull;
-    final place = placeOfNewSet(exercise.kinds);
-    final kinds = [...exercise.kinds]..insert(place, SetKind.normal);
-    final goalReps = before?.goalReps;
-    final planned = before?.logged ?? before?.planned ?? const SetEntry();
+    final place = placeOfAddedSet(
+      exercise.kinds,
+      kind,
+      open: [for (final set in exercise.sets) set.logged == null],
+    );
+    final last = sameSetOf(
+      data.lastSets(exercise.exercise.id, planId: data.running!.planId),
+      [...exercise.kinds]..insert(place, kind),
+      place,
+    );
+    var planned = before?.logged ?? before?.planned ?? const SetEntry();
+    // A warm-up or wind-down has its own of last time.
+    if (!normal && last != null) planned = last;
     final set = SessionSet(
       id: data.nextId('set'),
-      planned: planned.copyWith(kind: SetKind.normal),
-      goalReps: goalReps,
-      last: sameSetOf(
-        data.lastSets(exercise.exercise.id, planId: data.running!.planId),
-        kinds,
-        place,
-      ),
+      planned: planned.copyWith(kind: kind),
+      goalReps: normal ? before?.goalReps : planned.reps,
+      last: last,
     );
     _update(
       _replaced(
         _copyExercise(exercise, [...exercise.sets]..insert(place, set)),
       ),
     );
+  }
+
+  @override
+  Future<Undo> removeSet(String exerciseId) async {
+    data.command();
+    final exercise = _exercise(exerciseId);
+    final set = removableSet(exercise);
+    if (set == null) return () async {};
+    final at = exercise.sets.indexOf(set);
+    final before = data.running!.currentExerciseId;
+    final left = _copyExercise(exercise, [...exercise.sets]..removeAt(at));
+    final exercises = _replaced(left);
+    data.drafts.drop([set]);
+    _update(
+      exercises,
+      currentId: before == exerciseId && left.isDone
+          ? _nextOpen(exercises, exerciseId)
+          : before,
+    );
+    return () async {
+      final now = _exercise(exerciseId);
+      _update(
+        _replaced(
+          _copyExercise(
+            now,
+            [...now.sets]..insert(min(at, now.sets.length), set),
+          ),
+        ),
+        currentId: before,
+      );
+    };
   }
 
   @override

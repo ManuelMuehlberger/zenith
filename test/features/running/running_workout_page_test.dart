@@ -139,9 +139,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(running.stores.liveTarget!.value, isNull);
-    expect(find.text('Add exercise'), findsWidgets);
+    expect(find.text('Add exercises'), findsOneWidget);
+    // A second tap on the card while it is open adds no second picker.
+    running.stores.liveTarget!.value = LiveTarget.addExercise;
+    await tester.pumpAndSettle();
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
+    expect(find.text('Add exercises'), findsNothing);
     expect(find.byType(RunningWorkoutPage), findsOneWidget);
   });
 
@@ -315,5 +319,30 @@ void main() {
       RunningController(stores: page.stores, onError: (_) {}).lastLogged!.setId,
       set.id,
     );
+  });
+
+  testWidgets('removing the very last open set says all is done', (
+    tester,
+  ) async {
+    final running = await Running.pump(
+      tester,
+      variant: SampleVariant.full,
+      prepare: (stores) async {
+        await stores.session.startEmpty();
+        await stores.session.addExercise(catalogue(stores, 'Bench press'));
+        final added = stores.session.current!.exercises.single;
+        await stores.session.logSet(added.id, added.sets.first.planned);
+        stores.session.skipRest();
+        while (stores.session.current!.exercises.single.sets.length > 2) {
+          await stores.session.removeSet(added.id);
+        }
+      },
+    );
+
+    await running.tap('Exercise options');
+    await running.tap('Remove a set');
+
+    expect(find.text('All sets done'), findsWidgets);
+    await running.expireNotes();
   });
 }

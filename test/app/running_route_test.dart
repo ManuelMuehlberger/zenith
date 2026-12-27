@@ -180,10 +180,56 @@ void main() {
   testWidgets('a short fling of the header minimises', (tester) async {
     await _open(tester);
 
-    await tester.flingFrom(_header, const Offset(0, 80), 1500);
+    await tester.flingFrom(_header, const Offset(0, 150), 1500);
     await tester.pumpAndSettle();
 
     expect(_page, findsNothing);
+  });
+
+  testWidgets('a short slow pull, a twitch and a slant keep the page', (
+    tester,
+  ) async {
+    await _open(tester);
+    await _toTop(tester);
+
+    for (final from in [_header, _card(tester)]) {
+      // Enough for a quarter of the way, no longer for a third.
+      await _pull(tester, from, 220);
+      expect(pageTop(tester), 0);
+      await tester.flingFrom(from, const Offset(0, 60), 1500);
+      await tester.pumpAndSettle();
+      expect(pageTop(tester), 0);
+      await tester.timedDragFrom(
+        from,
+        const Offset(200, 250),
+        const Duration(seconds: 2),
+      );
+      await tester.pumpAndSettle();
+      expect(_page, findsOneWidget, reason: '$from');
+      expect(pageTop(tester), 0);
+    }
+  });
+
+  testWidgets('the page starts without a jump after the longer slop', (
+    tester,
+  ) async {
+    await _open(tester);
+    await _toTop(tester);
+    final finger = await tester.startGesture(_card(tester));
+
+    for (var i = 0; i < 12; i++) {
+      await finger.moveBy(const Offset(0, 2.5));
+      await tester.pump();
+    }
+    // 30 px: the page is still where it was.
+    expect(pageTop(tester), 0);
+    for (var i = 0; i < 8; i++) {
+      await finger.moveBy(const Offset(0, 2.5));
+      await tester.pump();
+    }
+    expect(pageTop(tester), inInclusiveRange(1, 20));
+    await finger.up();
+    await tester.pumpAndSettle();
   });
 
   testWidgets('a fling back up keeps the page', (tester) async {

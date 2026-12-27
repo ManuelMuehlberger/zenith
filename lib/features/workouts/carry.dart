@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/zenith_tokens.dart';
+import '../../ui/haptics.dart';
 import 'pile.dart';
 import 'shelves.dart';
 import 'slip.dart';
@@ -232,7 +232,7 @@ class Carry extends ChangeNotifier {
     BuildContext context,
     WidgetBuilder ghost,
   ) {
-    unawaited(HapticFeedback.mediumImpact());
+    unawaited(Haptics.mediumImpact());
     _calm = ZMotion.calm(context);
     _wasOpen = selection.openPlan == held.id;
     selection.settle(closing: held.id);
@@ -302,7 +302,7 @@ class Carry extends ChangeNotifier {
   }
 
   void _aim(Place place) {
-    unawaited(HapticFeedback.lightImpact());
+    unawaited(Haptics.lightImpact());
     _target = place;
     if (place.kind == PlaceKind.list && place.folder == null) _looseOpen = true;
     _timer?.cancel();

@@ -84,4 +84,19 @@ void main() {
     expect(store.timeframe, isNull);
     expect(store.appearance, Appearance.automatic);
   });
+
+  test('the vibration switch is kept, and forgotten on erase', () async {
+    final store = StoredPhoneStore();
+    await store.load();
+    expect(store.vibratesOnTouch, isTrue);
+
+    await store.chooseVibration(false);
+    final next = StoredPhoneStore();
+    await next.load();
+    expect(next.vibratesOnTouch, isFalse);
+
+    await StoredPhoneStore.erase();
+    await next.load();
+    expect(next.vibratesOnTouch, isTrue);
+  });
 }

@@ -32,14 +32,14 @@ First round with the redesigned app on a phone, partly with the made up history 
 
 | | What was said | What we do | State |
 |---|---|---|---|
-| **9** | "Add exercise" in an empty workout should open the exercise picker, not the small sheet. Replace the sheet everywhere | The sheet is gone, the picker opens at once | Now |
-| **10** | The sheet for reps ends at 15 | It goes up to 50 | Now |
-| **11** | Turning weight or reps rolls on to the next exercise far too easily | The area around the fields never rolls the exercises | Now |
+| **9** | "Add exercise" in an empty workout should open the exercise picker, not the small sheet. Replace the sheet everywhere | The sheet is gone, the picker opens at once | Done, #106 |
+| **10** | The sheet for reps ends at 15 | It goes up to 50 | Done, #106 |
+| **11** | Turning weight or reps rolls on to the next exercise far too easily | The area around the fields never rolls the exercises | Done, #106 |
 | **12** | Taking plates off by tapping them is unclear, as minus only takes off the smallest weight. Maybe minus should take off the outermost plate | With point 1 and 14 | Sketch A |
-| **13** | The page feels twitchy: easy to scroll, close a sheet or move something by accident | Longer ways and faster flicks are needed before something happens. More after the next try on a phone | First step |
+| **13** | The page feels twitchy: easy to scroll, close a sheet or move something by accident | Longer ways and faster flicks are needed before something happens. More after the next try on a phone | First step, #106 |
 | **14** | Below 20 kg the bar is still shown, with only a small text. It still looks like part of the weight. Bars of other weights, such as 15 kg, should be a setting | With point 1 and 12 | Sketch A |
-| **15** | Sets can be added but not really removed. Marking a warm-up or wind-down is not intuitive. It would be good to change sets that are still to come | The menu gets "Remove a set", "Add a warm-up" and "Add a wind-down". Changing coming sets needs a sketch | First step, Sketch B |
-| **29** | An option to switch off the vibration on touch | A switch in Profile | Now |
+| **15** | Sets can be added but not really removed. Marking a warm-up or wind-down is not intuitive. It would be good to change sets that are still to come | The menu gets "Remove a set", "Add a warm-up" and "Add a wind-down". Changing coming sets needs a sketch | First step, #106, then sketch B |
+| **29** | An option to switch off the vibration on touch | A switch in Profile | Done, #106 |
 
 ### After a workout
 

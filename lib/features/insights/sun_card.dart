@@ -9,6 +9,7 @@ import '../../domain/profile.dart';
 import '../../domain/wording.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
+import '../../ui/haptics.dart';
 import '../../ui/press.dart';
 import 'sun_layout.dart';
 import 'sun_names.dart';
@@ -67,7 +68,7 @@ class _SunCardState extends State<SunCard> {
 
   void _pick(int? index) {
     if (index == _picked) return;
-    HapticFeedback.lightImpact();
+    Haptics.lightImpact();
     setState(() => _picked = index);
   }
 

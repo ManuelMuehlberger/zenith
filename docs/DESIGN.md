@@ -415,7 +415,7 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
 **The window**
 
 - One dark card stands still and the exercises roll through it. The exercise before it is a row above the card, the following ones are rows below it, then "Add exercise". The card always shows exactly one whole exercise.
-- **Notches:** 170 px of finger movement for each exercise. The list follows slowly at first and pulls back until 0.6 of a notch, then it clicks over with a medium vibration. Let go earlier, it springs back. A flick (over 0.7 px per ms and at least 45 px) moves exactly one exercise. A long slow drag can pass several, one click each. The card shrinks by up to 4.5% between two exercises. Movements below 14 px do nothing. The constants of the prototype are the reference.
+- **Notches:** 170 px of finger movement for each exercise. The list follows slowly at first and pulls back until 0.6 of a notch, then it clicks over with a medium vibration. Let go earlier, it springs back. A flick (over 0.9 px per ms and at least 70 px) moves exactly one exercise. A long slow drag can pass several, one click each. The card shrinks by up to 4.5% between two exercises. Movements below 22 px do nothing. The constants of the prototype are the reference, except these three, which are longer against accidents.
 - A tap on the name on the dark card opens the page of the exercise (9.5) above the workout. Read out as "Bench press, open exercise".
 - A tap on a row rolls it into the card. Every row can be reached this way without dragging (AX3).
 - **Height:** the card is as high as its sets need. If all sets do not fit above the bottom edge, logged ones fold into one row "3 sets done", then following ones into "and 2 more". The active set, its fields and the button are always complete. A tap on such a row unfolds it, the card then scrolls inside. With very large text the card scrolls inside as well.
@@ -425,7 +425,7 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
 - A new workout starts with its cover (large), name and "5 exercises, about 50 min" above the first exercise. The header then shows only the time.
 - With the first logged set, or when scrolling down, cover and name shrink into the header. Scrolling back up brings them out again as long as no set is logged.
 - **Progress line:** one piece for each exercise, as wide as its number of sets. Done is ink, the current exercise orange on the darker peach (`#FFB9A6`), the others `line`. Read out as "5 of 13 sets done".
-- Pulling down at the very top minimises the page.
+- Pulling down at the very top minimises the page. The pull starts after 32 px and only when it goes clearly down (1.5 times as far down as sideways). Let go, it minimises from a third of the way, or with a fling over 900 px per s after 40 px.
 
 **Sets**
 
@@ -434,6 +434,7 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
 - What is entered is always white on dark and large. Goal and last time never look like something to enter.
 - A set whose plan has no weight starts with the weight of last time. A barbell done for the first time starts with the empty bar. The goal still names only the reps.
 - **Fields:** dragging up or down turns the number, 48 px per step, with flick. The values above and below appear while it turns, as a white wheel over the field. A tap on the number or unit opens the weight, reps or level sheet. A long press does nothing.
+- **Around the fields:** a finger that comes down on the row of the fields, between them or up to 12 px above or below never rolls the exercises or pulls the page. There a vertical drag does nothing, and the fields turn as above. While the white wheel shows it takes drags over all of it, also on the values above and below, and for 0.6 s after it has faded. Taps reach what lies under it.
 - **Arrows:** the right end of a field (48 wide, over its full height) opens the wheel, and it stays. A drag turns it, a tap on the value above or below goes to it, a tap on the middle closes it. The prototype opens the sheet here.
 - **Prefilled:** with weight and reps of the same set last time, by the way of the plan (9.4). A further normal set takes the last normal one of last time. Without a last time, and for a warm-up or wind-down without its own, from the plan. A repeated past workout starts with its own values. If all normal sets start with the same weight, the following ones take over a logged weight, else every set keeps its own. Reps are never taken over. A warm-up or wind-down neither passes its weight on nor takes one.
 - **Goal:** the weight the set starts with and the planned reps, "Goal 80 kg × 8". An exercise that climbs says "Goal 8 to 12 reps".
@@ -456,7 +457,7 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
 
 **Sheets**
 
-- **Only closing:** while a sheet or the open wheel is there, a tap or drag anywhere outside only closes it. Nothing below reacts, the header included. Back, Escape and the arrow down close it first. A sheet can also be pulled down. A screen reader finds only the sheet and a button "Close". The prototype leaves the page in use, this differs on purpose.
+- **Only closing:** while a sheet or the open wheel is there, a tap or drag anywhere outside only closes it. Nothing below reacts, the header included. Back, Escape and the arrow down close it first. A sheet can also be pulled down: the sheet of a value follows the finger and closes from a third of its height, or with a flick over 900 px per s after 48 px, and springs back else. Never while its content scrolls or a picker is turned. A screen reader finds only the sheet and a button "Close". The prototype leaves the page in use, this differs on purpose.
 - **Darkening:** a sheet darkens everything behind it, header and status bar included, as strongly as the other sheets of the app. Only the exercise card stays bright, because its number changes while the sheet is used. The darkening fades and the sheet slides in and out together, at once with reduced motion. No blur. The open wheel darkens nothing.
 - **Weight:** the card shrinks to name and fields, without a button, so that nothing looks usable that is not. The sheet has the picker for the equipment, and below it minus, "Done" and plus. The number stands in the card only.
 - **Pickers:** pictures `weight-*`, there with their own title and number, which are left out in the workout.
@@ -466,11 +467,13 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
   - *Machine with plates:* the machine of the exercise, with its plates on: leg press, hack squat, Smith machine, seated calf raise, and a bar with one end on the floor for the T-bar row and the landmine exercises. Every other exercise shows one arm close up. What a hand turns or pulls is orange. When the picker opens, the lock closes first and then the weight comes down on it, as in the gym: handles turn the catches of the leg press and the hooks of the hack squat, the bar of the Smith machine turns into a hook, a lever holds the calf raise. A plate that goes on pushes it down a little. "Both sides" and "One side" stand below the plates. Changing it keeps the plates and changes the weight. The Smith machine and the bar on the floor have no such choice and say in a line what is counted. The models are in `lib/ui/training/machines`. The switch "This machine takes plates" stands above the picker of every machine, so that it is seen without scrolling, and is remembered for the exercise.
   - *Dumbbell:* a dumbbell that rolls along a ruler and grows with the weight. The ruler stops only at the sizes of the gym (UN2), odd ones are orange. A swipe rolls it, a tap picks a size. A weight that is no size stands among them while it is chosen. Below it "For one dumbbell" and "Your dumbbells", which opens the sizes in a sheet over the workout.
   - *Bodyweight:* plates that lie on the foot of a loading pin, which hangs from a chain, from 0. The numbers are on their edges, a tap on a plate takes it off. "Your body weight is not included".
-- **Reps:** 1 to 15, a tap picks and closes. More than 15 by turning the field.
-- **Options** (three dots): Do later, Switch out for, Add a set, Remove from today (with Undo).
+- **Reps:** 1 to 50 in rows of five, a tap picks and closes. Three rows show and a cut fourth, the others scroll. It opens with the chosen number in sight. Dragging there neither closes the sheet nor moves the exercises. More than 50 by turning the field.
+- **Options** (three dots): Do later, Switch out for, Add a set, Remove a set, Add a warm-up, Add a wind-down, Remove from today (with Undo). The four about sets are not there for cardio.
+  - "Remove a set" takes out the last set that is not logged, with Undo: "Set 3 removed". It is not shown when every set is logged or only one set is left. An exercise that is done with it gives way to the next unfinished one.
+  - A warm-up goes before the first open normal set, a wind-down to the end. Each starts as the same one did last time, else like the last of its kind in the workout, else like the last normal set.
 - **Switch out for** opens the exercise picker for one choice: a tap on a row takes it and returns. Without search or filter the list is "Closest to Bench press": the main muscle counts by far the most, then the helping muscles, a little the equipment and how often and lately it is done, and above all what was switched out for it before (half as much after 90 days). Cardio only replaces cardio, and what shares no muscle only moves up by switches (`lib/domain/similarity.dart`). Exercises done before show "Last time 30 kg × 10" as their second line. What is in the workout is left out of this list and says "In this workout" in a search.
 - **Swap** keeps logged sets under the old exercise. If there are any, the new exercise is added after it instead. Each switch is noted: two in a row count as one, switching back counts nothing, and a discarded workout counts nothing.
-- **Add exercise:** a sheet with the five most used exercises that are not in the workout, and "All exercises" for the picker.
+- **Add exercise:** opens the exercise picker at once, in an empty workout, below the exercises and from the live card.
 
 **Order**
 
@@ -658,6 +661,7 @@ Pictures: `profile`, `profile-edit`, `achievements`, `start-*`, and their states
 - **Rest timer** (picture `profile-training`): one switch for the whole app. When it is off, "Rest between sets" and "Vibrate when rest ends" are not shown.
 - **Gym equipment** (picture `profile-plates`): a page with the colours Zenith, Competition and Iron, and a switch for each plate size of the chosen unit, all on at first except 15 kg. The last one cannot be switched off. In all colours the number stands on the button of every plate. Below the plates are the dumbbells of the gym: "Up to 10 kg" and "Above 10 kg" with two steps each, "Heaviest", and "Other sizes", which are added one by one and removed with a tap. They are kept for kg and lb.
 - **Profile:** a list of settings. Each opens a sheet. "Appearance" offers "Same as the phone", "Light" and "Dark" (DM9), is kept on the phone and is in no backup.
+- **Vibrate on touch:** a switch in the group "App", on at first, kept like "Appearance". Off, nothing vibrates on a touch. The end of a rest has its own setting. All vibration goes through `lib/ui/haptics.dart`.
 - **Backup:** "Save a backup" says in a second line when one was last saved, "Last one today", "Last one yesterday", "Last one 3 December" (the year if it is another), or "Never saved" once there is a workout. Kept on the phone only. Saving opens the share sheet. Restoring says what happens before the file picker: "This replaces everything in the app." with Choose file and Cancel. Wrong files: "This is not a Zenith backup", "This backup is from a newer version". Nothing is changed then. A backup is one file and also holds the pictures of own exercises, in a table that only the backup has.
 - **Health app:** "Apple Health" or "Health Connect" is the first row of "Your data", with "On" or "Off", and is off at first. It is hidden on a phone without one and before iOS 15.4. The sheet says what goes where or what is not allowed, and has one button to switch both directions on.
   - Only the body weight is read and written. New weights are read when the app starts and when it comes to the front, not in the background. One entered in Zenith is written at once.
@@ -711,7 +715,7 @@ On an iPhone a Live Activity on the lock screen and in the Dynamic Island, on An
 | Rest is over | The whole card is orange with black text: "Rest is over", "Log set 3" | The picture is orange, "Rest is over", "Log set 3" |
 | Cardio | "Goal 10 min", clock, "Start", then "Pause" and "Done", line up to the goal | The same |
 | All sets done | Name of the workout, "Finish workout", which opens Finish | The same |
-| No exercises yet | "Add exercise", which opens the sheet | The same |
+| No exercises yet | "Add exercise", which opens the picker | The same |
 
 - **A cardio clock that runs** goes on while the sets of other exercises are logged, and the card shows it when the cardio is up. Starting another one stops it.
 - **Log** stores the values that the card shows. Other values are entered in the app.

@@ -108,4 +108,24 @@ void main() {
     expect(placeOfNewSet([SetKind.warmUp]), 1);
     expect(withNewSet(const [], fallback: sets.first).single.kg, 40);
   });
+
+  test('where a set joins a running exercise', () {
+    const kinds = [SetKind.warmUp, SetKind.normal, SetKind.normal];
+    int place(SetKind kind, List<bool> open) =>
+        placeOfAddedSet(kinds, kind, open: open);
+
+    expect(place(SetKind.warmUp, [false, false, true]), 2);
+    expect(place(SetKind.warmUp, [true, true, true]), 1);
+    expect(place(SetKind.warmUp, [false, false, false]), 3);
+    expect(place(SetKind.windDown, [true, true, true]), 3);
+    expect(place(SetKind.normal, [true, true, true]), 3);
+    expect(
+      placeOfAddedSet(
+        [SetKind.normal, SetKind.windDown],
+        SetKind.warmUp,
+        open: [false, true],
+      ),
+      1,
+    );
+  });
 }

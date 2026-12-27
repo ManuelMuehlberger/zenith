@@ -31,10 +31,16 @@ class TurnGestures extends StatelessWidget {
     required this.onCancel,
     required this.child,
     this.onTapUp,
+    this.onDown,
+    this.behavior = HitTestBehavior.opaque,
     super.key,
   });
   final StepMotion motion;
   final VoidCallback onTurn;
+
+  /// Instead of stopping a flick as the finger comes down.
+  final VoidCallback? onDown;
+  final HitTestBehavior behavior;
 
   /// With the velocity in pixels per second, positive upwards in value.
   final ValueChanged<double> onLet;
@@ -48,11 +54,11 @@ class TurnGestures extends StatelessWidget {
       context,
     ).copyWith(gestureSettings: const DeviceGestureSettings(touchSlop: 6)),
     child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
+      behavior: behavior,
       excludeFromSemantics: true,
       dragStartBehavior: DragStartBehavior.down,
       onTapUp: onTapUp,
-      onVerticalDragDown: (_) => motion.touch(),
+      onVerticalDragDown: (_) => (onDown ?? motion.touch)(),
       onVerticalDragStart: (_) => onTurn(),
       onVerticalDragUpdate: (details) =>
           motion.drag(-details.primaryDelta! / turnExtent),
@@ -64,8 +70,9 @@ class TurnGestures extends StatelessWidget {
 }
 
 /// The value with its neighbours, over its field: a [Positioned] that follows
-/// [link]. It only shows while the field turns it, unless [open] is given: then
-/// it takes drags and taps, and a tap in its middle closes it.
+/// [link]. While the field turns it, [passing] takes the drags over all of it,
+/// and taps reach what lies below. With [open] instead it takes drags and taps,
+/// and a tap in its middle closes it.
 class NumberWheel extends StatelessWidget {
   const NumberWheel({
     required this.motion,
@@ -74,6 +81,8 @@ class NumberWheel extends StatelessWidget {
     required this.unit,
     required this.equipment,
     this.open,
+    this.passing,
+    this.hidden = false,
     super.key,
   });
   final StepMotion motion;
@@ -90,6 +99,16 @@ class NumberWheel extends StatelessWidget {
     VoidCallback onClose,
   })?
   open;
+  final ({
+    VoidCallback onDown,
+    VoidCallback onTurn,
+    ValueChanged<double> onLet,
+    VoidCallback onCancel,
+  })?
+  passing;
+
+  /// Already gone to the eye, and still there for a finger.
+  final bool hidden;
 
   /// A tap goes to the value it hits, and closes on the one in the middle.
   void _tap(TapUpDetails details) {
@@ -123,19 +142,37 @@ class NumberWheel extends StatelessWidget {
         link: link,
         showWhenUnlinked: false,
         offset: Offset(0, (field.height - _wheelHeight) / 2),
-        child: switch (open) {
-          null => IgnorePointer(child: paint),
-          final open => TurnGestures(
-            motion: motion,
-            onTurn: open.onTurn,
-            onLet: open.onLet,
-            onCancel: open.onCancel,
-            onTapUp: _tap,
-            child: paint,
-          ),
-        },
+        child: _touched(paint),
       ),
     );
+  }
+
+  Widget _touched(Widget paint) {
+    if (open case final open?) {
+      return TurnGestures(
+        motion: motion,
+        onTurn: open.onTurn,
+        onLet: open.onLet,
+        onCancel: open.onCancel,
+        onTapUp: _tap,
+        child: paint,
+      );
+    }
+    final shown = IgnorePointer(
+      child: Opacity(opacity: hidden ? 0 : 1, child: paint),
+    );
+    if (passing case final passing?) {
+      return TurnGestures(
+        motion: motion,
+        behavior: HitTestBehavior.translucent,
+        onDown: passing.onDown,
+        onTurn: passing.onTurn,
+        onLet: passing.onLet,
+        onCancel: passing.onCancel,
+        child: shown,
+      );
+    }
+    return shown;
   }
 }
 

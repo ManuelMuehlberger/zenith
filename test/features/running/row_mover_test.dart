@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/domain/plan.dart';
@@ -6,6 +7,7 @@ import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/features/running/row_mover.dart';
 import 'package:zenith/features/running/running_controller.dart';
 import 'package:zenith/features/running/window_motion.dart';
+import 'package:zenith/ui/haptics.dart';
 
 List<String> _names(RunningController controller) => [
   for (final e in controller.workout!.exercises) e.exercise.name,
@@ -36,6 +38,37 @@ List<String> _names(RunningController controller) => [
 }
 
 void main() {
+  testWidgets('with vibration switched off a moved row is silent', (
+    tester,
+  ) async {
+    final felt = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'HapticFeedback.vibrate') felt.add(call.arguments);
+        return null;
+      },
+    );
+    addTearDown(() => Haptics.on = true);
+    Haptics.on = false;
+    await tester.pumpWidget(const SizedBox());
+    final (:mover, :controller, moving: _) = _mover(tester);
+
+    mover
+      ..lift(
+        controller.workout!.exercises[3].id,
+        rowTop: 300,
+        rowSlot: 68,
+        calm: true,
+      )
+      ..haul(-68)
+      ..letGo();
+    await tester.pump(Duration.zero);
+    await tester.pump();
+
+    expect(felt, isEmpty);
+  });
+
   testWidgets('a row that was let go is stored and laid down', (tester) async {
     await tester.pumpWidget(const SizedBox());
     final (:mover, :controller, :moving) = _mover(tester);

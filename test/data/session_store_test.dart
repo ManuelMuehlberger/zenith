@@ -1120,6 +1120,93 @@ void main() {
     });
   });
 
+  group('adding and removing sets', () {
+    const warmUp = SetEntry.strength(reps: 10, kg: 20, kind: SetKind.warmUp);
+
+    setUp(
+      () => store.start(
+        _plan([
+          _planned(_bench, [_eight, _eight]),
+          _planned(_squat, [_ten]),
+        ]),
+      ),
+    );
+
+    List<SetKind> kinds() => [for (final set in exercise(0).sets) set.kind];
+
+    test(
+      'a warm-up goes before the first open set, a wind-down last',
+      () async {
+        await log(0);
+        await store.addSet(exercise(0).id, kind: SetKind.windDown);
+        await store.addSet(exercise(0).id, kind: SetKind.warmUp);
+
+        expect(kinds(), [
+          SetKind.normal,
+          SetKind.warmUp,
+          SetKind.normal,
+          SetKind.windDown,
+        ]);
+        // Without one of last time, like the last normal set.
+        final added = exercise(0).sets[1];
+        expect((added.planned.kg, added.planned.reps), (60, 8));
+        await reopen();
+        expect(kinds()[1], SetKind.warmUp);
+      },
+    );
+
+    test('a warm-up starts as it did last time', () async {
+      await store.addSet(exercise(0).id, kind: SetKind.warmUp);
+      await store.logSet(exercise(0).id, warmUp);
+      await log(0);
+      await store.finish(const FinishDetails(minutes: 30));
+      await store.start(
+        _plan([
+          _planned(_bench, [_eight]),
+        ]),
+      );
+
+      await store.addSet(exercise(0).id, kind: SetKind.warmUp);
+
+      final added = exercise(0).sets.first;
+      expect((added.planned.kg, added.planned.reps), (20, 10));
+    });
+
+    test('removes the last open set, and undo puts it back', () async {
+      final ids = [for (final set in exercise(0).sets) set.id];
+
+      final undo = await store.removeSet(exercise(0).id);
+
+      expect([for (final set in exercise(0).sets) set.id], [ids.first]);
+      expect(await countRows('WorkoutSet'), 2);
+      await undo();
+      await reopen();
+      expect([for (final set in exercise(0).sets) set.id], ids);
+      expect(await countRows('WorkoutSet'), 3);
+    });
+
+    test('the only set stays', () async {
+      await store.selectExercise(exercise(1).id);
+
+      await (await store.removeSet(exercise(1).id))();
+
+      expect(exercise(1).sets, hasLength(1));
+    });
+
+    test('an exercise done with it gives way, until undo', () async {
+      final id = exercise(0).id;
+      await log(0);
+
+      final undo = await store.removeSet(id);
+
+      expect(exercise(0).isDone, isTrue);
+      expect(store.current!.currentExerciseId, exercise(1).id);
+      await undo();
+      expect(store.current!.currentExerciseId, id);
+      expect(exercise(0).sets, hasLength(2));
+    });
+  });
+
   group('the weight of the plan', () {
     PlannedExercise bench(WeightWay way, {int? top}) =>
         _planned(_bench, [_eight, _eight]).copyWith(way: way, topReps: top);

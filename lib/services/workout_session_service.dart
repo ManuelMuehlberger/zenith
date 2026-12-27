@@ -62,6 +62,16 @@ typedef RemovedExercise = ({
   bool wasCurrent,
 });
 
+/// Where a removed set was, so that it can be put back.
+// policy: allow-public-api what removing a set can be undone with.
+typedef RemovedSet = ({
+  String sessionId,
+  String exerciseId,
+  WorkoutSet set,
+  int index,
+  bool wasCurrent,
+});
+
 class WorkoutSessionService extends ChangeNotifier {
   static final WorkoutSessionService _instance =
       WorkoutSessionService._internal();
@@ -364,34 +374,124 @@ class WorkoutSessionService extends ChangeNotifier {
 
   /// Adds a normal set after the last normal one, before a wind-down. With
   /// [takeOverLoggedWeight] it plans the weight that one was logged with.
-  Future<void> addSet(String exerciseId, {bool takeOverLoggedWeight = false}) =>
-      _changeExercises((exercises) {
-        final index = exercises.indexWhere((e) => e.id == exerciseId);
-        if (index == -1) {
-          return false;
-        }
-        final exercise = exercises[index];
-        final like = _likeForNewSet(exercise);
-        var added = _nextSetFor(exercise, like);
-        // Where all were planned the same, the new one is planned so too and
-        // takes over the logged weight like the others.
-        if (takeOverLoggedWeight &&
-            like != null &&
-            like.isCompleted &&
-            !exercise.isPlannedUniform) {
-          added = added.copyWith(
-            targetWeight: like.actualWeight,
-            startWeight: null,
-          );
-        }
-        final place = placeOfNewSet([
-          for (final set in exercise.sets) set.kind,
-        ]);
-        exercises[index] = exercise.copyWith(
-          sets: [...exercise.sets]..insert(place, added),
-        );
-        return true;
-      });
+  /// One more set of [kind]. [start] is what a warm-up or wind-down did last
+  /// time, without it it repeats a set of the exercise.
+  Future<void> addSet(
+    String exerciseId, {
+    bool takeOverLoggedWeight = false,
+    SetKind kind = SetKind.normal,
+    ({int reps, double weight})? start,
+  }) => _changeExercises((exercises) {
+    final index = exercises.indexWhere((e) => e.id == exerciseId);
+    if (index == -1) {
+      return false;
+    }
+    final exercise = exercises[index];
+    final added = kind == SetKind.normal
+        ? _newNormalSet(exercise, takeOverLoggedWeight)
+        : _newOtherSet(exercise, kind, start);
+    final place = placeOfAddedSet(
+      [for (final set in exercise.sets) set.kind],
+      kind,
+      open: [for (final set in exercise.sets) !set.isCompleted],
+    );
+    exercises[index] = exercise.copyWith(
+      sets: [...exercise.sets]..insert(place, added),
+    );
+    return true;
+  });
+
+  WorkoutSet _newNormalSet(
+    WorkoutExercise exercise,
+    bool takeOverLoggedWeight,
+  ) {
+    final like = _likeForNewSet(exercise);
+    final added = _nextSetFor(exercise, like);
+    // Where all were planned the same, the new one is planned so too and
+    // takes over the logged weight like the others.
+    if (takeOverLoggedWeight &&
+        like != null &&
+        like.isCompleted &&
+        !exercise.isPlannedUniform) {
+      return added.copyWith(targetWeight: like.actualWeight, startWeight: null);
+    }
+    return added;
+  }
+
+  /// A warm-up or wind-down, planned with the values it starts with.
+  WorkoutSet _newOtherSet(
+    WorkoutExercise exercise,
+    SetKind kind,
+    ({int reps, double weight})? start,
+  ) {
+    final like =
+        exercise.sets.where((set) => set.kind == kind).lastOrNull ??
+        _likeForNewSet(exercise);
+    final done = like?.isCompleted ?? false;
+    final shown = like == null || done
+        ? like?.actualWeight
+        : exercise.plannedWeightOf(exercise.sets.indexOf(like));
+    return _nextSetFor(exercise, like).copyWith(
+      kind: kind,
+      targetReps: start?.reps ?? (done ? like?.actualReps : like?.reps),
+      targetWeight: start?.weight ?? shown,
+      startReps: null,
+      startWeight: null,
+    );
+  }
+
+  /// Takes the last open set out of an exercise that has another one. An open
+  /// exercise that is done with it gives way to the next unfinished one.
+  Future<RemovedSet?> removeSet(String exerciseId) => _serialized(() async {
+    final index = _indexOf(exerciseId);
+    if (index == -1) {
+      return null;
+    }
+    final exercise = _currentSession!.exercises[index];
+    final at = exercise.sets.lastIndexWhere((set) => !set.isCompleted);
+    if (at == -1 || exercise.sets.length < 2) {
+      return null;
+    }
+    final currentId = _currentExercise?.id;
+    final sets = [...exercise.sets];
+    final removed = (
+      sessionId: _currentSession!.id,
+      exerciseId: exerciseId,
+      set: sets.removeAt(at),
+      index: at,
+      wasCurrent: currentId == exerciseId,
+    );
+    final exercises = [..._currentSession!.exercises]
+      ..[index] = exercise.copyWith(sets: sets);
+    final next = removed.wasCurrent && !_hasOpenSet(exercises[index])
+        ? _nextUnfinished(exercises, index)
+        : null;
+    await _saveExercises(
+      exercises,
+      next == null ? currentId : exercises[next].id,
+    );
+    return removed;
+  });
+
+  /// Puts a removed set back, if its exercise is still there.
+  Future<void> restoreSet(RemovedSet removed) => _serialized(() async {
+    final index = _indexOf(removed.exerciseId);
+    if (index == -1 || _currentSession!.id != removed.sessionId) {
+      return;
+    }
+    final exercise = _currentSession!.exercises[index];
+    if (exercise.sets.any((set) => set.id == removed.set.id)) {
+      return;
+    }
+    final sets = [...exercise.sets];
+    sets.insert(removed.index.clamp(0, sets.length), removed.set);
+    final exercises = [..._currentSession!.exercises]
+      ..[index] = exercise.copyWith(sets: sets);
+    await _saveExercises(
+      exercises,
+      removed.wasCurrent ? removed.exerciseId : _currentExercise?.id,
+    );
+  });
 
   /// Changes the kind of a set, logged or not. It stays where it is and keeps
   /// its values.

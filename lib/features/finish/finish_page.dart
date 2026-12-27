@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/semantics.dart';
-import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,6 +16,7 @@ import '../../ui/amounts.dart';
 import '../../ui/awards.dart';
 import '../../ui/controls.dart';
 import '../../ui/cover.dart';
+import '../../ui/haptics.dart';
 import '../../ui/icons.dart';
 import '../../ui/surfaces.dart';
 import 'finish_data.dart';
@@ -92,7 +92,7 @@ class _FinishPageState extends State<FinishPage>
       _disc.value = DiscPhase.waiting;
     } else {
       _reveal.value = 1;
-      if (first) unawaited(HapticFeedback.heavyImpact());
+      if (first) unawaited(Haptics.heavyImpact());
     }
   }
 
