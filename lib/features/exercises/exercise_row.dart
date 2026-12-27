@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/exercise.dart';
 import '../../theme/zenith_tokens.dart';
+import '../../ui/controls.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
 
@@ -40,15 +41,7 @@ class ExerciseRow extends StatelessWidget {
     children: [
       Expanded(child: _main(context)),
       if (onInfo case final onInfo?)
-        ZTap(
-          label: 'About ${exercise.name}',
-          onTap: onInfo,
-          corner: 24,
-          child: const SizedBox.square(
-            dimension: 48,
-            child: Center(child: ZGlyph(ZIcon.info, size: 22)),
-          ),
-        ),
+        ZInfoButton(label: 'About ${exercise.name}', onPressed: onInfo),
       if (added case final added?) _mark(context, added),
     ],
   );

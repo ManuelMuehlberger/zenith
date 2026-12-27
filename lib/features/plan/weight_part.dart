@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/plan.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
-import '../../ui/icons.dart';
 import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
 import '../../ui/text_scale.dart';
@@ -72,17 +71,7 @@ class WeightPart extends StatelessWidget {
       spacing: 2,
       children: [
         const Flexible(child: name),
-        ZTap(
-          label: 'What the three mean',
-          corner: ZSize.touch / 2,
-          onTap: onInfo,
-          child: SizedBox.square(
-            dimension: ZSize.touch,
-            child: Center(
-              child: ZGlyph(ZIcon.info, size: 20, color: context.z.inkSoft),
-            ),
-          ),
-        ),
+        ZInfoButton(label: 'What the three mean', onPressed: onInfo!),
       ],
     );
   }

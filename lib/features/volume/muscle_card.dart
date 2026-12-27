@@ -11,7 +11,6 @@ import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
 import '../../ui/figure.dart';
-import '../../ui/icons.dart';
 import '../../ui/surfaces.dart';
 import '../../ui/text_scale.dart';
 import 'muscle_row.dart';
@@ -129,8 +128,7 @@ class MuscleCard extends StatelessWidget {
           Positioned(
             right: 0,
             bottom: 0,
-            child: ZIconButton(
-              ZIcon.info,
+            child: ZInfoButton(
               label: volumeHelpTitle,
               onPressed: () => showVolumeHelp(
                 context,

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/controls.dart';
+import 'package:zenith/ui/icons.dart';
 import 'package:zenith/ui/press.dart';
 
 import '../../helpers/contrast.dart';
@@ -209,5 +210,31 @@ void main() {
       expect(fill.computeLuminance(), greaterThan(0.85));
       expect(contrastOf(text, fill), greaterThan(10));
     }
+  });
+
+  testWidgets('the info button is small and soft, with a large target', (
+    tester,
+  ) async {
+    var asked = 0;
+    for (final onDark in [false, true]) {
+      await pumpZ(
+        tester,
+        Center(
+          child: ZInfoButton(
+            label: 'What this means',
+            onDark: onDark,
+            onPressed: () => asked++,
+          ),
+        ),
+      );
+      final sign = tester.widget<ZGlyph>(find.byType(ZGlyph));
+
+      expect(sign.icon, ZIcon.info);
+      expect(sign.size, 20);
+      expect(sign.color, onDark ? _z.onNightSoft : _z.inkSoft);
+      expect(tester.getSize(find.byType(ZInfoButton)), const Size(48, 48));
+      await tester.tap(find.bySemanticsLabel('What this means'));
+    }
+    expect(asked, 2);
   });
 }
