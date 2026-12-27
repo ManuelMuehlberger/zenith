@@ -22,11 +22,11 @@ First round with the redesigned app on a phone, partly with the made up history 
 
 | | What was said | What we do | State |
 |---|---|---|---|
-| **5** | The page pushes to start the workout instead of just keeping it. It should be possible to create a workout and save it with an obvious button | A new workout gets "Save workout" as its main button, "Start workout" steps back. Existing workouts stay as they are | Now |
-| **6** | "Last time", "Climbs" and "Fixed" are unclear | An info button beside "Weight" explains the three with an example each | Now |
+| **5** | The page pushes to start the workout instead of just keeping it. It should be possible to create a workout and save it with an obvious button | A new workout gets "Save workout" as its main button, "Start workout" steps back. Existing workouts stay as they are | Done, #104 |
+| **6** | "Last time", "Climbs" and "Fixed" are unclear | An info button beside "Weight" explains the three with an example each | Done, #104 |
 | **7** | "Each set" has a button to add a set but none to remove one. Warm-up and wind-down are hidden too well | Together with point 15: seeing, adding, removing and marking sets | Sketch B |
-| **8** | Exercise sheet, Swap, then Back: lands on the page instead of the sheet | Back returns to the sheet | Now |
-| **16** | A new exercise always gets 3 sets. Make it a setting, or learn from earlier | It learns how you usually do it: sets, reps, rest and warm-ups, from your last times with newer ones counting more, for a new exercise from similar ones, else 3 sets of 10 | Now |
+| **8** | Exercise sheet, Swap, then Back: lands on the page instead of the sheet | Back returns to the sheet | Done, #104 |
+| **16** | A new exercise always gets 3 sets. Make it a setting, or learn from earlier | It learns how you usually do it: sets, reps, rest and warm-ups, from your last times with newer ones counting more, for a new exercise from similar ones, else 3 sets of 10 | Done, #104 |
 
 ### Running workout
 
@@ -45,18 +45,18 @@ First round with the redesigned app on a phone, partly with the made up history 
 
 | | What was said | What we do | State |
 |---|---|---|---|
-| **17** | The achievement on the finish page should be clickable | A tap opens the medal | Now |
+| **17** | The achievement on the finish page should be clickable | A tap opens the medal | Done, #105 |
 | **18** | Add perceived exertion | | Later |
 | **19** | Going back opens the active workout again, although it was finished | Needs a decision what Back means there | Sketch C |
-| **20** | While typing the note, "Done" moves above the keyboard and looks as if it ends typing. It saves and closes the page | "Done" is not there while the keyboard is open | Now |
+| **20** | While typing the note, "Done" moves above the keyboard and looks as if it ends typing. It saves and closes the page | "Done" is not there while the keyboard is open | Done, #105 |
 
 ### Home, calendar and achievements
 
 | | What was said | What we do | State |
 |---|---|---|---|
-| **2** | Hold the workout card on Home to edit or delete the workout | Holding opens a menu | Now |
-| **3** | The workout cards on Home scrolled very fast and it was hard to stop at one. Once, after generating debug data, gone after a restart | Found: the row kept stopping at the number of cards from before. Same mistake after any change of the number of cards | Now |
-| **4** | "Times your body weight" is unclear | Clearer title and a line that explains it | Now |
+| **2** | Hold the workout card on Home to edit or delete the workout | Holding opens a menu | Done, #105 |
+| **3** | The workout cards on Home scrolled very fast and it was hard to stop at one. Once, after generating debug data, gone after a restart | Found: the row kept stopping at the number of cards from before. Same mistake after any change of the number of cards | Done, #105 |
+| **4** | "Times your body weight" is unclear | Clearer title and a line that explains it | Done, #105 |
 | **21** | Two workouts on one day should be supported everywhere | Two are stored and counted today, the calendar shows both covers small and opens History. Needs a sketch for all places | Sketch D |
 | **27** | Are special workouts gold in the calendar page, as on Home? | No. On Home only the newest 50th workout is gold, for seven days. Gold is kept rare on purpose, so this is a decision | Sketch D |
 
@@ -65,14 +65,14 @@ First round with the redesigned app on a phone, partly with the made up history 
 | | What was said | What we do | State |
 |---|---|---|---|
 | **22** | The trapezius should show a little on the front, and forearms should be there too | New shapes for both figures. Forearms count as biceps today, so it also needs a decision whether they become an eleventh muscle | Sketch E |
-| **23** | On "All" the body is orange to red, the muscles beside it grey to black | Both use the same colours | Now |
+| **23** | On "All" the body is orange to red, the muscles beside it grey to black | Both use the same colours | Done, #105 |
 | **24** | A spider chart of the muscles, throughout the app | | Sketch F |
-| **25** | The bars beside the muscles on 4 weeks are unclear: is it the grey or the orange one? | The key names both, and an info button explains them | Now |
-| **26** | Do the reps of a set count? | No, a set is a set. The same info button says so | Now |
-| **28** | On Strength, "Overall" is hard to see, even alone, because it lies behind the grey waves | Chosen, it becomes a clear line in front | Now |
+| **25** | The bars beside the muscles on 4 weeks are unclear: is it the grey or the orange one? | The key names both, and an info button explains them | Done, #105 |
+| **26** | Do the reps of a set count? | No, a set is a set. The same info button says so | Done, #105 |
+| **28** | On Strength, "Overall" is hard to see, even alone, because it lies behind the grey waves | Chosen, it becomes a clear line in front | Done, #105 |
 | **30** | Strength looks very busy with a long history | Calmer at first sight | Sketch G |
 | **31** | "Weight lifted" on Insights is the only card that opens nothing | Its own page | Sketch H |
-| **32** | Strength on 7 days: less about the trend, more about where I am now compared with the past, like Volume | | Sketch G |
+| **32** | Strength on 7 days: less about the trend, more about where I am now compared with the past, like Volume | Also seen there: after one day of training a flat line and "Same" stand above "+7 kg" | Sketch G |
 
 ### Gym equipment and widgets
 
