@@ -170,6 +170,27 @@ void main() {
     expect(find.byType(NumberWheel), findsNothing);
   });
 
+  testWidgets('the passing wheel takes drags over all of it, no taps', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester);
+    final reps = _field(tester, 'Reps');
+    await tester.timedDragFrom(
+      _number(reps),
+      const Offset(0, -96),
+      const Duration(seconds: 1),
+    );
+    await tester.pump(const Duration(milliseconds: 60));
+
+    final wheel = tester.widget<TurnGestures>(_wheel);
+    expect(wheel.behavior, HitTestBehavior.translucent);
+    expect(wheel.onTapUp, isNull);
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.byType(NumberWheel), findsNothing);
+    expect(page.openName, 'Overhead press');
+  });
+
   testWidgets('the level of cardio has the wheel too', (tester) async {
     final page = await Running.pump(
       tester,

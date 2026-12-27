@@ -170,6 +170,10 @@ abstract final class ZMotion {
   static const glide = Cubic(.45, .05, .25, 1);
   static const drop = Duration(milliseconds: 350);
 
+  /// How long a wheel that has faded still takes a finger that comes back for
+  /// a second flick.
+  static const linger = Duration(milliseconds: 600);
+
   /// The body of the Volume tile going from one view to another.
   static const bodyGlide = Duration(milliseconds: 800);
   static const folder = Duration(milliseconds: 420);

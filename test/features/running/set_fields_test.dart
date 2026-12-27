@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zenith/features/running/number_field.dart';
 import 'package:zenith/features/running/number_wheel.dart';
+import 'package:zenith/features/running/window_gestures.dart';
 
 import 'running_harness.dart';
 
@@ -105,5 +107,18 @@ void main() {
 
     final weight = tester.widget<NumberField>(find.byType(NumberField).first);
     expect(weight.min, 5);
+  });
+  testWidgets('the fields stand in a row the window keeps still on', (
+    tester,
+  ) async {
+    await Running.pump(tester);
+
+    expect(
+      find.ancestor(
+        of: find.byType(NumberField).first,
+        matching: find.byType(TurnRow),
+      ),
+      findsOneWidget,
+    );
   });
 }

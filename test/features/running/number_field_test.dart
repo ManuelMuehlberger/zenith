@@ -5,12 +5,14 @@ import 'package:zenith/features/running/number_wheel.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/weight_step.dart';
 import 'package:zenith/features/running/number_field.dart';
+import 'package:zenith/features/running/value_panel.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 
 import '../../helpers/contrast.dart';
 import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
+import 'running_harness.dart';
 
 class _Field {
   var value = 8.0;
@@ -202,5 +204,88 @@ void main() {
     final unit = tester.getRect(find.text('reps'));
     expect(unit.center.dy, moreOrLessEquals(number.center.dy, epsilon: 4));
     expect(unit.left, greaterThan(number.right));
+  });
+  group('around a turning field', () {
+    Rect reps(WidgetTester tester) =>
+        tester.getRect(find.bySemanticsLabel('Reps'));
+    String value(WidgetTester tester) =>
+        tester.getSemantics(find.bySemanticsLabel('Reps')).value;
+
+    /// Where the value above or below stands on the wheel.
+    const beyond = Offset(0, 52);
+
+    Future<void> flick(WidgetTester tester, Offset from, double way) => tester
+        .timedDragFrom(from, Offset(0, way), const Duration(milliseconds: 80));
+
+    /// Whether the wheel is drawn.
+    bool shows(WidgetTester tester) => tester
+        .widgetList<Opacity>(
+          find.descendant(
+            of: find.byType(NumberWheel),
+            matching: find.byType(Opacity),
+          ),
+        )
+        .any((opacity) => opacity.opacity > 0);
+
+    for (final side in [-1.0, 1.0]) {
+      for (final faded in [false, true]) {
+        final time = faded ? 'just after it faded' : 'while it rolls';
+        testWidgets('a second flick on the value $side $time turns it on', (
+          tester,
+        ) async {
+          final page = await Running.pump(tester);
+          final open = page.openName;
+          final at = reps(tester).center;
+          await flick(tester, at, -100);
+          if (faded) {
+            await tester.pumpAndSettle();
+            await tester.pump(ZMotion.drop);
+            await tester.pump();
+          } else {
+            await tester.pump(const Duration(milliseconds: 60));
+          }
+          expect(shows(tester), !faded);
+          final before = value(tester);
+
+          await flick(tester, at + beyond * side, -100);
+          await tester.pumpAndSettle();
+          await tester.pump(const Duration(seconds: 2));
+
+          expect(page.openName, open);
+          expect(value(tester), isNot(before));
+          expect(find.byType(NumberWheel), findsNothing);
+        });
+      }
+    }
+
+    testWidgets('a tap under the wheel still logs the set', (tester) async {
+      final page = await Running.pump(tester);
+      await flick(tester, reps(tester).center, -100);
+      await tester.pump(const Duration(milliseconds: 60));
+
+      await tester.tap(find.bySemanticsLabel('Log set 2'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 2));
+
+      expect(page.logged('Overhead press'), hasLength(2));
+    });
+
+    testWidgets('a tap on the field while it rolls only stops it', (
+      tester,
+    ) async {
+      await Running.pump(tester);
+      final at = reps(tester).center;
+      await flick(tester, at, -100);
+      await tester.pump(const Duration(milliseconds: 60));
+
+      await tester.tapAt(at);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ValuePanel), findsNothing);
+      // The next one opens the sheet.
+      await tester.tapAt(at);
+      await tester.pumpAndSettle();
+      expect(find.byType(ValuePanel), findsOneWidget);
+    });
   });
 }

@@ -1,12 +1,32 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/minimise_drag.dart';
 import 'notch_drag.dart';
 import 'window_motion.dart';
 
-/// What a finger on the window does.
-enum _Drag { notches, content, minimise }
+/// How far above and below the fields that turn a finger rolls nothing: it was
+/// meant for them.
+const turnMargin = 12.0;
+
+/// The row of the fields that turn. A vertical drag that starts on it, between
+/// its fields or within [turnMargin] of it never rolls the exercises.
+// policy: allow-public-api marks the rows the window keeps still on
+class TurnRow extends StatelessWidget {
+  const TurnRow({required this.child, super.key});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => MetaData(
+    metaData: TurnRow,
+    behavior: HitTestBehavior.opaque,
+    child: child,
+  );
+}
+
+/// What a finger on the window does. With [still] it does nothing.
+enum _Drag { notches, content, minimise, still }
 
 /// A vertical drag on the window: it rolls the exercises, scrolls the content
 /// of a card that is too low, or pulls the page down at the very top.
@@ -41,6 +61,9 @@ class WindowGestures extends StatefulWidget {
 class _WindowGesturesState extends State<WindowGestures> {
   _Drag? _drag;
   double? _downY;
+
+  /// The finger came down on or near a [TurnRow].
+  var _onTurnRow = false;
   var _lastY = 0.0;
   ScrollController? _content;
   MinimiseDrag? _page;
@@ -65,6 +88,7 @@ class _WindowGesturesState extends State<WindowGestures> {
         behavior: HitTestBehavior.opaque,
         excludeFromSemantics: true,
         dragStartBehavior: DragStartBehavior.down,
+        onVerticalDragDown: _came,
         onVerticalDragStart: _start,
         onVerticalDragUpdate: _update,
         onVerticalDragEnd: (details) =>
@@ -74,6 +98,19 @@ class _WindowGesturesState extends State<WindowGestures> {
       ),
     ),
   );
+
+  /// Asked as the finger comes down, while everything is where it was seen.
+  void _came(DragDownDetails details) {
+    final box = context.findRenderObject()! as RenderBox;
+    _onTurnRow = const [-turnMargin, 0.0, turnMargin].any((dy) {
+      final hit = BoxHitTestResult();
+      box.hitTest(hit, position: details.localPosition + Offset(0, dy));
+      return hit.path.any((entry) {
+        final target = entry.target;
+        return target is RenderMetaData && target.metaData == TurnRow;
+      });
+    });
+  }
 
   void _start(DragStartDetails details) {
     if (!widget.enabled) return;
@@ -102,6 +139,8 @@ class _WindowGesturesState extends State<WindowGestures> {
       _drag = _decide(delta);
     }
     switch (_drag!) {
+      case _Drag.still:
+        break;
       case _Drag.notches:
         _motion.move(_lastY, details.sourceTimeStamp ?? Duration.zero);
       case _Drag.content:
@@ -133,6 +172,10 @@ class _WindowGesturesState extends State<WindowGestures> {
         return _Drag.content;
       }
     }
+    if (_onTurnRow) {
+      _motion.release(_downY!);
+      return _Drag.still;
+    }
     if (delta > 0 && _motion.position.value <= widget.first + 0.01) {
       final page = MinimiseDrag.of(context);
       if (page != null && page.startDrag()) {
@@ -152,7 +195,7 @@ class _WindowGesturesState extends State<WindowGestures> {
       case _Drag.minimise:
         _page?.endDrag(velocity);
         _page = null;
-      case _Drag.content:
+      case _Drag.content || _Drag.still:
         break;
       case _Drag.notches || null:
         _motion.release(_lastY);

@@ -17,6 +17,7 @@ import 'card_sizes.dart';
 import 'face_context.dart';
 import 'number_field.dart';
 import 'value_sheets.dart';
+import 'window_gestures.dart';
 
 const _lowestLevel = 1;
 const _highestLevel = 10;
@@ -266,7 +267,9 @@ class _CardioFields extends StatelessWidget {
   final SessionSet set;
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) => TurnRow(child: _row(context));
+
+  Widget _row(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: cardPad),
     child: SizedBox(
       height: smallFieldHeight,

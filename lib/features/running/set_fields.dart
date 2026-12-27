@@ -7,6 +7,7 @@ import '../../domain/wording.dart';
 import 'card_sizes.dart';
 import 'face_context.dart';
 import 'number_field.dart';
+import 'window_gestures.dart';
 
 /// The two large fields of a strength set, weight and reps.
 class SetFields extends StatelessWidget {
@@ -34,65 +35,67 @@ class SetFields extends StatelessWidget {
       listenable: controller.drafts,
       builder: (context, _) {
         final entry = controller.entryOf(set);
-        return Padding(
+        return TurnRow(
           // Another set gets new fields, so that no open wheel stays on it.
           key: ValueKey(set.id),
-          padding: const EdgeInsets.symmetric(horizontal: cardPad),
-          child: Row(
-            spacing: 8,
-            children: [
-              Expanded(
-                flex: 115,
-                child: NumberField(
-                  value: shownWeight(entry.kg, unit),
-                  grid: weightGrid(
-                    exercise.exercise.equipment,
-                    unit,
-                    dumbbells: controller.dumbbells,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: cardPad),
+            child: Row(
+              spacing: 8,
+              children: [
+                Expanded(
+                  flex: 115,
+                  child: NumberField(
+                    value: shownWeight(entry.kg, unit),
+                    grid: weightGrid(
+                      exercise.exercise.equipment,
+                      unit,
+                      dumbbells: controller.dumbbells,
+                    ),
+                    min: leastWeight(exercise.exercise.equipment, unit),
+                    max: heaviestShown,
+                    unit: unit.name,
+                    equipment: exercise.exercise.equipment,
+                    label: 'Weight',
+                    height: height,
+                    open: face.picks(set, ValueKind.weight),
+                    onChanged: (value) {
+                      // What was tapped onto the bar no longer says the weight.
+                      controller.keepPlates(exercise.id, null);
+                      controller.change(
+                        set,
+                        SetEntry.strength(
+                          reps: controller.entryOf(set).reps,
+                          kg: value / weightIn(1, unit),
+                        ),
+                      );
+                    },
+                    onOpen: () => _open(ValueKind.weight),
                   ),
-                  min: leastWeight(exercise.exercise.equipment, unit),
-                  max: heaviestShown,
-                  unit: unit.name,
-                  equipment: exercise.exercise.equipment,
-                  label: 'Weight',
-                  height: height,
-                  open: face.picks(set, ValueKind.weight),
-                  onChanged: (value) {
-                    // What was tapped onto the bar no longer says the weight.
-                    controller.keepPlates(exercise.id, null);
-                    controller.change(
+                ),
+                Expanded(
+                  flex: 100,
+                  child: NumberField(
+                    value: entry.reps.toDouble(),
+                    grid: const StepGrid(1),
+                    min: 1,
+                    max: mostReps.toDouble(),
+                    unit: 'reps',
+                    label: 'Reps',
+                    height: height,
+                    open: face.picks(set, ValueKind.reps),
+                    onChanged: (value) => controller.change(
                       set,
                       SetEntry.strength(
-                        reps: controller.entryOf(set).reps,
-                        kg: value / weightIn(1, unit),
+                        reps: value.round(),
+                        kg: controller.entryOf(set).kg,
                       ),
-                    );
-                  },
-                  onOpen: () => _open(ValueKind.weight),
-                ),
-              ),
-              Expanded(
-                flex: 100,
-                child: NumberField(
-                  value: entry.reps.toDouble(),
-                  grid: const StepGrid(1),
-                  min: 1,
-                  max: mostReps.toDouble(),
-                  unit: 'reps',
-                  label: 'Reps',
-                  height: height,
-                  open: face.picks(set, ValueKind.reps),
-                  onChanged: (value) => controller.change(
-                    set,
-                    SetEntry.strength(
-                      reps: value.round(),
-                      kg: controller.entryOf(set).kg,
                     ),
+                    onOpen: () => _open(ValueKind.reps),
                   ),
-                  onOpen: () => _open(ValueKind.reps),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },

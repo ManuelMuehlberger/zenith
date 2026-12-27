@@ -75,6 +75,9 @@ class _NumberFieldState extends State<NumberField>
   var _held = false;
   var _focused = false;
 
+  /// The wheel has left the eye and still takes a finger that comes back.
+  var _gone = false;
+
   /// The wheel was opened by the arrows and stays.
   var _pinned = false;
 
@@ -113,7 +116,7 @@ class _NumberFieldState extends State<NumberField>
   void _turn() {
     _away?.cancel();
     _held = true;
-    if (!_pinned) _wheel.show();
+    if (!_pinned) _show();
     _motion.dragStart();
   }
 
@@ -127,16 +130,35 @@ class _NumberFieldState extends State<NumberField>
     if (status == AnimationStatus.completed && !_held) _putAway();
   }
 
+  void _show() {
+    _wheel.show();
+    if (_gone) setState(() => _gone = false);
+  }
+
+  /// The wheel leaves the eye, and a little later the finger, so that a second
+  /// flick at a value that stood there turns on and rolls no exercise.
   void _putAway() {
     if (!_wheel.isShowing) return;
     _away?.cancel();
     _away = Timer(ZMotion.drop, () {
-      if (mounted) _wheel.hide();
+      if (!mounted) return;
+      setState(() => _gone = true);
+      _away = Timer(ZMotion.linger, () {
+        if (mounted) _wheel.hide();
+      });
     });
   }
 
   void _cancel() {
     if (_held) _let(0);
+  }
+
+  /// A finger on the passing wheel keeps it until it is clear what it does.
+  void _stay() => _away?.cancel();
+
+  void _stayed() {
+    _cancel();
+    if (!_motion.position.isAnimating) _putAway();
   }
 
   void _open() {
@@ -149,6 +171,7 @@ class _NumberFieldState extends State<NumberField>
     unawaited(HapticFeedback.lightImpact());
     _away?.cancel();
     _wheel.hide();
+    _gone = false;
     _motion.touch();
     setState(() => _pinned = true);
   }
@@ -307,17 +330,16 @@ class _NumberFieldState extends State<NumberField>
   );
 
   /// The value with its neighbours, above everything while it turns.
-  Widget _turning(BuildContext context) => _wheelOf(null);
+  Widget _turning(BuildContext context) => _wheelOf(
+    passing: (onDown: _stay, onTurn: _turn, onLet: _let, onCancel: _stayed),
+  );
 
   /// The same, which stays and can be used.
-  Widget _staying(BuildContext context) => _wheelOf((
-    onTurn: _turn,
-    onLet: _let,
-    onCancel: _cancel,
-    onClose: _unpin,
-  ));
+  Widget _staying(BuildContext context) => _wheelOf(
+    open: (onTurn: _turn, onLet: _let, onCancel: _cancel, onClose: _unpin),
+  );
 
-  Widget _wheelOf(
+  Widget _wheelOf({
     ({
       VoidCallback onTurn,
       ValueChanged<double> onLet,
@@ -325,7 +347,14 @@ class _NumberFieldState extends State<NumberField>
       VoidCallback onClose,
     })?
     open,
-  ) {
+    ({
+      VoidCallback onDown,
+      VoidCallback onTurn,
+      ValueChanged<double> onLet,
+      VoidCallback onCancel,
+    })?
+    passing,
+  }) {
     final box = context.findRenderObject()! as RenderBox;
     return NumberWheel(
       motion: _motion,
@@ -334,6 +363,8 @@ class _NumberFieldState extends State<NumberField>
       unit: widget.unit,
       equipment: widget.equipment,
       open: open,
+      passing: passing,
+      hidden: _gone && open == null,
     );
   }
 }
