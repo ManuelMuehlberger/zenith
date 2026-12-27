@@ -20,6 +20,14 @@ final expected =
 void main() {
   final insights = SampleStores().insights;
 
+  test('has the rings of the sample week', () {
+    final rings = insights.rings();
+
+    expect(rings.muscles, hasLength(Muscle.values.length));
+    expect(rings.exercises, isNotEmpty);
+    expect(rings.isFirst, isFalse);
+  });
+
   // The sheet with the expected numbers has the three spans of blocks only.
   for (final frame in Timeframe.values.where((f) => f != Timeframe.all)) {
     final numbers = expected['frames'][frame.short] as Map<String, dynamic>;

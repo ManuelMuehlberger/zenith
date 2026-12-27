@@ -15,4 +15,9 @@ void main() {
 
     expect(find.bySemanticsLabel('2 of 3 workouts this week'), findsOneWidget);
   });
+
+  test('the growth rings are among them', () {
+    expect(ringMuscles, hasLength(10));
+    expect(RingPainter.timeFor(1), RingPainter.timeFor(0));
+  });
 }

@@ -81,6 +81,11 @@ void main() {
     expect(steel.gradientLike(z.steel), z.steel);
   });
 
+  test('the rings have a ground for each appearance', () {
+    expect(ZArt.light.rings.ground, isNot(ZArt.dark.rings.ground));
+    expect(RingPalette.tones, hasLength(7));
+  });
+
   test('shadows keep their place and turn black on dark', () {
     final light = _shadows(ZArt.light);
     final dark = _shadows(ZArt.dark);

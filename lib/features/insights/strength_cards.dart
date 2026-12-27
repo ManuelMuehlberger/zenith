@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/insights.dart';
+import '../../domain/strength_rings.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/charts.dart';
@@ -13,17 +14,76 @@ import 'insights_texts.dart';
 String _note(InsightsData data) {
   if (data.strength.gainPercent == null) return repeatFirstText;
   if (!data.trainedStrength) return notTrainedText;
-  if (data.frame != Timeframe.days7) {
-    return changeSpanText(
-      data.frame,
-      data.strength.together.first.date,
-      data.today,
+  return changeSpanText(
+    data.frame,
+    data.strength.together.first.date,
+    data.today,
+  );
+}
+
+/// The words below the small rings.
+({String value, String note}) _weekWords(InsightsData data) {
+  final rings = data.rings!;
+  final done = rings.muscles.any((m) => m.trained);
+  if (!done) {
+    return (
+      value: percentText(data.strength.gainPercent),
+      note: data.strength.gainPercent == null
+          ? repeatFirstText
+          : notTrainedText,
     );
   }
-  return switch (data.topGain) {
-    final gain? => '${gain.name} ${gain.change}',
-    null => noGainsText,
-  };
+  if (rings.exercises.isEmpty) {
+    return (value: 'Trained', note: 'without weight');
+  }
+  if (rings.isFirst) {
+    return (value: 'Your start', note: 'more rings to come');
+  }
+  final gain = rings.gainPercent();
+  if (gain == null) return (value: 'New', note: 'nothing to compare yet');
+  final value = percentText(gain);
+  final note = value.startsWith('+')
+      ? 'stronger'
+      : value.startsWith('−')
+      ? 'weaker'
+      : 'as before';
+  return (value: value, note: note);
+}
+
+/// The growth rings without names and dots. The card says its value.
+class _Rings extends StatelessWidget {
+  const _Rings(this.data);
+  final StrengthRings data;
+
+  static const _most = 150.0;
+
+  /// The part of the drawing with the rings.
+  static final _view = Rect.fromCircle(center: RingScene.centre, radius: 117);
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: _most),
+          child: AspectRatio(
+            aspectRatio: 1,
+            child: RepaintBoundary(
+              child: CustomPaint(
+                painter: RingPainter(
+                  scene: RingScene.of(data, small: true),
+                  view: _view,
+                  colors: ringColorsOf(context),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// The line of all exercises. The card says its value, so it is only a picture.
@@ -51,33 +111,42 @@ class _Curve extends StatelessWidget {
   );
 }
 
-/// 7 days and 4 weeks: the gain, over 4 weeks with its line.
+/// 7 days with the growth rings, 4 weeks with the line of the gain.
 class StrengthTile extends StatelessWidget {
   const StrengthTile({required this.data, required this.onTap, super.key});
   final InsightsData data;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => InsightTile(
-    title: 'Strength',
-    surface: ZSurface.night,
-    onTap: onTap,
-    graph: data.frame == Timeframe.days7 || data.strength.gainPercent == null
-        ? null
-        : Padding(
-            padding: const EdgeInsets.only(
-              left: ZSize.tilePadding,
-              right: ZSize.tilePadding + 4,
-            ),
-            child: _Curve(
-              points: data.recentStrength,
-              height: 60,
-              today: data.today,
-            ),
+  Widget build(BuildContext context) {
+    final rings = data.rings;
+    final (:value, :note) = rings == null
+        ? (value: percentText(data.strength.gainPercent), note: _note(data))
+        : _weekWords(data);
+    return InsightTile(
+      title: 'Strength',
+      surface: ZSurface.night,
+      onTap: onTap,
+      graph: rings != null ? _Rings(rings) : _line(),
+      value: value,
+      note: note,
+    );
+  }
+
+  Widget? _line() =>
+      data.frame == Timeframe.days7 || data.strength.gainPercent == null
+      ? null
+      : Padding(
+          padding: const EdgeInsets.only(
+            left: ZSize.tilePadding,
+            right: ZSize.tilePadding + 4,
           ),
-    value: percentText(data.strength.gainPercent),
-    note: _note(data),
-  );
+          child: _Curve(
+            points: data.recentStrength,
+            height: 60,
+            today: data.today,
+          ),
+        );
 }
 
 /// 6 months: the whole line and the exercise that gained most.
