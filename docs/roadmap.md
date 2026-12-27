@@ -19,6 +19,9 @@ What people said in tests, and what still needs a sketch, is in [user_testing.md
 
 ## 2. Tries on real phones
 
+- **Android notifications (round 2, point 4)**. Time Log, +30 s, Skip and cardio transitions from the tap through the session store, LiveSync, the Android service and the visible notification. Compare unlocked, locked and battery saver. The 400 ms delay in LiveSync is for turning fields. Check actual event times before attributing a delay to Android.
+- **Pixel 10 power and animation (round 2, point 10)**. Compare idle workout, sheet open and close, repeated drags and a still finger in a profile build. Hold brightness, refresh rate and workout constant. Record frame timing, CPU/GPU activity and power over equal intervals. Separate the screen staying awake and the notification from the picker drawing.
+
 - Running workout: feel of the notches, turning the numbers, vibration, moving exercises, 120 Hz.
 - The way between running bar and page.
 - Screen stays on during a workout, end of the rest while the phone is locked.
@@ -64,6 +67,9 @@ A figure shows how an exercise is done on its machine, locks included, for examp
 - **Reduced motion:** still pictures of the start and the end.
 
 ## 5. Later ideas
+
+- **Exercise icons (round 2, point 3)**. Try removing equipment pictures from running workout rows after testing how people find the next exercise. Keep completion and timer information.
+- **Rest sound (round 2, point 8)**. Three soft, short tones once at expiry, with a separate switch in Profile. Respect silent mode and Do Not Disturb. Check locked and foreground use, vibration off, extensions, Skip and stale alarms. The app and native notification must never both play the cue.
 
 - Dark mode: a start screen that follows the choice in Profile, not only the phone.
 - Real 3D medals in the achievement sheet. Needs new models.
