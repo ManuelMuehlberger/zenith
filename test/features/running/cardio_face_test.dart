@@ -1,9 +1,11 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/features/running/value_panel.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/features/running/cardio_face.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
+import 'package:zenith/ui/haptics.dart';
 
 import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
@@ -127,6 +129,27 @@ void main() {
     expect(page.stores.session.cardio!.exerciseId, bike);
     await tester.pumpAndSettle();
     expect(find.text('0:40'), findsWidgets);
+  });
+
+  testWidgets('done is not felt with vibration off', (tester) async {
+    final felt = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'HapticFeedback.vibrate') felt.add(call.arguments);
+        return null;
+      },
+    );
+    addTearDown(() => Haptics.on = true);
+    final page = await _rowing(tester);
+    Haptics.on = false;
+
+    await page.tap('Start');
+    await page.pass(const Duration(seconds: 300));
+    await page.tap('Done');
+
+    expect(page.logged('Rowing machine'), hasLength(1));
+    expect(felt, isEmpty);
   });
 
   testWidgets('has no button while the level sheet is open', (tester) async {

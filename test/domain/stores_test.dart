@@ -43,6 +43,15 @@ void main() {
     expect(SampleStores().exercises.restorerOf, isA<Undo Function(String)>());
   });
 
+  test('the phone vibrates on touch until it is switched off', () async {
+    final PhoneStore phone = SampleStores().phone!;
+    expect(phone.vibratesOnTouch, isTrue);
+
+    await phone.chooseVibration(false);
+
+    expect(phone.vibratesOnTouch, isFalse);
+  });
+
   test('what was taken over says how to take it back', () async {
     final stores = SampleStores();
     stores.data.unsaved = stores.plans.draftPlan();

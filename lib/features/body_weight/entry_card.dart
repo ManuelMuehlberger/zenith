@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
+import '../../ui/haptics.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
@@ -331,7 +331,7 @@ class _StepButton extends StatelessWidget {
       onTap: onTap == null
           ? null
           : () {
-              unawaited(HapticFeedback.lightImpact());
+              unawaited(Haptics.lightImpact());
               onTap();
             },
       child: Container(

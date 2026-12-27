@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/session.dart';
@@ -8,6 +7,7 @@ import '../domain/still_on.dart';
 import '../domain/stores.dart';
 import '../domain/wording.dart';
 import '../ui/controls.dart';
+import '../ui/haptics.dart';
 import '../ui/surfaces.dart';
 
 /// What to do with the workout that is still open.
@@ -31,7 +31,7 @@ Future<void> finishOpenWorkout(AppStores stores) async {
   await stores.session.finish(
     FinishDetails(minutes: (seconds / 60).ceil().clamp(1, 300)),
   );
-  unawaited(HapticFeedback.heavyImpact());
+  unawaited(Haptics.heavyImpact());
 }
 
 /// The sheet shown when another workout is started. Null when it was closed.

@@ -37,4 +37,16 @@ void main() {
     expect(store.appearance, Appearance.dark);
     expect(told, 1);
   });
+
+  test('vibrates on touch until switched off, and says so', () async {
+    final store = SamplePhoneStore(DateTime.now);
+    var told = 0;
+    store.addListener(() => told++);
+    expect(store.vibratesOnTouch, isTrue);
+
+    await store.chooseVibration(false);
+
+    expect(store.vibratesOnTouch, isFalse);
+    expect(told, 1);
+  });
 }

@@ -138,6 +138,13 @@ for file_path in "${changed_files[@]}"; do
       "${word_start}(Icons|CupertinoIcons)\."
   fi
 
+  if [[ "$file_path" != lib/ui/haptics.dart &&
+    "$file_path" != lib/services/live_activity_service.dart ]]; then
+    block_in_file "$file_path" \
+      "Vibrations go through lib/ui/haptics.dart, which Profile switches off" \
+      "${word_start}HapticFeedback\."
+  fi
+
   with_opacity_matches=$(grep -nE '\.withOpacity\(' "$file_path" || true)
   if [ -n "$with_opacity_matches" ]; then
     report_matches \

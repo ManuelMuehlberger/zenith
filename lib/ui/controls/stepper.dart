@@ -48,7 +48,7 @@ class ZStepper extends StatelessWidget {
       onTap: onStep == null
           ? null
           : () {
-              unawaited(HapticFeedback.lightImpact());
+              unawaited(Haptics.lightImpact());
               onStep();
             },
       child: Container(

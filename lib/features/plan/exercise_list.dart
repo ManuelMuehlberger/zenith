@@ -3,13 +3,13 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/plan.dart';
 import '../../domain/profile.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
+import '../../ui/haptics.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
@@ -100,7 +100,7 @@ class _ExerciseListState extends State<ExerciseList> {
   }
 
   void _grab(String id, Offset at) {
-    unawaited(HapticFeedback.lightImpact());
+    unawaited(Haptics.lightImpact());
     final scrollable = Scrollable.maybeOf(context);
     if (scrollable != null) {
       _page = scrollable.position..addListener(_hold);
@@ -150,7 +150,7 @@ class _ExerciseListState extends State<ExerciseList> {
       }
     }
     if (to == from) return;
-    unawaited(HapticFeedback.lightImpact());
+    unawaited(Haptics.lightImpact());
     // The next event may come before the list shows the new order.
     _awaitRows();
     widget.onMove(from, to);

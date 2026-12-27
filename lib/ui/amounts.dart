@@ -1,12 +1,12 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/profile.dart';
 import '../domain/wording.dart';
 import '../theme/zenith_tokens.dart';
 import 'controls.dart';
+import 'haptics.dart';
 import 'icons.dart';
 import 'press.dart';
 import 'surfaces.dart';
@@ -296,7 +296,7 @@ class _Step extends StatelessWidget {
       onTap: step == null
           ? null
           : () {
-              unawaited(HapticFeedback.lightImpact());
+              unawaited(Haptics.lightImpact());
               step();
             },
       child: Container(

@@ -303,6 +303,12 @@ abstract interface class PhoneStore implements Listenable {
   Appearance get appearance;
 
   Future<void> chooseAppearance(Appearance appearance);
+
+  /// Whether touches vibrate, see "Vibrate on touch" in Profile. On until
+  /// switched off. The end of a rest has its own setting.
+  bool get vibratesOnTouch;
+
+  Future<void> chooseVibration(bool onTouch);
 }
 
 /// What only the debug section of Profile can do with the data.

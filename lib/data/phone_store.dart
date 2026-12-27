@@ -14,22 +14,26 @@ class StoredPhoneStore extends ChangeNotifier implements PhoneStore {
   static const backupKey = 'last_backup';
   static const timeframeKey = 'timeframe';
   static const appearanceKey = 'appearance';
+  static const vibrationKey = 'vibrate_on_touch';
   static final _logger = Logger('StoredPhoneStore');
 
   final Clock now;
   DateTime? _lastBackup;
   Timeframe? _timeframe;
   Appearance _appearance = Appearance.automatic;
+  var _vibratesOnTouch = true;
 
   Future<void> load() async {
     _lastBackup = null;
     _timeframe = null;
+    _vibratesOnTouch = true;
     try {
       final preferences = await SharedPreferences.getInstance();
       final at = preferences.getInt(backupKey);
       if (at != null) _lastBackup = DateTime.fromMillisecondsSinceEpoch(at);
       _timeframe = Timeframe.values
           .asNameMap()[preferences.getString(timeframeKey)];
+      _vibratesOnTouch = preferences.getBool(vibrationKey) ?? true;
     } on Object catch (error, stackTrace) {
       // Not a reason to keep the app from opening.
       _logger.warning('Failed to read the settings', error, stackTrace);
@@ -79,9 +83,23 @@ class StoredPhoneStore extends ChangeNotifier implements PhoneStore {
     return _keep(appearanceKey, appearance.name);
   }
 
-  Future<void> _keep(String key, String value) async {
+  @override
+  bool get vibratesOnTouch => _vibratesOnTouch;
+
+  @override
+  Future<void> chooseVibration(bool onTouch) {
+    _vibratesOnTouch = onTouch;
+    notifyListeners();
+    return _keep(vibrationKey, onTouch);
+  }
+
+  /// [value] is a name or a switch.
+  Future<void> _keep(String key, Object value) async {
     try {
-      await (await SharedPreferences.getInstance()).setString(key, value);
+      final preferences = await SharedPreferences.getInstance();
+      await (value is bool
+          ? preferences.setBool(key, value)
+          : preferences.setString(key, value as String));
     } on Object catch (error, stackTrace) {
       // It still counts until the app ends.
       _logger.warning('Failed to keep the $key', error, stackTrace);
@@ -106,5 +124,6 @@ class StoredPhoneStore extends ChangeNotifier implements PhoneStore {
     await preferences.remove(backupKey);
     await preferences.remove(timeframeKey);
     await preferences.remove(appearanceKey);
+    await preferences.remove(vibrationKey);
   }
 }

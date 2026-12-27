@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/exercise.dart';
@@ -13,6 +12,7 @@ import '../../domain/weight_step.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
+import '../../ui/haptics.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
 import '../../ui/training.dart';
@@ -159,7 +159,7 @@ class ValuePanel extends StatelessWidget {
     chosen: chosen,
     noun: noun,
     onPick: (n) {
-      unawaited(HapticFeedback.lightImpact());
+      unawaited(Haptics.lightImpact());
       onPick(n);
       onClose();
     },

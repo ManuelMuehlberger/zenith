@@ -1,13 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/plan.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
+import '../../ui/haptics.dart';
 import '../../ui/icons.dart';
 import '../../ui/surfaces.dart';
 import '../../ui/training.dart';
@@ -110,7 +110,7 @@ void showTimeSheet(
       seconds: minutes.value * 60,
       level: controller.cardioEntryOf(exercise, set).level,
     );
-    HapticFeedback.mediumImpact();
+    Haptics.mediumImpact();
     unawaited(
       set.logged == null
           ? controller.log(exerciseId, setId, entry: entry)

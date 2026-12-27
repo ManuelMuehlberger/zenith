@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/exercise.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
+import '../../ui/haptics.dart';
 import '../../ui/press.dart';
 import '../../ui/training.dart';
 import '../../ui/training/step_motion.dart';
@@ -162,13 +163,13 @@ class _NumberFieldState extends State<NumberField>
   }
 
   void _open() {
-    unawaited(HapticFeedback.lightImpact());
+    unawaited(Haptics.lightImpact());
     widget.onOpen();
   }
 
   /// Opens the wheel and leaves it open.
   void _pin() {
-    unawaited(HapticFeedback.lightImpact());
+    unawaited(Haptics.lightImpact());
     _away?.cancel();
     _wheel.hide();
     _gone = false;

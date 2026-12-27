@@ -5,6 +5,7 @@ import '../domain/stores.dart';
 import '../features/first_start/first_start_page.dart';
 import '../theme/zenith_theme.dart';
 import '../ui/cover.dart';
+import '../ui/haptics.dart';
 import 'app_scope.dart';
 import 'app_shell.dart';
 import 'app_state.dart';
@@ -54,11 +55,15 @@ class _ZenithAppState extends State<ZenithApp> {
         state: _state,
         child: ListenableBuilder(
           listenable: Listenable.merge([widget.stores.phone]),
-          builder: (context, _) => ThemedApp(
-            appearance: widget.stores.phone?.appearance ?? Appearance.automatic,
-            navigatorKey: widget.navigatorKey,
-            home: widget.home ?? _start,
-          ),
+          builder: (context, _) {
+            final phone = widget.stores.phone;
+            Haptics.on = phone?.vibratesOnTouch ?? true;
+            return ThemedApp(
+              appearance: phone?.appearance ?? Appearance.automatic,
+              navigatorKey: widget.navigatorKey,
+              home: widget.home ?? _start,
+            );
+          },
         ),
       ),
     ),

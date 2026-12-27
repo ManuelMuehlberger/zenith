@@ -178,6 +178,22 @@ void main() {
       expect(result.exitCode, 1);
     });
 
+    test('only haptics.dart vibrates', () async {
+      const line = 'HapticFeedback.lightImpact();';
+
+      // Each change stays in the range: the allowed ones come first.
+      expect((await policy('lib/ui/haptics.dart', line)).exitCode, 0);
+      expect(
+        (await policy('lib/ui/b.dart', 'Haptics.lightImpact();')).exitCode,
+        0,
+      );
+      for (final file in ['lib/features/home/a.dart', 'lib/ui/a.dart']) {
+        final result = await policy(file, line);
+        expect(result.exitCode, 1, reason: file);
+        expect('${result.stdout}', contains(file));
+      }
+    });
+
     test('a component may use its own icons and a radius', () async {
       final result = await policy(
         'lib/ui/a.dart',

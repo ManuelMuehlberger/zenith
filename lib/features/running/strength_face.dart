@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/plan.dart';
@@ -8,6 +7,7 @@ import '../../domain/session.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
+import '../../ui/haptics.dart';
 import 'best_views.dart';
 import 'card_face.dart';
 import 'card_lines.dart';
@@ -52,7 +52,7 @@ ZButton _button(FaceContext face, SessionExercise exercise, SessionSet set) {
         unawaited(face.controller.save(exercise.id, set));
         return;
       }
-      unawaited(HapticFeedback.mediumImpact());
+      unawaited(Haptics.mediumImpact());
       unawaited(face.controller.log(exercise.id, set.id));
     }),
   );

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/plan.dart';
@@ -9,6 +8,7 @@ import '../../domain/weight_step.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
+import '../../ui/haptics.dart';
 import '../../ui/press.dart';
 import '../../ui/second_ticker.dart';
 import '../../ui/training.dart';
@@ -437,7 +437,7 @@ class _CardioButtons extends StatelessWidget {
   }
 
   void _done(CardioClock clock) {
-    unawaited(HapticFeedback.mediumImpact());
+    unawaited(Haptics.mediumImpact());
     final seconds = _elapsed(face, set, clock).inSeconds;
     unawaited(
       face.controller.log(

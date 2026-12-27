@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../haptics.dart';
 import '../press.dart';
 
 /// Picks one value of a chart: by dragging sideways or tapping, with the arrow
@@ -50,7 +51,7 @@ class _ChartScrubState extends State<ChartScrub> {
       (widget.selected ?? widget.count - 1).clamp(0, widget.count - 1);
 
   void _pick(int? index) {
-    HapticFeedback.lightImpact();
+    Haptics.lightImpact();
     widget.onSelected!(index);
   }
 

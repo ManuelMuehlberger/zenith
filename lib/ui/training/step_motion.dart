@@ -1,9 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/weight_step.dart';
+import '../haptics.dart';
 
 /// The numbers a number field or ruler moves through.
 typedef StepScale = ({double value, StepGrid grid, double min, double max});
@@ -153,7 +153,7 @@ class StepMotion {
     final passing = valueAt(snap(position.value));
     if (_same(passing, _ticked)) return;
     _ticked = passing;
-    HapticFeedback.lightImpact();
+    Haptics.lightImpact();
   }
 
   void _report(double next) {

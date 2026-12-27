@@ -11,6 +11,7 @@ import 'package:zenith/domain/profile.dart';
 import 'package:zenith/domain/stores.dart';
 import 'package:zenith/features/first_start/first_start_page.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
+import 'package:zenith/ui/haptics.dart';
 import 'package:zenith/ui/cover.dart';
 
 /// The state before the first start: no profile yet.
@@ -127,5 +128,17 @@ void main() {
       await tester.pump();
       expect(colors(), expected);
     }
+  });
+
+  testWidgets('"Vibrate on touch" counts at once', (tester) async {
+    addTearDown(() => Haptics.on = true);
+    final stores = SampleStores();
+    await tester.pumpWidget(ZenithApp(stores: stores, home: const SizedBox()));
+    expect(Haptics.on, isTrue);
+
+    await stores.phone!.chooseVibration(false);
+    await tester.pump();
+
+    expect(Haptics.on, isFalse);
   });
 }

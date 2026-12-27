@@ -1,10 +1,10 @@
 import 'dart:math';
 
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/zenith_tokens.dart';
+import '../../ui/haptics.dart';
 import 'notch_drag.dart';
 
 /// The share of the way the list covers in a frame of 60 per second while it
@@ -87,7 +87,7 @@ class WindowMotion {
   void move(double y, Duration time) {
     final drag = _drag;
     if (drag == null) return;
-    if (drag.move(y, time)) HapticFeedback.mediumImpact();
+    if (drag.move(y, time)) Haptics.mediumImpact();
     if (!drag.slid) return;
     if (calm) {
       position.value = drag.target;
@@ -120,7 +120,7 @@ class WindowMotion {
       return;
     }
     final end = drag.end(y);
-    if (end.clicked) HapticFeedback.mediumImpact();
+    if (end.clicked) Haptics.mediumImpact();
     glideTo(end.to);
   }
 

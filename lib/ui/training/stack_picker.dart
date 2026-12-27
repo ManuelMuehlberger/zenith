@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/exercise.dart';
@@ -10,6 +9,7 @@ import '../../domain/weight_step.dart';
 import '../../domain/wording.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
+import '../haptics.dart';
 import 'choice_pill.dart';
 import 'fading_edges.dart';
 import 'solid_motion.dart';
@@ -119,7 +119,7 @@ class _StackPickerState extends State<StackPicker>
   void _send(double shown) {
     final next = shown.clamp(0.0, heaviestShown);
     if (next == _shown) return;
-    unawaited(HapticFeedback.lightImpact());
+    unawaited(Haptics.lightImpact());
     widget.onChanged(next / weightIn(1, widget.unit));
   }
 
