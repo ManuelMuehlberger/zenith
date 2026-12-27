@@ -21,6 +21,11 @@ class WorkoutSet {
   final int? startReps;
   final double? startWeight;
 
+  /// What was entered ahead for a set of a running workout. It holds over what
+  /// the set would start with and over a logged weight of an earlier set.
+  final int? changedReps;
+  final double? changedWeight;
+
   int? get reps => startReps ?? targetReps;
   double? get weight => startWeight ?? targetWeight;
 
@@ -45,6 +50,8 @@ class WorkoutSet {
     this.targetDifficulty,
     this.startReps,
     this.startWeight,
+    this.changedReps,
+    this.changedWeight,
     this.actualReps,
     this.actualWeight,
     this.actualDurationSeconds,
@@ -65,6 +72,8 @@ class WorkoutSet {
       'targetDifficulty': targetDifficulty,
       'startReps': startReps,
       'startWeight': startWeight,
+      'changedReps': changedReps,
+      'changedWeight': changedWeight,
       'actualReps': actualReps,
       'actualWeight': actualWeight,
       'actualDurationSeconds': actualDurationSeconds,
@@ -86,6 +95,8 @@ class WorkoutSet {
       targetDifficulty: _readNullableInt(map, 'targetDifficulty'),
       startReps: _readNullableInt(map, 'startReps'),
       startWeight: _readNullableDouble(map, 'startWeight'),
+      changedReps: _readNullableInt(map, 'changedReps'),
+      changedWeight: _readNullableDouble(map, 'changedWeight'),
       actualReps: _readNullableInt(map, 'actualReps'),
       actualWeight: _readNullableDouble(map, 'actualWeight'),
       actualDurationSeconds: _readNullableInt(map, 'actualDurationSeconds'),
@@ -106,6 +117,8 @@ class WorkoutSet {
     Object? targetDifficulty = _undefined,
     Object? startReps = _undefined,
     Object? startWeight = _undefined,
+    Object? changedReps = _undefined,
+    Object? changedWeight = _undefined,
     Object? actualReps = _undefined,
     Object? actualWeight = _undefined,
     Object? actualDurationSeconds = _undefined,
@@ -136,6 +149,12 @@ class WorkoutSet {
       startWeight: startWeight == _undefined
           ? this.startWeight
           : startWeight as double?,
+      changedReps: changedReps == _undefined
+          ? this.changedReps
+          : changedReps as int?,
+      changedWeight: changedWeight == _undefined
+          ? this.changedWeight
+          : changedWeight as double?,
       actualReps: actualReps == _undefined
           ? this.actualReps
           : actualReps as int?,

@@ -166,7 +166,7 @@ void main() {
     final semantics = tester.ensureSemantics();
 
     await page.tap('Set 2, change the kind of set');
-    await page.tap('Warm-up, Does not count');
+    await page.tap('Warm-up, does not count');
 
     expect(
       [for (final set in page.named('Overhead press').sets) set.kind],
@@ -196,7 +196,7 @@ void main() {
     );
 
     await page.tap('Set 2, change the kind of set');
-    await page.tap('Wind-down, Counts as volume only');
+    await page.tap('Wind-down, counts as volume only');
 
     expect(tester.takeException(), isNull);
     expect(find.text('Log wind-down'), findsOneWidget);
@@ -227,5 +227,30 @@ void main() {
       findsOneWidget,
     );
     expect(find.bySemanticsLabel(RegExp('8 to 12 reps')), findsWidgets);
+  });
+
+  testWidgets('a goal names the reps entered ahead, no range', (tester) async {
+    final page = await Running.pump(
+      tester,
+      prepare: (stores) async {
+        final press = stores.session.current!.exercises[1];
+        await stores.session.changeSet(
+          press.id,
+          press.sets[2].id,
+          const SetEntry.strength(reps: 11, kg: 40),
+        );
+      },
+    );
+    final semantics = tester.ensureSemantics();
+
+    await page.tap('Log set 2');
+    page.stores.session.skipRest();
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('Goal 40 kg × 11', findRichText: true),
+      findsOneWidget,
+    );
+    semantics.dispose();
   });
 }

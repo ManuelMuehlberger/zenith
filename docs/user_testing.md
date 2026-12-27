@@ -25,7 +25,7 @@ First round with the redesigned app on a phone, partly with the made up history 
 |---|---|---|---|
 | **5** | The page pushes to start the workout instead of just keeping it. It should be possible to create a workout and save it with an obvious button | A new workout gets "Save workout" as its main button, "Start workout" steps back. Existing workouts stay as they are | Done, #104 |
 | **6** | "Last time", "Climbs" and "Fixed" are unclear | An info button beside "Weight" explains the three with an example each | Done, #104 |
-| **7** | "Each set" has a button to add a set but none to remove one. Warm-up and wind-down are hidden too well | Together with point 15: seeing, adding, removing and marking sets | Sketch B |
+| **7** | "Each set" has a button to add a set but none to remove one. Warm-up and wind-down are hidden too well | A set opens in place, with its fields, its kind and a bin | Done, #110 |
 | **8** | Exercise sheet, Swap, then Back: lands on the page instead of the sheet | Back returns to the sheet | Done, #104 |
 | **16** | A new exercise always gets 3 sets. Make it a setting, or learn from earlier | It learns how you usually do it: sets, reps, rest and warm-ups, from your last times with newer ones counting more, for a new exercise from similar ones, else 3 sets of 10 | Done, #104 |
 
@@ -39,7 +39,7 @@ First round with the redesigned app on a phone, partly with the made up history 
 | **12** | Taking plates off by tapping them is unclear, as minus only takes off the smallest weight. Maybe minus should take off the outermost plate | With point 1 and 14 | Sketch A |
 | **13** | The page feels twitchy: easy to scroll, close a sheet or move something by accident | Longer ways and faster flicks are needed before something happens. More after the next try on a phone | First step, #106 |
 | **14** | Below 20 kg the bar is still shown, with only a small text. It still looks like part of the weight. Bars of other weights, such as 15 kg, should be a setting | With point 1 and 12 | Sketch A |
-| **15** | Sets can be added but not really removed. Marking a warm-up or wind-down is not intuitive. It would be good to change sets that are still to come | The menu gets "Remove a set", "Add a warm-up" and "Add a wind-down". Changing coming sets needs a sketch | First step, #106, then sketch B |
+| **15** | Sets can be added but not really removed. Marking a warm-up or wind-down is not intuitive. It would be good to change sets that are still to come | Every set can be removed and marked, and the coming ones changed, in the plan and in the running workout | Done, #110 |
 | **29** | An option to switch off the vibration on touch | A switch in Profile | Done, #106 |
 
 ### After a workout
@@ -67,13 +67,13 @@ First round with the redesigned app on a phone, partly with the made up history 
 |---|---|---|---|
 | **22** | The trapezius should show a little on the front, and forearms should be there too | New shapes for both figures. Forearms count as biceps today, so it also needs a decision whether they become an eleventh muscle | Sketch E |
 | **23** | On "All" the body is orange to red, the muscles beside it grey to black | Both use the same colours | Done, #105 |
-| **24** | The growth rings of Strength on 7 days: ten muscles around the average of the last 8 weeks | Done, #108 |
+| **24** | The growth rings of Strength on 7 days: ten muscles around the average of the last 8 weeks | Done, #109 |
 | **25** | The bars beside the muscles on 4 weeks are unclear: is it the grey or the orange one? | The key names both, and an info button explains them | Done, #105 |
 | **26** | Do the reps of a set count? | No, a set is a set. The same info button says so | Done, #105 |
 | **28** | On Strength, "Overall" is hard to see, even alone, because it lies behind the grey waves | Chosen, it becomes a clear line in front | Done, #105 |
 | **30** | Strength looks very busy with a long history | Decided after sketches: 4 weeks, 6 months and All stay as they are, 7 days is new (32) | Decided |
 | **31** | "Weight lifted" on Insights is the only card that opens nothing | Its own page | Sketch H |
-| **32** | Strength on 7 days: less about the trend, more about where I am now compared with the past, like Volume | Growth rings: the last 7 days against the average of the last 8 weeks, and only what was done in them | Done, #108 |
+| **32** | Strength on 7 days: less about the trend, more about where I am now compared with the past, like Volume | Growth rings: the last 7 days against the average of the last 8 weeks, and only what was done in them | Done, #109 |
 
 ### Gym equipment and widgets
 
@@ -87,7 +87,6 @@ First round with the redesigned app on a phone, partly with the made up history 
 | | What | Points | How much |
 |---|---|---|---|
 | **A** | The bar: colours of the small plates, taking plates off, less than the bar, bars of other weights | 1, 12, 14 | Medium |
-| **B** | The sets of an exercise, while creating a workout and during one: add, remove, mark as warm-up or wind-down, change those still to come | 7, 15 | Medium |
 | **C** | What Back does on the finish page | 19 | Small |
 | **D** | Two workouts on a day, and gold in the calendar | 21, 27 | Medium |
 | **E** | Trapezius on the front, forearms | 22 | Medium |

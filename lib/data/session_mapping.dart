@@ -46,7 +46,8 @@ SetEntry plannedEntryOf(WorkoutSet set) => SetEntry(
 SetEntry _plannedInSession(WorkoutExercise exercise, int index) =>
     plannedEntryOf(
       exercise.sets[index].copyWith(
-        targetReps: exercise.sets[index].reps,
+        targetReps:
+            exercise.sets[index].changedReps ?? exercise.sets[index].reps,
         targetWeight: exercise.plannedWeightOf(index),
       ),
     );
@@ -239,8 +240,10 @@ List<SessionSet> _sessionSets(WorkoutExercise exercise, List<SetEntry> last) {
       SessionSet(
         id: set.id,
         planned: _plannedInSession(exercise, index),
-        goalReps: set.targetReps ?? 0,
-        isPrefilled: set.startWeight != null,
+        goalReps: set.changedReps ?? set.targetReps ?? 0,
+        isPrefilled: set.startWeight != null || set.changedWeight != null,
+        hasOwnWeight: set.changedWeight != null,
+        hasOwnReps: set.changedReps != null,
         logged: set.isCompleted ? loggedEntryOf(set) : null,
         last: sameSetOf(last, kinds, index),
       ),

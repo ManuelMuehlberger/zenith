@@ -5,15 +5,25 @@ ModalBottomSheetRoute<Object?>? _openSheet;
 /// Opens a bottom sheet with grabber, title and content. Closes with a tap
 /// outside, a swipe down, the back gesture, or by popping. A sheet opened from
 /// a sheet replaces it. [bottom] stays in place while the content scrolls.
+/// [titleEnd] stands at the right of the title. Without [scrolls] the content
+/// gets the whole width and the height there is, and scrolls on its own.
 Future<T?> showZSheet<T>(
   BuildContext context, {
   required String title,
   required WidgetBuilder builder,
   WidgetBuilder? bottom,
+  WidgetBuilder? titleEnd,
+  bool scrolls = true,
 }) {
   final navigator = Navigator.of(context, rootNavigator: true);
   final route = ModalBottomSheetRoute<T>(
-    builder: (_) => _Sheet(title: title, builder: builder, bottom: bottom),
+    builder: (_) => _Sheet(
+      title: title,
+      builder: builder,
+      bottom: bottom,
+      titleEnd: titleEnd,
+      scrolls: scrolls,
+    ),
     capturedThemes: InheritedTheme.capture(
       from: context,
       to: navigator.context,
@@ -46,7 +56,11 @@ class _Sheet extends StatelessWidget {
     required this.title,
     required this.builder,
     required this.bottom,
+    required this.titleEnd,
+    required this.scrolls,
   });
+  final WidgetBuilder? titleEnd;
+  final bool scrolls;
   final String title;
   final WidgetBuilder builder;
   final WidgetBuilder? bottom;
@@ -83,25 +97,9 @@ class _Sheet extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 14),
-              Padding(
-                padding: _sides,
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: ZText.heading,
-                  ),
-                ),
-              ),
+              Padding(padding: _sides, child: _title()),
               const SizedBox(height: 8),
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: _sides,
-                  child: Builder(builder: builder),
-                ),
-              ),
+              Flexible(child: _content()),
               if (bottom case final bottom?)
                 // A note must not cover the button.
                 ZNoteFloor(
@@ -116,4 +114,32 @@ class _Sheet extends StatelessWidget {
       ),
     ),
   );
+
+  Widget _title() {
+    final name = Semantics(
+      header: true,
+      child: Text(
+        title,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: ZText.heading,
+      ),
+    );
+    final end = titleEnd;
+    if (end == null) return name;
+    return Row(
+      spacing: ZSize.gap,
+      children: [
+        Expanded(child: name),
+        Builder(builder: end),
+      ],
+    );
+  }
+
+  Widget _content() => scrolls
+      ? SingleChildScrollView(
+          padding: _sides,
+          child: Builder(builder: builder),
+        )
+      : Builder(builder: builder);
 }

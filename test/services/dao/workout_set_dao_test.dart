@@ -19,6 +19,8 @@ void main() {
     targetDifficulty: 5,
     startReps: 2,
     startWeight: 3.5,
+    changedReps: 4,
+    changedWeight: 4.5,
     actualReps: 6,
     actualWeight: 7.5,
     actualDurationSeconds: 8,
@@ -51,5 +53,18 @@ void main() {
       await dao.getWorkoutSetsByWorkoutExerciseIds(['a', 'b']),
       hasLength(3),
     );
+  });
+
+  test('writes what was changed ahead', () {
+    final map = WorkoutSetDao().toMap(
+      WorkoutSet(
+        workoutExerciseId: 'e',
+        setIndex: 0,
+        changedReps: 5,
+        changedWeight: 62.5,
+      ),
+    );
+
+    expect((map['changedReps'], map['changedWeight']), (5, 62.5));
   });
 }

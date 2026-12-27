@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/exercise.dart';
+import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/session.dart';
 import 'package:zenith/domain/stores.dart';
 
@@ -32,6 +33,10 @@ void main() {
       ['workout', 'finish', 'addExercise'],
     );
     expect(stores.session.catchUp, isA<Future<void> Function()>());
+    expect(
+      stores.session.changeSet,
+      isA<Future<void> Function(String, String, SetEntry)>(),
+    );
     expect(BackupResult.values, hasLength(5));
     expect(stores.session, isA<SessionStore>());
     expect(stores.session.cardioOf, isA<CardioClock? Function(String)>());

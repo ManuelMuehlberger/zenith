@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/plan.dart';
 import '../../domain/session.dart';
-import '../../domain/weight_step.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
@@ -15,7 +14,6 @@ import '../../ui/training.dart';
 import 'card_face.dart';
 import 'card_sizes.dart';
 import 'face_context.dart';
-import 'number_field.dart';
 import 'value_sheets.dart';
 import 'window_gestures.dart';
 

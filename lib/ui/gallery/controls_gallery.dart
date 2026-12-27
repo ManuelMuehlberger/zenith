@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/set_kind.dart';
 import '../../theme/zenith_tokens.dart';
 import '../controls.dart';
 import '../icons.dart';
@@ -21,6 +22,7 @@ class _ControlsGalleryState extends State<ControlsGallery> {
   var _muscle = 0;
   var _on = true;
   var _sets = 3;
+  var _kind = SetKind.normal;
 
   @override
   void dispose() {
@@ -85,7 +87,7 @@ class _ControlsGalleryState extends State<ControlsGallery> {
           onChanged: _choose,
         ),
       ]),
-      _card(context.z.card, _choiceControls()),
+      _card(context.z.card, [..._choiceControls(), _kinds()]),
       _chips(),
       ZSegments<int>(
         choices: _choices,
@@ -95,7 +97,7 @@ class _ControlsGalleryState extends State<ControlsGallery> {
         onChanged: _choose,
       ),
       _card(context.z.card, _inputs()),
-      _card(context.z.training, _onDark()),
+      _card(context.z.training, [..._onDark(), _kinds(onDark: true)]),
     ],
   );
 
@@ -165,6 +167,14 @@ class _ControlsGalleryState extends State<ControlsGallery> {
     moreLabel: 'More sets',
     onLess: _sets <= 1 ? null : () => setState(() => _sets--),
     onMore: _sets >= 10 ? null : () => setState(() => _sets++),
+  );
+
+  Widget _kinds({bool onDark = false}) => ZSetKinds(
+    kind: _kind,
+    name: 'Set 3',
+    onDark: onDark,
+    onChanged: (kind) => setState(() => _kind = kind),
+    onRemove: () {},
   );
 
   Widget _chips() => ZChips<int>(

@@ -5,7 +5,8 @@ import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/stores.dart';
-import 'package:zenith/features/running/number_field.dart';
+import 'package:zenith/ui/training/number_field.dart';
+import 'package:zenith/features/running/open_set.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
 
 import '../../helpers/medals.dart';
@@ -82,11 +83,6 @@ Future<void> _climbing(WidgetTester tester) async {
     ),
   );
   await _start(tester);
-}
-
-Future<void> _kindMenu(WidgetTester tester) async {
-  await _kinds(tester);
-  await _tap(tester, 'Warm-up, change the kind of set');
 }
 
 Future<void> _weight(WidgetTester tester) async {
@@ -214,7 +210,6 @@ Future<void> _cardio(WidgetTester tester) async {
 /// Push day as it is started, with a new best of bench press on the wheel.
 Future<void> _newBest(WidgetTester tester) async {
   await _start(tester);
-  await _tap(tester, 'Bench press');
   tester
       .widget<NumberField>(
         find.byWidgetPredicate((w) => w is NumberField && w.label == 'Weight'),
@@ -259,7 +254,126 @@ Future<void> _greatJump(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _openRow(WidgetTester tester, String set) async {
+  await tester.tap(find.bySemanticsLabel(RegExp('^$set, \\d')).first);
+  await tester.pumpAndSettle();
+}
+
+/// A coming set of the overhead press, open.
+Future<void> _comingOpen(WidgetTester tester) async {
+  await _noRest(tester);
+  await tester.pumpAndSettle();
+  await _openRow(tester, 'Set 3');
+}
+
+/// The small line of the set that is up, open.
+Future<void> _upOpen(WidgetTester tester) async {
+  await _noRest(tester);
+  await tester.pumpAndSettle();
+  await _tap(tester, 'Set 2, change the kind of set');
+}
+
+/// A warm-up that is up, its small line open.
+Future<void> _warmUpOpen(WidgetTester tester) async {
+  await _kinds(tester);
+  await _tap(tester, 'Warm-up, change the kind of set');
+}
+
+/// A field of the open coming set.
+Finder _comingField(String label) => find.descendant(
+  of: find.byType(OpenSetFields),
+  matching: find.byWidgetPredicate((w) => w is NumberField && w.label == label),
+);
+
+Future<void> _comingWheel(WidgetTester tester) async {
+  await _comingOpen(tester);
+  final field = tester.getRect(_comingField('Weight'));
+  await tester.tapAt(field.centerRight - const Offset(24, 0));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _comingPick(WidgetTester tester) async {
+  await _comingOpen(tester);
+  final field = tester.getRect(_comingField('Weight'));
+  await tester.tapAt(field.centerLeft + const Offset(30, 0));
+  await tester.pumpAndSettle();
+}
+
+/// The first set opened to correct, with its small line.
+Future<void> _corrected(WidgetTester tester) async {
+  await _noRest(tester);
+  await tester.pumpAndSettle();
+  await _tap(tester, 'Edit set 1');
+  await _tap(tester, 'Set 1, change the kind of set');
+}
+
+/// Eight sets on a small phone, the last one open.
+Future<void> _manySets(WidgetTester tester) async {
+  await _noRest(tester);
+  final session = _stores(tester).session;
+  for (var i = 3; i < 8; i++) {
+    await session.addSet(session.current!.exercises[1].id);
+  }
+  tester.view.physicalSize = const Size(360, 640) * 2;
+  await tester.pumpAndSettle();
+  await _openRow(tester, 'Set 3');
+}
+
+Future<void> _removed(WidgetTester tester) async {
+  await _comingOpen(tester);
+  await _tap(tester, 'Remove set 3');
+  // The note goes by itself, which must not wait in a test.
+  addTearDown(() async => tester.pump(const Duration(seconds: 6)));
+}
+
+Future<void> _largeText(WidgetTester tester) async {
+  tester.platformDispatcher.textScaleFactorTestValue = 2;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  await _comingOpen(tester);
+}
+
 const runningScenes = <Scene>[
+  Scene(
+    'workout-open-coming',
+    page: _page,
+    variant: _running,
+    act: _comingOpen,
+  ),
+  Scene('workout-open-up', page: _page, variant: _running, act: _upOpen),
+  Scene(
+    'workout-open-warmup',
+    page: _page,
+    variant: _running,
+    act: _warmUpOpen,
+  ),
+  Scene(
+    'workout-open-wheel',
+    page: _page,
+    variant: _running,
+    act: _comingWheel,
+  ),
+  Scene('workout-open-pick', page: _page, variant: _running, act: _comingPick),
+  Scene(
+    'workout-open-corrected',
+    page: _page,
+    variant: _running,
+    act: _corrected,
+  ),
+  Scene(
+    'workout-open-many',
+    page: _page,
+    variant: _running,
+    act: _manySets,
+    grows: false,
+  ),
+  Scene('workout-open-removed', page: _page, variant: _running, act: _removed),
+  Scene(
+    'workout-open-large-320',
+    page: _page,
+    variant: _running,
+    act: _largeText,
+    width: 320,
+  ),
   Scene('workout-great-jump', page: _page, variant: _running, act: _greatJump),
   Scene('workout-new-best', page: _page, variant: _running, act: _newBest),
   Scene(
@@ -292,7 +406,6 @@ const runningScenes = <Scene>[
     width: 320,
   ),
   Scene('workout-kinds', page: _page, variant: _running, act: _kinds),
-  Scene('workout-kinds--menu', page: _page, variant: _running, act: _kindMenu),
   Scene(
     'workout-kinds-320',
     page: _page,

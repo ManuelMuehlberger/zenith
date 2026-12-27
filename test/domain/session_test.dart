@@ -174,4 +174,10 @@ void main() {
     expect(removable([set('a', logged: true), set('b', logged: true)]), isNull);
     expect(removable([set('a')]), isNull);
   });
+
+  test('a set is not changed ahead unless said', () {
+    const set = SessionSet(id: 's', planned: SetEntry.strength(reps: 8, kg: 0));
+
+    expect((set.hasOwnWeight, set.hasOwnReps), (false, false));
+  });
 }

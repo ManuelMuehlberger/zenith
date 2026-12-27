@@ -165,4 +165,36 @@ void main() {
     expect(tester.getBottomLeft(find.byType(BottomSheet)).dy, 844);
     expect(tester.hasRunningAnimations, isFalse);
   });
+
+  testWidgets('a picker gets the whole width, with its number beside the '
+      'title', (tester) async {
+    await pumpZ(
+      tester,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () => unawaited(
+            showZSheet<void>(
+              context,
+              title: 'Set 3',
+              titleEnd: (_) => const Text('60 kg'),
+              scrolls: false,
+              builder: (_) => const SizedBox(key: Key('whole'), height: 100),
+            ),
+          ),
+          child: const Text('go'),
+        ),
+      ),
+    );
+    await _tapOpener(tester);
+
+    expect(tester.getSize(find.byKey(const Key('whole'))).width, 390);
+    expect(
+      tester.getCenter(find.text('60 kg')).dy,
+      closeTo(tester.getCenter(find.text('Set 3')).dy, 4),
+    );
+    expect(
+      tester.getCenter(find.text('60 kg')).dx,
+      greaterThan(tester.getCenter(find.text('Set 3')).dx),
+    );
+  });
 }

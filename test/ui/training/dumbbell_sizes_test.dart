@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/dumbbells.dart';
@@ -100,16 +102,19 @@ void main() {
     tester,
   ) async {
     final changes = <Dumbbells>[];
+    var closed = 0;
     await pumpZ(
       tester,
       Builder(
         builder: (context) => ZButton(
           'Open',
-          onPressed: () => showDumbbellSizesSheet(
-            context,
-            dumbbells: Dumbbells.usual(WeightUnit.kg),
-            unit: WeightUnit.kg,
-            onChanged: changes.add,
+          onPressed: () => unawaited(
+            showDumbbellSizesSheet(
+              context,
+              dumbbells: Dumbbells.usual(WeightUnit.kg),
+              unit: WeightUnit.kg,
+              onChanged: changes.add,
+            ).then((_) => closed++),
           ),
         ),
       ),
@@ -126,5 +131,7 @@ void main() {
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
     expect(find.byType(DumbbellSizes), findsNothing);
+    // Whoever opened it is told.
+    expect(closed, 1);
   });
 }

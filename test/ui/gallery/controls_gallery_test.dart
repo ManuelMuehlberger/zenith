@@ -7,6 +7,12 @@ import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 
 void main() {
+  testWidgets('shows the kinds of a set, light and dark', (tester) async {
+    await pumpZ(tester, const SingleChildScrollView(child: ControlsGallery()));
+
+    expect(find.byType(ZSetKinds), findsNWidgets(2));
+  });
+
   testWidgets('shows every state without overflow', (tester) async {
     await pumpZ(tester, const SingleChildScrollView(child: ControlsGallery()));
     await tester.pump();

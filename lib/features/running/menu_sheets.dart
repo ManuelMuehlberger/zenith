@@ -75,7 +75,7 @@ List<_Action> _setActions(
         text: 'Remove a set',
         danger: false,
         onTap: () => unawaited(
-          _removeSet(
+          removeSetNoted(
             page,
             controller,
             exerciseId,
@@ -88,13 +88,17 @@ List<_Action> _setActions(
   ];
 }
 
-Future<void> _removeSet(
+/// Removes the set and says so on [page], with Undo. Without [setId] the last
+/// open one goes.
+// policy: allow-public-api the options and the bin of an open set
+Future<void> removeSetNoted(
   BuildContext page,
   RunningController controller,
   String exerciseId,
-  String name,
-) async {
-  final undo = await controller.removeSet(exerciseId);
+  String name, {
+  String? setId,
+}) async {
+  final undo = await controller.removeSet(exerciseId, setId: setId);
   if (undo == null || !page.mounted) return;
   showZNote(
     page,

@@ -1,9 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zenith/features/running/close_layer.dart';
+import 'package:zenith/ui/close_layer.dart';
 
-import '../../helpers/redesign_checks.dart';
+import '../helpers/redesign_checks.dart';
 
 /// A button below the layer, and one above it.
 Future<List<String>> _pump(WidgetTester tester) async {

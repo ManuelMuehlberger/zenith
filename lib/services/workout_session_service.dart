@@ -407,15 +407,20 @@ class WorkoutSessionService extends ChangeNotifier {
   ) {
     final like = _likeForNewSet(exercise);
     final added = _nextSetFor(exercise, like);
+    if (like == null) return added;
+    // After an open one it holds what was changed ahead on that one.
+    if (!like.isCompleted) {
+      return added.copyWith(
+        changedReps: like.changedReps,
+        changedWeight: like.changedWeight,
+      );
+    }
+    final kept = added.copyWith(startReps: like.changedReps ?? added.startReps);
     // Where all were planned the same, the new one is planned so too and
     // takes over the logged weight like the others.
-    if (takeOverLoggedWeight &&
-        like != null &&
-        like.isCompleted &&
-        !exercise.isPlannedUniform) {
-      return added.copyWith(targetWeight: like.actualWeight, startWeight: null);
-    }
-    return added;
+    return takeOverLoggedWeight && !exercise.isPlannedUniform
+        ? kept.copyWith(targetWeight: like.actualWeight, startWeight: null)
+        : kept;
   }
 
   /// A warm-up or wind-down, planned with the values it starts with.
@@ -433,45 +438,53 @@ class WorkoutSessionService extends ChangeNotifier {
         : exercise.plannedWeightOf(exercise.sets.indexOf(like));
     return _nextSetFor(exercise, like).copyWith(
       kind: kind,
-      targetReps: start?.reps ?? (done ? like?.actualReps : like?.reps),
+      targetReps:
+          start?.reps ??
+          (done ? like?.actualReps : like?.changedReps ?? like?.reps),
       targetWeight: start?.weight ?? shown,
       startReps: null,
       startWeight: null,
     );
   }
 
-  /// Takes the last open set out of an exercise that has another one. An open
-  /// exercise that is done with it gives way to the next unfinished one.
-  Future<RemovedSet?> removeSet(String exerciseId) => _serialized(() async {
-    final index = _indexOf(exerciseId);
-    if (index == -1) {
-      return null;
-    }
-    final exercise = _currentSession!.exercises[index];
-    final at = exercise.sets.lastIndexWhere((set) => !set.isCompleted);
-    if (at == -1 || exercise.sets.length < 2) {
-      return null;
-    }
-    final currentId = _currentExercise?.id;
-    final sets = [...exercise.sets];
-    final removed = (
-      sessionId: _currentSession!.id,
-      exerciseId: exerciseId,
-      set: sets.removeAt(at),
-      index: at,
-      wasCurrent: currentId == exerciseId,
-    );
-    final exercises = [..._currentSession!.exercises]
-      ..[index] = exercise.copyWith(sets: sets);
-    final next = removed.wasCurrent && !_hasOpenSet(exercises[index])
-        ? _nextUnfinished(exercises, index)
-        : null;
-    await _saveExercises(
-      exercises,
-      next == null ? currentId : exercises[next].id,
-    );
-    return removed;
-  });
+  /// Takes a set out of an exercise that has another one, without [setId] the
+  /// last open one. An open exercise that is done with it gives way to the next
+  /// unfinished one.
+  Future<RemovedSet?> removeSet(String exerciseId, {String? setId}) =>
+      _serialized(() async {
+        final index = _indexOf(exerciseId);
+        if (index == -1) {
+          return null;
+        }
+        final exercise = _currentSession!.exercises[index];
+        final at = exercise.sets.lastIndexWhere(
+          (set) => setId == null ? !set.isCompleted : set.id == setId,
+        );
+        if (at == -1 || exercise.sets.length < 2) {
+          return null;
+        }
+        final currentId = _currentExercise?.id;
+        final sets = [...exercise.sets];
+        final removed = (
+          sessionId: _currentSession!.id,
+          exerciseId: exerciseId,
+          set: sets.removeAt(at),
+          index: at,
+          wasCurrent: currentId == exerciseId,
+        );
+        final exercises = [..._currentSession!.exercises]
+          ..[index] = exercise.copyWith(sets: sets);
+        final finished =
+            !removed.set.isCompleted && !_hasOpenSet(exercises[index]);
+        final next = removed.wasCurrent && finished
+            ? _nextUnfinished(exercises, index)
+            : null;
+        await _saveExercises(
+          exercises,
+          next == null ? currentId : exercises[next].id,
+        );
+        return removed;
+      });
 
   /// Puts a removed set back, if its exercise is still there.
   Future<void> restoreSet(RemovedSet removed) => _serialized(() async {
@@ -493,6 +506,35 @@ class WorkoutSessionService extends ChangeNotifier {
     );
   });
 
+  /// Stores what was entered ahead for a set that is not logged. Without
+  /// [weight] or [reps] that one stays as it is.
+  Future<void> changeSet(
+    String exerciseId,
+    String setId, {
+    double? weight,
+    int? reps,
+  }) => _serialized(() async {
+    final exerciseIndex = _indexOf(exerciseId);
+    if (exerciseIndex == -1) {
+      return;
+    }
+    final sets = _currentSession!.exercises[exerciseIndex].sets;
+    final setIndex = sets.indexWhere((set) => set.id == setId);
+    if (setIndex == -1 || sets[setIndex].isCompleted) {
+      _logger.warning('Set $setId is not an open set');
+      return;
+    }
+    await _storeSet(
+      exerciseIndex,
+      setIndex,
+      sets[setIndex].copyWith(
+        changedWeight: weight ?? sets[setIndex].changedWeight,
+        changedReps: reps ?? sets[setIndex].changedReps,
+      ),
+    );
+    notifyListeners();
+  });
+
   /// Changes the kind of a set, logged or not. It stays where it is and keeps
   /// its values.
   Future<void> setKind(String exerciseId, String setId, SetKind kind) =>
@@ -506,7 +548,7 @@ class WorkoutSessionService extends ChangeNotifier {
         if (setIndex == -1 || sets[setIndex].kind == kind) {
           return;
         }
-        await _storeLogged(
+        await _storeSet(
           exerciseIndex,
           setIndex,
           sets[setIndex].copyWith(kind: kind),
@@ -548,7 +590,7 @@ class WorkoutSessionService extends ChangeNotifier {
       return null;
     }
     final logged = _withLogged(sets[setIndex], values);
-    final exercises = await _storeLogged(exerciseIndex, setIndex, logged);
+    final exercises = await _storeSet(exerciseIndex, setIndex, logged);
 
     var next = exerciseIndex;
     if (!_hasOpenSet(exercises[exerciseIndex])) {
@@ -572,7 +614,7 @@ class WorkoutSessionService extends ChangeNotifier {
           _logger.warning('Set $setId is not a logged set');
           return;
         }
-        await _storeLogged(
+        await _storeSet(
           exerciseIndex,
           setIndex,
           _withLogged(sets[setIndex], values),
@@ -588,15 +630,15 @@ class WorkoutSessionService extends ChangeNotifier {
     isCompleted: true,
   );
 
-  Future<List<WorkoutExercise>> _storeLogged(
+  Future<List<WorkoutExercise>> _storeSet(
     int exerciseIndex,
     int setIndex,
-    WorkoutSet logged,
+    WorkoutSet changed,
   ) async {
     final session = _currentSession!;
     final exercise = session.exercises[exerciseIndex];
-    final sets = [...exercise.sets]..[setIndex] = logged;
-    await _workoutSetDao.updateAll([logged]);
+    final sets = [...exercise.sets]..[setIndex] = changed;
+    await _workoutSetDao.updateAll([changed]);
 
     final exercises = [...session.exercises]
       ..[exerciseIndex] = exercise.copyWith(sets: sets);

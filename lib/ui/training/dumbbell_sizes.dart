@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/dumbbells.dart';
@@ -16,41 +14,39 @@ const _oddStep = .5;
 const _mostOdd = 200.0;
 
 /// The sizes of the gym over the workout. [onChanged] gets every change.
-void showDumbbellSizesSheet(
+Future<void> showDumbbellSizesSheet(
   BuildContext context, {
   required Dumbbells dumbbells,
   required WeightUnit unit,
   required ValueChanged<Dumbbells> onChanged,
 }) {
   var shown = dumbbells;
-  unawaited(
-    showZSheet<void>(
-      context,
-      title: 'Dumbbells in your gym',
-      builder: (_) => StatefulBuilder(
-        builder: (context, setState) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'The ruler stops only at these.',
-              style: ZText.small.copyWith(color: context.z.inkSoft),
-            ),
-            const SizedBox(height: 12),
-            DumbbellSizes(
-              dumbbells: shown,
-              unit: unit,
-              onChanged: (next) {
-                setState(() => shown = next);
-                onChanged(next);
-              },
-            ),
-            const SizedBox(height: 12),
-          ],
-        ),
+  return showZSheet<void>(
+    context,
+    title: 'Dumbbells in your gym',
+    builder: (_) => StatefulBuilder(
+      builder: (context, setState) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'The ruler stops only at these.',
+            style: ZText.small.copyWith(color: context.z.inkSoft),
+          ),
+          const SizedBox(height: 12),
+          DumbbellSizes(
+            dumbbells: shown,
+            unit: unit,
+            onChanged: (next) {
+              setState(() => shown = next);
+              onChanged(next);
+            },
+          ),
+          const SizedBox(height: 12),
+        ],
       ),
-      bottom: (sheet) =>
-          ZButton('Done', onPressed: () => Navigator.of(sheet).pop()),
     ),
+    bottom: (sheet) =>
+        ZButton('Done', onPressed: () => Navigator.of(sheet).pop()),
   );
 }
 

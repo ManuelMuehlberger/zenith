@@ -20,6 +20,11 @@ class ValuePick {
   final ValueKind kind;
 }
 
+/// The set whose row is open: a coming one, which then has fields, or the one
+/// with the fields, which then has the small line. [up] and [logged] are how
+/// it was when it was opened.
+typedef OpenRow = ({String setId, bool up, bool logged});
+
 /// What the faces of the card are built from.
 class FaceContext {
   const FaceContext({
@@ -32,6 +37,11 @@ class FaceContext {
     required this.onOpen,
     required this.unfolded,
     required this.onUnfold,
+    required this.onToggle,
+    required this.onClose,
+    required this.onRemove,
+    required this.onAddSet,
+    this.open,
     this.best,
   });
   final RunningController controller;
@@ -52,6 +62,19 @@ class FaceContext {
   final Set<String> unfolded;
   final ValueChanged<String> onUnfold;
 
+  /// The id of the set whose row is open.
+  final String? open;
+  final void Function(SessionExercise, SessionSet) onToggle;
+
+  /// Closes the open row.
+  final VoidCallback onClose;
+
+  /// Removes the set of this id from the exercise of this id.
+  final void Function(String exerciseId, String setId) onRemove;
+
+  /// Adds a set to the exercise of this id and opens it.
+  final ValueChanged<String> onAddSet;
+
   /// The new best of the running break.
   final BreakBest? best;
 
@@ -59,6 +82,13 @@ class FaceContext {
   /// else the last one, which can then be corrected.
   SessionSet? activeSet(SessionExercise exercise) =>
       controller.activeSet(exercise) ?? exercise.sets.lastOrNull;
+
+  /// How [set] would be opened now.
+  OpenRow rowOf(SessionExercise exercise, SessionSet set) => (
+    setId: set.id,
+    up: activeSet(exercise)?.id == set.id,
+    logged: set.logged != null,
+  );
 
   bool picks(SessionSet set, ValueKind kind) =>
       pick?.setId == set.id && pick?.kind == kind;

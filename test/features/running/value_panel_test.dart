@@ -1,9 +1,9 @@
-import 'package:zenith/features/running/close_layer.dart';
+import 'package:zenith/ui/close_layer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/plate_machine.dart';
-import 'package:zenith/features/running/number_field.dart';
+import 'package:zenith/ui/training/number_field.dart';
 import 'package:zenith/features/running/set_fields.dart';
 import 'package:zenith/features/running/value_panel.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
@@ -359,6 +359,8 @@ void main() {
     final semantics = tester.ensureSemantics();
 
     await _open(tester, 'Your dumbbells');
+    // Over the panel, which stays.
+    expect(find.byType(ZWeightPicker), findsOneWidget);
     await _open(tester, 'Add');
     // The one of the new sheet.
     await tester.tap(find.text('Done').last);
@@ -478,7 +480,7 @@ void main() {
 
   testWidgets('the sheet slides in and out with the darkening', (tester) async {
     await Running.pump(tester);
-    final height = tester.getSize(find.byType(CloseLayerHost)).height;
+    final height = tester.getSize(find.byType(CloseLayerHost).last).height;
     double top() => tester
         .getRect(
           find
@@ -504,5 +506,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(_backdrop, findsNothing);
     expect(find.byType(ValuePanel), findsNothing);
+  });
+
+  testWidgets('a number picked for a coming set is stored', (tester) async {
+    final page = await Running.pump(tester);
+    final semantics = tester.ensureSemantics();
+    await page.tap('Set 3, 40 kg × 6');
+    await tester.tap(find.bySemanticsLabel('Reps').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(_number('10'));
+    await tester.pumpAndSettle();
+
+    final sets = page.named('Overhead press').sets;
+    expect((sets[2].planned.reps, sets[2].hasOwnReps), (10, true));
+    expect(page.stores.session.draftOf(sets[1]), isNull);
+    semantics.dispose();
   });
 }

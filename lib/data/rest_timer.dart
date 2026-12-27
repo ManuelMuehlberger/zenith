@@ -117,6 +117,7 @@ class SessionMemory {
     this.currentExerciseId,
     this.lastLoggedAt,
     this.rest,
+    this.restSetId,
     this.clocks = const [],
     this.appliedTap = 0,
     this.keptAt,
@@ -133,6 +134,9 @@ class SessionMemory {
 
   /// The last rest, also after its end, until something else happens.
   final RestTimer? rest;
+
+  /// The set that [rest] follows.
+  final String? restSetId;
 
   /// The number of the last tap on the live card that was applied. Stored
   /// together with what the tap changed, so that none is applied twice.
@@ -159,6 +163,7 @@ class SessionMemory {
         'currentExerciseId': currentExerciseId,
         'lastLoggedAt': lastLoggedAt?.millisecondsSinceEpoch,
         'appliedTap': appliedTap,
+        'restSetId': restSetId,
         'keptAt': keptAt?.millisecondsSinceEpoch,
         'askedFor': askedFor?.millisecondsSinceEpoch,
         if (trace case final trace?) 'trace': trace.toJson(),
@@ -197,6 +202,7 @@ class SessionMemory {
         currentExerciseId: map['currentExerciseId'] as String?,
         lastLoggedAt: _time(map['lastLoggedAt']),
         appliedTap: map['appliedTap'] as int? ?? 0,
+        restSetId: map['restSetId'] as String?,
         keptAt: _time(map['keptAt']),
         askedFor: _time(map['askedFor']),
         trace: map['trace'] == null

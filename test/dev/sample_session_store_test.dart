@@ -369,4 +369,73 @@ void main() {
     await undo();
     expect(exercise(0).sets.map((set) => set.id), ids);
   });
+
+  group('any set', () {
+    List<double> kg() => [for (final s in exercise(0).sets) s.planned.kg];
+
+    setUp(() => session.start(push()));
+
+    test('a logged one takes its passed on weight with it', () async {
+      final before = kg();
+      await session.logSet(
+        exercise(0).id,
+        const SetEntry.strength(reps: 6, kg: 65),
+      );
+      final taken = kg();
+
+      final undo = await session.removeSet(
+        exercise(0).id,
+        setId: exercise(0).sets.first.id,
+      );
+
+      expect(kg(), before.sublist(1));
+      expect(session.rest, isNull);
+      expect(session.current!.lastLoggedAt, isNull);
+      await undo();
+      expect(kg(), taken);
+      expect(session.rest, isNotNull);
+      expect(session.current!.lastLoggedAt, time);
+    });
+
+    test('with only the reps changed it takes the weight over', () async {
+      final last = exercise(0).sets.last;
+      await session.changeSet(
+        exercise(0).id,
+        last.id,
+        SetEntry.strength(reps: 4, kg: last.planned.kg),
+      );
+      await session.addSet(exercise(0).id);
+      expect(exercise(0).sets.last.hasOwnWeight, isFalse);
+      await session.logSet(
+        exercise(0).id,
+        const SetEntry.strength(reps: 6, kg: 65),
+      );
+
+      expect(kg().skip(1).toSet(), {65});
+      await session.removeSet(exercise(0).id, setId: exercise(0).sets.first.id);
+      expect(exercise(0).sets.last.planned.reps, 4);
+    });
+
+    test('one changed ahead keeps its values', () async {
+      final last = exercise(0).sets.last;
+      await session.changeSet(
+        exercise(0).id,
+        last.id,
+        const SetEntry.strength(reps: 4, kg: 40),
+      );
+      await session.logSet(
+        exercise(0).id,
+        const SetEntry.strength(reps: 6, kg: 65),
+      );
+      await session.addSet(exercise(0).id);
+
+      final sets = exercise(0).sets;
+      expect(
+        (sets[sets.length - 2].planned.kg, sets.last.planned.kg),
+        (40, 40),
+      );
+      expect((sets.last.goalReps, sets.last.hasOwnReps), (4, true));
+      expect(sets[1].planned.kg, 65);
+    });
+  });
 }

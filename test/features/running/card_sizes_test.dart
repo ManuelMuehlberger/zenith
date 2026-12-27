@@ -64,4 +64,23 @@ void main() {
     expect(sizes.medalPart(words, whole: '60 kg', room: 150)!.size, 118);
     expect(sizes.medalPart(words, whole: '60 kg', room: 120), isNull);
   });
+
+  testWidgets('the small line of a set wraps with large text', (tester) async {
+    late CardSizes sizes;
+    for (final scale in [1.0, 2.0]) {
+      await pumpZ(
+        tester,
+        Builder(
+          builder: (context) {
+            sizes = CardSizes(context, cardWidth: 500);
+            return const SizedBox.shrink();
+          },
+        ),
+        textScale: scale,
+      );
+      final height = sizes.kinds(bin: true);
+      expect(height, scale == 1 ? ZSize.touch : greaterThan(ZSize.touch));
+      expect(sizes.kinds(bin: false), lessThanOrEqualTo(height));
+    }
+  });
 }

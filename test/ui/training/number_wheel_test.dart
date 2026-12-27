@@ -1,8 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zenith/features/running/number_field.dart';
-import 'package:zenith/features/running/number_wheel.dart';
+import 'package:zenith/ui/training/number_field.dart';
+import 'package:zenith/ui/training/number_wheel.dart';
 import 'package:zenith/features/running/running_header.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
 import 'package:zenith/features/running/value_panel.dart';
@@ -12,7 +12,7 @@ import 'package:zenith/theme/zenith_tokens.dart';
 
 import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
-import 'running_harness.dart';
+import '../../features/running/running_harness.dart';
 
 /// Where the field [label] lies, taken before anything is open.
 Rect _field(WidgetTester tester, String label) =>
@@ -247,12 +247,13 @@ void main() {
     ) async {
       final page = await Running.pump(tester);
       final before = _state(page);
-      final row = tester.getCenter(find.byType(WorkoutRow).last);
+      // Above the card, where no sheet lies.
+      final row = tester.getCenter(find.byType(WorkoutRow).first);
       await show(tester);
 
       await tester.timedDragFrom(
         row,
-        const Offset(0, -200),
+        const Offset(0, 200),
         const Duration(milliseconds: 600),
       );
       await tester.pumpAndSettle();

@@ -80,7 +80,8 @@ void main() {
         goal: '40 kg × 8',
         last: '37.5 kg × 8',
         stacked: true,
-        onKind: (_) {},
+        open: false,
+        onToggle: () {},
       ),
     );
 
@@ -136,7 +137,8 @@ void main() {
           goal: '20 kg × 10',
           last: '20 kg × 10',
           stacked: false,
-          onKind: (_) {},
+          open: false,
+          onToggle: () {},
         ),
       ),
     );
@@ -147,5 +149,16 @@ void main() {
     expect(find.textContaining('Last time'), findsOneWidget);
     await pump(200);
     expect(find.textContaining('Last time'), findsNothing);
+  });
+
+  testWidgets('the arrow turns over while its row is open', (tester) async {
+    for (final open in [false, true]) {
+      await pumpZ(tester, SetArrow(open: open));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<AnimatedRotation>(find.byType(AnimatedRotation)).turns,
+        open ? 0.5 : 0,
+      );
+    }
   });
 }

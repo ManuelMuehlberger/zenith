@@ -110,7 +110,9 @@ void main() {
     final page = await Running.pump(tester);
 
     await page.tap('Exercise options');
-    await page.tap('Add a set');
+    // The card behind the sheet says it too.
+    await tester.tap(find.text('Add a set').last);
+    await tester.pumpAndSettle();
 
     expect(page.named('Overhead press').sets, hasLength(4));
   });
@@ -152,6 +154,23 @@ void main() {
     await page.expireNotes();
   });
 
+  testWidgets('the bin of an open set can be undone after rolling away', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester);
+    final semantics = tester.ensureSemantics();
+    final ids = [for (final s in page.named('Overhead press').sets) s.id];
+
+    await page.tap('Set 3, 40 kg × 6');
+    await page.tap('Remove set 3');
+    await page.tap('Bench press');
+    await page.tap('Undo');
+
+    expect([for (final s in page.named('Overhead press').sets) s.id], ids);
+    await page.expireNotes();
+    semantics.dispose();
+  });
+
   testWidgets('removing the last open set moves on', (tester) async {
     final page = await Running.pump(tester);
 
@@ -172,7 +191,7 @@ void main() {
 
     await page.tap('Exercise options');
 
-    expect(find.text('Add a set'), findsOneWidget);
+    expect(find.text('Add a set'), findsWidgets);
     expect(find.text('Remove a set'), findsNothing);
   });
 
@@ -227,7 +246,7 @@ void main() {
         'Add a wind-down',
         'Remove from today',
       ])
-        tester.getTopLeft(find.text(text)).dy,
+        tester.getTopLeft(find.text(text).last).dy,
     ];
     expect(tops, [...tops]..sort());
     expect(find.textContaining('Swap for'), findsNothing);

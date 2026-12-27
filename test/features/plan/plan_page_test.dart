@@ -10,6 +10,7 @@ import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/stores.dart';
 import 'package:zenith/features/exercises/exercise_picker_page.dart';
 import 'package:zenith/features/plan/plan_page.dart';
+import 'package:zenith/features/plan/set_list.dart';
 import 'package:zenith/ui/controls.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
 
@@ -233,7 +234,7 @@ void main() {
     expect(find.byType(ExercisePickerPage), findsNothing);
     expect(find.text('Swap'), findsOneWidget);
     // Still on "Each set".
-    expect(find.bySemanticsLabel('More reps, set 1'), findsOneWidget);
+    expect(find.byType(SetList), findsOneWidget);
     expect(pushDayOf(stores).exercises.first.exercise.name, 'Bench press');
   });
 

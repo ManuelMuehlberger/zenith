@@ -10,6 +10,12 @@ import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/plan_changes.dart';
 import 'package:zenith/domain/session.dart';
+import 'package:zenith/domain/set_kind.dart';
+import 'package:zenith/domain/stores.dart';
+import 'package:zenith/domain/profile.dart';
+import 'package:zenith/domain/wording.dart';
+import 'package:zenith/services/database_helper.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zenith/domain/usual_sets.dart';
 import 'package:zenith/services/dao/workout_dao.dart';
 import 'package:zenith/services/workout_service.dart';
@@ -1204,6 +1210,421 @@ void main() {
       await undo();
       expect(store.current!.currentExerciseId, id);
       expect(exercise(0).sets, hasLength(2));
+    });
+  });
+
+  group('any set of an exercise', () {
+    const warmUp = SetEntry.strength(reps: 10, kg: 20, kind: SetKind.warmUp);
+    const heavy = SetEntry.strength(reps: 6, kg: 70);
+
+    setUp(
+      () => store.start(
+        _plan([
+          _planned(_bench, [warmUp, _eight, _eight, _eight]),
+          _planned(_squat, [_ten, _ten]),
+        ]),
+      ),
+    );
+
+    List<String> ids([int index = 0]) => [
+      for (final set in exercise(index).sets) set.id,
+    ];
+    SessionSet at(int index, [int of = 0]) => exercise(of).sets[index];
+    Future<Undo> remove(int index, [int of = 0]) =>
+        store.removeSet(exercise(of).id, setId: at(index, of).id);
+    Future<void> change(int index, SetEntry entry) =>
+        store.changeSet(exercise(0).id, at(index).id, entry);
+    List<int> plannedReps() => [
+      for (final set in exercise(0).sets) set.planned.reps,
+    ];
+    // What a set is, to tell that Undo brought all of it back.
+    List<Object?> all(int of) => [
+      for (final set in exercise(of).sets)
+        (
+          set.id,
+          set.kind,
+          set.planned.kg,
+          set.planned.reps,
+          set.goalReps,
+          set.logged?.kg,
+          set.logged?.reps,
+          set.hasOwnWeight,
+        ),
+    ];
+
+    test('every set can go, and Undo brings each back as it was', () async {
+      await log(0, warmUp);
+      await log(0, heavy);
+      for (var index = 0; index < 4; index++) {
+        final before = all(0);
+        final gone = at(index).id;
+
+        final undo = await remove(index);
+
+        expect(ids(), isNot(contains(gone)));
+        expect(ids(), hasLength(3));
+        await undo();
+        expect(all(0), before, reason: 'set $index');
+        await reopen();
+        expect(all(0), before, reason: 'set $index after a restart');
+      }
+    });
+
+    test('the names and kinds follow', () async {
+      await remove(2);
+      expect(exercise(0).kinds, [
+        SetKind.warmUp,
+        SetKind.normal,
+        SetKind.normal,
+      ]);
+      expect(setName(exercise(0).kinds, 2), 'Set 2');
+      await remove(0);
+      expect(exercise(0).kinds, [SetKind.normal, SetKind.normal]);
+    });
+
+    test('the only one left stays, also a logged one', () async {
+      await store.selectExercise(exercise(1).id);
+      await log(1);
+      await remove(1, 1);
+
+      await (await remove(0, 1))();
+
+      expect(exercise(1).sets, hasLength(1));
+      expect(await countRows('WorkoutSet'), 5);
+    });
+
+    test('without its last open set an exercise is finished', () async {
+      await log(0, warmUp);
+      await log(0);
+      await log(0);
+      final id = exercise(0).id;
+
+      final undo = await remove(3);
+
+      expect(exercise(0).isDone, isTrue);
+      expect(store.current!.currentExerciseId, exercise(1).id);
+      // Another set is logged in between.
+      await log(1);
+      await undo();
+      expect(exercise(0).isDone, isFalse);
+      expect(store.current!.currentExerciseId, id);
+      expect(at(0, 1).logged, isNotNull);
+    });
+
+    test('removing a logged one of a finished exercise stays there', () async {
+      await log(0, warmUp);
+      for (var i = 0; i < 3; i++) {
+        await log(0);
+      }
+      await store.selectExercise(exercise(0).id);
+
+      await remove(1);
+
+      expect(store.current!.currentExerciseId, exercise(0).id);
+      expect(exercise(0).isDone, isTrue);
+    });
+
+    test('a logged weight goes with its removed set', () async {
+      await log(0, warmUp);
+      await log(0, heavy);
+      expect(plannedKg(0), [20, 60, 70, 70]);
+
+      final undo = await remove(1);
+
+      expect(plannedKg(0), [20, 60, 60]);
+      expect(await countRows('WorkoutSet', 'isCompleted = 1'), 1);
+      await undo();
+      expect(plannedKg(0), [20, 60, 70, 70]);
+    });
+
+    test('the break after the removed set ends, and Undo goes on', () async {
+      await log(0, warmUp);
+      await log(0);
+
+      await remove(1);
+
+      expect(store.rest, isNull);
+      expect(store.current!.lastLoggedAt, now);
+      await reopen();
+      expect(store.rest, isNull);
+    });
+
+    test('Undo starts the break again, also with a restart between', () async {
+      await log(0);
+      final rest = store.rest!;
+      await reopen();
+
+      await (await remove(0))();
+
+      expect(store.rest!.endsAt, rest.endsAt);
+    });
+
+    test('Undo leaves the break of a set logged since', () async {
+      await log(0, warmUp);
+      final undo = await remove(0);
+      pass(const Duration(seconds: 20));
+      await log(0);
+      final rest = store.rest!;
+
+      await undo();
+
+      expect(store.rest!.endsAt, rest.endsAt);
+      expect(store.current!.lastLoggedAt, now);
+    });
+
+    test('removing another set keeps the break', () async {
+      await log(0, warmUp);
+      await log(0);
+
+      await remove(0);
+      await remove(1);
+
+      expect(store.rest, isNotNull);
+    });
+
+    test('the break ends when no set is left to do', () async {
+      await store.selectExercise(exercise(1).id);
+      await log(1);
+      await log(1);
+      await log(0, warmUp);
+      await log(0);
+      await log(0);
+      expect(store.rest, isNotNull);
+
+      final undo = await remove(3);
+
+      expect(store.rest, isNull);
+      await undo();
+      expect(store.rest, isNotNull);
+    });
+
+    test('without a logged set there is no time of one', () async {
+      await log(0, warmUp);
+
+      final undo = await remove(0);
+
+      expect(store.current!.lastLoggedAt, isNull);
+      await undo();
+      expect(store.current!.lastLoggedAt, now);
+    });
+
+    test('Undo after the workout ended does nothing', () async {
+      final undo = await remove(1);
+      await store.discard();
+
+      await undo();
+
+      expect(store.current, isNull);
+      expect(await countRows('WorkoutSet'), 0);
+    });
+
+    test('a set changed ahead holds over a restart', () async {
+      await change(2, const SetEntry.strength(reps: 5, kg: 62.5));
+      await reopen();
+
+      expect(plannedKg(0), [20, 60, 62.5, 60]);
+      expect(plannedReps(), [10, 8, 5, 8]);
+      expect(at(2).goalReps, 5);
+      expect((at(2).hasOwnWeight, at(2).hasOwnReps), (true, true));
+      expect(at(2).logged, isNull);
+    });
+
+    test('a changed weight keeps the goal of the reps', () async {
+      await change(2, const SetEntry.strength(reps: 8, kg: 65));
+
+      expect((at(2).planned.kg, at(2).goalReps), (65, 8));
+      expect(at(2).hasOwnReps, isFalse);
+    });
+
+    test('a changed one takes over no logged weight, the others do', () async {
+      await change(2, const SetEntry.strength(reps: 6, kg: 55));
+      await change(3, const SetEntry.strength(reps: 8, kg: 50));
+      await log(0, warmUp);
+
+      await log(0, heavy);
+
+      expect(plannedKg(0), [20, 60, 55, 50]);
+      await store.correctSet(exercise(0).id, at(1).id, _ten);
+      expect(plannedKg(0), [20, 60, 55, 50]);
+    });
+
+    test('with only the reps changed a set still takes it over', () async {
+      await change(2, const SetEntry.strength(reps: 6, kg: 60));
+      expect((at(2).hasOwnWeight, at(2).hasOwnReps), (false, true));
+      await log(0, warmUp);
+      await log(0, heavy);
+      await reopen();
+
+      expect(
+        (at(2).planned.kg, at(2).planned.reps, at(2).goalReps),
+        (70, 6, 6),
+      );
+      // The same weight as it starts with now is again the reps only.
+      await change(2, const SetEntry.strength(reps: 5, kg: 70));
+      await store.correctSet(exercise(0).id, at(1).id, _ten);
+      expect((at(2).planned.kg, at(2).planned.reps), (60, 5));
+    });
+
+    test('a set added after one with changed reps takes over', () async {
+      await change(3, const SetEntry.strength(reps: 5, kg: 60));
+      await store.addSet(exercise(0).id);
+      expect((at(4).planned.reps, at(4).hasOwnWeight), (5, false));
+
+      await log(0, warmUp);
+      await log(0, heavy);
+
+      expect(plannedKg(0), [20, 60, 70, 70, 70]);
+      expect(at(4).planned.reps, 5);
+    });
+
+    test('the unchanged sets go on taking it over', () async {
+      await change(3, const SetEntry.strength(reps: 8, kg: 50));
+      await log(0, warmUp);
+      await log(0, heavy);
+      await reopen();
+
+      expect(plannedKg(0), [20, 60, 70, 50]);
+    });
+
+    test('a second change, and then it is logged as shown', () async {
+      await change(1, const SetEntry.strength(reps: 6, kg: 50));
+      await change(1, const SetEntry.strength(reps: 6, kg: 55));
+      await log(0, warmUp);
+      expect(
+        (at(1).planned.kg, at(1).planned.reps, at(1).goalReps),
+        (55, 6, 6),
+      );
+
+      await log(0, at(1).planned);
+
+      expect((at(1).logged!.kg, at(1).logged!.reps), (55, 6));
+      // Its weight is passed on like any logged one.
+      expect(plannedKg(0), [20, 55, 55, 55]);
+    });
+
+    test('changes faster than they are written end at the last one', () async {
+      await Future.wait([
+        change(2, const SetEntry.strength(reps: 9, kg: 62.5)),
+        change(2, _eight),
+      ]);
+      await reopen();
+
+      expect((at(2).planned.kg, at(2).planned.reps), (60, 8));
+    });
+
+    test('the same values change nothing', () async {
+      await change(2, _eight);
+      await log(0, warmUp);
+      await log(0, heavy);
+
+      expect(plannedKg(0), [20, 60, 70, 70]);
+    });
+
+    test('a value kept for it is dropped', () async {
+      store.keepDraft(at(2), const SetEntry.strength(reps: 3, kg: 90));
+
+      await change(2, const SetEntry.strength(reps: 8, kg: 65));
+
+      expect(store.draftOf(at(2)), isNull);
+    });
+
+    test('pounds are kept as entered', () async {
+      final kg = 135 / weightIn(1, WeightUnit.lb);
+      await change(2, SetEntry.strength(reps: 8, kg: kg));
+      await reopen();
+
+      expect(shownWeight(at(2).planned.kg, WeightUnit.lb), 135);
+    });
+
+    test('a logged set is not changed ahead', () async {
+      await log(0, warmUp);
+
+      await change(0, heavy);
+
+      expect((at(0).logged!.kg, at(0).hasOwnWeight), (20, false));
+    });
+
+    test('a new kind keeps what was changed', () async {
+      await change(2, const SetEntry.strength(reps: 5, kg: 40));
+
+      await store.setKind(exercise(0).id, at(2).id, SetKind.windDown);
+      await reopen();
+
+      expect(at(2).kind, SetKind.windDown);
+      expect((at(2).planned.kg, at(2).planned.reps), (40, 5));
+    });
+
+    test('removing a changed one and Undo keeps the change', () async {
+      await change(2, const SetEntry.strength(reps: 5, kg: 40));
+      final before = all(0);
+
+      await (await remove(2))();
+
+      expect(all(0), before);
+    });
+
+    test('a set added after a changed one is like it', () async {
+      await change(3, const SetEntry.strength(reps: 5, kg: 40));
+
+      await store.addSet(exercise(0).id);
+
+      expect((at(4).planned.kg, at(4).planned.reps), (40, 5));
+      await log(0, warmUp);
+      await log(0, heavy);
+      expect(plannedKg(0), [20, 60, 70, 40, 40]);
+    });
+
+    test('a set added after a changed, logged one takes over', () async {
+      await change(3, const SetEntry.strength(reps: 5, kg: 40));
+      await log(0, warmUp);
+      await log(0);
+      await log(0);
+      await log(0, const SetEntry.strength(reps: 5, kg: 45));
+
+      await store.addSet(exercise(0).id);
+
+      expect((at(4).planned.kg, at(4).planned.reps), (45, 5));
+      expect(at(4).hasOwnWeight, isFalse);
+    });
+
+    test('finishing and the plan see only what was logged', () async {
+      await change(2, const SetEntry.strength(reps: 5, kg: 40));
+      await log(0, warmUp);
+      await log(0);
+      await log(0);
+      await remove(1);
+
+      expect(
+        [for (final set in store.preview().exercises.single.sets) set.kg],
+        [20, 60],
+      );
+      final plan = _plan([
+        _planned(_bench, [warmUp, _eight, _eight, _eight]),
+        _planned(_squat, [_ten, _ten]),
+      ]);
+      expect(
+        planChanges(store.trace!, store.current!.exercises, plan),
+        isEmpty,
+      );
+      final done = await store.finish(const FinishDetails(minutes: 30));
+      expect(done.exercises.single.sets, hasLength(2));
+    });
+
+    test('a workout of an earlier version of the app goes on', () async {
+      await log(0, warmUp);
+      final db = await DatabaseHelper().database;
+      // What it stored of them, without the newer columns.
+      await db.update('WorkoutSet', {
+        'changedReps': null,
+        'changedWeight': null,
+      });
+      await (await SharedPreferences.getInstance()).remove(SessionMemory.key);
+      await reopen();
+
+      await (await remove(0))();
+      await change(1, const SetEntry.strength(reps: 8, kg: 65));
+
+      expect(plannedKg(0), [20, 65, 60, 60]);
     });
   });
 

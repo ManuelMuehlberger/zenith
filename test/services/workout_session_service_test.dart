@@ -288,6 +288,39 @@ void main() {
       expect(await countRows('WorkoutSet'), 3);
     });
 
+    test('takes a logged set by its id and puts it back', () async {
+      await service.startWorkout(twoExercises());
+      await tick(0, 0);
+      final exercise = service.currentSession!.exercises.first;
+
+      final removed = await service.removeSet(
+        exercise.id,
+        setId: exercise.sets.first.id,
+      );
+
+      expect(removed!.set.isCompleted, isTrue);
+      expect(await countRows('WorkoutSet', 'isCompleted = 1'), 0);
+      await service.restoreSet(removed);
+      expect(await countRows('WorkoutSet', 'isCompleted = 1'), 1);
+    });
+
+    test('stores what was entered ahead, not for a logged set', () async {
+      await service.startWorkout(twoExercises());
+      await tick(0, 0);
+      final exercise = service.currentSession!.exercises.first;
+
+      for (final set in exercise.sets) {
+        await service.changeSet(exercise.id, set.id, weight: 40, reps: 5);
+      }
+      await service.changeSet(exercise.id, exercise.sets.last.id, weight: 45);
+      await service.clearActiveSession();
+      await service.loadActiveSession();
+
+      final sets = service.currentSession!.exercises.first.sets;
+      expect([for (final s in sets) s.changedWeight], [null, 45]);
+      expect([for (final s in sets) s.changedReps], [null, 5]);
+    });
+
     test('does nothing to the only set', () async {
       await service.startWorkout(twoExercises());
       final exercise = service.currentSession!.exercises.last;
