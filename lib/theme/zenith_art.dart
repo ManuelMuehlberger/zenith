@@ -27,6 +27,7 @@ class ZArt extends ThemeExtension<ZArt> {
     required this.sun,
     required this.mood,
     required this.waves,
+    required this.rings,
     required this.shadows,
   });
 
@@ -42,6 +43,7 @@ class ZArt extends ThemeExtension<ZArt> {
     sun: SunTones.light,
     mood: MoodTones.light,
     waves: WaveTones.light,
+    rings: RingTones.light,
     shadows: ShadowTones.light,
   );
 
@@ -57,6 +59,7 @@ class ZArt extends ThemeExtension<ZArt> {
     sun: SunTones.dark,
     mood: MoodTones.dark,
     waves: WaveTones.dark,
+    rings: RingTones.dark,
     shadows: ShadowTones.dark,
   );
 
@@ -71,6 +74,7 @@ class ZArt extends ThemeExtension<ZArt> {
   final SunTones sun;
   final MoodTones mood;
   final WaveTones waves;
+  final RingTones rings;
   final ShadowTones shadows;
 
   @override

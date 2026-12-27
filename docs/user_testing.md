@@ -8,6 +8,7 @@ What people said when they tried Zenith, and what became of it. Each round has i
 |---|---|
 | **Now** | Clear enough to build without another decision. Being built |
 | **Done** | In the app, with its pull request |
+| **Decided** | Stays as it is |
 | **First step** | A simple part is built now, the rest needs a sketch |
 | **Sketch** | Needs interactive sketches, and a choice, before anything is built |
 | **Later** | In [roadmap.md](roadmap.md) |
@@ -66,13 +67,13 @@ First round with the redesigned app on a phone, partly with the made up history 
 |---|---|---|---|
 | **22** | The trapezius should show a little on the front, and forearms should be there too | New shapes for both figures. Forearms count as biceps today, so it also needs a decision whether they become an eleventh muscle | Sketch E |
 | **23** | On "All" the body is orange to red, the muscles beside it grey to black | Both use the same colours | Done, #105 |
-| **24** | A spider chart of the muscles, throughout the app | | Sketch F |
+| **24** | The growth rings of Strength on 7 days: ten muscles around the average of the last 8 weeks | Done, #109 |
 | **25** | The bars beside the muscles on 4 weeks are unclear: is it the grey or the orange one? | The key names both, and an info button explains them | Done, #105 |
 | **26** | Do the reps of a set count? | No, a set is a set. The same info button says so | Done, #105 |
 | **28** | On Strength, "Overall" is hard to see, even alone, because it lies behind the grey waves | Chosen, it becomes a clear line in front | Done, #105 |
-| **30** | Strength looks very busy with a long history | Calmer at first sight | Sketch G |
+| **30** | Strength looks very busy with a long history | Decided after sketches: 4 weeks, 6 months and All stay as they are, 7 days is new (32) | Decided |
 | **31** | "Weight lifted" on Insights is the only card that opens nothing | Its own page | Sketch H |
-| **32** | Strength on 7 days: less about the trend, more about where I am now compared with the past, like Volume | Also seen there: after one day of training a flat line and "Same" stand above "+7 kg" | Sketch G |
+| **32** | Strength on 7 days: less about the trend, more about where I am now compared with the past, like Volume | Growth rings: the last 7 days against the average of the last 8 weeks, and only what was done in them | Done, #109 |
 
 ### Gym equipment and widgets
 
@@ -90,6 +91,4 @@ First round with the redesigned app on a phone, partly with the made up history 
 | **C** | What Back does on the finish page | 19 | Small |
 | **D** | Two workouts on a day, and gold in the calendar | 21, 27 | Medium |
 | **E** | Trapezius on the front, forearms | 22 | Medium |
-| **F** | Spider chart of the muscles | 24 | Large |
-| **G** | Strength: calmer, and an own view for 7 days | 30, 32 | Large |
 | **H** | A page for the weight lifted | 31 | Medium |

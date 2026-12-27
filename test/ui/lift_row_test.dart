@@ -30,6 +30,20 @@ Future<void> _pump(
 );
 
 void main() {
+  testWidgets('leaves no gap for a missing detail', (tester) async {
+    await pumpZ(
+      tester,
+      LiftRow(name: 'Fly', detail: '', value: '24 kg', onTap: () {}),
+      size: const Size(360, 780),
+      textScale: 2,
+    );
+
+    expect(
+      tester.getTopLeft(find.text('24 kg')).dx,
+      tester.getTopLeft(find.text('Fly')).dx,
+    );
+  });
+
   testWidgets('is one button of 52 that reads its values', (tester) async {
     var taps = 0;
     await _pump(tester, onTap: () => taps++);

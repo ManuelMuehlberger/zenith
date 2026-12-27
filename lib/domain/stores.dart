@@ -12,6 +12,7 @@ import 'session.dart';
 import 'set_drafts.dart';
 import 'similarity.dart';
 import 'still_on.dart';
+import 'strength_rings.dart';
 
 /// Takes a deletion back. Every deleting command returns one.
 typedef Undo = Future<void> Function();
@@ -222,6 +223,9 @@ abstract interface class InsightsReader implements Listenable {
     int? block,
   });
   StrengthReport strength(Timeframe frame, {Muscle? muscle});
+
+  /// The growth rings of the last 7 days (ST12).
+  StrengthRings rings();
   ExerciseReport exercise(String exerciseId, Timeframe frame);
   BodyWeightReport bodyWeight(Timeframe frame);
   LifetimeReport lifetime();

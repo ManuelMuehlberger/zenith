@@ -36,11 +36,11 @@ class ZTap extends StatelessWidget {
   final bool repeats;
   final bool? selected;
 
-  /// Set for a row that opens in place.
-  final bool? expanded;
-
   /// Set for a switch, which is then not read as a button.
   final bool? toggled;
+
+  /// Set for a row that opens in place.
+  final bool? expanded;
 
   /// What a screen reader can do with it besides a tap.
   final Map<CustomSemanticsAction, VoidCallback>? actions;

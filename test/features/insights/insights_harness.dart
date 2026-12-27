@@ -12,6 +12,7 @@ import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/domain/session.dart';
 import 'package:zenith/domain/stores.dart';
+import 'package:zenith/domain/strength_rings.dart';
 import 'package:zenith/features/insights/insights_data.dart';
 import 'package:zenith/features/insights/insights_page.dart';
 
@@ -39,6 +40,12 @@ class FakeInsights implements InsightsReader {
   /// The entries of the body weight, instead of the real ones.
   List<BodyWeightEntry>? weights;
   var reads = 0;
+
+  /// The rings, instead of the real ones.
+  StrengthRings? ringsShown;
+
+  @override
+  StrengthRings rings() => ringsShown ?? real.rings();
 
   @override
   void addListener(VoidCallback listener) => real.addListener(listener);

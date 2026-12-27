@@ -359,6 +359,8 @@ void main() {
     final semantics = tester.ensureSemantics();
 
     await _open(tester, 'Your dumbbells');
+    // Over the panel, which stays.
+    expect(find.byType(ZWeightPicker), findsOneWidget);
     await _open(tester, 'Add');
     // The one of the new sheet.
     await tester.tap(find.text('Done').last);

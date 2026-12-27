@@ -7,16 +7,13 @@ import '../../domain/mood.dart';
 import '../../domain/muscle.dart';
 import '../../domain/profile.dart';
 import '../../domain/stores.dart';
-import '../../domain/wording.dart';
+import '../../domain/strength_rings.dart';
 
 /// The most weeks of dots the six months show.
 const _dotWeeks = 26;
 
 /// Workouts of the calendar weeks with dots and their average per week.
 typedef WeekCounts = ({List<int> weeks, int workouts, double perWeek});
-
-/// The largest step forward of the last 7 days, `Lat pulldown` and `+2.5 kg`.
-typedef Gain = ({String name, String change});
 
 /// Everything the overview shows. Read once for each change, so that no card
 /// asks the stores while it is built or animated.
@@ -31,8 +28,8 @@ class InsightsData {
     required this.volume,
     required this.strength,
     required this.weight,
-    required this.topGain,
     required this.dots,
+    this.rings,
     this.lifetime,
     this.moods = const [],
     this.firstWorkout,
@@ -67,8 +64,9 @@ class InsightsData {
       volume: stores.insights.volume(frame),
       strength: strength,
       weight: stores.insights.bodyWeight(frame),
-      topGain: frame == Timeframe.days7
-          ? _topGain(stores, strength, today)
+      // Without any weight 7 days has only its words.
+      rings: frame == Timeframe.days7 && strength.exercises.isNotEmpty
+          ? stores.insights.rings()
           : null,
       dots: _weeks(frame == Timeframe.months6 ? history : const [], today),
       lifetime: frame == Timeframe.all ? stores.insights.lifetime() : null,
@@ -89,8 +87,8 @@ class InsightsData {
   final StrengthReport strength;
   final BodyWeightReport weight;
 
-  /// Only read for 7 days.
-  final Gain? topGain;
+  /// Only read for 7 days, and only once a weight was lifted.
+  final StrengthRings? rings;
 
   /// Only read for 6 months.
   final WeekCounts dots;
@@ -166,39 +164,4 @@ WeekCounts _weeks(List<PastWorkout> history, DateTime today) {
     workouts: workouts,
     perWeek: (perWeek * 10).round() / 10,
   );
-}
-
-/// Each workout of the last 7 days against the time before, for the exercise
-/// whose one-rep max rose the most. The report has no such number.
-Gain? _topGain(AppStores stores, StrengthReport report, DateTime today) {
-  final unit = stores.profile.profile?.unit ?? WeightUnit.kg;
-  Gain? top;
-  var best = 0.0;
-  for (final line in report.exercises) {
-    if (daysBetween(line.points.last.date, today) >= 7) continue;
-    // Not named as a step forward while its own numbers went down (HI5).
-    if (shownEstimate(line.toKg, unit) < shownEstimate(line.fromKg, unit)) {
-      continue;
-    }
-    final sessions = stores.insights
-        .exercise(line.exercise.id, Timeframe.days7)
-        .sessions;
-    for (var i = 1; i < sessions.length; i++) {
-      final (before, now) = (sessions[i - 1], sessions[i]);
-      if (!now.inFrame || before.oneRepMaxKg <= 0) continue;
-      final rise = now.oneRepMaxKg / before.oneRepMaxKg - 1;
-      if (rise <= best) continue;
-      final added = shownWeightChange(before.best.kg, now.best.kg, unit);
-      // Two weights that look the same are no step.
-      if (added <= 0 && now.best.reps <= before.best.reps) continue;
-      best = rise;
-      top = (
-        name: line.exercise.name,
-        change: added > 0
-            ? '+${numberText(added)} ${unit.name}'
-            : '+${countText(now.best.reps - before.best.reps, 'rep')}',
-      );
-    }
-  }
-  return top;
 }

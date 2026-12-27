@@ -1,18 +1,53 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/insights.dart';
+import 'package:zenith/domain/strength_rings.dart';
+import 'package:zenith/features/insights/insights_data.dart';
 import 'package:zenith/features/insights/strength_cards.dart';
 import 'package:zenith/ui/charts.dart';
 
+import '../../helpers/rings.dart';
 import 'insights_harness.dart';
 
 void main() {
-  testWidgets('names the largest step of 7 days', (tester) async {
-    await pumpCard(tester, StrengthTile(data: read(), onTap: () {}));
+  InsightsData week(StrengthRings rings, [DateTime? now]) {
+    final stores = sampleStores(SampleVariant.full, now);
+    final insights = FakeInsights(stores.insights)..ringsShown = rings;
+    return read(Timeframe.days7, withInsights(stores, insights));
+  }
 
-    expect(find.text('+3%'), findsOneWidget);
-    expect(find.text('Lat pulldown +2.5 kg'), findsOneWidget);
-    expect(find.byType(ZLine), findsNothing);
+  for (final (name, rings, value, note) in [
+    ('stronger', ringWeek(RingWeek.full), '+1%', 'stronger'),
+    ('weaker', ringWeek(RingWeek.afterBreak), '−7%', 'weaker'),
+    ('the first week', ringFirstWeek(), 'Your start', 'more rings to come'),
+    ('only new exercises', ringsOnlyNew(), 'New', 'nothing to compare yet'),
+    ('no weights', ringsWithoutWeight(), 'Trained', 'without weight'),
+  ]) {
+    testWidgets('says $name below the rings', (tester) async {
+      await pumpCard(tester, StrengthTile(data: week(rings), onTap: () {}));
+
+      expect(find.text(value), findsOneWidget);
+      expect(find.text(note), findsOneWidget);
+      expect(find.byType(CustomPaint), findsWidgets);
+      expect(find.byType(ZLine), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('keeps only the dot of a great jump', (tester) async {
+    await pumpCard(
+      tester,
+      StrengthTile(data: week(ringWeek(RingWeek.jump)), onTap: () {}),
+      width: 320,
+    );
+
+    final painter = tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((paint) => paint.painter)
+        .whereType<RingPainter>()
+        .single;
+    expect(painter.scene.marks.map((m) => m.dot), [RingDot.greatJump]);
   });
 
   testWidgets('draws the line of 4 weeks', (tester) async {
@@ -42,25 +77,18 @@ void main() {
 
   testWidgets('says when nothing was repeated yet', (tester) async {
     final data = read(Timeframe.days7, sampleStores(SampleVariant.firstWeek));
-    for (final card in [
-      StrengthTile(data: data, onTap: () {}),
-      StrengthMonthsCard(data: data, onTap: () {}),
-    ]) {
-      await pumpCard(tester, card);
 
-      expect(find.text('Not yet'), findsOneWidget);
-      expect(find.text('Repeat an exercise first'), findsOneWidget);
-      expect(find.byType(ZLine), findsNothing);
-    }
+    await pumpCard(tester, StrengthMonthsCard(data: data, onTap: () {}));
+
+    expect(find.text('Not yet'), findsOneWidget);
+    expect(find.text('Repeat an exercise first'), findsOneWidget);
+    expect(find.byType(ZLine), findsNothing);
   });
 
   testWidgets('says when nothing was trained', (tester) async {
-    final stores = sampleStores(SampleVariant.full, DateTime(2027, 3, 1));
+    final data = week(ringsUntrained(), DateTime(2027, 3, 1));
 
-    await pumpCard(
-      tester,
-      StrengthTile(data: read(Timeframe.days7, stores), onTap: () {}),
-    );
+    await pumpCard(tester, StrengthTile(data: data, onTap: () {}));
 
     expect(find.text('Same'), findsOneWidget);
     expect(find.text('Not trained lately'), findsOneWidget);
