@@ -56,15 +56,16 @@ CardFace cardioFace(FaceContext face, SessionExercise exercise) {
     goal == null ? '' : 'Goal $goal',
     last == null ? null : 'Last time $last',
   );
+  final hideButton = picking || !face.needsButton(exercise, set);
   final fields = _CardioFields(face: face, exercise: exercise, set: set);
   return CardFace(
     head: head,
     body: picking
         ? smallFieldHeight
         : _ticksHeight + _gap + goalHeight + _gap + smallFieldHeight,
-    foot: picking ? cardPad : sizes.foot,
+    foot: hideButton ? cardPad : sizes.foot,
     title: title,
-    button: picking
+    button: hideButton
         ? null
         : _CardioButtons(face: face, exercise: exercise, set: set),
     content: picking

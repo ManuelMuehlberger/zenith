@@ -65,7 +65,10 @@ CardFace setsFace(FaceContext face, SessionExercise exercise) {
   final sizes = face.sizes;
   final set = face.activeSet(exercise);
   final head = cardTopPad + _titleHeight(face, exercise) + 8;
-  final foot = set == null ? cardPad : sizes.foot;
+  final button = set != null && face.needsButton(exercise, set)
+      ? _button(face, exercise, set)
+      : null;
+  final foot = button == null ? cardPad : sizes.foot;
   final list = set == null ? null : _listOf(face, exercise, set, head + foot);
   return CardFace(
     head: head,
@@ -73,7 +76,7 @@ CardFace setsFace(FaceContext face, SessionExercise exercise) {
     foot: foot,
     reveal: list?.reveal ?? 0,
     title: _title(face, exercise, set),
-    button: set == null ? null : _button(face, exercise, set),
+    button: button,
     content: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: list?.rows ?? const [],

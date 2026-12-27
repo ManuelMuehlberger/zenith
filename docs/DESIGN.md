@@ -446,7 +446,7 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
 - **Rows outside the card** have the amount below the name, in the words of chapter 6: "4 × 8, 62.5 kg", "3 sets, up to 24 kg".
 - **Log set:** stores at once, starts the break, moves to the next set. After the last set of an exercise the next unfinished one rolls into the card.
 - **Best:** below the name of a strength exercise, small and soft, "Best 60 kg" from the saved and the logged sets. While the weight on the wheel is a new best (ST7, and above every set logged before it) it says "New best" in `peach`, and a small still medal without a number (48) stands left of the options. Without a best before and with reps only, nothing. The medal is left out where it would break a word of the name.
-- **Correct a set:** a tap on a logged set opens its fields, the button says "Save set 1". No break starts.
+- **Correct a set:** a tap on a logged set opens its fields, the button says "Save set 1". No break starts. Returning to a finished exercise shows the last set without a save button until its values change.
 - When everything is logged, the card says "All sets done" with Finish workout as its button.
 - **Great jump** (CO7): the check of its set is `goldMark` with a soft glow, and "+9% in 6 weeks" stands small and soft at the right of its line, left out where it does not fit. Worked out as if the workout was finished, after each logged or corrected set.
 

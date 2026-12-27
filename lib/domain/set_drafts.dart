@@ -18,7 +18,7 @@ class SetDrafts {
 
   /// Null forgets the values of [set].
   void keep(SessionSet set, SetEntry? entry) {
-    if (entry == null) {
+    if (entry == null || _same(entry, set.logged)) {
       _drafts.remove(set.id);
     } else {
       _drafts[set.id] = (over: set, entry: entry);
