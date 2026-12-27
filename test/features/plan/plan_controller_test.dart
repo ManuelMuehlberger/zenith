@@ -138,6 +138,19 @@ void main() {
     );
   });
 
+  test('knows whether the workout was made on the page', () async {
+    final stores = sampleStores();
+    final controller = controllerOf(stores, planId: null);
+    expect((controller.isNew, controller.stored), (true, false));
+
+    controller.addExercises(['bench-press']);
+    expect((controller.isNew, controller.stored), (true, true));
+
+    await controller.duplicate();
+    expect(controller.isNew, isFalse);
+    expect(controllerOf(stores).isNew, isFalse);
+  });
+
   test('a folder that is gone is not stored', () async {
     final stores = sampleStores(SampleVariant.empty);
     final controller = PlanController(

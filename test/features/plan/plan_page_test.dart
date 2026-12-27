@@ -10,6 +10,7 @@ import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/stores.dart';
 import 'package:zenith/features/exercises/exercise_picker_page.dart';
 import 'package:zenith/features/plan/plan_page.dart';
+import 'package:zenith/ui/controls.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
 
 import '../../helpers/redesign_checks.dart';
@@ -125,7 +126,81 @@ void main() {
     expect(saved.name, 'Workout');
     expect(saved.exercises.single.exercise.name, 'Bench press');
     expect(find.text('Start workout'), findsOneWidget);
-    expect(find.textContaining('Save'), findsNothing);
+    expect(find.text('Save workout'), findsOneWidget);
+  });
+
+  testWidgets('a new workout is saved with its button', (tester) async {
+    final stores = await pumpPlan(
+      tester,
+      page: const PlanPage(),
+      stores: sampleStores(SampleVariant.empty),
+    );
+    ZButton save() =>
+        tester.widget(find.widgetWithText(ZButton, 'Save workout'));
+    expect(save().onPressed, isNull);
+
+    await tester.enterText(find.byType(TextField), 'Push day');
+    await tester.pump();
+    expect(save().onPressed, isNotNull);
+    // Saved at once, before the pause of typing is over.
+    await tap(tester, 'Save workout');
+
+    expect(find.byType(PlanPage), findsNothing);
+    expect(stores.plans.plans.single.name, 'Push day');
+    expect(find.text('Push day saved'), findsOneWidget);
+    expect(find.text('Push day added'), findsNothing);
+    await tap(tester, 'Undo');
+    expect(stores.plans.plans, isEmpty);
+    await endNotes(tester);
+  });
+
+  testWidgets('a new workout that was started says nothing', (tester) async {
+    await pumpPlan(tester, page: const PlanPage());
+    await tap(tester, 'Add exercises');
+    await tap(tester, 'Add Bench press');
+    await tap(tester, 'Add 1 exercise');
+    final start = tester.widget<ZButton>(
+      find.widgetWithText(ZButton, 'Start workout'),
+    );
+    expect(start.kind, ZButtonKind.second);
+
+    await tap(tester, 'Start workout');
+
+    expect(find.byType(RunningWorkoutPage), findsOneWidget);
+    expect(find.textContaining('saved'), findsNothing);
+    expect(find.textContaining('added'), findsNothing);
+  });
+
+  testWidgets('a workout that exists has no button to save', (tester) async {
+    await pumpPlan(tester);
+
+    expect(find.text('Save workout'), findsNothing);
+    final start = tester.widget<ZButton>(
+      find.widgetWithText(ZButton, 'Start workout'),
+    );
+    expect(start.kind, ZButtonKind.main);
+  });
+
+  testWidgets('saving stays in reach with large text and a keyboard', (
+    tester,
+  ) async {
+    await pumpPlan(
+      tester,
+      page: const PlanPage(),
+      stores: sampleStores(SampleVariant.empty),
+      size: const Size(360, 800),
+      textScale: 2,
+      calm: true,
+    );
+    tester.view.viewInsets = const FakeViewPadding(bottom: 336);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.enterText(find.byType(TextField), 'Push day');
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Save workout').hitTestable(), findsOneWidget);
+    await expectAccessibleTargets(tester);
+    await stored(tester);
   });
 
   testWidgets('swaps through the picker and takes it back', (tester) async {

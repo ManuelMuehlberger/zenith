@@ -205,7 +205,7 @@ Screens are built from these components. A screen must not draw its own button, 
 - **SH1** A page is for reading, a sheet is for changing one thing or choosing. Never a sheet on a sheet: the second one replaces the first.
 - **SH2** Grabber, title, content, main button. White, top corners 28.
 - **SH3** Changes apply at once. "Done", a tap outside, a swipe down and the back gesture all close the sheet and keep them.
-- **SH5** **Saving, everywhere:** changing something that exists is stored at once and can be undone. A button "Save" is only on a sheet or page that makes something new (folder, own exercise), or that holds one value until it is confirmed (a name, a set, body weight, workout time, the finish page). Undo is one note after the sheet or page is closed, "Push day changed", which brings back everything as it was when it was opened, and none if nothing differs. This holds for the workout page, an own exercise, Edit profile, the body weight of a past day and the sets and mood of a past workout. A setting that is one tap is undone by tapping back.
+- **SH5** **Saving, everywhere:** changing something that exists is stored at once and can be undone. A button "Save" is only on a sheet or page that makes something new (workout, folder, own exercise), or that holds one value until it is confirmed (a name, a set, body weight, workout time, the finish page). Undo is one note after the sheet or page is closed, "Push day changed", which brings back everything as it was when it was opened, and none if nothing differs. This holds for the workout page, an own exercise, Edit profile, the body weight of a past day and the sets and mood of a past workout. A setting that is one tap is undone by tapping back.
 - **SH4** With the keyboard open, the field and the main button stay visible. Taller than 90% of the screen: the content scrolls, the button stays.
 
 ### Notes and problems
@@ -529,9 +529,10 @@ Pictures: `workouts`, `workouts-folder`, and their states.
 Pictures: `plan`, `plan-new`, `plan-sets`, `plan-cover`, and their states. `plan-changed` and `plan-changed-leaving` show a "Save changes" button and a question that are gone.
 
 - The name is a field in the card.
-- **Saving:** every change (name, cover, exercises, sets, order) is stored at once (SH5). There is no button for it. A name, steppers and dragging are written after a pause of half a second, and at once when the field loses focus, the page is left, the app goes to the background or a workout is started. A write that fails says "Couldn't save the workout", keeps the change on the page and is tried again with the next one.
+- **Saving:** every change (name, cover, exercises, sets, order) is stored at once (SH5). Nothing has to be pressed for it. A name, steppers and dragging are written after a pause of half a second, and at once when the field loses focus, the page is left, the app goes to the background or a workout is started. A write that fails says "Couldn't save the workout", keeps the change on the page and is tried again with the next one.
 - **Leaving:** the arrow and the back gesture just close the page. If something differs from when it was opened, a note says "Push day changed" with Undo, which brings the workout back as it was, also its folder. No note after "Start workout".
 - **A new workout** is stored with its first name, exercise or cover, and leaving it says "Push day added" with Undo. Left without any of them, nothing stays.
+  - It has a main button at the bottom, "Save workout", so that nobody has to start it to keep it. It stores what waits, closes the page and says "Push day saved" with Undo. Disabled while there is no name, exercise or cover. "Start workout" on the card is the second button then. After a start from the page there is no note.
 - "Start workout" starts with what is on the page. Moving to a folder and deleting happen at once. Duplicate copies the workout.
 - **Unsaved changes of an earlier version** are stored into their workout at the first start, with the note "Push day changed" and Undo. An unsaved new workout is stored as a new one, "Push day added".
 - Without a name a workout is called "Workout".

@@ -21,6 +21,16 @@ Future<void> _tap(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
+/// A new workout with a name and two exercises, not yet saved by its button.
+Future<void> _named(WidgetTester tester) async {
+  await tester.enterText(find.byType(TextField), 'Push day');
+  await tester.pumpAndSettle();
+  await _tap(tester, 'Add exercises');
+  await _tap(tester, 'Add Bench press');
+  await _tap(tester, 'Add Front squat');
+  await _tap(tester, 'Add 2 exercises');
+}
+
 Future<void> _menu(WidgetTester tester) =>
     _tap(tester, 'Cover, folder and more');
 
@@ -185,6 +195,7 @@ const planScenes = <Scene>[
   Scene('plan--climbs', page: _plan, act: _climbsList),
   Scene('plan', page: _plan),
   Scene('plan-new', page: _new, variant: SampleVariant.empty),
+  Scene('plan-new--named', page: _new, act: _named),
   Scene('plan--menu', page: _plan, act: _menu),
   Scene('plan-sets', page: _plan, act: _sets),
   Scene('plan-sets--each-set', page: _plan, act: _eachSet),

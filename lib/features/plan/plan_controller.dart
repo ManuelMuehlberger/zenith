@@ -78,6 +78,9 @@ class PlanController extends ChangeNotifier {
 
   WorkoutPlan get plan => _plan;
 
+  /// Whether the workout was made on this page.
+  bool get isNew => _before == null;
+
   /// Whether the workout is stored, or about to be.
   bool get stored => _holds(_plan);
 

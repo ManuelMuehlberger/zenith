@@ -45,6 +45,9 @@ class _PlanPageState extends State<PlanPage> {
 
   late final AppLifecycleListener _lifecycle;
 
+  /// "Save workout" closed the page.
+  var _saved = false;
+
   /// Shows notes once the page is gone.
   OverlayState? _overlay;
 
@@ -92,7 +95,7 @@ class _PlanPageState extends State<PlanPage> {
     if (left == null) return;
     showZNote(
       context,
-      left.text,
+      _saved ? '${_controller!.name} saved' : left.text,
       onUndo: () => unawaited(_takeBack(left.undo)),
     );
   }
@@ -107,6 +110,16 @@ class _PlanPageState extends State<PlanPage> {
 
   void _note(String text, {VoidCallback? onUndo}) {
     if (mounted) showZNote(context, text, onUndo: onUndo);
+  }
+
+  /// Keeps a new workout and closes the page, which says so.
+  Future<void> _save() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (!await _controller!.flush() || !mounted) return;
+    // A second tap, or Back in the meantime, has closed it already.
+    if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
+    _saved = true;
+    Navigator.of(context).pop();
   }
 
   Future<void> _start() async {
@@ -233,6 +246,14 @@ class _PlanPageState extends State<PlanPage> {
         final progress = stores.insights.workoutProgress(plan.id);
         final page = ZPage(
           controller: _scroll,
+          bottom: controller.isNew
+              ? ZButton(
+                  'Save workout',
+                  onPressed: controller.stored
+                      ? () => unawaited(_save())
+                      : null,
+                )
+              : null,
           header: ZHeader(
             trailing: ZIconButton(
               ZIcon.moreHorizontal,

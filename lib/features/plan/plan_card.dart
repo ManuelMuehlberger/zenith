@@ -102,6 +102,10 @@ class PlanCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(14, 18, 14, 0),
             child: ZButton(
               plan.exercises.isEmpty ? 'Add exercises' : 'Start workout',
+              // Beside "Save workout" of a new one, starting steps back.
+              kind: controller.isNew && plan.exercises.isNotEmpty
+                  ? ZButtonKind.second
+                  : ZButtonKind.main,
               onColor: true,
               onOrange: plan.color == CoverColor.orange,
               onDark: dark,

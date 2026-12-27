@@ -74,6 +74,25 @@ void main() {
     expect(find.text('Start workout'), findsNothing);
   });
 
+  testWidgets('starting is the second button of a new workout', (tester) async {
+    final controller = controllerOf(sampleStores(), planId: null);
+    controller.addExercises(['bench-press']);
+
+    await pumpZ(
+      tester,
+      PlanCard(
+        controller: controller,
+        onCover: () {},
+        onStart: () {},
+        onAdd: () {},
+      ),
+    );
+
+    final button = tester.widget<ZButton>(find.byType(ZButton));
+    expect((button.label, button.kind), ('Start workout', ZButtonKind.second));
+    await stored(tester);
+  });
+
   testWidgets('takes the colour of the cover', (tester) async {
     final stores = sampleStores();
     final controller = controllerOf(stores);
