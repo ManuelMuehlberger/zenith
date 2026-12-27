@@ -4,7 +4,6 @@ import '../../domain/wording.dart';
 // The words the overview needs beyond the shared wording.
 
 const noRecentWorkoutsText = 'No workouts in the last 7 days';
-const noGainsText = 'No gains yet';
 const notTrainedText = 'Not trained lately';
 
 /// Under a cover: `Today`, `Yesterday`, else `Wed 16`.

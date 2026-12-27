@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/muscle.dart';
-import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
 
 import 'insights_harness.dart';
@@ -26,7 +25,6 @@ void main() {
       'Leg day',
     ]);
     expect(data.minutes, 166);
-    expect(data.topGain, (name: 'Lat pulldown', change: '+2.5 kg'));
     expect(data.dots.weeks, isEmpty);
     expect(data.firstWeek, isFalse);
     expect(data.trainedStrength, isTrue);
@@ -39,7 +37,6 @@ void main() {
     expect(data.workouts, hasLength(11));
     expect(data.averageMinutes, 55);
     expect(data.lessTrained, [Muscle.chest]);
-    expect(data.topGain, isNull);
     expect(data.recentStrength.first.date, DateTime(2026, 11, 24));
     expect(data.recentStrength.last, data.strength.together.last);
   });
@@ -63,7 +60,6 @@ void main() {
 
     expect(first.frame, Timeframe.days7);
     expect(first.firstWeek, isTrue);
-    expect(first.topGain, isNull);
     expect(empty.frame, Timeframe.days7);
     expect(empty.hasHistory, isFalse);
     expect(empty.firstWeek, isFalse);
@@ -77,7 +73,6 @@ void main() {
 
     expect(data.workouts, isEmpty);
     expect(data.averageMinutes, 0);
-    expect(data.topGain, isNull);
     expect(data.trainedStrength, isFalse);
   });
 
@@ -90,21 +85,13 @@ void main() {
     expect(data.dots.weeks, hasLength(26));
   });
 
-  test('names no step between two weights that look the same', () {
-    final stores = sampleStores();
-    final insights = _SameLooking(stores.insights);
-
-    final data = read(Timeframe.days7, withInsights(stores, insights));
-
-    expect(data.topGain, isNull);
-  });
-
-  test('writes the largest step in pounds', () async {
-    final stores = sampleStores();
-    await useLb(stores);
-
-    // 115.5 lb and then 121.5 lb, as both are written.
-    expect(read(Timeframe.days7, stores).topGain?.change, '+6 lb');
+  test('reads the rings for 7 days only, and only with weights', () async {
+    expect(read().rings!.muscles, hasLength(Muscle.values.length));
+    expect(read(Timeframe.weeks4).rings, isNull);
+    expect(
+      read(Timeframe.days7, sampleStores(SampleVariant.empty)).rings,
+      isNull,
+    );
   });
 
   test('All is offered in the first week, the longer spans are not', () {
@@ -117,25 +104,4 @@ void main() {
       Timeframe.days7,
     );
   });
-}
-
-/// Every exercise went from 60 to 60.05 kg with the same repetitions.
-class _SameLooking extends FakeInsights {
-  _SameLooking(super.real);
-
-  @override
-  ExerciseReport exercise(String exerciseId, Timeframe frame) {
-    final report = super.exercise(exerciseId, frame);
-    ExerciseSession session(double kg) => ExerciseSession(
-      workout: report.sessions.last.workout,
-      sets: const [],
-      best: SetEntry.strength(reps: 8, kg: kg),
-      oneRepMaxKg: kg,
-      inFrame: true,
-    );
-    return ExerciseReport(
-      exercise: report.exercise,
-      sessions: [session(60), session(60.05)],
-    );
-  }
 }
