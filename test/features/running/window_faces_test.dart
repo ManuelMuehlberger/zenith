@@ -38,4 +38,19 @@ void main() {
     expect(find.byType(NumberField), findsNWidgets(2));
     expect(find.text('Skip'), findsNothing);
   });
+
+  testWidgets('the sheet of a coming set shows its values', (tester) async {
+    final page = await Running.pump(tester);
+    final semantics = tester.ensureSemantics();
+    await page.tap('Set 3, 40 kg × 6');
+
+    await tester.tap(find.bySemanticsLabel('Reps').last);
+    await tester.pumpAndSettle();
+
+    final field = tester.widget<NumberField>(
+      find.byWidgetPredicate((w) => w is NumberField && w.label == 'Reps'),
+    );
+    expect((field.value, field.open), (6, true));
+    semantics.dispose();
+  });
 }

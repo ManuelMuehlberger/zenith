@@ -72,9 +72,13 @@ class SetLineRow extends StatelessWidget {
     this.value,
     this.note,
     this.keepsNote = false,
+    this.open,
     super.key,
   });
   final String text;
+
+  /// Whether what the arrow at the right end opens is open. Null without one.
+  final bool? open;
 
   /// What a screen reader says.
   final String label;
@@ -100,6 +104,7 @@ class SetLineRow extends StatelessWidget {
         children: [
           mark ?? const SizedBox(width: markSize),
           Expanded(child: _words(context)),
+          if (open case final open?) SetArrow(open: open),
         ],
       ),
     );
@@ -113,7 +118,8 @@ class SetLineRow extends StatelessWidget {
     }
     return ZTap(
       label: label,
-      value: note == null ? value : '$value, $note',
+      value: note == null ? value : [?value, note].join(', '),
+      expanded: open,
       onDark: true,
       corner: ZSize.iconCorner,
       onTap: onTap,
@@ -175,10 +181,30 @@ double _widthOf(BuildContext context, String words, TextStyle style) {
   return width;
 }
 
+/// The arrow that says a set opens, and turns while it is open.
+// policy: allow-public-api rows and the circle of the set that is up
+class SetArrow extends StatelessWidget {
+  const SetArrow({required this.open, this.size = 20, super.key});
+  final bool open;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => AnimatedRotation(
+    turns: open ? 0.5 : 0,
+    duration: ZMotion.calm(context) ? Duration.zero : ZMotion.fold,
+    child: ZGlyph(ZIcon.down, size: size, color: context.z.onNightSoft),
+  );
+}
+
 /// The room a button of 44 takes beside the circle in it.
 const _around = (ZSize.touch - markSize) / 2;
 
-/// The circle of the active set, which changes its kind, and beside it "Goal"
+/// Before and after the arrow beside the circle.
+const _beforeArrow = 2.0;
+const _afterArrow = 4.0;
+
+/// The circle of the active set with its arrow, which opens its small line,
+/// and beside it "Goal"
 /// and "Last time", small, so that they never look like something to enter. A
 /// warm-up or wind-down says what it is, and "Last time" where that fits. Its
 /// padding at the left is that of the card less the room of the button.
@@ -189,7 +215,8 @@ class GoalLine extends StatelessWidget {
     required this.name,
     required this.goal,
     required this.stacked,
-    required this.onKind,
+    required this.open,
+    required this.onToggle,
     this.last,
     super.key,
   });
@@ -203,7 +230,10 @@ class GoalLine extends StatelessWidget {
   final String goal;
   final String? last;
   final bool stacked;
-  final ValueChanged<SetKind> onKind;
+
+  /// Whether the small line with the kinds is open.
+  final bool open;
+  final VoidCallback onToggle;
 
   static const inset = cardPad - _around;
 
@@ -211,17 +241,38 @@ class GoalLine extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     spacing: markGap - _around,
     children: [
-      ZSetKindButton(
-        kind: kind,
-        number: number,
-        name: name,
-        onDark: true,
-        onChanged: onKind,
-      ),
+      _circle(context),
       Expanded(
         child: kind == SetKind.normal ? _goal(context) : _named(context),
       ),
     ],
+  );
+
+  Widget _circle(BuildContext context) => ZTap(
+    label: '$name, change the kind of set',
+    expanded: open,
+    onDark: true,
+    corner: ZSize.touch / 2,
+    onTap: onToggle,
+    child: SizedBox(
+      height: ZSize.touch,
+      child: Padding(
+        padding: const EdgeInsets.only(left: _around, right: _afterArrow),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: _beforeArrow,
+          children: [
+            ZSetCircle(
+              kind: kind,
+              number: number,
+              ink: context.z.onAccent,
+              fill: context.z.accent,
+            ),
+            SetArrow(open: open, size: goalArrow),
+          ],
+        ),
+      ),
+    ),
   );
 
   Widget _goal(BuildContext context) {

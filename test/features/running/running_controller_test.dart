@@ -267,6 +267,31 @@ void main() {
     expect(drawn, 1);
   });
 
+  test('shows what a coming set was turned to before it is stored', () async {
+    start(SampleVariant.running);
+    final exercise = controller.workout!.exercises[1];
+    final set = exercise.sets.last;
+    expect(controller.isAhead(exercise.id, set), isTrue);
+    expect(controller.isAhead(exercise.id, exercise.sets[1]), isFalse);
+    expect(controller.isAhead(exercise.id, exercise.sets.first), isFalse);
+
+    controller.enter(
+      exercise.id,
+      set,
+      const SetEntry.strength(reps: 9, kg: 45),
+    );
+    expect(controller.entryOf(set).kg, 45);
+    await Future<void>.delayed(Duration.zero);
+
+    final changed = controller.setOf(exercise.id, set.id)!;
+    expect((changed.planned.kg, changed.planned.reps), (45, 9));
+    expect(stores.session.draftOf(changed), isNull);
+
+    final up = exercise.sets[1];
+    controller.enter(exercise.id, up, const SetEntry.strength(reps: 2, kg: 45));
+    expect(stores.session.draftOf(up)!.reps, 2);
+  });
+
   testWidgets('the great jump goes with its removed set', (tester) async {
     start(SampleVariant.running);
     greatJump((stores.session as SampleSessionStore).data, logged: 0);

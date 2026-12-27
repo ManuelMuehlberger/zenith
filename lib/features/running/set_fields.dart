@@ -23,6 +23,8 @@ class SetFields extends StatelessWidget {
   final SessionSet set;
   final double height;
 
+  void _enter(SetEntry entry) => face.controller.enter(exercise.id, set, entry);
+
   void _open(ValueKind kind) => face.onPick(
     ValuePick(exerciseId: exercise.id, setId: set.id, kind: kind),
   );
@@ -61,9 +63,10 @@ class SetFields extends StatelessWidget {
                     open: face.picks(set, ValueKind.weight),
                     onChanged: (value) {
                       // What was tapped onto the bar no longer says the weight.
-                      controller.keepPlates(exercise.id, null);
-                      controller.change(
-                        set,
+                      if (!controller.isAhead(exercise.id, set)) {
+                        controller.keepPlates(exercise.id, null);
+                      }
+                      _enter(
                         SetEntry.strength(
                           reps: controller.entryOf(set).reps,
                           kg: value / weightIn(1, unit),
@@ -84,8 +87,7 @@ class SetFields extends StatelessWidget {
                     label: 'Reps',
                     height: height,
                     open: face.picks(set, ValueKind.reps),
-                    onChanged: (value) => controller.change(
-                      set,
+                    onChanged: (value) => _enter(
                       SetEntry.strength(
                         reps: value.round(),
                         kg: controller.entryOf(set).kg,

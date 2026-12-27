@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/set_kind.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/training/number_field.dart';
 
@@ -17,6 +18,20 @@ const cardTopPad = 18.0;
 /// The circle with the number of a set, and the room beside it.
 const markSize = 28.0;
 const markGap = 14.0;
+
+/// The arrow beside the circle of the set that is up.
+const goalArrow = 16.0;
+
+/// Around the fields of an open coming set, and between them and its small
+/// line.
+const openSetPad = 10.0;
+const openSetGap = 6.0;
+
+/// A kind in the small line: the room beside and around its word, and between
+/// two of them.
+const _chipSides = 26.0;
+const _chipEnds = 14.0;
+const _chipGap = 2.0;
 
 /// The room for the dots of the exercise options beside the name.
 const _options = 34.0;
@@ -114,6 +129,31 @@ class CardSizes {
   /// The gap above the button, the button and the room below it.
   double get foot => button + 40;
 
+  /// The small line with the kinds of a set, which wraps with large text.
+  /// With [bin] the bin takes its room at the right end.
+  double kinds({required bool bin}) {
+    final room = _inner - (bin ? ZSize.touch : 0);
+    var height = 0.0;
+    var row = 0.0;
+    var used = 0.0;
+    for (final kind in SetKind.values) {
+      final text = _measure(
+        kind.label,
+        ZText.smallStrong,
+        width: max(0, room - _chipSides),
+      );
+      final width = max(ZSize.touch, text.width + _chipSides);
+      if (used > 0 && used + _chipGap + width > room) {
+        height += row;
+        row = 0;
+        used = 0;
+      }
+      used += (used > 0 ? _chipGap : 0) + width;
+      row = max(row, max(ZSize.touch, text.height + _chipEnds));
+    }
+    return height + row;
+  }
+
   /// A set that is not the active one. With many sets they stand closer.
   double setLine(int sets) =>
       max(sets > 5 ? 42 : 48, line(ZText.label) + (sets > 5 ? 8 : 16));
@@ -123,7 +163,7 @@ class CardSizes {
     if (last == null) return false;
     final width =
         _measure(goal, ZText.small).width + _measure(last, ZText.small).width;
-    return width + 20 > _inner - markSize - markGap;
+    return width + 20 > _inner - markSize - goalArrow - markGap;
   }
 
   /// The line with "Goal" and "Last time".

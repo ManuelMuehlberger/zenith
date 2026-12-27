@@ -20,6 +20,7 @@ class ZTap extends StatelessWidget {
     this.repeats = false,
     this.selected,
     this.toggled,
+    this.expanded,
     this.actions,
     super.key,
   });
@@ -35,6 +36,9 @@ class ZTap extends StatelessWidget {
   final bool repeats;
   final bool? selected;
 
+  /// Set for a row that opens in place.
+  final bool? expanded;
+
   /// Set for a switch, which is then not read as a button.
   final bool? toggled;
 
@@ -49,6 +53,7 @@ class ZTap extends StatelessWidget {
     enabled: onTap != null,
     selected: selected,
     toggled: toggled,
+    expanded: expanded,
     label: label,
     value: value,
     onTap: onTap,

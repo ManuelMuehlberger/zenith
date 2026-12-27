@@ -80,7 +80,8 @@ void main() {
         goal: '40 kg × 8',
         last: '37.5 kg × 8',
         stacked: true,
-        onKind: (_) {},
+        open: false,
+        onToggle: () {},
       ),
     );
 
@@ -136,7 +137,8 @@ void main() {
           goal: '20 kg × 10',
           last: '20 kg × 10',
           stacked: false,
-          onKind: (_) {},
+          open: false,
+          onToggle: () {},
         ),
       ),
     );

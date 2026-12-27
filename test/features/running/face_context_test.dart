@@ -1,3 +1,4 @@
+import 'package:zenith/ui/controls.dart';
 import 'package:zenith/features/running/best_views.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/ui/training/number_field.dart';
@@ -30,5 +31,19 @@ void main() {
     await Running.pump(tester, resting: true);
 
     expect(find.byType(BreakMedal), findsNothing);
+  });
+
+  testWidgets('only one row is open, also over exercises', (tester) async {
+    final page = await Running.pump(tester);
+    final semantics = tester.ensureSemantics();
+
+    await page.tap('Set 2, change the kind of set');
+    await page.tap('Bench press');
+    await page.tap('Set 4, change the kind of set');
+    expect(find.byType(ZSetKinds), findsOneWidget);
+    await page.tap('Overhead press');
+
+    expect(find.byType(ZSetKinds), findsNothing);
+    semantics.dispose();
   });
 }

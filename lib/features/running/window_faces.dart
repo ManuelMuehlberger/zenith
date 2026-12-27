@@ -24,16 +24,19 @@ List<CardFace> windowFaces(
 ];
 
 CardFace _faceOf(FaceContext face, SessionExercise exercise, RestTimer? rest) {
-  final set = face.activeSet(exercise);
-  final picked = set != null && face.pick?.setId == set.id;
+  final up = face.activeSet(exercise);
+  // The set of the open sheet, which can be a coming one.
+  final set = exercise.sets.where((s) => s.id == face.pick?.setId).firstOrNull;
   if (rest != null) {
     // The weight of the next set can be changed ahead.
-    return picked && face.pick?.kind == ValueKind.weight
+    return set != null &&
+            set.id == up?.id &&
+            face.pick?.kind == ValueKind.weight
         ? pickFace(face, exercise, set)
         : breakFace(face, exercise, rest);
   }
   if (exercise.exercise.kind == ExerciseKind.cardio) {
     return cardioFace(face, exercise);
   }
-  return picked ? pickFace(face, exercise, set) : setsFace(face, exercise);
+  return set != null ? pickFace(face, exercise, set) : setsFace(face, exercise);
 }

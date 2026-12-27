@@ -505,4 +505,20 @@ void main() {
     expect(_backdrop, findsNothing);
     expect(find.byType(ValuePanel), findsNothing);
   });
+
+  testWidgets('a number picked for a coming set is stored', (tester) async {
+    final page = await Running.pump(tester);
+    final semantics = tester.ensureSemantics();
+    await page.tap('Set 3, 40 kg × 6');
+    await tester.tap(find.bySemanticsLabel('Reps').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(_number('10'));
+    await tester.pumpAndSettle();
+
+    final sets = page.named('Overhead press').sets;
+    expect((sets[2].planned.reps, sets[2].hasOwnReps), (10, true));
+    expect(page.stores.session.draftOf(sets[1]), isNull);
+    semantics.dispose();
+  });
 }

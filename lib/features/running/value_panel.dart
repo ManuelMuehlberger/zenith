@@ -106,7 +106,8 @@ class ValuePanel extends StatelessWidget {
         count: _gridReps,
         chosen: controller.entryOf(set).reps,
         noun: 'rep',
-        onPick: (reps) => controller.change(
+        onPick: (reps) => controller.enter(
+          pick.exerciseId,
           set,
           SetEntry.strength(reps: reps, kg: controller.entryOf(set).kg),
         ),
@@ -227,12 +228,20 @@ class _Weight extends StatelessWidget {
     dumbbells: controller.dumbbells,
     onChanged: _change,
     // What was tapped onto the bar no longer says the weight.
-    onStep: () => controller.keepPlates(exercise.id, null),
+    onStep: () => _keepPlates(null),
     onDone: onDone,
     picker: (room) => _picker(context, room),
   );
 
-  void _change(double kg) => controller.change(
+  /// The plates of the exercise are those of the set that is up.
+  bool get _ahead => controller.isAhead(exercise.id, set);
+
+  void _keepPlates(List<double>? plates) {
+    if (!_ahead) controller.keepPlates(exercise.id, plates);
+  }
+
+  void _change(double kg) => controller.enter(
+    exercise.id,
     set,
     SetEntry.strength(reps: controller.entryOf(set).reps, kg: kg),
   );
@@ -260,8 +269,8 @@ class _Weight extends StatelessWidget {
               ? profile?.platesOffKg
               : profile?.platesOffLb) ??
           const [],
-      plates: controller.session.platesOf(exercise.id),
-      onPlates: (plates) => controller.keepPlates(exercise.id, plates),
+      plates: _ahead ? null : controller.session.platesOf(exercise.id),
+      onPlates: _keepPlates,
       dumbbells: controller.dumbbells,
       onDumbbells: () => showDumbbellSizesSheet(
         context,

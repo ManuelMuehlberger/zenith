@@ -1,3 +1,4 @@
+import 'package:zenith/features/running/open_set.dart';
 import 'package:zenith/features/running/best_views.dart';
 import '../../helpers/medals.dart';
 import 'new_best_harness.dart';
@@ -364,5 +365,17 @@ void main() {
     await page.tap('Lateral raise');
 
     expect(find.byType(BreakMedal), findsNothing);
+  });
+
+  testWidgets('an open row stays while the exercise is away', (tester) async {
+    final page = await Running.pump(tester);
+    final semantics = tester.ensureSemantics();
+    await page.tap('Set 3, 40 kg × 6');
+
+    await page.tap('Bench press');
+    await page.tap('Overhead press');
+
+    expect(find.byType(OpenSetFields), findsOneWidget);
+    semantics.dispose();
   });
 }

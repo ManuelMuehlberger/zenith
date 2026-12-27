@@ -152,6 +152,23 @@ void main() {
     await page.expireNotes();
   });
 
+  testWidgets('the bin of an open set can be undone after rolling away', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester);
+    final semantics = tester.ensureSemantics();
+    final ids = [for (final s in page.named('Overhead press').sets) s.id];
+
+    await page.tap('Set 3, 40 kg × 6');
+    await page.tap('Remove set 3');
+    await page.tap('Bench press');
+    await page.tap('Undo');
+
+    expect([for (final s in page.named('Overhead press').sets) s.id], ids);
+    await page.expireNotes();
+    semantics.dispose();
+  });
+
   testWidgets('removing the last open set moves on', (tester) async {
     final page = await Running.pump(tester);
 

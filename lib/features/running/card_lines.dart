@@ -1,3 +1,5 @@
+import 'dart:math';
+
 /// One line of the sets in the card.
 sealed class CardLine {
   const CardLine();
@@ -21,7 +23,7 @@ class MoreLine extends CardLine {
   final int count;
 }
 
-/// The lines of the sets in [room]. The [active] set stays. When not all fit,
+/// The lines of the sets in [room]. The [active] set and the [open] one stay. When not all fit,
 /// logged ones fold into one line, then following ones into another. What
 /// still does not fit is scrolled.
 List<CardLine> cardLines({
@@ -30,6 +32,7 @@ List<CardLine> cardLines({
   required double room,
   required double lineHeight,
   required double activeHeight,
+  int? open,
 }) {
   final all = [for (var i = 0; i < logged.length; i++) SetLine(i)];
   double height(int lines) => activeHeight + (lines - 1) * lineHeight;
@@ -51,10 +54,13 @@ List<CardLine> cardLines({
 
   final at = folded.indexWhere((l) => l is SetLine && l.index == active);
   final after = folded.length - at - 1;
-  if (after < 2) return folded;
+  // How far the lines after the active set must go to hold the open one.
+  final held = folded.indexWhere((l) => l is SetLine && l.index == open);
+  final keep = max(0, held - at);
+  if (after - keep < 2) return folded;
   // The line "and N more" takes the place of one set.
   var shown = after - 2;
-  while (shown > 0 && height(at + shown + 2) > room) {
+  while (shown > keep && height(at + shown + 2) > room) {
     shown--;
   }
   return [...folded.take(at + 1 + shown), MoreLine(after - shown)];

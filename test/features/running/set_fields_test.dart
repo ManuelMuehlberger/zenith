@@ -121,4 +121,24 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('only one wheel is open beside two pairs of fields', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester);
+    final semantics = tester.ensureSemantics();
+    await page.tap('Set 3, 40 kg × 6');
+    final up = tester.getRect(find.bySemanticsLabel('Weight').first);
+    final coming = tester.getRect(find.bySemanticsLabel('Reps').last);
+
+    await tester.tapAt(up.centerRight - const Offset(24, 0));
+    await tester.pumpAndSettle();
+    expect(find.byType(NumberWheel), findsOneWidget);
+
+    // A tap on the other arrows only closes it.
+    await tester.tapAt(coming.centerRight - const Offset(24, 0));
+    await tester.pumpAndSettle();
+    expect(find.byType(NumberWheel), findsNothing);
+    semantics.dispose();
+  });
 }

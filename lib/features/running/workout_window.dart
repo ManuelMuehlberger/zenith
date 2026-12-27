@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/semantics.dart';
@@ -11,6 +12,7 @@ import 'card_face.dart';
 import 'card_shell.dart';
 import 'card_sizes.dart';
 import 'face_context.dart';
+import 'menu_sheets.dart';
 import 'move_order.dart';
 import 'new_best.dart';
 import 'row_mover.dart';
@@ -79,6 +81,10 @@ class WorkoutWindow extends StatefulWidget {
 class _WorkoutWindowState extends State<WorkoutWindow>
     with SingleTickerProviderStateMixin {
   final _unfolded = <String>{};
+
+  /// One row at a time, forgotten once its set is logged, removed or another
+  /// one is up.
+  OpenRow? _open;
   final _window = LayerLink();
 
   /// Stays bright while a sheet darkens the page.
@@ -227,21 +233,61 @@ class _WorkoutWindowState extends State<WorkoutWindow>
     return _height - above - _below - MediaQuery.paddingOf(context).bottom;
   }
 
+  FaceContext _face(CardSizes sizes, double room, String? open) => FaceContext(
+    controller: widget.controller,
+    sizes: sizes,
+    room: room,
+    pick: widget.pick,
+    onPick: widget.onPick,
+    onOptions: widget.onOptions,
+    onOpen: widget.onOpen,
+    unfolded: _unfolded,
+    onUnfold: (id) => setState(() => _unfolded.add(id)),
+    open: open,
+    onToggle: (exercise, set) => _toggle(sizes, exercise, set),
+    onClose: () => setState(() => _open = null),
+    onRemove: _removeSet,
+    best: breakBest(widget.controller, widget.rest),
+  );
+
+  /// The open row, as long as its set is as it was.
+  String? _openSet(FaceContext face) {
+    for (final exercise in _exercises) {
+      for (final set in exercise.sets) {
+        if (face.rowOf(exercise, set) == _open) return set.id;
+      }
+    }
+    _open = null;
+    return null;
+  }
+
+  void _toggle(CardSizes sizes, SessionExercise exercise, SessionSet set) {
+    final row = _face(sizes, 0, null).rowOf(exercise, set);
+    setState(() => _open = _open?.setId == set.id ? null : row);
+  }
+
+  void _removeSet(String exerciseId, String setId) {
+    final exercise = widget.controller.exercise(exerciseId);
+    final at = exercise?.sets.indexWhere((s) => s.id == setId) ?? -1;
+    if (at < 0) return;
+    final name = setName(exercise!.kinds, at);
+    unawaited(
+      removeSetNoted(
+        context,
+        widget.controller,
+        exerciseId,
+        name,
+        setId: setId,
+      ),
+    );
+  }
+
   List<CardFace> _faces(BuildContext context, double width, double rowSlot) {
     final sizes = CardSizes(context, cardWidth: width - 2 * ZSize.margin);
+    final room = _room(_shown, rowSlot);
+    final open = _openSet(_face(sizes, room, null));
     final faces = windowFaces(
-      FaceContext(
-        controller: widget.controller,
-        sizes: sizes,
-        room: _room(_shown, rowSlot),
-        pick: widget.pick,
-        onPick: widget.onPick,
-        onOptions: widget.onOptions,
-        onOpen: widget.onOpen,
-        unfolded: _unfolded,
-        onUnfold: (id) => setState(() => _unfolded.add(id)),
-        best: breakBest(widget.controller, widget.rest),
-      ),
+      _face(sizes, room, open),
       _exercises,
       rest: widget.rest,
       onAdd: widget.onAdd,

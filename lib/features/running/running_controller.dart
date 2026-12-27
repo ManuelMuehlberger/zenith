@@ -31,6 +31,9 @@ class RunningController extends ChangeNotifier {
   final ValueChanged<String> onError;
 
   final _Drafts _drafts = _Drafts();
+
+  /// What was entered for a coming set and is still being stored.
+  final _pending = <String, SetEntry>{};
   final _bests = <String, ExerciseBest?>{};
 
   /// Kept beyond the page, so that a break that is opened again still has its
@@ -123,7 +126,7 @@ class RunningController extends ChangeNotifier {
 
   /// The values [set] shows while it has the wheels.
   SetEntry entryOf(SessionSet set) =>
-      session.draftOf(set) ?? set.logged ?? _startOf(set);
+      _pending[set.id] ?? session.draftOf(set) ?? set.logged ?? _startOf(set);
 
   /// See [strengthStart]. Cardio starts as it was planned.
   SetEntry _startOf(SessionSet set) {
@@ -144,6 +147,21 @@ class RunningController extends ChangeNotifier {
     session.keepDraft(set, entry);
     _drafts._changed();
   }
+
+  /// Whether [set] is still to come, after the one with the wheels.
+  bool isAhead(String exerciseId, SessionSet set) {
+    final exercise = this.exercise(exerciseId);
+    return exercise != null &&
+        set.logged == null &&
+        activeSet(exercise)?.id != set.id;
+  }
+
+  /// Takes what a field or picker says: for a coming set it is stored at once,
+  /// else it stays on the wheels until it is logged or saved.
+  void enter(String exerciseId, SessionSet set, SetEntry entry) =>
+      isAhead(exerciseId, set)
+      ? unawaited(changeAhead(exerciseId, set, entry))
+      : change(set, entry);
 
   /// Opens a logged set for correcting.
   void correct(SessionSet set) {
@@ -311,11 +329,16 @@ class RunningController extends ChangeNotifier {
     SessionSet set,
     SetEntry entry,
   ) async {
-    await _run(
+    // The wheel turns on before this is stored.
+    _pending[set.id] = entry;
+    _drafts._changed();
+    final done = await _run(
       () => session.changeSet(exerciseId, set.id, entry),
       "Couldn't change the set",
     );
-    _drafts._changed();
+    if (identical(_pending[set.id], entry)) _pending.remove(set.id);
+    // The fields go back to what is stored.
+    if (!done && !_disposed) _drafts._changed();
   }
 
   Future<void> add(ExerciseInfo exercise) =>

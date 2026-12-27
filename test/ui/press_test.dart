@@ -54,6 +54,27 @@ void main() {
     expect(find.text('Up'), findsOneWidget);
   });
 
+  testWidgets('what opens in place says whether it is open', (tester) async {
+    final semantics = tester.ensureSemantics();
+    for (final open in [false, true]) {
+      await pumpZ(
+        tester,
+        ZTap(
+          label: 'Set 3',
+          expanded: open,
+          corner: 0,
+          onTap: () {},
+          child: const SizedBox.square(dimension: 44),
+        ),
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Set 3')),
+        isSemantics(hasExpandedState: true, isExpanded: open),
+      );
+    }
+    semantics.dispose();
+  });
+
   testWidgets('a button is its own node beside text', (tester) async {
     await pumpZ(
       tester,
