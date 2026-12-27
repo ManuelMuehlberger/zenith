@@ -269,6 +269,35 @@ void main() {
     });
   });
 
+  group('removing a set', () {
+    test('takes the last open one out, and puts it back', () async {
+      await service.startWorkout(twoExercises());
+      final exercise = service.currentSession!.exercises.first;
+
+      final removed = await service.removeSet(exercise.id);
+
+      expect(service.currentSession!.exercises.first.sets, hasLength(1));
+      expect(await countRows('WorkoutSet'), 2);
+      await service.restoreSet(removed!);
+      // A second time changes nothing.
+      await service.restoreSet(removed);
+      expect(
+        service.currentSession!.exercises.first.sets.map((set) => set.id),
+        exercise.sets.map((set) => set.id),
+      );
+      expect(await countRows('WorkoutSet'), 3);
+    });
+
+    test('does nothing to the only set', () async {
+      await service.startWorkout(twoExercises());
+      final exercise = service.currentSession!.exercises.last;
+
+      expect(await service.removeSet(exercise.id), isNull);
+      expect(await service.removeSet('gone'), isNull);
+      expect(await countRows('WorkoutSet'), 3);
+    });
+  });
+
   group('completing', () {
     final startedAt = DateTime(2026, 6, 1, 12);
 

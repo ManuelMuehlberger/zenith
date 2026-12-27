@@ -120,6 +120,12 @@ class RunningWorkout {
   final DateTime? lastLoggedAt;
 }
 
+/// The set that "Remove a set" takes out: the last one that is not logged. Null
+/// when there is none, or when it is the only set of [exercise].
+SessionSet? removableSet(SessionExercise exercise) => exercise.sets.length < 2
+    ? null
+    : exercise.sets.where((set) => set.logged == null).lastOrNull;
+
 /// Counts from absolute times, so it stays right when the app was suspended.
 class RestTimer {
   const RestTimer({required this.startedAt, required this.endsAt});

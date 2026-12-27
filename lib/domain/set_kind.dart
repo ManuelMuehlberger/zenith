@@ -91,6 +91,24 @@ int placeOfNewSet(List<SetKind> kinds) {
   return windDown < 0 ? kinds.length : windDown;
 }
 
+/// Where a set of [kind] joins an exercise of a running workout, which holds
+/// sets of [kinds], [open] where not logged: a further normal one as
+/// [placeOfNewSet], a warm-up before the first open normal set, else before the
+/// first open one, a wind-down at the end.
+int placeOfAddedSet(
+  List<SetKind> kinds,
+  SetKind kind, {
+  required List<bool> open,
+}) {
+  if (kind == SetKind.normal) return placeOfNewSet(kinds);
+  if (kind == SetKind.windDown) return kinds.length;
+  for (var i = 0; i < kinds.length; i++) {
+    if (open[i] && kinds[i] == SetKind.normal) return i;
+  }
+  final first = open.indexOf(true);
+  return first < 0 ? kinds.length : first;
+}
+
 /// [sets] with one more normal set, like the last normal one. Without any it is
 /// like [fallback].
 List<SetEntry> withNewSet(List<SetEntry> sets, {required SetEntry fallback}) {

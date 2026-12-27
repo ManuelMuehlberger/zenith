@@ -587,9 +587,49 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   }
 
   @override
-  Future<void> addSet(String exerciseId) async {
-    await _service.addSet(exerciseId, takeOverLoggedWeight: true);
+  Future<void> addSet(
+    String exerciseId, {
+    SetKind kind = SetKind.normal,
+  }) async {
+    await _service.addSet(
+      exerciseId,
+      takeOverLoggedWeight: true,
+      kind: kind,
+      start: kind == SetKind.normal ? null : _lastOf(exerciseId, kind),
+    );
     await _remember();
+  }
+
+  /// What the new warm-up or wind-down did last time.
+  ({int reps, double weight})? _lastOf(String exerciseId, SetKind kind) {
+    final exercise = _exercise(exerciseId);
+    if (exercise == null) return null;
+    final kinds = exercise.kinds;
+    final place = placeOfAddedSet(
+      kinds,
+      kind,
+      open: [for (final set in exercise.sets) set.logged == null],
+    );
+    final last = sameSetOf(
+      _last[exercise.exercise.id] ?? const [],
+      [...kinds]..insert(place, kind),
+      place,
+    );
+    return last == null ? null : (reps: last.reps, weight: last.kg);
+  }
+
+  @override
+  Future<Undo> removeSet(String exerciseId) async {
+    final exercise = _exercise(exerciseId);
+    final set = exercise == null ? null : removableSet(exercise);
+    if (set != null) _drafts.drop([set]);
+    final removed = await _service.removeSet(exerciseId);
+    await _remember();
+    return () async {
+      if (removed == null) return;
+      await _service.restoreSet(removed);
+      await _remember();
+    };
   }
 
   @override

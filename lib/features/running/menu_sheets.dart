@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../domain/exercise.dart';
+import '../../domain/session.dart';
+import '../../domain/set_kind.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/icons.dart';
 import '../../ui/surfaces.dart';
@@ -15,8 +17,8 @@ Set<String> _inWorkout(RunningController controller) => {
   for (final e in controller.workout?.exercises ?? const []) e.exercise.id,
 };
 
-/// Do later, switch out, add a set, remove from today. Changes here never
-/// change the plan.
+/// Do later, switch out, the sets, remove from today. Changes here never change
+/// the plan.
 void showOptionsSheet(
   BuildContext page,
   RunningController controller,
@@ -41,13 +43,7 @@ void showOptionsSheet(
       danger: false,
       onTap: () => unawaited(_switchOut(page, controller, exerciseId)),
     ),
-    if (!cardio)
-      (
-        icon: ZIcon.add,
-        text: 'Add a set',
-        danger: false,
-        onTap: () => unawaited(controller.addSet(exerciseId)),
-      ),
+    if (!cardio) ..._setActions(page, controller, exerciseId),
     (
       icon: ZIcon.delete,
       text: 'Remove from today',
@@ -55,6 +51,56 @@ void showOptionsSheet(
       onTap: () => unawaited(_remove(page, controller, exerciseId)),
     ),
   ]);
+}
+
+/// The sets of a strength exercise: one more or less, a warm-up, a wind-down.
+List<_Action> _setActions(
+  BuildContext page,
+  RunningController controller,
+  String exerciseId,
+) {
+  _Action add(ZIcon icon, String text, SetKind kind) => (
+    icon: icon,
+    text: text,
+    danger: false,
+    onTap: () => unawaited(controller.addSet(exerciseId, kind)),
+  );
+  final exercise = controller.exercise(exerciseId);
+  final removable = exercise == null ? null : removableSet(exercise);
+  return [
+    add(ZIcon.add, 'Add a set', SetKind.normal),
+    if (removable != null)
+      (
+        icon: ZIcon.less,
+        text: 'Remove a set',
+        danger: false,
+        onTap: () => unawaited(
+          _removeSet(
+            page,
+            controller,
+            exerciseId,
+            setName(exercise!.kinds, exercise.sets.indexOf(removable)),
+          ),
+        ),
+      ),
+    add(ZIcon.warmUp, 'Add a warm-up', SetKind.warmUp),
+    add(ZIcon.windDown, 'Add a wind-down', SetKind.windDown),
+  ];
+}
+
+Future<void> _removeSet(
+  BuildContext page,
+  RunningController controller,
+  String exerciseId,
+  String name,
+) async {
+  final undo = await controller.removeSet(exerciseId);
+  if (undo == null || !page.mounted) return;
+  showZNote(
+    page,
+    '$name removed',
+    onUndo: () => unawaited(controller.undo(undo)),
+  );
 }
 
 Future<void> _switchOut(

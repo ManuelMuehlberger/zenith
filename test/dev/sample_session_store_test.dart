@@ -333,4 +333,28 @@ void main() {
     await session.addSet(exercise(0).id);
     expect(exercise(0).sets.last.kind, SetKind.normal);
   });
+
+  test('adds a warm-up and a wind-down where they belong', () async {
+    await session.start(push());
+    await session.logSet(exercise(0).id, exercise(0).sets.first.planned);
+    final count = exercise(0).sets.length;
+
+    await session.addSet(exercise(0).id, kind: SetKind.warmUp);
+    await session.addSet(exercise(0).id, kind: SetKind.windDown);
+
+    expect(exercise(0).sets, hasLength(count + 2));
+    expect(exercise(0).sets[1].kind, SetKind.warmUp);
+    expect(exercise(0).sets.last.kind, SetKind.windDown);
+  });
+
+  test('removes the last open set, and undo puts it back', () async {
+    await session.start(push());
+    final ids = [for (final set in exercise(0).sets) set.id];
+
+    final undo = await session.removeSet(exercise(0).id);
+
+    expect(exercise(0).sets.map((set) => set.id), ids.take(ids.length - 1));
+    await undo();
+    expect(exercise(0).sets.map((set) => set.id), ids);
+  });
 }

@@ -169,6 +169,9 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage>
       motion.jumpTo(next);
     } else if (before.current != seen.current && motion.aim > 0) {
       motion.glideTo(current);
+    } else if (seen.done && !before.done) {
+      // The last open set was removed: on to the card that says so.
+      motion.glideTo(next);
     } else if (motion.aim > last) {
       motion.jumpTo(current);
     }
