@@ -401,7 +401,7 @@ Everything in 7.3 to 7.5 is tested against [sample_history.json](design/data/sam
 - **MO1** Motion shows where something comes from or that something was reached. Nothing loops, nothing moves while the user reads. The only exceptions are the rest line, the cover that sinks with the rest on Home and the cardio clock.
 - **MO2** With "reduce motion" every screen shows its end state at once. No replacement effects.
 - **MO3** An animation never blocks input. A tap skips it.
-- **MO4** Haptics: light on each step of a wheel, ruler or stepper; medium when a set is logged, when the workout clicks over to another exercise and when an exercise, workout or folder is picked up to be moved; light when a moved one changes places; strong when rest ends (if switched on) and when a workout is finished. None anywhere else.
+- **MO4** Haptics: light on each step of a wheel, ruler or stepper; medium when a set is logged, when the workout clicks over to another exercise, when a card on Home is held and when an exercise, workout or folder is picked up to be moved; light when a moved one changes places; strong when rest ends (if switched on) and when a workout is finished. None anywhere else.
 - **MO5** While a ruler rolls, the number beside it is the line under the mark, and a light tick goes with the lines that pass. The value that counts is the one it stops at: that one is saved and read out, also when the page is left while the ruler still rolls.
 
 ## 9. Screens
@@ -588,6 +588,7 @@ Pictures: `home`, `home-calendar`, `home-after-workout`, `home-no-plan`, `home-f
   3. 10 days or more without a workout: "Start again, about 50 min", the cover rises from the sea once.
   4. One workout is missing for a weekly goal of 2 or more: "One more makes 3 of 3 this week", the covers of the week as discs and that of the card faint in an outline.
 - Tap on a card opens its page, "Start workout" starts it. The cards for today do the same as their button.
+- **Holding** a card of a workout plan opens a sheet with its name: "Edit workout" opens its page, "Delete workout" deletes at once with Undo (NT2). Screen readers have both as actions of the card. Cards of no plan have nothing to hold.
 - **Volume** is a large body (VO9): "39 sets, last 7 days" with front and back whole, or close "25 sets, upper body, 7 days" and "14 sets, legs, 7 days" with one side. Close, the body fades into the card below the heading and above the words, legs at the sides too, so that no hands float. When Home opens with a close view, the body starts whole and glides there once, later from view to view. A screen reader hears "Volume, 14 sets for legs in the last 7 days" and the sets of each muscle.
 - **Volume** opens the volume page. The medal tile beside it opens achievements: heading, medal or ring, a strong and a small line. A reached medal stands on the colour of its card.
   - "New best": a new best of the last 30 days. "New medal": a milestone of the last 30 days that is newer (same day: the rarest first, as on Achievements).

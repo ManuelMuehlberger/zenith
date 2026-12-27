@@ -1,3 +1,5 @@
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_session_store.dart';
@@ -283,6 +285,97 @@ void main() {
     expect(find.text('Saturday 19 December'), findsOneWidget);
     await tap(RegExp('^November'));
     expect(find.text('50 workouts'), findsNothing);
+  });
+
+  Finder firstCard() => find.byType(DeckCard).first;
+
+  Future<void> hold(WidgetTester tester) async {
+    await tester.longPressAt(
+      tester.getTopLeft(firstCard()) + const Offset(60, 130),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('holding a card of a workout edits it', (tester) async {
+    await pumpHome(tester, sample());
+    await hold(tester);
+    expect(find.text('Delete workout'), findsOneWidget);
+    await tester.tap(find.text('Edit workout'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PlanPage), findsOneWidget);
+  });
+
+  testWidgets('holding a card of a workout deletes it, with Undo', (
+    tester,
+  ) async {
+    final phone = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'HapticFeedback.vibrate') {
+          phone.add('${call.arguments}');
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    final stores = sample();
+    await pumpHome(tester, stores);
+    final plans = [for (final plan in stores.plans.plans) plan.id];
+    final name = tester.widget<DeckCard>(firstCard()).workout.name;
+
+    await hold(tester);
+    expect(phone, ['HapticFeedbackType.mediumImpact']);
+    await tester.tap(find.text('Delete workout'));
+    await tester.pumpAndSettle();
+    expect(stores.plans.plans.length, plans.length - 1);
+    expect(find.text('$name deleted'), findsOneWidget);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect([for (final plan in stores.plans.plans) plan.id], plans);
+  });
+
+  testWidgets('a screen reader can edit and delete it from the card', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final stores = sample();
+    await pumpHome(tester, stores);
+    final name = tester.widget<DeckCard>(firstCard()).workout.name;
+
+    expect(
+      tester.getSemantics(find.bySemanticsLabel(RegExp('^$name')).first),
+      containsSemantics(
+        customActions: const [
+          CustomSemanticsAction(label: 'Edit workout'),
+          CustomSemanticsAction(label: 'Delete workout'),
+        ],
+      ),
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('holding a button of the card does only what it says', (
+    tester,
+  ) async {
+    await pumpHome(tester, sample());
+    await tester.longPress(find.text('Start workout').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Delete workout'), findsNothing);
+    expect(find.byType(RunningWorkoutPage), findsOneWidget);
+  });
+
+  testWidgets('a card of no plan has nothing to hold', (tester) async {
+    final stores = sample(SampleVariant.running);
+    await pumpHome(tester, stores);
+    await hold(tester);
+    expect(find.text('Delete workout'), findsNothing);
   });
 }
 

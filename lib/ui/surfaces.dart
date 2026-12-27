@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/cover.dart';
@@ -312,6 +313,7 @@ class ZCard extends StatelessWidget {
     this.padding,
     this.onTap,
     this.semanticLabel,
+    this.actions,
     super.key,
   }) : _surface = surface;
   final Widget child;
@@ -326,6 +328,9 @@ class ZCard extends StatelessWidget {
   final EdgeInsets? padding;
   final VoidCallback? onTap;
   final String? semanticLabel;
+
+  /// What a screen reader can do with it besides a tap.
+  final Map<CustomSemanticsAction, VoidCallback>? actions;
 
   @override
   Widget build(BuildContext context) {
@@ -367,6 +372,7 @@ class ZCard extends StatelessWidget {
       button: onTap != null,
       label: semanticLabel,
       onTap: onTap,
+      customSemanticsActions: actions,
       child: onTap == null
           ? card
           : ZPress(

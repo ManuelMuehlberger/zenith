@@ -12,6 +12,7 @@ import 'package:zenith/features/home/deck_card.dart';
 import 'package:zenith/features/home/home_data.dart';
 import 'package:zenith/features/home/home_deck.dart';
 import 'package:zenith/theme/palettes.dart';
+import 'package:zenith/features/home/plan_hold_sheet.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/card_art/next_set.dart';
 import 'package:zenith/ui/cover.dart';
@@ -27,6 +28,7 @@ void main() {
     VoidCallback? onOpen,
     VoidCallback? onAction,
     Clock? now,
+    PlanActions? held,
   }) => SizedBox(
     width: 322,
     height: 320,
@@ -35,6 +37,7 @@ void main() {
       onOpen: onOpen ?? () {},
       onAction: onAction ?? () {},
       now: now ?? () => today,
+      held: held,
     ),
   );
 
@@ -46,6 +49,30 @@ void main() {
       await tester.pumpAndSettle();
     }
   }
+
+  testWidgets('held, it shows what can be done with its workout', (
+    tester,
+  ) async {
+    var opened = 0;
+    var deleted = 0;
+    final workout = HomeData.read(sample()).deck.first;
+    await pumpZ(
+      tester,
+      card(
+        workout,
+        onOpen: () => opened++,
+        held: (edit: () {}, delete: () => deleted++),
+      ),
+    );
+    await tester.longPressAt(
+      tester.getTopLeft(find.byType(DeckCard)) + const Offset(60, 130),
+    );
+    await tester.pumpAndSettle();
+    expect(opened, 0);
+    await tester.tap(find.text('Delete workout'));
+    await tester.pumpAndSettle();
+    expect(deleted, 1);
+  });
 
   testWidgets('the card opens, its button starts', (tester) async {
     var opened = 0;
