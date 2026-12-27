@@ -22,6 +22,22 @@ void main() {
     await expectAccessibleTargets(tester);
   });
 
+  testWidgets('a resting row counts down until the break ends', (tester) async {
+    final page = await Running.pump(tester, resting: true);
+    await page.tap('Incline dumbbell');
+    final row = find.byWidgetPredicate(
+      (w) => w is WorkoutRow && w.timer != null,
+    );
+    expect(
+      find.descendant(of: row, matching: find.text('1:12')),
+      findsOneWidget,
+    );
+    await page.pass(const Duration(seconds: 73));
+    await tester.pumpAndSettle();
+    expect(row, findsNothing);
+    expect(page.openName, 'Incline dumbbell');
+  });
+
   testWidgets('the handle steps with arrow keys', (tester) async {
     final steps = <int>[];
     await pumpZ(

@@ -13,10 +13,12 @@ List<CardFace> windowFaces(
   FaceContext face,
   List<SessionExercise> exercises, {
   required RestTimer? rest,
+  required String? restId,
   required VoidCallback onAdd,
   required VoidCallback onFinish,
 }) => [
-  for (final exercise in exercises) _faceOf(face, exercise, rest),
+  for (final exercise in exercises)
+    _faceOf(face, exercise, exercise.id == restId ? rest : null),
   if (exercises.isEmpty)
     emptyFace(face, onAdd: onAdd)
   else

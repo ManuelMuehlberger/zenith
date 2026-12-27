@@ -23,15 +23,21 @@ void main() {
     await expectAccessibleTargets(tester);
   });
 
-  testWidgets('no set can be logged in any exercise while it runs', (
+  testWidgets('a break stays on its row while another exercise can be logged', (
     tester,
   ) async {
     final page = await Running.pump(tester, resting: true);
 
-    await page.tap('Lateral raise');
+    await page.tap('Incline dumbbell');
 
-    expect(find.byType(RestClock), findsOneWidget);
-    expect(find.textContaining('Log set'), findsNothing);
+    expect(find.byType(RestFill), findsNothing);
+    expect(find.text('Skip'), findsNothing);
+    expect(find.text('Log set 1'), findsOneWidget);
+    await page.pass(const Duration(seconds: 10));
+    expect(find.text('1:02'), findsOneWidget);
+    await page.tap('Overhead press');
+    expect(find.text('Skip'), findsOneWidget);
+    expect(find.text('1:02'), findsOneWidget);
   });
 
   testWidgets('"+30 s" extends the rest, "Skip" opens the card', (

@@ -5,6 +5,18 @@ import 'package:zenith/dev/sample_stores.dart';
 import 'running_harness.dart';
 
 void main() {
+  testWidgets('extending a break keeps it on its original card', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester, resting: true);
+    await page.tap('Incline dumbbell');
+    page.stores.session.extendRest();
+    await tester.pumpAndSettle();
+    expect(find.text('Log set 1'), findsOneWidget);
+    await page.tap('Overhead press');
+    expect(find.text('1:42'), findsOneWidget);
+  });
+
   testWidgets('every exercise has its face, and one more when all is done', (
     tester,
   ) async {
