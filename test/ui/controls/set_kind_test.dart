@@ -163,4 +163,92 @@ void main() {
     final other = groundsOf(tester, find.text('Counts for everything')).single;
     expect(current.computeLuminance(), greaterThan(other.computeLuminance()));
   });
+
+  group('the line of kinds', () {
+    Widget line({
+      SetKind kind = SetKind.normal,
+      bool removes = true,
+      bool onDark = false,
+    }) => ZSetKinds(
+      kind: kind,
+      name: 'Set 3',
+      onDark: onDark,
+      onChanged: chosen.add,
+      onRemove: removes ? () => removed++ : null,
+    );
+
+    testWidgets('a tap changes the kind at once, the chosen one does not', (
+      tester,
+    ) async {
+      await pumpZ(tester, line());
+
+      await tester.tap(find.text('Set'));
+      await tester.tap(find.text('Warm-up'));
+      await tester.tap(find.text('Wind-down'));
+
+      expect(chosen, [SetKind.warmUp, SetKind.windDown]);
+    });
+
+    testWidgets('says what counts, which is chosen and what the bin takes', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pumpZ(tester, line(kind: SetKind.warmUp));
+
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Warm-up, does not count')),
+        isSemantics(isButton: true, isSelected: true),
+      );
+      expect(
+        find.bySemanticsLabel('Set, counts for everything'),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel('Wind-down, counts as volume only'),
+        findsOneWidget,
+      );
+      await tester.tap(find.bySemanticsLabel('Remove set 3'));
+      expect(removed, 1);
+      await expectAccessibleTargets(tester);
+      semantics.dispose();
+    });
+
+    testWidgets('has no bin where the set stays', (tester) async {
+      await pumpZ(tester, line(removes: false));
+
+      expect(find.bySemanticsLabel('Remove set 3'), findsNothing);
+    });
+
+    testWidgets('wraps with large text and keeps the bin', (tester) async {
+      await pumpZ(
+        tester,
+        Padding(padding: const EdgeInsets.all(28), child: line()),
+        size: const Size(320, 700),
+        textScale: 2,
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(
+        find.bySemanticsLabel('Remove set 3').hitTestable(),
+        findsOneWidget,
+      );
+      expect(
+        tester.getTopLeft(find.text('Wind-down')).dy,
+        greaterThan(tester.getTopLeft(find.text('Warm-up')).dy),
+      );
+    });
+
+    testWidgets('can be read on both grounds', (tester) async {
+      for (final onDark in [false, true]) {
+        await pumpZ(tester, inDark(line(onDark: onDark)));
+        await tester.pumpAndSettle();
+        final z = tester.element(find.byType(ZSetKinds)).z;
+        final ground = onDark ? z.training : z.card;
+        expect(
+          contrastOf(onDark ? z.onNightSoft : z.inkSoft, ground),
+          greaterThan(4.5),
+        );
+      }
+    });
+  });
 }

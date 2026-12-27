@@ -5,6 +5,13 @@ const _itemMark = 32.0;
 const _menuWidth = 300.0;
 const _menuEdge = 12.0;
 
+/// What of a set of [kind] counts.
+String _kindEffect(SetKind kind) => switch (kind) {
+  SetKind.warmUp => 'Does not count',
+  SetKind.normal => 'Counts for everything',
+  SetKind.windDown => 'Counts as volume only',
+};
+
 /// The circle of a set: its number, or the curve of its kind.
 // policy: allow-public-api part of every row of a set
 class ZSetCircle extends StatelessWidget {
@@ -241,12 +248,6 @@ class _KindMenu extends StatelessWidget {
   final int number;
   final bool removes;
 
-  static String _effect(SetKind kind) => switch (kind) {
-    SetKind.warmUp => 'Does not count',
-    SetKind.normal => 'Counts for everything',
-    SetKind.windDown => 'Counts as volume only',
-  };
-
   @override
   Widget build(BuildContext context) => Semantics(
     scopesRoute: true,
@@ -313,7 +314,7 @@ class _KindMenu extends StatelessWidget {
   Widget _item(BuildContext context, SetKind kind) {
     final z = context.z;
     return ZTap(
-      label: '${kind.label}, ${_effect(kind)}',
+      label: '${kind.label}, ${_kindEffect(kind)}',
       selected: kind == current,
       corner: ZSize.fieldCorner,
       onTap: () => Navigator.of(context).pop((kind: kind)),
@@ -341,13 +342,110 @@ class _KindMenu extends StatelessWidget {
                 children: [
                   Text(kind.label, style: ZText.name.copyWith(color: z.ink)),
                   Text(
-                    _effect(kind),
+                    _kindEffect(kind),
                     style: ZText.small.copyWith(color: z.inkSoft),
                   ),
                 ],
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The kinds of a set in one small line, the chosen one filled, and a bin at its
+/// end. A screen reader also hears what of each kind counts. [name] says which
+/// set it is, `Set 3` or `Warm-up`.
+// policy: allow-public-api an open set of a plan and of the running workout
+class ZSetKinds extends StatelessWidget {
+  const ZSetKinds({
+    required this.kind,
+    required this.name,
+    required this.onChanged,
+    this.onRemove,
+    this.onDark = false,
+    super.key,
+  });
+  final SetKind kind;
+  final String name;
+  final ValueChanged<SetKind> onChanged;
+
+  /// Null where the set cannot be removed, which leaves out the bin.
+  final VoidCallback? onRemove;
+
+  /// On the card of the running workout.
+  final bool onDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = context.z;
+    final soft = onDark ? z.onNightSoft : z.inkSoft;
+    return Row(
+      children: [
+        Expanded(
+          child: Wrap(
+            spacing: 2,
+            children: [for (final each in SetKind.values) _choice(z, each)],
+          ),
+        ),
+        if (onRemove case final remove?)
+          ZTap(
+            label: 'Remove ${name.toLowerCase()}',
+            corner: ZSize.touch / 2,
+            onDark: onDark,
+            onTap: remove,
+            child: SizedBox.square(
+              dimension: ZSize.touch,
+              child: Center(child: ZGlyph(ZIcon.delete, size: 20, color: soft)),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _choice(ZColors z, SetKind each) {
+    final chosen = each == kind;
+    final (:fill, :ink) = onDark
+        ? (fill: z.paper, ink: z.onPaper)
+        : (fill: z.ink, ink: z.card);
+    return ZTap(
+      label: '${each.label}, ${_kindEffect(each).toLowerCase()}',
+      selected: chosen,
+      corner: ZSize.touch / 2,
+      onDark: onDark,
+      onTap: () {
+        if (chosen) return;
+        unawaited(Haptics.lightImpact());
+        onChanged(each);
+      },
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minHeight: ZSize.touch,
+          minWidth: ZSize.touch,
+        ),
+        child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 36),
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+            decoration: ShapeDecoration(
+              color: chosen ? fill : null,
+              shape: const StadiumBorder(),
+            ),
+            child: Text(
+              each.label,
+              style: ZText.smallStrong.copyWith(
+                color: chosen
+                    ? ink
+                    : onDark
+                    ? z.onNightSoft
+                    : z.inkSoft,
+              ),
+            ),
+          ),
         ),
       ),
     );
