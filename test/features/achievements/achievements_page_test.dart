@@ -42,9 +42,13 @@ void main() {
       'New bests',
       'Workouts',
       'Weeks in a row',
-      'Times your body weight',
+      'Lifts and your body weight',
       'Weight lifted',
     ]);
+    expect(
+      find.text('Your heaviest lift, compared with what you weigh'),
+      findsOneWidget,
+    );
     expect(find.text('80 kg, yesterday'), findsOneWidget);
     expect(find.text('Add body weight'), findsNothing);
     await expectAccessibleTargets(tester);

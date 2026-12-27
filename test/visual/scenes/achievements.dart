@@ -40,6 +40,8 @@ Future<void> _medal(WidgetTester tester) async {
 
 Widget _allNewBests() => const AllMedalsPage(kind: AwardKind.record);
 
+Widget _allBodyWeight() => const AllMedalsPage(kind: AwardKind.bodyWeight);
+
 const achievementsScenes = <Scene>[
   Scene('achievements', page: AchievementsPage.new),
   Scene(
@@ -60,4 +62,5 @@ const achievementsScenes = <Scene>[
     grows: false,
   ),
   Scene('achievements--all', page: _allNewBests),
+  Scene('achievements--all-body-weight', page: _allBodyWeight),
 ];

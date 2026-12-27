@@ -12,11 +12,17 @@ enum AwardKind {
   record('New bests'),
   workouts('Workouts'),
   weeks('Weeks in a row'),
-  bodyWeight('Times your body weight'),
+  bodyWeight(
+    'Lifts and your body weight',
+    'Your heaviest lift, compared with what you weigh',
+  ),
   lifted('Weight lifted');
 
-  const AwardKind(this.title);
+  const AwardKind(this.title, [this.note]);
   final String title;
+
+  /// Says what the kind is for, where its title does not.
+  final String? note;
 }
 
 /// Of two medals of the same day the rarer one is the newest.

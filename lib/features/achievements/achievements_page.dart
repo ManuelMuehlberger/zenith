@@ -47,6 +47,7 @@ class AchievementsPage extends StatelessWidget {
   Widget _card(BuildContext context, AchievementData data, AwardKind kind) {
     return KindCard(
       title: kind.title,
+      note: kind.note,
       awards: data.onCard(kind),
       all: data.more(kind),
       onAll: () => unawaited(Routes.allAchievements(context, kind)),

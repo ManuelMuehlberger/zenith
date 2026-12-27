@@ -31,6 +31,37 @@ void main() {
     expect(opened, 1);
   });
 
+  testWidgets('a card says below its title what the kind is for', (
+    tester,
+  ) async {
+    await pumpZ(
+      tester,
+      SingleChildScrollView(
+        child: KindCard(
+          title: AwardKind.bodyWeight.title,
+          note: AwardKind.bodyWeight.note,
+          awards: [_award],
+          onOpen: (_) {},
+          all: 4,
+          onAll: () {},
+        ),
+      ),
+      size: const Size(360, 780),
+    );
+    final title = find.text('Lifts and your body weight');
+    final note = find.text('Your heaviest lift, compared with what you weigh');
+    expect(
+      tester.getTopLeft(note).dy,
+      greaterThan(tester.getTopLeft(title).dy),
+    );
+    // On one line beside "All 4".
+    expect(tester.getSize(title).height, lessThan(30));
+    expect(
+      tester.getCenter(find.text('All 4')).dy,
+      closeTo(tester.getCenter(title).dy, 4),
+    );
+  });
+
   testWidgets('a card offers all only with a number', (tester) async {
     var all = 0;
     Widget card(int? count) => KindCard(

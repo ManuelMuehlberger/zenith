@@ -9,6 +9,14 @@ Future<void> _inPounds(SampleStores stores) =>
     stores.profile.save(const Profile(name: 'Alex', unit: WeightUnit.lb));
 
 void main() {
+  test('only the kind that needs it says more below its title', () {
+    expect(AwardKind.bodyWeight.title, 'Lifts and your body weight');
+    expect(
+      [for (final kind in AwardKind.values) ?kind.note],
+      ['Your heaviest lift, compared with what you weigh'],
+    );
+  });
+
   test('a card shows the latest new bests or the last two and the next', () {
     final data = AchievementData.read(sampleStores());
 
