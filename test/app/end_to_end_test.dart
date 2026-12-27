@@ -75,15 +75,11 @@ Future<void> _start(
       restoreBackup: () => restoreDatabaseFile(service: backupService),
     ),
   );
-  // The start looks after several files, each of which takes a round.
-  for (
-    var round = 0;
-    round < 20 && !tester.any(find.byType(ZenithApp));
-    round++
-  ) {
-    await _settle(tester);
-  }
-  await _settle(tester);
+  await _until(
+    tester,
+    () => tester.any(find.byType(ZenithApp)),
+    reason: 'the app did not start',
+  );
 }
 
 /// Runs database work in the zone of the app and waits for it. Waiting outside
@@ -121,11 +117,18 @@ Future<void> _close(WidgetTester tester) async {
   });
 }
 
-/// A restore takes many files, each of which answers in its own round.
-Future<void> _restored(WidgetTester tester) async {
-  for (var round = 0; round < 8; round++) {
+/// Goes on as soon as [met]. How long files and the database take depends on
+/// how busy the computer is, so a fixed wait would be too short at times.
+Future<void> _until(
+  WidgetTester tester,
+  bool Function() met, {
+  required String reason,
+}) async {
+  for (var round = 0; round < 100 && !met(); round++) {
     await _settle(tester);
   }
+  expect(met(), isTrue, reason: reason);
+  await _settle(tester);
 }
 
 AppStores _stores(WidgetTester tester, Type page) =>
@@ -144,6 +147,11 @@ Future<void> _firstStart(WidgetTester tester) async {
   await _tap(tester, find.text('Continue'));
   await _tap(tester, find.text('Push, pull, legs'));
   await _tap(tester, find.text('Continue'));
+  await _until(
+    tester,
+    () => tester.any(find.byType(AppShell)),
+    reason: 'the first start did not end',
+  );
 }
 
 /// Picks [path] when a backup is restored.
@@ -327,7 +335,11 @@ void main() {
 
       expect(note, findsOneWidget);
       expect(find.byType(FirstStartPage), findsOneWidget);
-      await _restored(tester);
+      await _until(
+        tester,
+        () => !tester.any(note),
+        reason: 'the note did not go',
+      );
       await _firstStart(tester);
 
       final stores = _stores(tester, AppShell);
@@ -360,8 +372,11 @@ void main() {
       await _tap(tester, find.bySemanticsLabel('Profile and settings'));
       await _tap(tester, find.text('Restore a backup'));
       await _tap(tester, find.text('Choose file'));
-      await _restored(tester);
-      expect(find.text('Sam'), findsOneWidget);
+      await _until(
+        tester,
+        () => tester.any(find.text('Sam')),
+        reason: 'the backup was not restored',
+      );
       expect(find.text('lb'), findsOneWidget);
       await _tap(tester, find.bySemanticsLabel('Back'));
       await _expectOldData(tester, picture.path);
@@ -376,7 +391,11 @@ void main() {
       await _start(tester, now: now, backupService: _backupFrom(backup));
 
       await _tap(tester, find.text('Restore a backup'));
-      await _restored(tester);
+      await _until(
+        tester,
+        () => tester.any(find.byType(AppShell)),
+        reason: 'the backup was not restored',
+      );
 
       expect(find.byType(FirstStartPage), findsNothing);
       await _expectOldData(tester, picture.path);
