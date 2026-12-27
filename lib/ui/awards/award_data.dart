@@ -138,6 +138,14 @@ class AchievementData {
   static List<Award> reachedBy(AppStores stores, WorkoutMilestones reached) =>
       _Reader(stores, first: reached.first).reachedBy(reached);
 
+  /// The medal of [best], the newest of its exercise, also of a workout that is
+  /// not saved yet.
+  static Award recordOf(AppStores stores, NewBest best) => _Reader(
+    stores,
+    first: null,
+    report: stores.insights.achievements(),
+  )._record(best, {best});
+
   /// The newest new best of each exercise, newest first.
   final List<Award> latest;
   final Map<AwardKind, List<Award>> _reached;
@@ -287,7 +295,8 @@ class _Reader {
       day: best.date,
       line: '${weight(best.kg)}, ${_after(best.date)}',
       about: latest.contains(best)
-          ? '${countText(best.count, 'new best')} ${_since(_firstBests[best.exercise.id]!)}'
+          ? '${countText(best.count, 'new best')} '
+                '${_since(_firstBests[best.exercise.id] ?? best.date)}'
           : 'New best number ${best.count}',
       big: weight(best.kg),
       under: dayText(best.date, today),

@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/app_scope.dart';
 import '../../app/routes.dart';
 import '../../domain/history.dart';
+import '../../domain/insights.dart';
 import '../../domain/stores.dart';
 import '../../domain/wording.dart';
 import '../../theme/palettes.dart';
@@ -164,6 +165,21 @@ class _FinishPageState extends State<FinishPage>
     ).where((a) => a.kind != AwardKind.workouts || a.value != '1').firstOrNull;
   }
 
+  /// The medal of the tile. Nothing is saved for it.
+  Award _medalOf(FinishData data) {
+    if (!data.isFirst) {
+      return AchievementData.recordOf(_stores, data.summary.newBests.first);
+    }
+    final day = data.workout.startedAt;
+    return AchievementData.reachedBy(
+      _stores,
+      WorkoutMilestones(
+        workouts: [Milestone(target: 1, current: 1, reachedOn: day)],
+        first: day,
+      ),
+    ).single;
+  }
+
   Future<void> _changeMinutes() async {
     final draft = _draft!;
     final minutes = await showWorkoutTimeSheet(
@@ -241,8 +257,12 @@ class _FinishPageState extends State<FinishPage>
         _summary(data, draft),
         ValueListenableBuilder(
           valueListenable: _disc,
-          builder: (context, disc, _) =>
-              Highlights(data: data, reveal: _reveal, disc: disc),
+          builder: (context, disc, _) => Highlights(
+            data: data,
+            reveal: _reveal,
+            disc: disc,
+            onMedal: () => showMedalSheet(context, _medalOf(data)),
+          ),
         ),
         if (data.summary.changes.isNotEmpty)
           Rise(

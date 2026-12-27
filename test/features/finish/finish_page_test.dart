@@ -10,6 +10,7 @@ import 'package:zenith/features/finish/finish_opening.dart';
 import 'package:zenith/features/finish/finish_page.dart';
 import 'package:zenith/features/finish/new_medal_view.dart';
 import 'package:zenith/features/finish/results_card.dart';
+import 'package:zenith/ui/medals.dart';
 
 import '../../helpers/gold.dart';
 import '../../helpers/medals.dart';
@@ -50,6 +51,10 @@ void main() {
     expect(find.text('1 of 3'), findsOneWidget);
     expect(find.text('First time'), findsNothing);
     expect(find.textContaining('Change since'), findsNothing);
+
+    await tester.tap(find.text('First workout'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TurningMedal), findsOneWidget);
   });
 
   testWidgets('a workout of cardio only', (tester) async {

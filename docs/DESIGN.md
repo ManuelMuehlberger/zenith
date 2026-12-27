@@ -498,6 +498,7 @@ Pictures: `finish`, `finish--keep`, `finish-short`, `finish-first`, and their st
 - **New best** shows the exercise with the largest gain in percent and "and 2 more", on the peach of its medal. Without one, "This week" takes the full width, see `finish-short`.
 - **This week:** one disc per workout, the new one drops in. Goal reached says "Weekly goal reached". Above the goal it says "4 workouts".
 - **First workout:** no comparisons, medal "First workout".
+- A tap on the medal tile opens the medal in its sheet as on Achievements, where it is turned; with several new bests the one the tile shows. Nothing is saved by it.
 - **A new medal** (times body weight, weight lifted, workouts but the first, weeks): Done saves and then shows it on a full dark screen, large to be turned, with its name, one line ("since August", "Romanian deadlift, 80 kg") and "Continue" to Home. Of several only the rarest, as on Achievements. Back does the same as Continue. If saving fails there is no such screen.
 - Mood and note are optional. Tapping the chosen face again removes it.
 - Body weight can be added for today. If there is one today it is shown and can be changed.
