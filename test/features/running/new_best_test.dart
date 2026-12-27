@@ -10,6 +10,19 @@ import 'running_harness.dart';
 void main() {
   forgetMedalsAfterEach();
 
+  testWidgets('a second heavier set earns another new best', (tester) async {
+    final page = await logBench(tester);
+    expect(find.byType(TurningMedal), findsOneWidget);
+    await page.tap('Skip');
+    await turnWeight(tester, 65);
+    await page.tap('Log set 2');
+    await drawMedals(tester);
+    expect(find.byType(TurningMedal), findsOneWidget);
+    expect(find.text('65 kg × 8'), findsWidgets);
+    await page.tap('Skip');
+    expect(find.text('Best 65 kg'), findsOneWidget);
+  });
+
   testWidgets('the card says the best and then that the wheel beats it', (
     tester,
   ) async {
