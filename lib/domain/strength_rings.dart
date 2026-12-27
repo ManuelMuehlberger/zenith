@@ -114,10 +114,7 @@ StrengthRings strengthRings(
   };
   return StrengthRings(
     isFirst: week.isNotEmpty && lifts.every((lift) => lift.oldest < _weekDays),
-    muscles: List.unmodifiable([
-      for (final muscle in Muscle.values)
-        _muscle(muscle, lifts, ages, dots[muscle] ?? RingDot.notTrained),
-    ]),
+    muscles: _muscles(lifts, ages, dots),
     exercises: List.unmodifiable(
       stableSorted<RingExercise>([
         for (final lift in week)
@@ -227,31 +224,47 @@ Map<Muscle, RingDot> _dots(
   return dots;
 }
 
-RingMuscle _muscle(
-  Muscle muscle,
+List<RingMuscle> _muscles(
   List<_Lift> lifts,
   List<int> ages,
-  RingDot dot,
+  Map<Muscle, RingDot> dots,
 ) {
-  final known = [
-    for (final lift in lifts)
-      if (lift.strength.exercise.main == muscle && lift.usual != null) lift,
+  final known = <Muscle, List<_Lift>>{};
+  for (final lift in lifts) {
+    final main = lift.strength.exercise.main;
+    if (main != null && lift.usual != null) (known[main] ??= []).add(lift);
+  }
+  final pasts = {
+    for (final MapEntry(key: muscle, value: own) in known.entries)
+      muscle: [
+        for (final age in ages)
+          _mean([for (final lift in own) lift.at(age) / lift.usual!]),
+      ],
+  };
+  // A muscle without data goes with the others, so that it bends no ring.
+  final others = [
+    for (var ring = 0; ring < ages.length; ring++)
+      pasts.isEmpty
+          ? 1.0
+          : _mean([for (final past in pasts.values) past[ring]]),
   ];
-  final done = [
-    for (final lift in known)
-      if (lift.week case final week?) week / lift.usual!,
-  ];
-  return RingMuscle(
-    muscle: muscle,
-    dot: dot,
-    now: done.isEmpty ? 1 : _mean(done),
-    past: List.unmodifiable([
-      for (final age in ages)
-        known.isEmpty
-            ? 1.0
-            : _mean([for (final lift in known) lift.at(age) / lift.usual!]),
-    ]),
-  );
+  double now(Muscle muscle) {
+    final done = [
+      for (final lift in known[muscle] ?? const <_Lift>[])
+        if (lift.week case final week?) week / lift.usual!,
+    ];
+    return done.isEmpty ? 1 : _mean(done);
+  }
+
+  return List.unmodifiable([
+    for (final muscle in Muscle.values)
+      RingMuscle(
+        muscle: muscle,
+        dot: dots[muscle] ?? RingDot.notTrained,
+        now: now(muscle),
+        past: List.unmodifiable(pasts[muscle] ?? others),
+      ),
+  ]);
 }
 
 /// Those without a gain come last. The rounding makes gains equal that only

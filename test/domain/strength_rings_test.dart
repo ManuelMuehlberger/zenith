@@ -181,8 +181,8 @@ void main() {
     expect(quads.dot, RingDot.notTrained);
     expect(quads.now, 1);
     expect(quads.past, [closeTo(.5, 1e-9), closeTo(.5, 1e-9)]);
-    // Only new in the week, so nothing to show before.
-    expect(_of(rings, Muscle.chest).past, [1, 1]);
+    // Only new in the week, so it goes with the others.
+    expect(_of(rings, Muscle.chest).past, quads.past);
     expect(rings.muscles.map((m) => m.past.length).toSet(), {2});
   });
 
@@ -224,6 +224,20 @@ void main() {
       closeTo(.75, 1e-9),
       closeTo(.75, 1e-9),
     ]);
+  });
+
+  test('a muscle without data goes with the others in the earlier rings', () {
+    final rings = _rings([
+      _done(_bench, 118, 50),
+      _done(_bench, 10, 100),
+      _done(_squat, 118, 70),
+      _done(_squat, 10, 100),
+    ]);
+
+    // Chest was at half of it, quads at 70%.
+    expect(_of(rings, Muscle.core).past.first, closeTo(.6, 1e-9));
+    expect(_of(rings, Muscle.core).now, 1);
+    expect(_of(rings, Muscle.chest).past.first, closeTo(.5, 1e-9));
   });
 
   test('the dot says the most that happened in the week', () {
