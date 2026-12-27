@@ -95,6 +95,25 @@ Future<void> _weight(WidgetTester tester) async {
   await _tap(tester, 'Weight');
 }
 
+Future<void> _reps(WidgetTester tester) async {
+  await _noRest(tester);
+  await tester.pumpAndSettle();
+  await _tap(tester, 'Reps');
+}
+
+/// Far down the grid.
+Future<void> _repsLate(WidgetTester tester) async {
+  await _noRest(tester);
+  await tester.pumpAndSettle();
+  tester
+      .widget<NumberField>(
+        find.byWidgetPredicate((w) => w is NumberField && w.label == 'Reps'),
+      )
+      .onChanged(33);
+  await tester.pumpAndSettle();
+  await _tap(tester, 'Reps');
+}
+
 Future<void> _wheel(WidgetTester tester) async {
   await _noRest(tester);
   await tester.pumpAndSettle();
@@ -283,6 +302,21 @@ const runningScenes = <Scene>[
   ),
   Scene('workout-rest', page: _page, variant: _running, act: _rest),
   Scene('workout-weight', page: _page, variant: _running, act: _weight),
+  Scene(
+    'workout-reps',
+    page: _page,
+    variant: _running,
+    act: _reps,
+    // The grid scrolls.
+    grows: false,
+  ),
+  Scene(
+    'workout-reps-33',
+    page: _page,
+    variant: _running,
+    act: _repsLate,
+    grows: false,
+  ),
   Scene('workout-wheel', page: _page, variant: _running, act: _wheel),
   Scene(
     'workout-weight-barbell',
