@@ -1,3 +1,6 @@
+import 'dart:math';
+
+import 'calculations_records.dart';
 import 'calendar.dart';
 import 'exercise.dart';
 import 'insights.dart';
@@ -80,6 +83,15 @@ class StrengthRings {
   }
 }
 
+// The days of the week, of each block, and of the 8 weeks before the week.
+const _weekDays = 7;
+const _usualBlocks = 8;
+const _usualEnd = _weekDays * (_usualBlocks + 1);
+
+// The earlier rings.
+const _ringDays = 28;
+const _mostRings = 6;
+
 /// The rings from the strength of all exercises, the new bests and the moments
 /// that may be gold.
 StrengthRings strengthRings(
@@ -88,25 +100,159 @@ StrengthRings strengthRings(
   required Iterable<NewBest> newBests,
   required Iterable<GoldMoment> gold,
 }) {
+  final lifts = [for (final e in report.exercises) _Lift(e, today)];
   final week = [
-    for (final e in report.exercises)
-      if (e.points.any((point) => daysBetween(point.date, today) < 7)) e,
+    for (final lift in lifts)
+      if (lift.week != null) lift,
   ];
+  final ages = _ringAges(lifts.fold(0, (most, l) => max(most, l.oldest)));
+  final dots = _dots(week, today, newBests, gold);
   return StrengthRings(
-    isFirst: week.length == report.exercises.length,
-    muscles: [
+    isFirst: week.isNotEmpty && lifts.every((lift) => lift.oldest < _weekDays),
+    muscles: List.unmodifiable([
       for (final muscle in Muscle.values)
-        RingMuscle(
-          muscle: muscle,
-          dot: week.any((e) => e.exercise.main == muscle)
-              ? RingDot.trained
-              : RingDot.notTrained,
-          now: 1,
-          past: const [],
-        ),
-    ],
-    exercises: [
-      for (final e in week) RingExercise(exercise: e.exercise, toKg: e.toKg),
-    ],
+        _muscle(muscle, lifts, ages, dots[muscle] ?? RingDot.notTrained),
+    ]),
+    exercises: List.unmodifiable(
+      stableSorted<RingExercise>([
+        for (final lift in week)
+          RingExercise(
+            exercise: lift.strength.exercise,
+            toKg: lift.week!,
+            fromKg: lift.usual,
+            withBody: lift.strength.withBody,
+          ),
+      ], _largestGainFirst),
+    ),
   );
+}
+
+/// The estimates of one exercise, by how many days ago they were.
+class _Lift {
+  _Lift(this.strength, DateTime today)
+    : values = [
+        for (final point in strength.points)
+          (
+            age: daysBetween(point.date, today),
+            kg: strength.firstKg * (1 + point.percent / 100),
+          ),
+      ];
+  final ExerciseStrength strength;
+
+  /// Oldest first.
+  final List<({int age, double kg})> values;
+
+  int get oldest => values.first.age;
+
+  /// The best of the last 7 days, null when it was not done in them.
+  late final double? week = _best(0);
+
+  /// The average best of those of the 8 weeks before in which it was done, else
+  /// the last one before them. Null when it was never done before the week.
+  late final double? usual = _usual();
+
+  /// The value it had [age] days ago, before its first one that one.
+  double at(int age) => values
+      .lastWhere((value) => value.age >= age, orElse: () => values.first)
+      .kg;
+
+  double? _best(int block) {
+    double? best;
+    for (final (:age, :kg) in values) {
+      if (age >= 0 && age ~/ _weekDays == block) best = max(best ?? kg, kg);
+    }
+    return best;
+  }
+
+  double? _usual() {
+    final bests = [
+      for (var block = 1; block <= _usualBlocks; block++) ?_best(block),
+    ];
+    if (bests.isNotEmpty) return _mean(bests);
+    return values.where((value) => value.age >= _usualEnd).lastOrNull?.kg;
+  }
+}
+
+double _mean(Iterable<double> values) =>
+    values.reduce((a, b) => a + b) / values.length;
+
+/// How many days ago each earlier ring was, oldest first: one for each 4 full
+/// weeks between the first workout, [oldest] days ago, and the 8 weeks.
+List<int> _ringAges(int oldest) {
+  final span = oldest - _usualEnd + 1;
+  final rings = max(0, min(_mostRings, span ~/ _ringDays));
+  return [
+    for (var ring = 1; ring <= rings; ring++) oldest + 1 - span * ring ~/ rings,
+  ];
+}
+
+/// The dot of each muscle that was trained in the week.
+Map<Muscle, RingDot> _dots(
+  List<_Lift> week,
+  DateTime today,
+  Iterable<NewBest> newBests,
+  Iterable<GoldMoment> gold,
+) {
+  bool inWeek(DateTime day) {
+    final age = daysBetween(day, today);
+    return age >= 0 && age < _weekDays;
+  }
+
+  final best = {
+    for (final other in newBests)
+      if (inWeek(other.date)) other.exercise.id,
+  };
+  final jumps = [
+    for (final moment in gold)
+      if (moment.kind == GoldKind.greatJump && inWeek(moment.day)) moment,
+  ]..sort((a, b) => a.day.compareTo(b.day));
+  final jump = jumps.lastOrNull?.exercise?.id;
+  final dots = <Muscle, RingDot>{};
+  for (final lift in week) {
+    final ExerciseInfo(:id, :main) = lift.strength.exercise;
+    if (main == null) continue;
+    final dot = id == jump
+        ? RingDot.greatJump
+        : best.contains(id)
+        ? RingDot.newBest
+        : RingDot.trained;
+    // The values of [RingDot] go from the least to the most.
+    if (dot.index > (dots[main]?.index ?? 0)) dots[main] = dot;
+  }
+  return dots;
+}
+
+RingMuscle _muscle(
+  Muscle muscle,
+  List<_Lift> lifts,
+  List<int> ages,
+  RingDot dot,
+) {
+  final known = [
+    for (final lift in lifts)
+      if (lift.strength.exercise.main == muscle && lift.usual != null) lift,
+  ];
+  final done = [
+    for (final lift in known)
+      if (lift.week case final week?) week / lift.usual!,
+  ];
+  return RingMuscle(
+    muscle: muscle,
+    dot: dot,
+    now: done.isEmpty ? 1 : _mean(done),
+    past: List.unmodifiable([
+      for (final age in ages)
+        known.isEmpty
+            ? 1.0
+            : _mean([for (final lift in known) lift.at(age) / lift.usual!]),
+    ]),
+  );
+}
+
+/// Those without a gain come last. The rounding makes gains equal that only
+/// differ in the last digits.
+int _largestGainFirst(RingExercise a, RingExercise b) {
+  double rank(RingExercise e) =>
+      ((e.gainPercent ?? double.negativeInfinity) * 1e6).roundToDouble();
+  return rank(b).compareTo(rank(a));
 }
