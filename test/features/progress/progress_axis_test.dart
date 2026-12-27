@@ -2,6 +2,26 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/features/progress/progress_axis.dart';
 
 void main() {
+  test('folds leave every bar selectable and respect page boundaries', () {
+    final axis = ProgressAxis.around(
+      total: 50,
+      chosen: 49,
+      breaks: [9, 17, 49],
+    );
+    expect(axis.folds, {17, 49});
+    for (var i = axis.first; i < axis.end; i++) {
+      expect(axis.indexAt(axis.xOf(i, 300), 300), i);
+    }
+    final center = axis.foldCenter(17, 300);
+    expect(axis.indexAt(center - 1, 300), 17);
+    expect(axis.indexAt(center + 1, 300), 18);
+    expect(axis.foldCenter(49, 300), greaterThan(axis.xOf(49, 300)));
+    expect(
+      ProgressAxis.around(total: 50, chosen: 0, breaks: [39]).folds,
+      isEmpty,
+    );
+  });
+
   test('shows all times up to forty', () {
     final axis = ProgressAxis.around(total: 17, chosen: 16);
 
