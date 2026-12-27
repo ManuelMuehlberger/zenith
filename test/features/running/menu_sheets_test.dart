@@ -110,7 +110,9 @@ void main() {
     final page = await Running.pump(tester);
 
     await page.tap('Exercise options');
-    await page.tap('Add a set');
+    // The card behind the sheet says it too.
+    await tester.tap(find.text('Add a set').last);
+    await tester.pumpAndSettle();
 
     expect(page.named('Overhead press').sets, hasLength(4));
   });
@@ -189,7 +191,7 @@ void main() {
 
     await page.tap('Exercise options');
 
-    expect(find.text('Add a set'), findsOneWidget);
+    expect(find.text('Add a set'), findsWidgets);
     expect(find.text('Remove a set'), findsNothing);
   });
 
@@ -244,7 +246,7 @@ void main() {
         'Add a wind-down',
         'Remove from today',
       ])
-        tester.getTopLeft(find.text(text)).dy,
+        tester.getTopLeft(find.text(text).last).dy,
     ];
     expect(tops, [...tops]..sort());
     expect(find.textContaining('Swap for'), findsNothing);

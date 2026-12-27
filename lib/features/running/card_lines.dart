@@ -23,9 +23,9 @@ class MoreLine extends CardLine {
   final int count;
 }
 
-/// The lines of the sets in [room]. The [active] set and the [open] one stay. When not all fit,
-/// logged ones fold into one line, then following ones into another. What
-/// still does not fit is scrolled.
+/// The lines of the sets in [room]. The [active] set and the [open] one stay.
+/// When not all fit, logged ones fold into one line, then following ones into
+/// another. What still does not fit is scrolled.
 List<CardLine> cardLines({
   required List<bool> logged,
   required int active,

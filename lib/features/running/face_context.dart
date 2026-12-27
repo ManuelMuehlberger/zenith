@@ -40,6 +40,7 @@ class FaceContext {
     required this.onToggle,
     required this.onClose,
     required this.onRemove,
+    required this.onAddSet,
     this.open,
     this.best,
   });
@@ -70,6 +71,9 @@ class FaceContext {
 
   /// Removes the set of this id from the exercise of this id.
   final void Function(String exerciseId, String setId) onRemove;
+
+  /// Adds a set to the exercise of this id and opens it.
+  final ValueChanged<String> onAddSet;
 
   /// The new best of the running break.
   final BreakBest? best;

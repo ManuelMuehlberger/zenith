@@ -60,6 +60,34 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('a set is added below the last one and opens', (tester) async {
+    final page = await Running.pump(tester);
+    final semantics = tester.ensureSemantics();
+    final before = page.named('Overhead press').sets.length;
+
+    await page.tap('Add a set');
+    await tester.pumpAndSettle();
+
+    final sets = page.named('Overhead press').sets;
+    expect(sets, hasLength(before + 1));
+    expect(
+      tester.widget<OpenSetFields>(find.byType(OpenSetFields)).set.id,
+      sets.last.id,
+    );
+    expect(find.text('Log set 2'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('adding gives way when the sets need the room', (tester) async {
+    final page = await Running.pump(tester);
+    final semantics = tester.ensureSemantics();
+    expect(find.bySemanticsLabel('Add a set'), findsOneWidget);
+
+    await _press(page, sets: 14);
+    expect(find.bySemanticsLabel('Add a set'), findsNothing);
+    semantics.dispose();
+  });
+
   testWidgets('its fields store what they turn to, also with a flick', (
     tester,
   ) async {

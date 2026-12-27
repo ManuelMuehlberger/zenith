@@ -247,6 +247,7 @@ class _WorkoutWindowState extends State<WorkoutWindow>
     onToggle: (exercise, set) => _toggle(sizes, exercise, set),
     onClose: () => setState(() => _open = null),
     onRemove: _removeSet,
+    onAddSet: (id) => unawaited(_addSet(id)),
     best: breakBest(widget.controller, widget.rest),
   );
 
@@ -264,6 +265,22 @@ class _WorkoutWindowState extends State<WorkoutWindow>
   void _toggle(CardSizes sizes, SessionExercise exercise, SessionSet set) {
     final row = _face(sizes, 0, null).rowOf(exercise, set);
     setState(() => _open = _open?.setId == set.id ? null : row);
+  }
+
+  /// The new set opens, unless it is the one that is up.
+  Future<void> _addSet(String exerciseId) async {
+    final controller = widget.controller;
+    Set<String> ids() => {
+      for (final set in controller.exercise(exerciseId)?.sets ?? const [])
+        set.id,
+    };
+    final before = ids();
+    await controller.addSet(exerciseId);
+    final added = ids().difference(before).firstOrNull;
+    if (!mounted || added == null) return;
+    final exercise = controller.exercise(exerciseId)!;
+    if (controller.activeSet(exercise)?.id == added) return;
+    setState(() => _open = (setId: added, up: false, logged: false));
   }
 
   void _removeSet(String exerciseId, String setId) {

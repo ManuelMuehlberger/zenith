@@ -247,12 +247,13 @@ void main() {
     ) async {
       final page = await Running.pump(tester);
       final before = _state(page);
-      final row = tester.getCenter(find.byType(WorkoutRow).last);
+      // Above the card, where no sheet lies.
+      final row = tester.getCenter(find.byType(WorkoutRow).first);
       await show(tester);
 
       await tester.timedDragFrom(
         row,
-        const Offset(0, -200),
+        const Offset(0, 200),
         const Duration(milliseconds: 600),
       );
       await tester.pumpAndSettle();

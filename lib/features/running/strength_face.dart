@@ -8,6 +8,7 @@ import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
 import '../../ui/haptics.dart';
+import '../../ui/icons.dart';
 import 'best_views.dart';
 import 'card_face.dart';
 import 'card_lines.dart';
@@ -106,13 +107,17 @@ _SetList _listOf(
       : open == active
       ? kinds + openSetPad
       : OpenSetFields.height(kinds);
+  final room = face.unfolded.contains(exercise.id)
+      ? double.infinity
+      : face.room - around;
+  // Adding gives way to the sets, open or not: the options have it too.
+  final whole = activeHeight + exercise.sets.length * lineHeight;
+  final add = whole <= room ? lineHeight : 0.0;
   final lines = cardLines(
     logged: [for (final s in exercise.sets) s.logged != null],
     active: active,
     open: open < 0 ? null : open,
-    room: face.unfolded.contains(exercise.id)
-        ? double.infinity
-        : face.room - around - extra,
+    room: room - extra - add,
     lineHeight: lineHeight,
     activeHeight: activeHeight,
   );
@@ -121,11 +126,11 @@ _SetList _listOf(
   final shown = at(open < 0 ? active : open);
   final below = shown >= at(active) ? activeHeight - lineHeight : 0.0;
   return (
-    height: activeHeight + (lines.length - 1) * lineHeight + extra,
+    height: activeHeight + (lines.length - 1) * lineHeight + extra + add,
     reveal: (shown + 1) * lineHeight + below + extra,
     rows: [
-      for (final line in lines)
-        if (line case SetLine(:final index) when index == active) ...[
+      for (final line in lines) ...[
+        if (line case SetLine(:final index) when index == active)
           SizedBox(
             key: const ValueKey('active'),
             height: activeHeight,
@@ -136,32 +141,53 @@ _SetList _listOf(
               goal: goal,
               last: last,
             ),
-          ),
-          if (open == active)
-            SizedBox(
-              key: const ValueKey('kinds'),
-              height: extra,
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: SetKindLine(face: face, exercise: exercise, set: set),
-              ),
-            ),
-        ] else ...[
+          )
+        else
           SizedBox(height: lineHeight, child: _line(face, exercise, line)),
-          if (line case SetLine(:final index) when index == open)
-            SizedBox(
-              key: ValueKey('open ${exercise.sets[index].id}'),
-              height: extra,
-              child: OpenSetFields(
-                face: face,
-                exercise: exercise,
-                set: exercise.sets[index],
-              ),
-            ),
-        ],
+        if (line case SetLine(:final index) when index == open)
+          _opened(face, exercise, exercise.sets[index], extra),
+      ],
+      if (add > 0) SizedBox(height: add, child: _addLine(face, exercise)),
     ],
   );
 }
+
+/// What the open [set] shows below its row: a coming one its fields too.
+Widget _opened(
+  FaceContext face,
+  SessionExercise exercise,
+  SessionSet set,
+  double height,
+) => face.activeSet(exercise)?.id == set.id
+    ? SizedBox(
+        key: const ValueKey('kinds'),
+        height: height,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: SetKindLine(face: face, exercise: exercise, set: set),
+        ),
+      )
+    : SizedBox(
+        key: ValueKey('open ${set.id}'),
+        height: height,
+        child: OpenSetFields(face: face, exercise: exercise, set: set),
+      );
+
+/// Adds a set at the end of the list.
+Widget _addLine(FaceContext face, SessionExercise exercise) => SetLineRow(
+  text: 'Add a set',
+  label: 'Add a set',
+  strong: true,
+  mark: Builder(
+    builder: (context) => SizedBox.square(
+      dimension: markSize,
+      child: Center(
+        child: ZGlyph(ZIcon.add, size: 20, color: context.z.onNight),
+      ),
+    ),
+  ),
+  onTap: () => face.controller.press(() => face.onAddSet(exercise.id)),
+);
 
 /// What "Goal" and "Last time" say of [set].
 (String, String?) _goalOf(
