@@ -263,11 +263,13 @@ class _Weight extends StatelessWidget {
       plates: controller.session.platesOf(exercise.id),
       onPlates: (plates) => controller.keepPlates(exercise.id, plates),
       dumbbells: controller.dumbbells,
-      onDumbbells: () => showDumbbellSizesSheet(
-        context,
-        dumbbells: controller.dumbbells,
-        unit: unit,
-        onChanged: (next) => unawaited(controller.setDumbbells(next)),
+      onDumbbells: () => unawaited(
+        showDumbbellSizesSheet(
+          context,
+          dumbbells: controller.dumbbells,
+          unit: unit,
+          onChanged: (next) => unawaited(controller.setDumbbells(next)),
+        ),
       ),
       room: room,
     );

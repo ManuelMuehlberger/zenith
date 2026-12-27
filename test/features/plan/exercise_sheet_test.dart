@@ -4,6 +4,7 @@ import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
+import 'package:zenith/ui/training.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'plan_harness.dart';
@@ -21,6 +22,10 @@ Future<void> _only(SampleStores stores, ExerciseInfo exercise) {
     ),
   );
 }
+
+final _weightField = find.byWidgetPredicate(
+  (w) => w is NumberField && w.label == 'Weight',
+);
 
 void main() {
   testWidgets('steps sets, reps, weight and rest', (tester) async {
@@ -47,9 +52,11 @@ void main() {
     List<SetEntry> sets() => pushDayOf(stores).exercises.first.sets;
 
     await tap(tester, 'Each set');
-    expect(find.text('62.5 kg'), findsNWidgets(4));
-    // The plus of the reps of the second set.
-    await tap(tester, 'More reps, set 2');
+    expect(find.text('62.5 kg × 8'), findsNWidgets(4));
+    // One step up for the reps of the second set.
+    await tap(tester, 'Set 2, 62.5 kg × 8');
+    await tester.drag(find.bySemanticsLabel('Reps').last, const Offset(0, -48));
+    await stored(tester);
     expect(sets().map((s) => s.reps), [8, 9, 8, 8]);
 
     await tap(tester, 'Same sets');
@@ -57,26 +64,18 @@ void main() {
     expect(find.text('Reps'), findsOneWidget);
 
     await tap(tester, 'Each set');
-    expect(find.text('62.5 kg'), findsNWidgets(4));
+    expect(find.text('62.5 kg × 8'), findsNWidgets(4));
   });
 
-  testWidgets('a single set says what its minus and plus change', (
-    tester,
-  ) async {
+  testWidgets('a row of "Each set" says which set it is and what it starts '
+      'with', (tester) async {
     await pumpPlan(tester);
     await openBench(tester);
     await tap(tester, 'Each set');
 
-    for (final label in [
-      'Fewer reps, set 2',
-      'More reps, set 2',
-      'Less weight, set 2',
-      'More weight, set 2',
-    ]) {
-      expect(find.bySemanticsLabel(label), findsOneWidget);
+    for (var set = 1; set <= 4; set++) {
+      expect(find.bySemanticsLabel('Set $set, 62.5 kg × 8'), findsOneWidget);
     }
-    expect(find.bySemanticsLabel('Less'), findsNothing);
-    expect(find.bySemanticsLabel(RegExp('^Less (reps|sets)')), findsNothing);
     // Sets are added and removed one by one here.
     expect(find.bySemanticsLabel('Fewer sets'), findsNothing);
     expect(find.bySemanticsLabel('Add a set'), findsOneWidget);
@@ -86,8 +85,9 @@ void main() {
     await pumpPlan(tester);
     await openBench(tester);
     await tap(tester, 'Each set');
-    await tester.tap(find.bySemanticsLabel('More reps, set 1'));
-    await tester.pumpAndSettle();
+    await tap(tester, 'Set 1, 62.5 kg × 8');
+    await tester.drag(find.bySemanticsLabel('Reps'), const Offset(0, -48));
+    await stored(tester);
     await closeSheet(tester);
 
     await tap(tester, 'Bench press, 9, 8, 8, 8 reps, 62.5 kg');
@@ -284,26 +284,20 @@ void main() {
 
     Future<void> makeWarmUp(WidgetTester tester) async {
       await tap(tester, 'Each set');
-      await tap(tester, 'Set 1, change the kind of set');
-      await tap(tester, 'Warm-up, Does not count');
+      await tap(tester, 'Set 1, 62.5 kg × 8');
+      await tap(tester, 'Warm-up, does not count');
     }
 
     testWidgets('are chosen in "Each set" only', (tester) async {
       final stores = await pumpPlan(tester);
       await openBench(tester);
-      expect(
-        find.bySemanticsLabel(RegExp('change the kind of set')),
-        findsNothing,
-      );
+      expect(find.bySemanticsLabel(RegExp('does not count')), findsNothing);
       expect(find.textContaining('Warm'), findsNothing);
 
       await makeWarmUp(tester);
 
       expect(kinds(stores).first, (SetKind.warmUp, 8));
-      expect(
-        find.bySemanticsLabel('Warm-up, change the kind of set'),
-        findsOneWidget,
-      );
+      expect(find.bySemanticsLabel('Warm-up, 62.5 kg × 8'), findsOneWidget);
     });
 
     testWidgets('"Same sets" shows and changes the normal ones', (
@@ -312,7 +306,8 @@ void main() {
       final stores = await pumpPlan(tester);
       await openBench(tester);
       await makeWarmUp(tester);
-      await tap(tester, 'More reps, warm-up');
+      await tester.drag(find.bySemanticsLabel('Reps'), const Offset(0, -48));
+      await stored(tester);
       await tap(tester, 'Same sets');
       expect(find.textContaining('Warm'), findsNothing);
 
@@ -338,7 +333,7 @@ void main() {
       expect(find.bySemanticsLabel('Add a set'), findsOneWidget);
     });
 
-    testWidgets('a set is added as a normal one and removed by its menu', (
+    testWidgets('a set is added as a normal one and removed by its bin', (
       tester,
     ) async {
       final stores = await pumpPlan(tester);
@@ -349,8 +344,9 @@ void main() {
       expect(kinds(stores), hasLength(5));
       expect(kinds(stores).last.$1, SetKind.normal);
 
-      await tap(tester, 'Warm-up, change the kind of set');
-      await tap(tester, 'Remove set');
+      await tap(tester, 'Warm-up, 62.5 kg × 8');
+      await tap(tester, 'Remove warm-up');
+      await endNotes(tester);
       expect(kinds(stores).map((set) => set.$1), [
         for (var i = 0; i < 4; i++) SetKind.normal,
       ]);
@@ -438,11 +434,12 @@ void main() {
       await open(tester);
 
       await tap(tester, 'Each set');
-      expect(find.bySemanticsLabel('More weight, set 1'), findsNothing);
-      expect(find.text('60 kg'), findsNWidgets(5));
+      await tap(tester, 'Set 1, 60 kg × 8');
+      expect(_weightField, findsNothing);
+      expect(find.bySemanticsLabel('60 kg next time'), findsOneWidget);
 
       await tap(tester, 'Fixed');
-      expect(find.bySemanticsLabel('More weight, set 1'), findsOneWidget);
+      expect(_weightField, findsOneWidget);
     });
 
     testWidgets('explains the three ways and comes back', (tester) async {

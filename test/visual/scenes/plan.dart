@@ -8,6 +8,7 @@ import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/plan/plan_page.dart';
+import 'package:zenith/ui/training.dart';
 
 import '../../helpers/cover_picture.dart';
 import '../scene.dart';
@@ -48,9 +49,114 @@ Future<void> _kinds(WidgetTester tester) async {
   await _tap(tester, 'Bench press, 4 × 8, 60 kg');
 }
 
-Future<void> _kindMenu(WidgetTester tester) async {
+Finder _field(String label) =>
+    find.byWidgetPredicate((w) => w is NumberField && w.label == label);
+
+/// A tap on the number of the field [label].
+Future<void> _tapField(WidgetTester tester, String label) async {
+  final field = tester.getRect(_field(label));
+  await tester.tapAt(field.centerLeft + const Offset(30, 0));
+  await tester.pumpAndSettle();
+}
+
+const _third = 'Set 3, 60 kg × 8';
+
+Future<void> _open(WidgetTester tester) async {
+  await _eachSet(tester);
+  await _tap(tester, 'Fixed');
+  await _tap(tester, _third);
+}
+
+Future<void> _warmUpOpen(WidgetTester tester) async {
   await _kinds(tester);
-  await _tap(tester, 'Warm-up, change the kind of set');
+  await _tap(tester, 'Fixed');
+  await _tap(tester, 'Warm-up, 40 kg × 10');
+}
+
+/// The weight of last time, which stands flat.
+Future<void> _flatOpen(WidgetTester tester) async {
+  await _eachSet(tester);
+  await _tap(tester, 'Set 3, 60 kg × 8');
+}
+
+Future<void> _climbsOpen(WidgetTester tester) async {
+  await _climbsEach(tester);
+  await _tap(tester, 'Set 2, 60 kg × 8 to 12');
+}
+
+/// The wheel while a finger turns the weight.
+Future<void> _turning(WidgetTester tester) async {
+  await _open(tester);
+  final finger = await tester.startGesture(tester.getCenter(_field('Weight')));
+  for (var i = 0; i < 6; i++) {
+    await finger.moveBy(const Offset(0, -16));
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
+Future<void> _weightPicker(WidgetTester tester) async {
+  await _open(tester);
+  await _tapField(tester, 'Weight');
+}
+
+Future<void> _repsPicker(WidgetTester tester) async {
+  await _open(tester);
+  await _tapField(tester, 'Reps');
+}
+
+/// Pull-ups, to which nothing is added.
+Future<void> _bodyweight(WidgetTester tester) async {
+  final stores = AppScope.of(tester.element(find.byType(PlanPage)));
+  final plan = stores.plans.plans.firstWhere((plan) => plan.id == 'push-day');
+  final info = stores.exercises.all.firstWhere((e) => e.name == 'Pull-up');
+  await stores.plans.savePlan(
+    WorkoutPlan(
+      id: plan.id,
+      name: plan.name,
+      style: plan.style,
+      color: plan.color,
+      exercises: [
+        PlannedExercise(
+          id: 'new',
+          exercise: info,
+          restSeconds: 90,
+          way: WeightWay.fixed,
+          sets: List.filled(3, const SetEntry.strength(reps: 8, kg: 0)),
+        ),
+      ],
+    ),
+  );
+  await tester.pumpAndSettle();
+  await _tap(tester, 'Pull-up, 3 × 8');
+  await _tap(tester, 'Each set');
+  await _tap(tester, 'Set 2, 8 reps');
+}
+
+Future<void> _tenSets(WidgetTester tester) async {
+  await _eachSet(tester);
+  await _tap(tester, 'Fixed');
+  for (var i = 0; i < 6; i++) {
+    await tester.ensureVisible(find.bySemanticsLabel('Add a set'));
+    await _tap(tester, 'Add a set');
+  }
+}
+
+Future<void> _hugeText(WidgetTester tester) async {
+  tester.platformDispatcher.textScaleFactorTestValue = 2;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  await tester.pumpAndSettle();
+  await _sets(tester);
+  for (final label in ['Each set', 'Fixed', _third]) {
+    await tester.ensureVisible(find.bySemanticsLabel(label));
+    await tester.pumpAndSettle();
+    await _tap(tester, label);
+  }
+}
+
+Future<void> _undo(WidgetTester tester) async {
+  await _open(tester);
+  await _tap(tester, 'Remove set 3');
 }
 
 Future<void> _cover(WidgetTester tester) =>
@@ -200,7 +306,17 @@ const planScenes = <Scene>[
   Scene('plan-sets', page: _plan, act: _sets),
   Scene('plan-sets--each-set', page: _plan, act: _eachSet),
   Scene('plan-sets--kinds', page: _plan, act: _kinds),
-  Scene('plan-sets--kinds-menu', page: _plan, act: _kindMenu),
+  Scene('plan-sets--open', page: _plan, act: _open),
+  Scene('plan-sets--open-warm-up', page: _plan, act: _warmUpOpen),
+  Scene('plan-sets--open-flat', page: _plan, act: _flatOpen),
+  Scene('plan-sets--open-climbs', page: _plan, act: _climbsOpen),
+  Scene('plan-sets--open-turning', page: _plan, act: _turning, still: true),
+  Scene('plan-sets--open-weight', page: _plan, act: _weightPicker),
+  Scene('plan-sets--open-reps', page: _plan, act: _repsPicker),
+  Scene('plan-sets--open-bodyweight', page: _plan, act: _bodyweight),
+  Scene('plan-sets--open-ten', page: _plan, act: _tenSets),
+  Scene('plan-sets--open-huge', page: _plan, act: _hugeText, width: 320),
+  Scene('plan-sets--open-undo', page: _plan, act: _undo, still: true),
   Scene('plan-cover', page: _plan, act: _cover),
   Scene('plan-cover--own-picture', page: _pictured, act: _ownPictureSheet),
   Scene('plan--own-picture', page: _pictured, act: _ownPicture),
