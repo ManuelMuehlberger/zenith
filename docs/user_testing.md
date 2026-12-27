@@ -25,7 +25,7 @@ First round with the redesigned app on a phone, partly with the made up history 
 |---|---|---|---|
 | **5** | The page pushes to start the workout instead of just keeping it. It should be possible to create a workout and save it with an obvious button | A new workout gets "Save workout" as its main button, "Start workout" steps back. Existing workouts stay as they are | Done, #104 |
 | **6** | "Last time", "Climbs" and "Fixed" are unclear | An info button beside "Weight" explains the three with an example each | Done, #104 |
-| **7** | "Each set" has a button to add a set but none to remove one. Warm-up and wind-down are hidden too well | Together with point 15: seeing, adding, removing and marking sets | Sketch B |
+| **7** | "Each set" has a button to add a set but none to remove one. Warm-up and wind-down are hidden too well | A set opens in place, with its fields, its kind and a bin | Done, #110 |
 | **8** | Exercise sheet, Swap, then Back: lands on the page instead of the sheet | Back returns to the sheet | Done, #104 |
 | **16** | A new exercise always gets 3 sets. Make it a setting, or learn from earlier | It learns how you usually do it: sets, reps, rest and warm-ups, from your last times with newer ones counting more, for a new exercise from similar ones, else 3 sets of 10 | Done, #104 |
 
@@ -39,7 +39,7 @@ First round with the redesigned app on a phone, partly with the made up history 
 | **12** | Taking plates off by tapping them is unclear, as minus only takes off the smallest weight. Maybe minus should take off the outermost plate | With point 1 and 14 | Sketch A |
 | **13** | The page feels twitchy: easy to scroll, close a sheet or move something by accident | Longer ways and faster flicks are needed before something happens. More after the next try on a phone | First step, #106 |
 | **14** | Below 20 kg the bar is still shown, with only a small text. It still looks like part of the weight. Bars of other weights, such as 15 kg, should be a setting | With point 1 and 12 | Sketch A |
-| **15** | Sets can be added but not really removed. Marking a warm-up or wind-down is not intuitive. It would be good to change sets that are still to come | The menu gets "Remove a set", "Add a warm-up" and "Add a wind-down". Changing coming sets needs a sketch | First step, #106, then sketch B |
+| **15** | Sets can be added but not really removed. Marking a warm-up or wind-down is not intuitive. It would be good to change sets that are still to come | Every set can be removed and marked, and the coming ones changed, in the plan and in the running workout | Done, #110 |
 | **29** | An option to switch off the vibration on touch | A switch in Profile | Done, #106 |
 
 ### After a workout
@@ -87,7 +87,6 @@ First round with the redesigned app on a phone, partly with the made up history 
 | | What | Points | How much |
 |---|---|---|---|
 | **A** | The bar: colours of the small plates, taking plates off, less than the bar, bars of other weights | 1, 12, 14 | Medium |
-| **B** | The sets of an exercise, while creating a workout and during one: add, remove, mark as warm-up or wind-down, change those still to come | 7, 15 | Medium |
 | **C** | What Back does on the finish page | 19 | Small |
 | **D** | Two workouts on a day, and gold in the calendar | 21, 27 | Medium |
 | **E** | Trapezius on the front, forearms | 22 | Medium |

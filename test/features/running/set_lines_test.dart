@@ -150,4 +150,15 @@ void main() {
     await pump(200);
     expect(find.textContaining('Last time'), findsNothing);
   });
+
+  testWidgets('the arrow turns over while its row is open', (tester) async {
+    for (final open in [false, true]) {
+      await pumpZ(tester, SetArrow(open: open));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<AnimatedRotation>(find.byType(AnimatedRotation)).turns,
+        open ? 0.5 : 0,
+      );
+    }
+  });
 }

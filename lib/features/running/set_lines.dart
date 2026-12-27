@@ -192,7 +192,7 @@ class SetArrow extends StatelessWidget {
   Widget build(BuildContext context) => AnimatedRotation(
     turns: open ? 0.5 : 0,
     duration: ZMotion.calm(context) ? Duration.zero : ZMotion.fold,
-    child: ZGlyph(ZIcon.down, size: size, color: context.z.onNightSoft),
+    child: ZGlyph(ZIcon.down, size: size, color: context.z.onNight),
   );
 }
 
