@@ -247,6 +247,38 @@ class ZIconButton extends StatelessWidget {
   }
 }
 
+/// The one sign that explains something (BT10): the thin ring with an i, small
+/// and soft, without a fill. [label] is the title of the sheet it opens.
+class ZInfoButton extends StatelessWidget {
+  const ZInfoButton({
+    required this.label,
+    required this.onPressed,
+    this.onDark = false,
+    super.key,
+  });
+  final String label;
+  final VoidCallback onPressed;
+  final bool onDark;
+
+  @override
+  Widget build(BuildContext context) => ZTap(
+    label: label,
+    onTap: onPressed,
+    corner: ZSize.headerButton / 2,
+    onDark: onDark,
+    child: SizedBox.square(
+      dimension: ZSize.headerButton,
+      child: Center(
+        child: ZGlyph(
+          ZIcon.info,
+          size: 20,
+          color: onDark ? context.z.onNightSoft : context.z.inkSoft,
+        ),
+      ),
+    ),
+  );
+}
+
 /// The dashed outline of BT6: 2 wide, dashes of 4 with gaps of 2.
 class _Dashes extends CustomPainter {
   const _Dashes(this.color, this.corner);

@@ -7,6 +7,7 @@ import 'package:zenith/features/volume/muscle_row.dart';
 import 'package:zenith/features/volume/muscle_strip.dart';
 import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/charts.dart';
+import 'package:zenith/ui/controls.dart';
 import 'package:zenith/features/volume/volume_controller.dart';
 import 'package:zenith/ui/figure.dart';
 
@@ -104,6 +105,7 @@ void main() {
   testWidgets('a button says how volume is counted', (tester) async {
     await _pump(tester, size: const Size(360, 780), textScale: 2);
     final button = find.bySemanticsLabel('How volume is counted');
+    expect(find.byType(ZInfoButton), findsOneWidget);
     expect(tester.getSize(button).shortestSide, greaterThanOrEqualTo(48));
     await tester.ensureVisible(button);
     await tester.tap(button);

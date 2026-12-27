@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/features/plan/weight_part.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
+import 'package:zenith/ui/controls.dart';
 
 import '../../helpers/contrast.dart';
 import '../../helpers/dark.dart';
@@ -142,6 +143,7 @@ void main() {
       tester.getTopLeft(_tile(WeightWay.last)).dy,
       tester.getBottomLeft(find.bySemanticsLabel('What the three mean')).dy,
     );
+    expect(find.byType(ZInfoButton), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('What the three mean'));
     expect(asked, 1);
     await expectAccessibleTargets(tester);

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/features/exercises/exercise_row.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
+import 'package:zenith/ui/controls.dart';
 import 'package:zenith/ui/icons.dart';
 
 import '../../helpers/contrast.dart';
@@ -39,6 +40,7 @@ void main() {
     await pumpZ(tester, row);
 
     expect(find.byType(EquipmentIcon), findsOneWidget);
+    expect(find.byType(ZInfoButton), findsOneWidget);
     await tap(tester, 'About ${bare.name}');
     await tap(tester, 'Take out ${bare.name}');
     await tap(tester, '${bare.name}, Barbell');

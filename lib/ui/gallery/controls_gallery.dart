@@ -126,6 +126,7 @@ class _ControlsGalleryState extends State<ControlsGallery> {
         const ZSmallButton('Not yet', onPressed: null),
         ZIconButton(ZIcon.add, label: 'Add', filled: true, onPressed: () {}),
         ZIconButton(ZIcon.close, label: 'Close', onPressed: () {}),
+        ZInfoButton(label: 'What this means', onPressed: () {}),
       ],
     ),
   ];
@@ -208,6 +209,7 @@ class _ControlsGalleryState extends State<ControlsGallery> {
           onDark: true,
           onPressed: () {},
         ),
+        ZInfoButton(label: 'What this means', onDark: true, onPressed: () {}),
       ],
     ),
     ZSegments<int>(

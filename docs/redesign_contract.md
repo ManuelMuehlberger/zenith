@@ -1951,6 +1951,18 @@ class ZIconButton extends StatelessWidget {
   final bool onDark;
 }
 
+class ZInfoButton extends StatelessWidget {
+  const ZInfoButton({
+    required this.label,
+    required this.onPressed,
+    this.onDark = false,
+    super.key,
+  });
+  final String label;
+  final VoidCallback onPressed;
+  final bool onDark;
+}
+
 class ZChoice<T> {
   const ZChoice(this.value, this.label);
   final T value;
