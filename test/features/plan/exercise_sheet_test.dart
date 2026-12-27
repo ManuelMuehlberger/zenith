@@ -401,6 +401,8 @@ void main() {
       await tap(tester, 'More reps, to');
       await tap(tester, 'Done');
 
+      // The sheet of the exercise is back.
+      expect(find.text('Swap'), findsOneWidget);
       expect(bench(stores).range, 13);
       expect(find.text('8 to 13'), findsOneWidget);
       expect(find.text('Sets'), findsOneWidget);

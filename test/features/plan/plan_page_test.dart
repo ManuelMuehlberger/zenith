@@ -139,9 +139,27 @@ void main() {
 
     expect(pushDayOf(stores).exercises.first.exercise.name, 'Front squat');
     expect(find.text('Swapped for Front squat'), findsOneWidget);
+    // The page, with the note free, not a sheet.
+    expect(find.text('Swap'), findsNothing);
     await tap(tester, 'Undo');
     expect(pushDayOf(stores).exercises.first.exercise.name, 'Bench press');
     await endNotes(tester);
+  });
+
+  testWidgets('back from the picker returns to the same sheet', (tester) async {
+    final stores = await pumpPlan(tester);
+    await openBench(tester);
+    await tap(tester, 'Each set');
+
+    await tap(tester, 'Swap');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ExercisePickerPage), findsNothing);
+    expect(find.text('Swap'), findsOneWidget);
+    // Still on "Each set".
+    expect(find.bySemanticsLabel('More reps, set 1'), findsOneWidget);
+    expect(pushDayOf(stores).exercises.first.exercise.name, 'Bench press');
   });
 
   testWidgets('starts the workout', (tester) async {

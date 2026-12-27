@@ -126,17 +126,19 @@ class _PlanPageState extends State<PlanPage> {
     if (mounted) _controller!.addExercises(ids);
   }
 
-  Future<void> _swap(String plannedId) async {
+  /// Whether another exercise took its place.
+  Future<bool> _swap(String plannedId) async {
     final ids = await Routes.pickExercises(context, single: true);
-    if (ids.isEmpty || !mounted) return;
+    if (ids.isEmpty || !mounted) return false;
     final controller = _controller!;
     final old = controller.swap(plannedId, ids.first);
-    if (old == null) return;
+    if (old == null) return false;
     final name = controller.plan.exercises[old.index].exercise.name;
     _note(
       'Swapped for $name',
       onUndo: () => unawaited(controller.restore(old, replacing: true)),
     );
+    return true;
   }
 
   void _remove(String plannedId) {
@@ -166,7 +168,7 @@ class _PlanPageState extends State<PlanPage> {
               planId: _controller!.plan.id,
             ),
       restTimer: AppScope.of(context).profile.profile?.restTimer ?? true,
-      onSwap: () => unawaited(_swap(plannedId)),
+      onSwap: () => _swap(plannedId),
       onRemove: () => _remove(plannedId),
     );
   }
