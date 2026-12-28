@@ -79,7 +79,7 @@ First round with the redesigned app on a phone, partly with the made up history 
 |---|---|---|---|
 | **17** | The achievement on the finish page should be clickable | A tap opens the medal | Done, #105 |
 | **18** | Add perceived exertion | | Later |
-| **19** | Going back opens the active workout again, although it was finished | Needs a decision what Back means there | Sketch C |
+| **19** | Going back opens the active workout again, although it was finished | Back asks "Is Push day done?": save and close, keep training or discard | Done, #TBD |
 | **20** | While typing the note, "Done" moves above the keyboard and looks as if it ends typing. It saves and closes the page | "Done" is not there while the keyboard is open | Done, #105 |
 
 ### Home, calendar and achievements
@@ -118,7 +118,6 @@ First round with the redesigned app on a phone, partly with the made up history 
 | | What | Points | How much |
 |---|---|---|---|
 | **A** | The bar: taking plates off, less than the bar, bars of other weights | 12, 14 | Medium |
-| **C** | What Back does on the finish page | 19 | Small |
 | **D** | Two workouts on a day, and gold in the calendar | 21, 27 | Medium |
 | **E** | Trapezius on the front, forearms | 22 | Medium |
 | **H** | A page for the weight lifted | 31 | Medium |

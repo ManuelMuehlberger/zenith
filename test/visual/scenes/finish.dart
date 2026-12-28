@@ -197,6 +197,11 @@ Future<void> _moodNote(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _leave(WidgetTester tester) async {
+  await tester.binding.handlePopRoute();
+  await tester.pumpAndSettle();
+}
+
 /// The medal of the tile in its sheet.
 Future<void> _tileMedal(WidgetTester tester) async {
   await _tap(tester, RegExp('^New best'));
@@ -303,6 +308,13 @@ final finishScenes = <Scene>[
     page: _finish,
     variant: _variant,
     act: _tileMedal,
+    grows: false,
+  ),
+  Scene(
+    'finish--leave',
+    page: _finish,
+    variant: _variant,
+    act: _leave,
     grows: false,
   ),
   Scene('finish--keep', page: _keep, variant: _variant),

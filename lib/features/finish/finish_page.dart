@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
+import '../../app/open_workout.dart';
 import '../../app/routes.dart';
 import '../../domain/history.dart';
 import '../../domain/insights.dart';
@@ -31,6 +33,9 @@ import 'results_card.dart';
 import 'reveal.dart';
 import 'summary_card.dart';
 import 'weight_card.dart';
+
+/// What the sheet behind "Back" offers.
+enum _Leave { save, train, discard }
 
 /// The end of a workout: what was done, how it felt, and "Done", which saves.
 class FinishPage extends StatefulWidget {
@@ -123,6 +128,82 @@ class _FinishPageState extends State<FinishPage>
     _opening = false;
   }
 
+  /// "Back" does not leave on its own: an open keyboard closes first, else a
+  /// sheet asks whether the workout is done.
+  Future<void> _askLeave() async {
+    if (_saving || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    final focused = FocusManager.instance.primaryFocus;
+    if (focused?.context?.findAncestorWidgetOfExactType<EditableText>() !=
+        null) {
+      focused!.unfocus();
+      return;
+    }
+    final workout = _data!.workout;
+    final minutes = _draft!.minutes.value ?? workout.minutes;
+    final choice = await showZSheet<_Leave>(
+      context,
+      title: 'Is ${workout.name} done?',
+      builder: (sheet) => _leaveChoices(
+        sheet,
+        '${countText(minutes, 'minute')}, '
+        '${countText(workout.setCount, 'set')}',
+      ),
+    );
+    if (!mounted) return;
+    switch (choice) {
+      case null:
+        break;
+      case _Leave.save:
+        await _save();
+      case _Leave.train:
+        Navigator.of(context).pop();
+      case _Leave.discard:
+        await _discard();
+    }
+  }
+
+  Widget _leaveChoices(BuildContext sheet, String done) {
+    void close(_Leave choice) => Navigator.of(sheet).pop(choice);
+    return sheetButtons([
+      Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Text(done, style: ZText.small.copyWith(color: sheet.z.inkSoft)),
+      ),
+      ZButton('Save and close', onPressed: () => close(_Leave.save)),
+      ZButton(
+        'Keep training',
+        kind: ZButtonKind.second,
+        onPressed: () => close(_Leave.train),
+      ),
+      ZButton(
+        'Discard workout',
+        kind: ZButtonKind.quiet,
+        danger: true,
+        onPressed: () => close(_Leave.discard),
+      ),
+    ]);
+  }
+
+  /// Asks once more for logged sets, as the running workout does.
+  Future<void> _discard() async {
+    final running = _stores.session.current;
+    final logged = running == null ? 0 : loggedSetCount(running);
+    if (logged > 0 && await askToDiscardSets(context, logged) == null) return;
+    if (!mounted || _saving) return;
+    _saving = true;
+    final goHome = Routes.homeFrom(context);
+    try {
+      await _stores.session.discard();
+    } catch (error, stackTrace) {
+      const failure = "Couldn't discard the workout";
+      _logger.severe(failure, error, stackTrace);
+      _saving = false;
+      if (mounted) showZNote(context, failure);
+      return;
+    }
+    goHome();
+  }
+
   Future<void> _save() async {
     // Saves once, also when "Done" is tapped twice.
     if (_saving) return;
@@ -202,7 +283,7 @@ class _FinishPageState extends State<FinishPage>
     alignment: Alignment.centerLeft,
     child: ZIconButton(
       ZIcon.back,
-      label: 'Back to workout',
+      label: 'Back',
       onPressed: () => unawaited(Navigator.of(context).maybePop()),
     ),
   );
@@ -219,11 +300,57 @@ class _FinishPageState extends State<FinishPage>
         children: const [Center(child: Text('No workout is running'))],
       );
     }
+    return _asking(
+      Stack(
+        fit: StackFit.expand,
+        children: [
+          ExcludeSemantics(
+            excluding: _opening,
+            child: _dismissing(_page(data)),
+          ),
+          if (_opening) _openingOf(data),
+        ],
+      ),
+    );
+  }
+
+  /// The back gesture and Escape ask as the arrow does.
+  Widget _asking(Widget page) => PopScope(
+    canPop: false,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) unawaited(_askLeave());
+    },
+    child: CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): () =>
+            unawaited(_askLeave()),
+      },
+      // A scope, so that Escape still arrives after the note field.
+      child: FocusScope(autofocus: true, child: _swipeable(page)),
+    ),
+  );
+
+  /// The iPhone has no swipe back from a page that must not be popped, so its
+  /// left edge is watched here.
+  Widget _swipeable(Widget page) {
+    if (Theme.of(context).platform != TargetPlatform.iOS) return page;
     return Stack(
       fit: StackFit.expand,
       children: [
-        ExcludeSemantics(excluding: _opening, child: _dismissing(_page(data))),
-        if (_opening) _openingOf(data),
+        page,
+        Positioned(
+          left: 0,
+          top: 0,
+          bottom: 0,
+          width: 20,
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            excludeFromSemantics: true,
+            onHorizontalDragEnd: (drag) {
+              if ((drag.primaryVelocity ?? 0) > 0) unawaited(_askLeave());
+            },
+          ),
+        ),
       ],
     );
   }
