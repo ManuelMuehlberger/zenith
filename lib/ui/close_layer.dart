@@ -156,6 +156,37 @@ class CloseLayerShown extends InheritedWidget {
   bool updateShouldNotify(CloseLayerShown old) => animation != old.animation;
 }
 
+/// Calls something once the sheet around it has come in, so that a drawing does
+/// not move while the sheet does. Without a sheet that is at once.
+// policy: allow-public-api shared by the weight pickers
+class ArrivalWait {
+  Animation<double>? _animation;
+  VoidCallback? _then;
+
+  void start(BuildContext context, VoidCallback then) {
+    stop();
+    final layer = CloseLayerShown.of(context);
+    final way = layer.isCompleted
+        ? ModalRoute.of(context)?.animation ?? layer
+        : layer;
+    if (way.isCompleted) return then();
+    _then = then;
+    _animation = way..addStatusListener(_arrived);
+  }
+
+  void _arrived(AnimationStatus status) {
+    if (!status.isCompleted) return;
+    final then = _then;
+    stop();
+    then?.call();
+  }
+
+  void stop() {
+    _animation?.removeStatusListener(_arrived);
+    _animation = _then = null;
+  }
+}
+
 /// The darkening, with a hole where [CloseLayerDim.lit] lies.
 class _Backdrop extends StatelessWidget {
   const _Backdrop({required this.dim, required this.shown});
@@ -205,10 +236,11 @@ class BackdropPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    var path = Path()..addRect(Offset.zero & size);
-    if (hole() case final hole?) {
-      path = Path.combine(PathOperation.difference, path, hole);
-    }
+    // The hole counts twice and stays free. Cutting it out would take longer.
+    final path = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Offset.zero & size);
+    if (hole() case final hole?) path.addPath(hole, Offset.zero);
     canvas.drawPath(
       path,
       Paint()..color = color.withValues(alpha: color.a * shown.value),

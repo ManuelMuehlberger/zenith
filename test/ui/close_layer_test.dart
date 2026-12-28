@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/close_layer.dart';
 
 import '../helpers/redesign_checks.dart';
@@ -195,5 +196,86 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Sheet'), findsNothing);
     semantics.dispose();
+  });
+
+  testWidgets('the darkening leaves the lit part free', (tester) async {
+    final lit = GlobalKey();
+    await pumpZ(
+      tester,
+      Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(key: lit, width: 60, height: 40),
+      ),
+    );
+    final painter = BackdropPainter(
+      color: const Color(0x80000000),
+      dim: CloseLayerDim(
+        lit: lit,
+        corners: BorderRadius.zero,
+        moves: const AlwaysStoppedAnimation(0),
+      ),
+      shown: const AlwaysStoppedAnimation(1),
+      context: tester.element(find.byType(Align).last),
+    );
+
+    expect(
+      (Canvas canvas) => painter.paint(canvas, const Size(300, 200)),
+      paints..path(
+        includes: const [Offset(70, 20), Offset(30, 50), Offset(290, 190)],
+        excludes: const [Offset(30, 20), Offset(1, 1), Offset(59, 39)],
+      ),
+    );
+  });
+
+  group('what waits for the sheet', () {
+    /// Starts to wait below a layer that is as far as [layer] says.
+    Future<List<int>> wait(
+      WidgetTester tester,
+      ArrivalWait arrival,
+      Animation<double>? layer,
+    ) async {
+      final done = <int>[];
+      late BuildContext below;
+      final child = Builder(
+        builder: (context) {
+          below = context;
+          return const SizedBox();
+        },
+      );
+      await pumpZ(
+        tester,
+        layer == null ? child : CloseLayerShown(animation: layer, child: child),
+      );
+      arrival.start(below, () => done.add(1));
+      return done;
+    }
+
+    testWidgets('starts at once without one', (tester) async {
+      expect(await wait(tester, ArrivalWait(), null), [1]);
+    });
+
+    testWidgets('starts once when it is up', (tester) async {
+      final way = AnimationController(vsync: tester, duration: ZMotion.sheet);
+      addTearDown(way.dispose);
+      final done = await wait(tester, ArrivalWait(), way);
+      way.value = .9;
+      expect(done, isEmpty);
+
+      way.value = 1;
+      way.value = 0;
+      way.value = 1;
+      expect(done, [1]);
+    });
+
+    testWidgets('does not start after it was stopped', (tester) async {
+      final way = AnimationController(vsync: tester, duration: ZMotion.sheet);
+      addTearDown(way.dispose);
+      final arrival = ArrivalWait();
+      final done = await wait(tester, arrival, way);
+
+      arrival.stop();
+      way.value = 1;
+      expect(done, isEmpty);
+    });
   });
 }
