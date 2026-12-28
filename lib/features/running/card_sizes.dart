@@ -19,8 +19,10 @@ const cardTopPad = 18.0;
 const markSize = 28.0;
 const markGap = 14.0;
 
-/// The arrow beside the circle of the set that is up.
-const goalArrow = 16.0;
+/// The arrow at the right edge of each expandable set.
+const setArrowSize = 20.0;
+const goalGap = 10.0;
+const arrowGap = 6.0;
 
 /// Around the fields of an open coming set, and between them and its small
 /// line.
@@ -163,13 +165,14 @@ class CardSizes {
     if (last == null) return false;
     final width =
         _measure(goal, ZText.small).width + _measure(last, ZText.small).width;
-    return width + 20 > _inner - markSize - goalArrow - markGap;
+    return width + goalGap >
+        _inner - markSize - setArrowSize - markGap - arrowGap;
   }
 
   /// The line with "Goal" and "Last time".
   double goal(String goal, String? last) {
     final lines = stacksGoal(goal, last) ? 2 : 1;
-    // The circle is a button.
+    // The whole row is a button.
     return max(ZSize.touch, lines * line(ZText.small));
   }
 
