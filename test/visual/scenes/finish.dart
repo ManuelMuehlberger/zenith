@@ -197,10 +197,7 @@ Future<void> _moodNote(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _leave(WidgetTester tester) async {
-  await tester.binding.handlePopRoute();
-  await tester.pumpAndSettle();
-}
+Future<void> _leave(WidgetTester tester) => _tap(tester, 'Back');
 
 /// The medal of the tile in its sheet.
 Future<void> _tileMedal(WidgetTester tester) async {
