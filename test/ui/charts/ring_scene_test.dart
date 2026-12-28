@@ -20,7 +20,7 @@ void main() {
 
     expect(rings, hasLength(7));
     for (var i = 1; i < rings.length; i++) {
-      for (var at = 0; at < 10; at++) {
+      for (var at = 0; at < ringMuscles.length; at++) {
         expect(rings[i].radii[at], lessThanOrEqualTo(rings[i - 1].radii[at]));
         expect(rings[i].radii[at], lessThanOrEqualTo(95));
       }
@@ -40,7 +40,7 @@ void main() {
 
   test('finds the muscle of a point', () {
     expect(RingScene.muscleAt(RingScene.pointAt(0, 50)), Muscle.chest);
-    expect(RingScene.muscleAt(RingScene.pointAt(9, 120)), Muscle.biceps);
+    expect(RingScene.muscleAt(RingScene.pointAt(10, 120)), Muscle.biceps);
     expect(RingScene.muscleAt(RingScene.pointAt(3, 170)), isNull);
   });
 }

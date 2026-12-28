@@ -42,7 +42,7 @@ void main() {
   ) async {
     await _pump(tester);
 
-    expect(find.byType(MuscleRow), findsNWidgets(10));
+    expect(find.byType(MuscleRow), findsNWidgets(11));
     final figure = tester.widget<BodyFigure>(find.byType(BodyFigure));
     expect(figure.shape, FigureShape.male);
     expect(figure.semanticLabel, startsWith('Chest 7 sets, Back 11 sets, '));
@@ -78,7 +78,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     await _pump(tester, frame: Timeframe.months6, first: 8);
 
-    expect(find.byType(MuscleStrip), findsNWidgets(10));
+    expect(find.byType(MuscleStrip), findsNWidgets(11));
     expect(find.byType(UsualGauge), findsNothing);
     expect(find.text('your usual'), findsNothing);
     expect(find.text('0 to 18.5 sets'), findsOneWidget);
@@ -97,7 +97,7 @@ void main() {
     await _pump(tester, frame: Timeframe.weeks4);
 
     expect(find.byType(MuscleStrip), findsNothing);
-    expect(find.byType(UsualGauge), findsNWidgets(10));
+    expect(find.byType(UsualGauge), findsNWidgets(11));
     expect(find.text('4 week average'), findsOneWidget);
     expect(find.text('your usual'), findsOneWidget);
   });

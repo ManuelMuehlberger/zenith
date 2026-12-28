@@ -18,7 +18,7 @@ import 'muscle_strip.dart';
 import 'volume_controller.dart';
 import 'volume_help_sheet.dart';
 
-/// The figure beside the ten muscles.
+/// The figure beside the eleven muscles.
 class MuscleCard extends StatelessWidget {
   const MuscleCard({
     required this.sets,

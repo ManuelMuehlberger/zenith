@@ -44,7 +44,7 @@ void main() {
 
     // Left of the middle and a little up, towards the back.
     await tester.tapAt(
-      tester.getTopLeft(picture) + RingScene.pointAt(8, 50) * scale,
+      tester.getTopLeft(picture) + RingScene.pointAt(9, 50) * scale,
     );
 
     expect(tapped, [Muscle.back]);

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/data/exercise_mapping.dart';
 import 'package:zenith/domain/cover.dart';
 import 'package:zenith/domain/cover_spec.dart';
 import 'package:zenith/domain/exercise.dart';
@@ -6,6 +7,7 @@ import 'package:zenith/domain/history.dart';
 import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/session.dart';
+import 'package:zenith/models/muscle_group.dart';
 
 ExerciseInfo _exercise(Muscle? main, {bool cardio = false}) => ExerciseInfo(
   id: 'x',
@@ -29,6 +31,7 @@ void main() {
         Muscle.shoulders: CoverFamily.shoulders,
         Muscle.biceps: CoverFamily.arms,
         Muscle.triceps: CoverFamily.arms,
+        Muscle.forearms: CoverFamily.arms,
         Muscle.core: CoverFamily.core,
         Muscle.quads: CoverFamily.legs,
         Muscle.hamstrings: CoverFamily.legs,
@@ -38,6 +41,21 @@ void main() {
     );
     expect(coverFamilyOf(_exercise(null)), CoverFamily.core);
     expect(coverFamilyOf(_exercise(null, cardio: true)), CoverFamily.cardio);
+  });
+
+  test('covers of wrist work look as before it got a muscle of its own', () {
+    // All three were shown as Biceps, whose family is arms.
+    for (final stored in [
+      MuscleGroup.biceps,
+      MuscleGroup.forearms,
+      MuscleGroup.forearmFlexors,
+    ]) {
+      expect(
+        coverFamilyOf(_exercise(muscleOf(stored))),
+        CoverFamily.arms,
+        reason: stored.name,
+      );
+    }
   });
 
   test(

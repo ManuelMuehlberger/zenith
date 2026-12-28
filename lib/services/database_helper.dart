@@ -24,7 +24,7 @@ class DatabaseHelper {
   static const String _dbName = 'workout_tracker.db';
 
   /// Schema version this build creates and can upgrade to.
-  static const int schemaVersion = 27; // Sets changed ahead
+  static const int schemaVersion = 28; // Forearms in the bundled exercises
 
   Future<String> get databasePath async {
     final documentsDirectory = await getApplicationDocumentsDirectory();
@@ -588,6 +588,11 @@ class DatabaseHelper {
       if (oldVersion < 27) {
         await _addColumnIfMissing(db, 'WorkoutSet', 'changedReps INTEGER');
         await _addColumnIfMissing(db, 'WorkoutSet', 'changedWeight REAL');
+      }
+
+      // Last, as the sync writes the columns of today.
+      if (oldVersion < 28) {
+        await BundledExercises.sync(db);
       }
 
       _logger.info('Database upgrade completed successfully');

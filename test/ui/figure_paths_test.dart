@@ -98,6 +98,24 @@ void main() {
     expect(figureData, hasLength(4));
   });
 
+  test('every figure has the forearms on both sides, not as detail', () {
+    for (final MapEntry(key: (shape, side), value: data)
+        in figureData.entries) {
+      final reason = '${shape.name} ${side.name}';
+      expect(
+        _dart(data.muscles[Muscle.forearms]!),
+        hasLength(4),
+        reason: reason,
+      );
+      // Neck and knees stay grey on the front, nothing does from behind.
+      expect(
+        _dart(data.detail),
+        hasLength(side == FigureSide.front ? 4 : 0),
+        reason: reason,
+      );
+    }
+  });
+
   test('the female waist is the same from the front and from behind', () {
     final [front, back] = [
       for (final side in FigureSide.values)

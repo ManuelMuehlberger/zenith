@@ -16,10 +16,9 @@ Muscle? muscleOf(MuscleGroup group) => switch (group) {
   MuscleGroup.lateralDeltoids ||
   MuscleGroup.rearDeltoids ||
   MuscleGroup.rotatorCuff => Muscle.shoulders,
-  MuscleGroup.biceps ||
-  MuscleGroup.forearms ||
-  MuscleGroup.forearmFlexors => Muscle.biceps,
+  MuscleGroup.biceps => Muscle.biceps,
   MuscleGroup.triceps => Muscle.triceps,
+  MuscleGroup.forearms || MuscleGroup.forearmFlexors => Muscle.forearms,
   MuscleGroup.core || MuscleGroup.abs || MuscleGroup.obliques => Muscle.core,
   MuscleGroup.quads ||
   MuscleGroup.adductors ||
