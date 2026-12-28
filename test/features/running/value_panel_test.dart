@@ -8,6 +8,8 @@ import 'package:zenith/features/running/set_fields.dart';
 import 'package:zenith/features/running/value_panel.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/training.dart';
+import 'package:zenith/ui/training/machines/lock_motion.dart';
+import 'package:zenith/ui/training/machines/machine_scene.dart';
 
 import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
@@ -506,6 +508,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(_backdrop, findsNothing);
     expect(find.byType(ValuePanel), findsNothing);
+  });
+
+  testWidgets('a machine goes into its lock once the sheet is up', (
+    tester,
+  ) async {
+    await _openWeight(tester, 'Leg press', size: const Size(390, 844));
+    LockMotion lock() => tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((paint) => paint.painter)
+        .whereType<MachineScene>()
+        .single
+        .motion;
+    expect(lock().part(0, 1), 1);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.bySemanticsLabel('Weight'));
+    await tester.pump();
+    await tester.pump();
+    final open = lock().part(0, 1);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(_painter(tester).shown.value, inExclusiveRange(0, 1));
+    expect(lock().part(0, 1), open);
+
+    await tester.pumpAndSettle();
+    expect(lock().part(0, 1), 1);
   });
 
   testWidgets('a number picked for a coming set is stored', (tester) async {

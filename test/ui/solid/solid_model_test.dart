@@ -62,6 +62,28 @@ void main() {
     expect(await red(.3), isTrue);
   });
 
+  test('each part of a group keeps its place and its colour', () async {
+    final group = SolidGroup([
+      for (final (x, colour) in [(-1.2, _red), (1.2, _blue)])
+        SolidPart(Mesh.block(2, 2, 1), Pose.move(x, 0, 0), Stuff(colour)),
+    ]);
+    final recorder = PictureRecorder();
+    drawGroups(Canvas(recorder), _camera, [(group, Pose.none)]);
+    final image = await recorder.endRecording().toImage(40, 40);
+    final data = Uint8List.sublistView((await image.toByteData())!);
+    image.dispose();
+    (int, int, int) at(int x) {
+      final place = (20 * 40 + x) * 4;
+      return (data[place], data[place + 2], data[place + 3]);
+    }
+
+    final (redLeft, blueLeft, _) = at(8);
+    final (redRight, blueRight, _) = at(32);
+    expect(redLeft, greaterThan(blueLeft));
+    expect(blueRight, greaterThan(redRight));
+    expect(at(20).$3, 0, reason: 'nothing lies between them');
+  });
+
   test('the shadow is worked out again only once the group moves', () {
     final group = SolidGroup([_cube(_red)]);
     final first = group.shade(_camera, Pose.none, -2);

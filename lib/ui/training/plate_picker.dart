@@ -10,6 +10,7 @@ import '../../domain/weight_step.dart';
 import '../../domain/wording.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
+import '../close_layer.dart';
 import '../haptics.dart';
 import '../press.dart';
 import 'bar_scene.dart';
@@ -74,6 +75,7 @@ class _PlatePickerState extends State<PlatePicker>
   final _numbers = SolidNumbers();
   final _swing = Swing();
   final _lock = LockMotion();
+  final _arrival = ArrivalWait();
   late PlateStack _stack = _newStack();
   late final _motion = SolidMotion(this, () {
     final plates = _stack.step(SolidMotion.share);
@@ -134,12 +136,13 @@ class _PlatePickerState extends State<PlatePicker>
     _comeToRest();
   }
 
-  /// A machine is seen going into its lock.
+  /// A machine is seen going into its lock, once the sheet is up.
   void _comeToRest() {
+    _arrival.stop();
     _lock.rest();
     if (_model == null || ZMotion.calm(context)) return;
     _lock.open();
-    _motion.start();
+    _arrival.start(context, _motion.start);
   }
 
   @override
@@ -177,6 +180,7 @@ class _PlatePickerState extends State<PlatePicker>
 
   @override
   void dispose() {
+    _arrival.stop();
     _motion.dispose();
     _numbers.dispose();
     super.dispose();

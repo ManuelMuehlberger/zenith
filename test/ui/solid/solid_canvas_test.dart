@@ -45,6 +45,23 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  test('a ring is open in the middle', () async {
+    final recorder = PictureRecorder();
+    SolidCanvas(
+      Canvas(recorder),
+      _camera,
+    ).solid(Mesh.ring(2, .4), Pose.none, Stuff(const Color(0xFF808080)));
+    final image = await recorder.endRecording().toImage(200, 200);
+    final data = (await image.toByteData())!;
+    image.dispose();
+    int alpha(int x, int y) => data.getUint8((y * 200 + x) * 4 + 3);
+
+    expect(alpha(100, 100), 0);
+    expect([
+      for (final x in [62, 138]) alpha(x, 100),
+    ], everyElement(255));
+  });
+
   test('the shadow of a point is that of the light of the app', () {
     const point = Vec(1, 2, 0);
 

@@ -55,17 +55,20 @@ class ValuePanel extends StatelessWidget {
       ),
       child: _PullToClose(
         onClose: onClose,
-        child: Semantics(
-          scopesRoute: true,
-          explicitChildNodes: true,
-          child: Material(
-            color: z.card,
-            elevation: 12,
-            shadowColor: z.shadow,
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(ZSize.cardCorner),
+        // The sheet is drawn once and then only moved.
+        child: RepaintBoundary(
+          child: Semantics(
+            scopesRoute: true,
+            explicitChildNodes: true,
+            child: Material(
+              color: z.card,
+              elevation: 12,
+              shadowColor: z.shadow,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(ZSize.cardCorner),
+              ),
+              child: _content(context),
             ),
-            child: _content(context),
           ),
         ),
       ),

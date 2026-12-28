@@ -6,11 +6,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
 import '../../app/routes.dart';
+import '../../domain/exercise.dart';
 import '../../domain/session.dart';
 import '../../domain/stores.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/close_layer.dart';
 import '../../ui/surfaces.dart';
+import '../../ui/training.dart';
 import 'face_context.dart';
 import 'finish_sheets.dart';
 import 'keep_awake.dart';
@@ -278,9 +280,24 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage>
           );
         }
         _hadWorkout = true;
-        return KeepAwake(child: _scaffold(context, workout));
+        return KeepAwake(
+          child: MachineAhead(
+            exercise: _shownExercise(workout),
+            child: _scaffold(context, workout),
+          ),
+        );
       },
     );
+  }
+
+  /// The exercise in the window, as it is in the catalogue now.
+  ExerciseInfo? _shownExercise(RunningWorkout workout) {
+    final exercise = workout.exercises
+        .where((exercise) => exercise.id == workout.currentExerciseId)
+        .firstOrNull
+        ?.exercise;
+    if (exercise == null) return null;
+    return _controller!.stores.exercises.byId(exercise.id) ?? exercise;
   }
 
   Widget _scaffold(BuildContext context, RunningWorkout workout) => PopScope(

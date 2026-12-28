@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/plate_machine.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/theme/palettes.dart';
+import 'package:zenith/ui/close_layer.dart';
 import 'package:zenith/ui/training/bar_scene.dart';
 import 'package:zenith/ui/training/machines/machine_scene.dart';
 import 'package:zenith/ui/training/plate_face.dart';
@@ -314,8 +315,14 @@ void main() {
       kg: 100,
       machine: PlateMachine.hackSquat,
     );
-    await pumpZ(tester, picker);
+    final sheet = AnimationController(vsync: tester);
+    addTearDown(sheet.dispose);
+    await pumpZ(tester, CloseLayerShown(animation: sheet, child: picker));
     expect(_machine(tester).motion.part(0, 1), lessThan(.1));
+    expect(tester.hasRunningAnimations, isFalse);
+
+    // It waits until the sheet is up.
+    sheet.value = 1;
 
     await tester.pumpAndSettle();
     expect(_machine(tester).motion.part(0, 1), 1);

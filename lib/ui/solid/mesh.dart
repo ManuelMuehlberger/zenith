@@ -2,6 +2,7 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' show Offset;
 
+import 'mesh_cut.dart';
 import 'outline.dart';
 import 'space.dart';
 
@@ -12,15 +13,14 @@ import 'space.dart';
 /// the near ones cover the far ones also where the solid is hollow.
 // policy: allow-public-api shared by the solid drawings
 class Mesh {
-  Mesh._(this.points, this.facing, this.outwards, {this.tangled = false})
-    : inwards = _turned(outwards);
+  Mesh._(this.points, this.facing, this.outwards, {this.tangled = false});
 
   final Float32List points;
   final Float32List facing;
 
   /// The triangles for a viewer in front of it, and for one behind it.
   final Uint16List outwards;
-  final Uint16List inwards;
+  late final Uint16List inwards = _turned(outwards);
 
   /// Whether the order along the axis is not enough, as for a ring seen from
   /// the side.
@@ -195,81 +195,12 @@ class Mesh {
   /// The same surface with no side of a triangle longer than [longest]. Large
   /// triangles cannot be put in order with others behind and before them.
   Mesh fine(double longest) {
-    final at = [...points];
-    final face = [...facing];
-    var all = <int>[...outwards];
-    double length(int a, int b) {
-      final x = at[a * 3] - at[b * 3];
-      final y = at[a * 3 + 1] - at[b * 3 + 1];
-      final z = at[a * 3 + 2] - at[b * 3 + 2];
-      return x * x + y * y + z * z;
-    }
-
-    for (var again = true; again;) {
-      again = false;
-      final between = <int, int>{};
-      int? half(int a, int b) {
-        if (length(a, b) <= longest * longest) return null;
-        return between[min(a, b) << 20 | max(a, b)] ??= _between(
-          at,
-          face,
-          a,
-          b,
-        );
-      }
-
-      final next = <int>[];
-      for (var i = 0; i < all.length; i += 3) {
-        final corners = all.sublist(i, i + 3);
-        final halves = [
-          for (var k = 0; k < 3; k++) half(corners[k], corners[(k + 1) % 3]),
-        ];
-        again = again || halves.any((point) => point != null);
-        next.addAll(_split(corners, halves));
-      }
+    final cut = MeshCut(points, facing, longest);
+    var all = outwards;
+    for (var next = cut.halved(all); next != null; next = cut.halved(all)) {
       all = next;
     }
-    return Mesh._(
-      Float32List.fromList(at),
-      Float32List.fromList(face),
-      Uint16List.fromList(all),
-      tangled: true,
-    );
-  }
-
-  /// Adds the point halfway from [a] to [b] and gives its place.
-  static int _between(List<double> at, List<double> face, int a, int b) {
-    final facing = [
-      for (var i = 0; i < 3; i++) face[a * 3 + i] + face[b * 3 + i],
-    ];
-    final length = sqrt(facing.fold(0.0, (sum, part) => sum + part * part));
-    for (var i = 0; i < 3; i++) {
-      at.add((at[a * 3 + i] + at[b * 3 + i]) / 2);
-      face.add(length < .01 ? face[a * 3 + i] : facing[i] / length);
-    }
-    return at.length ~/ 3 - 1;
-  }
-
-  /// A triangle cut at the [halves] of its sides, where there are some.
-  static List<int> _split(List<int> corners, List<int?> halves) {
-    final cut = halves.nonNulls.length;
-    if (cut == 0) return corners;
-    if (cut == 3) {
-      final [a, b, c] = halves.nonNulls.toList();
-      return [corners[0], a, c, a, corners[1], b, c, b, corners[2], a, b, c];
-    }
-    // Turned so that the first side is cut, and the last one is not.
-    var first = 0;
-    while (halves[first] == null || halves[(first + 2) % 3] != null) {
-      first++;
-    }
-    final a = corners[first];
-    final b = corners[(first + 1) % 3];
-    final c = corners[(first + 2) % 3];
-    final half = halves[first]!;
-    final other = halves[(first + 1) % 3];
-    if (other == null) return [a, half, c, half, b, c];
-    return [half, b, other, a, half, other, a, other, c];
+    return Mesh._(cut.points, cut.facing, all, tangled: true);
   }
 
   /// Joins the rings that [at] gives for each place of [line]. With [closed]
