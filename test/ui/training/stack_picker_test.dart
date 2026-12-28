@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/profile.dart';
+import 'package:zenith/ui/haptics.dart';
 import 'package:zenith/ui/training/choice_pill.dart';
 import 'package:zenith/ui/training/fading_edges.dart';
 import 'package:zenith/ui/training/stack_picker.dart';
@@ -106,28 +107,79 @@ void main() {
     expect((_scene(tester).motion.at, _scene(tester).motion.pin), (7, 1));
   });
 
-  testWidgets('a flick glides only a few plates without repeated buzzes', (
-    tester,
-  ) async {
-    final felt = <Object?>[];
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async {
-        if (call.method == 'HapticFeedback.vibrate') felt.add(call.arguments);
-        return null;
+  testWidgets(
+    'a flick clicks as the visible plate changes and a tap vibrates once',
+    (tester) async {
+      final felt = <Object?>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'HapticFeedback.vibrate') felt.add(call.arguments);
+          return null;
+        },
+      );
+      await pumpZ(tester, const _Parent());
+
+      await tester.flingFrom(_plate(tester, 0), const Offset(0, -80), 1500);
+      await tester.pumpAndSettle();
+
+      expect(_kg(tester), inInclusiveRange(55, 65));
+      expect(felt, isNotEmpty);
+      expect(felt, everyElement('HapticFeedbackType.selectionClick'));
+      felt.clear();
+      await tester.tapAt(_plate(tester, 1));
+      await tester.pumpAndSettle();
+      expect(felt, hasLength(1));
+    },
+  );
+
+  for (final calm in [false, true]) {
+    testWidgets(
+      'cable clicks track visible plates through reversals, calm $calm',
+      (tester) async {
+        await pumpZ(
+          tester,
+          const _Parent(equipment: Equipment.cable),
+          calm: calm,
+        );
+        final original = Haptics.on;
+        addTearDown(() => Haptics.on = original);
+        final clicks = <int>[];
+        int plate() => _scene(tester).motion.at.round();
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          (call) async {
+            if (call.method == 'HapticFeedback.vibrate') clicks.add(plate());
+            return null;
+          },
+        );
+        var last = plate();
+        final visible = <int>[];
+        Future<void> frames() async {
+          for (var i = 0; i < 45; i++) {
+            await tester.pump(const Duration(milliseconds: 17));
+            if (plate() != last && Haptics.on) visible.add(plate());
+            last = plate();
+            expect(clicks, visible);
+          }
+        }
+
+        final finger = await tester.startGesture(_plate(tester, 0));
+        await finger.moveBy(const Offset(0, -25));
+        await finger.moveBy(const Offset(0, -80));
+        await frames();
+        expect(clicks, isNotEmpty);
+        final high = last;
+        await finger.moveBy(const Offset(0, 100));
+        await frames();
+        expect(last, lessThan(high));
+        Haptics.on = false;
+        await finger.moveBy(const Offset(0, -80));
+        await finger.up();
+        await frames();
       },
     );
-    await pumpZ(tester, const _Parent());
-
-    await tester.flingFrom(_plate(tester, 0), const Offset(0, -80), 1500);
-    await tester.pumpAndSettle();
-
-    expect(_kg(tester), inInclusiveRange(55, 65));
-    expect(felt, isEmpty);
-    await tester.tapAt(_plate(tester, 1));
-    await tester.pumpAndSettle();
-    expect(felt, hasLength(1));
-  });
+  }
 
   testWidgets('the pin is out while a finger holds the stack', (tester) async {
     await pumpZ(tester, const _Parent());
