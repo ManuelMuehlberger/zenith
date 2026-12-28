@@ -229,8 +229,8 @@ Screens are built from these components. A screen must not draw its own button, 
 ### Muscle figure
 
 - **FG1** Only where muscles are the subject: Volume card on Home, volume page, strength page, exercise info, own exercise, first start.
-- **FG2** Forearms, hands, feet, knees, neck and head are never coloured.
-- **FG3** Where muscles can be tapped, the target is the shape plus 11 px around it. The front shows chest, shoulders, biceps, core, quads, calves and a narrow strip of the back. The back shows back, shoulders, triceps, glutes, hamstrings, calves and a narrow strip of the core. Every coloured part can be tapped, on both sides.
+- **FG2** Hands, feet, knees, neck and head are never coloured. The forearms are a muscle of their own on both sides, and the upper trapezius on the front belongs to Back.
+- **FG3** Where muscles can be tapped, the target is the shape plus 11 px around it. The front shows chest, shoulders, biceps, forearms, core, quads, calves, and of the back the trapezius and a narrow strip. The back shows back, shoulders, triceps, forearms, glutes, hamstrings, calves and a narrow strip of the core. Every coloured part can be tapped, on both sides.
 - **FG4** Every figure has a text label with the same content: "Chest 7 sets, Back 11 sets, …".
 
 ### Charts
@@ -271,7 +271,7 @@ Simple English, no exclamation marks, no emoji. All formatting comes from `lib/d
 | Singular | `1 set`, `1 rep`, `1 workout`, `1 exercise` |
 
 - **WD1** The app is called Zenith. "Workout Tracker" and "Workout Logger" must not appear anywhere.
-- **WD2** Muscles always in this order: Chest, Back, Shoulders, Biceps, Triceps, Core, Quads, Hamstrings, Glutes, Calves.
+- **WD2** Muscles always in this order: Chest, Back, Shoulders, Biceps, Triceps, Forearms, Core, Quads, Hamstrings, Glutes, Calves.
 - **WD3** A workout is a "workout", both as a plan and when done. The words session, template and routine never appear on screen.
 
 ## 7. Shared logic
@@ -285,8 +285,9 @@ The database keeps its 26 finer groups. They are only added up for display:
 | Chest | chest |
 | Back | back, lats, lowerBack, trapezius |
 | Shoulders | shoulders, frontDeltoids, lateralDeltoids, rearDeltoids, rotatorCuff |
-| Biceps | biceps, forearms, forearmFlexors |
+| Biceps | biceps |
 | Triceps | triceps |
+| Forearms | forearms, forearmFlexors |
 | Core | core, abs, obliques |
 | Quads | quads, adductors, legs |
 | Hamstrings | hamstrings |
@@ -302,7 +303,7 @@ The database keeps its 26 finer groups. They are only added up for display:
 A cover is the picture of a workout, drawn from its exercises and sets. It is used everywhere the workout appears.
 
 - **CV1** The algorithm is `cover(style, w)` in [plan.html](design/prototypes/plan.html). The port must give the same paths as all 49 cases in [covers.json](design/data/covers.json), with a tolerance of 0.01.
-- **CV2** Input: style, colour, and for each exercise its muscle family, number of sets and first reps. Families: Biceps and Triceps → arms; Quads, Hamstrings, Glutes and Calves → legs; the rest as named; cardio has its own shape. An exercise without a muscle uses core.
+- **CV2** Input: style, colour, and for each exercise its muscle family, number of sets and first reps. Families: Biceps, Triceps and Forearms → arms; Quads, Hamstrings, Glutes and Calves → legs; the rest as named; cardio has its own shape. An exercise without a muscle uses core.
 - **CV3** No exercises: the ghost cover at 38% opacity.
 - **CV4** New workouts rotate: style mosaic, horizon, rings, bloom, thread, braid; colour orange, peach, steel, night, white. Workout number n takes entry n of both lists, starting again at the end.
 - **CV5** A finished workout keeps the style, colour and sets it was done with. Changing the plan later does not change its history.
@@ -322,7 +323,7 @@ A cover is the picture of a workout, drawn from its exercises and sets. It is us
 - **VO5** Usual is the average of the four blocks before the oldest block shown, 15% either way and at least 1 set. Both ends are rounded to whole sets, or to 100 in kg and lb. The amount itself is compared unrounded and shown in half sets. 6 months has no usual and names the busiest week instead.
 - **VO6** If the average of those four blocks is zero, or the history starts after the first of them, it says "No comparison yet". If nothing was trained in the shown span either, "Not trained lately".
 - **VO7** "Less than usual" on the overview names two muscles at most, then "and 2 more".
-- **VO9** The view of the Volume tile on Home follows the latest day with strength sets within the last 7 days. That day's sets count by main muscle. Legs are quads, hamstrings, glutes and calves, the upper body is all others. With 70% or more in one of the two, the tile shows that part close, else the whole body, as without a set in 7 days. Of a close part it shows the front or the back, whichever has more of that day's sets, a tie is the front. Front: chest, biceps, core, quads. Back: back, triceps, hamstrings, glutes, calves. Shoulders are on neither side. A close view counts the sets of the last 7 days whose main muscle is in the part. The tones stay those of the last 7 days.
+- **VO9** The view of the Volume tile on Home follows the latest day with strength sets within the last 7 days. That day's sets count by main muscle. Legs are quads, hamstrings, glutes and calves, the upper body is all others. With 70% or more in one of the two, the tile shows that part close, else the whole body, as without a set in 7 days. Of a close part it shows the front or the back, whichever has more of that day's sets, a tie is the front. Front: chest, biceps, core, quads. Back: back, triceps, hamstrings, glutes, calves. Shoulders and forearms are on neither side. A close view counts the sets of the last 7 days whose main muscle is in the part. The tones stay those of the last 7 days.
 
 ### 7.4 Strength
 
@@ -635,7 +636,7 @@ Pictures: `insights-7d`, `insights-4w`, `insights-6m`, `insights-empty`, `insigh
 - A number or graph on a card of a timeframe is from that timeframe. The Workouts card of 6 months counts the last 26 calendar weeks, the same as its dots, and divides by them for the average. A shorter history is divided by its own weeks, at least one.
 - **Strength over 7 days** (ST12) has growth rings in place of the waves, without chips or figure button. A night card, then the list of the week's exercises.
   - *Headline:* "+3%", "−7%" or "Same" with "against the last 8 weeks", in the first week "Your start", "more rings will grow around it". Only new exercises: "New", "nothing to compare yet". Only trained without weight: "Trained", "without weight, last 7 days". Nothing trained: "Not trained", "last 7 days". With a muscle: "Quads, against the last 8 weeks", "Core, without weight", "Core, last 7 days".
-  - *Rings:* ten muscles clockwise from the top: Chest, Shoulders, Triceps, Core, Quads, Calves, Hamstrings, Glutes, Back, Biceps, in a drawing 366 × 312. The white circle (radius 95) is the average of the last 8 weeks. The week is bright orange where it reaches past it and a dent, showing the card, where it falls short. It flattens towards both sides, so that large gains still differ: 15 × (1 − e^(−gain/5.5)) outward, 35 × (1 − e^(−loss/17.5)) inward, in percent. Inside, earlier rings from dark to orange (`RingPalette`), one scale for all, the oldest at 38% of the circle on average and 1.5 to 6 px for 1%, none past a later one. In the first week a disc in the middle and the dots on a grey circle.
+  - *Rings:* eleven muscles clockwise from the top: Chest, Shoulders, Triceps, Forearms, Core, Quads, Calves, Hamstrings, Glutes, Back, Biceps, in a drawing 366 × 312. The white circle (radius 95) is the average of the last 8 weeks. The week is bright orange where it reaches past it and a dent, showing the card, where it falls short. It flattens towards both sides, so that large gains still differ: 15 × (1 − e^(−gain/5.5)) outward, 35 × (1 − e^(−loss/17.5)) inward, in percent. Inside, earlier rings from dark to orange (`RingPalette`), one scale for all, the oldest at 38% of the circle on average and 1.5 to 6 px for 1%, none past a later one. In the first week a disc in the middle and the dots on a grey circle.
   - *Dots:* trained small orange, not trained an open ring, new best larger peach, a great jump larger `goldMark` with a soft glow (CO7). Names white, soft where not trained.
   - A tap on a name or its piece shows that muscle alone, the others dimmed, headline and list following, a second tap brings all back. The timeframe keeps it. The names are the buttons for screen readers ("Chest, plus 4%, new best"), 44 high. With large text they grow to 130%.
   - The rings open from the middle, one after the other, each in 0.6 s. With reduced motion they are there at once.

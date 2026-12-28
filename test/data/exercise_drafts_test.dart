@@ -35,7 +35,7 @@ void main() {
       const OwnExerciseDraft(
         name: 'Swing 2',
         main: Muscle.back,
-        helpers: [Muscle.biceps],
+        helpers: [Muscle.forearms],
         equipment: Equipment.dumbbell,
         note: 'One\nTwo',
       ),

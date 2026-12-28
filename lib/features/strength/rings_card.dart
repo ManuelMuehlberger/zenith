@@ -14,7 +14,7 @@ import 'rings_help.dart';
 import 'rings_words.dart';
 
 /// The dark card of the strength page over 7 days: the gain and the growth
-/// rings of ten muscles. A tap on a muscle shows it alone.
+/// rings of eleven muscles. A tap on a muscle shows it alone.
 class RingsCard extends StatefulWidget {
   const RingsCard({
     required this.rings,

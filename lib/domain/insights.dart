@@ -91,14 +91,14 @@ class VolumeReport {
   final Muscle? muscle;
   final VolumeAmount total;
 
-  /// Always all ten groups, whatever the filter is.
+  /// Always all eleven groups, whatever the filter is.
   final Map<Muscle, VolumeAmount> byMuscle;
 
   /// The blocks of the graph, oldest first: 18, or all of a longer timeframe.
   /// For "All" one for each [period] since the first workout.
   final List<VolumeBlock> blocks;
 
-  /// The same blocks for each of the ten groups, also in amounts a week.
+  /// The same blocks for each of the eleven groups, also in amounts a week.
   final Map<Muscle, List<double>> muscleBlocks;
 
   /// Where a graph over a long time starts: at the first block with any muscle
@@ -471,7 +471,12 @@ enum MountainLayer {
   legs('Legs', [Muscle.quads, Muscle.hamstrings, Muscle.glutes, Muscle.calves]),
   back('Back', [Muscle.back]),
   chest('Chest, shoulders', [Muscle.chest, Muscle.shoulders]),
-  arms('Arms, core', [Muscle.biceps, Muscle.triceps, Muscle.core]);
+  arms('Arms, core', [
+    Muscle.biceps,
+    Muscle.triceps,
+    Muscle.forearms,
+    Muscle.core,
+  ]);
 
   const MountainLayer(this.label, this.muscles);
   final String label;

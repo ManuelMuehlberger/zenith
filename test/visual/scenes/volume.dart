@@ -15,6 +15,9 @@ Future<void> _tap(WidgetTester tester, Pattern label) async {
 
 Future<void> _back(WidgetTester tester) => _tap(tester, RegExp(r'^Back, \d'));
 
+Future<void> _forearms(WidgetTester tester) =>
+    _tap(tester, RegExp(r'^Forearms, \d'));
+
 Future<void> _backView(WidgetTester tester) => _tap(tester, 'Show the back');
 
 Future<void> _kg(WidgetTester tester) => _tap(tester, 'kg');
@@ -43,6 +46,7 @@ const volumeScenes = <Scene>[
   Scene('volume-7d', page: _page),
   Scene('volume-7d--back', page: _page, act: _back),
   Scene('volume-7d--back-view', page: _page, act: _backView),
+  Scene('volume-7d--forearms', page: _page, act: _forearms),
   Scene('volume-7d--kg', page: _page, act: _kg),
   Scene('volume-4w', page: _page, act: _weeks),
   Scene('volume-6m', page: _page, act: _months),

@@ -16,7 +16,8 @@ const VolumeFocus wholeBody = (view: VolumeView.whole, partSets: 0);
 
 const _legs = {Muscle.quads, Muscle.hamstrings, Muscle.glutes, Muscle.calves};
 
-/// The muscles of each side. Shoulders are seen from both and count for none.
+/// The muscles of each side. Shoulders and forearms are seen from both and
+/// count for none.
 const _front = {Muscle.chest, Muscle.biceps, Muscle.core, Muscle.quads};
 const _back = {
   Muscle.back,
