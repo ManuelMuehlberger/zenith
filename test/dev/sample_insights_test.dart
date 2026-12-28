@@ -34,7 +34,7 @@ void main() {
 
     test('volume of ${frame.label} is the expected one', () {
       for (final unit in VolumeUnit.values) {
-        final suffix = unit == VolumeUnit.sets ? 'Sets' : 'Kg';
+        final suffix = unit == VolumeUnit.reps ? 'Reps' : 'Kg';
         final report = insights.volume(frame, unit: unit);
         final values = numbers['volume$suffix'] as Map<String, dynamic>;
 
@@ -84,16 +84,16 @@ void main() {
   test('a muscle filters and marks helping exercises', () {
     final report = insights.volume(Timeframe.days7, muscle: Muscle.biceps);
 
-    expect(report.total.value, 7);
+    expect(report.total.value, 66);
     expect(report.exercises.where((e) => e.helps), hasLength(2));
-    expect(report.blocks.last.value, 7);
+    expect(report.blocks.last.value, 66);
     expect(report.blocks.where((b) => b.inFrame), hasLength(1));
   });
 
   test('a single block can be picked', () {
     final report = insights.volume(Timeframe.months6, block: 8);
 
-    expect(report.total.value, 34);
+    expect(report.total.value, 298);
     expect(report.blocks, hasLength(26));
   });
 

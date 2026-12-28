@@ -15,7 +15,7 @@ class VolumeController extends ChangeNotifier {
 
   Muscle? _muscle;
   int? _block;
-  var _unit = VolumeUnit.sets;
+  var _unit = VolumeUnit.reps;
   var _side = FigureSide.front;
 
   Muscle? get muscle => _muscle;

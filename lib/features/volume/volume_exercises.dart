@@ -102,7 +102,7 @@ class VolumeExercises extends StatelessWidget {
   );
 
   Widget _row(BuildContext context, ExerciseVolume done, {required bool last}) {
-    final sets = countText(done.sets, 'set');
+    final reps = repsCountText(done.reps);
     // Without weight there is none to name (UN4).
     final weight = done.kg > 0
         ? VolumeTexts(
@@ -117,18 +117,18 @@ class VolumeExercises extends StatelessWidget {
       subtitle: done.helps ? helpsText : null,
       // A line breaks between the two, never before a unit.
       value: stacked
-          ? [sets, ?weight].map((n) => n.replaceAll(' ', '\u00a0')).join(', ')
+          ? [reps, ?weight].map((n) => n.replaceAll(' ', '\u00a0')).join(', ')
           : null,
-      trailing: stacked ? null : _numbers(context, sets, weight),
+      trailing: stacked ? null : _numbers(context, reps, weight),
       divider: !last,
       onTap: () => unawaited(Routes.exerciseInfo(context, done.exercise.id)),
     );
   }
 
-  Widget _numbers(BuildContext context, String sets, String? weight) => Row(
+  Widget _numbers(BuildContext context, String reps, String? weight) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Text(sets, style: ZText.small.copyWith(color: context.z.inkSoft)),
+      Text(reps, style: ZText.small.copyWith(color: context.z.inkSoft)),
       SizedBox(
         width: _weightWidth,
         child: FittedBox(

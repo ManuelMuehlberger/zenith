@@ -72,11 +72,11 @@ class _VolumePageState extends State<VolumePage> {
       muscle: _controller.muscle,
       block: _controller.block,
     );
-    // The muscles and exercises are counted in sets, the chart in either.
-    final sets = read(VolumeUnit.sets);
+    // The muscles and exercises are counted in reps, the chart in either.
+    final reps = read(VolumeUnit.reps);
     // Six months and longer begin with the first week that was trained.
     final long = daysBack(frame) >= daysBack(Timeframe.months6);
-    final first = long ? sets.firstBar : 0;
+    final first = long ? reps.firstBar : 0;
     return ZPage(
       header: ZHeader(
         title: 'Volume',
@@ -87,8 +87,8 @@ class _VolumePageState extends State<VolumePage> {
       ),
       children: [
         VolumeHero(
-          report: _controller.unit == VolumeUnit.sets
-              ? sets
+          report: _controller.unit == VolumeUnit.reps
+              ? reps
               : read(VolumeUnit.kg),
           frame: frame,
           weightUnit: weightUnit,
@@ -97,7 +97,7 @@ class _VolumePageState extends State<VolumePage> {
           first: first,
         ),
         MuscleCard(
-          sets: sets,
+          reps: reps,
           shape: stores.profile.profile?.figure ?? FigureShape.female,
           controller: _controller,
           frame: frame,
@@ -105,7 +105,7 @@ class _VolumePageState extends State<VolumePage> {
           weightUnit: weightUnit,
         ),
         VolumeExercises(
-          report: sets,
+          report: reps,
           frame: frame,
           oneWeek: _controller.block != null,
           weightUnit: weightUnit,

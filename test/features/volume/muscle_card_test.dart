@@ -25,7 +25,7 @@ Future<void> _pump(
   tester,
   SingleChildScrollView(
     child: MuscleCard(
-      sets: sampleStores().insights.volume(frame),
+      reps: sampleStores().insights.volume(frame),
       frame: frame,
       first: first,
       shape: FigureShape.male,
@@ -45,7 +45,7 @@ void main() {
     expect(find.byType(MuscleRow), findsNWidgets(11));
     final figure = tester.widget<BodyFigure>(find.byType(BodyFigure));
     expect(figure.shape, FigureShape.male);
-    expect(figure.semanticLabel, startsWith('Chest 7 sets, Back 11 sets, '));
+    expect(figure.semanticLabel, startsWith('Chest 62 reps, Back 107 reps, '));
     expect(figure.tones[Muscle.shoulders], MuscleTone.strong);
     expect(tester.getSize(find.byType(BodyFigure)).width, 171);
     expect(find.text('last 7 days'), findsOneWidget);
@@ -53,7 +53,7 @@ void main() {
     // All rows share the scale of the largest amount.
     expect(
       tester.widgetList<MuscleRow>(find.byType(MuscleRow)).map((r) => r.max),
-      everyElement(12.5),
+      everyElement(136),
     );
   });
 
@@ -81,13 +81,13 @@ void main() {
     expect(find.byType(MuscleStrip), findsNWidgets(11));
     expect(find.byType(UsualGauge), findsNothing);
     expect(find.text('your usual'), findsNothing);
-    expect(find.text('0 to 18.5 sets'), findsOneWidget);
+    expect(find.text('0 to 169 reps'), findsOneWidget);
     expect(
       tester.widget<MuscleStrip>(find.byType(MuscleStrip).first).values,
       hasLength(18),
     );
     expect(
-      find.bySemanticsLabel(RegExp(r'^Chest, 5\.5 sets, trained in .* weeks$')),
+      find.bySemanticsLabel(RegExp(r'^Chest, 44 reps, trained in .* weeks$')),
       findsOneWidget,
     );
     semantics.dispose();
@@ -110,7 +110,7 @@ void main() {
     await tester.ensureVisible(button);
     await tester.tap(button);
     await tester.pumpAndSettle();
-    expect(find.textContaining('however many reps'), findsOneWidget);
+    expect(find.text('Every rep of every set counts.'), findsOneWidget);
     expect(find.textContaining('average of the four weeks'), findsOneWidget);
     expect(find.textContaining('reps times weight'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -140,7 +140,7 @@ void main() {
         inDark(
           SingleChildScrollView(
             child: MuscleCard(
-              sets: sampleStores().insights.volume(frame),
+              reps: sampleStores().insights.volume(frame),
               frame: frame,
               shape: FigureShape.male,
               controller: VolumeController(),

@@ -24,8 +24,8 @@ void showVolumeHelp(
       spacing: 12,
       children: [
         for (final line in [
-          'A set counts once, however many reps it has.',
-          'The main muscle gets 1 set, each helping muscle half a set.',
+          'Every rep of every set counts.',
+          'The main muscle gets all of them, each helping muscle half.',
           'Warm-ups and cardio do not count.',
           if (usual)
             'Your usual is the average of the four weeks before, '

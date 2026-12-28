@@ -16,7 +16,7 @@ void main() {
   testWidgets('says how the sets of 7 days compare', (tester) async {
     await pumpCard(tester, VolumeTile(data: read(), onTap: () {}));
 
-    expect(find.text('39 sets'), findsOneWidget);
+    expect(find.text('377 reps'), findsOneWidget);
     expect(find.text('More than usual'), findsOneWidget);
   });
 
@@ -27,12 +27,12 @@ void main() {
     );
 
     final bars = tester.widget<ZBars>(find.byType(ZBars));
-    expect(bars.inside, ['22', '32', '28', '39']);
+    expect(bars.inside, ['221', '285', '255', '377']);
     expect(bars.below, ['1 Dec', '8 Dec', '15 Dec', 'Today']);
     expect(bars.highlighted, {3});
-    expect(find.text('30.5 sets'), findsOneWidget);
+    expect(find.text('285 reps'), findsOneWidget);
     expect(find.text('Your usual amount'), findsOneWidget);
-    expect(find.text('usual 25 to 34'), findsOneWidget);
+    expect(find.text('usual 220 to 300'), findsOneWidget);
     expect(find.text('Chest'), findsOneWidget);
   });
 
@@ -46,8 +46,8 @@ void main() {
     final values = tester.widget<ZBars>(find.byType(ZBars)).values;
     expect(values, hasLength(VolumeReport.fewestBars));
     expect(values.first, greaterThan(0));
-    expect(find.text('31 sets'), findsOneWidget);
-    expect(find.text('busiest 44'), findsOneWidget);
+    expect(find.text('280 reps'), findsOneWidget);
+    expect(find.text('busiest 379'), findsOneWidget);
   });
 
   testWidgets('never draws an empty chart', (tester) async {
@@ -61,7 +61,7 @@ void main() {
       );
 
       expect(find.byType(ZBars), findsNothing);
-      expect(find.text('0 sets'), findsOneWidget);
+      expect(find.text('0 reps'), findsOneWidget);
       expect(find.text('Not trained lately'), findsOneWidget);
     }
   });

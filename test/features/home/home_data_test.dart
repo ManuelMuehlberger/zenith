@@ -62,7 +62,7 @@ void main() {
     ]);
     expect(data.deck.first.footer, 'and 1 more, about 50 min');
     expect(data.deck[1].note, 'Last trained on Saturday');
-    expect(data.volume?.sets, 39);
+    expect(data.volume?.reps, 377);
     expect(data.volume?.muscleText, contains('Chest'));
     // The latest day was a Leg day.
     expect(data.volume?.focus.view, VolumeView.legs);

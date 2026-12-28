@@ -112,7 +112,7 @@ void main() {
     final volume = stores.insights.volume(Timeframe.days7);
 
     expect(stores.history.workouts, hasLength(3));
-    expect(volume.total.value, 39);
+    expect(volume.total.value, 377);
     expect(volume.total.verdict, UsualVerdict.noComparison);
     expect(stores.insights.strength(Timeframe.days7).gainPercent, isNull);
     expect(

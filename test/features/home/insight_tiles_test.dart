@@ -16,7 +16,7 @@ import '../../helpers/redesign_checks.dart';
 import 'home_harness.dart';
 
 void main() {
-  const volume = HomeVolume(sets: 7, byMuscle: {Muscle.chest: 7});
+  const volume = HomeVolume(reps: 7, byMuscle: {Muscle.chest: 7});
   final best = HomeAward(
     heading: 'New best',
     title: 'Romanian deadlift with a very long name',
@@ -37,7 +37,7 @@ void main() {
   );
 
   Finder volumeTile() =>
-      find.bySemanticsLabel('Volume, 7 sets in the last 7 days');
+      find.bySemanticsLabel('Volume, 7 reps in the last 7 days');
 
   testWidgets('both open their page and are as high as each other', (
     tester,
@@ -59,7 +59,7 @@ void main() {
     final body = tester.widget<VolumeFigure>(find.byType(VolumeFigure));
     expect(body.view, VolumeView.whole);
     expect(body.tones, {Muscle.chest: MuscleTone.strong});
-    expect(tester.getSemantics(volumeTile()).value, 'Chest 7 sets');
+    expect(tester.getSemantics(volumeTile()).value, 'Chest 7 reps');
     expect(
       tester.widget<Medal>(find.byType(Medal)).look,
       MedalLook.newBest('62.5', count: 8),
@@ -88,23 +88,23 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a close view says its part and its sets', (tester) async {
-    for (final (view, sets, words, said) in [
+  testWidgets('a close view says its part and its reps', (tester) async {
+    for (final (view, reps, words, said) in [
       (
         VolumeView.front,
         25,
         'upper body, 7 days',
-        '25 sets for the upper body',
+        '25 reps for the upper body',
       ),
-      (VolumeView.legsBack, 1, 'legs, 7 days', '1 set for legs'),
+      (VolumeView.legsBack, 1, 'legs, 7 days', '1 rep for legs'),
     ]) {
       await pumpPart(
         tester,
         InsightTiles(
           volume: HomeVolume(
-            sets: 39,
+            reps: 39,
             byMuscle: const {Muscle.chest: 7},
-            focus: (view: view, partSets: sets),
+            focus: (view: view, partReps: reps),
           ),
           shape: FigureShape.male,
           onVolume: () {},
@@ -114,7 +114,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(words), findsOneWidget);
-      expect(find.text(sets == 1 ? '1 set' : '$sets sets'), findsOneWidget);
+      expect(find.text(reps == 1 ? '1 rep' : '$reps reps'), findsOneWidget);
       expect(
         find.bySemanticsLabel('Volume, $said in the last 7 days'),
         findsOneWidget,
@@ -126,9 +126,9 @@ void main() {
     tester,
   ) async {
     const close = HomeVolume(
-      sets: 7,
+      reps: 7,
       byMuscle: {Muscle.chest: 7},
-      focus: (view: VolumeView.front, partSets: 7),
+      focus: (view: VolumeView.front, partReps: 7),
     );
     Widget beside(HomeAward? award) => InsightTiles(
       volume: close,

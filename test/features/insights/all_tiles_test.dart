@@ -41,7 +41,7 @@ void main() {
       ),
     );
 
-    expect(find.text('0 sets'), findsOneWidget);
+    expect(find.text('0 reps'), findsOneWidget);
     expect(
       find.byWidgetPredicate(
         (w) => w is CustomPaint && w.painter is PeriodBarsPainter,

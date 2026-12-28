@@ -5,7 +5,7 @@ import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/volume/volume_texts.dart';
 
-const _sets = VolumeTexts(unit: VolumeUnit.sets, weightUnit: WeightUnit.kg);
+const _reps = VolumeTexts(unit: VolumeUnit.reps, weightUnit: WeightUnit.kg);
 const _kg = VolumeTexts(unit: VolumeUnit.kg, weightUnit: WeightUnit.kg);
 const _lb = VolumeTexts(unit: VolumeUnit.kg, weightUnit: WeightUnit.lb);
 
@@ -14,7 +14,7 @@ VolumeReport _report(
   UsualRange? usual,
   List<double> blocks = const [4, 42, 0],
 }) => VolumeReport(
-  unit: VolumeUnit.sets,
+  unit: VolumeUnit.reps,
   total: VolumeAmount(
     value: value,
     usual: usual,
@@ -22,11 +22,11 @@ VolumeReport _report(
   ),
   byMuscle: const {},
   blocks: [
-    for (final sets in blocks)
+    for (final reps in blocks)
       VolumeBlock(
         from: DateTime(2026),
         to: DateTime(2026),
-        value: sets,
+        value: reps,
         inFrame: true,
       ),
   ],
@@ -37,29 +37,29 @@ VolumeBlock _week(DateTime from, DateTime to) =>
     VolumeBlock(from: from, to: to, value: 0, inFrame: false);
 
 void main() {
-  test('writes half sets and whole weights', () {
-    expect(_sets.number(12.4), '12.5');
-    expect(_sets.amount(1), '1 set');
+  test('writes whole reps and whole weights', () {
+    expect(_reps.number(12.4), '12');
+    expect(_reps.amount(1), '1 rep');
     expect(_kg.amount(1797.5), '1,798 kg');
     expect(_lb.amount(100), '220 lb');
   });
 
   test('names unit, muscle and span under the number', () {
-    expect(_sets.caption(39, frame: Timeframe.days7), 'sets, last 7 days');
+    expect(_reps.caption(39, frame: Timeframe.days7), 'reps, last 7 days');
     expect(
-      _sets.caption(1, frame: Timeframe.days7, muscle: Muscle.back),
-      'Back, set, last 7 days',
+      _reps.caption(1, frame: Timeframe.days7, muscle: Muscle.back),
+      'Back, rep, last 7 days',
     );
     expect(_kg.caption(5, frame: Timeframe.weeks4), 'kg a week, last 4 weeks');
     expect(
-      _sets.caption(5, frame: Timeframe.months6, week: '16 to 22 Dec'),
-      'sets, 16 to 22 Dec',
+      _reps.caption(5, frame: Timeframe.months6, week: '16 to 22 Dec'),
+      'reps, 16 to 22 Dec',
     );
   });
 
   test('gives the verdict of the report', () {
     String say(VolumeReport report, {Timeframe frame = Timeframe.days7}) =>
-        _sets.verdict(report, frame: frame, oneWeek: false);
+        _reps.verdict(report, frame: frame, oneWeek: false);
 
     expect(say(_report(9, usual: const UsualRange(1, 2))), 'More than usual');
     expect(say(_report(9)), 'No comparison yet');
@@ -68,22 +68,22 @@ void main() {
 
   test('names the busiest week of six months', () {
     expect(
-      _sets.verdict(_report(9), frame: Timeframe.months6, oneWeek: false),
-      'Busiest week 42 sets',
+      _reps.verdict(_report(9), frame: Timeframe.months6, oneWeek: false),
+      'Busiest week 42 reps',
     );
     expect(
-      _sets.verdict(_report(9), frame: Timeframe.months6, oneWeek: true),
+      _reps.verdict(_report(9), frame: Timeframe.months6, oneWeek: true),
       'No comparison yet',
     );
     expect(
-      _sets.verdict(_report(0), frame: Timeframe.months6, oneWeek: false),
+      _reps.verdict(_report(0), frame: Timeframe.months6, oneWeek: false),
       'Not trained lately',
     );
   });
 
   test('writes the usual range', () {
-    expect(_sets.usual(const UsualRange(24, 33)), 'usual 24 to 33');
-    expect(_sets.usual(const UsualRange(1, 1)), 'usual 1');
+    expect(_reps.usual(const UsualRange(24, 33)), 'usual 24 to 33');
+    expect(_reps.usual(const UsualRange(1, 1)), 'usual 1');
     expect(
       _kg.usual(const UsualRange(10400, 14000)),
       'usual 10,400 to 14,000 kg',
@@ -110,19 +110,19 @@ void main() {
 
   test('writes the span and the busiest time of All', () {
     expect(
-      _sets.caption(5, frame: Timeframe.all, since: DateTime(2025, 8, 4)),
-      'sets a week, since Aug 2025',
+      _reps.caption(5, frame: Timeframe.all, since: DateTime(2025, 8, 4)),
+      'reps a week, since Aug 2025',
     );
     expect(
-      _sets.caption(5, frame: Timeframe.all, week: 'May 2026'),
-      'sets a week, May 2026',
+      _reps.caption(5, frame: Timeframe.all, week: 'May 2026'),
+      'reps a week, May 2026',
     );
     expect(
-      _sets.caption(0, frame: Timeframe.all),
-      'sets a week, since the start',
+      _reps.caption(0, frame: Timeframe.all),
+      'reps a week, since the start',
     );
     final all = VolumeReport(
-      unit: VolumeUnit.sets,
+      unit: VolumeUnit.reps,
       period: PeriodUnit.quarter,
       total: const VolumeAmount(value: 20, verdict: UsualVerdict.noComparison),
       byMuscle: const {},
@@ -130,8 +130,8 @@ void main() {
       exercises: const [],
     );
     expect(
-      _sets.verdict(all, frame: Timeframe.all, oneWeek: false),
-      'Busiest quarter 42 sets a week',
+      _reps.verdict(all, frame: Timeframe.all, oneWeek: false),
+      'Busiest quarter 42 reps a week',
     );
     expect(
       weekText(

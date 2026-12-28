@@ -23,7 +23,7 @@ enum Timeframe {
   final int blocks;
 }
 
-enum VolumeUnit { sets, kg }
+enum VolumeUnit { reps, kg }
 
 enum UsualVerdict { more, usual, less, noComparison }
 
@@ -58,12 +58,12 @@ class VolumeBlock {
 class ExerciseVolume {
   const ExerciseVolume({
     required this.exercise,
-    required this.sets,
+    required this.reps,
     required this.kg,
     required this.helps,
   });
   final ExerciseInfo exercise;
-  final double sets;
+  final double reps;
   final double kg;
 
   /// True when the filtered muscle is only a helper here.

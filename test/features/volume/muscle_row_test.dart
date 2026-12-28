@@ -21,12 +21,12 @@ Future<void> _pump(
   tester,
   MuscleRow(
     muscle: Muscle.core,
-    sets: VolumeAmount(
-      value: 1.5,
+    reps: VolumeAmount(
+      value: 12.4,
       usual: usual,
       verdict: usual == null ? UsualVerdict.noComparison : UsualVerdict.less,
     ),
-    max: 10,
+    max: 100,
     selected: selected,
     onTap: onTap ?? () {},
     strip: strip,
@@ -34,14 +34,14 @@ Future<void> _pump(
 );
 
 void main() {
-  testWidgets('reads muscle, sets and verdict as one button', (tester) async {
+  testWidgets('reads muscle, reps and verdict as one button', (tester) async {
     final semantics = tester.ensureSemantics();
-    await _pump(tester, usual: const UsualRange(2, 4), selected: true);
+    await _pump(tester, usual: const UsualRange(20, 40), selected: true);
 
     expect(
       tester.getSemantics(find.bySemanticsLabel(RegExp('^Core'))),
       isSemantics(
-        label: 'Core, 1.5 sets. Less than usual',
+        label: 'Core, 12 reps. Less than usual',
         isButton: true,
         isSelected: true,
       ),
@@ -52,8 +52,8 @@ void main() {
   testWidgets('leaves the verdict out without a comparison', (tester) async {
     await _pump(tester);
 
-    expect(find.bySemanticsLabel('Core, 1.5 sets'), findsOneWidget);
-    expect(find.text('1.5'), findsOneWidget);
+    expect(find.bySemanticsLabel('Core, 12 reps'), findsOneWidget);
+    expect(find.text('12'), findsOneWidget);
   });
 
   testWidgets('is tapped as a whole', (tester) async {
@@ -72,7 +72,7 @@ void main() {
     expect(find.byType(MuscleStrip), findsOneWidget);
     expect(find.byType(UsualGauge), findsNothing);
     expect(
-      find.bySemanticsLabel('Core, 1.5 sets, trained in 2 of 3 weeks'),
+      find.bySemanticsLabel('Core, 12 reps, trained in 2 of 3 weeks'),
       findsOneWidget,
     );
   });
@@ -83,11 +83,11 @@ void main() {
       inDark(
         MuscleRow(
           muscle: Muscle.core,
-          sets: const VolumeAmount(
-            value: 1.5,
+          reps: const VolumeAmount(
+            value: 12.4,
             verdict: UsualVerdict.noComparison,
           ),
-          max: 10,
+          max: 100,
           selected: true,
           onTap: () {},
         ),

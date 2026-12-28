@@ -19,7 +19,7 @@ ExerciseVolume _done(String name, {double kg = 0, bool helps = false}) =>
         equipment: Equipment.cable,
         main: Muscle.shoulders,
       ),
-      sets: 1.5,
+      reps: 12.4,
       kg: kg,
       helps: helps,
     );
@@ -36,7 +36,7 @@ Future<void> _pump(
   tester,
   VolumeExercises(
     report: VolumeReport(
-      unit: VolumeUnit.sets,
+      unit: VolumeUnit.reps,
       muscle: muscle,
       total: const VolumeAmount(value: 0, verdict: UsualVerdict.noComparison),
       byMuscle: const {},
@@ -60,7 +60,7 @@ void main() {
       exercises: [_done('Face pull', kg: 450, helps: true), _done('Plank')],
     );
 
-    expect(find.text('1.5 sets'), findsNWidgets(2));
+    expect(find.text('12 reps'), findsNWidgets(2));
     expect(find.text('450 kg'), findsOneWidget);
     expect(find.text('0 kg'), findsNothing);
     expect(find.text('Helps, counts half'), findsOneWidget);
@@ -101,7 +101,7 @@ void main() {
 
     expect(tester.takeException(), isNull);
     // Neither unit can be left alone on a line.
-    expect(find.text('1.5\u00a0sets, 12,500\u00a0kg'), findsOneWidget);
+    expect(find.text('12\u00a0reps, 12,500\u00a0kg'), findsOneWidget);
   });
 
   testWidgets('All is an average a week', (tester) async {

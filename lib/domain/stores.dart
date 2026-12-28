@@ -219,7 +219,7 @@ abstract interface class HistoryStore implements Listenable {
 abstract interface class InsightsReader implements Listenable {
   VolumeReport volume(
     Timeframe frame, {
-    VolumeUnit unit = VolumeUnit.sets,
+    VolumeUnit unit = VolumeUnit.reps,
     Muscle? muscle,
 
     /// 0 is the oldest block of the graph. Null means the whole timeframe.
