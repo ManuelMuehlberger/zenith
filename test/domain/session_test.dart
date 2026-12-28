@@ -113,6 +113,57 @@ void main() {
     expect(details.note, isEmpty);
   });
 
+  test(
+    'a break belongs to the exercise of its set, or to the next open one',
+    () {
+      SessionExercise of(String id, List<bool> logged) => SessionExercise(
+        id: id,
+        exercise: exercise(null).exercise,
+        sets: [
+          for (final (i, done) in logged.indexed)
+            SessionSet(
+              id: '$id$i',
+              planned: const SetEntry(),
+              logged: done ? const SetEntry() : null,
+            ),
+        ],
+        restSeconds: 120,
+      );
+      String? owner(List<SessionExercise> exercises, String? setId) =>
+          exerciseOfRest(
+            RunningWorkout(
+              id: 'w',
+              name: 'Push day',
+              style: CoverStyle.mosaic,
+              color: CoverColor.orange,
+              startedAt: DateTime(2026),
+              exercises: exercises,
+              currentExerciseId: 'c',
+            ),
+            setId,
+          );
+      final open = of('a', [true, false]);
+      final done = of('b', [true]);
+      final next = of('c', [false]);
+
+      expect(owner([open, done, next], 'a0'), 'a');
+      expect(
+        owner([
+          open,
+          done,
+          of('d', [false]),
+          next,
+        ], 'b0'),
+        'd',
+      );
+      // Around to the first one.
+      expect(owner([open, next, done], 'b0'), 'a');
+      // The exercise of the set was taken out, or nothing is open.
+      expect(owner([next], 'a0'), 'c');
+      expect(owner([done], 'b0'), 'c');
+    },
+  );
+
   test('a paused clock holds its time', () {
     final start = DateTime(2026, 12, 22, 18);
     final clock = CardioClock(

@@ -27,10 +27,10 @@ void main() {
     await page.tap('Start');
     await page.tap('Bench press');
     await page.pass(const Duration(seconds: 43));
-    expect(find.text('Active 0:43 / 10:00'), findsOneWidget);
+    expect(find.text('0:43 of 10:00'), findsOneWidget);
     await page.stores.session.pauseCardio();
     await page.pass(const Duration(seconds: 7));
-    expect(find.text('Paused 0:43 / 10:00'), findsOneWidget);
+    expect(find.text('Paused, 0:43 of 10:00'), findsOneWidget);
   });
 
   testWidgets('rows say their amount, finished ones have no handle', (

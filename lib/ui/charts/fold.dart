@@ -3,6 +3,10 @@ import 'package:material_ui/material_ui.dart';
 /// The most a long break takes across a chart that folds it.
 const foldWidth = 46.0;
 
+/// The least height of a fold between low bars or points, so that its pleats
+/// are seen.
+const foldLeast = 20.0;
+
 const _pleats = 4;
 
 /// How far a pleat goes in at its inner edge.

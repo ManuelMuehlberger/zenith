@@ -32,12 +32,31 @@ void main() {
 
     expect(find.byType(RestFill), findsNothing);
     expect(find.text('Skip'), findsNothing);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Overhead press').first).value,
+      endsWith(', resting'),
+    );
     expect(find.text('Log set 1'), findsOneWidget);
     await page.pass(const Duration(seconds: 10));
     expect(find.text('1:02'), findsOneWidget);
     await page.tap('Overhead press');
     expect(find.text('Skip'), findsOneWidget);
     expect(find.text('1:02'), findsOneWidget);
+  });
+
+  testWidgets('the page opened on another exercise leaves the break there', (
+    tester,
+  ) async {
+    await Running.pump(
+      tester,
+      resting: true,
+      prepare: (stores) => stores.session.selectExercise(
+        stores.session.current!.exercises.last.id,
+      ),
+    );
+
+    expect(find.byType(RestFill), findsNothing);
+    expect(find.text('1:12'), findsOneWidget);
   });
 
   testWidgets('"+30 s" extends the rest, "Skip" opens the card', (

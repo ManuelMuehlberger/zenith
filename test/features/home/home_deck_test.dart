@@ -68,13 +68,22 @@ void main() {
     expect(deck[1].moment, isNull);
   });
 
-  test('only the plan on the done card leaves the suggestions', () async {
+  test('a plan done today leaves the suggestions', () async {
     final stores = await _trained([]);
     final plans = _deckOf(stores).map((card) => card.plan!.id).toList();
     stores.data.history.add(workoutAt(_at(22), planId: plans.first));
     final deck = _deckOf(stores);
     expect(deck.first.action, DeckAction.past);
     expect(deck.skip(1).map((card) => card.plan?.id), plans.skip(1));
+
+    // The same when it completes the week, or was the first of two.
+    stores.data.history.addAll([
+      workoutAt(_at(21)),
+      workoutAt(_at(22, 17), planId: plans[1]),
+    ]);
+    final week = _deckOf(stores);
+    expect(week.first.action, DeckAction.week);
+    expect(week.skip(1).map((card) => card.plan?.id), plans.skip(2));
   });
 
   test('the workout that reaches the goal completes the week', () async {

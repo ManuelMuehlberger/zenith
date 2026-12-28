@@ -80,6 +80,8 @@ class WorkoutRow extends StatelessWidget {
   });
   final SessionExercise exercise;
   final WeightUnit unit;
+
+  /// The clock of a started cardio exercise. Its time stands for the amount.
   final ({CardioClock clock, Clock now})? cardio;
   final VoidCallback onTap;
 
@@ -88,6 +90,8 @@ class WorkoutRow extends StatelessWidget {
 
   /// Null for a finished exercise, which cannot be moved.
   final Widget? handle;
+
+  /// The time of the break, on orange in place of the picture.
   final Widget? timer;
 
   @override
@@ -109,12 +113,9 @@ class WorkoutRow extends StatelessWidget {
       builder: (context) {
         final time = clockText(clock.pausedAt(timer.now()).elapsed);
         final target = goal > 0
-            ? ' / ${clockText(Duration(seconds: goal))}'
+            ? ' of ${clockText(Duration(seconds: goal))}'
             : '';
-        return _row(
-          context,
-          '${since == null ? "Paused" : "Active"} $time$target',
-        );
+        return _row(context, '${since == null ? 'Paused, ' : ''}$time$target');
       },
     );
   }
@@ -144,7 +145,11 @@ class WorkoutRow extends StatelessWidget {
             children: [
               ZTap(
                 label: name,
-                value: done ? '$amount, done' : amount,
+                value: done
+                    ? '$amount, done'
+                    : timer == null
+                    ? amount
+                    : '$amount, resting',
                 corner: ZSize.trainingCorner,
                 onTap: onTap,
                 child: Padding(
@@ -153,7 +158,19 @@ class WorkoutRow extends StatelessWidget {
                     spacing: 14,
                     children: [
                       if (timer case final clock?)
-                        SizedBox.square(dimension: _picture, child: clock)
+                        Container(
+                          width: _picture,
+                          height: _picture,
+                          alignment: Alignment.center,
+                          padding: const EdgeInsets.symmetric(horizontal: 5),
+                          decoration: BoxDecoration(
+                            color: z.accent,
+                            borderRadius: const BorderRadius.all(
+                              Radius.circular(ZSize.iconCorner),
+                            ),
+                          ),
+                          child: clock,
+                        )
                       else
                         RowPicture(exercise: exercise, done: done),
                       Expanded(

@@ -112,16 +112,16 @@ List<DeckWorkout> readDeck(AppStores stores, DateTime today) {
   final first = running != null
       ? _running(stores, running)
       : _done(stores, today);
-  final represented =
-      running?.planId ??
-      (first?.action == DeckAction.past
-          ? stores.history.workouts
-                .firstWhere((w) => w.id == first!.pastId)
-                .planId
-          : null);
+  // What the first card stands for is not suggested once more.
+  final taken = running != null
+      ? {running.planId}
+      : {
+          for (final done in stores.history.workouts)
+            if (daysBetween(done.startedAt, today) == 0) done.planId,
+        };
   final suggestions = [
     for (final suggestion in stores.insights.suggestions())
-      if (suggestion.plan.id != represented) suggestion,
+      if (!taken.contains(suggestion.plan.id)) suggestion,
   ];
   return [
     ?first,
