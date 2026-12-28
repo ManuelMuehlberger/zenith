@@ -10,6 +10,7 @@ const ringMuscles = [
   Muscle.chest,
   Muscle.shoulders,
   Muscle.triceps,
+  Muscle.forearms,
   Muscle.core,
   Muscle.quads,
   Muscle.calves,
@@ -107,8 +108,12 @@ class RingScene {
 
   /// The small picture of the info sheet, always the same.
   factory RingScene.example() {
-    const shown = [1.01, 1.05, 1.085, 1.06, 1.0, 1.0, .99, .93, .9, .95];
-    const uneven = [1, .9, 1.08, .94, 1.06, .9, 1.04, .96, 1.08, .92];
+    const shown = [
+      1.01, 1.05, 1.085, 1.07, 1.06, 1.0, 1.0, .99, .93, .9, .95, //
+    ];
+    const uneven = [
+      1, .9, 1.08, 1, .94, 1.06, .9, 1.04, .96, 1.08, .92, //
+    ];
     const sizes = [63.0, 51.0, 38.0, 25.0];
     const tones = [4, 3, 1, 0];
     return RingScene._(
@@ -116,7 +121,7 @@ class RingScene {
       lineWidth: 2.4,
       week: [for (final v in shown) 74 + (v - 1) * 190],
       rings: [
-        (radii: List.filled(10, 74), tone: 6),
+        (radii: List.filled(ringMuscles.length, 74), tone: 6),
         for (final (index, k) in sizes.indexed)
           (
             radii: [

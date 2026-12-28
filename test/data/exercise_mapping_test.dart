@@ -17,8 +17,9 @@ void main() {
       Muscle.back: 'back lats lowerBack trapezius',
       Muscle.shoulders:
           'shoulders frontDeltoids lateralDeltoids rearDeltoids rotatorCuff',
-      Muscle.biceps: 'biceps forearms forearmFlexors',
+      Muscle.biceps: 'biceps',
       Muscle.triceps: 'triceps',
+      Muscle.forearms: 'forearms forearmFlexors',
       Muscle.core: 'core abs obliques',
       Muscle.quads: 'quads adductors legs',
       Muscle.hamstrings: 'hamstrings',
@@ -46,7 +47,7 @@ void main() {
       MuscleGroup.cardio,
     ]);
 
-    expect(helpers, [Muscle.biceps]);
+    expect(helpers, [Muscle.biceps, Muscle.forearms]);
   });
 
   test('every bundled exercise can be shown', () async {

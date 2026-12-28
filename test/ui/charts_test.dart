@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/ui/charts.dart';
 
 import '../helpers/redesign_checks.dart';
@@ -17,7 +18,7 @@ void main() {
   });
 
   test('the growth rings are among them', () {
-    expect(ringMuscles, hasLength(10));
+    expect(ringMuscles, hasLength(Muscle.values.length));
     expect(RingPainter.timeFor(1), RingPainter.timeFor(0));
   });
 }

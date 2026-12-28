@@ -91,7 +91,7 @@ void main() {
       ),
     );
 
-    // Seven muscles in the order of body.json, then an empty ponytail.
+    // Eight muscles in the order of body.json, then an empty ponytail.
     expect(
       _drawing,
       paints
@@ -101,6 +101,7 @@ void main() {
         ..path(color: FigureTones.inLight.none)
         ..path(color: FigureTones.inLight.none)
         ..path(color: FigureTones.inLight.strong)
+        ..path(color: FigureTones.inLight.none)
         ..path(color: FigureTones.inLight.none)
         ..path(color: FigureTones.inLight.none)
         ..path(color: FigureTones.inLight.none)
@@ -175,7 +176,7 @@ void main() {
     await tester.tapAt(_onScreen(tester, const Offset(0, 25)));
     await tester.tapAt(_onScreen(tester, const Offset(70, 178)));
 
-    expect(tapped, [Muscle.chest, Muscle.biceps]);
+    expect(tapped, [Muscle.chest, Muscle.biceps, Muscle.forearms]);
   });
 
   testWidgets('taps follow a box of another shape', (tester) async {

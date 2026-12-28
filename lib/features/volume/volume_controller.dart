@@ -60,7 +60,7 @@ class VolumeController extends ChangeNotifier {
 
   void _toggle(Muscle muscle) => _muscle = _muscle == muscle ? null : muscle;
 
-  /// Shoulders and calves show on both sides.
+  /// Shoulders, forearms and calves show on both sides.
   void _face(Muscle? muscle) {
     if (_onFront.contains(muscle)) _side = FigureSide.front;
     if (_onBack.contains(muscle)) _side = FigureSide.back;

@@ -453,7 +453,15 @@ void main() {
       for (final table in _tables) {
         expect(after[table], before[table], reason: table);
       }
-      expect(after['Exercise'], containsAll(before['Exercise']!));
+      // Version 28 brings the bundled exercises up to date, own ones stay.
+      List<Object?> own(List<Map<String, Object?>> rows) => [
+        for (final row in rows)
+          if (row['isCustom'] == 1) row,
+      ];
+      expect(own(after['Exercise']!), own(before['Exercise']!));
+      expect({
+        for (final row in after['Exercise']!) row['slug'],
+      }, containsAll([for (final row in before['Exercise']!) row['slug']]));
       expect(after['MuscleGroup'], containsAll(before['MuscleGroup']!));
     });
 

@@ -59,6 +59,7 @@ void main() {
         Muscle.back,
         Muscle.shoulders,
         Muscle.biceps,
+        Muscle.forearms,
         Muscle.core,
         Muscle.quads,
         Muscle.calves,
@@ -67,6 +68,7 @@ void main() {
         Muscle.back,
         Muscle.shoulders,
         Muscle.triceps,
+        Muscle.forearms,
         Muscle.core,
         Muscle.glutes,
         Muscle.hamstrings,
@@ -75,13 +77,11 @@ void main() {
     }
   });
 
-  test('forearm, hand, foot, knee, neck and head belong to no muscle', () {
+  test('hand, foot, knee, neck and head belong to no muscle', () {
     const points = {
       (FigureShape.male, FigureSide.front): {
         'head': Offset(0, 25),
         'neck': Offset(6, 60),
-        'forearm': Offset(70, 178),
-        'other forearm': Offset(-70, 178),
         'hand': Offset(78, 225),
         'knee': Offset(22, 286),
         'foot': Offset(24, 382),
@@ -89,20 +89,17 @@ void main() {
       (FigureShape.female, FigureSide.front): {
         'head': Offset(0, 25),
         'neck': Offset(4, 62),
-        'forearm': Offset(56, 170),
         'hand': Offset(62, 215),
         'knee': Offset(20, 282),
         'foot': Offset(20, 382),
       },
       (FigureShape.male, FigureSide.back): {
         'head': Offset(0, 22),
-        'forearm': Offset(71, 178),
         'hand': Offset(78, 225),
         'foot': Offset(24, 382),
       },
       (FigureShape.female, FigureSide.back): {
         'head': Offset(0, 22),
-        'forearm': Offset(56, 170),
         'hand': Offset(62, 215),
         'foot': Offset(20, 382),
       },
@@ -113,6 +110,40 @@ void main() {
           FigureGeometry.of(shape, side).muscleAt(point, _reach),
           isNull,
           reason: '${shape.name} ${side.name} $part',
+        );
+      }
+    }
+  });
+
+  test('the forearms are a muscle on every side of both figures', () {
+    for (final shape in FigureShape.values) {
+      for (final side in FigureSide.values) {
+        final point = shape == FigureShape.male
+            ? const Offset(70, 178)
+            : const Offset(56, 170);
+        final geometry = FigureGeometry.of(shape, side);
+        for (final at in [point, point.scale(-1, 1)]) {
+          expect(
+            geometry.muscleAt(at, _reach),
+            Muscle.forearms,
+            reason: '${shape.name} ${side.name} $at',
+          );
+        }
+      }
+    }
+  });
+
+  test('the trapezius on the front is part of the back', () {
+    for (final (shape, point) in const [
+      (FigureShape.male, Offset(20, 68)),
+      (FigureShape.female, Offset(12, 70)),
+    ]) {
+      final geometry = FigureGeometry.of(shape, FigureSide.front);
+      for (final at in [point, point.scale(-1, 1)]) {
+        expect(
+          geometry.muscles[Muscle.back]!.contains(at),
+          isTrue,
+          reason: '${shape.name} $at',
         );
       }
     }

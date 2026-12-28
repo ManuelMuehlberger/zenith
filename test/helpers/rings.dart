@@ -28,6 +28,7 @@ const _wobble = {
   Muscle.chest: .02,
   Muscle.shoulders: -.03,
   Muscle.triceps: .035,
+  Muscle.forearms: .025,
   Muscle.core: -.02,
   Muscle.quads: .04,
   Muscle.calves: -.045,
@@ -95,7 +96,9 @@ Map<Muscle, List<double>> _past() => {
               for (final (_, main, first, usual, _) in _lifts)
                 if (main == muscle)
                   (first + (usual - first) * (1 - pow(1 - q, 1.6))) / usual,
-              if (muscle == Muscle.core) .61 + .39 * q,
+              // Nothing with weight is done for these two.
+              if (muscle == Muscle.core || muscle == Muscle.forearms)
+                .61 + .39 * q,
             ]) +
             _wobble[muscle]! * sin(q * pi * 2) * (1 - q),
     ],

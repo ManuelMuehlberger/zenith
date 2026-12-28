@@ -14,7 +14,7 @@ import 'rings_help.dart';
 import 'rings_words.dart';
 
 /// The dark card of the strength page over 7 days: the gain and the growth
-/// rings of ten muscles. A tap on a muscle shows it alone.
+/// rings of eleven muscles. A tap on a muscle shows it alone.
 class RingsCard extends StatefulWidget {
   const RingsCard({
     required this.rings,
@@ -184,7 +184,7 @@ class _RingsCardState extends State<RingsCard>
     final card = RingScene.size.width * scale;
     // On a narrow phone a name moves towards the rings, so that it keeps its
     // size.
-    const room = 66.0;
+    final room = math.max(66.0, 75 * scale);
     final (left, wide) = switch (side) {
       -1 => () {
         final left = math.min(point.dx - inset, card - room);

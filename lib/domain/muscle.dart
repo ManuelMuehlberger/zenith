@@ -1,10 +1,11 @@
-/// The ten groups shown to the user, in display order.
+/// The eleven groups shown to the user, in display order.
 enum Muscle {
   chest('Chest'),
   back('Back'),
   shoulders('Shoulders'),
   biceps('Biceps'),
   triceps('Triceps'),
+  forearms('Forearms'),
   core('Core'),
   quads('Quads'),
   hamstrings('Hamstrings'),
