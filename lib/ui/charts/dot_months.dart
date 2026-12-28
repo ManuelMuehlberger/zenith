@@ -7,7 +7,8 @@ import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 
 /// Three months as dots, for the workouts card on Home, each with its name.
-/// Screen readers also get the count: the number of entries of [workoutDays] in
+/// A day with more than one of them has a thin ring around its dot. Screen
+/// readers also get the count: the number of entries of [workoutDays] in
 /// the month, so two workouts of one day count twice when their times differ.
 class DotMonths extends StatelessWidget {
   const DotMonths({
@@ -30,6 +31,16 @@ class DotMonths extends StatelessWidget {
   int _count(DateTime month) => workoutDays
       .where((d) => d.year == month.year && d.month == month.month)
       .length;
+
+  /// The days of [month] with more than one workout.
+  Set<int> _doubled(DateTime month) {
+    final seen = <int>{};
+    return {
+      for (final d in workoutDays)
+        if (d.year == month.year && d.month == month.month && !seen.add(d.day))
+          d.day,
+    };
+  }
 
   // The short month, as the wording writes it in a date.
   static String _name(DateTime month) =>
@@ -86,6 +97,7 @@ class DotMonths extends StatelessWidget {
                 for (final d in workoutDays)
                   if (d.year == month.year && d.month == month.month) d.day,
               },
+              doubled: _doubled(month),
             ),
             // Six weeks, so that all months are equally high.
             child: const SizedBox(height: 90, width: double.infinity),
@@ -101,6 +113,7 @@ class _DotsPainter extends CustomPainter {
     required this.month,
     required this.today,
     required this.trained,
+    required this.doubled,
     required this.accent,
     required this.gold,
     required this.goldDay,
@@ -110,6 +123,7 @@ class _DotsPainter extends CustomPainter {
   final DateTime month;
   final DateTime today;
   final Set<int> trained;
+  final Set<int> doubled;
   final Color accent;
   final Color gold;
   final int? goldDay;
@@ -156,6 +170,17 @@ class _DotsPainter extends CustomPainter {
       } else {
         _dot(canvas, at, 3, age < 0 ? tones.dotAhead : tones.dotOff);
       }
+      if (doubled.contains(day)) {
+        canvas.drawCircle(
+          at,
+          // Outside the gold dot, which is larger.
+          day == goldDay ? 8 : 6.5,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.2
+            ..color = ChartPalette.dotOn,
+        );
+      }
     }
   }
 
@@ -167,5 +192,6 @@ class _DotsPainter extends CustomPainter {
       gold != old.gold ||
       goldDay != old.goldDay ||
       tones != old.tones ||
-      !setEquals(trained, old.trained);
+      !setEquals(trained, old.trained) ||
+      !setEquals(doubled, old.doubled);
 }

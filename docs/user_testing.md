@@ -89,8 +89,8 @@ First round with the redesigned app on a phone, partly with the made up history 
 | **2** | Hold the workout card on Home to edit or delete the workout | Holding opens a menu | Done, #105 |
 | **3** | The workout cards on Home scrolled very fast and it was hard to stop at one. Once, after generating debug data, gone after a restart | Found: the row kept stopping at the number of cards from before. Same mistake after any change of the number of cards | Done, #105 |
 | **4** | "Times your body weight" is unclear | Clearer title and a line that explains it | Done, #105 |
-| **21** | Two workouts on one day should be supported everywhere | Two are stored and counted today, the calendar shows both covers small and opens History. Needs a sketch for all places | Sketch D |
-| **27** | Are special workouts gold in the calendar page, as on Home? | No. On Home only the newest 50th workout is gold, for seven days. Gold is kept rare on purpose, so this is a decision | Sketch D |
+| **21** | Two workouts on one day should be supported everywhere | Every calendar shows the two covers one in front of the other, the dots on Home a ring. A tap offers both | Done, #TBD |
+| **27** | Are special workouts gold in the calendar page, as on Home? | No. On Home only the newest 50th workout is gold, for seven days. Gold is kept rare on purpose | Decided: stays as it is for now |
 
 ### Volume, Strength and the figure
 
@@ -118,6 +118,5 @@ First round with the redesigned app on a phone, partly with the made up history 
 | | What | Points | How much |
 |---|---|---|---|
 | **A** | The bar: taking plates off, less than the bar, bars of other weights | 12, 14 | Medium |
-| **D** | Two workouts on a day, and gold in the calendar | 21, 27 | Medium |
 | **E** | Trapezius on the front, forearms | 22 | Medium |
 | **H** | A page for the weight lifted | 31 | Medium |

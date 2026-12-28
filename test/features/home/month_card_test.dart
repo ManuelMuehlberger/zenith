@@ -11,7 +11,6 @@ void main() {
     today: today,
     history: [for (final day in days) workoutAt(day)],
     onWorkout: (_) {},
-    onHistory: () {},
   );
 
   testWidgets('a month without workouts says so', (tester) async {
@@ -37,7 +36,6 @@ void main() {
         history: [workoutAt(today)],
         goldDay: GoldDay(day: DateTime(2026, 12, 22), number: 50),
         onWorkout: (_) {},
-        onHistory: () {},
       ),
     );
 

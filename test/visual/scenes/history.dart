@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/app_scope.dart';
+import 'package:zenith/dev/sample_library_stores.dart';
 import 'package:zenith/domain/history.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/features/history/history_page.dart';
@@ -125,7 +126,30 @@ Future<void> _oneList(WidgetTester tester) async {
   await _one(tester);
 }
 
+/// A second workout on 16 December, in the morning.
+Future<void> _twoADay(WidgetTester tester) async {
+  final stores = AppScope.of(tester.element(find.byType(HistoryPage)));
+  final other = stores.history.workouts.firstWhere(
+    (w) => w.name != stores.history.workouts.first.name,
+  );
+  final data = (stores.history as SampleHistoryStore).data;
+  data.addWorkout(
+    PastWorkout(
+      id: 'early',
+      name: other.name,
+      style: other.style,
+      color: other.color,
+      startedAt: DateTime(2026, 12, 16, 7, 10),
+      minutes: 57,
+      exercises: other.exercises,
+    ),
+  );
+  data.changed();
+  await tester.pumpAndSettle();
+}
+
 const historyScenes = <Scene>[
+  Scene('history--two-a-day', page: HistoryPage.new, act: _twoADay),
   Scene('history', page: HistoryPage.new),
   Scene('history--list', page: HistoryPage.new, act: _list),
   Scene('history--one', page: HistoryPage.new, act: _one),

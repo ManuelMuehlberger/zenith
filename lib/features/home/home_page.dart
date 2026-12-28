@@ -192,7 +192,6 @@ class _HomePageState extends State<HomePage> {
             history: data.history,
             goldDay: data.goldDay,
             onWorkout: _openWorkout,
-            onHistory: _openHistory,
           ),
       ],
     );
