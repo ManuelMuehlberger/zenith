@@ -12,6 +12,8 @@ enum ZIcon {
   back,
   next,
   down,
+  arrowUp,
+  arrowDown,
   add,
   less,
   close,

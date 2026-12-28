@@ -30,7 +30,12 @@ void main() {
 
     await page.tap('Incline dumbbell');
 
-    expect(find.byType(RestFill), findsNothing);
+    // Only the way back in the header still has the rust.
+    final fill = find.descendant(
+      of: find.bySemanticsLabel('Current exercise'),
+      matching: find.byType(RestFill),
+    );
+    expect(fill, findsNothing);
     expect(find.text('Skip'), findsNothing);
     expect(
       tester.getSemantics(find.bySemanticsLabel('Overhead press').first).value,
@@ -55,7 +60,13 @@ void main() {
       ),
     );
 
-    expect(find.byType(RestFill), findsNothing);
+    expect(
+      find.descendant(
+        of: find.bySemanticsLabel('Current exercise'),
+        matching: find.byType(RestFill),
+      ),
+      findsNothing,
+    );
     expect(find.text('1:12'), findsOneWidget);
   });
 

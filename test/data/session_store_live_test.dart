@@ -205,6 +205,25 @@ void main() {
       expect(phone.card, isNull);
     });
 
+    test('is about the break, not an exercise looked at', () async {
+      await start(_push);
+      final first = store.current!.exercises.first;
+      await store.logSet(first.id, _ten);
+      await store.selectExercise(store.current!.exercises[1].id);
+      await pumpEventQueue();
+      String up() =>
+          ((phone.card!['steps']! as List).first as Map)['exercise'] as String;
+
+      expect(store.current!.currentExerciseId, isNot(first.id));
+      store.keepDraft(store.current!.exercises[1].sets.first, _ten);
+      await Future<void>.delayed(const Duration(milliseconds: 450));
+      expect(up(), first.id);
+
+      store.skipRest();
+      await pumpEventQueue();
+      expect(up(), store.current!.exercises[1].id);
+    });
+
     test('keeps saying that the rest is over', () async {
       await start(_push);
       tap(LiveAction.log);

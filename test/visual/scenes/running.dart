@@ -4,6 +4,7 @@ import 'package:zenith/app/app_scope.dart';
 import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/plan.dart';
+import 'package:zenith/domain/session.dart';
 import 'package:zenith/domain/stores.dart';
 import 'package:zenith/ui/training/number_field.dart';
 import 'package:zenith/features/running/open_set.dart';
@@ -415,6 +416,37 @@ const runningScenes = <Scene>[
   ),
   Scene('workout-rest', page: _page, variant: _running, act: _rest),
   Scene('workout-rest-away', page: _page, variant: _running, act: _restAway),
+  Scene('workout-back-up', page: _page, variant: _running, act: _wayBackUp),
+  Scene('workout-back-down', page: _page, variant: _running, act: _wayBackDown),
+  Scene(
+    'workout-back-320',
+    page: _page,
+    variant: _running,
+    act: _restAway,
+    width: 320,
+  ),
+  Scene(
+    'workout-back-large',
+    page: _page,
+    variant: _running,
+    act: _wayBackLarge,
+    width: 360,
+  ),
+  Scene('workout-rows', page: _page, variant: _running, act: _rows),
+  Scene(
+    'workout-rows-paused',
+    page: _page,
+    variant: _running,
+    act: _rowsPaused,
+  ),
+  Scene('workout-rows-over', page: _page, variant: _running, act: _rowsOver),
+  Scene(
+    'workout-rows-large-320',
+    page: _page,
+    variant: _running,
+    act: _rowsLarge,
+    width: 320,
+  ),
   Scene(
     'workout-cardio-away',
     page: _page,
@@ -515,6 +547,56 @@ Future<void> _restAway(WidgetTester tester) async {
   await _rest(tester);
   final session = _stores(tester).session;
   await session.selectExercise(session.current!.exercises[2].id);
+}
+
+/// The way back up from the incline press, without a break.
+Future<void> _wayBackUp(WidgetTester tester) async {
+  await _noRest(tester);
+  final session = _stores(tester).session;
+  await session.selectExercise(session.current!.exercises[2].id);
+}
+
+/// The way back down from the bench press, which is done.
+Future<void> _wayBackDown(WidgetTester tester) async {
+  await _noRest(tester);
+  final session = _stores(tester).session;
+  await session.selectExercise(session.current!.exercises.first.id);
+}
+
+Future<void> _wayBackLarge(WidgetTester tester) async {
+  tester.platformDispatcher.textScaleFactorTestValue = 2;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  await _restAway(tester);
+}
+
+/// The break of the overhead press and a clock of the rowing machine at
+/// [seconds], with the incline press in the window.
+Future<void> _rows(
+  WidgetTester tester, {
+  int seconds = 153,
+  bool paused = false,
+}) async {
+  final stores = _stores(tester) as SampleStores;
+  await _addRowing(stores);
+  final session = stores.session;
+  final exercises = session.current!.exercises;
+  // The clock of the scenes stands, so it starts with its time.
+  stores.data.clocks[exercises.last.id] = CardioClock(
+    exerciseId: exercises.last.id,
+    elapsed: Duration(seconds: seconds),
+    runningSince: paused ? null : stores.data.now(),
+  );
+  await session.selectExercise(exercises[2].id);
+}
+
+Future<void> _rowsPaused(WidgetTester tester) => _rows(tester, paused: true);
+
+Future<void> _rowsOver(WidgetTester tester) => _rows(tester, seconds: 690);
+
+Future<void> _rowsLarge(WidgetTester tester) async {
+  tester.platformDispatcher.textScaleFactorTestValue = 2;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  await _rows(tester);
 }
 
 /// The rowing machine runs, with the exercise before it in the window.

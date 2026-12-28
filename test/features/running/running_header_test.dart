@@ -14,6 +14,21 @@ void main() {
     expect(find.byType(RunningHeader), findsOneWidget);
   });
 
+  testWidgets('the way back stands between minimise and Finish', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester);
+    await page.tap('Incline dumbbell');
+
+    final back = tester.getRect(
+      find.bySemanticsLabel('Back to Overhead press, set 2 of 3'),
+    );
+    final minimise = tester.getRect(find.bySemanticsLabel('Minimise workout'));
+    final finish = tester.getRect(find.bySemanticsLabel('Finish'));
+    expect(back.left, minimise.right + 4);
+    expect(back.right, finish.left - 8);
+  });
+
   testWidgets('"Finish" asks what to do', (tester) async {
     final page = await Running.pump(tester);
 

@@ -176,8 +176,12 @@ class CardioTicks extends CustomPainter {
     required this.share,
     required this.fill,
     required this.over,
+    this.height = 40,
   });
   final double share;
+
+  /// How high each line is.
+  final double height;
   final Color fill;
   final Color over;
 
@@ -185,7 +189,7 @@ class CardioTicks extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     const width = 3.0;
     final step = (size.width - width) / (_ticks - 1);
-    final top = (size.height - 40) / 2;
+    final top = (size.height - height) / 2;
     final beyond = (share - 1).clamp(0, 1) * _ticks;
     for (var i = 0; i < _ticks; i++) {
       final color = i < beyond
@@ -198,7 +202,7 @@ class CardioTicks extends CustomPainter {
           i * step,
           top,
           i * step + width,
-          top + 40,
+          top + height,
           const Radius.circular(2),
         ),
         Paint()..color = color,
@@ -208,7 +212,10 @@ class CardioTicks extends CustomPainter {
 
   @override
   bool shouldRepaint(CardioTicks old) =>
-      share != old.share || fill != old.fill || over != old.over;
+      share != old.share ||
+      fill != old.fill ||
+      over != old.over ||
+      height != old.height;
 }
 
 class _Goal extends StatelessWidget {

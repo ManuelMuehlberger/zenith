@@ -164,6 +164,63 @@ void main() {
     },
   );
 
+  test('the next exercise is that of the break, the clock or the last set', () {
+    SessionExercise of(String id, List<bool> logged) => SessionExercise(
+      id: id,
+      exercise: exercise(null).exercise,
+      sets: [
+        for (final (i, done) in logged.indexed)
+          SessionSet(
+            id: '$id$i',
+            planned: const SetEntry(),
+            logged: done ? const SetEntry() : null,
+          ),
+      ],
+      restSeconds: 0,
+    );
+    RunningWorkout workout(List<SessionExercise> exercises) => RunningWorkout(
+      id: 'w',
+      name: 'Push day',
+      style: CoverStyle.mosaic,
+      color: CoverColor.orange,
+      startedAt: DateTime(2026),
+      exercises: exercises,
+      currentExerciseId: 'c',
+    );
+    String? next(
+      List<SessionExercise> exercises, {
+      String? last,
+      bool resting = false,
+      String? clock,
+    }) => nextExerciseId(
+      workout(exercises),
+      lastSetId: last,
+      resting: resting,
+      clockExerciseId: clock,
+    );
+    final a = of('a', [true, false]);
+    final b = of('b', [true]);
+    final c = of('c', [false]);
+    final d = of('d', [false]);
+
+    expect(next([a, b, c, d], last: 'a0'), 'a');
+    // Done, so the one that follows, around to the first one.
+    expect(next([a, b, c, d], last: 'b0'), 'c');
+    expect(next([a, c, b], last: 'b0'), 'a');
+    // A running clock goes before the last set, the break before both.
+    expect(next([a, b, c, d], last: 'a0', clock: 'd'), 'd');
+    expect(next([a, b, c, d], last: 'a0', clock: 'd', resting: true), 'a');
+    // The last set is gone.
+    expect(next([c, a, b], last: 'x'), 'c');
+    // Before the first set and when all is done.
+    expect(next([c, d], clock: 'd'), isNull);
+    expect(next([b], last: 'b0'), isNull);
+
+    String? up({required bool resting}) =>
+        exerciseUp(workout([a, b, c]), resting: resting, restSetId: 'a0');
+    expect((up(resting: true), up(resting: false)), ('a', 'c'));
+  });
+
   test('a paused clock holds its time', () {
     final start = DateTime(2026, 12, 22, 18);
     final clock = CardioClock(

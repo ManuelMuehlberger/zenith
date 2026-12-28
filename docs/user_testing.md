@@ -24,7 +24,7 @@ The testers had the first round of fixes except for #109 (growth rings) and #110
 | | What was said | What to check on the next try | State |
 |---|---|---|---|
 | **1** | Cardio progress disappears when looking elsewhere | Start a ride and scroll away. The row should count against its target and hold the time when paused. | Done, #113 |
-| **2** | The break follows the window | The card that opened the break keeps it. Its row counts down on an orange tile when another exercise is open. Logging elsewhere replaces the single timer. Close the app while looking at another exercise: the break is still on its own card. | Done, #115 |
+| **2** | The break follows the window | The card that opened the break keeps it. Its row counts down on an orange tile when another exercise is open. Logging elsewhere replaces the single timer. Close the app while looking at another exercise: the break is still on its own card. | Done, #115 and #129 |
 | **5** | What if a second set beats a new personal best? | A test with a previous best of 60 kg earns medals at 62.5 and 65 kg. A tie earns none. The saved workout compares its heaviest set with earlier workouts. | Decided, #112 |
 | **6** | Returning to a finished exercise suggests saving an unchanged set | Keep the fields. Show Save when a value changes and hide it on reverting. An explicitly opened correction still has its way back. | Done, #116 |
 | **7** | The cable stack clicks between plates and overshoots | Keep the drag distance and feedback on taps. Click when the visible plate at the pin changes, including during glide. Release glides at most three more plates. Try slow reversals and fast flicks on a phone. | Done, #118 and #121 |
@@ -37,7 +37,7 @@ The testers had the first round of fixes except for #109 (growth rings) and #110
 
 | | What was said | What to compare | State |
 |---|---|---|---|
-| **9** | Browsing makes it hard to find the next planned set | Compare a persistent “Next” mark on the first unfinished row with a tappable “Back to …” in the progress header. Alternate two exercises, revisit a finished one and reorder a third. Neither option should force the order or steal focus. | Sketch I |
+| **9** | Browsing makes it hard to find the next planned set | Compare a persistent “Next” mark on the first unfinished row with a tappable “Back to …” in the progress header. Alternate two exercises, revisit a finished one and reorder a third. Neither option should force the order or steal focus. | Done, #129 |
 | **4** | The Android live notification looks unfamiliar and lacks cardio progress | Compare compact and expanded versions with Zenith’s cover, elapsed time against the goal, and the same controls as the app. Try running, paused and resting on the lock screen. Investigate delay separately. | Done, #128 (our own card; the delay is still open) |
 
 ### Roadmap

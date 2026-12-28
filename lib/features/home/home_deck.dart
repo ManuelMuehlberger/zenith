@@ -239,9 +239,12 @@ DeckWorkout _running(AppStores stores, RunningWorkout workout) {
   ];
   final more = open.length - _listed;
   // The one that is up, unless its sets are all done.
-  final next =
-      open.where((e) => e.id == workout.currentExerciseId).firstOrNull ??
-      open.firstOrNull;
+  final up = exerciseUp(
+    workout,
+    resting: stores.session.rest != null,
+    restSetId: stores.session.restSetId,
+  );
+  final next = open.where((e) => e.id == up).firstOrNull ?? open.firstOrNull;
   return DeckWorkout(
     name: next?.exercise.name ?? _name(workout.name),
     cover: workout.cover,

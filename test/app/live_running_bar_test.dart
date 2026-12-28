@@ -61,6 +61,32 @@ void main() {
     expect(find.text('20:08'), findsOneWidget);
   });
 
+  testWidgets('during a break names its exercise, not the one looked at', (
+    tester,
+  ) async {
+    final clock = _Clock();
+    final stores = await _pump(tester, clock);
+    final session = stores.session;
+    await session.selectExercise(session.current!.exercises[2].id);
+    Future<void> show() => pumpZ(
+      tester,
+      LiveRunningBar(
+        workout: session.current!,
+        session: session,
+        now: clock.call,
+        onTap: () {},
+      ),
+      stores: stores,
+    );
+
+    await show();
+    expect(find.text('Overhead press'), findsOneWidget);
+
+    session.skipRest();
+    await show();
+    expect(find.text('Incline dumbbell'), findsOneWidget);
+  });
+
   testWidgets('shows the full cover without a ring on white', (tester) async {
     await _pump(tester, _Clock());
 

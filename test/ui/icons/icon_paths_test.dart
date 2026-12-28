@@ -204,6 +204,11 @@ void main() {
     expect(ZIcon.values, containsAll([ZIcon.figure, ZIcon.waves]));
   });
 
+  test('the arrows of the way back point up and down', () {
+    expect(icons['arrow_up'], 'M12 19 V5 M6 11 L12 5 L18 11');
+    expect(icons['arrow_down'], 'M12 5 V19 M6 13 L12 19 L18 13');
+  });
+
   test('a warm-up is drawn rising and a wind-down falling', () {
     expect(icons['warm_up'], 'M5 18 C11 18 13 6 19 6');
     expect(icons['wind_down'], 'M5 6 C11 6 13 18 19 18');

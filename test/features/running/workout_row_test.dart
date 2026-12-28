@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/profile.dart';
+import 'package:zenith/features/running/card_shell.dart';
+import 'package:zenith/features/running/cardio_face.dart';
 import 'package:zenith/features/running/workout_row.dart';
 
 import 'package:zenith/theme/palettes.dart';
@@ -43,6 +45,68 @@ void main() {
     expect(find.bySemanticsLabel('Move Bench press'), findsNothing);
     expect(find.bySemanticsLabel('Move Lateral raise'), findsOneWidget);
     await expectAccessibleTargets(tester);
+  });
+
+  testWidgets('a closed row with a clock is tall, dark and has the lines', (
+    tester,
+  ) async {
+    final page = await Running.pump(
+      tester,
+      prepare: (stores) async {
+        await stores.session.addExercise(catalogue(stores, 'Rowing machine'));
+      },
+    );
+    final row = find.byWidgetPredicate(
+      (w) => w is WorkoutRow && w.exercise.exercise.name == 'Rowing machine',
+    );
+    final lines = find.descendant(
+      of: row,
+      matching: find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is CardioTicks,
+      ),
+    );
+    expect(tester.getSize(row).height, 68);
+
+    final id = page.named('Rowing machine').id;
+    await page.stores.session.startCardio(id);
+    await tester.pumpAndSettle();
+
+    // 104, and 4 above and below it.
+    expect(tester.getSize(row).height, 112);
+    final ticks = tester.getRect(lines);
+    expect(ticks.height, 28);
+    expect(tester.getRect(row).bottom - ticks.bottom, 14 + 4);
+    await expectAccessibleTargets(tester);
+    expectTextsRead(tester, row);
+
+    // In the card its row is as short as any.
+    await page.tap('Rowing machine');
+    expect(tester.getSize(row).height, 68);
+    expect(lines, findsNothing);
+
+    await page.stores.session.pauseCardio();
+    await page.stores.session.selectExercise(page.named('Overhead press').id);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(row).height, 112);
+  });
+
+  testWidgets('a closed row with the break names the next set', (tester) async {
+    final page = await Running.pump(tester, resting: true);
+    await page.tap('Incline dumbbell');
+    final row = find.byWidgetPredicate(
+      (w) => w is WorkoutRow && w.rest != null,
+    );
+
+    expect(
+      find.descendant(of: row, matching: find.text('Set 2 of 3, 40 kg × 7')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: row, matching: find.byType(RestFill)),
+      findsOneWidget,
+    );
+    expect(tester.getSize(row).height, 68);
+    expectTextsRead(tester, row);
   });
 
   testWidgets('a resting row counts down until the break ends', (tester) async {
@@ -121,6 +185,7 @@ void main() {
             WorkoutRow(
               exercise: page.workout.exercises.last,
               unit: WeightUnit.kg,
+              height: 60,
               lifted: true,
               onTap: () {},
             ),

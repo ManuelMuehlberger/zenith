@@ -8,6 +8,7 @@ import 'package:zenith/ui/close_layer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/features/running/card_shell.dart';
+import 'package:zenith/features/running/workout_row.dart';
 import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 
@@ -44,6 +45,21 @@ Future<int> _filtered(ColorFilter filter, Color color) async {
 }
 
 void main() {
+  testWidgets('the folded card and a dark row draw the icon alike', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester);
+    await pumpZ(
+      tester,
+      CurrentRow(exercise: page.workout.exercises.last, second: 'Set 1'),
+    );
+
+    expect(
+      tester.widget<ColorFiltered>(find.byType(ColorFiltered)).colorFilter,
+      onDarkPicture(ZColors.light),
+    );
+  });
+
   for (final dark in [false, true]) {
     testWidgets('folded, the square of the icon becomes the raised one of the '
         'card, ${dark ? 'dark' : 'light'}', (tester) async {

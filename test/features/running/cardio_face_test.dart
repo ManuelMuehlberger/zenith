@@ -98,6 +98,23 @@ void main() {
     expect(find.bySemanticsLabel('Level'), findsNothing);
   });
 
+  test('the lines can be lower', () {
+    const tall = CardioTicks(share: 1, fill: Colors.red, over: Colors.white);
+    const low = CardioTicks(
+      share: 1,
+      fill: Colors.red,
+      over: Colors.white,
+      height: 28,
+    );
+
+    expect(low.shouldRepaint(tall), isTrue);
+    expect(
+      (Canvas canvas) => low.paint(canvas, const Size(300, 28)),
+      paints
+        ..rrect(rrect: RRect.fromLTRBR(0, 0, 3, 28, const Radius.circular(2))),
+    );
+  });
+
   test('paints again only for a change', () {
     const old = CardioTicks(share: 1, fill: Colors.red, over: Colors.white);
 

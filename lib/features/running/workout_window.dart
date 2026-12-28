@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/exercise.dart';
 import '../../domain/session.dart';
 import '../../domain/set_kind.dart';
+import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/close_layer.dart';
 import 'break_face.dart';
@@ -80,7 +83,7 @@ class WorkoutWindow extends StatefulWidget {
 }
 
 class _WorkoutWindowState extends State<WorkoutWindow>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   final _unfolded = <String>{};
 
   /// One row at a time, forgotten once its set is logged, removed or another
@@ -99,8 +102,26 @@ class _WorkoutWindowState extends State<WorkoutWindow>
     vsync: this,
     controller: widget.controller,
     motion: _motion,
-    onChanged: () => setState(() {}),
+    onChanged: () {
+      _followClocks();
+      setState(() {});
+    },
   );
+
+  /// Rows with a cardio clock grow and shrink with this.
+  late final _growing = AnimationController(
+    vsync: this,
+    duration: ZMotion.sheet,
+    value: 1,
+  )..addListener(() => setState(() {}));
+
+  /// The exercises whose rows are tall, and how tall each row was when that
+  /// last changed, 0 to 1.
+  var _tall = <String>{};
+  var _from = <String, double>{};
+
+  /// Of the last build.
+  var _taller = <double>[];
 
   /// Of the last build.
   late WindowShape _shape;
@@ -134,6 +155,39 @@ class _WorkoutWindowState extends State<WorkoutWindow>
   void initState() {
     super.initState();
     _motion.target.addListener(_aimed);
+    _tall = _clockRows();
+  }
+
+  @override
+  void didUpdateWidget(WorkoutWindow old) {
+    super.didUpdateWidget(old);
+    _followClocks();
+  }
+
+  /// The exercises with a cardio clock. While one is moved all rows are short,
+  /// as the list has one height for each.
+  Set<String> _clockRows() => {
+    if (_move == null)
+      for (final e in _exercises)
+        if (!e.isDone && widget.controller.session.cardioOf(e.id) != null) e.id,
+  };
+
+  double _tallness(String id) {
+    final to = _tall.contains(id) ? 1.0 : 0.0;
+    final from = _from[id] ?? to;
+    return from + (to - from) * ZMotion.settle.transform(_growing.value);
+  }
+
+  void _followClocks() {
+    final tall = _clockRows();
+    if (setEquals(tall, _tall)) return;
+    _from = {for (final e in _exercises) e.id: _tallness(e.id)};
+    _tall = tall;
+    if (ZMotion.calm(context)) {
+      _growing.value = 1;
+    } else {
+      unawaited(_growing.forward(from: 0));
+    }
   }
 
   /// Another exercise is in the window: the button and the sizes are its own.
@@ -143,6 +197,7 @@ class _WorkoutWindowState extends State<WorkoutWindow>
   void dispose() {
     _motion.target.removeListener(_aimed);
     _mover.dispose();
+    _growing.dispose();
     for (final scroll in _scrolls) {
       scroll.dispose();
     }
@@ -155,6 +210,12 @@ class _WorkoutWindowState extends State<WorkoutWindow>
       final width = box.maxWidth;
       _height = _mover.height = box.maxHeight;
       final rowSlot = rowSlotHeight(context, _exercises);
+      final taller = [
+        for (final e in _exercises) _tallness(e.id) * clockRowRoom,
+      ];
+      // Rows that grow move the card with them, which then does not jump.
+      final growing = !listEquals(taller, _taller);
+      _taller = taller;
       final faces = _faces(context, width, rowSlot);
       final cards = [
         for (final (i, face) in faces.indexed)
@@ -167,9 +228,10 @@ class _WorkoutWindowState extends State<WorkoutWindow>
         addSlot: addSlot,
         coverSpace: widget.titles.coverSpace,
         lift: lift,
+        taller: taller,
       );
       _shape = shape(lift: _liftFor(shape()));
-      _followHeight();
+      _followHeight(still: growing);
       _revealAfterFrame(faces);
       return CloseLayerPortal(
         open: widget.sheet != null,
@@ -233,8 +295,9 @@ class _WorkoutWindowState extends State<WorkoutWindow>
 
   /// The height the card may have at the exercise [index].
   double _room(int index, double rowSlot) {
+    final over = index > 0 && index <= _taller.length ? _taller[index - 1] : 0;
     final above = index > 0
-        ? restTop(rowSlot)
+        ? restTop(rowSlot + over)
         : firstTop + (_motion.aim == 0 ? widget.titles.coverSpace : 0);
     return _height - above - _below - MediaQuery.paddingOf(context).bottom;
   }
@@ -324,12 +387,12 @@ class _WorkoutWindowState extends State<WorkoutWindow>
   }
 
   /// A card that changes its height where it stands does not jump.
-  void _followHeight() {
+  void _followHeight({required bool still}) {
     final aim = _motion.aim;
     final places = WindowPlaces.at(_shape, aim.toDouble());
     final before = _standing;
     _standing = (aim, places.cardHeight, places.cardTop);
-    if (before == null || before.$1 != aim) return;
+    if (still || before == null || before.$1 != aim) return;
     final height = places.cardHeight - before.$2;
     final top = places.cardTop - before.$3;
     if (height != 0 || top != 0) _motion.grow(height: height, top: top);
@@ -353,7 +416,11 @@ class _WorkoutWindowState extends State<WorkoutWindow>
   }
 
   Widget _stack(BuildContext context, List<CardFace> faces, double width) {
-    final rows = _rows(_restId);
+    final restId = _restId;
+    final rows = _rows(restId);
+    // Under the card the row of the break is as any other.
+    final plain = _exercises.indexWhere((e) => e.id == restId);
+    final under = plain < 0 ? null : _row(plain, resting: false);
     final add = AddExerciseRow(onTap: widget.onAdd);
     final fill =
         widget.rest == null ||
@@ -376,7 +443,12 @@ class _WorkoutWindowState extends State<WorkoutWindow>
             fit: StackFit.expand,
             children: [
               for (final (i, row) in rows.indexed)
-                _placed(places, i, row, moving: false),
+                _placed(
+                  places,
+                  i,
+                  i == plain && (places.index - i).abs() < 0.001 ? under! : row,
+                  moving: false,
+                ),
               // Without exercises the card has this button.
               if (rows.isNotEmpty)
                 _placed(places, rows.length, add, moving: false),
@@ -403,7 +475,7 @@ class _WorkoutWindowState extends State<WorkoutWindow>
     final move = _move;
     final folded = _motion.fold.value;
     final isRow = i < _exercises.length;
-    final height = isRow ? _shape.rowSlot : _shape.addSlot;
+    final height = isRow ? places.slots[i] : _shape.addSlot;
     var top = places.rows[i];
     if (move != null) top += (move.topOf(i) - top) * folded;
     final lifted = isRow && move != null && move.from == i;
@@ -450,33 +522,58 @@ class _WorkoutWindowState extends State<WorkoutWindow>
 
   List<Widget> _rows(String? restId) => [
     for (final (i, exercise) in _exercises.indexed)
-      WorkoutRow(
-        exercise: exercise,
-        unit: widget.controller.unit,
-        cardio: switch (widget.controller.session.cardioOf(exercise.id)) {
-          final clock? => (clock: clock, now: widget.controller.stores.now),
-          null => null,
-        },
-        lifted: _move?.from == i && (_move?.held ?? false),
-        onTap: () => _go(i),
-        timer: exercise.id == restId && i != _shown
-            ? RestClock(
-                rest: widget.rest!,
-                controller: widget.controller,
-                small: true,
-              )
-            : null,
-        handle: exercise.isDone
-            ? null
-            : MoveHandle(
-                name: exercise.exercise.name,
-                onLift: (y) => _lift(exercise.id, y),
-                onDrag: _mover.haul,
-                onDrop: _mover.letGo,
-                onStep: (step) => _mover.step(exercise.id, step),
-              ),
-      ),
+      _row(i, resting: exercise.id == restId),
   ];
+
+  Widget _row(int i, {required bool resting}) {
+    final exercise = _exercises[i];
+    final session = widget.controller.session;
+    final now = widget.controller.stores.now;
+    final clock = session.cardioOf(exercise.id);
+    final dark = resting || (clock != null && !exercise.isDone);
+    return WorkoutRow(
+      exercise: exercise,
+      unit: widget.controller.unit,
+      height: _shape.rowSlot - 2 * rowInset,
+      cardio: clock == null ? null : (clock: clock, now: now),
+      rest: resting
+          ? (rest: widget.rest!, now: now, next: _nextText(exercise))
+          : null,
+      lifted: _move?.from == i && (_move?.held ?? false),
+      onTap: () => _go(i),
+      timer: resting
+          ? RestClock(
+              rest: widget.rest!,
+              controller: widget.controller,
+              small: true,
+            )
+          : null,
+      handle: exercise.isDone
+          ? null
+          : MoveHandle(
+              name: exercise.exercise.name,
+              onDark: dark,
+              onLift: (y) => _lift(exercise.id, y),
+              onDrag: _mover.haul,
+              onDrop: _mover.letGo,
+              onStep: (step) => _mover.step(exercise.id, step),
+            ),
+    );
+  }
+
+  /// "Set 3 of 3, 40 kg × 7", null for cardio.
+  String? _nextText(SessionExercise exercise) {
+    final set = widget.controller.activeSet(exercise);
+    if (set == null || exercise.exercise.kind == ExerciseKind.cardio) {
+      return null;
+    }
+    final text = setText(
+      widget.controller.entryOf(set),
+      widget.controller.unit,
+      equipment: exercise.exercise.equipment,
+    );
+    return '${setPlace(exercise.kinds, exercise.sets.indexOf(set))}, $text';
+  }
 
   Widget _currentRow() {
     final shown = _shown;

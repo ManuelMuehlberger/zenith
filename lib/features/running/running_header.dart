@@ -8,11 +8,13 @@ import '../../ui/icons.dart';
 
 /// Minimise and Finish, with the progress line below. The name and the time
 /// between them are drawn above, because they come out of the large cover.
+/// [middle] is the way back, which takes their place.
 class RunningHeader extends StatelessWidget {
   const RunningHeader({
     required this.height,
     required this.progress,
     required this.onFinish,
+    this.middle,
     super.key,
   });
 
@@ -20,6 +22,7 @@ class RunningHeader extends StatelessWidget {
   final double height;
   final Widget progress;
   final VoidCallback onFinish;
+  final Widget? middle;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -30,12 +33,17 @@ class RunningHeader extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.only(left: 6, right: ZSize.margin),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               ZIconButton(
                 ZIcon.minimise,
                 label: 'Minimise workout',
                 onPressed: () => unawaited(Navigator.of(context).maybePop()),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 4, right: 8),
+                  child: middle ?? const SizedBox.shrink(),
+                ),
               ),
               ZSmallButton(
                 'Finish',

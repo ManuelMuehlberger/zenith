@@ -34,9 +34,12 @@ class LiveRunningBar extends StatelessWidget {
   );
 
   Widget _bar(BuildContext context) {
-    final current = workout.exercises
-        .where((e) => e.id == workout.currentExerciseId)
-        .firstOrNull;
+    final id = exerciseUp(
+      workout,
+      resting: session.rest != null,
+      restSetId: session.restSetId,
+    );
+    final current = workout.exercises.where((e) => e.id == id).firstOrNull;
     final sets = current?.sets ?? const <SessionSet>[];
     final kinds = current?.kinds ?? const <SetKind>[];
     // The open set, after the last one the last normal one.
