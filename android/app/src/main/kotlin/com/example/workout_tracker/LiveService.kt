@@ -15,10 +15,9 @@ import android.os.PowerManager
 import android.util.Log
 
 private const val TAG = "LiveService"
-private const val NOTIFICATION = 1
 
-/** The Live Update with the time. 2 is the one of [StillOn]. */
-private const val TIME_NOTIFICATION = 3
+/** The only one of the running workout, whatever its form. 2 is the one of [StillOn]. */
+private const val NOTIFICATION = 1
 
 /** Longer than any rest that can be set, for when something goes wrong. */
 private const val WAKE_MILLIS = 60 * 60_000L
@@ -43,9 +42,6 @@ class LiveService : Service() {
      * alone still says "locked" for a moment after the phone was unlocked.
      */
     private var isLocked = false
-
-    /** What the status bar was given last, null if nothing is there. */
-    private var timeShown: String? = null
 
     /** The screen went off or on, or the phone was unlocked. */
     private val screen = object : BroadcastReceiver() {
@@ -80,7 +76,6 @@ class LiveService : Service() {
         running = null
         handler.removeCallbacksAndMessages(null)
         unregisterReceiver(screen)
-        notifications.cancel(TIME_NOTIFICATION)
         wake.release()
         super.onDestroy()
     }
@@ -117,27 +112,11 @@ class LiveService : Service() {
         false
     }
 
-    private fun draw(state: LiveState) = card.of(state, now(), isLocked, isBacked = false)
+    /** Our own card on the lock screen, the Live Update while it is unlocked. */
+    private val isOwnCard get() = isLocked || !notifications.canPostPromotedNotifications()
 
-    /**
-     * The time in the status bar, only while the phone is unlocked: else the
-     * system shrinks the card on the lock screen. Without the permission to be
-     * promoted it would only be a second line.
-     */
-    private fun showTime(state: LiveState, now: Long) {
-        if (isLocked || !notifications.canPostPromotedNotifications()) return hideTime()
-        val (time, key) = card.time(state, now)
-        // Also gone after a swipe.
-        val isThere = notifications.activeNotifications.any { it.id == TIME_NOTIFICATION }
-        if (isThere && key == timeShown) return
-        notifications.notify(TIME_NOTIFICATION, time)
-        timeShown = key
-    }
-
-    private fun hideTime() {
-        notifications.cancel(TIME_NOTIFICATION)
-        timeShown = null
-    }
+    private fun draw(state: LiveState) =
+        if (isOwnCard) card.of(state, now(), isLocked, isBacked = false) else card.update(state, now())
 
     /** Shows what is stored, and looks again when the time on it changes. */
     fun refresh() {
@@ -151,13 +130,10 @@ class LiveService : Service() {
         if (isResting) wake.acquire(WAKE_MILLIS) else wake.release()
 
         val isShown = notifications.areNotificationsEnabled()
-        if (isShown) {
-            notifications.notify(NOTIFICATION, draw(state))
-            showTime(state, now)
-        }
+        if (isShown) notifications.notify(NOTIFICATION, draw(state))
         val left = if (isResting) state.rest!!.end - now else null
-        // Only the area moves, and only while it can be seen.
-        val isTicking = isShown && power.isInteractive && state.face(now).hasBar
+        // Only the area of our card moves, and only while it can be seen.
+        val isTicking = isShown && isOwnCard && power.isInteractive && state.face(now).hasBar
         val next = if (isTicking) untilNextSecond(state, now) ?: left else left
         if (next != null) handler.postDelayed(::refresh, next)
     }
@@ -175,7 +151,6 @@ class LiveService : Service() {
         StillOn.follow(this, null, now())
         stopForeground(STOP_FOREGROUND_REMOVE)
         notifications.cancel(NOTIFICATION)
-        hideTime()
         stopSelf()
     }
 
@@ -189,9 +164,7 @@ class LiveService : Service() {
             RestEnd.follow(context, state, now())
             StillOn.follow(context, state, now())
             if (state == null) {
-                val notifications = context.getSystemService(NotificationManager::class.java)
-                notifications.cancel(NOTIFICATION)
-                notifications.cancel(TIME_NOTIFICATION)
+                context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION)
             } else {
                 start(context, state)
             }
@@ -207,16 +180,15 @@ class LiveService : Service() {
         }
 
         /**
-         * Only the card, when the system does not let the service run. Nobody
-         * moves its area, and there is no time in the status bar. A tap on a
-         * button brings the service back.
+         * Only our card, when the system does not let the service run. Nobody
+         * moves its area or changes its form when the phone is unlocked, so there
+         * is no time in the status bar. A tap on a button brings the service back.
          */
         private fun leave(context: Context, state: LiveState) {
             val card = LiveCard(context)
             card.createChannel()
             val isLocked = context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
             val notifications = context.getSystemService(NotificationManager::class.java)
-            notifications.cancel(TIME_NOTIFICATION)
             notifications.notify(NOTIFICATION, card.of(state, now(), isLocked, isBacked = true))
         }
 
