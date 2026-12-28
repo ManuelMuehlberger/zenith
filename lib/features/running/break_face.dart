@@ -15,12 +15,12 @@ import 'face_context.dart';
 import 'running_controller.dart';
 
 /// Between two sets the card is small: the time, what comes next, "+30 s" and
-/// "Skip". No set can be logged.
+/// "Skip". No set of this exercise can be logged.
 CardFace breakFace(FaceContext face, SessionExercise exercise, RestTimer rest) {
   final sizes = face.sizes;
   final head = cardTopPad + sizes.title(exercise.exercise.name);
   final foot = sizes.button + 30;
-  final best = face.best?.logged.shownOn == exercise.id ? face.best : null;
+  final best = face.best;
   final words = best == null
       ? null
       : BestWords.of(best, exercise.id, face.controller);
@@ -92,7 +92,8 @@ class _TimeRow extends StatelessWidget {
   );
 }
 
-/// The large time of the rest. Only this is rebuilt each second.
+/// The time of the rest: large on the card, [small] in the row of its exercise
+/// while another one is in the window. Only this is rebuilt each second.
 class RestClock extends StatelessWidget {
   const RestClock({
     required this.rest,
@@ -125,7 +126,7 @@ class RestClock extends StatelessWidget {
             text,
             textScaler: TextScaler.noScaling,
             style: (small ? ZText.smallStrong : ZText.clock).copyWith(
-              color: small ? context.z.ink : context.z.onNight,
+              color: small ? context.z.onAccent : context.z.onNight,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),

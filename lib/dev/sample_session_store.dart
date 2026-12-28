@@ -63,6 +63,9 @@ class SampleSessionStore extends SampleStore implements SessionStore {
   }
 
   @override
+  String? get restSetId => data.restSetId;
+
+  @override
   CardioClock? get cardio => data.clocks.values
       .map((clock) => cardioOf(clock.exerciseId))
       .nonNulls

@@ -136,6 +136,21 @@ SessionSet? removableSet(SessionExercise exercise) => exercise.sets.length < 2
     ? null
     : exercise.sets.where((set) => set.logged == null).lastOrNull;
 
+/// The exercise whose card has the break after the set [setId]: that of the set
+/// while it has open ones, else the unfinished one that follows. Looking at
+/// another exercise does not move the break. Without the set it is the current
+/// one.
+String? exerciseOfRest(RunningWorkout workout, String? setId) {
+  final all = workout.exercises;
+  final at = all.indexWhere((e) => e.sets.any((s) => s.id == setId));
+  if (at < 0) return workout.currentExerciseId;
+  return [
+        ...all.skip(at),
+        ...all.take(at),
+      ].where((e) => !e.isDone).firstOrNull?.id ??
+      workout.currentExerciseId;
+}
+
 /// Counts from absolute times, so it stays right when the app was suspended.
 class RestTimer {
   const RestTimer({required this.startedAt, required this.endsAt});

@@ -54,6 +54,21 @@ void main() {
     final plain = await _pump(tester, weekly(3));
     final folded = await _pump(tester, weekly(3), breaks: [0, 2]);
     expect(folded.shouldRepaint(plain), isTrue);
+    final tops = <double>[];
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is ProgressBarsPainter,
+      ),
+      paints..everything((method, args) {
+        if (method == #clipPath) {
+          tops.add((args.first as Path).getBounds().top);
+        }
+        return true;
+      }),
+    );
+    // As high as the bars: the first is lower than the last one.
+    expect(tops.first, greaterThan(tops.last));
+    expect(tops.last, greaterThanOrEqualTo(0));
     expect(tester.takeException(), isNull);
   });
 

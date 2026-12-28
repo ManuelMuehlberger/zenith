@@ -60,7 +60,7 @@ class WorkoutWindow extends StatefulWidget {
   /// The first position: 0 while the large cover can come out, else 1.
   final int first;
 
-  /// The break before the next set on its own card.
+  /// The running break. It stays on one card, see [exerciseOfRest].
   final RestTimer? rest;
   final ValuePick? pick;
   final ValueChanged<ValuePick> onPick;
@@ -108,27 +108,10 @@ class _WorkoutWindowState extends State<WorkoutWindow>
 
   MoveOrder? get _move => _mover.move;
 
-  // Keep the first recipient across scrolling, extensions and reopening the
-  // page. A different set can start a fresh break even in the same second.
-  static final _rests =
-      Expando<({DateTime start, LoggedSet? logged, String id})>();
-
-  String? get _restId {
-    final rest = widget.rest;
-    if (rest == null || _exercises.isEmpty) return null;
-    final session = widget.controller.session;
-    final logged = widget.controller.lastLogged;
-    final saved = _rests[session];
-    if (saved != null &&
-        saved.start == rest.startedAt &&
-        saved.logged == logged &&
-        _exercises.any((e) => e.id == saved.id)) {
-      return saved.id;
-    }
-    final id = widget.workout.currentExerciseId ?? _exercises.first.id;
-    _rests[session] = (start: rest.startedAt, logged: logged, id: id);
-    return id;
-  }
+  /// The exercise that has the break on its card, whichever is in the window.
+  String? get _restId => widget.rest == null
+      ? null
+      : exerciseOfRest(widget.workout, widget.controller.session.restSetId);
 
   /// The card at rest, to see when its height changes.
   (int, double, double)? _standing;

@@ -55,7 +55,7 @@ class ProgressLinePainter extends CustomPainter {
           ? _bottom - _rise / 2
           : _bottom - (values[index]! - low) / (high - low) * _rise,
     );
-    _folds(canvas, size);
+    _folds(canvas, size, at);
     final chosenX = axis.xOf(chosen, size.width);
     canvas.drawLine(
       Offset(chosenX, -_overhang),
@@ -70,9 +70,14 @@ class ProgressLinePainter extends CustomPainter {
     }
   }
 
-  void _folds(Canvas canvas, Size size) {
-    void fold(double x, double width) {
+  /// A fold hangs from the line, from the time before it to the one after it.
+  void _folds(Canvas canvas, Size size, Offset Function(int index) at) {
+    double edge(int index) => math.min(at(index).dy, size.height - foldLeast);
+    void fold(double x, double width, int after) {
       if (width <= 0) return;
+      final before = values.lastIndexWhere((v) => v != null, after);
+      final next = values.indexWhere((v) => v != null, after + 1);
+      final from = before < 0 ? next : before;
       paintFold(
         canvas,
         Rect.fromCenter(
@@ -80,18 +85,21 @@ class ProgressLinePainter extends CustomPainter {
           width: width,
           height: size.height,
         ),
-        stripe: line.withValues(alpha: .55),
-        shade: line.withValues(alpha: .13),
+        // Fainter than the line, which matters more.
+        stripe: line.withValues(alpha: .3),
+        shade: line.withValues(alpha: .08),
+        from: edge(from),
+        to: edge(next < 0 ? from : next),
       );
     }
 
     for (final after in axis.folds) {
-      fold(axis.foldCenter(after, size.width), axis.pleat(size.width));
+      fold(axis.foldCenter(after, size.width), axis.pleat(size.width), after);
     }
     for (final (left, right) in gaps) {
       final a = axis.xOf(left, size.width);
       final b = axis.xOf(right, size.width);
-      fold((a + b) / 2, math.min(foldWidth, (b - a) * .65));
+      fold((a + b) / 2, math.min(foldWidth, (b - a) * .65), left);
     }
   }
 

@@ -235,6 +235,9 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   RestTimer? get rest => _countdown.rest;
 
   @override
+  String? get restSetId => _restSetId;
+
+  @override
   CardioClock? get cardio => _clocks.values
       .map((clock) => cardioOf(clock.exerciseId))
       .nonNulls

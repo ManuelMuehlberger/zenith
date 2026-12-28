@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/features/progress/progress_axis.dart';
 import 'package:zenith/features/progress/progress_line.dart';
+import 'package:zenith/ui/charts/fold.dart';
 
 const _line = Color(0xFF000001);
 const _ground = Color(0xFFFFFFFF);
@@ -56,6 +57,32 @@ void main() {
       (pleats.first.left + pleats.last.right) / 2,
       closeTo(split.axis.foldCenter(1, 330), .01),
     );
+  });
+
+  testWidgets('a fold hangs from the line beside it', (tester) async {
+    Future<double> top(List<double?> values, int after) async {
+      await tester.pumpWidget(_chart(_painter(values, breaks: [after])));
+      final tops = <double>[];
+      expect(
+        find.byType(CustomPaint).last,
+        paints..everything((method, args) {
+          if (method == #clipPath) {
+            tops.add((args.first as Path).getBounds().top);
+          }
+          return true;
+        }),
+      );
+      return tops.first;
+    }
+
+    // The highest value is 8 below the top edge.
+    expect(await top([4, 4, 1, 4], 0), 8);
+    // Low ones keep room for the pleats.
+    expect(await top([1, 1, 4, 1], 0), ProgressLinePainter.height - foldLeast);
+    // Not done at the break: the nearest time before it counts, else after it.
+    expect(await top([4, null, null, 1], 1), 8);
+    expect(await top([null, null, 4, 1], 0), 8);
+    expect(await top([1, 4, null, null], 3), 8);
   });
 
   testWidgets('breaks at a gap and marks weak and chosen times', (
