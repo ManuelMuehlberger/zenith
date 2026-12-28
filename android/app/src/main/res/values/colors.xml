@@ -10,4 +10,5 @@
     <color name="zenith_on_ink">#FFFFFF</color>
     <color name="zenith_soft_on_ink">#C9CCC7</color>
     <color name="zenith_rest">#B92F0E</color>
+    <color name="zenith_rest_track">#1FFFFFFF</color>
 </resources>

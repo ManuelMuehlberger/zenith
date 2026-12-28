@@ -51,25 +51,6 @@ class LivePictures(private val context: Context) {
         return coverIcon
     }
 
-    private var artKey: String? = null
-    private var artIcon: Icon? = null
-
-    /** The cover as a picture inside the card, null if it is not there. */
-    fun art(key: String?): Icon? {
-        if (key == null) return null
-        if (key != artKey) {
-            val picture = BitmapFactory.decodeFile(LiveStore.cover(context, key).path) ?: return null
-            val density = context.resources.displayMetrics.density
-            val side = (44 * density).toInt()
-            artIcon = draw(side, side) { canvas, paint ->
-                paint.shader = shader(picture, RectF(0f, 0f, side.toFloat(), side.toFloat()))
-                canvas.drawRoundRect(0f, 0f, side.toFloat(), side.toFloat(), 12 * density, 12 * density, paint)
-            }.let(Icon::createWithBitmap)
-            artKey = key
-        }
-        return artIcon
-    }
-
     /** [picture] stretched over [place], its edges going on outside. */
     private fun shader(picture: Bitmap, place: RectF) =
         BitmapShader(picture, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {

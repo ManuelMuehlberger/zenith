@@ -1,6 +1,8 @@
 package com.example.workout_tracker
 
 import android.app.Notification
+import android.app.Notification.Metric.FixedText
+import android.app.Notification.Metric.TimeDifference
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -8,11 +10,16 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
 import android.net.Uri
+import android.os.Build
 import android.os.SystemClock
 import android.text.format.DateUtils
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
+import androidx.annotation.ChecksSdkIntAtLeast
+import androidx.annotation.RequiresApi
+import java.time.Duration
+import java.time.Instant
 
 /** The channel is silent: the end of a rest vibrates by itself, see [RestEnd]. */
 private const val CHANNEL = "live_workout"
@@ -22,10 +29,10 @@ private const val EXTRA_REQUEST_PROMOTED_ONGOING = "android.requestPromotedOngoi
 private const val EXTRA_PREFER_SMALL_ICON = "android.app.preferSmallIcon"
 
 /**
- * The running workout as two notifications: the card with its own layout on the
- * lock screen, and a small Live Update for the time in the status bar. One with
- * a layout of its own cannot be a Live Update. What they say comes from the app,
- * see lib/domain/live_card.dart.
+ * The running workout as one notification in two forms. Only a Live Update can
+ * have the time in the status bar, and it cannot have a layout of its own. So
+ * the unlocked phone gets a Live Update, the lock screen our own card. What they
+ * say comes from the app, see lib/domain/live_card.dart.
  */
 class LiveCard(private val context: Context) {
     private val pictures = LivePictures(context)
@@ -42,7 +49,7 @@ class LiveCard(private val context: Context) {
     }
 
     /**
-     * The card. Android puts it first in the list and paints it dark only for a
+     * Our own card. Android puts it first in the list and paints it dark only for a
      * foreground service.
      *
      * @param isLocked shows the cover as the icon, else a symbol.
@@ -61,8 +68,7 @@ class LiveCard(private val context: Context) {
             .setShowWhen(false)
             .setStyle(Notification.DecoratedCustomViewStyle())
             .setCustomContentView(closed(state, mode, face, now, isBacked))
-            // The cover is there once: as the icon or in the card.
-            .setCustomBigContentView(open(state, mode, face, now, isBacked, hasCover = cover == null))
+            .setCustomBigContentView(open(state, mode, face, now, isBacked))
         // Android decides with the first notification whether the icon may be
         // the cover, so this is always there.
         builder.extras.putBoolean(EXTRA_PREFER_SMALL_ICON, true)
@@ -70,30 +76,86 @@ class LiveCard(private val context: Context) {
     }
 
     /**
-     * The Live Update with the time in the status bar, for the unlocked phone
-     * only. The second value changes when it has to be posted again: the system
-     * counts its time by itself.
+     * The Live Update, for the unlocked phone only. The system counts its time by
+     * itself, so it is only posted again when something else changes.
      */
-    fun time(state: LiveState, now: Long): Pair<Notification, String> {
+    fun update(state: LiveState, now: Long): Notification {
         val mode = state.mode(now)
         val face = state.face(now)
         val time = Time.of(state, mode, now)
         val builder = builder(state, mode, face, symbol(mode))
             .setColor(context.getColor(R.color.zenith_training))
-            .setVisibility(Notification.VISIBILITY_SECRET)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setShowWhen(false)
         builder.extras.putBoolean(EXTRA_REQUEST_PROMOTED_ONGOING, true)
-        val chip = face.chip ?: time?.chip
-        if (time != null && time.isCounting) {
+        builder.extras.putBoolean(EXTRA_PREFER_SMALL_ICON, true)
+        val metrics = if (hasMetrics) metrics(state, mode, now, time) else emptyList()
+        if (metrics.isEmpty()) {
+            builder.setContentText(listOfNotNull(face.big, face.text).joinToString(", "))
+        } else {
+            builder.setContentText(face.text).setStyle(Notification.MetricStyle().setMetrics(metrics))
+        }
+        if (time == null || !time.isCounting) {
+            builder.setShortCriticalText(face.chip ?: time?.chip)
+        } else if (metrics.isEmpty()) {
             builder.setShowWhen(true)
                 .setWhen(time.zero)
                 .setUsesChronometer(true)
                 .setChronometerCountDown(mode == "rest")
-        } else {
-            builder.setShowWhen(false).setShortCriticalText(chip)
         }
-        val shown = if (time?.isCounting == true) time.zero.toString() else chip
-        return builder.build() to "${state.step.title}|$mode|$shown"
+        // One of them stands out: the orange one of the card, else the white one.
+        val first = face.buttons.find { it.look == "main" } ?: face.buttons.find { it.look == "light" }
+        for (button in face.buttons) builder.addAction(action(state, button, isFirst = button == first))
+        return builder.build()
     }
+
+    /**
+     * Two large values with a name each, such as the time and the set that comes
+     * next. With only one the name of the exercise would be cut off, and with
+     * three the weight. The first one is in the status bar unless a text is set.
+     */
+    @RequiresApi(Build.VERSION_CODES.CINNAMON_BUN)
+    private fun metrics(state: LiveState, mode: String, now: Long, time: Time?): List<Notification.Metric> {
+        val face = state.face(now)
+        val chronometer = Notification.Metric.TimeDifference.FORMAT_CHRONOMETER
+        val sets = Notification.Metric(FixedText("${state.step.done} of ${state.sets.sum()}"), "Sets done")
+        // Its words are the same while the rest before it runs. Cardio has its goal.
+        val work = state.step.face("work")
+        // "112.5 kg × 12" is too long for one value.
+        val weight = work.big?.substringBeforeLast(" × ")
+        val reps = work.big?.substringAfterLast(" × ", "").orEmpty()
+        val name = if (reps.isEmpty()) work.text else "${work.text}, $reps ${if (reps == "1") "rep" else "reps"}"
+        val set = weight?.let { Notification.Metric(FixedText(it), name) }
+        val zero = time?.let { Instant.ofEpochMilli(it.zero) }
+        return when {
+            mode == "rest" && zero != null ->
+                listOf(Notification.Metric(TimeDifference.forTimer(zero, chronometer), "Rest"), set ?: sets)
+            mode == "run" && zero != null ->
+                listOf(Notification.Metric(TimeDifference.forStopwatch(zero, chronometer), work.text), sets)
+            mode == "pause" && time != null -> {
+                // Without the parts of a second, which the system would round up.
+                val seconds = Duration.ofSeconds((now - time.zero) / 1000)
+                val stopped = TimeDifference.forPausedStopwatch(seconds, chronometer)
+                listOf(Notification.Metric(stopped, face.lead), sets)
+            }
+            set == null -> emptyList()
+            mode == "over" -> listOf(set, Notification.Metric(FixedText(face.chip ?: face.lead), "Rest is over"))
+            reps.isEmpty() -> listOf(set, sets)
+            else -> listOf(Notification.Metric(FixedText(weight), work.text), Notification.Metric(FixedText(reps), "Reps"))
+        }
+    }
+
+    private fun action(state: LiveState, button: LiveButton, isFirst: Boolean): Notification.Action {
+        val builder = Notification.Action.Builder(null as Icon?, button.label, intent(state, button))
+        if (hasMetrics) {
+            builder.setStyleHint(Notification.Action.STYLE_TEXT_ONLY)
+            if (isFirst) builder.setEmphasisHint(Notification.Action.EMPHASIS_PRIMARY)
+        }
+        return builder.build()
+    }
+
+    @get:ChecksSdkIntAtLeast(api = Build.VERSION_CODES.CINNAMON_BUN)
+    private val hasMetrics = Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN
 
     private fun builder(state: LiveState, mode: String, face: LiveFace, icon: Icon) =
         Notification.Builder(context, CHANNEL)
@@ -135,21 +197,17 @@ class LiveCard(private val context: Context) {
         return views
     }
 
-    /** The cover and the name, the time or the set in large, and the buttons. */
+    /** The name, the time or the set in large, and the buttons. */
     private fun open(
         state: LiveState,
         mode: String,
         face: LiveFace,
         now: Long,
         isBacked: Boolean,
-        hasCover: Boolean,
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.live_card_open)
         if (isBacked) back(views, sides = 0)
         val scale = textScale(1.3f)
-        val art = if (hasCover) pictures.art(state.cover) else null
-        art?.let { views.setImageViewIcon(R.id.live_cover, it) }
-        views.setViewVisibility(R.id.live_cover, if (art == null) View.GONE else View.VISIBLE)
         text(views, R.id.live_name, state.step.title, size = 18 * scale)
         // While the clock runs, the goal stands beside it.
         val line = when (mode) {
@@ -231,12 +289,13 @@ class LiveCard(private val context: Context) {
         }
         views.setInt(id, "setBackgroundResource", ground)
         views.setTextColor(id, context.getColor(color))
-        val intent = when (button.action) {
-            "finish" -> open("finish")
-            "add" -> open("addExercise")
-            else -> service(button.action, state.step.set)
-        }
-        views.setOnClickPendingIntent(id, intent)
+        views.setOnClickPendingIntent(id, intent(state, button))
+    }
+
+    private fun intent(state: LiveState, button: LiveButton) = when (button.action) {
+        "finish" -> open("finish")
+        "add" -> open("addExercise")
+        else -> service(button.action, state.step.set)
     }
 
     private fun back(views: RemoteViews, sides: Int) {
