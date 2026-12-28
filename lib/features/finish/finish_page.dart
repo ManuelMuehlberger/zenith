@@ -135,8 +135,11 @@ class _FinishPageState extends State<FinishPage>
     final focused = FocusManager.instance.primaryFocus;
     if (focused?.context?.findAncestorWidgetOfExactType<EditableText>() !=
         null) {
+      // Android hides the keyboard on Back and leaves the field focused. Then
+      // there is nothing to close. The page's scaffold consumes the insets.
+      final shown = View.of(context).viewInsets.bottom > 0;
       focused!.unfocus();
-      return;
+      if (shown) return;
     }
     final workout = _data!.workout;
     final minutes = _draft!.minutes.value ?? workout.minutes;

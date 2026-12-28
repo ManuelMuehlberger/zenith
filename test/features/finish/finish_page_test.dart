@@ -135,14 +135,42 @@ void main() {
   testWidgets('back puts an open keyboard away first', (tester) async {
     final page = await Finishing.pump(tester);
     await page.tap('Add a note');
+    addTearDown(tester.view.resetViewInsets);
     await tester.showKeyboard(find.byType(TextField));
-    await tester.pump();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+    await tester.pumpAndSettle();
 
     await page.tap('Back');
     expect(find.text('Is Push day done?'), findsNothing);
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.text('Is Push day done?'), findsOneWidget);
+  });
+
+  testWidgets('back asks at once when the keyboard is already hidden', (
+    tester,
+  ) async {
+    final page = await Finishing.pump(tester);
+    await page.tap('Add a note');
+    await tester.showKeyboard(find.byType(TextField));
+    await tester.pumpAndSettle();
+    bool focused() => tester
+        .state<EditableTextState>(find.byType(EditableText))
+        .widget
+        .focusNode
+        .hasFocus;
+    expect(focused(), isTrue);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Is Push day done?'), findsOneWidget);
+
+    // Closing the sheet does not bring the keyboard back.
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(focused(), isFalse);
   });
 
   testWidgets('"Save and close" saves as Done does', (tester) async {
