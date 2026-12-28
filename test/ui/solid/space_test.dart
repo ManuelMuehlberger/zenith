@@ -60,4 +60,29 @@ void main() {
       camera.project(const Vec(1, 0, 0)),
     );
   });
+
+  test('something small is laid flat where it is seen', () {
+    final camera = Camera(
+      eye: const Vec(0, 2, 10),
+      target: const Vec(0, 0, 0),
+      focus: 300,
+      middle: const Offset(100, 80),
+    );
+    final pose = Pose.turnY(.5) * Pose.move(1, 0, 0);
+    const at = Offset(.4, -.2);
+    final place = camera.flatAround(pose, at);
+    Offset seen(Offset of) => Offset(
+      place[0] * of.dx + place[4] * of.dy + place[12],
+      place[1] * of.dx + place[5] * of.dy + place[13],
+    );
+    void near(Offset of, double by) {
+      final right = camera.project(pose.point(Vec(of.dx, -of.dy, 0)));
+      expect((seen(of) - right).distance, lessThan(by));
+    }
+
+    near(at, 1e-9);
+    near(at + const Offset(.1, .1), .1);
+    // Nothing gets narrower into the depth.
+    expect((place[3], place[7], place[15]), (0, 0, 1));
+  });
 }

@@ -5,6 +5,7 @@ import 'package:zenith/ui/training/solid_plates.dart';
 import 'package:zenith/ui/training/stack_scene.dart';
 
 import '../../helpers/dark.dart';
+import '../../helpers/letters.dart';
 import '../../helpers/redesign_checks.dart';
 
 void main() {
@@ -166,6 +167,27 @@ void main() {
         (Canvas canvas) => scene.paint(canvas, const Size(350, 300)),
         paintsColour(tones.solidContact),
       );
+    }
+  });
+
+  test('the numbers keep their size while the sheet slides', () {
+    final numbers = SolidNumbers();
+    addTearDown(numbers.dispose);
+    final scene = StackScene(
+      motion: StackMotion(8),
+      count: 40,
+      label: (place) => '$place',
+      numbers: numbers,
+    );
+    Set<Letters> at(double down) =>
+        lettersIn((canvas) => scene.draw(canvas, 0), down: down);
+
+    final up = at(0);
+    expect(up, isNotEmpty);
+    expect({...up, for (var i = 1; i < 20; i++) ...at(i * 31.7)}, up);
+    // About as large as they are seen, in letters laid out 40 tall.
+    for (final letters in up) {
+      expect(letters.size, inInclusiveRange(100, 200));
     }
   });
 }

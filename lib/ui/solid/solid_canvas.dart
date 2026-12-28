@@ -52,10 +52,21 @@ class SolidCanvas {
   }
 
   /// Draws flat things into the plane z = 0 of [pose], y running downwards.
+  /// Text goes through [flatAround].
   void flat(Pose pose, void Function(Canvas canvas) draw) {
     canvas
       ..save()
       ..transform(camera.flat(pose));
+    draw(canvas);
+    canvas.restore();
+  }
+
+  /// Draws something small around [at] in the plane z = 0 of [pose]. See
+  /// [Camera.flatAround].
+  void flatAround(Pose pose, Offset at, void Function(Canvas canvas) draw) {
+    canvas
+      ..save()
+      ..transform(camera.flatAround(pose, at));
     draw(canvas);
     canvas.restore();
   }

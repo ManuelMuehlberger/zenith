@@ -90,6 +90,7 @@ class DumbbellScene extends PickerDrawing {
     final place = at();
     final nearest = place.round().clamp(0, marks.length - 1);
     solid.flat(_ruler, (canvas) => _marks(canvas, place));
+    _markNumbers(solid, place);
     final mark = marks[nearest];
     final radius = _radius(mark.kg);
     final pose =
@@ -107,15 +108,14 @@ class DumbbellScene extends PickerDrawing {
     solid.solid(_grip, pose, Parts.steel);
     side(pose);
     final text = numberText(mark.shown);
-    solid.flat(pose.moved(0, 0, far + _long(mark.kg) / 2 - .044), (canvas) {
-      numbers.paint(
-        canvas,
-        text,
-        high: radius * const [0, .76, .66, .52, .44, .36][min(5, text.length)],
-        colour: PlatePalette.zenith.first.$2,
-        at: Offset.zero,
-      );
-    });
+    numbers.paint(
+      solid,
+      pose.moved(0, 0, far + _long(mark.kg) / 2 - .044),
+      text,
+      high: radius * const [0, .76, .66, .52, .44, .36][min(5, text.length)],
+      colour: PlatePalette.zenith.first.$2,
+      at: Offset.zero,
+    );
   }
 
   void _shadow(SolidCanvas solid, Pose pose, double kg) {
@@ -136,9 +136,28 @@ class DumbbellScene extends PickerDrawing {
     );
   }
 
+  /// The marks that are seen at [place].
+  (int, int) _around(double place) =>
+      (max(0, (place - 5).floor()), min(marks.length - 1, (place + 5).ceil()));
+
+  void _markNumbers(SolidCanvas solid, double place) {
+    final (first, last) = _around(place);
+    for (var i = first; i <= last; i++) {
+      final (:shown, kg: _, :own) = marks[i];
+      numbers.paint(
+        solid,
+        _ruler,
+        numberText(shown),
+        high: .46,
+        colour: own ? tones.solidOwn : tones.solidNumber,
+        at: Offset((i - place) * _pitch, 1),
+        strong: own,
+      );
+    }
+  }
+
   void _marks(Canvas canvas, double place) {
-    final first = max(0, (place - 5).floor());
-    final last = min(marks.length - 1, (place + 5).ceil());
+    final (first, last) = _around(place);
     void line(double x, double wide, double long, Color colour) =>
         canvas.drawRect(
           Rect.fromLTWH(x - wide / 2, -.21, wide, long),
@@ -161,14 +180,6 @@ class DumbbellScene extends PickerDrawing {
             : round
             ? ink
             : tones.solidTick,
-      );
-      numbers.paint(
-        canvas,
-        numberText(shown),
-        high: .46,
-        colour: own ? tones.solidOwn : tones.solidNumber,
-        at: Offset(x, 1),
-        strong: own,
       );
     }
     line(0, .13, .8, PlatePalette.solidAccent);

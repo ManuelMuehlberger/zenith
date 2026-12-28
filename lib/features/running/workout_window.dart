@@ -611,6 +611,9 @@ class _WorkoutWindowState extends State<WorkoutWindow>
         offset: Offset(0, top),
         child: Transform.scale(
           scale: places.scale,
+          // On the way the card is a picture that gets smaller. Otherwise the
+          // engine would draw every letter in it again for each size.
+          filterQuality: places.scale == 1 ? null : FilterQuality.medium,
           child: Semantics(
             sortKey: OrdinalSortKey(_shown * 2),
             child: CardShell(

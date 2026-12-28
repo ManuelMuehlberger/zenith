@@ -11,6 +11,7 @@ import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 
 import '../../helpers/dark.dart';
+import '../../helpers/letters.dart';
 import '../../helpers/redesign_checks.dart';
 import '../../features/running/running_harness.dart';
 
@@ -316,4 +317,19 @@ void main() {
       });
     }
   }
+
+  testWidgets('a turn takes few sizes of letters', (tester) async {
+    await Running.pump(tester);
+    final finger = await tester.startGesture(await _pin(tester, 'Weight'));
+    final sizes = <int>{};
+    for (var i = 0; i < 60; i++) {
+      await finger.moveBy(const Offset(0, -2.3));
+      await tester.pump(const Duration(milliseconds: 8));
+      sizes.addAll([for (final letters in lettersOf(tester)) letters.size]);
+    }
+    await finger.up();
+    await tester.pumpAndSettle();
+
+    expect(sizes.length, inInclusiveRange(5, 26));
+  });
 }

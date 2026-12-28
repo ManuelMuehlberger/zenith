@@ -147,4 +147,27 @@ class Camera {
     column(3, pose.at - eye, 1);
     return result;
   }
+
+  /// The same as [flat] for something small around [at], such as a number. It
+  /// is only turned and slanted there, without getting narrower into the depth.
+  ///
+  /// Text needs this. The engine draws every letter once for each size, and in
+  /// a transform with depth it takes the size for many times what is seen, and
+  /// for another one whenever the drawing moves.
+  Float64List flatAround(Pose pose, Offset at) {
+    final all = flat(pose);
+    final deep = all[3] * at.dx + all[7] * at.dy + all[15];
+    final x = (all[0] * at.dx + all[4] * at.dy + all[12]) / deep;
+    final y = (all[1] * at.dx + all[5] * at.dy + all[13]) / deep;
+    final result = Float64List(16)
+      ..[0] = (all[0] - x * all[3]) / deep
+      ..[1] = (all[1] - y * all[3]) / deep
+      ..[4] = (all[4] - x * all[7]) / deep
+      ..[5] = (all[5] - y * all[7]) / deep
+      ..[10] = 1
+      ..[15] = 1;
+    return result
+      ..[12] = x - result[0] * at.dx - result[4] * at.dy
+      ..[13] = y - result[1] * at.dx - result[5] * at.dy;
+  }
 }

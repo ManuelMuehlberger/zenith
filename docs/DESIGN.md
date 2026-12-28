@@ -408,6 +408,7 @@ Everything in 7.3 to 7.5 is tested against [sample_history.json](design/data/sam
 - **MO3** An animation never blocks input. A tap skips it.
 - **MO4** Haptics: light on each step of a wheel, ruler or stepper, a softer selection click for each plate of the weight stack, as many pass by; medium when a set is logged, when the workout clicks over to another exercise, when a card on Home is held and when an exercise, workout or folder is picked up to be moved; light when a moved one changes places; strong when rest ends (if switched on) and when a workout is finished. None anywhere else.
 - **MO5** While a ruler rolls, the number beside it is the line under the mark, and a light tick goes with the lines that pass. The value that counts is the one it stops at: that one is saved and read out, also when the page is left while the ruler still rolls.
+- **MO6** Text never changes its size letter by letter while something moves. The engine keeps a picture of every letter for each size, and with too many of them the screen hangs and all text can vanish for a moment. What gets larger or smaller with text in it moves as a picture (`filterQuality` of `Transform.scale`), and text on solids goes through `SolidCanvas.flatAround`.
 
 ## 9. Screens
 
