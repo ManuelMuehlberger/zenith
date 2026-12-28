@@ -27,10 +27,10 @@ The testers had the first round of fixes except for #109 (growth rings) and #110
 | **2** | The break follows the window | The card that opened the break keeps it. Its row counts down when another exercise is open. Logging elsewhere replaces the single timer. | Done, #115 |
 | **5** | What if a second set beats a new personal best? | A test with a previous best of 60 kg earns medals at 62.5 and 65 kg. A tie earns none. The saved workout compares its heaviest set with earlier workouts. | Decided, #112 |
 | **6** | Returning to a finished exercise suggests saving an unchanged set | Keep the fields. Show Save when a value changes and hide it on reverting. An explicitly opened correction still has its way back. | Done, #116 |
-| **7** | The cable stack clicks between plates and overshoots | Keep the drag distance and feedback on taps. Click when the visible plate at the pin changes, including during glide. Release glides at most three more plates. Try slow reversals and fast flicks on a phone. | Done, #118 |
+| **7** | The cable stack clicks between plates and overshoots | Keep the drag distance and feedback on taps. Click when the visible plate at the pin changes, including during glide. Release glides at most three more plates. Try slow reversals and fast flicks on a phone. | Done, #118 and #121 |
 | **10** | The Pixel 10 lags opening and closing weight sheets and runs down quickly | Stop redrawing a held stack once it settles. Measure the rest on a phone, including opening and closing. | First step, #114 |
 | **11** | A bike ride at each end was missing from the offer to change the plan | A test with a saved plan offers both logged rides and saves them in order. An unlogged ride is omitted. If it recurs, capture how the workout started, whether Done logged each ride, and whether more changes were collapsed. | Checked in sample stores, #112 |
-| **12** | Missing folds in a workout’s progress | A long gap folds both the bars and the exercise lines. An exercise can also have its own break. Scrubbing should still pick the same session in both. | Done, #117 |
+| **12** | Missing folds in a workout’s progress | A long gap folds both the bars and the exercise lines. An exercise can also have its own break. Scrubbing should still pick the same session in both. | Done, #117 and #120 |
 | **13** | Home suggests the workout on “Done for today” | Match the plan by id. Leave other plans available, even ones with the same name. | Done, #111 |
 
 ### Interactive sketches
@@ -41,6 +41,8 @@ The testers had the first round of fixes except for #109 (growth rings) and #110
 | **4** | The Android live notification looks unfamiliar and lacks cardio progress | Compare compact and expanded versions with Zenith’s cover, elapsed time against the goal, and the same controls as the app. Try running, paused and resting on the lock screen. Investigate delay separately. | Sketch J |
 
 ### Roadmap
+
+The timer text and existing folds stay in place. Revisit **1** (striped cardio progress), **2** (continuous rest progress) and **12** (fold width and cardio-only sessions) in [later ideas](roadmap.md#5-later-ideas).
 
 See [phone checks](roadmap.md#2-tries-on-real-phones) for **4** (timing) and **10** (performance), and [later ideas](roadmap.md#5-later-ideas) for **3** (removing equipment icons) and **8** (optional rest sounds).
 
