@@ -414,6 +414,20 @@ const runningScenes = <Scene>[
     width: 320,
   ),
   Scene('workout-rest', page: _page, variant: _running, act: _rest),
+  Scene('workout-rest-away', page: _page, variant: _running, act: _restAway),
+  Scene(
+    'workout-cardio-away',
+    page: _page,
+    variant: _running,
+    act: _cardioAway,
+  ),
+  Scene(
+    'workout-cardio-away-320',
+    page: _page,
+    variant: _running,
+    act: _cardioAway,
+    width: 320,
+  ),
   Scene('workout-weight', page: _page, variant: _running, act: _weight),
   Scene(
     'workout-reps',
@@ -495,3 +509,19 @@ const runningScenes = <Scene>[
 ];
 
 Future<void> _rest(WidgetTester tester) => _addRowing(_stores(tester));
+
+/// The break of the overhead press, with the next exercise in the window.
+Future<void> _restAway(WidgetTester tester) async {
+  await _rest(tester);
+  final session = _stores(tester).session;
+  await session.selectExercise(session.current!.exercises[2].id);
+}
+
+/// The rowing machine runs, with the exercise before it in the window.
+Future<void> _cardioAway(WidgetTester tester) async {
+  await _cardio(tester);
+  final session = _stores(tester).session;
+  final exercises = session.current!.exercises;
+  await session.startCardio(exercises.last.id);
+  await session.selectExercise(exercises[exercises.length - 2].id);
+}

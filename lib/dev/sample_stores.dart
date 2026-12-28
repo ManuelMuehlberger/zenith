@@ -152,4 +152,5 @@ void startSamplePushDay(SampleData data) {
   );
   data.trace = PlanTrace.of(plan, data.running!.exercises);
   data.rest = restFrom(loggedAt, plan.exercises[1].restSeconds);
+  data.restSetId = data.running!.exercises[1].sets.first.id;
 }

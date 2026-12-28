@@ -46,7 +46,6 @@ BreakBest? breakBest(RunningController controller, RestTimer? rest) {
   final workout = controller.workout;
   if (rest == null || logged == null || workout == null) return null;
   logged.restStartedAt ??= rest.startedAt;
-  logged.shownOn ??= workout.currentExerciseId;
   if (logged.restStartedAt != rest.startedAt) return null;
   for (final exercise in workout.exercises) {
     final set = exercise.sets.where((s) => s.id == logged.setId).firstOrNull;

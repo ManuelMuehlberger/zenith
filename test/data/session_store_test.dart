@@ -739,6 +739,8 @@ void main() {
       expect(store.rest!.endsAt, end);
       expect(store.current!.lastLoggedAt, logged);
       expect(store.current!.currentExerciseId, exercise(1).id);
+      // The break stays with the set it follows.
+      expect(exerciseOfRest(store.current!, store.restSetId), exercise(0).id);
     });
 
     test('keeps the cardio clock', () async {

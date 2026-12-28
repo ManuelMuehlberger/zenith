@@ -87,6 +87,25 @@ void main() {
     expect(find.text('Log set 2'), findsOneWidget);
   });
 
+  testWidgets('after the last set the break is on the next exercise', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester);
+    await page.tap('Log set 2');
+    await page.tap('Skip');
+    await page.tap('Log set 3');
+    expect(page.openName, 'Incline dumbbell');
+    expect(find.text('Skip'), findsOneWidget);
+
+    // Looking at another one leaves it there.
+    await page.tap('Lateral raise');
+    expect(find.text('Skip'), findsNothing);
+    final row = find.bySemanticsLabel('Incline dumbbell').first;
+    expect(tester.getSemantics(row).value, endsWith(', resting'));
+    await page.tap('Incline dumbbell');
+    expect(find.text('Skip'), findsOneWidget);
+  });
+
   testWidgets('one notch moves one exercise, the store follows', (
     tester,
   ) async {

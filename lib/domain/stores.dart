@@ -129,6 +129,9 @@ abstract interface class SessionStore implements Listenable {
   /// Null when no rest is running. Kept for 10 seconds after it ended.
   RestTimer? get rest;
 
+  /// The set that [rest] follows, see [exerciseOfRest].
+  String? get restSetId;
+
   /// The cardio clock that runs, null while all of them stand.
   CardioClock? get cardio;
 

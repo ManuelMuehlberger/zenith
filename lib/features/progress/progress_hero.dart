@@ -288,6 +288,12 @@ class ProgressBarsPainter extends CustomPainter {
     // Of all times, so that paging keeps the scale.
     final top = values.fold<double>(0, math.max);
     final width = axis.barWidth(size.width);
+    double heightOf(int index) => top <= 0
+        ? _lowestBar
+        : math.max(_lowestBar, values[index] / top * size.height);
+    // As high as the bars beside it.
+    double edge(int index) =>
+        size.height - math.max(foldLeast, heightOf(index));
     for (final after in axis.folds) {
       paintFold(
         canvas,
@@ -298,12 +304,12 @@ class ProgressBarsPainter extends CustomPainter {
         ),
         stripe: color,
         shade: color.withValues(alpha: .25),
+        from: edge(after),
+        to: edge(math.min(after + 1, values.length - 1)),
       );
     }
     for (var index = axis.first; index < axis.end; index++) {
-      final height = top <= 0
-          ? _lowestBar
-          : math.max(_lowestBar, values[index] / top * size.height);
+      final height = heightOf(index);
       canvas.drawRRect(
         RRect.fromRectAndRadius(
           Rect.fromLTWH(

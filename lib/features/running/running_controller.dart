@@ -431,9 +431,8 @@ class LoggedSet {
   LoggedSet(this.setId);
   final String setId;
 
-  /// The start of its rest and the exercise in the window then.
+  /// The start of its rest.
   DateTime? restStartedAt;
-  String? shownOn;
 
   var announced = false;
   var played = false;
