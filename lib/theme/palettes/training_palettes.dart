@@ -52,9 +52,10 @@ abstract final class PlatePalette {
     (Color(0xFFFF5330), _white),
     (Color(0xFFB92F0E), _white),
     (Color(0xFFFFB9A6), _ink),
-    (Color(0xFF7F8683), _white),
+    // The small ones are grey: the lighter the plate, the lighter the grey.
+    (Color(0xFF5B615E), _white),
+    (Color(0xFFA9AEAB), _ink),
     (Color(0xFFF6F7F5), _ink),
-    (Color(0xFF4B5A58), _white),
   ];
   static const competition = <(Color, Color)>[
     (Color(0xFFC8202B), _white),

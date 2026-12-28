@@ -110,14 +110,14 @@ First round with the redesigned app on a phone, partly with the made up history 
 
 | | What was said | What we do | State |
 |---|---|---|---|
-| **1** | The colours of the 1.25, 2.5 and 5 kg plates are confusing | New colours to choose from, seen on the bar | Sketch A |
+| **1** | The colours of the 1.25, 2.5 and 5 kg plates are confusing | In the Zenith colours they are grey now, the lighter the plate, the lighter the grey | Done, #TBD |
 | **33** | Widgets for the home screen | | Later |
 
 ### Sketches to make
 
 | | What | Points | How much |
 |---|---|---|---|
-| **A** | The bar: colours of the small plates, taking plates off, less than the bar, bars of other weights | 1, 12, 14 | Medium |
+| **A** | The bar: taking plates off, less than the bar, bars of other weights | 12, 14 | Medium |
 | **C** | What Back does on the finish page | 19 | Small |
 | **D** | Two workouts on a day, and gold in the calendar | 21, 27 | Medium |
 | **E** | Trapezius on the front, forearms | 22 | Medium |

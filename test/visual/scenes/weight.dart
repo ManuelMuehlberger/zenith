@@ -112,6 +112,9 @@ Widget _floorBar() =>
     const _Sheet(Equipment.barbell, 65, machine: PlateMachine.floorBar);
 Widget _bodyweight() => const _Sheet(Equipment.bodyweight, 12.5);
 
+/// 5, 2.5 and 1.25 kg on each side.
+Widget _smallPlates() => const _Sheet(Equipment.barbell, 37.5);
+
 const weightScenes = <Scene>[
   Scene('weight-barbell', page: _barbell),
   Scene('weight-machine', page: _machine),
@@ -124,4 +127,5 @@ const weightScenes = <Scene>[
   Scene('weight-calf-raise', page: _calfRaise),
   Scene('weight-floor-bar', page: _floorBar),
   Scene('weight-bodyweight', page: _bodyweight),
+  Scene('weight-small-plates', page: _smallPlates),
 ];

@@ -106,9 +106,9 @@ Values live in `ZColors` in `lib/theme/zenith_colors.dart` and nowhere else.
 | Figure, roles | main `#FF5330`, helper `#F7B5A2`, none `#CDD0CB`; none on dark `#4A4D4D` |
 | Figure, uncoloured parts | Body `#E3E5E1`, detail `#D3D6D1`, hair `#A9ADA8`, ponytail `#979C96`. On dark `#353838`, `#414545`, `#5E6262`, `#6F7474` |
 | Sun and mountain | Sky `#FFD3C6`, sun `#FFFFFF`, pieces `#FFE4DB` to `#FFFFFF`, picked ring `#FF5330`. Layers from the bottom `#1E2020`, `#B92F0E`, `#FF5330`, `#FF9F87` with white names on the lower two and ink on the upper two |
-| Plates, kg | 25 `#1E2020`, 20 `#FF5330`, 15 `#B92F0E`, 10 `#FFB9A6`, 5 `#7F8683`, 2.5 `#F6F7F5`, 1.25 `#4B5A58`. Competition has its own, with 15 `#F2C230` |
+| Plates, kg | 25 `#1E2020`, 20 `#FF5330`, 15 `#B92F0E`, 10 `#FFB9A6`, 5 `#5B615E`, 2.5 `#A9AEAB`, 1.25 `#F6F7F5` (the lighter the plate, the lighter the grey). Competition has its own, with 15 `#F2C230` |
 | Weight lifted | `LiftedPalette`: water `#151616`, ripples `#262929`, the newest `#4A271D`, letters white with sides `#43170D` to `#FF5330` |
-| Plate text | Ink on 10 and 2.5, and on 15 in Competition, white on all others |
+| Plate text | Ink on the light plates: 10, 2.5 and 1.25 in Zenith, 15, 5 and 1.25 in Competition. White on all others |
 | Running workout | Filling of a break `#B3380F`. Open part of the current exercise in the progress line `#FFB9A6` |
 | Covers | Tables `COVER`, `TILE`, `SHAPE` and `LOOK` in [plan.html](design/prototypes/plan.html), see 7.2 |
 
