@@ -16,7 +16,14 @@ class LiveButton(json: JSONObject) {
 /** The words of one state of a step. */
 class LiveFace(json: JSONObject) {
     val text: String = json.getString("text")
-    val tile: List<String> = json.getJSONArray("tile").let { List(it.length(), it::getString) }
+    val lead: String = json.getString("lead")
+
+    /** The large words where no time stands. */
+    val big: String? = json.text("big")
+
+    /** Beside the cardio clock. */
+    val beside: String? = if (json.has("beside")) json.text("beside") else null
+    val hasBar = json.optBoolean("bar")
     val chip: String? = json.text("chip")
     val buttons = json.getJSONArray("buttons").objects().map(::LiveButton)
 }

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The rest that is left, or the cardio time so far, behind the open card. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/progress">
+        <clip
+            android:clipOrientation="horizontal"
+            android:gravity="left">
+            <shape>
+                <corners android:radius="16dp" />
+                <solid android:color="@color/zenith_rest" />
+            </shape>
+        </clip>
+    </item>
+</layer-list>

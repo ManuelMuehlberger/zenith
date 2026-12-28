@@ -25,6 +25,7 @@ What people said in tests, and what still needs a sketch, is in [user_testing.md
 - **Sound when rest ends (round 2, point 8)**. Locked, in front and closed, with vibration off, on silent and Do Not Disturb, and that music gets quieter and goes on.
 - Running workout: feel of the notches, turning the numbers, vibration, moving exercises, 120 Hz.
 - The way between running bar and page.
+- **Own live card of Android (round 2, point 4)**. Both sizes, light and dark, locked and unlocked, the buttons on the lock screen, TalkBack, large text, and another maker than Google.
 - Screen stays on during a workout, end of the rest while the phone is locked.
 - VoiceOver and TalkBack.
 - Pictures picked from the camera and the library, HEIC as well, keep their rotation and lose their place.

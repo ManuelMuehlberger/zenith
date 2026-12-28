@@ -722,19 +722,21 @@ Pictures: `running-bar`, `running-home`, `running-home-rest-over`, `running-work
 
 **Outside the app: the live card**
 
-On an iPhone a Live Activity on the lock screen and in the Dynamic Island, on Android a Live Update. `lib/domain/live_card.dart` decides every word and button, the phones only draw it.
+On an iPhone a Live Activity on the lock screen and in the Dynamic Island, on Android an own card with a small Live Update for the status bar. `lib/domain/live_card.dart` decides every word and button, the phones only draw it.
 
 - It is there from the start of the workout until it is finished or discarded. It always shows the set that is up, never an exercise that is only looked at.
 - **Buttons work without opening the app,** also when it was closed. What is tapped counts with the time of the tap, each tap once. Within half a second after a tap others do nothing. A tap on the card elsewhere opens the running workout.
 
-| | iPhone | Android |
-|---|---|---|
-| Set up | Name, "Set 2 of 3", workout time, large "40 kg × 8", "Log set 2" (orange) | "Set 2 of 3, 40 kg × 8", "Log set 2" |
-| Break | Name with "40 kg × 8", "Set 3 of 3" or "Next exercise", large time in orange, "+30 s", "Skip", line that shrinks | The same words, the time in the picture, "+30 s", "Skip", progress |
-| Rest is over | The whole card is orange with black text: "Rest is over", "Log set 3" | The picture is orange, "Rest is over", "Log set 3" |
-| Cardio | "Goal 10 min", clock, "Start", then "Pause" and "Done", line up to the goal | The same |
-| All sets done | Name of the workout, "Finish workout", which opens Finish | The same |
-| No exercises yet | "Add exercise", which opens the picker | The same |
+| | iPhone | Android, closed | Android, open |
+|---|---|---|---|
+| Set up | Name, "Set 2 of 3", workout time, large "40 kg × 8", "Log set 2" (orange) | Large "40 kg × 8", "Set 2 of 3", "Log set 2" | Cover, name, "Set 2 of 3", large "40 kg × 8", "Log set 2" (orange) |
+| Break | Name with "40 kg × 8", "Set 3 of 3" or "Next exercise", large time in orange, "+30 s", "Skip", line that shrinks | Large time, "Then set 3 of 3, 40 kg × 7" or "Next exercise, 40 kg × 7", "Skip" | Cover, name, the same line, large time, "+30 s", "Skip", the area shrinks |
+| Rest is over | The whole card is orange with black text: "Rest is over", "Log set 3" | "Rest is over, set 3 of 3" below the set, orange "Log set 3" | The same line, orange "Log set 3" |
+| Cardio | "Goal 10 min", clock, "Start", then "Pause" and "Done", line up to the goal | "Goal 10 min" and the name, "Start", then the clock and "Pause" | Clock with "of 10 min", "Pause" and "Done", the area grows to the goal, "Paused" when it stands |
+| All sets done | Name of the workout, "Finish workout", which opens Finish | "All sets done", the name, "Finish workout" | The same |
+| No exercises yet | "Add exercise", which opens the picker | The name of the workout, "No exercises yet", "Add exercise" | The same |
+
+**The card of Android** is its own layout in two sizes, always ink (`#141515`) on a light and a dark phone, first in the list, and closed on the lock screen (48 high beside the icon of the system). The times are large and bold in the font of the system, which ignores any other, and count by themselves, also with the screen off. The closed button is white, the open ones are orange, white or see-through as their weight is. Behind the open card a rest or a cardio time is an area in `#B92F0E` with round corners, which moves once a second and only while the screen is on. The cover is the icon on the lock screen and then not in the card a second time. Text grows with the phone's setting up to 115% closed and 130% open, as the height is fixed.
 
 - **A cardio clock that runs** goes on while the sets of other exercises are logged, and the card shows it when the cardio is up. Starting another one stops it.
 - **Log** stores the values that the card shows. Other values are entered in the app.
@@ -743,7 +745,7 @@ On an iPhone a Live Activity on the lock screen and in the Dynamic Island, on An
 - **The sound** is three soft notes, each a little higher, 0.95 s (`rest_end.wav`, one copy for each phone). Once for each rest, never after a rest that ended long ago, and never from both the app and the phone. Music goes on: on Android it gets quieter for that moment. Android is quiet on silent, on vibrate and with Do Not Disturb. An iPhone follows the silent switch, and Do Not Disturb holds back its notification; while the app is open it cannot see Do Not Disturb. With the sound on, the notification of an iPhone vibrates as the settings of the phone say, also with "Vibrate when rest ends" off. With only the vibration on it has the sound of the system, as iOS has no vibration without one.
 - **Dynamic Island:** always black. Left "Set 3", right the break in orange, "Go" when it is over, else the weight. Beside another app only the break or the number of the set in an orange circle.
 - **Dimmed screen of an iPhone:** dark, without buttons, and "Rest until 18:08" in place of the time, because it does not count there.
-- **Status bar of Android:** the time of the break, "Go", or the set.
+- **Status bar of Android:** the time of the break or of the cardio clock, "Go", or the set. A card with its own layout cannot stand there, so a second notification does: one line, no buttons, only while the phone is unlocked (on the lock screen it would shrink the card to an icon), and not at all where the phone does not allow Live Updates.
 - **Long names** take two lines on an iPhone and end with "…".
 - **Wiped away,** the card comes back at once by itself on Android, without a sound, also when the app is closed: it stays as long as the workout runs. An iPhone does not let an app prevent the swipe, and it comes back when the app is opened.
 - **An iPhone switches to "Rest is over" late:** the system decides when. If the app is closed and the break was shorter than two minutes, the card can stay at 0:00 with "+30 s" and "Skip" until about two minutes after the last tap. The notification is on time.

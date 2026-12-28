@@ -66,7 +66,7 @@ class LiveFace {
     this.goal,
     this.right,
     this.big,
-    this.tile = const [],
+    this.beside,
     this.short,
     this.dot,
     this.chip,
@@ -92,10 +92,10 @@ class LiveFace {
   final String? short;
   final String? dot;
 
-  /// Android: below the name, in the picture (else a time), and in the status
-  /// bar (else a time).
+  /// Android: below the name or the time, beside the cardio clock, and in the
+  /// status bar (else a time).
   final String text;
-  final List<String> tile;
+  final String? beside;
   final String? chip;
 
   Map<String, Object?> toJson() => {
@@ -116,7 +116,7 @@ class LiveFace {
     'short': short,
     'dot': dot,
     'text': text,
-    'tile': tile,
+    'beside': beside,
     'chip': chip,
   };
 }
@@ -433,7 +433,6 @@ class _Steps {
     final weight = entry.kg == 0
         ? null
         : weightText(entry.kg, unit, equipment: equipment);
-    final tile = [?weight, weight == null ? goal : '× ${entry.reps}'];
     final log = [
       (
         action: LiveAction.log,
@@ -450,7 +449,6 @@ class _Steps {
       short: over ? 'Go' : weight ?? goal,
       dot: over ? 'Go' : dot,
       text: over ? '$restOverText, ${_lower(line)}' : line,
-      tile: tile,
       chip: over ? 'Go' : name,
     );
     return LiveStep(
@@ -488,7 +486,8 @@ class _Steps {
       ],
       hasBar: true,
       lead: lead,
-      text: '$right, $goal',
+      // On Android the time stands above this.
+      text: '${isNext ? right : 'Then ${_lower(line)}'}, $goal',
     );
   }
 
@@ -530,6 +529,7 @@ class _Steps {
         line: isOver ? line : text,
         text: text,
         right: isOver ? restOverText : null,
+        beside: hasBar && minutes != null ? 'of $minutes' : null,
         buttons: buttons,
         hasBar: hasBar && minutes != null,
         lead: lead,
@@ -589,7 +589,6 @@ class _Steps {
         text: 'All sets done',
         lead: 'Done',
         dot: '✓',
-        tile: ['Done'],
         chip: 'Done',
         buttons: [
           (
