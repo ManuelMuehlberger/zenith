@@ -37,7 +37,7 @@ class FigureGeometry {
   };
 
   /// The muscle that contains [point], else the nearest one within [reach].
-  /// Forearms, neck and knees are drawn in [detail] and belong to no muscle.
+  /// Neck and knees are drawn in [detail] and belong to no muscle.
   Muscle? muscleAt(Offset point, double reach) {
     for (final MapEntry(key: muscle, value: path) in muscles.entries) {
       if (path.contains(point)) return muscle;

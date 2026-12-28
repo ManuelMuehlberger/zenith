@@ -219,4 +219,11 @@ void main() {
 
     expect((best.kg, best.date.day, best.count), (60, 9, 2));
   });
+
+  test('every muscle is in one layer of the mountain, forearms with arms', () {
+    expect([
+      for (final layer in MountainLayer.values) ...layer.muscles,
+    ], unorderedEquals(Muscle.values));
+    expect(MountainLayer.arms.muscles, contains(Muscle.forearms));
+  });
 }

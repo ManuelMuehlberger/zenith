@@ -107,7 +107,7 @@ void main() {
   testWidgets('a row with added weight has a plus', (tester) async {
     await Running.pump(tester, prepare: addWeightedPullUps);
 
-    expect(find.text('8, 9, 9 reps, +12.5 kg'), findsOneWidget);
+    expect(find.text('3 × 8, +12.5 kg'), findsOneWidget);
   });
 
   testWidgets('a lifted row has a deeper shadow in dark', (tester) async {

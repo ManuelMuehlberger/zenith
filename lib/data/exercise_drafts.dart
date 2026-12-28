@@ -15,6 +15,7 @@ const _groupOf = {
   Muscle.shoulders: MuscleGroup.shoulders,
   Muscle.biceps: MuscleGroup.biceps,
   Muscle.triceps: MuscleGroup.triceps,
+  Muscle.forearms: MuscleGroup.forearms,
   Muscle.core: MuscleGroup.core,
   Muscle.quads: MuscleGroup.quads,
   Muscle.hamstrings: MuscleGroup.hamstrings,

@@ -10,6 +10,7 @@
     "Shoulders": 12.5,
     "Biceps": 7,
     "Triceps": 5,
+    "Forearms": 7,
     "Core": 2,
     "Quads": 7,
     "Hamstrings": 3,
@@ -23,6 +24,7 @@
     "Shoulders": 3510,
     "Biceps": 2480,
     "Triceps": 1770,
+    "Forearms": 3230,
     "Core": 840,
     "Quads": 5280,
     "Hamstrings": 1920,
@@ -53,6 +55,10 @@
     "Triceps": [
      2,
      4
+    ],
+    "Forearms": [
+     5,
+     7
     ],
     "Core": [
      1,
@@ -99,6 +105,10 @@
     "Triceps": [
      900,
      1200
+    ],
+    "Forearms": [
+     1900,
+     2500
     ],
     "Core": [
      500,
@@ -246,6 +256,7 @@
     "Shoulders": 9,
     "Biceps": 5.88,
     "Triceps": 3.25,
+    "Forearms": 5.75,
     "Core": 1.63,
     "Quads": 5.5,
     "Hamstrings": 2.25,
@@ -259,6 +270,7 @@
     "Shoulders": 2436,
     "Biceps": 1935.5,
     "Triceps": 1112,
+    "Forearms": 2462.125,
     "Core": 630,
     "Quads": 3730,
     "Hamstrings": 1361.25,
@@ -289,6 +301,10 @@
     "Triceps": [
      3,
      5
+    ],
+    "Forearms": [
+     4,
+     6
     ],
     "Core": [
      1,
@@ -335,6 +351,10 @@
     "Triceps": [
      1100,
      1400
+    ],
+    "Forearms": [
+     1500,
+     2000
     ],
     "Core": [
      500,
@@ -484,6 +504,7 @@
     "Shoulders": 9.64,
     "Biceps": 5.56,
     "Triceps": 3.86,
+    "Forearms": 5.61,
     "Core": 1.58,
     "Quads": 5.56,
     "Hamstrings": 2.33,
@@ -497,6 +518,7 @@
     "Shoulders": 2012.93,
     "Biceps": 1528.24,
     "Triceps": 1067.63,
+    "Forearms": 1990.68,
     "Core": 500,
     "Quads": 3002.22,
     "Hamstrings": 1145.56,

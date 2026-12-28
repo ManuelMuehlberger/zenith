@@ -46,7 +46,7 @@ CoverFamily coverFamilyOf(ExerciseInfo exercise) =>
         Muscle.chest => CoverFamily.chest,
         Muscle.back => CoverFamily.back,
         Muscle.shoulders => CoverFamily.shoulders,
-        Muscle.biceps || Muscle.triceps => CoverFamily.arms,
+        Muscle.biceps || Muscle.triceps || Muscle.forearms => CoverFamily.arms,
         Muscle.quads ||
         Muscle.hamstrings ||
         Muscle.glutes ||
