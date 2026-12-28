@@ -13,6 +13,7 @@ import 'package:zenith/ui/training/plate_drawings.dart';
 import 'package:zenith/ui/training/plate_stack.dart';
 import 'package:zenith/ui/training/solid_plates.dart';
 
+import '../../helpers/letters.dart';
 import '../../helpers/redesign_checks.dart';
 
 SolidPlates _plates(
@@ -165,5 +166,20 @@ void main() {
 
     expect(dark.green, greaterThan(light.green));
     expect(Parts.rubber(PickerTones.dark), same(dark));
+  });
+
+  test('the numbers keep their size while the sheet slides', () {
+    final numbers = SolidNumbers();
+    addTearDown(numbers.dispose);
+    for (final PickerDrawing scene in [
+      BarScene(_plates(numbers, [25, 10])),
+      PinScene(_plates(numbers, [25, 10], lying: true), Swing(), height: 240),
+    ]) {
+      Set<Letters> at(double down) =>
+          lettersIn((canvas) => scene.draw(canvas, 0), down: down);
+
+      expect(at(0), isNotEmpty);
+      expect(at(531.7), at(0));
+    }
   });
 }

@@ -8,6 +8,7 @@ import 'package:zenith/ui/solid/solid_canvas.dart';
 import 'package:zenith/ui/solid/space.dart';
 
 import '../../helpers/redesign_checks.dart';
+import '../../helpers/letters.dart';
 
 final _camera = Camera(
   eye: const Vec(0, 2, 10),
@@ -69,5 +70,25 @@ void main() {
       SolidCanvas(Canvas(PictureRecorder()), _camera).fallen(point, -1),
       _camera.fallen(point, -1, Light.sun),
     );
+  });
+
+  test('text keeps its size wherever the drawing lies', () {
+    final text = TextPainter(
+      text: const TextSpan(text: '20'),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    addTearDown(text.dispose);
+    Set<Letters> at(double down) => lettersIn(
+      (canvas) => SolidCanvas(canvas, _camera).flatAround(
+        Pose.turnY(.5),
+        Offset.zero,
+        (canvas) => text.paint(canvas, Offset.zero),
+      ),
+      down: down,
+    );
+
+    expect(at(900), at(0));
+    // 200 wide at a distance of about 10.
+    expect(at(0).single.size, closeTo(200 * 20, 200));
   });
 }

@@ -129,9 +129,11 @@ class SolidNumbers {
   final _made = <(String, Color, bool), TextPainter>{};
   static const _size = 40.0;
 
-  /// [text] in letters [high] tall, with its middle at [at].
+  /// [text] in letters [high] tall in the plane z = 0 of [pose], with its middle
+  /// at [at].
   void paint(
-    Canvas canvas,
+    SolidCanvas solid,
+    Pose pose,
     String text, {
     required double high,
     required Color colour,
@@ -151,16 +153,16 @@ class SolidNumbers {
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    canvas
-      ..save()
-      ..translate(at.dx, at.dy)
-      ..rotate(turn)
-      ..scale(high / _size);
-    painter.paint(
-      canvas,
-      Offset(fromLeft ? 0 : -painter.width / 2, -painter.height / 2),
-    );
-    canvas.restore();
+    final scale = high / _size;
+    final half = painter.width / 2;
+    final middle = fromLeft ? at + Offset(half * scale, 0) : at;
+    solid.flatAround(pose, middle, (canvas) {
+      canvas
+        ..translate(middle.dx, middle.dy)
+        ..rotate(turn)
+        ..scale(scale);
+      painter.paint(canvas, Offset(-half, -painter.height / 2));
+    });
   }
 
   void dispose() {
@@ -259,18 +261,18 @@ class SolidPlates {
         : (.27, .84);
     final front = _sizes[kind].$2 / 2 - Parts.dish(kind) + .006;
     final middle = Offset(0, -radius * (at - high * .04));
-    solid.flat(pose.moved(0, 0, front), (canvas) {
-      for (final turn in [0.0, pi]) {
-        numbers.paint(
-          canvas,
-          numberText(weight),
-          high: high * radius,
-          colour: ink,
-          at: turn == 0 ? middle : -middle,
-          turn: turn,
-        );
-      }
-    });
+    final face = pose.moved(0, 0, front);
+    for (final turn in [0.0, pi]) {
+      numbers.paint(
+        solid,
+        face,
+        numberText(weight),
+        high: high * radius,
+        colour: ink,
+        at: turn == 0 ? middle : -middle,
+        turn: turn,
+      );
+    }
   }
 
   /// The number of a lying plate, where its edge is high enough for it.
@@ -287,17 +289,14 @@ class SolidPlates {
         pose.moved(0, -plateRadius(plate.weight, unit) - .012, 0) *
         Pose.turnX(pi / 2);
     // The pose makes the plate thicker, the number must not get taller by it.
-    solid.flat(edge * Pose.stretched(1, 1 / (stack.thick * _thicker)), (
-      canvas,
-    ) {
-      numbers.paint(
-        canvas,
-        numberText(plate.weight),
-        high: min(.42, high * .8),
-        colour: ink,
-        at: Offset.zero,
-      );
-    });
+    numbers.paint(
+      solid,
+      edge * Pose.stretched(1, 1 / (stack.thick * _thicker)),
+      numberText(plate.weight),
+      high: min(.42, high * .8),
+      colour: ink,
+      at: Offset.zero,
+    );
   }
 
   /// The shadow of the [next] plate on the face of this one. The plates are

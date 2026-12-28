@@ -1,5 +1,6 @@
 import 'package:zenith/features/running/open_set.dart';
 import 'package:zenith/features/running/best_views.dart';
+import '../../helpers/letters.dart';
 import '../../helpers/medals.dart';
 import 'new_best_harness.dart';
 import 'package:zenith/features/running/workout_row.dart';
@@ -480,5 +481,28 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     }
+  });
+
+  testWidgets('the letters of the card are not drawn again on the way', (
+    tester,
+  ) async {
+    await Running.pump(tester);
+    Set<int> sizes() => {for (final letters in lettersOf(tester)) letters.size};
+    final before = sizes();
+    final shell = find.byType(CardShell);
+    final wide = tester.getRect(shell).width;
+    final finger = await tester.startGesture(
+      tester.getCenter(find.text('Overhead press').last),
+    );
+    for (var i = 0; i < 12; i++) {
+      await finger.moveBy(const Offset(0, -8));
+      await tester.pump(const Duration(milliseconds: 8));
+    }
+
+    // The card is smaller, its letters are not.
+    expect(tester.getRect(shell).width, lessThan(wide));
+    expect(sizes(), before);
+    await finger.up();
+    await tester.pumpAndSettle();
   });
 }

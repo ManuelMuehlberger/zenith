@@ -5,6 +5,7 @@ import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/training/dumbbell_scene.dart';
 import 'package:zenith/ui/training/solid_plates.dart';
 
+import '../../helpers/letters.dart';
 import '../../helpers/redesign_checks.dart';
 
 void main() {
@@ -54,5 +55,23 @@ void main() {
         ..rect(color: PlatePalette.solidAccent)
         ..path(color: PickerTones.dark.solidShade),
     );
+  });
+
+  test('the numbers keep their size while the sheet slides', () {
+    final numbers = SolidNumbers();
+    addTearDown(numbers.dispose);
+    final scene = DumbbellScene(
+      marks: const [
+        (shown: 10, kg: 10, own: false),
+        (shown: 12, kg: 12, own: true),
+      ],
+      at: () => 1,
+      numbers: numbers,
+    );
+    Set<Letters> at(double down) =>
+        lettersIn((canvas) => scene.draw(canvas, 0), down: down);
+
+    expect(at(0), isNotEmpty);
+    expect(at(531.7), at(0));
   });
 }

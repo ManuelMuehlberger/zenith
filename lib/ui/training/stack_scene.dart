@@ -217,6 +217,7 @@ class StackScene extends PickerDrawing {
   void _plate(SolidCanvas solid, int place) {
     final pose = _all.moved(0, heightOf(place), 0);
     final head = place < 0;
+    final face = pose.moved(0, 0, _face + .006);
     final colour = head
         ? tones.solidDark
         : Color.lerp(
@@ -226,23 +227,25 @@ class StackScene extends PickerDrawing {
           )!;
     solid
       ..solid(_block, pose, Stuff(colour))
-      ..flat(pose.moved(0, 0, _face + .006), (canvas) {
-        canvas.drawCircle(
+      ..flat(
+        face,
+        (canvas) => canvas.drawCircle(
           const Offset(_hole, 0),
           .22,
           Paint()..color = PlatePalette.solidInk,
-        );
-        if (head) return;
-        numbers.paint(
-          canvas,
-          label(place),
-          high: .74,
-          colour: PlatePalette.solidInk,
-          at: const Offset(-2.02, 0),
-          fromLeft: true,
-        );
-      })
+        ),
+      )
       ..solid(_ring, pose.moved(_hole, 0, _face + .01), Parts.steel);
+    if (head) return;
+    numbers.paint(
+      solid,
+      face,
+      label(place),
+      high: .74,
+      colour: PlatePalette.solidInk,
+      at: const Offset(-2.02, 0),
+      fromLeft: true,
+    );
   }
 
   void _pin(SolidCanvas solid) {

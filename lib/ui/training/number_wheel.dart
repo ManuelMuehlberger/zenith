@@ -236,7 +236,7 @@ class _WheelPainter extends CustomPainter {
         text,
         style,
         Offset(14, 84 + y),
-        scale: min(1 - 0.36 * far, room / _width(text, style)),
+        scale: min(_sizeAt(far), room / _width(text, style)),
       );
     }
     _text(
@@ -247,6 +247,10 @@ class _WheelPainter extends CustomPainter {
       endsThere: true,
     );
   }
+
+  /// How large a value [far] from the middle is. In steps too small to see, as
+  /// the engine keeps a picture of every letter for each size.
+  static double _sizeAt(double far) => ((1 - 0.36 * far) * 50).round() / 50;
 
   TextPainter _painter(String text, TextStyle style) => TextPainter(
     text: TextSpan(text: text, style: base.merge(style)),
