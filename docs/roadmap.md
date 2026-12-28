@@ -22,8 +22,10 @@ What people said in tests, and what still needs a sketch, is in [user_testing.md
 - **Android notifications (round 2, point 4)**. Time Log, +30 s, Skip and cardio transitions from the tap through the session store, LiveSync, the Android service and the visible notification. Compare unlocked, locked and battery saver. The 400 ms delay in LiveSync is for turning fields. Check actual event times before attributing a delay to Android.
 - **Pixel 10 power and animation (round 2, point 10)**. Compare idle workout, sheet open and close, repeated drags and a still finger in a profile build. Hold brightness, refresh rate and workout constant. Record frame timing, CPU/GPU activity and power over equal intervals. Separate the screen staying awake and the notification from the picker drawing.
 
+- **Sound when rest ends (round 2, point 8)**. Locked, in front and closed, with vibration off, on silent and Do Not Disturb, and that music gets quieter and goes on.
 - Running workout: feel of the notches, turning the numbers, vibration, moving exercises, 120 Hz.
 - The way between running bar and page.
+- **Own live card of Android (round 2, point 4)**. Both sizes, light and dark, locked and unlocked, the buttons on the lock screen, TalkBack, large text, and another maker than Google.
 - Screen stays on during a workout, end of the rest while the phone is locked.
 - VoiceOver and TalkBack.
 - Pictures picked from the camera and the library, HEIC as well, keep their rotation and lose their place.
@@ -71,7 +73,6 @@ A figure shows how an exercise is done on its machine, locks included, for examp
 - **Cardio progress on a collapsed exercise (round 2, point 1)**. Start a ten-minute ride and scroll to Bench press. Compare 60 stripes behind the bike row with a thin strip of stripes along its bottom edge. Keep elapsed time and the target legible. Check pausing, resuming and going past the target.
 - **Rest progress on a collapsed exercise (round 2, point 2)**. Scroll away during a rest. Compare a continuous fill behind the resting row with a thin continuous bar along its bottom edge. Both shrink from right to left as time runs out. Keep the countdown on the exercise that started the rest. Try adding 30 seconds, skipping and logging another exercise.
 - **Exercise icons (round 2, point 3)**. Try removing equipment pictures from running workout rows after testing how people find the next exercise. Keep completion and timer information.
-- **Rest sound (round 2, point 8)**. Three soft, short tones once at expiry, with a separate switch in Profile. Respect silent mode and Do Not Disturb. Check locked and foreground use, vibration off, extensions, Skip and stale alarms. The app and native notification must never both play the cue.
 
 - Dark mode: a start screen that follows the choice in Profile, not only the phone.
 - Real 3D medals in the achievement sheet. Needs new models.

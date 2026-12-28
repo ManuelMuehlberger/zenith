@@ -33,6 +33,10 @@ abstract class LiveActivity {
   /// The rest ended while the app is in front. On Android the card has already
   /// vibrated.
   Future<void> vibrate();
+
+  /// The sound for the end of a rest while the app is in front. Android plays
+  /// it with the card, also then.
+  Future<void> playRestEnd();
 }
 
 // policy: allow-public-api the one implementation, on a method channel.
@@ -94,6 +98,11 @@ class LiveActivityService implements LiveActivity {
   @override
   Future<void> vibrate() async {
     if (!_isAndroid) await HapticFeedback.vibrate();
+  }
+
+  @override
+  Future<void> playRestEnd() async {
+    if (!_isAndroid) await _invoke('playRestEnd');
   }
 
   bool get _isAndroid => defaultTargetPlatform == TargetPlatform.android;

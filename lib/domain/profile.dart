@@ -13,6 +13,7 @@ class Profile {
     this.weeklyGoal = 3,
     this.restSeconds = 120,
     this.vibrate = true,
+    this.restSound = false,
     this.restTimer = true,
     this.plateColours = PlateColours.zenith,
     // Many gyms have no 15 kg plate, so it is switched on by who has one.
@@ -31,6 +32,9 @@ class Profile {
   /// 0 to 600, in steps of 15.
   final int restSeconds;
   final bool vibrate;
+
+  /// Whether a sound says that a rest is over.
+  final bool restSound;
 
   /// Whether a rest starts after a logged set.
   final bool restTimer;
@@ -60,6 +64,7 @@ class Profile {
     int? weeklyGoal,
     int? restSeconds,
     bool? vibrate,
+    bool? restSound,
     bool? restTimer,
     PlateColours? plateColours,
     List<double>? platesOffKg,
@@ -73,6 +78,7 @@ class Profile {
     weeklyGoal: weeklyGoal ?? this.weeklyGoal,
     restSeconds: restSeconds ?? this.restSeconds,
     vibrate: vibrate ?? this.vibrate,
+    restSound: restSound ?? this.restSound,
     restTimer: restTimer ?? this.restTimer,
     plateColours: plateColours ?? this.plateColours,
     platesOffKg: platesOffKg ?? this.platesOffKg,

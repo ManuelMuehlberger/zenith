@@ -3,6 +3,8 @@ package com.example.workout_tracker
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 
 /**
  * Brings the live card back at once when it was swiped away, which Android
@@ -14,6 +16,11 @@ class LiveReceiver : BroadcastReceiver() {
         if (intent.action == REST_ENDS) RestEnd.onAlarm(context, System.currentTimeMillis())
         if (intent.action == STILL_ON) StillOn.onAlarm(context, System.currentTimeMillis())
         LiveService.update(context)
+        // Without the service, the process may end with this broadcast.
+        if (intent.action == REST_ENDS && RestSound.isPlaying) {
+            val pending = goAsync()
+            Handler(Looper.getMainLooper()).postDelayed(pending::finish, RestSound.MILLIS)
+        }
     }
 
     companion object {

@@ -30,9 +30,11 @@ class SwitchRow extends StatelessWidget {
     required this.title,
     required this.value,
     required this.onChanged,
+    this.subtitle,
     super.key,
   });
   final String title;
+  final String? subtitle;
   final bool value;
   final ValueChanged<bool> onChanged;
 
@@ -41,12 +43,13 @@ class SwitchRow extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     container: true,
     child: ZTap(
-      label: title,
+      label: subtitle == null ? title : '$title. $subtitle',
       toggled: value,
       corner: ZSize.iconCorner,
       onTap: () => onChanged(!value),
       child: ZRow(
         title: title,
+        subtitle: subtitle,
         kind: ZRowKind.setting,
         trailing: ExcludeFocus(
           child: ZSwitch(label: title, value: value, onChanged: onChanged),

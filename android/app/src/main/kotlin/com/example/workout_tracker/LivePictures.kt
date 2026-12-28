@@ -9,38 +9,12 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
-import android.graphics.Typeface
 import android.graphics.drawable.Icon
 
-private const val ORANGE = 0xFFFF5330.toInt()
-private const val DARK_ORANGE = 0xFFB92F0E.toInt()
-private const val INK = 0xFF141515.toInt()
 private const val WHITE = 0xFFFFFFFF.toInt()
 
-/** The pictures of the live card. Android draws no large text itself. */
+/** The icons of the live card and its cover. */
 class LivePictures(private val context: Context) {
-    enum class Look(val ground: Int, val text: Int) {
-        LIFTING(INK, WHITE),
-        RESTING(INK, ORANGE),
-        OVER(ORANGE, INK),
-    }
-
-    private val density = context.resources.displayMetrics.density
-    private val bold by lazy { font(weight = 850, width = 112) }
-    private val plain by lazy { font(weight = 650, width = 100) }
-
-    /** Marks the place in the workout on the progress bar. */
-    val plate: Icon by lazy {
-        val side = (20 * density * 2).toInt()
-        val middle = side / 2f
-        draw(side, side) { canvas, paint ->
-            for ((color, share) in listOf(DARK_ORANGE to 1f, ORANGE to .86f, DARK_ORANGE to .4f, WHITE to .28f)) {
-                paint.color = color
-                canvas.drawCircle(middle, middle, middle * share, paint)
-            }
-        }.let(Icon::createWithBitmap)
-    }
-
     val stopwatch: Icon by lazy {
         symbol { canvas, paint ->
             canvas.drawRoundRect(70f, 0f, 122f, 20f, 8f, 8f, paint)
@@ -77,56 +51,45 @@ class LivePictures(private val context: Context) {
         return coverIcon
     }
 
-    /** Large text with an optional second line on a tile, as wide as the place for it. */
-    fun tile(look: Look, text: String, below: String?): Icon {
-        val width = (85.33f * density * 1.5f).toInt()
-        val height = (48 * density * 1.5f).toInt()
-        return draw(width, height) { canvas, paint ->
-            val corner = 12 * density * 1.5f
-            paint.color = look.ground
-            canvas.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), corner, corner, paint)
-            paint.color = look.text
-            paint.textAlign = Paint.Align.CENTER
-            paint.fontFeatureSettings = "tnum"
-            paint.typeface = bold
-            paint.fit(text, height * if (below == null) .56f else .42f, width * .84f)
-            if (below == null) {
-                canvas.drawText(text, width / 2f, height / 2f - (paint.ascent() + paint.descent()) / 2 * .96f, paint)
-            } else {
-                canvas.drawText(text, width / 2f, height * .5f, paint)
-                paint.typeface = plain
-                paint.fit(below, height * .27f, width * .84f)
-                canvas.drawText(below, width / 2f, height * .82f, paint)
-            }
-        }.let(Icon::createWithBitmap)
+    private var artKey: String? = null
+    private var artIcon: Icon? = null
+
+    /** The cover as a picture inside the card, null if it is not there. */
+    fun art(key: String?): Icon? {
+        if (key == null) return null
+        if (key != artKey) {
+            val picture = BitmapFactory.decodeFile(LiveStore.cover(context, key).path) ?: return null
+            val density = context.resources.displayMetrics.density
+            val side = (44 * density).toInt()
+            artIcon = draw(side, side) { canvas, paint ->
+                paint.shader = shader(picture, RectF(0f, 0f, side.toFloat(), side.toFloat()))
+                canvas.drawRoundRect(0f, 0f, side.toFloat(), side.toFloat(), 12 * density, 12 * density, paint)
+            }.let(Icon::createWithBitmap)
+            artKey = key
+        }
+        return artIcon
     }
 
-    private fun Paint.fit(text: String, size: Float, width: Float) {
-        textSize = size
-        val measured = measureText(text)
-        if (measured > width) textSize = size * width / measured
-    }
-
-    private fun font(weight: Int, width: Int): Typeface = Typeface.Builder(context.assets, FONT)
-        .setFontVariationSettings("'wght' $weight,'wdth' $width")
-        .build() ?: Typeface.DEFAULT_BOLD
+    /** [picture] stretched over [place], its edges going on outside. */
+    private fun shader(picture: Bitmap, place: RectF) =
+        BitmapShader(picture, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+            setLocalMatrix(
+                Matrix().apply {
+                    setRectToRect(
+                        RectF(0f, 0f, picture.width.toFloat(), picture.height.toFloat()),
+                        place,
+                        Matrix.ScaleToFit.FILL,
+                    )
+                },
+            )
+        }
 
     /**
      * An adaptive icon shows only the middle two thirds, whose corners it cuts.
      * The edges of the picture go on outside.
      */
     private fun padded(picture: Bitmap): Bitmap = draw(ICON, ICON) { canvas, paint ->
-        paint.shader = BitmapShader(picture, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
-            setLocalMatrix(
-                Matrix().apply {
-                    setRectToRect(
-                        RectF(0f, 0f, picture.width.toFloat(), picture.height.toFloat()),
-                        RectF(ICON / 6f, ICON / 6f, ICON * 5 / 6f, ICON * 5 / 6f),
-                        Matrix.ScaleToFit.FILL,
-                    )
-                },
-            )
-        }
+        paint.shader = shader(picture, RectF(ICON / 6f, ICON / 6f, ICON * 5 / 6f, ICON * 5 / 6f))
         canvas.drawPaint(paint)
     }
 
@@ -164,12 +127,6 @@ class LivePictures(private val context: Context) {
     }
 
     private companion object {
-        /**
-         * The font of the app, "Archivo[wdth,wght].ttf" in pubspec.yaml. Flutter
-         * itself cannot be asked: the card is also drawn while it does not run.
-         */
-        const val FONT = "flutter_assets/assets/fonts/Archivo%5Bwdth,wght%5D.ttf"
-
         /** The side of an adaptive icon, 108 dp of three pixels each. */
         const val ICON = 324
     }

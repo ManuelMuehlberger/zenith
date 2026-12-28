@@ -90,7 +90,6 @@ void main() {
       ]);
       expect((face.lead, face.short, face.dot), ('Set 2', '40 kg', '2'));
       expect(face.text, 'Set 2 of 3');
-      expect(face.tile, ['40 kg', '× 8']);
       expect(face.chip, 'Set 2');
     });
 
@@ -113,7 +112,6 @@ void main() {
       final face = step.faces[LiveMode.work]!;
 
       expect((face.big, face.short), ('8 reps', '8 reps'));
-      expect(face.tile, ['8 reps']);
       expect(step.alert, 'The push-up, set 1 of 1, 8 reps');
     });
 
@@ -155,7 +153,7 @@ void main() {
       ]);
       expect(face.hasBar, isTrue);
       expect((face.lead, face.short, face.dot), ('Set 2', null, null));
-      expect((face.text, face.chip), ('Set 2 of 3, 40 kg × 8', null));
+      expect((face.text, face.chip), ('Then set 2 of 3, 40 kg × 8', null));
       expect(step.alert, 'The bench, set 2 of 3, 40 kg × 8');
     });
 
@@ -270,6 +268,9 @@ void main() {
       expect(faces[LiveMode.over]!.text, 'Rest is over, goal 10 min');
       expect(faces[LiveMode.over]!.line, 'Goal 10 min');
       expect(faces[LiveMode.rest]!.goal, '10 min');
+      expect(faces[LiveMode.run]!.beside, 'of 10 min');
+      expect(faces[LiveMode.pause]!.beside, 'of 10 min');
+      expect(faces[LiveMode.work]!.beside, isNull);
       for (final MapEntry(key: mode, value: face) in faces.entries) {
         expect(face.lead, mode == LiveMode.pause ? 'Paused' : 'Cardio');
         expect(face.big, isNull);
@@ -282,6 +283,7 @@ void main() {
       expect(faces[LiveMode.work]!.line, 'Cardio');
       expect(faces[LiveMode.pause]!.line, 'Paused');
       expect(faces[LiveMode.run]!.hasBar, isFalse);
+      expect(faces[LiveMode.run]!.beside, isNull);
     });
 
     test('is logged with the level the app would log', () {

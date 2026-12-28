@@ -33,9 +33,9 @@ const _newSets = 3;
 const _newReps = 10;
 const _newCardioSeconds = 600;
 
-/// How late the end of a rest may be noticed and still be felt. A buzz after
-/// the fact would confuse.
-const _lateVibrationLimit = Duration(seconds: 3);
+/// How late the end of a rest may be noticed and still be felt and heard. A
+/// buzz after the fact would confuse.
+const _lateRestLimit = Duration(seconds: 3);
 
 /// The running workout on top of [WorkoutSessionService], which stays the only
 /// one that writes it. Rest and cardio clock are counted here, and the live card
@@ -51,6 +51,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     DrawCover? drawCover,
     bool Function()? isForeground,
     bool Function()? isVibrationOn,
+    bool Function()? isRestSoundOn,
     int Function()? defaultRestSeconds,
     bool Function()? isRestTimerOn,
     WeightUnit Function()? unit,
@@ -71,6 +72,9 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
        _isVibrationOn =
            isVibrationOn ??
            (() => UserService.instance.currentProfile?.vibrate ?? true),
+       _isRestSoundOn =
+           isRestSoundOn ??
+           (() => UserService.instance.currentProfile?.restSound ?? false),
        _defaultRestSeconds =
            defaultRestSeconds ??
            (() => UserService.instance.currentProfile?.restSeconds ?? 120),
@@ -116,6 +120,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   final DrawCover? _drawCover;
   final bool Function() _isForeground;
   final bool Function() _isVibrationOn;
+  final bool Function() _isRestSoundOn;
   final int Function() _defaultRestSeconds;
   final bool Function() _isRestTimerOn;
   final WeightUnit Function() _unit;
@@ -276,7 +281,8 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     }
   }
 
-  ({LiveCard card, CoverSpec cover, bool vibrate, int applied})? _liveCard() {
+  ({LiveCard card, CoverSpec cover, bool vibrate, bool sound, int applied})?
+  _liveCard() {
     var workout = current;
     if (workout == null) return null;
     // Until the next set or "Skip" the card is about the break, also after
@@ -296,6 +302,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
       ),
       cover: workout.cover,
       vibrate: _isVibrationOn(),
+      sound: _isRestSoundOn(),
       applied: _appliedTap,
     );
   }
@@ -1018,8 +1025,8 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     _plates.clear();
   }
 
-  /// Switching the rest timer off ends a rest that runs. The unit and the
-  /// vibration are on the live card.
+  /// Switching the rest timer off ends a rest that runs. The unit, the
+  /// vibration and the sound are on the live card.
   void _onSettingsChanged() {
     if (_isRestTimerOn() || _lastRest == null) return _refreshLive();
     skipRest();
@@ -1043,8 +1050,10 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   /// With the app in the back the phone announces it, see [LiveActivity].
   void _onRestEnded(Duration late) {
     _sync.refreshAlways();
-    if (_isForeground() && _isVibrationOn() && late <= _lateVibrationLimit) {
-      unawaited(_attempt('vibrate', _live.vibrate));
+    if (!_isForeground() || late > _lateRestLimit) return;
+    if (_isVibrationOn()) unawaited(_attempt('vibrate', _live.vibrate));
+    if (_isRestSoundOn()) {
+      unawaited(_attempt('play the sound', _live.playRestEnd));
     }
   }
 
