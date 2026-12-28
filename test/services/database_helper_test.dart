@@ -788,6 +788,23 @@ void main() {
     expect((set['targetWeight'], set['startWeight']), (80.0, 82.5));
   });
 
+  test('upgrading from version 27 refreshes the bundled exercises', () async {
+    final created = await openHelperDatabase();
+    await created.update('Exercise', {
+      'secondaryMuscleGroups': '[]',
+    }, where: "slug = 'bench-press'");
+    await created.setVersion(27);
+    await databaseHelper.close();
+
+    final upgraded = await openHelperDatabase();
+
+    final row = (await upgraded.query(
+      'Exercise',
+      where: "slug = 'bench-press'",
+    )).single;
+    expect(row['secondaryMuscleGroups'], '["Triceps"]');
+  });
+
   test('a fresh install has the columns of versions 22 and 23', () async {
     final db = await openHelperDatabase();
 
