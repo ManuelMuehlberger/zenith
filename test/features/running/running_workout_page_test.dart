@@ -12,6 +12,7 @@ import 'package:zenith/features/running/keep_awake.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
 import 'package:zenith/features/running/set_fields.dart';
 import 'package:zenith/features/running/value_panel.dart';
+import 'package:zenith/ui/training.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'running_harness.dart';
@@ -344,5 +345,21 @@ void main() {
 
     expect(find.text('All sets done'), findsWidgets);
     await running.expireNotes();
+  });
+
+  testWidgets('the machine of the shown exercise is built ahead', (
+    tester,
+  ) async {
+    final page = await Running.pump(
+      tester,
+      prepare: (stores) =>
+          stores.session.addExercise(catalogue(stores, 'Leg press')),
+    );
+    String? ahead() =>
+        tester.widget<MachineAhead>(find.byType(MachineAhead)).exercise?.name;
+    expect(ahead(), 'Overhead press');
+
+    await page.tap('Leg press');
+    expect(ahead(), 'Leg press');
   });
 }

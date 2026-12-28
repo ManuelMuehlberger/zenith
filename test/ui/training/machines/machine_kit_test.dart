@@ -52,6 +52,17 @@ void main() {
     _expectBlock(parts[5], (0, -.2, -.5), (2, .2, .5));
   });
 
+  test('equal parts share one surface', () {
+    final kit = MachineKit(PickerTones.light)
+      ..block(0, 0, 0, (2, 1, .5))
+      ..block(4, 0, 0, (2, 1, .5))
+      ..block(0, 0, 0, (2, 1, .6));
+    final parts = MovingGroup(kit, (_) => Pose.none).solids.parts;
+
+    expect(parts[1].mesh, same(parts[0].mesh));
+    expect(parts[2].mesh, isNot(same(parts[0].mesh)));
+  });
+
   test('parts can be put together in a pose of their own', () {
     final parts = _around(
       MachineKit(PickerTones.light)

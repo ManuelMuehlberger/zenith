@@ -69,6 +69,20 @@ void main() {
     }
   });
 
+  test('short triangles stay as they are', () {
+    final block = Mesh.block(1, 1, 1);
+
+    expect(block.fine(5).outwards, block.outwards);
+    expect(block.fine(5).points, block.points);
+  });
+
+  test('from behind every triangle is seen the other way round', () {
+    final mesh = Mesh.block(1, 1, 1);
+
+    expect(mesh.inwards.toSet(), mesh.outwards.toSet());
+    expect(mesh.inwards, isNot(mesh.outwards));
+  });
+
   test('its corners are those of the block around it', () {
     final corners = Mesh.block(4, 2, 1).corners;
 

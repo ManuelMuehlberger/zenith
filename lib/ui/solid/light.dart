@@ -85,18 +85,31 @@ abstract final class Light {
 
   /// The colour of a point of [stuff] that faces [n], seen from the direction
   /// [v]. Both have the length 1.
-  static int colour(Stuff stuff, Vec n, Vec v) {
-    final front = n.dot(v);
-    final x = 2 * front * n.x - v.x;
-    final y = 2 * front * n.y - v.y;
-    final z = 2 * front * n.z - v.z;
-    final rim = pow(1 - max(front, 0), 5).toDouble();
+  static int colour(Stuff stuff, Vec n, Vec v) =>
+      shine(stuff, n.x, n.y, n.z, v.x, v.y, v.z);
+
+  /// The same as [colour] for plain numbers.
+  static int shine(
+    Stuff stuff,
+    double nx,
+    double ny,
+    double nz,
+    double vx,
+    double vy,
+    double vz,
+  ) {
+    final front = nx * vx + ny * vy + nz * vz;
+    final x = 2 * front * nx - vx;
+    final y = 2 * front * ny - vy;
+    final z = 2 * front * nz - vz;
     if (stuff.metal) {
       final seen = _room(x, y, z, 1.5) * .92;
       return _pack(stuff.red * seen, stuff.green * seen, stuff.blue * seen);
     }
-    final day = max(0, n.dot(sun)) * .52;
-    final all = .49 + .17 * n.y + day;
+    final aside = 1 - max(front, 0.0);
+    final rim = aside * aside * aside * aside * aside;
+    final day = max(0.0, nx * sun.x + ny * sun.y + nz * sun.z) * .52;
+    final all = .49 + .17 * ny + day;
     final gloss = _room(x, y, z, 3) * (.035 + .5 * rim) * stuff.shine;
     return _pack(
       stuff.red * all + gloss,

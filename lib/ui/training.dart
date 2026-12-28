@@ -4,6 +4,7 @@ export '../domain/weight_step.dart' show StepGrid;
 export 'training/barbell.dart' show BarbellView;
 // policy: allow-public-api the sizes on the page and over the workout
 export 'training/dumbbell_sizes.dart';
+export 'training/machine_ahead.dart'; // policy: allow-public-api the workout
 export 'training/number_field.dart'; // policy: allow-public-api fields
 export 'training/number_grid.dart'; // policy: allow-public-api reps, levels
 export 'training/plate_face.dart'; // policy: allow-public-api redesign contract
