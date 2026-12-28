@@ -334,22 +334,11 @@ class _Geometry {
       _breakAfter(a) == null &&
       text(drawn[a].step, long: false) == text(drawn[b].step, long: false);
 
-  /// Folds every break that would take more room than its fold. That makes the
-  /// rest wider, and so maybe another break too.
+  /// Keep long breaks visible even when years of data fit on one screen.
   void _fold() {
-    final all = breaksIn([for (final point in points) point.date], today)
-      ..removeWhere((rest) => points[rest.after].gapFrom != null);
-    while (true) {
-      _scale();
-      final wide = all
-          .where((rest) => rest.days * _dayWidth > foldWidth)
-          .toList();
-      if (wide.isEmpty) return;
-      all.removeWhere(wide.contains);
-      _breaks
-        ..addAll(wide)
-        ..sort((a, b) => a.after - b.after);
-    }
+    final all = breaksIn([for (final point in points) point.date], today);
+    _breaks.addAll(all.where((rest) => points[rest.after].gapFrom == null));
+    _scale();
   }
 
   /// The stairs reach this far below a fold, so that the workout just before it

@@ -40,15 +40,22 @@ void main() {
     expect(split.shouldRepaint(_painter([1, 2, 3, 4])), isTrue);
     await tester.pumpWidget(_chart(split));
     var paths = 0;
+    final pleats = <Rect>[];
     expect(
       find.byType(CustomPaint).last,
       paints..everything((method, args) {
+        if (method == #clipPath) pleats.add((args.first as Path).getBounds());
         if (method == #drawPath)
           paths = (args.first as Path).computeMetrics().length;
         return true;
       }),
     );
     expect(paths, 2);
+    expect(pleats, hasLength(4));
+    expect(
+      (pleats.first.left + pleats.last.right) / 2,
+      closeTo(split.axis.foldCenter(1, 330), .01),
+    );
   });
 
   testWidgets('breaks at a gap and marks weak and chosen times', (

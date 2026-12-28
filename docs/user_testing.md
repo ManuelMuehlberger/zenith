@@ -30,7 +30,7 @@ The testers had the first round of fixes except for #109 (growth rings) and #110
 | **7** | The cable stack clicks between plates and overshoots | Keep the drag distance and feedback on taps. No vibration for passing plates. Release glides at most three more plates. Try slow reversals and fast flicks on a phone. | Done, #118 |
 | **10** | The Pixel 10 lags opening and closing weight sheets and runs down quickly | Stop redrawing a held stack once it settles. Measure the rest on a phone, including opening and closing. | First step, #114 |
 | **11** | A bike ride at each end was missing from the offer to change the plan | A test with a saved plan offers both logged rides and saves them in order. An unlogged ride is omitted. If it recurs, capture how the workout started, whether Done logged each ride, and whether more changes were collapsed. | Checked in sample stores, #112 |
-| **12** | Missing folds in a workout’s progress | A long gap folds the bars and breaks the lines. Scrubbing should still pick the same session in both. | Done, #117 |
+| **12** | Missing folds in a workout’s progress | A long gap folds both the bars and the exercise lines. An exercise can also have its own break. Scrubbing should still pick the same session in both. | Done, #117 |
 | **13** | Home suggests the workout on “Done for today” | Match the plan by id. Leave other plans available, even ones with the same name. | Done, #111 |
 
 ### Interactive sketches

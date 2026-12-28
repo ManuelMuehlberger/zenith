@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../ui/charts/fold.dart';
 import 'progress_axis.dart';
 
 /// One exercise over the shown times, with a gap where it was not done. A time
@@ -11,6 +12,7 @@ import 'progress_axis.dart';
 class ProgressLinePainter extends CustomPainter {
   const ProgressLinePainter({
     required this.values,
+    this.gaps = const [],
     required this.weaker,
     required this.axis,
     required this.chosen,
@@ -23,6 +25,7 @@ class ProgressLinePainter extends CustomPainter {
   /// One for each time, null where the exercise was not done.
   final List<double?> values;
   final List<bool> weaker;
+  final List<(int, int)> gaps;
   final ProgressAxis axis;
   final int chosen;
   final Color line;
@@ -52,6 +55,7 @@ class ProgressLinePainter extends CustomPainter {
           ? _bottom - _rise / 2
           : _bottom - (values[index]! - low) / (high - low) * _rise,
     );
+    _folds(canvas, size);
     final chosenX = axis.xOf(chosen, size.width);
     canvas.drawLine(
       Offset(chosenX, -_overhang),
@@ -66,6 +70,31 @@ class ProgressLinePainter extends CustomPainter {
     }
   }
 
+  void _folds(Canvas canvas, Size size) {
+    void fold(double x, double width) {
+      if (width <= 0) return;
+      paintFold(
+        canvas,
+        Rect.fromCenter(
+          center: Offset(x, size.height / 2),
+          width: width,
+          height: size.height,
+        ),
+        stripe: line.withValues(alpha: .55),
+        shade: line.withValues(alpha: .13),
+      );
+    }
+
+    for (final after in axis.folds) {
+      fold(axis.foldCenter(after, size.width), axis.pleat(size.width));
+    }
+    for (final (left, right) in gaps) {
+      final a = axis.xOf(left, size.width);
+      final b = axis.xOf(right, size.width);
+      fold((a + b) / 2, math.min(foldWidth, (b - a) * .65));
+    }
+  }
+
   void _lines(Canvas canvas, Offset Function(int index) at) {
     final path = Path();
     var open = false;
@@ -75,7 +104,9 @@ class ProgressLinePainter extends CustomPainter {
         continue;
       }
       final point = at(index);
-      if (open && !axis.folds.contains(index - 1)) {
+      if (open &&
+          !axis.folds.contains(index - 1) &&
+          !gaps.contains((index - 1, index))) {
         path.lineTo(point.dx, point.dy);
       } else {
         path.moveTo(point.dx, point.dy);
@@ -125,6 +156,8 @@ class ProgressLinePainter extends CustomPainter {
   @override
   bool shouldRepaint(ProgressLinePainter old) =>
       chosen != old.chosen ||
+      !listEquals(gaps, old.gaps) ||
+      axis.total != old.axis.total ||
       axis.first != old.axis.first ||
       axis.count != old.axis.count ||
       !setEquals(axis.folds, old.axis.folds) ||
