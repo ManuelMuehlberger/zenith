@@ -184,30 +184,22 @@ double _widthOf(BuildContext context, String words, TextStyle style) {
 /// The arrow that says a set opens, and turns while it is open.
 // policy: allow-public-api rows and the circle of the set that is up
 class SetArrow extends StatelessWidget {
-  const SetArrow({required this.open, this.size = 20, super.key});
+  const SetArrow({required this.open, super.key});
   final bool open;
-  final double size;
 
   @override
   Widget build(BuildContext context) => AnimatedRotation(
     turns: open ? 0.5 : 0,
     duration: ZMotion.calm(context) ? Duration.zero : ZMotion.fold,
-    child: ZGlyph(ZIcon.down, size: size, color: context.z.onNight),
+    child: ZGlyph(ZIcon.down, size: setArrowSize, color: context.z.onNight),
   );
 }
 
 /// The room a button of 44 takes beside the circle in it.
 const _around = (ZSize.touch - markSize) / 2;
 
-/// Before and after the arrow beside the circle.
-const _beforeArrow = 2.0;
-const _afterArrow = 4.0;
-
-/// The circle of the active set with its arrow, which opens its small line,
-/// and beside it "Goal"
-/// and "Last time", small, so that they never look like something to enter. A
-/// warm-up or wind-down says what it is, and "Last time" where that fits. Its
-/// padding at the left is that of the card less the room of the button.
+/// Tap the active row to change the kind of set. The goal and last result
+/// sit between the numbered circle and the same arrow as on the other rows.
 class GoalLine extends StatelessWidget {
   const GoalLine({
     required this.kind,
@@ -238,29 +230,12 @@ class GoalLine extends StatelessWidget {
   static const inset = cardPad - _around;
 
   @override
-  Widget build(BuildContext context) => Row(
-    spacing: markGap - _around,
+  Widget build(BuildContext context) => Stack(
+    alignment: Alignment.centerLeft,
     children: [
-      _circle(context),
-      Expanded(
-        child: kind == SetKind.normal ? _goal(context) : _named(context),
-      ),
-    ],
-  );
-
-  Widget _circle(BuildContext context) => ZTap(
-    label: '$name, change the kind of set',
-    expanded: open,
-    onDark: true,
-    corner: ZSize.touch / 2,
-    onTap: onToggle,
-    child: SizedBox(
-      height: ZSize.touch,
-      child: Padding(
-        padding: const EdgeInsets.only(left: _around, right: _afterArrow),
+      Padding(
+        padding: const EdgeInsets.only(left: _around),
         child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: _beforeArrow,
           children: [
             ZSetCircle(
               kind: kind,
@@ -268,11 +243,27 @@ class GoalLine extends StatelessWidget {
               ink: context.z.onAccent,
               fill: context.z.accent,
             ),
-            SetArrow(open: open, size: goalArrow),
+            const SizedBox(width: markGap),
+            Expanded(
+              child: kind == SetKind.normal ? _goal(context) : _named(context),
+            ),
+            const SizedBox(width: arrowGap),
+            SetArrow(open: open),
           ],
         ),
       ),
-    ),
+      // Keep Goal and Last time available as separate screen reader text.
+      Positioned.fill(
+        child: ZTap(
+          label: '$name, change the kind of set',
+          expanded: open,
+          onDark: true,
+          corner: ZSize.touch / 2,
+          onTap: onToggle,
+          child: const SizedBox.expand(),
+        ),
+      ),
+    ],
   );
 
   Widget _goal(BuildContext context) {
@@ -286,7 +277,7 @@ class GoalLine extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: texts,
           )
-        : Row(spacing: 20, children: texts);
+        : Row(spacing: goalGap, children: texts);
   }
 
   Widget _named(BuildContext context) => LayoutBuilder(

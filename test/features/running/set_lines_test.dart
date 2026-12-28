@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/features/running/card_sizes.dart';
 import 'package:zenith/features/running/set_lines.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/icons.dart';
@@ -10,6 +11,59 @@ import '../../helpers/redesign_checks.dart';
 import 'package:zenith/domain/set_kind.dart';
 
 void main() {
+  testWidgets('the active arrow lines up with a logged set and opens the row', (
+    tester,
+  ) async {
+    var taps = 0;
+    await pumpZ(
+      tester,
+      SizedBox(
+        width: 360,
+        child: Column(
+          children: [
+            SizedBox(
+              height: 48,
+              child: SetLineRow(
+                text: '40 kg × 8',
+                label: 'Set 1',
+                open: false,
+                onTap: () {},
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(
+                left: GoalLine.inset,
+                right: cardPad,
+              ),
+              child: SizedBox(
+                height: 48,
+                child: GoalLine(
+                  kind: SetKind.normal,
+                  number: 2,
+                  name: 'Set 2',
+                  goal: '40 kg × 8',
+                  stacked: false,
+                  open: false,
+                  onToggle: () => taps++,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    final arrows = find.byType(SetArrow);
+    expect(arrows, findsNWidgets(2));
+    expect(
+      tester.getRect(arrows.last).right,
+      tester.getRect(arrows.first).right,
+    );
+    expect(tester.getSize(arrows.last), tester.getSize(arrows.first));
+    await tester.tapAt(tester.getCenter(arrows.last));
+    await tester.pumpAndSettle();
+    expect(taps, 1);
+  });
+
   testWidgets('the check of a logged set can be seen in its circle', (
     tester,
   ) async {

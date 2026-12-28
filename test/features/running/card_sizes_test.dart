@@ -48,6 +48,8 @@ void main() {
     const last = 'Last time 60 kg × 8';
 
     expect((await _sizes(tester)).stacksGoal(goal, last), isFalse);
+    final large = await _sizes(tester, textScale: 1.5);
+    expect(large.stacksGoal(goal, last), isTrue);
     expect((await _sizes(tester, width: 288)).stacksGoal(goal, last), isTrue);
     expect((await _sizes(tester, width: 288)).stacksGoal(goal, null), isFalse);
   });
