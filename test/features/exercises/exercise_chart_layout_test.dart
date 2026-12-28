@@ -384,10 +384,10 @@ void main() {
       expect(_layout([_point(60, 60), _point(0, 60)]).folds, isEmpty);
     });
 
-    test('is not folded where that saves no room', () {
+    test('stays folded even on a dense timeline', () {
       expect(
         _layout([...weekly(3000, 400, 60), ...weekly(350, 0, 60)]).folds,
-        isEmpty,
+        hasLength(1),
       );
     });
 

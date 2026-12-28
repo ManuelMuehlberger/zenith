@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../domain/breaks.dart';
 import '../../domain/insights.dart';
 import '../../domain/profile.dart';
 import '../../domain/wording.dart';
@@ -49,6 +50,7 @@ class ProgressRows extends StatelessWidget {
               key: ValueKey(row.exercise.id),
               divider: index > 0,
               axis: axis,
+              gaps: _gaps(row),
               chosen: chosen,
               unit: unit,
               describe: (time) => _describe(row, time),
@@ -58,6 +60,26 @@ class ProgressRows extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  // An exercise can be absent while the workout continues. Keep its dots
+  // on the workout axis and avoid duplicating a shared break.
+  List<(int, int)> _gaps(ExerciseProgress row) {
+    final done = [
+      for (final (i, entry) in row.entries.indexed)
+        if (entry?.value != null) i,
+    ];
+    final dates = [for (final i in done) progress.times[i].startedAt];
+    final gaps = <(int, int)>[];
+    for (final gap in breaksIn(dates, today)) {
+      if (gap.after + 1 == done.length) continue;
+      final left = done[gap.after];
+      final right = done[gap.after + 1];
+      if (!axis.shows(left) || !axis.shows(right)) continue;
+      if (axis.folds.any((i) => i >= left && i < right)) continue;
+      gaps.add((left, right));
+    }
+    return gaps;
   }
 
   String _describe(ExerciseProgress row, int time) {
@@ -94,6 +116,7 @@ class _Row extends StatelessWidget {
   const _Row(
     this.row, {
     required this.divider,
+    required this.gaps,
     required this.axis,
     required this.chosen,
     required this.unit,
@@ -103,6 +126,7 @@ class _Row extends StatelessWidget {
   });
   final ExerciseProgress row;
   final bool divider;
+  final List<(int, int)> gaps;
   final ProgressAxis axis;
   final int chosen;
   final WeightUnit unit;
@@ -198,6 +222,7 @@ class _Row extends StatelessWidget {
         child: CustomPaint(
           size: const Size(double.infinity, ProgressLinePainter.height),
           painter: ProgressLinePainter(
+            gaps: gaps,
             values: [for (final entry in row.entries) entry?.value],
             weaker: [for (final entry in row.entries) entry?.weaker ?? false],
             axis: axis,
