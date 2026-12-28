@@ -18,8 +18,8 @@ import UserNotifications
     HealthBridge.shared.connect(engineBridge.applicationRegistrar.messenger())
   }
 
-  /// In front, the app itself shows that the rest is over, and vibrates. A
-  /// workout that seems left open is said there too.
+  /// In front, the app itself shows that the rest is over, vibrates and plays
+  /// the sound. A workout that seems left open is said there too.
   override func userNotificationCenter(
     _ center: UNUserNotificationCenter,
     willPresent notification: UNNotification,

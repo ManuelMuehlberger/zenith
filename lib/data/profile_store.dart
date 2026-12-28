@@ -81,6 +81,7 @@ class StoredProfileStore extends ChangeNotifier implements ProfileStore {
     weeklyGoal: data.weeklyGoal,
     restSeconds: data.restSeconds,
     vibrate: data.vibrate,
+    restSound: data.restSound,
     restTimer: data.restTimer,
     plateColours:
         PlateColours.values.asNameMap()[data.plateColours] ??
@@ -111,6 +112,7 @@ class StoredProfileStore extends ChangeNotifier implements ProfileStore {
         weeklyGoal: profile.weeklyGoal,
         restSeconds: profile.restSeconds,
         vibrate: profile.vibrate,
+        restSound: profile.restSound,
         restTimer: profile.restTimer,
         plateColours: profile.plateColours.name,
         platesOffKg: profile.platesOffKg,

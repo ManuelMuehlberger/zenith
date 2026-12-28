@@ -44,7 +44,11 @@ The testers had the first round of fixes except for #109 (growth rings) and #110
 
 The timer text and existing folds stay in place. Revisit **1** (striped cardio progress), **2** (continuous rest progress) and **12** (fold width and cardio-only sessions) in [later ideas](roadmap.md#5-later-ideas).
 
-See [phone checks](roadmap.md#2-tries-on-real-phones) for **4** (timing) and **10** (performance), and [later ideas](roadmap.md#5-later-ideas) for **3** (removing equipment icons) and **8** (optional rest sounds).
+See [phone checks](roadmap.md#2-tries-on-real-phones) for **4** (timing) and **10** (performance), and [later ideas](roadmap.md#5-later-ideas) for **3** (removing equipment icons).
+
+| | What was said | What we do | State |
+|---|---|---|---|
+| **8** | A sound when the rest ends | A switch "Sound when rest ends", off at first, with three soft rising notes | Done, #TBD |
 
 ## Round 1, December 2026
 
@@ -96,7 +100,7 @@ First round with the redesigned app on a phone, partly with the made up history 
 
 | | What was said | What we do | State |
 |---|---|---|---|
-| **22** | The trapezius should show a little on the front, and forearms should be there too | Forearms are the eleventh muscle, on both figures and both sides, and the trapezius on the front is part of Back | Done, #TBD |
+| **22** | The trapezius should show a little on the front, and forearms should be there too | Forearms are the eleventh muscle, on both figures and both sides, and the trapezius on the front is part of Back | Done, #125 |
 | **23** | On "All" the body is orange to red, the muscles beside it grey to black | Both use the same colours | Done, #105 |
 | **24** | The growth rings of Strength on 7 days: ten muscles around the average of the last 8 weeks | Done, #109 |
 | **25** | The bars beside the muscles on 4 weeks are unclear: is it the grey or the orange one? | The key names both, and an info button explains them | Done, #105 |

@@ -110,6 +110,7 @@ class LiveState private constructor(
     val sets get() = content!!.sets
     val cover get() = content!!.cover
     val vibrates get() = content!!.vibrates
+    val sounds get() = content!!.sounds
 
     fun mode(now: Long) = when {
         step.kind == "done" || step.kind == "empty" -> "work"

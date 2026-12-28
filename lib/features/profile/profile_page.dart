@@ -116,6 +116,13 @@ class _ProfilePageState extends State<ProfilePage> {
             value: profile.vibrate,
             onChanged: (on) => controller.apply((p) => p.copyWith(vibrate: on)),
           ),
+          SwitchRow(
+            title: 'Sound when rest ends',
+            subtitle: 'Quiet when the phone is on silent or Do Not Disturb.',
+            value: profile.restSound,
+            onChanged: (on) =>
+                controller.apply((p) => p.copyWith(restSound: on)),
+          ),
         ],
         _row(
           'Achievements',

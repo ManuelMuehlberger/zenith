@@ -31,7 +31,13 @@ class LiveSync {
   final LiveActivity live;
 
   /// The card to show now, null without a workout.
-  final ({LiveCard card, CoverSpec cover, bool vibrate, int applied})?
+  final ({
+    LiveCard card,
+    CoverSpec cover,
+    bool vibrate,
+    bool sound,
+    int applied,
+  })?
   Function()
   read;
 
@@ -122,6 +128,7 @@ class LiveSync {
       ...now.card.toJson(),
       'applied': now.applied,
       'vibrate': now.vibrate,
+      'sound': now.sound,
       'cover': await _coverOf(now.cover),
     });
     if (card == _shown) return;

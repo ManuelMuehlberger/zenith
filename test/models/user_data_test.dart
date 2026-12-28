@@ -68,6 +68,7 @@ void main() {
         weeklyGoal: 5,
         restSeconds: 90,
         vibrate: false,
+        restSound: true,
       );
 
       final read = UserData.fromMap(changed.copyWith().toMap());
@@ -76,6 +77,7 @@ void main() {
       expect(read.weeklyGoal, 5);
       expect(read.restSeconds, 90);
       expect(read.vibrate, isFalse);
+      expect(read.restSound, isTrue);
     });
 
     test('a map without settings gets the defaults', () {
@@ -83,7 +85,8 @@ void main() {
         ..remove('figure')
         ..remove('weeklyGoal')
         ..remove('restSeconds')
-        ..remove('vibrate');
+        ..remove('vibrate')
+        ..remove('restSound');
 
       final read = UserData.fromMap(map);
 
@@ -91,6 +94,7 @@ void main() {
       expect(read.weeklyGoal, 3);
       expect(read.restSeconds, 120);
       expect(read.vibrate, isTrue);
+      expect(read.restSound, isFalse);
     });
 
     test('fromMap handles empty weightHistory', () {

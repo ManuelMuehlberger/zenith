@@ -816,6 +816,7 @@ void main() {
         'platesOffKg',
         'platesOffLb',
         'dumbbellsKg',
+        'restSound',
         'dumbbellsLb',
       ]),
     );

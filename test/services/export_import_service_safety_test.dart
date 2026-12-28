@@ -357,6 +357,7 @@ void main() {
         'platesOffKg',
         'platesOffLb',
         'dumbbellsKg',
+        'restSound',
         'dumbbellsLb',
       ]) {
         await db.execute('ALTER TABLE UserData DROP COLUMN $column');
@@ -372,6 +373,25 @@ void main() {
     final db = await DatabaseHelper().database;
     expect(await db.getVersion(), DatabaseHelper.schemaVersion);
     expect(await db.query('PlanDraft'), isEmpty);
+  });
+
+  test('a backup from before the rest sound keeps it off', () async {
+    final path = await backupOfLiveDatabase((db) async {
+      await db.insert('UserData', {
+        'id': 'u',
+        'name': 'Sam',
+        'createdAt': '2026-01-01',
+        'vibrate': 0,
+      });
+      await db.execute('ALTER TABLE UserData DROP COLUMN restSound');
+      await db.setVersion(28);
+    });
+
+    await serviceFor(path).importData();
+
+    final db = await DatabaseHelper().database;
+    final user = (await db.query('UserData')).single;
+    expect((user['vibrate'], user['restSound']), (0, 0));
   });
 
   test('a backup of version 22 brings its unsaved changes', () async {

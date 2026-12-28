@@ -26,4 +26,26 @@ void main() {
     semantics.dispose();
     await expectAccessibleTargets(tester);
   });
+
+  testWidgets('a switch row says what its second line says', (tester) async {
+    await pumpZ(
+      tester,
+      SettingsSection(
+        'Training',
+        rows: [
+          SwitchRow(
+            title: 'Sound',
+            subtitle: 'Quiet on silent.',
+            value: false,
+            onChanged: (_) {},
+          ),
+        ],
+      ),
+    );
+    final semantics = tester.ensureSemantics();
+
+    expect(find.text('Quiet on silent.'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Sound. Quiet on silent.')), findsOne);
+    semantics.dispose();
+  });
 }

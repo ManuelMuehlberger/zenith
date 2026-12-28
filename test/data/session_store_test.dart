@@ -71,6 +71,7 @@ void main() {
   late RunningSessionStore store;
   late bool foreground;
   late bool vibrationOn;
+  late bool soundOn;
   late ValueNotifier<bool> restTimer;
   final stores = <RunningSessionStore>[];
 
@@ -84,6 +85,7 @@ void main() {
       live: phone,
       isForeground: () => foreground,
       isVibrationOn: () => vibrationOn,
+      isRestSoundOn: () => soundOn,
       defaultRestSeconds: () => 75,
       isRestTimerOn: () => restTimer.value,
       settings: restTimer,
@@ -101,6 +103,7 @@ void main() {
     phone = FakePhone();
     foreground = true;
     vibrationOn = true;
+    soundOn = false;
     restTimer = ValueNotifier(true);
     store = newStore();
     await store.load();
@@ -487,6 +490,41 @@ void main() {
 
         expect(phone.vibrations, 0);
       });
+    });
+
+    test('has no sound until that is switched on', () {
+      run((time) {
+        rested(time);
+
+        expect((phone.vibrations, phone.sounds), (1, 0));
+      });
+    });
+
+    test('plays the sound once, also without the vibration', () {
+      vibrationOn = false;
+
+      run((time) {
+        // Switched on while the rest runs.
+        soundOn = true;
+        rested(time);
+        time.elapse(const Duration(seconds: 2));
+
+        expect((phone.vibrations, phone.sounds), (0, 1));
+      });
+    });
+
+    test('plays no sound in the background, late or after Skip', () {
+      soundOn = true;
+
+      run((time) {
+        sleptThrough(time, const Duration(seconds: 30));
+        store.skipRest();
+        time.elapse(const Duration(minutes: 3));
+      });
+      foreground = false;
+      run(rested);
+
+      expect(phone.sounds, 0);
     });
   });
 

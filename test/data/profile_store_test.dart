@@ -20,6 +20,7 @@ void main() {
     weeklyGoal: 5,
     restSeconds: 90,
     vibrate: false,
+    restSound: true,
   );
 
   test('there is no profile before the first one is saved', () async {

@@ -27,6 +27,7 @@ class FakePhone implements LiveActivity {
   final shown = <_Json?>[];
   final asked = <bool>[];
   var vibrations = 0;
+  var sounds = 0;
 
   /// Thrown by the next calls.
   Object? failure;
@@ -83,6 +84,9 @@ class FakePhone implements LiveActivity {
 
   @override
   Future<void> vibrate() async => vibrations++;
+
+  @override
+  Future<void> playRestEnd() async => sounds++;
 
   /// The steps with all taps on top of the card, the rest and the clock that
   /// count for the first one, and when the phone asks whether the workout still

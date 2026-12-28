@@ -676,7 +676,8 @@ Pictures: `history`, `history--list`, `history--overview`, `past-workout`, and t
 
 Pictures: `profile`, `profile-edit`, `achievements`, `start-*`, and their states.
 
-- **Rest timer** (picture `profile-training`): one switch for the whole app. When it is off, "Rest between sets" and "Vibrate when rest ends" are not shown.
+- **Rest timer** (picture `profile-training`): one switch for the whole app. When it is off, "Rest between sets", "Vibrate when rest ends" and "Sound when rest ends" are not shown.
+- **Sound when rest ends:** a switch under the vibration, off at first, with the line "Quiet when the phone is on silent or Do Not Disturb." It works with and without the vibration.
 - **Gym equipment** (picture `profile-plates`): a page with the colours Zenith, Competition and Iron, and a switch for each plate size of the chosen unit, all on at first except 15 kg. The last one cannot be switched off. In all colours the number stands on the button of every plate. Below the plates are the dumbbells of the gym: "Up to 10 kg" and "Above 10 kg" with two steps each, "Heaviest", and "Other sizes", which are added one by one and removed with a tap. They are kept for kg and lb.
 - **Profile:** a list of settings. Each opens a sheet. "Appearance" offers "Same as the phone", "Light" and "Dark" (DM9), is kept on the phone and is in no backup.
 - **Vibrate on touch:** a switch in the group "App", on at first, kept like "Appearance". Off, nothing vibrates on a touch. The end of a rest has its own setting. All vibration goes through `lib/ui/haptics.dart`.
@@ -738,7 +739,8 @@ On an iPhone a Live Activity on the lock screen and in the Dynamic Island, on An
 - **A cardio clock that runs** goes on while the sets of other exercises are logged, and the card shows it when the cardio is up. Starting another one stops it.
 - **Log** stores the values that the card shows. Other values are entered in the app.
 - **Warm-up and wind-down:** the card says "Warm-up" or "Wind-down" in place of "Set 2 of 4", and the numbers are of the normal sets only.
-- **Rest is over:** in the app only the buzz. Outside of it an iPhone shows the notification "Rest is over" with the next set, which goes with the next tap. It is silent when "Vibrate when rest ends" is off. Android buzzes once, if it is on, also after the card was wiped away or the system ended the app. In that case it can come some seconds early or late.
+- **Rest is over:** in the app only the buzz and the sound, each if it is on. Outside of it an iPhone shows the notification "Rest is over" with the next set, which goes with the next tap. It is silent when "Vibrate when rest ends" and "Sound when rest ends" are off. Android buzzes and sounds once, also after the card was wiped away or the system ended the app. In that case it can come some seconds early or late.
+- **The sound** is three soft notes, each a little higher, 0.95 s (`rest_end.wav`, one copy for each phone). Once for each rest, never after a rest that ended long ago, and never from both the app and the phone. Music goes on: on Android it gets quieter for that moment. Android is quiet on silent, on vibrate and with Do Not Disturb. An iPhone follows the silent switch, and Do Not Disturb holds back its notification; while the app is open it cannot see Do Not Disturb. With the sound on, the notification of an iPhone vibrates as the settings of the phone say, also with "Vibrate when rest ends" off. With only the vibration on it has the sound of the system, as iOS has no vibration without one.
 - **Dynamic Island:** always black. Left "Set 3", right the break in orange, "Go" when it is over, else the weight. Beside another app only the break or the number of the set in an orange circle.
 - **Dimmed screen of an iPhone:** dark, without buttons, and "Rest until 18:08" in place of the time, because it does not count there.
 - **Status bar of Android:** the time of the break, "Go", or the set.

@@ -75,6 +75,9 @@ class LiveContent private constructor(json: JSONObject) {
     val remind = json.optJSONObject("remind")?.let(::LiveRemind)
     val vibrates = json.getBoolean("vibrate")
 
+    /** Missing on a card of the version before. */
+    val sounds = json.optBoolean("sound")
+
     init {
         // A last step that stays when all sets are logged.
         val isWhole = steps.lastOrNull()?.set == "" && steps.dropLast(1).none { it.set.isEmpty() }

@@ -24,7 +24,7 @@ class DatabaseHelper {
   static const String _dbName = 'workout_tracker.db';
 
   /// Schema version this build creates and can upgrade to.
-  static const int schemaVersion = 28; // Forearms in the bundled exercises
+  static const int schemaVersion = 29; // Sound at the end of a rest
 
   Future<String> get databasePath async {
     final documentsDirectory = await getApplicationDocumentsDirectory();
@@ -230,6 +230,7 @@ class DatabaseHelper {
       // After the exercises, so that the plate machines are marked.
       await RedesignMigration.addRunningColumns(db);
       await RedesignMigration.addDumbbellColumns(db);
+      await _addColumnIfMissing(db, 'UserData', _restSoundColumn);
 
       _logger.info('Database creation completed successfully');
     } catch (e) {
@@ -237,6 +238,9 @@ class DatabaseHelper {
       rethrow;
     }
   }
+
+  /// Off at first, also for a profile from before.
+  static const _restSoundColumn = 'restSound INTEGER NOT NULL DEFAULT 0';
 
   // Handle database upgrades
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -588,6 +592,10 @@ class DatabaseHelper {
       if (oldVersion < 27) {
         await _addColumnIfMissing(db, 'WorkoutSet', 'changedReps INTEGER');
         await _addColumnIfMissing(db, 'WorkoutSet', 'changedWeight REAL');
+      }
+
+      if (oldVersion < 29) {
+        await _addColumnIfMissing(db, 'UserData', _restSoundColumn);
       }
 
       // Last, as the sync writes the columns of today.
