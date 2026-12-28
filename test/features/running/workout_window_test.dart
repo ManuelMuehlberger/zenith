@@ -2,6 +2,7 @@ import 'package:zenith/features/running/open_set.dart';
 import 'package:zenith/features/running/best_views.dart';
 import '../../helpers/medals.dart';
 import 'new_best_harness.dart';
+import 'package:zenith/features/running/workout_row.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/close_layer.dart';
 import 'package:flutter/semantics.dart';
@@ -408,5 +409,76 @@ void main() {
 
     expect(find.byType(OpenSetFields), findsOneWidget);
     semantics.dispose();
+  });
+
+  testWidgets('a clock that starts in the card does not move it', (
+    tester,
+  ) async {
+    final page = await Running.pump(
+      tester,
+      prepare: (stores) async {
+        await stores.session.addExercise(catalogue(stores, 'Rowing machine'));
+      },
+    );
+    await page.tap('Rowing machine');
+    final card = find.bySemanticsLabel('Current exercise');
+    final before = tester.getRect(card);
+
+    await tester.tap(find.bySemanticsLabel('Start'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(tester.getRect(card).top, before.top);
+    await page.stores.session.pauseCardio();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('rows are moved short, and grow again', (tester) async {
+    final page = await Running.pump(
+      tester,
+      prepare: (stores) async {
+        await stores.session.addExercise(catalogue(stores, 'Rowing machine'));
+        await stores.session.startCardio(
+          stores.session.current!.exercises.last.id,
+        );
+        await stores.session.pauseCardio();
+      },
+    );
+    final row = find.byWidgetPredicate(
+      (w) => w is WorkoutRow && w.cardio != null,
+    );
+    expect(tester.getSize(row).height, 112);
+
+    final finger = await tester.startGesture(
+      tester.getCenter(find.bySemanticsLabel('Move Lateral raise')),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getSize(row).height, 68);
+
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(tester.getSize(row).height, 112);
+    expect(page.named('Rowing machine').isDone, isFalse);
+  });
+
+  testWidgets('a tall row fits large text on a small phone', (tester) async {
+    for (final width in [360.0, 320.0]) {
+      await Running.pump(
+        tester,
+        size: Size(width, 780),
+        textScale: 2,
+        calm: true,
+        prepare: (stores) async {
+          await stores.session.addExercise(catalogue(stores, 'Rowing machine'));
+          await stores.session.startCardio(
+            stores.session.current!.exercises.last.id,
+          );
+          await stores.session.pauseCardio();
+        },
+      );
+
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 }

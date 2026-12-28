@@ -20,6 +20,7 @@ class WindowShape {
     required this.addSlot,
     this.coverSpace = 0,
     this.lift = 0,
+    this.taller = const [],
   });
 
   /// The height of the card for each exercise, and for "All sets done" after
@@ -28,6 +29,10 @@ class WindowShape {
 
   /// The height of an exercise row with its margins.
   final double rowSlot;
+
+  /// How much taller each exercise row is than [rowSlot] while it is away from
+  /// the card. In the card it is not.
+  final List<double> taller;
 
   /// The height of "Add exercise".
   final double addSlot;
@@ -40,9 +45,12 @@ class WindowShape {
 
   int get exercises => cards.length - 1;
 
-  double _slot(int i) => i < exercises ? rowSlot : addSlot;
+  /// The slot of row [i], [away] exercises from the card.
+  double _slot(int i, double away) => i >= exercises
+      ? addSlot
+      : rowSlot + (i < taller.length ? taller[i] * min(1, away) : 0);
 
-  double _top(int i) => i == 0 ? firstTop : restTop(rowSlot);
+  double _top(int i) => i == 0 ? firstTop : restTop(_slot(i - 1, 1));
 }
 
 /// The top of the card while a row is above it.
@@ -65,8 +73,15 @@ class WindowPlaces {
     final part = (index - k).clamp(0.0, 1.0);
     double between(double a, double b) => a + (b - a) * part;
 
-    final passed = k * shape.rowSlot + part * shape._slot(k);
-    final slot = between(shape._slot(k), shape._slot(next));
+    final slots = [
+      for (var i = 0; i <= end; i++) shape._slot(i, (i - index).abs()),
+    ];
+    final above = <double>[0];
+    for (final slot in slots) {
+      above.add(above.last + slot);
+    }
+    final passed = above[k] + part * slots[k];
+    final slot = between(slots[k], slots[next]);
     final height = between(shape.cards[k], shape.cards[next]) + heightShift;
     final top =
         between(shape._top(k), shape._top(next)) +
@@ -82,9 +97,10 @@ class WindowPlaces {
       rows: [
         for (var i = 0; i <= end; i++)
           i <= k
-              ? top + i * shape.rowSlot - passed
-              : top + height + i * shape.rowSlot - passed - slot,
+              ? top + above[i] - passed
+              : top + height + above[i] - passed - slot,
       ],
+      slots: slots,
     );
   }
 
@@ -95,6 +111,7 @@ class WindowPlaces {
     required this.cardHeight,
     required this.scale,
     required this.rows,
+    required this.slots,
   });
 
   /// The exercise in the window, between two while one rolls in.
@@ -108,6 +125,9 @@ class WindowPlaces {
 
   /// The top of the slot of each exercise row, and of "Add exercise" last.
   final List<double> rows;
+
+  /// The height of each of these slots.
+  final List<double> slots;
 
   /// How far the content for exercise [i] is moved inside the card.
   double faceShift(int i) => (i - index) * cardHeight;

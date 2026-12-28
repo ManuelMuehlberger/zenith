@@ -176,7 +176,7 @@ class CurrentRow extends StatelessWidget {
         spacing: 14,
         children: [
           ColorFiltered(
-            colorFilter: _onDark(z),
+            colorFilter: onDarkPicture(z),
             child: RowPicture(exercise: exercise, done: false),
           ),
           Expanded(
@@ -190,21 +190,5 @@ class CurrentRow extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  /// Turns the square of a row on the list with its ink drawing into the one of
-  /// this card with a white drawing.
-  ColorFilter _onDark(ZColors z) {
-    double slope(double fill, double ink, double toFill, double toInk) =>
-        (toFill - toInk) / (fill - ink);
-    final r = slope(z.fill.r, z.ink.r, z.trainingRaised.r, z.onNight.r);
-    final g = slope(z.fill.g, z.ink.g, z.trainingRaised.g, z.onNight.g);
-    final b = slope(z.fill.b, z.ink.b, z.trainingRaised.b, z.onNight.b);
-    return ColorFilter.matrix([
-      r, 0, 0, 0, (z.onNight.r - r * z.ink.r) * 255, //
-      0, g, 0, 0, (z.onNight.g - g * z.ink.g) * 255, //
-      0, 0, b, 0, (z.onNight.b - b * z.ink.b) * 255, //
-      0, 0, 0, 1, 0,
-    ]);
   }
 }

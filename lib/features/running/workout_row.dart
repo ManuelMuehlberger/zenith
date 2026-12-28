@@ -12,6 +12,8 @@ import '../../theme/zenith_tokens.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
 import '../../ui/second_ticker.dart';
+import 'card_shell.dart';
+import 'cardio_face.dart';
 import 'window_places.dart';
 
 /// A row without large text.
@@ -22,6 +24,16 @@ const addRowHeight = 56.0;
 
 const _picture = 44.0;
 const _handle = 48.0;
+
+/// The lines of a cardio clock below a row, their height and the room around
+/// them.
+const _lines = 28.0;
+const _aboveLines = 2.0;
+const _belowLines = 14.0;
+const _linesSides = 20.0;
+
+/// How much taller a closed row with a cardio clock is.
+const clockRowRoom = _aboveLines + _lines + _belowLines;
 
 /// The height of the slot of every row, with its margins. All rows have the
 /// same, so that they can change places.
@@ -66,12 +78,31 @@ String amountText(SessionExercise exercise, WeightUnit unit) {
   );
 }
 
-/// An exercise above or below the card.
+/// Turns the square of a row on the list with its ink drawing into the one of
+/// a dark row with a white drawing.
+ColorFilter onDarkPicture(ZColors z) {
+  double slope(double fill, double ink, double toFill, double toInk) =>
+      (toFill - toInk) / (fill - ink);
+  final r = slope(z.fill.r, z.ink.r, z.trainingRaised.r, z.onNight.r);
+  final g = slope(z.fill.g, z.ink.g, z.trainingRaised.g, z.onNight.g);
+  final b = slope(z.fill.b, z.ink.b, z.trainingRaised.b, z.onNight.b);
+  return ColorFilter.matrix([
+    r, 0, 0, 0, (z.onNight.r - r * z.ink.r) * 255, //
+    0, g, 0, 0, (z.onNight.g - g * z.ink.g) * 255, //
+    0, 0, b, 0, (z.onNight.b - b * z.ink.b) * 255, //
+    0, 0, 0, 1, 0,
+  ]);
+}
+
+/// An exercise above or below the card. With a break or a cardio clock it is
+/// dark, like the card.
 class WorkoutRow extends StatelessWidget {
   const WorkoutRow({
     required this.exercise,
     required this.unit,
     required this.onTap,
+    required this.height,
+    this.rest,
     this.cardio,
     this.lifted = false,
     this.handle,
@@ -80,6 +111,12 @@ class WorkoutRow extends StatelessWidget {
   });
   final SessionExercise exercise;
   final WeightUnit unit;
+
+  /// The height of a row without the lines of a clock.
+  final double height;
+
+  /// The break of this exercise and the set that is next.
+  final ({RestTimer rest, Clock now, String? next})? rest;
 
   /// The clock of a started cardio exercise. Its time stands for the amount.
   final ({CardioClock clock, Clock now})? cardio;
@@ -98,7 +135,7 @@ class WorkoutRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final timer = cardio;
     if (timer == null || exercise.isDone) {
-      return _row(context, amountText(exercise, unit));
+      return _row(context, rest?.next ?? amountText(exercise, unit));
     }
     final clock = timer.clock;
     final since = clock.runningSince;
@@ -111,19 +148,26 @@ class WorkoutRow extends StatelessWidget {
       anchor: (since ?? timer.now()).subtract(clock.elapsed),
       running: since != null,
       builder: (context) {
-        final time = clockText(clock.pausedAt(timer.now()).elapsed);
+        final elapsed = clock.pausedAt(timer.now()).elapsed;
+        final time = clockText(elapsed);
         final target = goal > 0
             ? ' of ${clockText(Duration(seconds: goal))}'
             : '';
-        return _row(context, '${since == null ? 'Paused, ' : ''}$time$target');
+        return _row(
+          context,
+          '${since == null ? 'Paused, ' : ''}$time$target',
+          share: goal > 0 ? elapsed.inSeconds / goal : 0,
+        );
       },
     );
   }
 
-  Widget _row(BuildContext context, String amount) {
+  /// [share] is the time of a clock against the planned time, null without one.
+  Widget _row(BuildContext context, String amount, {double? share}) {
     final z = context.z;
     final done = exercise.isDone;
     final name = exercise.exercise.name;
+    final dark = rest != null || share != null;
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: ZSize.margin,
@@ -134,67 +178,123 @@ class WorkoutRow extends StatelessWidget {
         duration: ZMotion.calm(context) ? Duration.zero : ZMotion.press,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: z.card,
+            color: dark ? z.training : z.card,
             borderRadius: const BorderRadius.all(
               Radius.circular(ZSize.trainingCorner),
             ),
             boxShadow: lifted ? context.art.shadows.liftedRow : null,
           ),
-          child: Stack(
-            fit: StackFit.expand,
+          child: ClipRRect(
+            borderRadius: const BorderRadius.all(
+              Radius.circular(ZSize.trainingCorner),
+            ),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (rest case final rest?)
+                  RestFill(rest: rest.rest, now: rest.now),
+                if (share != null) _ticks(z, share),
+                ZTap(
+                  label: name,
+                  value: done
+                      ? '$amount, done'
+                      : timer == null
+                      ? amount
+                      : '$amount, resting',
+                  corner: ZSize.trainingCorner,
+                  onDark: dark,
+                  onTap: onTap,
+                  child: _top(_content(context, amount, dark: dark)),
+                ),
+                if (handle case final handle?)
+                  Positioned(
+                    right: 2,
+                    top: 0,
+                    height: height,
+                    child: Center(child: handle),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// At the top of the row, which can be taller than it.
+  Widget _top(Widget child) => Align(
+    alignment: Alignment.topCenter,
+    child: SizedBox(height: height, child: child),
+  );
+
+  /// The lines of the clock below the texts. A row that is not tall yet cuts
+  /// them off.
+  Widget _ticks(ZColors z, double share) => LayoutBuilder(
+    builder: (context, box) => box.maxHeight <= height + 0.5
+        ? const SizedBox.shrink()
+        : Stack(
             children: [
-              ZTap(
-                label: name,
-                value: done
-                    ? '$amount, done'
-                    : timer == null
-                    ? amount
-                    : '$amount, resting',
-                corner: ZSize.trainingCorner,
-                onTap: onTap,
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 8, right: _handle + 4),
-                  child: Row(
-                    spacing: 14,
-                    children: [
-                      if (timer case final clock?)
-                        Container(
-                          width: _picture,
-                          height: _picture,
-                          alignment: Alignment.center,
-                          padding: const EdgeInsets.symmetric(horizontal: 5),
-                          decoration: BoxDecoration(
-                            color: z.accent,
-                            borderRadius: const BorderRadius.all(
-                              Radius.circular(ZSize.iconCorner),
-                            ),
-                          ),
-                          child: clock,
-                        )
-                      else
-                        RowPicture(exercise: exercise, done: done),
-                      Expanded(
-                        child: RowTexts(
-                          name: name,
-                          second: amount,
-                          color: z.ink,
-                          soft: z.inkSoft,
-                        ),
-                      ),
-                    ],
+              Positioned(
+                left: _linesSides,
+                right: _linesSides,
+                top: height + _aboveLines,
+                height: _lines,
+                child: CustomPaint(
+                  painter: CardioTicks(
+                    share: share,
+                    fill: z.accent,
+                    over: z.onNight,
+                    height: _lines,
                   ),
                 ),
               ),
-              if (handle case final handle?)
-                Positioned(
-                  right: 2,
-                  top: 0,
-                  bottom: 0,
-                  child: Center(child: handle),
-                ),
             ],
           ),
-        ),
+  );
+
+  Widget _content(BuildContext context, String amount, {required bool dark}) {
+    final z = context.z;
+    final done = exercise.isDone;
+    return Padding(
+      padding: const EdgeInsets.only(left: 8, right: _handle + 4),
+      child: Row(
+        spacing: 14,
+        children: [
+          if (timer case final clock?)
+            Container(
+              width: _picture,
+              height: _picture,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 5),
+              decoration: BoxDecoration(
+                color: z.accent,
+                borderRadius: const BorderRadius.all(
+                  Radius.circular(ZSize.iconCorner),
+                ),
+              ),
+              child: clock,
+            )
+          else if (dark)
+            ColorFiltered(
+              colorFilter: onDarkPicture(z),
+              child: RowPicture(exercise: exercise, done: done),
+            )
+          else
+            RowPicture(exercise: exercise, done: done),
+          Expanded(
+            child: RowTexts(
+              name: exercise.exercise.name,
+              second: amount,
+              color: dark ? z.onNight : z.ink,
+              // The set of a break is read at a glance.
+              soft: rest != null
+                  ? z.onNight
+                  : dark
+                  ? z.onNightSoft
+                  : z.inkSoft,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -280,9 +380,11 @@ class MoveHandle extends StatelessWidget {
     required this.onDrag,
     required this.onDrop,
     required this.onStep,
+    this.onDark = false,
     super.key,
   });
   final String name;
+  final bool onDark;
 
   /// The finger is down at this global height.
   final ValueChanged<double> onLift;
@@ -331,7 +433,11 @@ class MoveHandle extends StatelessWidget {
             onPointerCancel: (_) => onDrop(),
             child: CustomPaint(
               foregroundPainter: Focus.of(context).hasPrimaryFocus
-                  ? ZFocusRing(context.z.ink, ZSize.iconCorner, inside: true)
+                  ? ZFocusRing(
+                      onDark ? context.z.onNight : context.z.ink,
+                      ZSize.iconCorner,
+                      inside: true,
+                    )
                   : null,
               child: SizedBox.square(
                 dimension: _handle,
@@ -339,7 +445,7 @@ class MoveHandle extends StatelessWidget {
                   child: ZGlyph(
                     ZIcon.drag,
                     size: 22,
-                    color: context.z.inkSoft,
+                    color: onDark ? context.z.onNightSoft : context.z.inkSoft,
                     stroke: 2.2,
                   ),
                 ),

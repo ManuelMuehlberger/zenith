@@ -62,4 +62,28 @@ void main() {
     expect(places.cardTop, standing.cardTop - 40);
     expect(places.rows, [for (final top in standing.rows) top - 40]);
   });
+
+  test('a row with a clock is taller only away from the card', () {
+    const tall = WindowShape(
+      cards: [400, 300, 190],
+      rowSlot: 68,
+      addSlot: 56,
+      taller: [44, 0],
+    );
+
+    // In the card nothing changes.
+    final at = WindowPlaces.at(tall, 1);
+    expect(at.slots, [68, 68, 56]);
+    expect((at.cardTop, at.rows[1]), (firstTop, firstTop + 400));
+    // As the row above it pushes the card down.
+    final below = WindowPlaces.at(tall, 2);
+    expect(below.cardTop, restTop(112));
+    expect(below.rows[0], below.cardTop - 112);
+    // It grows with the way while the list rolls.
+    expect(WindowPlaces.at(tall, 1.5).slots.first, 90);
+    expect(
+      WindowPlaces.at(tall, 1.999999).cardTop,
+      closeTo(below.cardTop, 0.001),
+    );
+  });
 }
