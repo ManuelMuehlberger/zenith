@@ -42,6 +42,9 @@ class ProgressLinePainter extends CustomPainter {
   static const _rise = 42.0;
   static const _overhang = 4.0;
 
+  /// From the middle of a point to a fold that fills the gap beside it.
+  static const _beside = 7.0;
+
   @override
   void paint(Canvas canvas, Size size) {
     final done = values.whereType<double>();
@@ -94,12 +97,25 @@ class ProgressLinePainter extends CustomPainter {
     }
 
     for (final after in axis.folds) {
+      // A wide fold of this exercise covers it.
+      if (gaps.any((g) => g.$1 <= after && after < g.$2 && g.$2 - g.$1 > 1)) {
+        continue;
+      }
       fold(axis.foldCenter(after, size.width), axis.pleat(size.width), after);
     }
     for (final (left, right) in gaps) {
       final a = axis.xOf(left, size.width);
       final b = axis.xOf(right, size.width);
-      fold((a + b) / 2, math.min(foldWidth, (b - a) * .65), left);
+      if (right == left + 1) {
+        fold((a + b) / 2, math.min(foldWidth, (b - a) * .65), left);
+        continue;
+      }
+      // The whole gap between the two points, or to the edge of the chart
+      // where one of them is on another page.
+      final keep = math.min(_beside, (b - a) * .175);
+      final from = axis.shows(left) ? a + keep : 0.0;
+      final to = axis.shows(right) ? b - keep : size.width;
+      fold((from + to) / 2, to - from, left);
     }
   }
 

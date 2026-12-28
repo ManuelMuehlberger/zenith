@@ -69,3 +69,21 @@ List<PastWorkout> weekly(int count, {CoverColor color = CoverColor.orange}) => [
       color: color,
     ),
 ];
+
+/// Sixteen times of bench press and rowing, a week apart. For the times 6 to 11
+/// only [instead] stands for the bench press.
+List<PastWorkout> benchPause({Map<ExerciseInfo, List<SetEntry>>? instead}) => [
+  for (var i = 0; i < 16; i++)
+    timeOf(
+      DateTime(2026, 12, 16 - (15 - i) * 7, 17),
+      {
+        if (i < 6 || i > 11)
+          bench: lifted(50 + 2.5 * (i % 5), const [8, 8, 8])
+        else
+          ...?instead,
+        rower: rowed(1200 + 60 * i),
+      },
+      id: 't$i',
+      minutes: i < 6 || i > 11 ? 52 : 25,
+    ),
+];

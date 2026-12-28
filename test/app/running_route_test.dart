@@ -452,6 +452,8 @@ void main() {
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Keep training'));
+    await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('Minimise workout'));
     await tester.pumpAndSettle();
     expect(RunningWorkoutRoute.isOpen, isFalse);

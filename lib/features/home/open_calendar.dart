@@ -75,7 +75,6 @@ class OpenCalendar extends StatelessWidget {
             goldDay: goldDay,
             onDay: chosen ? null : onChoose,
             onWorkout: onWorkout,
-            onHistory: onHistory,
           ),
         ),
         const SizedBox(height: 8),

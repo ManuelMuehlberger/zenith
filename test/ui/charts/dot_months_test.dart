@@ -111,4 +111,28 @@ void main() {
         ..circle(color: ChartTones.dark.dotAhead),
     );
   });
+
+  testWidgets('a day with two workouts has a ring around its dot', (
+    tester,
+  ) async {
+    await pumpZ(
+      tester,
+      _months({DateTime(2026, 12, 1, 8), DateTime(2026, 12, 1, 18)}),
+    );
+
+    expect(
+      find.bySemanticsLabel(
+        'Oct, 0 workouts, Nov, 0 workouts, Dec, 2 workouts',
+      ),
+      findsOneWidget,
+    );
+    final ring = paints
+      ..something(
+        (method, arguments) => method == #drawCircle && arguments[1] == 6.5,
+      );
+    expect(_december, ring);
+
+    await pumpZ(tester, _months({DateTime(2026, 12, 1, 8)}));
+    expect(_december, isNot(ring));
+  });
 }

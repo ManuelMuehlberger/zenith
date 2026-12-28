@@ -85,6 +85,37 @@ void main() {
     expect(await top([1, 4, null, null], 3), 8);
   });
 
+  testWidgets('a left out exercise folds from one dot to the next', (
+    tester,
+  ) async {
+    final values = <double?>[1, null, null, null, null, null, 2];
+    final painter = ProgressLinePainter(
+      gaps: const [(0, 6)],
+      values: values,
+      weaker: [for (final _ in values) false],
+      axis: ProgressAxis.around(total: values.length, chosen: 0),
+      chosen: 0,
+      line: _line,
+      ground: _ground,
+      accent: _accent,
+      marker: _accent,
+    );
+    await tester.pumpWidget(_chart(painter));
+    final pleats = <Rect>[];
+    expect(
+      find.byType(CustomPaint).last,
+      paints..everything((method, args) {
+        if (method == #clipPath) pleats.add((args.first as Path).getBounds());
+        return true;
+      }),
+    );
+
+    expect(pleats.first.left, 15);
+    expect(pleats.last.right, closeTo(315, .01));
+    expect(pleats.length, 26);
+    expect(pleats.first.width, closeTo(foldWidth / 4, .5));
+  });
+
   testWidgets('breaks at a gap and marks weak and chosen times', (
     tester,
   ) async {

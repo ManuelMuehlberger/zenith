@@ -464,6 +464,28 @@ Future<void> _weekComplete(WidgetTester tester) => _daysOf(tester, [
 Future<void> _break(WidgetTester tester) =>
     _daysOf(tester, [(_at(2), CoverStyle.thread, CoverColor.night)]);
 
+/// Two days with two workouts, one of them today, and one with a single one.
+Future<void> _twoADay(WidgetTester tester) => _daysOf(tester, [
+  // Older months, so that the card opens to the calendar.
+  (DateTime(2026, 10, 5, 9), CoverStyle.mosaic, CoverColor.orange),
+  (_at(9, 7), CoverStyle.mosaic, CoverColor.orange),
+  (_at(9, 18), CoverStyle.bloom, CoverColor.night),
+  (_at(16), CoverStyle.horizon, CoverColor.peach),
+  (_at(22, 7), CoverStyle.thread, CoverColor.night),
+  (_at(22, 12), CoverStyle.braid, CoverColor.peach),
+]);
+
+Future<void> _twoCalendar(WidgetTester tester) async {
+  await _twoADay(tester);
+  await _calendar(tester);
+}
+
+Future<void> _twoSheet(WidgetTester tester) async {
+  await _twoCalendar(tester);
+  await tester.tap(find.bySemanticsLabel(RegExp('^Wednesday 9 December')));
+  await tester.pumpAndSettle();
+}
+
 /// The rest of the running workout is over.
 Future<void> _nextSet(WidgetTester tester) async {
   await _male(tester);
@@ -538,6 +560,9 @@ final homeScenes = <Scene>[
   Scene('home-close-body-weight', act: _closeBodyWeight),
   Scene('home-close-lifted', act: _closeLifted),
   Scene('home', act: _male),
+  Scene('home-two-a-day', act: _twoADay),
+  Scene('home-two-calendar', act: _twoCalendar),
+  Scene('home-two-sheet', act: _twoSheet, grows: false),
   Scene('home-calendar', act: _calendar),
   Scene('home-after-workout', act: _afterWorkout),
   Scene('home-after-first', variant: SampleVariant.firstDay, act: _afterFirst),

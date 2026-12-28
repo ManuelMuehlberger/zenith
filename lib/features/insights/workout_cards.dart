@@ -10,6 +10,7 @@ import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/charts.dart';
 import '../../ui/cover.dart';
+import '../../ui/day_covers.dart';
 import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
 import '../../ui/text_scale.dart';
@@ -184,37 +185,52 @@ class CalendarCard extends StatelessWidget {
           from: daysBefore(data.today, daysBack(data.frame) - 1),
           to: data.today,
           today: data.today,
-          days: [for (final workout in data.workouts) _day(context, workout)],
-          onTap: _open,
+          days: [for (final workouts in _days.values) _day(context, workouts)],
+          onTap: (date) => _open(context, date),
         ),
       ],
     ),
   );
 
-  /// Two workouts of one day are told apart in the history.
-  void _open(DateTime date) {
-    final there = data.workouts.where(
-      (w) => daysBetween(w.startedAt, date) == 0,
-    );
-    there.length == 1 ? onWorkout(there.single.id) : onHistory();
+  /// The workouts of each day, the earliest first.
+  Map<DateTime, List<PastWorkout>> get _days {
+    final days = <DateTime, List<PastWorkout>>{};
+    for (final workout in inDayOrder(data.workouts)) {
+      days
+          .putIfAbsent(DateUtils.dateOnly(workout.startedAt), () => [])
+          .add(workout);
+    }
+    return days;
   }
 
-  ZCalendarDay _day(BuildContext context, PastWorkout workout) => ZCalendarDay(
-    date: workout.startedAt,
-    label: '${workout.name}, ${calendarDayText(workout.startedAt, data.today)}',
-    cover: DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: const BorderRadius.all(Radius.circular(ZSize.iconCorner)),
-        boxShadow: [
-          BoxShadow(
-            color: context.z.ink.withValues(alpha: 0.06),
-            spreadRadius: 1,
-          ),
-        ],
+  /// One workout opens at once, several are offered in a sheet.
+  void _open(BuildContext context, DateTime date) {
+    final there = _days[DateUtils.dateOnly(date)]!;
+    there.length == 1
+        ? onWorkout(there.single.id)
+        : showDaySheet(
+            context,
+            workouts: there,
+            today: data.today,
+            onWorkout: onWorkout,
+          );
+  }
+
+  ZCalendarDay _day(BuildContext context, List<PastWorkout> workouts) {
+    final date = workouts.first.startedAt;
+    return ZCalendarDay(
+      date: date,
+      label: workouts.length == 1
+          ? '${workouts.single.name}, ${calendarDayText(date, data.today)}'
+          : '${longDayText(date, data.today)}, ${dayNames(workouts)}',
+      cover: DayCovers(
+        [for (final workout in workouts) workout.cover],
+        size: _coverSize,
+        ground: context.z.card,
+        edge: context.z.ink.withValues(alpha: 0.06),
       ),
-      child: WorkoutCover(workout.cover, size: _coverSize),
-    ),
-  );
+    );
+  }
 }
 
 /// 6 months: a dot for every workout, one column for each week.

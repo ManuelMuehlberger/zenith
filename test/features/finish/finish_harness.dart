@@ -76,7 +76,11 @@ class Finishing {
   }
 
   Future<void> back() async {
-    await tap('Back to workout');
+    // An open keyboard would be put away first.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await tap('Back');
+    await tap('Keep training');
     expect(find.byType(FinishPage), findsNothing);
   }
 

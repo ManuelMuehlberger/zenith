@@ -72,9 +72,6 @@ A figure shows how an exercise is done on its machine, locks included, for examp
 
 - **Cardio progress on a collapsed exercise (round 2, point 1)**. Start a ten-minute ride and scroll to Bench press. Compare 60 stripes behind the bike row with a thin strip of stripes along its bottom edge. Keep elapsed time and the target legible. Check pausing, resuming and going past the target.
 - **Rest progress on a collapsed exercise (round 2, point 2)**. Scroll away during a rest. Compare a continuous fill behind the resting row with a thin continuous bar along its bottom edge. Both shrink from right to left as time runs out. Keep the countdown on the exercise that started the rest. Try adding 30 seconds, skipping and logging another exercise.
-- **Accordion folds in workout progress (round 2, point 12)**. Compare a break from the whole workout with a break from just one exercise. Try extending the fold across more of the gap between the last and next bench press points. The current 46-pixel cap can leave a large empty space.
-  - **Cardio edge case.** Log weekly mixed workouts, keep rowing every week and skip bench press for several months. The orange card shows kilograms lifted, so rowing-only sessions appear as tiny bars at zero. Decide whether the orange card should also show a fold for the break in lifting. Keep the rowing line continuous and every workout selectable across the charts.
-
 - **Exercise icons (round 2, point 3)**. Try removing equipment pictures from running workout rows after testing how people find the next exercise. Keep completion and timer information.
 
 - Dark mode: a start screen that follows the choice in Profile, not only the phone.

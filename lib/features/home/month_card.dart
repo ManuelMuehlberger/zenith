@@ -13,14 +13,12 @@ class MonthCard extends StatelessWidget {
     required this.today,
     required this.history,
     required this.onWorkout,
-    required this.onHistory,
     this.goldDay,
     super.key,
   });
   final DateTime today;
   final List<PastWorkout> history;
   final ValueChanged<String> onWorkout;
-  final VoidCallback onHistory;
   final GoldDay? goldDay;
 
   @override
@@ -57,7 +55,6 @@ class MonthCard extends StatelessWidget {
             history: history,
             goldDay: goldDay,
             onWorkout: onWorkout,
-            onHistory: onHistory,
           ),
         ],
       ),
