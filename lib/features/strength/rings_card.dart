@@ -184,7 +184,7 @@ class _RingsCardState extends State<RingsCard>
     final card = RingScene.size.width * scale;
     // On a narrow phone a name moves towards the rings, so that it keeps its
     // size.
-    const room = 66.0;
+    final room = math.max(66.0, 75 * scale);
     final (left, wide) = switch (side) {
       -1 => () {
         final left = math.min(point.dx - inset, card - room);
