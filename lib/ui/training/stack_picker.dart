@@ -56,7 +56,21 @@ class _StackPickerState extends State<StackPicker>
   late final _motion = SolidMotion(
     this,
     () => _stackMotion.step(SolidMotion.share),
-  );
+  )..addListener(_clickAtPin);
+
+  int? _scrollGoal;
+  int? _lastPlate;
+
+  // Sample once per redraw, even if a slow frame ran several motion steps.
+  void _clickAtPin() {
+    if (_scrollGoal == null) return;
+    final plate = _stackMotion.at.round();
+    if (plate != _lastPlate) {
+      _lastPlate = plate;
+      unawaited(Haptics.selectionClick());
+    }
+    if (plate == _scrollGoal) _scrollGoal = null;
+  }
 
   double get _shown => shownWeight(widget.kg, widget.unit);
   double get _step => weightGrid(widget.equipment, widget.unit).step;
@@ -100,10 +114,10 @@ class _StackPickerState extends State<StackPicker>
   @override
   void didUpdateWidget(StackPicker old) {
     super.didUpdateWidget(old);
-    final still =
-        ZMotion.calm(context) ||
-        old.unit != widget.unit ||
-        old.equipment != widget.equipment;
+    final changed =
+        old.unit != widget.unit || old.equipment != widget.equipment;
+    if (changed || _pinned != _scrollGoal) _scrollGoal = null;
+    final still = ZMotion.calm(context) || changed;
     if (_pinned == _stackMotion.goal && !still) return;
     _stackMotion.go(_pinned, still: still);
     still ? _motion.redraw() : _motion.start();
@@ -116,10 +130,15 @@ class _StackPickerState extends State<StackPicker>
     super.dispose();
   }
 
-  void _send(double shown, {bool vibrate = true}) {
+  void _send(double shown, {int? scrollGoal}) {
     final next = shown.clamp(0.0, heaviestShown);
     if (next == _shown) return;
-    if (vibrate) unawaited(Haptics.lightImpact());
+    _scrollGoal = scrollGoal;
+    if (scrollGoal == null) {
+      unawaited(Haptics.lightImpact());
+    } else {
+      _lastPlate = _stackMotion.at.round();
+    }
     widget.onChanged(next / weightIn(1, widget.unit));
   }
 
@@ -128,7 +147,11 @@ class _StackPickerState extends State<StackPicker>
   /// The plates follow the finger: upwards leads to the heavier ones.
   void _go(int places) {
     if (places == 0) return;
-    _send(_at((places < 0 ? _under : _pinned) + places), vibrate: false);
+    final goal = ((places < 0 ? _under : _pinned) + places).clamp(
+      -1,
+      _count - 1,
+    );
+    _send(_at(goal), scrollGoal: goal);
   }
 
   void _hold(bool held) {
