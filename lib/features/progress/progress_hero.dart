@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/breaks.dart';
 import '../../domain/cover.dart';
 import '../../domain/history.dart';
 import '../../domain/insights.dart';
@@ -21,6 +22,30 @@ import 'progress_axis.dart';
 const _coverSize = 64.0;
 const _barsHeight = 92.0;
 const _lowestBar = 3.0;
+
+/// The room under a fold for the dots of the times without weight.
+const _dotRoom = 11.0;
+const _dot = 2.6;
+const _litDot = 5.0;
+
+/// The breaks in lifting while the workout went on without any weight: the
+/// times before and after. The second one is the number of times where nothing
+/// was lifted since. A break of the whole workout alone is not one of them.
+List<(int, int)> _pauses(List<PastWorkout> times, DateTime today) {
+  final lifted = [
+    for (final (i, time) in times.indexed)
+      if (time.totalKg > 0) i,
+  ];
+  return [
+    for (final gap in breaksIn([
+      for (final i in lifted) times[i].startedAt,
+    ], today))
+      (
+        lifted[gap.after],
+        gap.after + 1 < lifted.length ? lifted[gap.after + 1] : times.length,
+      ),
+  ].where((pause) => pause.$2 - pause.$1 > 1).toList();
+}
 
 /// The chosen time in the colour of the cover: what was lifted, when, and one
 /// bar for each time.
@@ -60,6 +85,8 @@ class ProgressHero extends StatelessWidget {
     final look = context.art.covers.looks[color.index];
     final time = progress.times[chosen];
     final day = dayText(time.startedAt, today);
+    final pauses = _pauses(progress.times, today);
+    final paused = _isPaused(pauses, chosen);
     final number = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -69,7 +96,7 @@ class ProgressHero extends StatelessWidget {
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
           child: Text(
-            _amount(time),
+            paused ? hoursText(time.minutes) : _amount(time),
             style: ZText.number.copyWith(
               color: look.ink,
               fontFeatures: const [FontFeature.tabularFigures()],
@@ -83,7 +110,9 @@ class ProgressHero extends StatelessWidget {
           context,
           // The number and its unit stay on one line (TY4).
           Text(
-            '$day, ${hoursText(time.minutes).replaceAll(' ', '\u00a0')}',
+            paused
+                ? '$day, without weights'
+                : '$day, ${hoursText(time.minutes).replaceAll(' ', '\u00a0')}',
             style: ZText.small.copyWith(color: look.ink),
           ),
         ),
@@ -111,7 +140,7 @@ class ProgressHero extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          _bars(context, color),
+          _bars(context, color, pauses),
           _dates(context, look),
         ],
       ),
@@ -150,7 +179,14 @@ class ProgressHero extends StatelessWidget {
     );
   }
 
-  Widget _bars(BuildContext context, CoverColor color) {
+  static bool _isPaused(List<(int, int)> pauses, int index) =>
+      pauses.any((pause) => index > pause.$1 && index < pause.$2);
+
+  Widget _bars(
+    BuildContext context,
+    CoverColor color,
+    List<(int, int)> pauses,
+  ) {
     final z = context.z;
     final chart = context.art.chart;
     // The chosen bar is white on orange and night, else orange (GR1).
@@ -169,7 +205,10 @@ class ProgressHero extends StatelessWidget {
       },
       describe: (index) {
         final time = progress.times[index];
-        return '${dayText(time.startedAt, today)}, ${_amount(time)}';
+        final what = _isPaused(pauses, index)
+            ? '${hoursText(time.minutes)}, without weights'
+            : _amount(time);
+        return '${dayText(time.startedAt, today)}, $what';
       },
       label: 'Every time',
       focusColor: context.art.covers.looks[color.index].ink,
@@ -179,6 +218,7 @@ class ProgressHero extends StatelessWidget {
           size: const Size(double.infinity, _barsHeight),
           painter: ProgressBarsPainter(
             values: values,
+            pauses: pauses,
             axis: axis,
             chosen: chosen,
             color: bar,
@@ -272,12 +312,17 @@ class _PageButton extends StatelessWidget {
 class ProgressBarsPainter extends CustomPainter {
   const ProgressBarsPainter({
     required this.values,
+    this.pauses = const [],
     required this.axis,
     required this.chosen,
     required this.color,
     required this.chosenColor,
   });
   final List<double> values;
+
+  /// The breaks in lifting, folded over their whole gap with a dot under the
+  /// fold for each of their times.
+  final List<(int, int)> pauses;
   final ProgressAxis axis;
   final int chosen;
   final Color color;
@@ -294,21 +339,66 @@ class ProgressBarsPainter extends CustomPainter {
     // As high as the bars beside it.
     double edge(int index) =>
         size.height - math.max(foldLeast, heightOf(index));
+    void fold(Rect rect, double from, double to) => paintFold(
+      canvas,
+      rect,
+      stripe: color.withValues(alpha: .5),
+      shade: color.withValues(alpha: .12),
+      from: from,
+      to: to,
+    );
     for (final after in axis.folds) {
-      paintFold(
-        canvas,
+      // The fold of a pause covers it, but not the one after the last time.
+      if (pauses.any(
+        (p) => p.$1 <= after && after < math.min(p.$2, values.length - 1),
+      )) {
+        continue;
+      }
+      fold(
         Rect.fromCenter(
           center: Offset(axis.foldCenter(after, size.width), size.height / 2),
           width: axis.pleat(size.width),
           height: size.height,
         ),
-        stripe: color,
-        shade: color.withValues(alpha: .25),
-        from: edge(after),
-        to: edge(math.min(after + 1, values.length - 1)),
+        edge(after),
+        edge(math.min(after + 1, values.length - 1)),
+      );
+    }
+    final bottom = size.height - _dotRoom;
+    double over(int index) => math.min(edge(index), bottom - foldLeast);
+    final paused = <int>{};
+    for (final (left, right) in pauses) {
+      if (right <= axis.first || left >= axis.end - 1) continue;
+      for (var i = left + 1; i < right; i++) {
+        paused.add(i);
+      }
+      final from = axis.shows(left)
+          ? axis.xOf(left, size.width) + width / 2 + 2
+          : 0.0;
+      final next = right < values.length;
+      final to = next && axis.shows(right)
+          ? axis.xOf(right, size.width) - width / 2 - 2
+          : size.width -
+                (!next && axis.folds.contains(right - 1)
+                    ? axis.pleat(size.width)
+                    : 0);
+      if (to <= from) continue;
+      fold(
+        Rect.fromLTRB(from, 0, to, bottom),
+        over(left),
+        over(next ? right : left),
       );
     }
     for (var index = axis.first; index < axis.end; index++) {
+      final paint = Paint()..color = index == chosen ? chosenColor : color;
+      if (paused.contains(index)) {
+        canvas.drawCircle(
+          Offset(axis.xOf(index, size.width), size.height - _litDot),
+          index == chosen ? _litDot : _dot,
+          paint,
+        );
+        continue;
+      }
       final height = heightOf(index);
       canvas.drawRRect(
         RRect.fromRectAndRadius(
@@ -320,7 +410,7 @@ class ProgressBarsPainter extends CustomPainter {
           ),
           Radius.circular(math.min(5, width / 3)),
         ),
-        Paint()..color = index == chosen ? chosenColor : color,
+        paint,
       );
     }
   }
@@ -333,5 +423,6 @@ class ProgressBarsPainter extends CustomPainter {
       !setEquals(axis.folds, old.axis.folds) ||
       color != old.color ||
       chosenColor != old.chosenColor ||
-      !listEquals(values, old.values);
+      !listEquals(values, old.values) ||
+      !listEquals(pauses, old.pauses);
 }

@@ -63,7 +63,7 @@ class ProgressRows extends StatelessWidget {
   }
 
   // An exercise can be absent while the workout continues. Keep its dots
-  // on the workout axis and avoid duplicating a shared break.
+  // on the workout axis, and leave a break of the whole workout to it.
   List<(int, int)> _gaps(ExerciseProgress row) {
     final done = [
       for (final (i, entry) in row.entries.indexed)
@@ -75,8 +75,8 @@ class ProgressRows extends StatelessWidget {
       if (gap.after + 1 == done.length) continue;
       final left = done[gap.after];
       final right = done[gap.after + 1];
-      if (!axis.shows(left) || !axis.shows(right)) continue;
-      if (axis.folds.any((i) => i >= left && i < right)) continue;
+      if (right <= axis.first || left >= axis.end - 1) continue;
+      if (right == left + 1 && axis.folds.contains(left)) continue;
       gaps.add((left, right));
     }
     return gaps;

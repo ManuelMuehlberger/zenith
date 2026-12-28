@@ -58,4 +58,26 @@ void main() {
       ),
     );
   });
+
+  testWidgets('a wider fold has more pleats, an even number', (tester) async {
+    for (final (width, pleats) in [(20.0, 4), (foldWidth, 4), (100.0, 8)]) {
+      await tester.pumpWidget(
+        Center(
+          child: CustomPaint(
+            painter: const _Fold(null, null),
+            size: Size(width, 100),
+          ),
+        ),
+      );
+      var drawn = 0;
+      expect(
+        find.byType(CustomPaint),
+        paints..everything((method, args) {
+          if (method == #clipPath) drawn++;
+          return true;
+        }),
+      );
+      expect(drawn, pleats);
+    }
+  });
 }

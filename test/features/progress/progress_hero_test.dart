@@ -72,6 +72,30 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a pause in lifting folds the bars between, with a dot each', (
+    tester,
+  ) async {
+    await _pump(tester, benchPause());
+    final pleats = <Rect>[];
+    var dots = 0;
+    var bars = 0;
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is ProgressBarsPainter,
+      ),
+      paints..everything((method, args) {
+        if (method == #clipPath) pleats.add((args.first as Path).getBounds());
+        if (method == #drawCircle) dots++;
+        if (method == #drawRRect) bars++;
+        return true;
+      }),
+    );
+
+    expect((bars, dots), (10, 6));
+    expect(pleats.length, greaterThan(4));
+    expect(pleats.length.isEven, isTrue);
+  });
+
   testWidgets('the chosen bar is white on orange, orange on light cards', (
     tester,
   ) async {
