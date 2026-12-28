@@ -415,6 +415,22 @@ const runningScenes = <Scene>[
   ),
   Scene('workout-rest', page: _page, variant: _running, act: _rest),
   Scene('workout-rest-away', page: _page, variant: _running, act: _restAway),
+  Scene('workout-back-up', page: _page, variant: _running, act: _wayBackUp),
+  Scene('workout-back-down', page: _page, variant: _running, act: _wayBackDown),
+  Scene(
+    'workout-back-320',
+    page: _page,
+    variant: _running,
+    act: _restAway,
+    width: 320,
+  ),
+  Scene(
+    'workout-back-large',
+    page: _page,
+    variant: _running,
+    act: _wayBackLarge,
+    width: 360,
+  ),
   Scene(
     'workout-cardio-away',
     page: _page,
@@ -515,6 +531,26 @@ Future<void> _restAway(WidgetTester tester) async {
   await _rest(tester);
   final session = _stores(tester).session;
   await session.selectExercise(session.current!.exercises[2].id);
+}
+
+/// The way back up from the incline press, without a break.
+Future<void> _wayBackUp(WidgetTester tester) async {
+  await _noRest(tester);
+  final session = _stores(tester).session;
+  await session.selectExercise(session.current!.exercises[2].id);
+}
+
+/// The way back down from the bench press, which is done.
+Future<void> _wayBackDown(WidgetTester tester) async {
+  await _noRest(tester);
+  final session = _stores(tester).session;
+  await session.selectExercise(session.current!.exercises.first.id);
+}
+
+Future<void> _wayBackLarge(WidgetTester tester) async {
+  tester.platformDispatcher.textScaleFactorTestValue = 2;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  await _restAway(tester);
 }
 
 /// The rowing machine runs, with the exercise before it in the window.

@@ -170,6 +170,9 @@ abstract final class ZMotion {
   static const sheet = Duration(milliseconds: 250);
   static const fold = Duration(milliseconds: 280);
 
+  /// The name of the running workout turning into the way back.
+  static const wayBack = Duration(milliseconds: 260);
+
   /// How long buttons that changed under the finger ignore taps.
   static const tapGuard = Duration(milliseconds: 500);
   static const card = Duration(milliseconds: 320);

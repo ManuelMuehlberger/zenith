@@ -37,7 +37,7 @@ The testers had the first round of fixes except for #109 (growth rings) and #110
 
 | | What was said | What to compare | State |
 |---|---|---|---|
-| **9** | Browsing makes it hard to find the next planned set | Compare a persistent “Next” mark on the first unfinished row with a tappable “Back to …” in the progress header. Alternate two exercises, revisit a finished one and reorder a third. Neither option should force the order or steal focus. | Sketch I |
+| **9** | Browsing makes it hard to find the next planned set | Compare a persistent “Next” mark on the first unfinished row with a tappable “Back to …” in the progress header. Alternate two exercises, revisit a finished one and reorder a third. Neither option should force the order or steal focus. | Done, #TBD |
 | **4** | The Android live notification looks unfamiliar and lacks cardio progress | Compare compact and expanded versions with Zenith’s cover, elapsed time against the goal, and the same controls as the app. Try running, paused and resting on the lock screen. Investigate delay separately. | Sketch J |
 
 ### Roadmap

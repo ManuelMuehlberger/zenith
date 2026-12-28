@@ -130,6 +130,16 @@ void main() {
       expect((_deckOf(stores).first.moment! as NextSetMoment).rest, isNull);
     });
 
+    test('during a break it is the one with the break', () async {
+      final stores = sample(SampleVariant.running);
+      final session = stores.session;
+      await session.selectExercise(session.current!.exercises[2].id);
+
+      expect(_deckOf(stores).first.name, 'Overhead press');
+      session.skipRest();
+      expect(_deckOf(stores).first.name, 'Incline dumbbell');
+    });
+
     test('changed values and a single set of cardio are named', () async {
       final stores = sample(SampleVariant.running);
       final press = stores.session.current!.exercises[1];

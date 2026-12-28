@@ -186,12 +186,14 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   Future<PastWorkout>? _finishing;
 
   @override
-  RunningWorkout? get current {
+  RunningWorkout? get current => _workout(_currentExerciseId);
+
+  RunningWorkout? _workout(String? currentExerciseId) {
     final session = _service.currentSession;
     if (session == null || !_service.hasActiveSession) return null;
     return runningWorkoutOf(
       session,
-      currentExerciseId: _currentExerciseId,
+      currentExerciseId: currentExerciseId,
       lastLoggedAt: _lastLoggedAt,
       last: _last,
       defaultRestSeconds: _defaultRestSeconds(),
@@ -275,8 +277,13 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   }
 
   ({LiveCard card, CoverSpec cover, bool vibrate, int applied})? _liveCard() {
-    final workout = current;
+    var workout = current;
     if (workout == null) return null;
+    // Until the next set or "Skip" the card is about the break, also after
+    // its end, and not about an exercise that is looked at.
+    workout = _workout(
+      exerciseUp(workout, resting: _lastRest != null, restSetId: _restSetId),
+    )!;
     return (
       card: liveCardOf(
         workout,

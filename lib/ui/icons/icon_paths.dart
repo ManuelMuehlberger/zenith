@@ -24,6 +24,22 @@ final _down = _Art(
     ..lineTo(17, 10),
   width: 2.4,
 );
+final _arrowUp = _Art(
+  Path()
+    ..moveTo(12, 19)
+    ..lineTo(12, 5)
+    ..moveTo(6, 11)
+    ..lineTo(12, 5)
+    ..lineTo(18, 11),
+);
+final _arrowDown = _Art(
+  Path()
+    ..moveTo(12, 5)
+    ..lineTo(12, 19)
+    ..moveTo(6, 13)
+    ..lineTo(12, 19)
+    ..lineTo(18, 13),
+);
 final _add = _Art(
   Path()
     ..moveTo(12, 5)
@@ -551,6 +567,8 @@ _Art _iconArt(ZIcon icon) => switch (icon) {
   ZIcon.back => _back,
   ZIcon.next => _next,
   ZIcon.down => _down,
+  ZIcon.arrowUp => _arrowUp,
+  ZIcon.arrowDown => _arrowDown,
   ZIcon.add => _add,
   ZIcon.less => _less,
   ZIcon.close => _close,

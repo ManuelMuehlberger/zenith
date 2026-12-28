@@ -151,6 +151,36 @@ String? exerciseOfRest(RunningWorkout workout, String? setId) {
       workout.currentExerciseId;
 }
 
+/// The exercise to go on with: that of the break (see [exerciseOfRest]), else
+/// that of the running cardio clock [clockExerciseId], else that of
+/// [lastSetId], the set logged last, while it has open sets, else the
+/// unfinished one that follows. Without that set it is the first unfinished
+/// one. Null before the first logged set and when all is done.
+String? nextExerciseId(
+  RunningWorkout workout, {
+  required String? lastSetId,
+  required bool resting,
+  required String? clockExerciseId,
+}) {
+  final all = workout.exercises;
+  if (!all.any((e) => e.sets.any((s) => s.logged != null))) return null;
+  final open = all.where((e) => !e.isDone);
+  if (open.isEmpty) return null;
+  if (!resting && open.any((e) => e.id == clockExerciseId)) {
+    return clockExerciseId;
+  }
+  final known = all.any((e) => e.sets.any((s) => s.id == lastSetId));
+  return known ? exerciseOfRest(workout, lastSetId) : open.first.id;
+}
+
+/// The exercise that the bar, Home and the live card name: during a break the
+/// one that has it, else the current one.
+String? exerciseUp(
+  RunningWorkout workout, {
+  required bool resting,
+  required String? restSetId,
+}) => resting ? exerciseOfRest(workout, restSetId) : workout.currentExerciseId;
+
 /// Counts from absolute times, so it stays right when the app was suspended.
 class RestTimer {
   const RestTimer({required this.startedAt, required this.endsAt});

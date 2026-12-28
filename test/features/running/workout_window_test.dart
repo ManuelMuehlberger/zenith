@@ -276,6 +276,8 @@ void main() {
     await tester.pump();
     // The row under the card gives up the focus, which takes a frame.
     await tester.pump();
+    // The way back in the header still fades in.
+    await tester.pump(ZMotion.wayBack * 1.1);
 
     expect(tester.hasRunningAnimations, isFalse);
   });

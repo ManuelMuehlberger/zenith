@@ -21,6 +21,7 @@ import 'running_controller.dart';
 import 'running_header.dart';
 import 'title_overlay.dart';
 import 'value_panel.dart';
+import 'way_back.dart';
 import 'window_motion.dart';
 import 'workout_window.dart';
 
@@ -71,6 +72,9 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage>
 
   /// The picker of "Add exercise" is open.
   var _adding = false;
+
+  /// The way back was in the header, so the name comes back with a fade.
+  var _wasAway = false;
 
   @override
   void didChangeDependencies() {
@@ -321,10 +325,14 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage>
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            RunningHeader(
-              height: titles.row,
-              progress: _progress(workout),
-              onFinish: () => askToFinish(context, controller),
+            ValueListenableBuilder(
+              valueListenable: motion.target,
+              builder: (context, aim, _) => RunningHeader(
+                height: titles.row,
+                progress: _progress(workout),
+                onFinish: () => askToFinish(context, controller),
+                middle: _wayBack(workout, aim, rest),
+              ),
             ),
             Expanded(
               child: WorkoutWindow(
@@ -352,16 +360,71 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage>
             ),
           ],
         ),
-        AnimatedBuilder(
-          animation: motion.position,
-          builder: (context, _) => TitleOverlay(
-            workout: workout,
-            sizes: titles,
-            now: controller.stores.now,
-            shown: first == 1 ? 1 : motion.position.value.clamp(0, 1),
-          ),
+        ValueListenableBuilder(
+          valueListenable: motion.target,
+          builder: (context, aim, _) {
+            if (_awayFrom(workout, aim, rest) != null) {
+              _wasAway = true;
+              return const SizedBox.shrink();
+            }
+            return Arrive(
+              animate: _wasAway,
+              from: const Offset(0.94, 0.94),
+              duration: ZMotion.note,
+              curve: Curves.easeOut,
+              alignment: Alignment.topCenter,
+              origin: Offset(0, titles.row / 2),
+              child: AnimatedBuilder(
+                animation: motion.position,
+                builder: (context, _) => TitleOverlay(
+                  workout: workout,
+                  sizes: titles,
+                  now: controller.stores.now,
+                  shown: first == 1 ? 1 : motion.position.value.clamp(0, 1),
+                ),
+              ),
+            );
+          },
         ),
       ],
+    );
+  }
+
+  /// The next exercise while another one is in the window at [aim].
+  SessionExercise? _awayFrom(RunningWorkout workout, int aim, RestTimer? rest) {
+    // Not below the large cover at the start.
+    if (aim == 0) return null;
+    final session = _controller!.session;
+    final next = nextExerciseId(
+      workout,
+      lastSetId: session.restSetId,
+      resting: rest != null,
+      clockExerciseId: session.cardio?.exerciseId,
+    );
+    if (next == workout.exercises.elementAtOrNull(aim - 1)?.id) return null;
+    return workout.exercises.where((e) => e.id == next).firstOrNull;
+  }
+
+  Widget? _wayBack(RunningWorkout workout, int aim, RestTimer? rest) {
+    final next = _awayFrom(workout, aim, rest);
+    if (next == null) return null;
+    final at = workout.exercises.indexOf(next);
+    final session = _controller!.session;
+    return Arrive(
+      from: const Offset(0.72, 1),
+      duration: ZMotion.wayBack,
+      curve: ZMotion.settle,
+      child: WayBack(
+        exercise: next,
+        up: at < aim - 1,
+        now: _controller!.stores.now,
+        rest:
+            rest != null &&
+                exerciseOfRest(workout, session.restSetId) == next.id
+            ? rest
+            : null,
+        onTap: () => _motion!.glideTo(at + 1),
+      ),
     );
   }
 

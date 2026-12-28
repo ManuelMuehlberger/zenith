@@ -12,6 +12,7 @@ import 'package:zenith/features/running/keep_awake.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
 import 'package:zenith/features/running/set_fields.dart';
 import 'package:zenith/features/running/value_panel.dart';
+import 'package:zenith/ui/icons.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'running_harness.dart';
@@ -344,5 +345,23 @@ void main() {
 
     expect(find.text('All sets done'), findsWidgets);
     await running.expireNotes();
+  });
+
+  testWidgets('the arrow of the way back follows a moved exercise', (
+    tester,
+  ) async {
+    final running = await Running.pump(tester);
+    await running.tap('Incline dumbbell');
+    final incline = running.named('Incline dumbbell').id;
+    expect(find.bySemanticsLabel('Push day'), findsNothing);
+
+    // Behind the next one in the list.
+    await running.stores.session.moveExercise(incline, 0);
+    await tester.pumpAndSettle();
+
+    final arrow = find.byWidgetPredicate(
+      (w) => w is ZGlyph && w.icon == ZIcon.arrowDown,
+    );
+    expect(arrow, findsOneWidget);
   });
 }
