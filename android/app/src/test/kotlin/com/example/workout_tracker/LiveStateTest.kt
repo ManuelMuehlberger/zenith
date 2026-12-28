@@ -144,6 +144,12 @@ class LiveStateTest {
     }
 
     @Test
+    fun `a card of the version before has no sound`() {
+        assertFalse(LiveState.of(changed { remove("sound") }).sounds)
+        assertTrue(LiveState.of(changed { put("sound", true) }).sounds)
+    }
+
+    @Test
     fun `a card of the version before has no reminder`() {
         assertNull(LiveState.of(changed { remove("remind") }).reminder)
     }

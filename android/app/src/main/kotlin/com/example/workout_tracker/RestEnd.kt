@@ -40,11 +40,16 @@ object RestEnd {
         LiveStore.get(context)?.let { announce(context, it, now) }
     }
 
-    /** Vibrates once for each rest. The app itself does not on Android. */
+    /** Vibrates and sounds once for each rest. The app itself does neither on Android. */
     fun announce(context: Context, state: LiveState, now: Long) {
         val end = state.unannounced(now) ?: return
         LiveStore.change(context, state.announced(end))
-        if (now - end > LATE_MILLIS || !state.vibrates) return
+        if (now - end > LATE_MILLIS) return
+        if (state.sounds) RestSound.play(context)
+        if (state.vibrates) vibrate(context)
+    }
+
+    private fun vibrate(context: Context) {
         context.getSystemService(Vibrator::class.java).vibrate(
             VibrationEffect.createWaveform(longArrayOf(0, 250, 150, 250), -1),
             VibrationAttributes.createForUsage(VibrationAttributes.USAGE_NOTIFICATION),

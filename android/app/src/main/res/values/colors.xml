@@ -4,4 +4,10 @@
     <color name="zenith_page">#EFF0ED</color>
     <!-- ZColors.training -->
     <color name="zenith_training">#FF5330</color>
+    <!-- The live card is dark on every phone: ZColors.ink, white on it, and
+         ZColors.trainingDark behind a rest or a cardio time. -->
+    <color name="zenith_ink">#141515</color>
+    <color name="zenith_on_ink">#FFFFFF</color>
+    <color name="zenith_soft_on_ink">#C9CCC7</color>
+    <color name="zenith_rest">#B92F0E</color>
 </resources>

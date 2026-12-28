@@ -395,6 +395,7 @@ void main() {
       'platesOffKg',
       'platesOffLb',
       'dumbbellsKg',
+      'restSound',
       'dumbbellsLb',
       'loadsPlates',
       'coverImage',

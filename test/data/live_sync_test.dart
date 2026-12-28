@@ -27,7 +27,14 @@ CoverSpec _cover([CoverColor color = CoverColor.steel]) => CoverSpec(
 
 void main() {
   late FakePhone phone;
-  late ({LiveCard card, CoverSpec cover, bool vibrate, int applied})? now;
+  late ({
+    LiveCard card,
+    CoverSpec cover,
+    bool vibrate,
+    bool sound,
+    int applied,
+  })?
+  now;
   late List<LiveTap> applied;
   Object? refusal;
 
@@ -49,6 +56,7 @@ void main() {
     card: _card(title),
     cover: cover ?? _cover(),
     vibrate: true,
+    sound: false,
     applied: 2,
   );
 

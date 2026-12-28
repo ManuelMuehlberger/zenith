@@ -63,6 +63,7 @@ class UserData {
   final int weeklyGoal;
   final int restSeconds;
   final bool vibrate;
+  final bool restSound;
 
   final bool restTimer;
 
@@ -87,6 +88,7 @@ class UserData {
     this.weeklyGoal = 3,
     this.restSeconds = 120,
     this.vibrate = true,
+    this.restSound = false,
     this.restTimer = true,
     this.plateColours = 'zenith',
     List<double> platesOffKg = const [15],
@@ -110,6 +112,7 @@ class UserData {
       'weeklyGoal': weeklyGoal,
       'restSeconds': restSeconds,
       'vibrate': vibrate ? 1 : 0,
+      'restSound': restSound ? 1 : 0,
       'restTimer': restTimer ? 1 : 0,
       'plateColours': plateColours,
       'platesOffKg': platesOffKg.join(','),
@@ -131,6 +134,7 @@ class UserData {
       weeklyGoal: map['weeklyGoal'] as int? ?? 3,
       restSeconds: map['restSeconds'] as int? ?? 120,
       vibrate: map['vibrate'] != 0,
+      restSound: map['restSound'] == 1,
       restTimer: map['restTimer'] != 0,
       plateColours: _readNullableString(map, 'plateColours') ?? 'zenith',
       platesOffKg: _readSizes(map, 'platesOffKg', missing: '15'),
@@ -150,6 +154,7 @@ class UserData {
     int? weeklyGoal,
     int? restSeconds,
     bool? vibrate,
+    bool? restSound,
     bool? restTimer,
     String? plateColours,
     List<double>? platesOffKg,
@@ -167,6 +172,7 @@ class UserData {
       weeklyGoal: weeklyGoal ?? this.weeklyGoal,
       restSeconds: restSeconds ?? this.restSeconds,
       vibrate: vibrate ?? this.vibrate,
+      restSound: restSound ?? this.restSound,
       restTimer: restTimer ?? this.restTimer,
       plateColours: plateColours ?? this.plateColours,
       platesOffKg: platesOffKg ?? this.platesOffKg,

@@ -51,7 +51,13 @@ enum LiveCenter {
     let content = UNMutableNotificationContent()
     content.title = current.card.restOver
     content.body = current.step.alert
-    content.sound = current.card.vibrate ? .default : nil
+    // iOS has no vibration without a sound, and none that can be switched off
+    // for a sound: the settings of the phone decide that.
+    if current.card.sound == true {
+      content.sound = UNNotificationSound(named: UNNotificationSoundName(RestSound.file))
+    } else {
+      content.sound = current.card.vibrate ? .default : nil
+    }
     let trigger = UNTimeIntervalNotificationTrigger(
       timeInterval: Double(rest.end - now) / 1000, repeats: false)
     // Without permission this fails, and there is nothing to do about it.

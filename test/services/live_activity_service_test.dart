@@ -102,6 +102,16 @@ void main() {
     expect(platform, ['HapticFeedback.vibrate']);
   });
 
+  test('plays the sound of a rest itself only on iPhone', () async {
+    answer((call) async => null);
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    await service.playRestEnd();
+    expect(calls, isEmpty);
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    await service.playRestEnd();
+    expect(calls.single.method, 'playRestEnd');
+  });
+
   test('without a live card nothing happens', () async {
     service.listen(onTapped: () {}, onOpened: (_) => fail('nobody told'));
 

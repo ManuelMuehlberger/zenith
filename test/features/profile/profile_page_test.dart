@@ -81,7 +81,7 @@ void main() {
     await pumpProfile(
       tester,
       storesWith(health: health),
-      const Size(390, 1200),
+      const Size(390, 1300),
     );
     expect(find.text('Apple Health'), findsNothing);
 
@@ -133,6 +133,18 @@ void main() {
     expect(stores.profile.profile!.vibrate, isFalse);
   });
 
+  testWidgets('switches the sound on, which is off at first', (tester) async {
+    final stores = sampleStores();
+    await pumpProfile(tester, stores);
+    expect(stores.profile.profile!.restSound, isFalse);
+
+    await tester.tap(find.text('Sound when rest ends'));
+    await tester.pumpAndSettle();
+
+    expect(stores.profile.profile!.restSound, isTrue);
+    expect(stores.profile.profile!.vibrate, isTrue);
+  });
+
   testWidgets('hides the rest settings while the rest timer is off', (
     tester,
   ) async {
@@ -145,6 +157,7 @@ void main() {
     expect(stores.profile.profile!.restTimer, isFalse);
     expect(find.text('Rest between sets'), findsNothing);
     expect(find.text('Vibrate when rest ends'), findsNothing);
+    expect(find.text('Sound when rest ends'), findsNothing);
     await tester.tap(find.text('Rest timer'));
     await tester.pumpAndSettle();
     expect(find.text('2:00'), findsOneWidget);

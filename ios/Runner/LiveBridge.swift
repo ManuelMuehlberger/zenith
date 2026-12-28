@@ -69,6 +69,9 @@ final class LiveBridge {
             if granted { Task { await LiveCenter.refresh() } }
           }
         }
+      case "playRestEnd":
+        RestSound.play()
+        result(nil)
       case "openedWith":
         hasAsked = true
         result(target?.rawValue)

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The closed live card, also on the lock screen: 48 dp are all there are.
+     The sizes of the text are set in LiveCard.kt. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/live_root"
+    android:layout_width="match_parent"
+    android:layout_height="48dp"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <Chronometer
+            android:id="@+id/live_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:includeFontPadding="false"
+            android:singleLine="true"
+            android:textColor="@color/zenith_on_ink"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/live_big"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:singleLine="true"
+            android:textColor="@color/zenith_on_ink"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/live_line"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:singleLine="true"
+            android:textColor="@color/zenith_soft_on_ink" />
+    </LinearLayout>
+
+    <Button
+        android:id="@+id/live_first"
+        android:layout_width="wrap_content"
+        android:layout_height="44dp"
+        android:layout_marginStart="8dp"
+        android:minWidth="76dp"
+        android:minHeight="0dp"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="0dp"
+        android:singleLine="true"
+        android:stateListAnimator="@null"
+        android:textAllCaps="false"
+        android:textStyle="bold" />
+</LinearLayout>

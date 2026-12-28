@@ -63,6 +63,8 @@ struct LiveCard: Decodable {
   let steps: [Step]
   let applied: Int
   let vibrate: Bool
+  /// Missing on a card of the version before.
+  let sound: Bool?
   let cover: String?
 
   /// Nil if another version of the app wrote it.
