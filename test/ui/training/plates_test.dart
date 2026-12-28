@@ -105,6 +105,20 @@ void main() {
     );
   });
 
+  test('the small Zenith plates are greys, lighter for the lighter plate', () {
+    expect(
+      [
+        for (final size in [5.0, 2.5, 1.25])
+          plateLook(PlateColours.zenith, size, WeightUnit.kg),
+      ],
+      const [
+        (Color(0xFF5B615E), Color(0xFFFFFFFF)),
+        (Color(0xFFA9AEAB), Color(0xFF141515)),
+        (Color(0xFFF6F7F5), Color(0xFF141515)),
+      ],
+    );
+  });
+
   test('15 kg has its own colour, and pounds keep theirs', () {
     expect(plateLook(PlateColours.zenith, 15, WeightUnit.kg), (
       const Color(0xFFB92F0E),

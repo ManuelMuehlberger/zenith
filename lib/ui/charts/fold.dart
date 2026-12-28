@@ -1,13 +1,17 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
-/// The most a long break takes across a chart that folds it.
+/// The most a long break takes across a chart that folds it. A break of one
+/// exercise or of the lifting alone fills its whole gap instead.
 const foldWidth = 46.0;
 
 /// The least height of a fold between low bars or points, so that its pleats
 /// are seen.
 const foldLeast = 20.0;
 
-const _pleats = 4;
+/// A wider fold has more pleats of about this width.
+const _pleatWide = foldWidth / 4;
 
 /// How far a pleat goes in at its inner edge.
 const _depth = 8.0;
@@ -25,7 +29,9 @@ void paintFold(
   double? to,
 }) {
   final (left, right) = (from ?? rect.top, to ?? rect.top);
-  final wide = rect.width / _pleats;
+  // An even number, so that both edges lie flat.
+  final pleats = math.max(4, 2 * (rect.width / (2 * _pleatWide)).round());
+  final wide = rect.width / pleats;
   final stroke = Paint()
     ..style = PaintingStyle.stroke
     ..strokeWidth = 2
@@ -33,12 +39,12 @@ void paintFold(
   Offset edge(int pleat, {required bool top}) {
     final inner = pleat.isOdd ? _depth : 0.0;
     final y = top
-        ? left + (right - left) * pleat / _pleats + inner
+        ? left + (right - left) * pleat / pleats + inner
         : rect.bottom - inner;
     return Offset(rect.left + pleat * wide, y);
   }
 
-  for (var pleat = 0; pleat < _pleats; pleat++) {
+  for (var pleat = 0; pleat < pleats; pleat++) {
     final (a, b) = (edge(pleat, top: true), edge(pleat + 1, top: true));
     final path = Path()
       ..addPolygon([

@@ -213,4 +213,43 @@ void main() {
     await _at(tester, 'Every time', 0.5);
     expect(find.text('50th time'), findsNothing);
   });
+
+  testWidgets('a pause in lifting keeps every time without weight', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await _pump(tester, stores: _stores(benchPause()));
+    expect(find.textContaining('Wed 16 Dec, 52'), findsOneWidget);
+
+    final bars = tester.getSemantics(find.bySemanticsLabel('Every time'));
+    for (var i = 0; i < 4; i++) {
+      bars.owner!.performAction(bars.id, SemanticsAction.decrease);
+      await tester.pumpAndSettle();
+    }
+
+    expect(find.text('25 min'), findsOneWidget);
+    expect(find.text('Wed 18 Nov, without weights'), findsOneWidget);
+    expect(
+      _valueOf(tester, 'Every time'),
+      'Wed 18 Nov, 25 min, without weights',
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('a few times without weight are no pause', (tester) async {
+    await _pump(
+      tester,
+      stores: _stores([
+        for (var i = 0; i < 4; i++)
+          timeOf(DateTime(2026, 12, 16 - (3 - i) * 7, 17), {
+            if (i != 2) bench: lifted(40, const [8]),
+            rower: rowed(600),
+          }, id: 't$i'),
+      ]),
+      workoutId: 't2',
+    );
+
+    expect(find.textContaining('without weights'), findsNothing);
+    expect(find.text('1 set'), findsOneWidget);
+  });
 }

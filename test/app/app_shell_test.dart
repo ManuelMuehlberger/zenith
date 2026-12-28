@@ -371,6 +371,8 @@ void main() {
     expect(find.text('119'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Keep training'));
+    await tester.pumpAndSettle();
     expect(find.byType(RunningWorkoutPage), findsOneWidget);
     expect(stores.session.current, isNotNull);
   });
@@ -499,6 +501,8 @@ void main() {
 
       expect(find.byType(FinishPage), findsOneWidget);
       await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Keep training'));
       await tester.pumpAndSettle();
       expect(find.byType(RunningWorkoutPage), findsOneWidget);
     });

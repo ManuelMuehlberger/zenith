@@ -53,7 +53,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('opens a day of the calendar, two of them the history', (
+  testWidgets('opens a day of the calendar, two of them in a sheet', (
     tester,
   ) async {
     final stores = sampleStores();
@@ -77,8 +77,9 @@ void main() {
 
     await repeatToday(stores, stores.history.workouts.first);
     await show();
-    await tap(tester, RegExp(r'Tue 22 December'));
-    expect(history, 1);
+    await tap(tester, RegExp('^Tuesday 22 December, .* and '));
+    expect(find.textContaining('2 workouts, '), findsOneWidget);
+    expect(history, 0);
     expect(opened, hasLength(1));
   });
 

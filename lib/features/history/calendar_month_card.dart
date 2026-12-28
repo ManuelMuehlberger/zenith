@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/cover_spec.dart';
@@ -7,11 +5,10 @@ import '../../domain/history.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/charts.dart';
-import '../../ui/cover.dart';
+import '../../ui/day_covers.dart';
 import '../../ui/surfaces.dart';
 import 'history_data.dart';
 import 'month_title.dart';
-import 'workout_row.dart';
 
 const _coverSize = 42.0;
 
@@ -34,10 +31,10 @@ class CalendarMonthCard extends StatelessWidget {
   final DateTime today;
   final ValueChanged<String> onWorkout;
 
-  /// The workouts of each day, newest first.
+  /// The workouts of each day, the earliest first.
   Map<DateTime, List<PastWorkout>> get _days {
     final days = <DateTime, List<PastWorkout>>{};
-    for (final workout in month.workouts) {
+    for (final workout in inDayOrder(month.workouts)) {
       days
           .putIfAbsent(DateUtils.dateOnly(workout.startedAt), () => [])
           .add(workout);
@@ -46,52 +43,32 @@ class CalendarMonthCard extends StatelessWidget {
   }
 
   /// One workout opens at once, several are offered in a sheet.
-  void _open(BuildContext context, List<PastWorkout> workouts) {
-    if (workouts.length == 1) return onWorkout(workouts.single.id);
-    unawaited(
-      showZSheet<void>(
-        context,
-        title: dayText(workouts.first.startedAt, today),
-        builder: (sheet) => Column(
-          children: [
-            for (final workout in workouts)
-              WorkoutRow(
-                workout,
-                subtitle: timeOfDayText(workout.startedAt),
-                onTap: () {
-                  Navigator.of(sheet).pop();
-                  onWorkout(workout.id);
-                },
-              ),
-          ],
-        ),
-      ),
-    );
-  }
+  void _open(BuildContext context, List<PastWorkout> workouts) =>
+      workouts.length == 1
+      ? onWorkout(workouts.single.id)
+      : showDaySheet(
+          context,
+          workouts: workouts,
+          today: today,
+          onWorkout: onWorkout,
+        );
 
-  Widget _cover(BuildContext context, PastWorkout workout) => DecoratedBox(
-    // The thin edge that sets a white cover off from the card.
-    decoration: ShapeDecoration(
-      shape: RoundedRectangleBorder(
-        side: BorderSide(
-          color: context.z.ink.withValues(alpha: 0.06),
-          strokeAlign: BorderSide.strokeAlignOutside,
-        ),
-        borderRadius: const BorderRadius.all(Radius.circular(_coverSize / 4)),
-      ),
-    ),
-    child: WorkoutCover(workout.cover, size: _coverSize),
+  Widget _covers(BuildContext context, List<PastWorkout> workouts) => DayCovers(
+    [for (final workout in workouts) workout.cover],
+    size: _coverSize,
+    ground: context.z.card,
+    edge: context.z.ink.withValues(alpha: 0.06),
   );
 
-  /// The first workout of a day, or the first one that is chosen. A day
-  /// without one is dimmed.
+  /// The covers of a day. With one workout chosen above, only its own, and a
+  /// day without it is dimmed.
   Widget _day(BuildContext context, List<PastWorkout> workouts) {
     final only = this.only;
-    if (only == null) return _cover(context, workouts.first);
+    if (only == null) return _covers(context, workouts);
     final chosen = workouts.where((w) => only.contains(w.id)).firstOrNull;
     return chosen == null
-        ? Opacity(opacity: _dimmed, child: _cover(context, workouts.first))
-        : _cover(context, chosen);
+        ? Opacity(opacity: _dimmed, child: _covers(context, workouts))
+        : _covers(context, [chosen]);
   }
 
   @override
@@ -116,10 +93,10 @@ class CalendarMonthCard extends StatelessWidget {
                 ZCalendarDay(
                   date: date,
                   cover: _day(context, workouts),
-                  label: [
-                    calendarDayText(date, today),
-                    for (final workout in workouts) workout.name,
-                  ].join(', '),
+                  label: workouts.length == 1
+                      ? '${calendarDayText(date, today)}, '
+                            '${workouts.single.name}'
+                      : '${longDayText(date, today)}, ${dayNames(workouts)}',
                 ),
             ],
             onTap: (date) => _open(context, days[DateUtils.dateOnly(date)]!),

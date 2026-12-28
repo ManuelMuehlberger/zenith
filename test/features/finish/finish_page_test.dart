@@ -103,6 +103,93 @@ void main() {
     await page.expireNotes();
   });
 
+  testWidgets('back asks whether the workout is done', (tester) async {
+    final page = await Finishing.pump(tester);
+    final sets = page.stores.session.current!.exercises
+        .expand((e) => e.sets)
+        .where((s) => s.logged != null)
+        .length;
+
+    for (final back in [
+      () => page.tap('Back'),
+      () async {
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+      },
+      () async {
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+      },
+    ]) {
+      await back();
+      expect(find.text('Is Push day done?'), findsOneWidget);
+      expect(find.text('19 minutes, $sets sets'), findsOneWidget);
+      // Closing it stays on the page.
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(find.text('Is Push day done?'), findsNothing);
+      expect(find.byType(FinishPage), findsOneWidget);
+    }
+  });
+
+  testWidgets('back puts an open keyboard away first', (tester) async {
+    final page = await Finishing.pump(tester);
+    await page.tap('Add a note');
+    await tester.showKeyboard(find.byType(TextField));
+    await tester.pump();
+
+    await page.tap('Back');
+    expect(find.text('Is Push day done?'), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('Is Push day done?'), findsOneWidget);
+  });
+
+  testWidgets('"Save and close" saves as Done does', (tester) async {
+    final page = await Finishing.pump(tester);
+    final before = page.stores.history.workouts.length;
+    await page.tap('Good');
+
+    await page.tap('Back');
+    await page.tap('Save and close');
+
+    expect(page.stores.history.workouts, hasLength(before + 1));
+    expect(page.stores.history.workouts.first.mood, 4);
+    expect(page.stores.session.current, isNull);
+    expect(find.byType(FinishPage), findsNothing);
+  });
+
+  testWidgets('discarding from back asks once more', (tester) async {
+    final page = await Finishing.pump(tester);
+    final before = page.stores.history.workouts.length;
+
+    await page.tap('Back');
+    await page.tap('Discard workout');
+    expect(find.textContaining('logged set'), findsOneWidget);
+    await page.tap('Keep going');
+    expect(find.byType(FinishPage), findsOneWidget);
+    expect(page.stores.session.current, isNotNull);
+
+    await page.tap('Back');
+    await page.tap('Discard workout');
+    await page.tap('Discard workout');
+
+    expect(page.stores.session.current, isNull);
+    expect(page.stores.history.workouts, hasLength(before));
+    expect(find.byType(FinishPage), findsNothing);
+  });
+
+  testWidgets('on the iPhone a swipe from the left edge asks too', (
+    tester,
+  ) async {
+    await Finishing.pump(tester);
+
+    await tester.flingFrom(const Offset(5, 500), const Offset(200, 0), 1000);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Is Push day done?'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   testWidgets('back loses nothing and does not play again', (tester) async {
     final page = await Finishing.pump(tester);
     await page.tap('Workout time, 19 minutes, change');

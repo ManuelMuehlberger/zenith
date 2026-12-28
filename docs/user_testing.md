@@ -30,7 +30,7 @@ The testers had the first round of fixes except for #109 (growth rings) and #110
 | **7** | The cable stack clicks between plates and overshoots | Keep the drag distance and feedback on taps. Click when the visible plate at the pin changes, including during glide. Release glides at most three more plates. Try slow reversals and fast flicks on a phone. | Done, #118 and #121 |
 | **10** | The Pixel 10 lags opening and closing weight sheets and runs down quickly | Stop redrawing a held stack once it settles. Measure the rest on a phone, including opening and closing. | First step, #114 |
 | **11** | A bike ride at each end was missing from the offer to change the plan | A test with a saved plan offers both logged rides and saves them in order. An unlogged ride is omitted. If it recurs, capture how the workout started, whether Done logged each ride, and whether more changes were collapsed. | Checked in sample stores, #112 |
-| **12** | Missing folds in a workout’s progress | A long gap folds both the bars and the exercise lines. An exercise can also have its own break. Scrubbing should still pick the same session in both. | Done, #117 and #120 |
+| **12** | Missing folds in a workout’s progress | A long gap folds both the bars and the exercise lines. An exercise can also have its own break. Scrubbing should still pick the same session in both. | Done, #117, #120 and #126 |
 | **13** | Home suggests the workout on “Done for today” | No plan done today is suggested again that day, also under “Week complete”. Match the plan by id. Leave other plans available, even ones with the same name. | Done, #111 |
 
 ### Interactive sketches
@@ -42,7 +42,7 @@ The testers had the first round of fixes except for #109 (growth rings) and #110
 
 ### Roadmap
 
-The timer text and existing folds stay in place. Revisit **1** (striped cardio progress), **2** (continuous rest progress) and **12** (fold width and cardio-only sessions) in [later ideas](roadmap.md#5-later-ideas).
+The timer text stays in place. Revisit **1** (striped cardio progress) and **2** (continuous rest progress) in [later ideas](roadmap.md#5-later-ideas).
 
 See [phone checks](roadmap.md#2-tries-on-real-phones) for **4** (timing) and **10** (performance), and [later ideas](roadmap.md#5-later-ideas) for **3** (removing equipment icons) and **8** (optional rest sounds).
 
@@ -79,7 +79,7 @@ First round with the redesigned app on a phone, partly with the made up history 
 |---|---|---|---|
 | **17** | The achievement on the finish page should be clickable | A tap opens the medal | Done, #105 |
 | **18** | Add perceived exertion | | Later |
-| **19** | Going back opens the active workout again, although it was finished | Needs a decision what Back means there | Sketch C |
+| **19** | Going back opens the active workout again, although it was finished | Back asks "Is Push day done?": save and close, keep training or discard | Done, #126 |
 | **20** | While typing the note, "Done" moves above the keyboard and looks as if it ends typing. It saves and closes the page | "Done" is not there while the keyboard is open | Done, #105 |
 
 ### Home, calendar and achievements
@@ -89,14 +89,14 @@ First round with the redesigned app on a phone, partly with the made up history 
 | **2** | Hold the workout card on Home to edit or delete the workout | Holding opens a menu | Done, #105 |
 | **3** | The workout cards on Home scrolled very fast and it was hard to stop at one. Once, after generating debug data, gone after a restart | Found: the row kept stopping at the number of cards from before. Same mistake after any change of the number of cards | Done, #105 |
 | **4** | "Times your body weight" is unclear | Clearer title and a line that explains it | Done, #105 |
-| **21** | Two workouts on one day should be supported everywhere | Two are stored and counted today, the calendar shows both covers small and opens History. Needs a sketch for all places | Sketch D |
-| **27** | Are special workouts gold in the calendar page, as on Home? | No. On Home only the newest 50th workout is gold, for seven days. Gold is kept rare on purpose, so this is a decision | Sketch D |
+| **21** | Two workouts on one day should be supported everywhere | Every calendar shows the two covers one in front of the other, the dots on Home a ring. A tap offers both | Done, #126 |
+| **27** | Are special workouts gold in the calendar page, as on Home? | No. On Home only the newest 50th workout is gold, for seven days. Gold is kept rare on purpose | Decided: stays as it is for now |
 
 ### Volume, Strength and the figure
 
 | | What was said | What we do | State |
 |---|---|---|---|
-| **22** | The trapezius should show a little on the front, and forearms should be there too | Forearms are the eleventh muscle, on both figures and both sides, and the trapezius on the front is part of Back | Done, #TBD |
+| **22** | The trapezius should show a little on the front, and forearms should be there too | Forearms are the eleventh muscle, on both figures and both sides, and the trapezius on the front is part of Back | Done, #126 |
 | **23** | On "All" the body is orange to red, the muscles beside it grey to black | Both use the same colours | Done, #105 |
 | **24** | The growth rings of Strength on 7 days: ten muscles around the average of the last 8 weeks | Done, #109 |
 | **25** | The bars beside the muscles on 4 weeks are unclear: is it the grey or the orange one? | The key names both, and an info button explains them | Done, #105 |
@@ -110,15 +110,13 @@ First round with the redesigned app on a phone, partly with the made up history 
 
 | | What was said | What we do | State |
 |---|---|---|---|
-| **1** | The colours of the 1.25, 2.5 and 5 kg plates are confusing | New colours to choose from, seen on the bar | Sketch A |
+| **1** | The colours of the 1.25, 2.5 and 5 kg plates are confusing | In the Zenith colours they are grey now, the lighter the plate, the lighter the grey | Done, #126 |
 | **33** | Widgets for the home screen | | Later |
 
 ### Sketches to make
 
 | | What | Points | How much |
 |---|---|---|---|
-| **A** | The bar: colours of the small plates, taking plates off, less than the bar, bars of other weights | 1, 12, 14 | Medium |
-| **C** | What Back does on the finish page | 19 | Small |
-| **D** | Two workouts on a day, and gold in the calendar | 21, 27 | Medium |
+| **A** | The bar: taking plates off, less than the bar, bars of other weights | 12, 14 | Medium |
 | **E** | Trapezius on the front, forearms | 22 | Medium |
 | **H** | A page for the weight lifted | 31 | Medium |

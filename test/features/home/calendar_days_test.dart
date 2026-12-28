@@ -21,11 +21,10 @@ void main() {
     expect(workoutsInMonth(history, DateTime(2026, 10)), 0);
   });
 
-  testWidgets('a day opens its workout, two on one day open the history', (
+  testWidgets('a day opens its workout, two on one day are offered', (
     tester,
   ) async {
     final opened = <String>[];
-    var histories = 0;
     await pumpPart(
       tester,
       ZCard(
@@ -36,22 +35,36 @@ void main() {
           today: today,
           history: history,
           onWorkout: opened.add,
-          onHistory: () => histories++,
         ),
       ),
     );
 
-    expect(find.byType(WorkoutCover), findsNWidgets(2));
-    expect(tester.getSize(find.byType(WorkoutCover).first).width, 42);
+    // Two covers on the second, the earlier one in front at the lower left.
+    final covers = find.byType(WorkoutCover);
+    expect(covers, findsNWidgets(3));
+    final sizes = [for (var i = 0; i < 3; i++) tester.getSize(covers.at(i))];
+    // 26, 28 and 40 of 40, in the 42 of the calendar.
+    for (final (i, width) in [27.3, 29.4, 42.0].indexed) {
+      expect(sizes[i].width, closeTo(width, .01));
+    }
+    expect(
+      tester.getTopLeft(covers.at(1)).dx,
+      lessThan(tester.getTopLeft(covers.at(0)).dx),
+    );
     // The open calendar keeps its rows of 48.
     expect(tester.widget<ZCalendar>(find.byType(ZCalendar)).compact, isFalse);
     await tester.tap(find.bySemanticsLabel('Today, Push day'));
     await tester.tap(
-      find.bySemanticsLabel('Wednesday 2 December, Pull day, Run'),
+      find.bySemanticsLabel('Wednesday 2 December, Pull day and Run'),
     );
+    await tester.pumpAndSettle();
 
     expect(opened, ['today']);
-    expect(histories, 1);
+    expect(find.text('Wed 2 December'), findsOneWidget);
+    expect(find.textContaining('2 workouts, '), findsOneWidget);
+    await tester.tap(find.text('Run'));
+    await tester.pumpAndSettle();
+    expect(opened, ['today', 'late']);
   });
 
   testWidgets('the gold day is chosen first, where it can be', (tester) async {
@@ -67,7 +80,6 @@ void main() {
           goldDay: GoldDay(day: DateTime(2026, 12, 22), number: 50),
           onDay: () => chosen++,
           onWorkout: (_) => fail('opened'),
-          onHistory: () {},
         ),
       ),
     );
