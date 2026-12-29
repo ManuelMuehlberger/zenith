@@ -20,8 +20,10 @@ LiftLayout _layout(
   bool picked = false,
   double width = 330,
   double scale = 1,
+  int? breakDays,
 }) => LiftLayout(
   points: points,
+  breakDays: breakDays,
   today: today,
   size: Size(width, 184),
   shown: shown ?? points.length - 1,
@@ -426,5 +428,12 @@ void main() {
 
     expect(layout.folds, isEmpty);
     expect(layout.breakAfter(0), isNull);
+  });
+
+  test('folds by the given days, else by its own workouts', () {
+    final points = [_point(164, 105), _point(2, 110)];
+
+    expect(_layout(points).folds, isEmpty);
+    expect(_layout(points, breakDays: 42).folds.single.text, '5 months off');
   });
 }

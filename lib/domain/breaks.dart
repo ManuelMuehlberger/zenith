@@ -28,15 +28,22 @@ class TimeBreak {
   bool holds(DateTime day) => day.isAfter(from) && day.isBefore(to);
 }
 
-/// The breaks between [dates], oldest first, and after the last one up to
-/// [today]. Six weeks are a break, unless entries are always that rare. Half a
-/// year is one in any case.
-List<TimeBreak> breaksIn(List<DateTime> dates, DateTime today) {
+/// The days that make a break for something done on [dates], oldest first: six
+/// weeks, unless entries are always that rare. Half a year is one in any case.
+int breakDays(List<DateTime> dates) {
   final gaps = [
     for (var i = 1; i < dates.length; i++) daysBetween(dates[i - 1], dates[i]),
   ]..sort();
-  final usual = gaps.isEmpty ? 0 : gaps[gaps.length ~/ 2];
-  final least = math.min(182, math.max(42, 4 * usual));
+  // The shorter one of two, as the longer one can be the break itself.
+  final usual = gaps.isEmpty ? 0 : gaps[(gaps.length - 1) ~/ 2];
+  return math.min(182, math.max(42, 4 * usual));
+}
+
+/// The breaks between [dates], oldest first, and after the last one up to
+/// [today]. Where [dates] are only some of all entries, [least] is the
+/// [breakDays] of all of them.
+List<TimeBreak> breaksIn(List<DateTime> dates, DateTime today, {int? least}) {
+  final days = least ?? breakDays(dates);
   return [
     for (var i = 0; i < dates.length; i++)
       TimeBreak(
@@ -44,5 +51,5 @@ List<TimeBreak> breaksIn(List<DateTime> dates, DateTime today) {
         from: dates[i],
         to: i + 1 < dates.length ? dates[i + 1] : today,
       ),
-  ].where((rest) => rest.days >= least).toList();
+  ].where((rest) => rest.days >= days).toList();
 }

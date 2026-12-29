@@ -24,12 +24,14 @@ Future<List<int?>> _pump(
   int? selected,
   double textScale = 1,
   List<LiftPoint>? points,
+  int? breakDays,
 }) async {
   final picked = <int?>[];
   await pumpZ(
     tester,
     ExerciseChart(
       points: points ?? _points,
+      breakDays: breakDays,
       today: today,
       shown: selected ?? 3,
       selected: selected,
@@ -196,5 +198,22 @@ void main() {
         ..path(color: ZColors.dark.onAccent)
         ..path(color: ZColors.dark.onNight),
     );
+  });
+
+  testWidgets('folds anew when other days make a break', (tester) async {
+    int folds() => tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((paint) => paint.painter)
+        .whereType<LiftPainter>()
+        .single
+        .layout
+        .folds
+        .length;
+
+    // Thirty days lie between the workouts.
+    await _pump(tester);
+    expect(folds(), 0);
+    await _pump(tester, breakDays: 30);
+    expect(folds(), 3);
   });
 }

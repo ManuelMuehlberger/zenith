@@ -20,6 +20,7 @@ class ExerciseChart extends StatefulWidget {
     required this.describe,
     required this.semanticLabel,
     this.condense = false,
+    this.breakDays,
     super.key,
   });
 
@@ -37,6 +38,10 @@ class ExerciseChart extends StatefulWidget {
 
   /// Draws the best of each period where there is no room for every workout.
   final bool condense;
+
+  /// From how many days on a time without the exercise is folded, judged by all
+  /// workouts. Null judges by [points] alone.
+  final int? breakDays;
 
   static const double _height = 184;
 
@@ -59,7 +64,7 @@ class ExerciseChart extends StatefulWidget {
 
 class _ExerciseChartState extends State<ExerciseChart> {
   LiftLayout? _layout;
-  (double, DateTime, TextScaler, bool, String)? _made;
+  (double, DateTime, TextScaler, bool, int?, String)? _made;
   List<LiftPoint> _points = const [];
 
   /// The colour does not change the size.
@@ -85,6 +90,7 @@ class _ExerciseChartState extends State<ExerciseChart> {
       widget.today,
       scaler,
       widget.condense,
+      widget.breakDays,
       widget.stepText(widget.points.first.step, long: true),
     );
     final known = _layout;
@@ -106,6 +112,7 @@ class _ExerciseChartState extends State<ExerciseChart> {
       text: stepText,
       measure: (text, {required bold}) => _measure(text, scaler, bold: bold),
       condense: widget.condense,
+      breakDays: widget.breakDays,
     );
   }
 

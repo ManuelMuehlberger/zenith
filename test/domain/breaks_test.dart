@@ -23,6 +23,19 @@ void main() {
     expect(_breaks([182, 0]).single.days, 182);
   });
 
+  test('one long break among a few entries is not what is usual', () {
+    expect(_breaks([173, 164, 2]).single.after, 1);
+  });
+
+  test('some of the entries are judged by all of them', () {
+    final some = [
+      for (final ago in [164, 2]) _today.subtract(Duration(days: ago)),
+    ];
+
+    expect(breaksIn(some, _today), isEmpty);
+    expect(breaksIn(some, _today, least: 42).single.days, 162);
+  });
+
   test('says how long it was', () {
     String text(int days) => TimeBreak(
       after: 0,
