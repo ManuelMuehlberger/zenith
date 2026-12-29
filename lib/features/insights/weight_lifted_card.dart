@@ -9,25 +9,32 @@ import '../../domain/weight_lifted.dart';
 import '../../domain/wording.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
+import '../../ui/lifted/lifted_picture.dart';
 import '../../ui/surfaces.dart';
+import 'insight_card.dart';
 import 'insights_data.dart';
-import 'weight_lifted_picture.dart';
 
 /// The height of the picture. A larger title adds room above it.
 const _pictureHeight = 180.0;
 const _titleTop = 14.0;
 
 /// All that was lifted in the timeframe, as block letters in water that has a
-/// ripple for each workout, week or month. It opens nothing.
+/// ripple for each workout, week or month.
 class WeightLiftedCard extends StatelessWidget {
-  const WeightLiftedCard({required this.parts, required this.unit, super.key});
+  const WeightLiftedCard({
+    required this.parts,
+    required this.unit,
+    required this.onTap,
+    super.key,
+  });
 
   /// The kg of each part, oldest first. Not empty.
   final List<double> parts;
   final WeightUnit unit;
+  final VoidCallback onTap;
 
   /// The card of [data], null when no weight was lifted in its timeframe.
-  static WeightLiftedCard? of(InsightsData data) {
+  static WeightLiftedCard? of(InsightsData data, VoidCallback onTap) {
     final parts = weightLiftedParts(
       data.workouts,
       today: data.today,
@@ -35,7 +42,7 @@ class WeightLiftedCard extends StatelessWidget {
     );
     return parts.isEmpty
         ? null
-        : WeightLiftedCard(parts: parts, unit: data.unit);
+        : WeightLiftedCard(parts: parts, unit: data.unit, onTap: onTap);
   }
 
   @override
@@ -51,8 +58,11 @@ class WeightLiftedCard extends StatelessWidget {
     );
     return Semantics(
       label: 'Weight lifted, $number ${unit.name}',
+      button: true,
+      onTap: onTap,
       excludeSemantics: true,
       child: ZCard(
+        onTap: onTap,
         surface: ZSurface.night,
         padding: EdgeInsets.zero,
         child: SizedBox(
@@ -98,6 +108,7 @@ class _Title extends StatelessWidget {
       children: [
         Expanded(child: Text('Weight lifted', style: style, maxLines: 1)),
         Text(unit, style: style),
+        CardArrow(context.z.onNight),
       ],
     );
   }

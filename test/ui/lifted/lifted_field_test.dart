@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zenith/features/insights/weight_lifted_field.dart';
+import 'package:zenith/ui/lifted/lifted_field.dart';
 
 const _block = (left: 100.0, top: 60.0, right: 200.0, bottom: 120.0);
 

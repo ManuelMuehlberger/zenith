@@ -31,6 +31,42 @@ abstract final class LiftedPalette {
     Color(0xFFC23A17),
     Color(0xFFFF5330),
   ];
+
+  /// The blocks of the page, from the legs up: the face, then the sides from
+  /// the face down.
+  static const blocks = [
+    [
+      Color(0xFFFFFFFF),
+      Color(0xFFFF5330),
+      Color(0xFFD54420),
+      Color(0xFFAA3313),
+    ],
+    [
+      Color(0xFFB92F0E),
+      Color(0xFF842810),
+      Color(0xFF5F1E0E),
+      Color(0xFF43170D),
+    ],
+    [
+      Color(0xFFFF5330),
+      Color(0xFFAA3313),
+      Color(0xFF842810),
+      Color(0xFF5F1E0E),
+    ],
+    [
+      Color(0xFFFFC3B1),
+      Color(0xFFFF5330),
+      Color(0xFFD54420),
+      Color(0xFFAA3313),
+    ],
+  ];
+
+  /// What the other blocks sink into behind a chosen one.
+  static const behind = Color(0xFF3A1D15);
+
+  /// The words on the water, and those below the wall.
+  static const words = Color(0xFFFFFFFF);
+  static const softWords = Color(0xFFC9CCC7);
 }
 
 /// The ground of "Weight lifted".

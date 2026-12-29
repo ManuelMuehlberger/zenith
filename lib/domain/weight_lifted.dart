@@ -7,11 +7,13 @@ import 'insights.dart';
 /// without weight are left out, so they add up to all that was lifted.
 ///
 /// [workouts] are those of the timeframe, oldest first. "All" has no parts.
+/// With [kgOf] only that weight of each workout counts.
 // policy: allow-public-api the parts of the card "Weight lifted".
 List<double> weightLiftedParts(
   List<PastWorkout> workouts, {
   required DateTime today,
   required Timeframe frame,
+  double Function(PastWorkout workout)? kgOf,
 }) {
   final span = daysBack(frame);
   final count = switch (frame) {
@@ -28,7 +30,7 @@ List<double> weightLiftedParts(
       final age = daysBetween(workout.startedAt, today).clamp(0, span - 1);
       at = count - 1 - age * count ~/ span;
     }
-    parts[at] += workout.totalKg;
+    parts[at] += kgOf?.call(workout) ?? workout.totalKg;
   }
   return [
     for (final kg in parts)

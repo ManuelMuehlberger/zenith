@@ -16,6 +16,7 @@ import 'package:zenith/features/mood/mood_page.dart';
 import 'package:zenith/features/strength/strength_page.dart';
 import 'package:zenith/features/strength/waves_flight.dart';
 import 'package:zenith/features/volume/volume_page.dart';
+import 'package:zenith/features/weight_lifted/weight_lifted_page.dart';
 import 'package:zenith/ui/navigation.dart';
 import 'package:zenith/ui/surfaces.dart';
 
@@ -233,6 +234,7 @@ void main() {
 
     await opens('3 workouts, 2 h 46 min', HistoryPage);
     await opens('Leg day, Yesterday', PastWorkoutPage);
+    await opens(RegExp('^Weight lifted'), WeightLiftedPage);
     await opens(RegExp('^Volume'), VolumePage);
     await opens(RegExp('^Strength'), StrengthPage);
     await opens(RegExp('^Body weight'), BodyWeightPage);

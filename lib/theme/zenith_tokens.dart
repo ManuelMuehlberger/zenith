@@ -194,6 +194,11 @@ abstract final class ZMotion {
   static const cardCloses = Duration(milliseconds: 460);
   static const cardStagger = Duration(milliseconds: 50);
 
+  /// The page "Weight lifted": the wall that turns into the hill, and a chosen
+  /// block.
+  static const sunrise = Duration(milliseconds: 1100);
+  static const ripple = Duration(milliseconds: 620);
+
   /// The chart of the body weight on the way to another timeframe, and the card
   /// below it.
   static const zoom = Duration(milliseconds: 900);

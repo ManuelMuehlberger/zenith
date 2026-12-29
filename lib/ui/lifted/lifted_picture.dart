@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
-import 'weight_lifted_field.dart';
+import 'lifted_field.dart';
 
 // The card "Weight lifted" as one picture: the ripples and the number in block
 // letters.
@@ -202,23 +202,52 @@ void _paintNumber(
   }
 }
 
-/// Draws the whole picture once, to be shown as it is from then on.
-ui.Image drawLiftedPicture(LiftedPicture picture) {
+/// The number without its sides, where [drawLiftedPicture] has it.
+void paintFlatNumber(
+  Canvas canvas,
+  String text,
+  Color color, {
+  required double width,
+  required double top,
+}) {
+  final painter = _number(text, color);
+  final ascent = painter.computeDistanceToActualBaseline(
+    TextBaseline.alphabetic,
+  );
+  canvas
+    ..save()
+    ..translate(_left, top + _baseline)
+    ..scale(_scaleFor(text, painter.width, width));
+  painter.paint(canvas, Offset(0, -ascent));
+  canvas.restore();
+  painter.dispose();
+}
+
+/// Draws the whole picture once, to be shown as it is from then on. The ripples
+/// give way to what stands [around] the number too, and [drops] take the place
+/// of one for each part.
+ui.Image drawLiftedPicture(
+  LiftedPicture picture, {
+  List<LetterInk> around = const [],
+  List<Drop>? drops,
+}) {
   final face = _number(picture.text, LiftedPalette.face);
   final scale = _scaleFor(picture.text, face.width, picture.width);
   final ink = _inkOf(face, picture.text, scale, picture.top);
-  final field = LetterField(ink, picture.width, picture.height);
-  final drops = liftedDrops(
-    picture.parts,
-    width: picture.width,
-    height: picture.height - picture.top,
-    top: picture.top,
-  );
-  final rings = _ringsOf(field, drops);
+  final field = LetterField([...ink, ...around], picture.width, picture.height);
+  final fallen =
+      drops ??
+      liftedDrops(
+        picture.parts,
+        width: picture.width,
+        height: picture.height - picture.top,
+        top: picture.top,
+      );
+  final rings = _ringsOf(field, fallen);
   Path? newest;
-  if (drops.isNotEmpty) {
+  if (fallen.isNotEmpty) {
     newest = Path();
-    _addLoop(newest, ringLoop(field, drops.last, drops.last.radius));
+    _addLoop(newest, ringLoop(field, fallen.last, fallen.last.radius));
   }
 
   final LiftedTones(:water, :ripple) = picture.tones;

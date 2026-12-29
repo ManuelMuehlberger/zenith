@@ -1,7 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zenith/features/insights/weight_lifted_picture.dart';
+import 'package:zenith/ui/lifted/lifted_picture.dart';
 import 'package:zenith/theme/palettes.dart';
 
 import '../../helpers/redesign_checks.dart';

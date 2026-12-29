@@ -127,6 +127,7 @@ class _InsightsPageState extends State<InsightsPage> {
   void _strengthCard() => unawaited(Routes.strengthCard(context));
   void _moodCard() => unawaited(Routes.moodCard(context));
   void _weight() => unawaited(Routes.bodyWeight(context));
+  void _weightLifted() => unawaited(Routes.weightLifted(context));
   void _history() => unawaited(Routes.history(context));
   void _workout(String id) => unawaited(Routes.pastWorkout(context, id));
 
@@ -138,7 +139,7 @@ class _InsightsPageState extends State<InsightsPage> {
 
   List<Widget> _week(InsightsData data) => [
     WeekWorkoutsCard(data: data, onHistory: _history, onWorkout: _workout),
-    ?WeightLiftedCard.of(data),
+    ?WeightLiftedCard.of(data, _weightLifted),
     TilePair(
       VolumeTile(data: data, onTap: _volume),
       StrengthTile(data: data, onTap: _strength),
@@ -152,7 +153,7 @@ class _InsightsPageState extends State<InsightsPage> {
   List<Widget> _weeks(InsightsData data) => [
     VolumeWeeksCard(data: data, onTap: _volume),
     CalendarCard(data: data, onHistory: _history, onWorkout: _workout),
-    ?WeightLiftedCard.of(data),
+    ?WeightLiftedCard.of(data, _weightLifted),
     TilePair(
       StrengthTile(data: data, onTap: _strength),
       WeightTile(data: data, onTap: _weight),
@@ -180,7 +181,7 @@ class _InsightsPageState extends State<InsightsPage> {
   List<Widget> _months(InsightsData data) => [
     StrengthMonthsCard(data: data, onTap: _strength),
     VolumeMonthsCard(data: data, onTap: _volume),
-    ?WeightLiftedCard.of(data),
+    ?WeightLiftedCard.of(data, _weightLifted),
     TilePair(
       WorkoutsTile(data: data, onTap: _history),
       WeightTile(data: data, onTap: _weight),

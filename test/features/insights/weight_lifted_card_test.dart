@@ -12,6 +12,8 @@ import 'package:zenith/features/insights/weight_lifted_card.dart';
 import '../../helpers/dark.dart';
 import 'insights_harness.dart';
 
+void _nothing() {}
+
 RawImage _picture(WidgetTester tester) => tester.widget(find.byType(RawImage));
 
 double _height(WidgetTester tester) =>
@@ -29,7 +31,11 @@ void main() {
     final semantics = tester.ensureSemantics();
     await pumpCard(
       tester,
-      const WeightLiftedCard(parts: [9000, 9340], unit: WeightUnit.kg),
+      const WeightLiftedCard(
+        parts: [9000, 9340],
+        unit: WeightUnit.kg,
+        onTap: _nothing,
+      ),
     );
     expect(find.text('Weight lifted'), findsOneWidget);
     expect(find.text('kg'), findsOneWidget);
@@ -42,15 +48,21 @@ void main() {
     final semantics = tester.ensureSemantics();
     await pumpCard(
       tester,
-      const WeightLiftedCard(parts: [1000], unit: WeightUnit.lb),
+      const WeightLiftedCard(
+        parts: [1000],
+        unit: WeightUnit.lb,
+        onTap: _nothing,
+      ),
     );
     expect(find.bySemanticsLabel('Weight lifted, 2,205 lb'), findsOneWidget);
     semantics.dispose();
   });
 
   testWidgets('draws once and again only after a change', (tester) async {
-    Future<void> show(List<double> parts) =>
-        pumpCard(tester, WeightLiftedCard(parts: parts, unit: WeightUnit.kg));
+    Future<void> show(List<double> parts) => pumpCard(
+      tester,
+      WeightLiftedCard(parts: parts, unit: WeightUnit.kg, onTap: _nothing),
+    );
     await show([100, 200]);
     final first = _picture(tester).image;
     await show([100, 200]);
@@ -62,7 +74,11 @@ void main() {
   testWidgets('large text makes room above the picture', (tester) async {
     await pumpCard(
       tester,
-      const WeightLiftedCard(parts: [1234567], unit: WeightUnit.lb),
+      const WeightLiftedCard(
+        parts: [1234567],
+        unit: WeightUnit.lb,
+        onTap: _nothing,
+      ),
       textScale: 2,
       width: 320,
     );
@@ -114,14 +130,21 @@ void main() {
 
   testWidgets('no card when nothing was lifted', (tester) async {
     final stores = await oneWorkout(ExerciseKind.cardio);
-    expect(WeightLiftedCard.of(read(Timeframe.days7, stores)), isNull);
+    expect(
+      WeightLiftedCard.of(read(Timeframe.days7, stores), _nothing),
+      isNull,
+    );
   });
 
   testWidgets('draws again when the appearance changes', (tester) async {
     Future<void> show(Brightness brightness) => pumpCard(
       tester,
       inDark(
-        const WeightLiftedCard(parts: [100, 200], unit: WeightUnit.kg),
+        const WeightLiftedCard(
+          parts: [100, 200],
+          unit: WeightUnit.kg,
+          onTap: _nothing,
+        ),
         dark: brightness == Brightness.dark,
       ),
     );

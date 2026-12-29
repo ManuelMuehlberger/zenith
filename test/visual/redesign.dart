@@ -41,6 +41,7 @@ import 'scenes/shell.dart';
 import 'scenes/strength.dart';
 import 'scenes/volume.dart';
 import 'scenes/weight.dart';
+import 'scenes/weight_lifted.dart';
 import 'scenes/workouts.dart';
 
 final _only = const String.fromEnvironment(
@@ -67,6 +68,7 @@ final _features = <String, List<Scene>>{
   'strength': strengthScenes,
   'volume': volumeScenes,
   'weight': weightScenes,
+  'weight_lifted': weightLiftedScenes,
   'workouts': workoutsScenes,
 };
 

@@ -190,7 +190,7 @@ First round with the redesigned app on a phone, partly with the made up history 
 | **26** | Do the reps of a set count? | No, a set is a set. The same info button says so | Done, #105 |
 | **28** | On Strength, "Overall" is hard to see, even alone, because it lies behind the grey waves | Chosen, it becomes a clear line in front | Done, #105 |
 | **30** | Strength looks very busy with a long history | Decided after sketches: 4 weeks, 6 months and All stay as they are, 7 days is new (32) | Decided |
-| **31** | "Weight lifted" on Insights is the only card that opens nothing | Its own page | Sketch H |
+| **31** | "Weight lifted" on Insights is the only card that opens nothing | Its own page | First version built from sketch H, idea A |
 | **32** | Strength on 7 days: less about the trend, more about where I am now compared with the past, like Volume | Growth rings: the last 7 days against the average of the last 8 weeks, and only what was done in them | Done, #109 |
 
 ### Gym equipment and widgets
