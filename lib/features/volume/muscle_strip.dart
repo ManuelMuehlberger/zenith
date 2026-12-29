@@ -15,7 +15,7 @@ class MuscleStrip extends StatelessWidget {
     super.key,
   });
 
-  /// Sets a week, oldest first.
+  /// Reps a week, oldest first.
   final List<double> values;
 
   /// The strongest tone is near this, the same in every row.

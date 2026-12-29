@@ -92,7 +92,7 @@ class VolumeReport {
   /// years with their amount a week. Null means blocks of 7 days.
   final PeriodUnit? period;
 
-  /// The filter. Null means all muscles, where each set counts once.
+  /// The filter. Null means all muscles, where each rep counts once.
   final Muscle? muscle;
 
   /// The filter within [muscle]. Null means the whole muscle.
