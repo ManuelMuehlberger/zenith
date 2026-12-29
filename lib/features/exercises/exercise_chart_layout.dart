@@ -73,8 +73,9 @@ class LiftLayout {
     required String Function(double step, {required bool long}) text,
     required Size Function(String text, {required bool bold}) measure,
     bool condense = false,
+    int? breakDays,
   }) : this._(
-         _Geometry(points, today, size, text, measure, condense),
+         _Geometry(points, today, size, text, measure, condense, breakDays),
          shown,
          picked,
        );
@@ -209,6 +210,7 @@ class _Geometry {
     this.text,
     this._measure,
     bool condense,
+    this._breakDays,
   ) : condensed =
           condense && points.length * LiftLayout.roomPerPoint > size.width {
     _drawPoints();
@@ -222,6 +224,7 @@ class _Geometry {
 
   final List<LiftPoint> points;
   final DateTime today;
+  final int? _breakDays;
 
   /// Of the stairs and the line, without the months below.
   final Size size;
@@ -336,7 +339,11 @@ class _Geometry {
 
   /// Keep long breaks visible even when years of data fit on one screen.
   void _fold() {
-    final all = breaksIn([for (final point in points) point.date], today);
+    final all = breaksIn(
+      [for (final point in points) point.date],
+      today,
+      least: _breakDays,
+    );
     _breaks.addAll(all.where((rest) => points[rest.after].gapFrom == null));
     _scale();
   }

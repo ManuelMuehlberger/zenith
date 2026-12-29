@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/domain/calendar.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/domain/insights.dart';
@@ -40,6 +41,12 @@ Future<void> _pump(
 );
 
 const _sets = [SetEntry.strength(reps: 8, kg: 60)];
+
+List<String> _folds(WidgetTester tester) => [
+  for (final paint in tester.widgetList<CustomPaint>(find.byType(CustomPaint)))
+    if (paint.painter case LiftPainter(:final layout))
+      for (final fold in layout.folds) fold.text,
+];
 
 ExerciseChart _chart(WidgetTester tester) =>
     tester.widget<ExerciseChart>(find.byType(ExerciseChart));
@@ -138,6 +145,43 @@ void main() {
 
     expect(find.text('221 lb max'), findsOneWidget);
     expect(find.text('Same'), findsOneWidget);
+  });
+
+  testWidgets('every timeframe folds a break by what is usual overall', (
+    tester,
+  ) async {
+    // Squats of a real history: five months off, then one workout.
+    const agos = [373, 364, 355, 346, 225, 214, 204, 201, 172, 163, 1];
+    for (final frame in Timeframe.values) {
+      await pumpZ(
+        tester,
+        ExerciseHero(
+          report: ExerciseReport(
+            exercise: exercise('a'),
+            sessions: [
+              for (final ago in agos)
+                session(
+                  _sets,
+                  ago: ago,
+                  inFrame: ago < daysBack(frame),
+                  oneRepMaxKg: 76,
+                ),
+            ],
+            bestKg: 60,
+          ),
+          frame: frame,
+          unit: WeightUnit.kg,
+          today: today,
+          selected: null,
+          onSelected: (_) {},
+          onFrame: (_) {},
+        ),
+      );
+
+      final chart = _chart(tester);
+      expect(chart.breakDays, 42, reason: frame.label);
+      expect(_folds(tester), contains('5 months off'), reason: frame.label);
+    }
   });
 
   testWidgets('shows the chosen day', (tester) async {

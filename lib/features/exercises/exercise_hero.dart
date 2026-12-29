@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/breaks.dart';
 import '../../domain/calendar.dart';
 import '../../domain/insights.dart';
 import '../../domain/profile.dart';
@@ -251,6 +252,15 @@ class ExerciseHero extends StatelessWidget {
             ),
         ],
         condense: frame == Timeframe.all,
+        // A short timeframe has too few workouts to tell what is usual.
+        breakDays: breakDays([
+          for (final session in _measure.charted(
+            report.sessions,
+            Timeframe.all,
+            today,
+          ))
+            session.workout.startedAt,
+        ]),
         today: today,
         shown: at,
         selected: selected,
