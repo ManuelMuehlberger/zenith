@@ -8,12 +8,12 @@ import '../../ui/charts.dart';
 import '../../ui/press.dart';
 import 'muscle_strip.dart';
 
-/// One muscle: its sets and where they lie against the usual amount, or how
+/// One muscle: its reps and where they lie against the usual amount, or how
 /// they went over time. The whole row filters the page.
 class MuscleRow extends StatelessWidget {
   const MuscleRow({
     required this.muscle,
-    required this.sets,
+    required this.reps,
     required this.max,
     required this.selected,
     required this.onTap,
@@ -21,7 +21,7 @@ class MuscleRow extends StatelessWidget {
     super.key,
   });
   final Muscle muscle;
-  final VolumeAmount sets;
+  final VolumeAmount reps;
 
   /// The right end of the gauges, the same in every row.
   final double max;
@@ -33,9 +33,9 @@ class MuscleRow extends StatelessWidget {
 
   String get _label {
     final weeks = strip == null ? '' : ', ${strip!.spoken}';
-    final said = '${muscle.label}, ${countText(sets.value, 'set')}$weeks';
+    final said = '${muscle.label}, ${repsCountText(reps.value)}$weeks';
     // Without a usual amount there is nothing to compare with.
-    return sets.usual == null ? said : '$said. ${verdictText(sets.verdict)}';
+    return reps.usual == null ? said : '$said. ${verdictText(reps.verdict)}';
   }
 
   @override
@@ -64,7 +64,7 @@ class MuscleRow extends StatelessWidget {
               children: [
                 Text(muscle.label, style: style),
                 Text(
-                  numberText((sets.value * 2).round() / 2),
+                  numberText(reps.value.round()),
                   style: style.copyWith(
                     fontVariations: const [FontVariation('wght', 750)],
                     fontFeatures: const [FontFeature.tabularFigures()],
@@ -72,7 +72,7 @@ class MuscleRow extends StatelessWidget {
                 ),
               ],
             ),
-            strip ?? UsualGauge(value: sets.value, max: max, usual: sets.usual),
+            strip ?? UsualGauge(value: reps.value, max: max, usual: reps.usual),
           ],
         ),
       ),

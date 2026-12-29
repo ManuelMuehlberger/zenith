@@ -21,7 +21,7 @@ import 'volume_help_sheet.dart';
 /// The figure beside the eleven muscles.
 class MuscleCard extends StatelessWidget {
   const MuscleCard({
-    required this.sets,
+    required this.reps,
     required this.shape,
     required this.controller,
     required this.frame,
@@ -30,8 +30,8 @@ class MuscleCard extends StatelessWidget {
     super.key,
   });
 
-  /// Always in sets, whatever unit the chart shows.
-  final VolumeReport sets;
+  /// Always in reps, whatever unit the chart shows.
+  final VolumeReport reps;
   final FigureShape shape;
   final VolumeController controller;
   final Timeframe frame;
@@ -39,7 +39,7 @@ class MuscleCard extends StatelessWidget {
   /// The oldest block of the report that gets a field, like the bars.
   final int first;
 
-  /// Of the chart, which can show weight instead of sets.
+  /// Of the chart, which can show weight instead of reps.
   final WeightUnit weightUnit;
 
   static const double _figureWidth = 171;
@@ -52,7 +52,7 @@ class MuscleCard extends StatelessWidget {
   static const double _rowsWidth = 140;
   static const double _between = 8;
 
-  VolumeAmount _of(Muscle muscle) => sets.byMuscle[muscle]!;
+  VolumeAmount _of(Muscle muscle) => reps.byMuscle[muscle]!;
 
   /// Amounts and usual amounts share one scale.
   double get _scale => Muscle.values.fold(
@@ -113,7 +113,7 @@ class MuscleCard extends StatelessWidget {
               onTap: controller.chooseOnFigure,
               semanticLabel: [
                 for (final muscle in Muscle.values)
-                  '${muscle.label} ${countText(_of(muscle).value, 'set')}',
+                  '${muscle.label} ${repsCountText(_of(muscle).value)}',
               ].join(', '),
             ),
           ),
@@ -147,20 +147,20 @@ class MuscleCard extends StatelessWidget {
   /// Six months and longer show how each muscle went instead of a gauge.
   bool get _strips => daysBack(frame) >= daysBack(Timeframe.months6);
 
-  /// The most sets a week any muscle had in any block.
+  /// The most reps a week any muscle had in any block.
   double get _most =>
-      sets.muscleBlocks.values.expand((values) => values).fold<double>(0, max);
+      reps.muscleBlocks.values.expand((values) => values).fold<double>(0, max);
 
   MuscleStrip _strip(Muscle muscle, double most) {
     final picked = controller.block;
-    final values = sets.muscleBlocks[muscle]!;
+    final values = reps.muscleBlocks[muscle]!;
     // After a change of the history there can be fewer blocks than before.
     final shown = picked != null && picked >= first && picked < values.length;
     return MuscleStrip(
       values: values.sublist(first),
       max: max(1, most),
       picked: shown ? picked - first : null,
-      unit: sets.period?.name ?? 'week',
+      unit: reps.period?.name ?? 'week',
     );
   }
 
@@ -174,7 +174,7 @@ class MuscleCard extends StatelessWidget {
         for (final muscle in Muscle.values)
           MuscleRow(
             muscle: muscle,
-            sets: _of(muscle),
+            reps: _of(muscle),
             max: scale,
             selected: controller.muscle == muscle,
             onTap: () => controller.chooseRow(muscle),
@@ -208,7 +208,7 @@ class MuscleCard extends StatelessWidget {
         ),
         Flexible(
           child: Text(
-            '0 to ${countText((most * 2).round() / 2, 'set')}',
+            '0 to ${repsCountText(most)}',
             style: ZText.tiny.copyWith(color: context.z.inkSoft),
           ),
         ),

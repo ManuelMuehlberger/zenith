@@ -78,6 +78,9 @@ String countText(num count, String noun) {
   return '${numberText(shown)} $noun${shown == 1 ? '' : 's'}';
 }
 
+/// `1 rep`, `1,240 reps`: volume, always whole (VO5).
+String repsCountText(num reps) => countText(reps.round(), 'rep');
+
 /// [kg] as a number of [unit].
 double weightIn(double kg, WeightUnit unit) =>
     unit == WeightUnit.lb ? kg / _kilogramsPerPound : kg;

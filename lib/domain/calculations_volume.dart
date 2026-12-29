@@ -99,7 +99,7 @@ VolumeReport volumeReport(
   );
 }
 
-/// The share of one set that counts for [muscle], or for all muscles when it is
+/// The share of a set that counts for [muscle], or for all muscles when it is
 /// null. A helper in the group of the main muscle adds nothing (MU1).
 // policy: allow-public-api the mountain of "All" splits by the same rule.
 double muscleShare(ExerciseInfo exercise, Muscle? muscle) {
@@ -116,7 +116,7 @@ class _ExerciseTally {
   /// order of training.
   int firstBlock;
   DateTime firstStart;
-  int sets = 0;
+  int reps = 0;
   double kg = 0;
 
   void seen(int block, DateTime start) {
@@ -204,9 +204,10 @@ class _Tally {
   }
 
   void _addAmounts(PastExercise done, int block) {
-    final amount = unit == VolumeUnit.sets
-        ? countedSets(done.sets).length.toDouble()
-        : _kilograms(countedSets(done.sets));
+    final sets = countedSets(done.sets);
+    final amount = unit == VolumeUnit.reps
+        ? repsOf(sets).toDouble()
+        : _kilograms(sets);
     for (final MapEntry(key: group, value: amounts) in blocks.entries) {
       amounts[block] += amount * muscleShare(done.exercise, group);
     }
@@ -220,7 +221,7 @@ class _Tally {
     );
     tally
       ..seen(block, start)
-      ..sets += countedSets(done.sets).length
+      ..reps += repsOf(countedSets(done.sets))
       ..kg += _kilograms(countedSets(done.sets));
   }
 
@@ -254,28 +255,28 @@ class _Tally {
         amounts.skip(from).take(_usualBlocks).fold<double>(0, (a, b) => a + b) /
         _usualBlocks;
     if (mean == 0) return null;
-    final inSets = unit == VolumeUnit.sets;
-    final margin = inSets ? max(1.0, mean * 0.15) : mean * 0.15;
-    final step = inSets ? 1.0 : 100 / weightIn(1, weightUnit);
+    final inReps = unit == VolumeUnit.reps;
+    final margin = inReps ? max(10.0, mean * 0.15) : mean * 0.15;
+    final step = inReps ? 10.0 : 100 / weightIn(1, weightUnit);
     double rounded(double value) => (value / step).round() * step;
     return UsualRange(rounded(max(0, mean - margin)), rounded(mean + margin));
   }
 
   /// Per block on average. Main work first, then the helping ones, each with
-  /// the most sets first.
+  /// the most reps first.
   List<ExerciseVolume> exercises() {
     bool helps(_ExerciseTally tally) =>
         muscle != null && tally.exercise.main != muscle;
     final tallies = _exercises.values.toList()
       ..sort((a, b) {
         if (helps(a) != helps(b)) return helps(a) ? 1 : -1;
-        return a.sets != b.sets ? b.sets.compareTo(a.sets) : a.compareOrder(b);
+        return a.reps != b.reps ? b.reps.compareTo(a.reps) : a.compareOrder(b);
       });
     return [
       for (final tally in tallies)
         ExerciseVolume(
           exercise: tally.exercise,
-          sets: tally.sets / _averaged,
+          reps: tally.reps / _averaged,
           kg: tally.kg / _averaged,
           helps: helps(tally),
         ),

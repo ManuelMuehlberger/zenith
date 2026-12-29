@@ -3,19 +3,19 @@
  "frames": {
   "7d": {
    "blocks": 1,
-   "volumeSets": {
-    "All": 39,
-    "Chest": 7,
-    "Back": 11,
-    "Shoulders": 12.5,
-    "Biceps": 7,
-    "Triceps": 5,
-    "Forearms": 7,
-    "Core": 2,
-    "Quads": 7,
-    "Hamstrings": 3,
-    "Glutes": 5,
-    "Calves": 2
+   "volumeReps": {
+    "All": 377,
+    "Chest": 62,
+    "Back": 106.5,
+    "Shoulders": 136,
+    "Biceps": 66,
+    "Triceps": 43,
+    "Forearms": 63,
+    "Core": 12,
+    "Quads": 54,
+    "Hamstrings": 24,
+    "Glutes": 39,
+    "Calves": 30
    },
    "volumeKg": {
     "All": 18340,
@@ -31,54 +31,54 @@
     "Glutes": 3600,
     "Calves": 1800
    },
-   "usualSets": {
+   "usualReps": {
     "All": [
-     24,
-     33
+     220,
+     300
     ],
     "Chest": [
-     4,
-     6
+     30,
+     50
     ],
     "Back": [
-     7,
-     10
+     70,
+     90
     ],
     "Shoulders": [
-     7,
-     9
+     70,
+     100
     ],
     "Biceps": [
-     5,
-     7
+     40,
+     60
     ],
     "Triceps": [
-     2,
-     4
+     10,
+     30
     ],
     "Forearms": [
-     5,
-     7
+     40,
+     60
     ],
     "Core": [
-     1,
-     3
+     0,
+     20
     ],
     "Quads": [
-     4,
-     6
+     30,
+     50
     ],
     "Hamstrings": [
-     1,
-     3
+     10,
+     30
     ],
     "Glutes": [
-     3,
-     5
+     20,
+     40
     ],
     "Calves": [
-     1,
-     3
+     20,
+     40
     ]
    },
    "usualKg": {
@@ -136,7 +136,7 @@
     "Chest": "More than usual",
     "Back": "More than usual",
     "Shoulders": "More than usual",
-    "Biceps": "Your usual amount",
+    "Biceps": "More than usual",
     "Triceps": "More than usual",
     "Core": "Your usual amount",
     "Quads": "More than usual",
@@ -249,19 +249,19 @@
   },
   "4w": {
    "blocks": 4,
-   "volumeSets": {
-    "All": 30.25,
-    "Chest": 4.5,
-    "Back": 9.38,
-    "Shoulders": 9,
-    "Biceps": 5.88,
-    "Triceps": 3.25,
-    "Forearms": 5.75,
-    "Core": 1.63,
-    "Quads": 5.5,
-    "Hamstrings": 2.25,
-    "Glutes": 3.88,
-    "Calves": 2
+   "volumeReps": {
+    "All": 284.5,
+    "Chest": 38.25,
+    "Back": 89.75,
+    "Shoulders": 98.12,
+    "Biceps": 51.75,
+    "Triceps": 26.88,
+    "Forearms": 49.5,
+    "Core": 9.38,
+    "Quads": 39.75,
+    "Hamstrings": 17.5,
+    "Glutes": 28.62,
+    "Calves": 28.5
    },
    "volumeKg": {
     "All": 13572.25,
@@ -277,54 +277,54 @@
     "Glutes": 2545.63,
     "Calves": 1672.5
    },
-   "usualSets": {
+   "usualReps": {
     "All": [
-     25,
-     34
+     220,
+     300
     ],
     "Chest": [
-     5,
-     7
+     40,
+     60
     ],
     "Back": [
-     6,
-     8
+     60,
+     80
     ],
     "Shoulders": [
-     8,
-     11
+     70,
+     100
     ],
     "Biceps": [
-     4,
-     6
+     30,
+     50
     ],
     "Triceps": [
-     3,
-     5
+     20,
+     40
     ],
     "Forearms": [
-     4,
-     6
+     30,
+     50
     ],
     "Core": [
-     1,
-     3
+     0,
+     20
     ],
     "Quads": [
-     5,
-     7
+     30,
+     50
     ],
     "Hamstrings": [
-     1,
-     3
+     10,
+     30
     ],
     "Glutes": [
-     3,
-     5
+     20,
+     40
     ],
     "Calves": [
-     1,
-     3
+     20,
+     40
     ]
    },
    "usualKg": {
@@ -382,7 +382,7 @@
     "Chest": "Less than usual",
     "Back": "More than usual",
     "Shoulders": "Your usual amount",
-    "Biceps": "Your usual amount",
+    "Biceps": "More than usual",
     "Triceps": "Your usual amount",
     "Core": "Your usual amount",
     "Quads": "Your usual amount",
@@ -497,19 +497,19 @@
   },
   "6m": {
    "blocks": 18,
-   "volumeSets": {
-    "All": 31.17,
-    "Chest": 5.5,
-    "Back": 9,
-    "Shoulders": 9.64,
-    "Biceps": 5.56,
-    "Triceps": 3.86,
-    "Forearms": 5.61,
-    "Core": 1.58,
-    "Quads": 5.56,
-    "Hamstrings": 2.33,
-    "Glutes": 3.94,
-    "Calves": 2
+   "volumeReps": {
+    "All": 279.5,
+    "Chest": 43.83,
+    "Back": 81.78,
+    "Shoulders": 95.31,
+    "Biceps": 47.86,
+    "Triceps": 29.75,
+    "Forearms": 47,
+    "Core": 9.03,
+    "Quads": 40.11,
+    "Hamstrings": 17.83,
+    "Glutes": 28.97,
+    "Calves": 28.17
    },
    "volumeKg": {
     "All": 11107.06,
@@ -525,7 +525,7 @@
     "Glutes": 2073.89,
     "Calves": 1308.33
    },
-   "usualSets": null,
+   "usualReps": null,
    "usualKg": null,
    "word": null,
    "belowUsual": [],
@@ -654,25 +654,25 @@
    "9 to 15 December",
    "16 to 22 December"
   ],
-  "sets": [
-   34,
-   34,
-   32,
-   33,
-   44,
-   32,
-   33,
-   24,
-   31,
-   25,
-   31,
-   33,
-   21,
-   33,
-   22,
-   32,
-   28,
-   39
+  "reps": [
+   298,
+   292,
+   272,
+   290,
+   379,
+   264,
+   318,
+   228,
+   282,
+   224,
+   266,
+   315,
+   171,
+   294,
+   221,
+   285,
+   255,
+   377
   ],
   "kg": [
    9473,

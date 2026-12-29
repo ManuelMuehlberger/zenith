@@ -65,7 +65,7 @@ class StoredInsightsReader extends ChangeNotifier implements InsightsReader {
   @override
   VolumeReport volume(
     Timeframe frame, {
-    VolumeUnit unit = VolumeUnit.sets,
+    VolumeUnit unit = VolumeUnit.reps,
     Muscle? muscle,
     int? block,
   }) => _cached(

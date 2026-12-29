@@ -89,7 +89,7 @@ class VolumeHero extends StatelessWidget {
         fit: BoxFit.scaleDown,
         child: ZSegments<VolumeUnit>(
           choices: [
-            const ZChoice(VolumeUnit.sets, 'Sets'),
+            const ZChoice(VolumeUnit.reps, 'Reps'),
             ZChoice(VolumeUnit.kg, weightUnit.name),
           ],
           selected: report.unit,

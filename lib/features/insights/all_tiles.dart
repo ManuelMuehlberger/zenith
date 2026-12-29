@@ -10,7 +10,7 @@ import '../../ui/surfaces.dart';
 import 'insight_card.dart';
 import 'insights_data.dart';
 
-/// "All": the sets a week of each month, quarter or year.
+/// "All": the reps a week of each month, quarter or year.
 class VolumeAllTile extends StatelessWidget {
   const VolumeAllTile({required this.data, required this.onTap, super.key});
   final InsightsData data;
@@ -45,7 +45,7 @@ class VolumeAllTile extends StatelessWidget {
                 ),
               ),
             ),
-      value: countText(data.volume.total.value, 'set'),
+      value: repsCountText(data.volume.total.value),
       note: 'a week, by ${unit.name}',
     );
   }

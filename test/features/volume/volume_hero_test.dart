@@ -40,10 +40,10 @@ void main() {
   testWidgets('shows amount, weeks and how it compares', (tester) async {
     await _pump(tester);
 
-    expect(find.text('30.5'), findsOneWidget);
-    expect(find.text('sets a week, last 4 weeks'), findsOneWidget);
+    expect(find.text('285'), findsOneWidget);
+    expect(find.text('reps a week, last 4 weeks'), findsOneWidget);
     expect(find.text('Your usual amount'), findsOneWidget);
-    expect(find.text('usual 25 to 34'), findsOneWidget);
+    expect(find.text('usual 220 to 300'), findsOneWidget);
     final bars = tester.widget<ZBars>(find.byType(ZBars));
     expect(bars.values, hasLength(18));
     expect(bars.highlighted, {14, 15, 16, 17});
@@ -71,7 +71,7 @@ void main() {
   testWidgets('names the dates of a chosen week', (tester) async {
     await _pump(tester, block: 17);
 
-    expect(find.text('sets, 16 to 22 Dec'), findsOneWidget);
+    expect(find.text('reps, 16 to 22 Dec'), findsOneWidget);
   });
 
   testWidgets('switches the unit', (tester) async {
@@ -87,7 +87,7 @@ void main() {
 
     expect(
       tester.getCenter(find.text('kg')).dy,
-      closeTo(tester.getCenter(find.text('30.5')).dy, 1),
+      closeTo(tester.getCenter(find.text('285')).dy, 1),
     );
   });
 
@@ -131,7 +131,7 @@ void main() {
 
     await show(VolumeController());
 
-    expect(find.text('sets a week, since Aug 2026'), findsOneWidget);
+    expect(find.text('reps a week, since Aug 2026'), findsOneWidget);
     expect(find.textContaining('Busiest month '), findsOneWidget);
     var bars = tester.widget<ZBars>(find.byType(ZBars));
     expect(bars.values, hasLength(report.blocks.length));
@@ -139,7 +139,7 @@ void main() {
     expect(bars.describe(0), endsWith(' a week'));
 
     await show(VolumeController()..chooseBlock(1));
-    expect(find.text('sets a week, September 2026'), findsOneWidget);
+    expect(find.text('reps a week, September 2026'), findsOneWidget);
 
     // A block that is gone is no block.
     await show(VolumeController()..chooseBlock(99));

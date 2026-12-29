@@ -33,7 +33,7 @@ void main() {
 
   test('a long volume graph starts with the first trained block', () {
     VolumeReport report(int trained, {int blocks = 26}) => VolumeReport(
-      unit: VolumeUnit.sets,
+      unit: VolumeUnit.reps,
       total: const VolumeAmount(value: 0, verdict: UsualVerdict.noComparison),
       byMuscle: const {},
       blocks: [
@@ -64,12 +64,12 @@ void main() {
       verdict: UsualVerdict.usual,
     );
     final volume = VolumeReport(
-      unit: VolumeUnit.sets,
+      unit: VolumeUnit.reps,
       total: amount,
       byMuscle: {},
       blocks: [VolumeBlock(from: date, to: date, value: 3, inFrame: true)],
       exercises: [
-        ExerciseVolume(exercise: exercise, sets: 3, kg: 1440, helps: false),
+        ExerciseVolume(exercise: exercise, reps: 24, kg: 1440, helps: false),
       ],
     );
     final strength = StrengthReport(

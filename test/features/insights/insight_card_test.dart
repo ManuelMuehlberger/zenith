@@ -11,7 +11,7 @@ InsightTile _tile(VoidCallback onTap, {String? note}) => InsightTile(
   title: 'Volume',
   surface: ZSurface.peach,
   onTap: onTap,
-  value: '39 sets',
+  value: '377 reps',
   note: note,
 );
 
@@ -20,7 +20,7 @@ void main() {
     var taps = 0;
     await pumpCard(tester, _tile(() => taps++, note: 'More than usual'));
 
-    await tester.tap(find.text('39 sets'));
+    await tester.tap(find.text('377 reps'));
 
     expect(taps, 1);
     expect(find.byType(CardArrow), findsOneWidget);
@@ -61,10 +61,10 @@ void main() {
   });
 
   testWidgets('keeps a value and its note on one line', (tester) async {
-    await pumpCard(tester, const ValueWithNote('31 sets', 'a week'));
+    await pumpCard(tester, const ValueWithNote('280 reps', 'a week'));
 
     expect(
-      tester.getBottomLeft(find.text('31 sets')).dy,
+      tester.getBottomLeft(find.text('280 reps')).dy,
       closeTo(tester.getBottomLeft(find.text('a week')).dy, 4),
     );
   });

@@ -74,13 +74,13 @@ void main() {
       focus([
         workout({Muscle.chest: 7, Muscle.quads: 3}),
       ]),
-      (view: VolumeView.front, partSets: 7),
+      (view: VolumeView.front, partReps: 56),
     );
     expect(
       focus([
         workout({Muscle.quads: 7, Muscle.chest: 3}),
       ]),
-      (view: VolumeView.legs, partSets: 7),
+      (view: VolumeView.legs, partReps: 56),
     );
     expect(
       focus([
@@ -118,7 +118,7 @@ void main() {
       workout({Muscle.chest: 9}, ago: 8),
     ];
 
-    expect(focus(history), (view: VolumeView.front, partSets: 9));
+    expect(focus(history), (view: VolumeView.front, partReps: 72));
   });
 
   test('two workouts of one day count together', () {

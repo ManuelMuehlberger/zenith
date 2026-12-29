@@ -102,7 +102,7 @@ Object _volume(VolumeReport r) => [
   for (final a in [r.total, ...r.byMuscle.values])
     [a.value, a.verdict, a.usual?.low, a.usual?.high],
   for (final b in r.blocks) [b.from, b.to, b.value, b.inFrame],
-  for (final e in r.exercises) [e.exercise.name, e.sets, e.kg, e.helps],
+  for (final e in r.exercises) [e.exercise.name, e.reps, e.kg, e.helps],
 ];
 
 Object _points(List<StrengthPoint> points) => [
@@ -285,7 +285,7 @@ void main() {
     expect(stores.insights.summary(workout).doneThisWeek, 1);
     expect(stores.insights.doneThisWeek, 1);
     final volume = stores.insights.volume(Timeframe.days7);
-    expect(volume.total.value, 1);
+    expect(volume.total.value, 8);
 
     testTime = DateTime(2026, 12, 29, 9);
     expect(stores.insights.strength(Timeframe.days7), isNot(same(first)));

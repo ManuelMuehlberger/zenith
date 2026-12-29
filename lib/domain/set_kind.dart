@@ -33,6 +33,10 @@ List<SetEntry> countedSets(Iterable<SetEntry> sets) => [
     if (set.kind.isCounted) set,
 ];
 
+/// The reps of [sets] together.
+int repsOf(Iterable<SetEntry> sets) =>
+    sets.fold(0, (sum, set) => sum + set.reps);
+
 /// The sets that are measured, see [SetKind.isMeasured].
 List<SetEntry> measuredSets(Iterable<SetEntry> sets) => [
   for (final set in sets)

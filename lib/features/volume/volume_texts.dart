@@ -6,7 +6,7 @@ import '../../domain/periods.dart';
 import '../../domain/profile.dart';
 import '../../domain/wording.dart';
 
-/// The words of the volume page. Amounts come in as sets or as kg.
+/// The words of the volume page. Amounts come in as reps or as kg.
 class VolumeTexts {
   const VolumeTexts({required this.unit, required this.weightUnit});
   final VolumeUnit unit;
@@ -14,16 +14,15 @@ class VolumeTexts {
 
   bool get _weighs => unit == VolumeUnit.kg;
 
-  /// Half sets, whole weights: an average has no use for decimals.
-  String number(double value) => numberText(
-    _weighs ? weightIn(value, weightUnit).round() : (value * 2).round() / 2,
-  );
+  /// Whole: an average has no use for decimals.
+  String number(double value) =>
+      numberText((_weighs ? weightIn(value, weightUnit) : value).round());
 
-  /// `39 sets` or `18,340 kg`.
+  /// `312 reps` or `18,340 kg`.
   String amount(double value) =>
-      _weighs ? '${number(value)} ${weightUnit.name}' : countText(value, 'set');
+      _weighs ? '${number(value)} ${weightUnit.name}' : repsCountText(value);
 
-  /// `Back, sets a week, last 4 weeks`, or with [week] its dates. "All" is
+  /// `Back, reps a week, last 4 weeks`, or with [week] its dates. "All" is
   /// named by where it started, [since].
   String caption(
     double value, {
@@ -34,7 +33,7 @@ class VolumeTexts {
   }) {
     final noun = _weighs
         ? weightUnit.name
-        : (number(value) == '1' ? 'set' : 'sets');
+        : (number(value) == '1' ? 'rep' : 'reps');
     final all = frame == Timeframe.all;
     // A period of "All" is an average too.
     final each = all || (week == null && frame.blocks > 1) ? ' a week' : '';
@@ -67,7 +66,7 @@ class VolumeTexts {
     return verdictText(total.verdict, trained: trained);
   }
 
-  /// `usual 24 to 33`, or `usual 10,400 to 14,000 kg`.
+  /// `usual 190 to 260`, or `usual 10,400 to 14,000 kg`.
   String usual(UsualRange range) {
     final low = number(range.low);
     final high = number(range.high);

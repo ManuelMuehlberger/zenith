@@ -25,7 +25,7 @@ class VolumeTile extends StatelessWidget {
     title: 'Volume',
     surface: ZSurface.peach,
     onTap: onTap,
-    value: countText(data.volume.total.value, 'set'),
+    value: repsCountText(data.volume.total.value),
     note: _verdict(data.volume.total),
   );
 }
@@ -62,7 +62,7 @@ class VolumeWeeksCard extends StatelessWidget {
             _bars(),
             const SizedBox(height: cardGap),
           ],
-          ValueWithNote(countText(total.value, 'set'), 'a week'),
+          ValueWithNote(repsCountText(total.value), 'a week'),
           const SizedBox(height: 10),
           _comparison(context, total),
           if (less.isNotEmpty) ...[
@@ -87,7 +87,7 @@ class VolumeWeeksCard extends StatelessWidget {
       height: 128,
       inside: [for (var i = 0; i < blocks.length; i++) amount(i)],
       below: [for (var i = 0; i < blocks.length; i++) day(i)],
-      describe: (i) => '${day(i)}, ${countText(blocks[i].value, 'set')}',
+      describe: (i) => '${day(i)}, ${repsCountText(blocks[i].value)}',
       bleed: _side,
     );
   }
@@ -180,10 +180,7 @@ class VolumeMonthsCard extends StatelessWidget {
               crossAxisAlignment: WrapCrossAlignment.end,
               spacing: 12,
               children: [
-                ValueWithNote(
-                  countText(data.volume.total.value, 'set'),
-                  'a week',
-                ),
+                ValueWithNote(repsCountText(data.volume.total.value), 'a week'),
                 if (busiest > 0)
                   Text(
                     'busiest ${numberText((busiest * 2).round() / 2)}',
@@ -204,6 +201,6 @@ class VolumeMonthsCard extends StatelessWidget {
     highlighted: {blocks.length - 1},
     height: 96,
     describe: (i) =>
-        '${dateText(blocks[i].to, data.today)}, ${countText(blocks[i].value, 'set')}',
+        '${dateText(blocks[i].to, data.today)}, ${repsCountText(blocks[i].value)}',
   );
 }

@@ -29,12 +29,12 @@ FigureSide _side(WidgetTester tester) =>
 void main() {
   testWidgets('filters, turns and clears with the rows', (tester) async {
     await pumpVolume(tester);
-    expect(find.text('sets, last 7 days'), findsOneWidget);
+    expect(find.text('reps, last 7 days'), findsOneWidget);
     expect(find.text('Show all'), findsNothing);
 
     await tapLabel(tester, RegExp(r'^Back, \d'));
-    expect(find.text('Back, sets, last 7 days'), findsOneWidget);
-    expect(find.text('usual 7 to 10'), findsOneWidget);
+    expect(find.text('Back, reps, last 7 days'), findsOneWidget);
+    expect(find.text('usual 70 to 90'), findsOneWidget);
     expect(find.text('Bench press'), findsNothing);
     expect(find.text('Helps, counts half'), findsWidgets);
     expect(_side(tester), FigureSide.back);
@@ -43,7 +43,7 @@ void main() {
     expect(_side(tester), FigureSide.front);
 
     await tapLabel(tester, RegExp(r'^Back, \d'));
-    expect(find.text('sets, last 7 days'), findsOneWidget);
+    expect(find.text('reps, last 7 days'), findsOneWidget);
     expect(find.text('Bench press'), findsOneWidget);
   });
 
@@ -53,7 +53,7 @@ void main() {
     await pumpVolume(tester);
 
     await tapLabel(tester, 'Chest');
-    expect(find.text('Chest, sets, last 7 days'), findsOneWidget);
+    expect(find.text('Chest, reps, last 7 days'), findsOneWidget);
 
     await tapLabel(tester, 'Show all');
     expect(find.text('Exercises'), findsOneWidget);
@@ -64,7 +64,7 @@ void main() {
   ) async {
     await pumpVolume(tester, muscle: Muscle.back);
 
-    expect(find.text('Back, sets, last 7 days'), findsOneWidget);
+    expect(find.text('Back, reps, last 7 days'), findsOneWidget);
     expect(_side(tester), FigureSide.back);
   });
 
@@ -75,7 +75,7 @@ void main() {
 
     expect(tester.widget<ZBars>(find.byType(ZBars)).selected, 0);
     expect(oldest.from, DateTime(2026, 8, 19));
-    expect(find.text('sets, 19 to 25 Aug'), findsOneWidget);
+    expect(find.text('reps, 19 to 25 Aug'), findsOneWidget);
     expect(find.text('a week'), findsNothing);
   });
 
@@ -88,7 +88,7 @@ void main() {
     await chooseTimeframe(tester, now: '7 days', next: '4 weeks');
 
     expect(tester.widget<ZBars>(find.byType(ZBars)).selected, isNull);
-    expect(find.text('Back, sets a week, last 4 weeks'), findsOneWidget);
+    expect(find.text('Back, reps a week, last 4 weeks'), findsOneWidget);
     expect(find.text('a week'), findsOneWidget);
   });
 
@@ -114,7 +114,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.widget<ZBars>(bars).selected, 0);
-    expect(find.text('sets, 19 to 25 Aug'), findsOneWidget);
+    expect(find.text('reps, 19 to 25 Aug'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

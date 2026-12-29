@@ -69,14 +69,14 @@ class GoldDay {
   String get title => countText(number, 'workout');
 }
 
-/// The sets of the last 7 days.
+/// The reps of the last 7 days.
 class HomeVolume {
   const HomeVolume({
-    required this.sets,
+    required this.reps,
     required this.byMuscle,
     this.focus = wholeBody,
   });
-  final double sets;
+  final double reps;
   final Map<Muscle, double> byMuscle;
 
   /// How close the tile looks, and at what.
@@ -86,8 +86,8 @@ class HomeVolume {
   bool get _isLegs =>
       focus.view == VolumeView.legs || focus.view == VolumeView.legsBack;
 
-  /// `39 sets`, in a close view those of the part shown.
-  String get title => countText(_isWhole ? sets : focus.partSets, 'set');
+  /// `312 reps`, in a close view those of the part shown.
+  String get title => repsCountText(_isWhole ? reps : focus.partReps);
 
   /// `last 7 days`, `upper body, 7 days`
   String get subtitle =>
@@ -99,11 +99,11 @@ class HomeVolume {
     return 'Volume, $title$part in the last 7 days';
   }
 
-  /// `Chest 7 sets, Back 11 sets` (FG4).
+  /// `Chest 56 reps, Back 88 reps` (FG4).
   String get muscleText => [
     for (final muscle in Muscle.values)
       if ((byMuscle[muscle] ?? 0) > 0)
-        '${muscle.label} ${countText(byMuscle[muscle]!, 'set')}',
+        '${muscle.label} ${repsCountText(byMuscle[muscle]!)}',
   ].join(', ');
 }
 
@@ -211,7 +211,7 @@ HomeVolume _volume(InsightsReader insights, VolumeFocus focus) {
   final report = insights.volume(Timeframe.days7);
   return HomeVolume(
     focus: focus,
-    sets: report.total.value,
+    reps: report.total.value,
     byMuscle: {
       for (final MapEntry(:key, :value) in report.byMuscle.entries)
         key: value.value,

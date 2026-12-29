@@ -92,7 +92,7 @@ class CountingInsights implements InsightsReader {
   @override
   VolumeReport volume(
     Timeframe frame, {
-    VolumeUnit unit = VolumeUnit.sets,
+    VolumeUnit unit = VolumeUnit.reps,
     Muscle? muscle,
     int? block,
   }) => inner.volume(frame, unit: unit, muscle: muscle, block: block);
