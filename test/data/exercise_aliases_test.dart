@@ -17,4 +17,14 @@ void main() {
       expect(text, text.toLowerCase());
     }
   });
+
+  test('a word is replaced only when it is a short form', () {
+    expect(fullFormOf('rdl'), 'romanian deadlift');
+    expect(fullFormOf('squat'), 'squat');
+  });
+
+  test('an exercise without another name has none', () {
+    expect(otherNamesOf('rowing-machine'), contains('ergometer'));
+    expect(otherNamesOf('unknown'), isEmpty);
+  });
 }

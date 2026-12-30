@@ -71,3 +71,11 @@ const otherNames = {
   'stationary-bike': 'cycling, spinning, exercise bike',
   'rowing-machine': 'rower, ergometer',
 };
+
+/// What a typed [word] stands for, itself unless it is a short form.
+// policy: allow-public-api read by the search, tested on its own.
+String fullFormOf(String word) => shortForms[word] ?? word;
+
+/// The other names of the exercise with this [slug], empty without any.
+// policy: allow-public-api read by the search, tested on its own.
+String otherNamesOf(String slug) => otherNames[slug] ?? '';

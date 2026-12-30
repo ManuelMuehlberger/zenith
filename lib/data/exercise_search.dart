@@ -12,7 +12,7 @@ List<ExerciseInfo> searchExercises(
 ) {
   final words = _words(text);
   if (words.isEmpty) return List.unmodifiable(exercises);
-  final full = [for (final word in words) ..._words(shortForms[word] ?? word)];
+  final full = [for (final word in words) ..._words(fullFormOf(word))];
 
   final matches = <(int, int, ExerciseInfo)>[];
   for (final (index, exercise) in exercises.indexed) {
@@ -38,7 +38,7 @@ int? _score(List<String> words, ExerciseInfo exercise) {
   final text = _Searched(
     parts: parts,
     joined: parts.join(),
-    other: otherNames[exercise.id] ?? '',
+    other: otherNamesOf(exercise.id),
     about: [..._words(exercise.main?.label ?? ''), exercise.equipment.name],
   );
   var score = text.joined.startsWith(words.first) ? 0 : 1;
