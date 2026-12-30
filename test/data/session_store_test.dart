@@ -402,6 +402,22 @@ void main() {
     expect(store.draftOf(exercise(1).sets[0]), isNull);
   });
 
+  test('values that are not logged survive closing the app', () async {
+    await store.start(_push);
+    const turned = SetEntry.strength(reps: 6, kg: 62.5);
+    store.keepDraft(exercise(0).sets.first, turned);
+    store.keepDraft(exercise(1).sets.first, turned);
+    store.keepDraft(exercise(1).sets.first, null);
+
+    await reopen();
+
+    final up = exercise(0).sets.first;
+    expect((store.draftOf(up)?.reps, store.draftOf(up)?.kg), (6, 62.5));
+    // Nothing of it counts as planned or entered ahead.
+    expect((up.planned.reps, up.goalReps, up.hasOwnReps), (10, 10, false));
+    expect(store.draftOf(exercise(1).sets.first), isNull);
+  });
+
   group('the permission for notifications', () {
     test('is asked for with every set, the phone asks once', () async {
       await store.start(_push);

@@ -182,8 +182,9 @@ abstract interface class SessionStore implements Listenable {
   List<double>? platesOf(String exerciseId);
   void keepPlates(String exerciseId, List<double>? plates);
 
-  /// What was changed for [set] and not logged yet, see [SetDrafts]. Kept in
-  /// memory until the workout ends. Null forgets it. Notifies nobody.
+  /// What was changed for [set] and not logged yet, see [SetDrafts]. Kept until
+  /// the workout ends, for a set that is not logged also over a restart. Null
+  /// forgets it. Notifies nobody.
   SetEntry? draftOf(SessionSet set);
   void keepDraft(SessionSet set, SetEntry? entry);
 

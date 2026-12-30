@@ -140,6 +140,7 @@ void main() {
           holders: {'e': 'p'},
           left: {'o': 'p'},
         ),
+        drafts: const {'s': <Object>[]},
       ).write();
 
       final read = (await SessionMemory.read())!;
@@ -156,6 +157,7 @@ void main() {
       expect(read.trace!.plan.single.sets, 4);
       expect(read.trace!.holders, {'e': 'p'});
       expect(read.trace!.left, {'o': 'p'});
+      expect(read.drafts, {'s': <Object>[]});
     });
 
     test('reads the one clock of an older version', () async {

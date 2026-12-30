@@ -431,6 +431,10 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
       if (memory.currentExerciseId case final id?) {
         await _service.selectExercise(id);
       }
+      // Before the taps, which log some of these sets.
+      _drafts.restore(memory.drafts, [
+        for (final exercise in current!.exercises) ...exercise.sets,
+      ]);
     }
     // Without them the app must start all the same. They stay with the phone.
     await _attempt('take over the taps', _sync.catchUp);
@@ -886,8 +890,12 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
 
   @override
   void keepDraft(SessionSet set, SetEntry? entry) {
+    final had = _drafts.of(set) != null;
     _drafts.keep(set, entry);
-    if (_loaded) _sync.refreshSoon();
+    if (!_loaded) return;
+    _sync.refreshSoon();
+    // The app may be closed before anything else is stored.
+    if (had || entry != null) unawaited(_remember());
   }
 
   @override
@@ -1007,6 +1015,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     keptAt: _keptAt,
     askedFor: _askedFor,
     trace: _trace,
+    drafts: _drafts.toJson(),
   );
 
   /// Drops everything that belongs to one workout.
