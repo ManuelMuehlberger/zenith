@@ -214,7 +214,7 @@ Screens are built from these components. A screen must not draw its own button, 
 ### Notes and problems
 
 - **NT1** `showZNote`: black pill above the tab bar or bottom button, also the one of a sheet. With Undo 5 s, otherwise 3.5 s. A new note replaces the old one.
-- **NT2** Deleting happens at once and shows Undo: "Push day deleted". Nothing asks "Are you sure?". Exceptions: finishing early or discarding a running workout.
+- **NT2** Deleting happens at once and shows Undo: "Push day deleted". Nothing asks "Are you sure?". Exceptions: finishing early or discarding a running workout, and deleting an own exercise, which changes workouts.
 - **NT3** An action that failed shows a note with what did not work: "Couldn't save the backup". What the user entered stays on screen.
 - **NT4** Content that could not be loaded shows `ZProblemCard` in its place, with "Try again". The rest of the page works.
 - **NT5** No spinners below 300 ms. After that, cards appear as empty shapes in their own colour, without shimmer.
@@ -590,6 +590,8 @@ Pictures: `exercise-picker`, `exercise-picker-none`, `exercise-info` (from befor
   - *Workouts:* the three latest, "All 17 workouts" unfolds the rest and "Fewer" folds it. Up to four are shown without it. A row opens that workout.
   - Never done: "Your chart starts here with your first workout." in a dashed outline. Cardio has no muscles, so with results its chart comes first and "How to" last. A deleted exercise keeps its chart and workouts.
   - Own exercises can be edited and deleted from the three dots.
+  - "Delete exercise" opens a sheet "Delete Sled press?": "It leaves your list and these two workouts:" with their covers and names, "You can bring it back from the end of the list of exercises.", "Delete" and "Cancel". In no workout it names none. It leaves the workouts it is planned in. Past workouts and a running one keep it, and "Change Push day too?" does not offer it again. The note "Sled press deleted" has Undo, which puts everything back as it was.
+  - At the end of the list of exercises, not where exercises are chosen, each deleted one stands in a dashed card: name, "Deleted", "Bring back". Search and filters apply. It comes back to the list, not into workouts. Its picture is kept.
 - **Editing an own exercise** stores at once (SH5), with "Zercher squat changed" and Undo after leaving. While something is missing the button at the bottom says what: a missing muscle or equipment holds the changes back, an empty or taken name only keeps the old name. A new exercise keeps "Save exercise".
 - **Own exercise:** name, Strength or Cardio, main and helping muscles on the figure, equipment, picture, notes. After the main muscle is chosen, the next taps choose helpers. Cardio has the switch "Log a level" instead of the figure, on for a new exercise. Hints below the figure as in the prototype. A picture comes from the library of the phone and is kept at most 1200 pixels wide and high.
 - Button texts in this order: "Give it a name", "This name is taken", "Choose a main muscle", "Choose the equipment", "Save exercise".

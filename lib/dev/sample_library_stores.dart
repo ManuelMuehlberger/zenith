@@ -169,11 +169,44 @@ class SampleExerciseStore extends SampleStore implements ExerciseStore {
   Future<Undo> delete(String id) async {
     data.command();
     data.deletedExercises.add(id);
+    final before = [...data.plans];
+    for (final (index, plan) in before.indexed) {
+      data.plans[index] = _without(plan, id);
+    }
     data.changed();
     return () async {
       data.deletedExercises.remove(id);
+      for (final plan in before) {
+        final now = data.plans.indexWhere((p) => p.id == plan.id);
+        if (now >= 0) data.plans[now] = plan;
+      }
       data.changed();
     };
+  }
+
+  WorkoutPlan _without(WorkoutPlan plan, String exerciseId) => WorkoutPlan(
+    id: plan.id,
+    name: plan.name,
+    style: plan.style,
+    color: plan.color,
+    coverImage: plan.coverImage,
+    folderId: plan.folderId,
+    lastDone: plan.lastDone,
+    exercises: List.unmodifiable(
+      plan.exercises.where((e) => e.exercise.id != exerciseId),
+    ),
+  );
+
+  @override
+  List<ExerciseInfo> get deleted => List.unmodifiable(
+    data.exercises.where((e) => data.deletedExercises.contains(e.id)),
+  );
+
+  @override
+  Future<void> bringBack(String id) async {
+    data.command();
+    data.deletedExercises.remove(id);
+    data.changed();
   }
 
   @override

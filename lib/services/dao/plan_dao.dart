@@ -237,6 +237,74 @@ class PlanDao {
     );
   }
 
+  /// Marks the own exercise [slug] as deleted and takes it out of all plans, or
+  /// does neither. Returns how to put both back. Workouts keep it.
+  Future<Future<void> Function()> archiveExercise(String slug) async {
+    final db = await _database;
+    const inPlans = 'exerciseSlug = ? AND workoutTemplateId IS NOT NULL';
+    late final List<Map<String, Object?>> entries;
+    late final DeletedRows rows;
+    await db.transaction((txn) async {
+      entries = await txn.query(
+        _exercises.tableName,
+        columns: ['id', 'workoutTemplateId'],
+        where: inPlans,
+        whereArgs: [slug],
+      );
+      rows = await DeletedRows.take(txn, [
+        (
+          table: _sets.tableName,
+          where:
+              'workoutExerciseId IN (SELECT id FROM ${_exercises.tableName} '
+              'WHERE $inPlans)',
+          args: [slug],
+        ),
+        (table: _exercises.tableName, where: inPlans, args: [slug]),
+      ]);
+      await _setArchived(txn, slug, archived: true);
+    });
+    return () => rows.restore((txn) async {
+      await _setArchived(txn, slug, archived: false);
+      await _dropOrphans(txn, entries);
+    });
+  }
+
+  Future<void> _setArchived(
+    Transaction txn,
+    String slug, {
+    required bool archived,
+  }) => txn.update(
+    'Exercise',
+    {'isArchived': archived ? 1 : 0},
+    where: 'slug = ? AND isCustom = 1',
+    whereArgs: [slug],
+  );
+
+  /// What was put back into a plan that was deleted since goes again.
+  Future<void> _dropOrphans(
+    Transaction txn,
+    List<Map<String, Object?>> entries,
+  ) async {
+    for (final entry in entries) {
+      final plan = await txn.query(
+        _templates.tableName,
+        where: 'id = ?',
+        whereArgs: [entry['workoutTemplateId']],
+      );
+      if (plan.isNotEmpty) continue;
+      await txn.delete(
+        _sets.tableName,
+        where: 'workoutExerciseId = ?',
+        whereArgs: [entry['id']],
+      );
+      await txn.delete(
+        _exercises.tableName,
+        where: 'id = ?',
+        whereArgs: [entry['id']],
+      );
+    }
+  }
+
   /// Puts a template into a folder, or without one outside of them, before the
   /// template [before] or to the end. Returns how to put it back.
   Future<Future<void> Function()> movePlan(

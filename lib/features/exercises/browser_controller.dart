@@ -41,6 +41,20 @@ class BrowserController extends ChangeNotifier {
   /// does not search them all again.
   List<ExerciseInfo> get hits => _hits;
 
+  /// The deleted exercises that the search and the filters would find.
+  List<ExerciseInfo> get deleted {
+    final text = _text.trim().toLowerCase();
+    final muscle = _chip.muscle;
+    return [
+      for (final exercise in store.deleted)
+        if (exercise.name.toLowerCase().contains(text) &&
+            (_equipment == null || exercise.equipment == _equipment) &&
+            (muscle == null || exercise.main == muscle) &&
+            (!_chip.cardio || exercise.kind == ExerciseKind.cardio))
+          exercise,
+    ];
+  }
+
   /// The list is in the order of what replaces [replacing] best.
   bool get isRanked =>
       replacing != null &&

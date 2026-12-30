@@ -8,6 +8,7 @@ import 'package:zenith/domain/plan_changes.dart';
 import 'package:zenith/features/finish/keep_card.dart';
 import 'package:zenith/ui/controls.dart';
 
+import '../../helpers/dark.dart';
 import 'finish_harness.dart';
 import 'keep_harness.dart';
 import 'package:zenith/domain/plan.dart';
@@ -120,12 +121,12 @@ void main() {
   });
 
   testWidgets('large text in the dark look cuts nothing', (tester) async {
+    setPhoneDark(tester);
     await Finishing.pump(
       tester,
       prepare: changedToday(),
       size: const Size(360, 2400),
       textScale: 2,
-      dark: true,
     );
 
     expect(find.text('What is on counts from now on.'), findsOneWidget);
