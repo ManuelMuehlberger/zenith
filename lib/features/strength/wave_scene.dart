@@ -88,6 +88,22 @@ class WaveLine {
           edge: edge,
         );
 
+  /// The steps between which it goes on in dots across [fold]. A pause of its
+  /// own that touches the break is part of it.
+  (double, double) bridge(WaveFold fold) {
+    var (from, to) = (fold.from.round(), fold.to.round());
+    while (from > 0 && rests.contains(from)) {
+      from--;
+    }
+    while (to < waveSteps && rests.contains(to)) {
+      to++;
+    }
+    return (
+      from == fold.from.round() ? fold.from : from.toDouble(),
+      to == fold.to.round() ? fold.to : to.toDouble(),
+    );
+  }
+
   /// Where it passes the step [step], which can lie between two points.
   Offset at(double step) {
     final i = step.floor().clamp(0, points.length - 1);
@@ -216,6 +232,15 @@ class WaveScene {
       if (fold.alpha >= 0.5)
         for (var k = 0; k <= waveSteps; k++)
           if (fold.hides(k)) k,
+  };
+
+  /// The steps at which the dots across the breaks take the place of [line].
+  Set<int> bridged(WaveLine line) => {
+    if (line.ranked)
+      for (final fold in folds)
+        if (!fold.open && fold.alpha >= 0.5)
+          if (line.bridge(fold) case (final from, final to))
+            for (var k = from.floor() + 1; k < to; k++) k,
   };
 
   /// The line of "Overall" while it is chosen, in front of all others.

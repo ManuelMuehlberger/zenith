@@ -55,7 +55,7 @@ class WavePainter extends CustomPainter {
     _folds(canvas, sx);
     final folded = scene.folded;
     for (final line in scene.lines.values) {
-      _line(canvas, line.without(folded), sx);
+      _line(canvas, line, sx, hidden: {...folded, ...scene.bridged(line)});
       _bridges(canvas, line, sx);
     }
     _crest(canvas, sx);
@@ -151,36 +151,33 @@ class WavePainter extends CustomPainter {
   /// A dot in this distance to the next one.
   static const _dotGap = 9.2;
 
-  /// The lines of the single exercises go on across a break in dots of their
-  /// colour, each with a dark edge that shows it on the stripes.
+  /// The shown lines go on across a break in dots of their colour, each with a
+  /// dark edge that shows it on the stripes. The faint ones have no dots, there
+  /// are too many of them.
   void _bridges(Canvas canvas, WaveLine line, double sx) {
-    if (line.alpha < 0.02) return;
-    final alpha = line.alpha.clamp(0.0, 1.0);
+    if (line.alpha < 0.02 || !line.ranked) return;
     for (final fold in scene.folds) {
       if (fold.open || fold.alpha < 0.02) continue;
-      final (a, b) = (line.at(fold.from), line.at(fold.to));
+      final (from, to) = line.bridge(fold);
+      final (a, b) = (line.at(from), line.at(to));
       final count = math.max(1, ((b.dx - a.dx) * sx / _dotGap).round() - 1);
-      final radius = line.ranked
-          ? (line.widths[fold.from.round()] * 0.45).clamp(1.9, 3.0)
-          : 1.4;
+      final radius = (line.widths[from.floor()] * 0.45).clamp(1.9, 3.0);
+      final seen = line.alpha.clamp(0.0, 1.0) * fold.alpha;
       for (var i = 1; i <= count; i++) {
-        final share = i / (count + 1);
-        final step = fold.from + (fold.to - fold.from) * share;
-        final color = step / waveSteps > now ? tones.faint : line.color;
-        final spot = Offset.lerp(a, b, share)!;
+        final step = from + (to - from) * i / (count + 1);
+        final spot = Offset.lerp(a, b, i / (count + 1))!;
         final at = Offset(spot.dx * sx, spot.dy);
-        final seen = alpha * fold.alpha;
-        canvas
-          ..drawCircle(
+        final color = step / waveSteps > now ? tones.faint : line.color;
+        for (final (size, paint) in [
+          (radius + 1.2, tones.ground),
+          (radius, color),
+        ]) {
+          canvas.drawCircle(
             at,
-            radius + 1.2,
-            Paint()..color = tones.ground.withValues(alpha: seen),
-          )
-          ..drawCircle(
-            at,
-            radius,
-            Paint()..color = color.withValues(alpha: seen),
+            size,
+            Paint()..color = paint.withValues(alpha: seen),
           );
+        }
       }
     }
   }
@@ -361,13 +358,19 @@ class WavePainter extends CustomPainter {
       Paint()..color = WavePalette.text.withValues(alpha: crest.alpha),
     );
     // All together stops at a break, where the hill is folded.
-    _line(canvas, crest.fade(1).without(scene.folded), sx);
+    _line(canvas, crest.fade(1), sx, hidden: scene.folded);
     canvas.restore();
   }
 
-  void _line(Canvas canvas, WaveLine line, double sx) {
-    if (line.alpha < 0.02) return;
-    final folded = scene.folded;
+  /// Nothing of [whole] is drawn at the [hidden] steps.
+  void _line(
+    Canvas canvas,
+    WaveLine whole,
+    double sx, {
+    required Set<int> hidden,
+  }) {
+    if (whole.alpha < 0.02) return;
+    final line = whole.without(hidden);
     final alpha = line.alpha.clamp(0.0, 1.0);
     Color on(Color color) => Color.lerp(tones.ground, color, alpha)!;
     bool later(int k) => (k - 0.5) / waveSteps > now;
@@ -377,7 +380,7 @@ class WavePainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
     if (!line.ranked) {
       // Seen through, or it would be a dark line across the hill.
-      _faint(canvas, line, sx, paint, (c) => c.withValues(alpha: alpha));
+      _faint(canvas, line, sx, paint, alpha, hidden);
       return;
     }
     // An edge of the card's colour sets a shown wave off from the others.
@@ -397,7 +400,7 @@ class WavePainter extends CustomPainter {
     for (var k = 0; k < line.points.length; k++) {
       final past = later(k);
       final alone = line.isAlone(k);
-      if (!folded.contains(k) && (alone || line.isDot(k))) {
+      if (!hidden.contains(k) && (alone || line.isDot(k))) {
         final radius = alone ? math.max(3.0, line.widths[k] / 2) : 1.4;
         final at = _at(line, k, sx);
         canvas.drawCircle(
@@ -426,7 +429,8 @@ class WavePainter extends CustomPainter {
     WaveLine line,
     double sx,
     Paint paint,
-    Color Function(Color) on,
+    double alpha,
+    Set<int> hidden,
   ) {
     var split = 0;
     while (split < waveSteps && (split + 0.5) / waveSteps <= now) {
@@ -444,14 +448,13 @@ class WavePainter extends CustomPainter {
         path,
         paint
           ..strokeWidth = width
-          ..color = on(color),
+          ..color = color.withValues(alpha: alpha),
       );
       if (line.rests.isEmpty) return;
-      final folded = scene.folded;
       // The first step belongs to the part before.
       final dots = [
         for (var k = from == 0 ? 0 : from + 1; k <= to; k++)
-          if (!folded.contains(k) && (line.isDot(k) || line.isAlone(k)))
+          if (!hidden.contains(k) && (line.isDot(k) || line.isAlone(k)))
             _at(line, k, sx),
       ];
       if (dots.isEmpty) return;

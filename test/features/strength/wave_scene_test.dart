@@ -266,6 +266,36 @@ void main() {
     }
   });
 
+  test('the dots across a break take in a pause that touches it', () {
+    WaveLine line(Set<int> rests, {bool ranked = true}) => WaveLine(
+      [for (var k = 0; k <= waveSteps; k++) Offset(k.toDouble(), 0)],
+      List.filled(waveSteps + 1, 3),
+      color: WavePalette.ranked.first,
+      ranked: ranked,
+      rests: rests,
+    );
+    final fold = WaveFold(
+      since: today,
+      from: 20,
+      to: 31,
+      label: '5 months off',
+      days: 150,
+    );
+    final scene = WaveScene(
+      lines: const {},
+      hill: const [],
+      hillAlpha: 1,
+      folds: [fold],
+    );
+
+    expect(line(const {}).bridge(fold), (20, 31));
+    // One pause ends in the break, the other lies apart from it.
+    final paused = line(const {5, 6, 18, 19, 20, 31, 32});
+    expect(paused.bridge(fold), (17, 33));
+    expect(scene.bridged(paused), {for (var k = 18; k < 33; k++) k});
+    expect(scene.bridged(line(const {}, ranked: false)), isEmpty);
+  });
+
   test('folds a break, which glides to another timeframe', () {
     final list = [
       strength('a', percent: 40, ago: const [300, 290, 40, 2]),
