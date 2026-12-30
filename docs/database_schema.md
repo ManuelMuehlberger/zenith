@@ -17,6 +17,8 @@ erDiagram
     Workout ||--o{ ExerciseSwitch : "notes"
     MuscleGroup ||--o{ Exercise : "is primary for"
     MuscleGroup ||--o{ Exercise : "is secondary for"
+    Gym ||--o{ GymMachine : "differs in"
+    Exercise ||--o{ GymMachine : "is switched in"
 
     UserData {
         String id PK
@@ -29,10 +31,22 @@ erDiagram
         bool vibrate
         bool restTimer
         String plateColours
+    }
+
+    Gym {
+        String id PK
+        String name
+        int orderIndex
         String platesOffKg
         String platesOffLb
         String dumbbellsKg
         String dumbbellsLb
+    }
+
+    GymMachine {
+        String gymId PK
+        String exerciseSlug PK
+        bool loadsPlates
     }
 
     WeightEntry {
@@ -144,10 +158,30 @@ Stores user-specific profile information and preferences.
 | `vibrate` | bool | Not Null, Default: true | Vibrate when a rest ends. |
 | `restTimer` | bool | Not Null, Default: true | Whether a rest starts after a logged set. |
 | `plateColours` | String | Not Null, Default: 'zenith' | 'zenith', 'competition' or 'iron'. |
-| `platesOffKg` | String | Not Null, Default: '' | Plate sizes in kg that are switched off, separated by commas. |
+
+The columns `platesOffKg`, `platesOffLb`, `dumbbellsKg` and `dumbbellsLb` may still be in the table. Since version 30 nobody reads or writes them: they are in `Gym`.
+
+### `Gym`
+What there is to train with in a gym. There is exactly one row, with the id `main` on every phone. Several gyms can come later without another move.
+
+| Column Name | Data Type | Constraints | Description |
+| :--- | :--- | :--- | :--- |
+| `id` | String | Primary Key | `main`. |
+| `name` | String | Not Null, Default: '' | Empty for now. |
+| `orderIndex` | int | Not Null, Default: 0 | The first gym is the one in use. |
+| `platesOffKg` | String | Not Null, Default: '15' | Plate sizes in kg that are switched off, separated by commas. |
 | `platesOffLb` | String | Not Null, Default: '' | The same for lb. |
 | `dumbbellsKg` | String | Not Null, Default: '' | The dumbbells of the gym in kg, separated by commas: step up to 10, step above it, heaviest one, then the odd sizes. Empty for the usual ones. |
 | `dumbbellsLb` | String | Not Null, Default: '' | The same for lb, where the larger step begins at 25. |
+
+### `GymMachine`
+Whether a machine takes plates in a gym, only where that differs from the usual. The usual is on for the bundled `BundledExercises.plateMachines` and off for all others, own exercises included (`GymDao`). Rows go with their gym or exercise. Foreign keys are off, so whoever deletes one deletes them (only taking back an added backup deletes exercises).
+
+| Column Name | Data Type | Constraints | Description |
+| :--- | :--- | :--- | :--- |
+| `gymId` | String | Primary Key, Foreign Key (Gym.id) | The gym. |
+| `exerciseSlug` | String | Primary Key, Foreign Key (Exercise.slug) | The exercise. |
+| `loadsPlates` | bool | Not Null | The switch. |
 
 ### `WeightEntry`
 Stores a history of the user's weight entries. Linked to `UserData`.
@@ -274,7 +308,8 @@ A catalog of available exercises.
 | `image` | String | Nullable | Picture of an own exercise: the name of a file in `exercise_pictures/` in the documents folder. Older data can hold an absolute path or a JSON list of paths. |
 | `animation` | String | Nullable | Path or URL to an animation demonstrating the exercise. |
 | `isBodyWeightExercise`| bool | Not Null, Default: false | Flag indicating if the exercise is a bodyweight exercise (no weight needed). |
-| `loadsPlates` | bool | Not Null, Default: false | Whether a machine is loaded with plates. Also changed for bundled exercises. |
+
+The column `loadsPlates` may still be in the table. Since version 30 nobody reads or writes it: see `GymMachine`.
 
 #### Exercise Import Mapping Notes
 
@@ -371,7 +406,7 @@ A lookup table for muscle groups.
 
 ## Adding a backup
 
-A backup can be added to the data on the phone (`lib/services/merge`, `BackupMerge`). It inserts rows and changes none. **A new table or column has to be handled there.** Two tests in `test/services/merge/merge_rows_test.dart` fail until it is named: every table is either in `mergedTables` (added) or in `leftTables` (stays that of the phone), and every column of an added table is in the list of the test. Before adding a column to that list, decide whether it names another row, an exercise or a picture. Then the merge has to follow it: `parentColumns` for rows, `ExerciseMerge.use` for exercises, `MergePlan.pictureColumns` for pictures.
+A backup can be added to the data on the phone (`lib/services/merge`, `BackupMerge`). It inserts rows and changes none. **A new table or column has to be handled there.** Two tests in `test/services/merge/merge_rows_test.dart` fail until it is named: every table is either in `mergedTables` (added) or in `leftTables` (stays that of the phone), and every column of an added table is in the list of the test. Before adding a column to that list, decide whether it names another row, an exercise or a picture. Then the merge has to follow it: `parentColumns` for rows, `ExerciseMerge.use` for exercises, `MergePlan.pictureColumns` for pictures. `GymMachine` is the one table without an id of its own: its rows are named by their exercise, and come and go with it.
 
 1. The picked file is copied, the copy is checked and upgraded with the normal steps. The picked file is never written.
 2. `planMerge` compares both sides. It is pure and gives the rows to insert. The sheet shows the numbers of this plan, and this plan is carried out. If the phone changed since, it is made again.
@@ -382,6 +417,7 @@ The rules, with the names the tests use:
 *   **W1** A workout that is on both sides (same `id`) stays as on the phone. **W2** One that is only in the backup comes with all its rows. **W3** Only finished ones. **W4** An `id` that is taken gets another one, always the same for the same `id` (`otherId`), and the rows below it follow. An `id` that rows without a parent still name counts as taken.
 *   **P1** The same `id` is the same template. **P2** So is the same name (without case and spaces around it) with the same exercises in the same order, and `Workout.templateId` follows. **P3** Otherwise both stay. **P4** A ready-made template that was never used or changed makes way for one of the same name. Nothing marks one, so every column has to be what the app writes for it today, and no workout may name it (`untouchedReadyMade`). **P5** Folders are matched by `id`, then by name. Added templates go to the end.
 *   **E1** Bundled exercises stay as on the phone. **E2** Own ones are the same with the same name and type. A renamed one is known by a `WorkoutExercise` that both sides have, with the same `id` and `exerciseSlug`. The `slug` alone proves nothing, as different names can give the same one. A `slug` that another exercise has gets a new one, and all rows that name it follow. **E3** `isArchived` stays as on the phone. An archived one that the phone lacks only comes if an added row needs it. **E4** A picture never takes the name of another file.
+*   **G1** The `Gym` of the phone stays. An exercise that is added brings its `GymMachine` row of the backup's gym, into the gym of the phone and under the slug it gets. A slug that a left over row names counts as taken. An exercise whose switch was changed since stays when taken back.
 *   **B1** One `WeightEntry` for each day without any on the phone. **U1** `UserData` stays. **D1** What was deleted comes back. **I1** Adding the same backup again adds nothing.
 
 Taking it back (`rowsToTakeBack`) deletes the inserted rows by their ids. A workout, template, exercise or body weight that was changed or used since stays whole.
@@ -453,3 +489,7 @@ An app of an earlier version cannot open a version 21 database or restore a vers
 
 *   **WorkoutExercise**: `weightWay` is added, `last` for everything stored before, and `topReps`, empty.
 *   **WorkoutSet**: `startReps` and `startWeight` are added, empty. A backup of an earlier version is upgraded in the same way when it is restored.
+
+## Version 30
+
+The upgrade (`GymMigration`) creates `Gym` and `GymMachine`. The one gym takes the plates and dumbbells of `UserData`, or the usual ones without a profile. Each exercise whose `loadsPlates` differs from the usual, also an own or deleted one, gets a `GymMachine` row. Once there is a gym it is left alone. The old columns stay and are not used any more. A backup of an earlier version is upgraded in the same way when it is restored or added. An app of an earlier version cannot open a version 30 database or restore a version 30 backup.

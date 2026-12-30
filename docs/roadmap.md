@@ -74,6 +74,7 @@ A figure shows how an exercise is done on its machine, locks included, for examp
 - **Rest progress on a collapsed exercise (round 2, point 2)**. Scroll away during a rest. Compare a continuous fill behind the resting row with a thin continuous bar along its bottom edge. Both shrink from right to left as time runs out. Keep the countdown on the exercise that started the rest. Try adding 30 seconds, skipping and logging another exercise.
 - **Exercise icons (round 2, point 3)**. Try removing equipment pictures from running workout rows after testing how people find the next exercise. Keep completion and timer information.
 
+- **Several gyms**: each with its own plates, dumbbells, machines with plates and highest level, and a quick way to say which one you are in.
 - Dark mode: a start screen that follows the choice in Profile, not only the phone.
 - Real 3D medals in the achievement sheet. Needs new models.
 - Pictures for the exercises of the list. Needs a source with a clear licence.

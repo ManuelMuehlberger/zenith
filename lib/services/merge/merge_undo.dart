@@ -97,11 +97,24 @@ class _TakeBack {
     for (final row in _added['Exercise']!) {
       final slug = row['slug'];
       if (_isIntact('Exercise', row) &&
+          _hasSameSwitch(slug) &&
           !_isUsed('WorkoutExercise', const ['exerciseSlug'], slug) &&
           !_isUsed('ExerciseSwitch', const ['fromSlug', 'toSlug'], slug)) {
         _gone['Exercise']!.add(slug);
+        // Its switch goes with it.
+        if (_here['GymMachine']!.containsKey(slug)) {
+          _gone['GymMachine']!.add(slug);
+        }
       }
     }
+  }
+
+  /// Whether [slug] takes plates as it did when it was added.
+  bool _hasSameSwitch(Object? slug) {
+    final added = _added['GymMachine']!
+        .where((row) => row['exerciseSlug'] == slug)
+        .firstOrNull;
+    return added?['loadsPlates'] == _here['GymMachine']![slug]?['loadsPlates'];
   }
 
   /// Whether a row that stays names [id].

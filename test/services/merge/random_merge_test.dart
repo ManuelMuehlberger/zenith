@@ -186,6 +186,28 @@ void main() {
       reason: reason,
     );
 
+    // An exercise that came takes plates as one like it in the backup did,
+    // and no other switch changed.
+    Object like(Row row) => (textKey(row['name']), row['type']);
+    Object? plates(Rows of, Object? slug) => of['GymMachine']!
+        .where((row) => row['exerciseSlug'] == slug)
+        .firstOrNull?['loadsPlates'];
+    final had = {for (final row in rowsBefore['Exercise']!) row['slug']};
+    for (final row in rows['Exercise']!) {
+      if (had.contains(row['slug'])) continue;
+      expect(
+        {
+          for (final other in inBackup['Exercise']!)
+            if (like(other) == like(row)) plates(inBackup, other['slug']),
+        },
+        contains(plates(rows, row['slug'])),
+        reason: '$reason: $row',
+      );
+    }
+    for (final slug in had) {
+      expect(plates(rows, slug), plates(rowsBefore, slug), reason: reason);
+    }
+
     // No new orphan, no id twice, one weight for each new day.
     expect(_orphans(rows), _orphans(rowsBefore), reason: reason);
     for (final MapEntry(key: table, value: column) in mergedTables.entries) {
@@ -232,18 +254,23 @@ void main() {
   }
 
   const seeds = 400;
-  for (var from = 0; from < seeds; from += 50) {
-    test('seeds $from to ${from + 49} are added without a loss', () async {
-      for (var seed = from; seed < from + 50; seed++) {
-        try {
-          await check(seed);
-        } catch (_) {
-          // ignore: avoid_print
-          print('Failed with seed $seed');
-          rethrow;
+  // Few in each, as every one writes files, and the disk of a server can stall.
+  const inOne = 10;
+  for (var from = 0; from < seeds; from += inOne) {
+    test(
+      'seeds $from to ${from + inOne - 1} are added without a loss',
+      () async {
+        for (var seed = from; seed < from + inOne; seed++) {
+          try {
+            await check(seed);
+          } catch (_) {
+            // ignore: avoid_print
+            print('Failed with seed $seed');
+            rethrow;
+          }
         }
-      }
-    });
+      },
+    );
   }
 
   test('the random data has every case', () {

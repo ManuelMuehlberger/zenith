@@ -123,4 +123,18 @@ void main() {
     expect(gone()['Workout'], isEmpty);
     expect(gone()['ExerciseSwitch'], {1});
   });
+
+  test('a switch goes with its exercise, and a changed one keeps both', () {
+    final backup = Data()
+      ..exercise('custom-sled', 'Sled')
+      ..add('GymMachine', {'exerciseSlug': 'custom-sled', 'loadsPlates': 1});
+    phone = after(Data(), backup);
+    expect(gone()['GymMachine'], {'custom-sled'});
+    expect(gone()['Exercise'], {'custom-sled'});
+
+    phone['GymMachine'].clear();
+
+    expect(gone()['Exercise'], isEmpty);
+    expect(gone()['GymMachine'], isEmpty);
+  });
 }

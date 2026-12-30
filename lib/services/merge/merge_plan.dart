@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../domain/backup_contents.dart';
+import '../../models/gym.dart';
 import '../../models/user_data.dart';
 import '../../models/workout.dart';
 import 'merge_exercises.dart';
@@ -150,6 +151,7 @@ class _Merge {
     final (:onlyInBackup, :inBoth, :changed) = _addWorkouts();
     _addWeights();
     _added['Exercise']!.addAll(_slugs.added);
+    _addMachines();
     final finished = _of(_backup, 'Workout').where(_isFinished);
     return MergePlan(
       added: [
@@ -183,6 +185,25 @@ class _Merge {
             ),
       ),
     );
+  }
+
+  /// An exercise that comes brings its switch, into the gym of the phone.
+  void _addMachines() {
+    Object? gymOf(Rows rows) => inOrder(_of(rows, 'Gym')).firstOrNull?['id'];
+    final there = gymOf(_backup);
+    final switches = {
+      for (final row in _of(_backup, 'GymMachine'))
+        if (row['gymId'] == there) row['exerciseSlug']: row,
+    };
+    for (final (:inBackup, :onPhone) in _slugs.addedSlugs) {
+      final row = switches[inBackup];
+      if (row == null) continue;
+      _added['GymMachine']!.add({
+        ...row,
+        'gymId': gymOf(_phoneRows) ?? Gym.onlyId,
+        'exerciseSlug': onPhone,
+      });
+    }
   }
 
   Set<({String table, Object? id})> _earlier() {

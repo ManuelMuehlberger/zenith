@@ -9,6 +9,7 @@ import 'package:zenith/models/muscle_group.dart';
 import 'package:zenith/services/bundled_exercises.dart';
 import 'package:zenith/services/database_repair.dart';
 import 'package:zenith/services/exercise_switch_service.dart';
+import 'package:zenith/services/gym_migration.dart';
 import 'package:zenith/services/redesign_migration.dart';
 
 import 'weight_unit_migration.dart';
@@ -24,7 +25,7 @@ class DatabaseHelper {
   static const String _dbName = 'workout_tracker.db';
 
   /// Schema version this build creates and can upgrade to.
-  static const int schemaVersion = 29; // Sound at the end of a rest
+  static const int schemaVersion = 30; // The settings of a gym
 
   Future<String> get databasePath async {
     final documentsDirectory = await getApplicationDocumentsDirectory();
@@ -245,6 +246,7 @@ class DatabaseHelper {
       await RedesignMigration.addRunningColumns(db);
       await RedesignMigration.addDumbbellColumns(db);
       await _addColumnIfMissing(db, 'UserData', _restSoundColumn);
+      await GymMigration.run(db);
 
       _logger.info('Database creation completed successfully');
     } catch (e) {
@@ -610,6 +612,11 @@ class DatabaseHelper {
 
       if (oldVersion < 29) {
         await _addColumnIfMissing(db, 'UserData', _restSoundColumn);
+      }
+
+      // Before the sync, as it adds exercises without a plate switch.
+      if (oldVersion < 30) {
+        await GymMigration.run(db);
       }
 
       // Last, as the sync writes the columns of today.

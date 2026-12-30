@@ -161,4 +161,27 @@ void main() {
     expect(merge.use('gone'), 'gone');
     expect(merge.unknown, {'gone'});
   });
+
+  test('says which of the added ones had which slug', () {
+    final merge = _merge(
+      Data()..exercise('custom-sled', 'Another'),
+      Data()
+        ..exercise('custom-sled', 'Sled')
+        ..exercise('custom-rope', 'Rope', deleted: true),
+    );
+
+    final added = merge.addedSlugs.single;
+    expect(added.inBackup, 'custom-sled');
+    expect(added.onPhone, merge.added.single['slug']);
+    expect(added.onPhone, isNot('custom-sled'));
+  });
+
+  test('a slug that a left over switch names is taken', () {
+    final merge = _merge(
+      Data()..add('GymMachine', {'exerciseSlug': 'custom-sled'}),
+      Data()..exercise('custom-sled', 'Sled'),
+    );
+
+    expect(merge.added.single['slug'], isNot('custom-sled'));
+  });
 }

@@ -825,6 +825,26 @@ void main() {
     expect(await live.query('WorkoutTemplate'), isEmpty);
   });
 
+  test('a fresh install has the tables of the gym', () async {
+    final db = await openHelperDatabase();
+
+    expect(await columnNames(db, 'Gym'), [
+      'id',
+      'name',
+      'orderIndex',
+      'platesOffKg',
+      'platesOffLb',
+      'dumbbellsKg',
+      'dumbbellsLb',
+    ]);
+    expect(await columnNames(db, 'GymMachine'), [
+      'gymId',
+      'exerciseSlug',
+      'loadsPlates',
+    ]);
+    expect((await db.query('Gym')).single['platesOffKg'], '15');
+  });
+
   test('a fresh install has the columns of versions 22 and 23', () async {
     final db = await openHelperDatabase();
 

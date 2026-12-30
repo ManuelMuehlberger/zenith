@@ -58,6 +58,13 @@ class RandomPair {
         type: _chance(.2) ? 'cardio' : 'strength',
         image: image,
       );
+      if (_chance(.4)) {
+        data.add('GymMachine', {
+          'gymId': 'main',
+          'exerciseSlug': slug,
+          'loadsPlates': 1,
+        });
+      }
       if (image.isNotEmpty && _chance(.8)) {
         files[image] = [_random.nextInt(3)];
       }

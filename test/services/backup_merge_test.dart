@@ -296,10 +296,14 @@ void main() {
       final backup = Data()
         ..exercise('squat', 'Back squat', own: false)
         ..workout('w', slugs: ['squat']);
-      backup['Exercise'].single['loadsPlates'] = 1;
+      backup.add('GymMachine', {
+        'gymId': 'main',
+        'exerciseSlug': 'squat',
+        'loadsPlates': 1,
+      });
       await harness.pick(backup);
       await add();
-      expect((await one('Exercise', '1'))['loadsPlates'], 0);
+      expect(await harness.rows('GymMachine'), isEmpty);
     });
   });
 

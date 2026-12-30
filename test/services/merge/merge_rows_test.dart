@@ -14,6 +14,7 @@ const _columns = {
       'animation equipment exerciseIntensity image instructions isArchived '
       'isBodyWeightExercise isCustom loadsPlates logsLevel muscleActivation '
       'name primaryMuscleGroup secondaryMuscleGroups slug type',
+  'GymMachine': 'exerciseSlug gymId loadsPlates',
   'WorkoutFolder': 'depth id name orderIndex',
   'WorkoutTemplate':
       'coverColor coverImage coverStyle description folderId id lastUsed name '

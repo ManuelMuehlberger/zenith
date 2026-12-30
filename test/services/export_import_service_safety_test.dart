@@ -349,6 +349,18 @@ void main() {
     await db.close();
   });
 
+  test('a backup of today without the gym is refused', () async {
+    final path = await backupOfLiveDatabase(
+      (db) => db.execute('DROP TABLE Gym'),
+    );
+
+    await expectLater(
+      serviceFor(path).importData(),
+      throwsA(isA<BackupRejectedException>()),
+    );
+    expect(await workoutIds(), ['existing']);
+  });
+
   test('a backup of version 21 is restored and upgraded', () async {
     final path = await backupOfLiveDatabase((db) async {
       await db.execute('DROP TABLE PlanDraft');

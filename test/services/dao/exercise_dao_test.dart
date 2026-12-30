@@ -64,4 +64,35 @@ void main() {
     await dao.setLoadsPlates('leg-press', false);
     expect((await dao.getExerciseBySlug('leg-press'))!.loadsPlates, isFalse);
   });
+
+  test('the switch is stored in the gym, not with the exercise', () async {
+    await dao.createCustomExercise(exercise());
+    final db = await dao.database;
+    Future<Object?> column() async => (await db.query(
+      'Exercise',
+      where: "slug = 'custom-mine'",
+    )).single['loadsPlates'];
+
+    expect(
+      (await db.query('GymMachine')).single['exerciseSlug'],
+      'custom-mine',
+    );
+    expect(await column(), 0);
+    final all = await dao.getAllExercises();
+    expect(all.firstWhere((e) => e.slug == 'custom-mine').loadsPlates, isTrue);
+
+    await dao.updateExercise((await dao.getExerciseBySlug('custom-mine'))!);
+    expect((await dao.getExerciseBySlug('custom-mine'))!.loadsPlates, isTrue);
+    expect(await column(), 0);
+  });
+
+  test('without a switch an exercise is as usual', () async {
+    final read = {
+      for (final exercise in await dao.getAllExercises())
+        exercise.slug: exercise.loadsPlates,
+    };
+
+    expect(read['leg-press'], isTrue);
+    expect(read['bench-press'], isFalse);
+  });
 }

@@ -148,43 +148,36 @@ void main() {
     });
   });
 
-  test('the settings of rest and plates are stored', () {
-    final user =
-        UserData(
-          name: 'Alex',
-          units: Units.metric,
-          weightHistory: const [],
-          createdAt: DateTime(2026),
-        ).copyWith(
-          restTimer: false,
-          plateColours: 'iron',
-          platesOffKg: [25, 1.25],
-          platesOffLb: [35],
-          dumbbellsKg: [1, 2.5, 40, 28.5],
-          dumbbellsLb: [5, 10, 120],
-        );
+  test('the settings of rest and plate colours are stored', () {
+    final user = UserData(
+      name: 'Alex',
+      units: Units.metric,
+      weightHistory: const [],
+      createdAt: DateTime(2026),
+    ).copyWith(restTimer: false, plateColours: 'iron');
 
     final read = UserData.fromMap(user.copyWith().toMap());
 
     expect((read.restTimer, read.plateColours), (false, 'iron'));
-    expect(read.platesOffKg, [25.0, 1.25]);
-    expect(read.platesOffLb, [35.0]);
-    expect(read.dumbbellsKg, [1, 2.5, 40, 28.5]);
-    expect(read.dumbbellsLb, [5, 10, 120]);
     final old = UserData.fromMap({'name': 'Old'});
     expect((old.restTimer, old.plateColours), (true, 'zenith'));
-    expect(old.platesOffKg, [15.0]);
-    expect(old.platesOffLb, isEmpty);
-    expect([...old.dumbbellsKg, ...old.dumbbellsLb], isEmpty);
-    final created = UserData(
-      name: 'New',
-      units: user.units,
+  });
+
+  test('plates and dumbbells are not written with the profile', () {
+    final map = UserData(
+      name: 'Alex',
+      units: Units.metric,
       weightHistory: const [],
       createdAt: DateTime(2026),
-    );
-    expect(created.platesOffKg, [15.0]);
-    // Every size switched on stays so.
-    final all = UserData.fromMap(created.copyWith(platesOffKg: []).toMap());
-    expect(all.platesOffKg, isEmpty);
+    ).toMap();
+
+    for (final column in const [
+      'platesOffKg',
+      'platesOffLb',
+      'dumbbellsKg',
+      'dumbbellsLb',
+    ]) {
+      expect(map, isNot(contains(column)));
+    }
   });
 }

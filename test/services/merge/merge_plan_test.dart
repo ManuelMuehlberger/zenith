@@ -462,4 +462,29 @@ void main() {
       expect(hasOwnData(data.rows), isTrue);
     }
   });
+
+  test('an added exercise brings its switch into the gym of the phone', () {
+    Row machine(String gym, String slug) => {
+      'gymId': gym,
+      'exerciseSlug': slug,
+      'loadsPlates': 1,
+    };
+    final plan = _plan(
+      Data()..add('Gym', {'id': 'here'}),
+      Data()
+        ..add('Gym', {'id': 'there'})
+        ..exercise('custom-sled', 'Sled')
+        ..add('GymMachine', machine('there', 'custom-sled'))
+        ..add('GymMachine', machine('other', 'custom-sled'))
+        ..add('GymMachine', machine('there', 'leg-press')),
+    );
+
+    expect(
+      [
+        for (final added in plan.added)
+          if (added.table == 'GymMachine') added.row,
+      ],
+      [machine('here', 'custom-sled')],
+    );
+  });
 }

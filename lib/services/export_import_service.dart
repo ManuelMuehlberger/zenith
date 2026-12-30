@@ -61,6 +61,7 @@ const Map<int, List<String>> _tablesByVersion = {
   10: ['WorkoutAchievement'],
   22: ['PlanDraft'],
   24: ['ExerciseSwitch'],
+  30: ['Gym', 'GymMachine'],
 };
 
 /// `zenith_backup_2026-12-30_14-05.db`, the local time of saving, so that a
