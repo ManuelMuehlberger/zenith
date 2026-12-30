@@ -41,7 +41,6 @@ class StoredExerciseStore extends ChangeNotifier implements ExerciseStore {
   final _switches = ExerciseSwitchService.instance;
   final SerialQueue _queue = SerialQueue();
   final ExercisePictures _pictures = ExercisePictures();
-  var _tidied = false;
   final _Edits _edits = _Edits();
 
   List<Exercise>? _mappedModels;
@@ -51,6 +50,11 @@ class StoredExerciseStore extends ChangeNotifier implements ExerciseStore {
   List<Exercise>? _sortedModels;
   List<Workout>? _sortedWorkouts;
   List<ExerciseInfo> _all = const [];
+
+  /// Runs a write that also changes plans. The plan store puts it in its queue
+  /// and reads the plans again.
+  Future<void> Function(Future<void> Function() write) writePlans = (write) =>
+      write();
 
   /// Tells of created, changed and deleted exercises only.
   Listenable get edits => _edits;
@@ -62,21 +66,11 @@ class StoredExerciseStore extends ChangeNotifier implements ExerciseStore {
     await _pictures.open();
     await _service.reload();
     await _switches.load();
-    await _removeDeletedPictures();
     _changed();
   }
 
-  /// Once at the start, when no deletion can be undone anymore.
-  Future<void> _removeDeletedPictures() async {
-    if (_tidied) return;
-    _tidied = true;
-    await _pictures.remove([
-      for (final exercise in _service.allExercises)
-        if (exercise.isCustom && exercise.isArchived) exercise.image,
-    ], used: _usedImages);
-  }
-
-  Iterable<String> get _usedImages => _service.exercises.map((e) => e.image);
+  /// Deleted ones keep theirs, as they can be brought back.
+  Iterable<String> get _usedImages => _service.allExercises.map((e) => e.image);
 
   void _map() {
     final models = _service.allExercises;
@@ -259,12 +253,31 @@ class StoredExerciseStore extends ChangeNotifier implements ExerciseStore {
 
   @override
   Future<Undo> delete(String id) => _queue.run(() async {
-    await _service.deleteCustomExercise(_ownModel(id));
+    final model = _ownModel(id);
+    late final Undo back;
+    await writePlans(() async {
+      back = await _service.deleteCustomExercise(model);
+    });
     _changed();
     return () => _queue.run(() async {
-      await _service.restoreCustomExercise(id);
+      await writePlans(back);
       _changed();
     });
+  });
+
+  @override
+  List<ExerciseInfo> get deleted {
+    _map();
+    return [
+      for (final model in _mappedModels!)
+        if (model.isCustom && model.isArchived) _infos[model.slug]!,
+    ];
+  }
+
+  @override
+  Future<void> bringBack(String id) => _queue.run(() async {
+    await _service.restoreCustomExercise(_ownModel(id).slug);
+    _changed();
   });
 
   @override

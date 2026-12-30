@@ -90,17 +90,13 @@ class ExerciseDao extends BaseDao<Exercise> {
     );
   }
 
-  // policy: allow-public-api how a custom exercise is deleted.
-  Future<void> archiveBySlug(String slug) => _setArchived(slug, 1);
-
-  // policy: allow-public-api how deleting a custom exercise is undone.
-  Future<void> unarchiveBySlug(String slug) => _setArchived(slug, 0);
-
-  Future<void> _setArchived(String slug, int archived) async {
+  /// Brings a deleted exercise back to the list. See `PlanDao.archiveExercise`.
+  // policy: allow-public-api how a deleted custom exercise comes back.
+  Future<void> unarchiveBySlug(String slug) async {
     final db = await database;
     await db.update(
       tableName,
-      {'isArchived': archived},
+      {'isArchived': 0},
       where: 'slug = ?',
       whereArgs: [slug],
     );

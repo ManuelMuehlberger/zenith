@@ -7,6 +7,7 @@ import 'package:zenith/features/exercises/exercise_info_page.dart';
 import 'package:zenith/features/exercises/exercise_row.dart';
 import 'package:zenith/features/own_exercise/own_exercise_page.dart';
 
+import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import 'exercises_harness.dart';
 import 'package:zenith/domain/plan.dart';
@@ -195,4 +196,62 @@ void main() {
     expect(find.textContaining('77.5 kg'), findsOneWidget);
     expect(find.textContaining('12.5 kg'), findsNothing);
   });
+
+  testWidgets('the library ends with the deleted ones', (tester) async {
+    final stores = sampleStores();
+    final own = await createOwn(stores, name: 'Aaa sled');
+    await stores.exercises.delete(own.id);
+    await pumpExercises(
+      tester,
+      const ExerciseBrowser(mode: BrowserMode.library),
+      stores: stores,
+    );
+    await tester.enterText(find.byType(TextField), 'sled');
+    await tester.pumpAndSettle();
+    expect(find.text('Deleted'), findsOneWidget);
+    await expectAccessibleTargets(tester);
+
+    await tap(tester, 'Bring back');
+
+    expect(find.text('Deleted'), findsNothing);
+    expect(stores.exercises.byId(own.id), isNotNull);
+  });
+
+  testWidgets('where exercises are chosen no deleted one shows', (
+    tester,
+  ) async {
+    final stores = sampleStores();
+    final own = await createOwn(stores);
+    await stores.exercises.delete(own.id);
+
+    await pumpExercises(tester, _add, stores: stores);
+    await tester.enterText(find.byType(TextField), 'zercher');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Bring back'), findsNothing);
+  });
+
+  for (final dark in [false, true]) {
+    testWidgets('a deleted one fits large text, dark $dark', (tester) async {
+      final stores = sampleStores();
+      final own = await createOwn(
+        stores,
+        name: 'Single leg plate loaded sled press',
+      );
+      await stores.exercises.delete(own.id);
+      setPhoneDark(tester, dark: dark);
+      await pumpZ(
+        tester,
+        const ExerciseBrowser(mode: BrowserMode.library),
+        stores: stores,
+        size: const Size(360, 780),
+        textScale: 2,
+      );
+      await tester.enterText(find.byType(TextField), 'sled');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Bring back'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

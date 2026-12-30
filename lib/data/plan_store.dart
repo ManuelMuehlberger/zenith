@@ -42,6 +42,7 @@ class StoredPlanStore extends ChangeNotifier implements PlanStore {
   }) : _service = service ?? WorkoutTemplateService.instance,
        _now = now ?? DateTime.now {
     history.addListener(notifyListeners);
+    exercises.writePlans = _change;
   }
 
   final StoredExerciseStore exercises;

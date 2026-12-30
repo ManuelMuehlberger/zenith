@@ -34,6 +34,41 @@ class SetDrafts {
 
   void clear() => _drafts.clear();
 
+  /// Those of sets that are not logged, to be kept over a restart. A logged set
+  /// that is corrected takes nothing over.
+  Map<String, dynamic> toJson() => {
+    for (final MapEntry(:key, :value) in _drafts.entries)
+      if (value.over.logged == null)
+        key: [_values(value.over.planned), _values(value.entry)],
+  };
+
+  /// Takes up what [toJson] gave. A set that meanwhile is logged, planned
+  /// otherwise or gone takes none of it.
+  void restore(Map<String, dynamic> kept, Iterable<SessionSet> sets) {
+    for (final set in sets) {
+      if (kept[set.id] case [final List over, final List entry]) {
+        if (set.logged != null || !_same(_entry(over), set.planned)) continue;
+        _drafts[set.id] = (over: set, entry: _entry(entry));
+      }
+    }
+  }
+
+  static List<Object> _values(SetEntry entry) => [
+    entry.reps,
+    entry.kg,
+    entry.seconds,
+    entry.level,
+    entry.kind.name,
+  ];
+
+  static SetEntry _entry(List values) => SetEntry(
+    reps: values[0] as int,
+    kg: (values[1] as num).toDouble(),
+    seconds: values[2] as int,
+    level: values[3] as int,
+    kind: SetKind.values.byName(values[4] as String),
+  );
+
   static bool _same(SetEntry? a, SetEntry? b) =>
       a?.reps == b?.reps &&
       a?.kg == b?.kg &&

@@ -105,8 +105,9 @@ class BackupPictures {
   /// False if [undo] could not bring every picture back.
   bool get isWhole => !_keepStaging;
 
-  /// Puts the pictures that exercises show into the database at [path], which
-  /// is a copy and never the live one. Older data with a path or a list gets
+  /// Puts the pictures that exercises show, also deleted ones that can be
+  /// brought back, into the database at [path], which is a copy and never the
+  /// live one. Older data with a path or a list gets
   /// the name of the picture instead, so that it is found on another phone.
   /// Returns how many pictures went in.
   Future<int> pack(String path) async {
@@ -120,7 +121,7 @@ class BackupPictures {
       );
       final exercises = await database.rawQuery(
         'SELECT slug, image FROM Exercise '
-        "WHERE isCustom = 1 AND isArchived IS NOT 1 AND image <> ''",
+        "WHERE isCustom = 1 AND image <> ''",
       );
       final packed = <String>{};
       for (final exercise in exercises) {

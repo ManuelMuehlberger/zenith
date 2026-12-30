@@ -1,3 +1,4 @@
+import 'package:zenith/services/database_helper.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/models/workout_template.dart';
 import 'package:zenith/services/dao/plan_dao.dart';
@@ -108,5 +109,49 @@ void main() {
     // Before one that is not there is the end.
     await dao.movePlan('a', before: 'gone');
     expect(await places(), [('b', 0), ('c', 1), ('a', 2)]);
+  });
+
+  group('deleting an own exercise', () {
+    Future<void> own() async {
+      final db = await DatabaseHelper().database;
+      await db.insert('Exercise', {
+        'slug': 'custom-own',
+        'name': 'Own',
+        'primaryMuscleGroup': 'Quads',
+        'isCustom': 1,
+      });
+      await dao.save([
+        for (final id in ['a', 'b'])
+          (
+            template: WorkoutTemplate(id: id, name: id),
+            exercises: [
+              exerciseWith([goal(8, 60)], slug: 'custom-own', templateId: id),
+            ],
+          ),
+      ]);
+    }
+
+    test('takes it out of the plans and marks it, or neither', () async {
+      await own();
+      await failWritesTo('Exercise', operation: 'UPDATE');
+
+      await expectLater(dao.archiveExercise('custom-own'), throwsException);
+
+      expect(await countRows('WorkoutExercise'), 2);
+      expect(await countRows('WorkoutSet'), 2);
+    });
+
+    test('Undo leaves out a plan that was deleted since', () async {
+      await own();
+      final undo = await dao.archiveExercise('custom-own');
+      expect(await countRows('WorkoutExercise'), 0);
+      await dao.delete('a');
+
+      await undo();
+
+      expect(await countRows('Exercise', 'isArchived = 1'), 0);
+      expect(await countRows('WorkoutExercise'), 1);
+      expect(await countRows('WorkoutSet'), 1);
+    });
   });
 }

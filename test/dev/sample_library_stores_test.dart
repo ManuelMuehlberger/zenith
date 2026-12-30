@@ -68,10 +68,30 @@ void main() {
     );
     expect(exercises.byId(created.id)!.main, Muscle.glutes);
 
+    final plan = stores.plans.plans.first;
+    await stores.plans.savePlan(
+      WorkoutPlan(
+        id: plan.id,
+        name: plan.name,
+        style: plan.style,
+        color: plan.color,
+        exercises: [...plan.exercises, stores.plans.plannedFor(created)],
+      ),
+    );
+    int planned() => stores.plans.plans.first.exercises.length;
+
     final undo = await exercises.delete(created.id);
     expect(exercises.byId(created.id), isNull);
+    expect(exercises.deleted.single.id, created.id);
+    expect(planned(), plan.exercises.length);
     await undo();
     expect(exercises.byId(created.id), isNotNull);
+    expect(planned(), plan.exercises.length + 1);
+
+    await exercises.delete(created.id);
+    await exercises.bringBack(created.id);
+    expect(exercises.byId(created.id), isNotNull);
+    expect(planned(), plan.exercises.length);
   });
 
   test('exercises are filtered and the closest ones come first', () {
