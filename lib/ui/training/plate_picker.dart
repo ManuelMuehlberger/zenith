@@ -216,6 +216,7 @@ class _PlatePickerState extends State<PlatePicker>
     final base = _rig.base(unit);
     final named = '${numberText(base)} ${unit.name}';
     final bar = _rig.hasBar ? 'bar $named' : 'bar not counted';
+    if (_otherBar case final other?) return 'No plates, bar $other';
     if (shownWeight(widget.kg, unit) < base) {
       return 'Lighter than the $named bar';
     }
@@ -225,6 +226,16 @@ class _PlatePickerState extends State<PlatePicker>
     final listed = names.isEmpty ? last : '${names.join(', ')} and $last';
     final where = _rig == PlateRig.oneEnd ? 'on the end' : 'on each side';
     return '$listed $where, $bar';
+  }
+
+  /// The empty bar of the other unit, when the weight is exactly that. It was
+  /// used as it is, so it is not called too light.
+  String? get _otherBar {
+    if (!_rig.hasBar) return null;
+    final other = widget.unit == WeightUnit.kg ? WeightUnit.lb : WeightUnit.kg;
+    final bar = _rig.base(other);
+    if ((weightIn(widget.kg, other) - bar).abs() > 1e-6) return null;
+    return '${numberText(bar)} ${other.name}';
   }
 
   /// The height of the drawing. The bar gets smaller, the chain shorter.

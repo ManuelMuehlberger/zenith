@@ -23,7 +23,9 @@ class _Parent extends StatefulWidget {
     this.off = const [],
     this.machine = PlateMachine.arm,
     this.plates,
+    this.unit = WeightUnit.kg,
   });
+  final WeightUnit unit;
   final PlateRig rig;
   final double kg;
   final List<double> off;
@@ -45,7 +47,7 @@ class _ParentState extends State<_Parent> {
       rig: widget.rig,
       machine: widget.machine,
       kg: kg,
-      unit: WeightUnit.kg,
+      unit: widget.unit,
       off: widget.off,
       kept: plates,
       onPlates: (next) => plates = next,
@@ -238,6 +240,32 @@ void main() {
     await pumpZ(tester, const _Parent(PlateRig.bar, kg: 10));
 
     expect(find.text('Lighter than the 20 kg bar'), findsOneWidget);
+  });
+
+  testWidgets('an empty bar of the other unit is named as it was used', (
+    tester,
+  ) async {
+    await pumpZ(
+      tester,
+      const _Parent(PlateRig.bar, kg: 20, unit: WeightUnit.lb),
+    );
+    expect(find.text('No plates, bar 20 kg'), findsOneWidget);
+
+    // A new picker, not the one above with its weight.
+    await pumpZ(tester, const SizedBox.shrink());
+    await pumpZ(tester, const _Parent(PlateRig.oneEnd, kg: 45 * lbInKg));
+    expect(find.text('No plates, bar 45 lb'), findsOneWidget);
+  });
+
+  testWidgets('another light weight in pounds is under the bar', (
+    tester,
+  ) async {
+    await pumpZ(
+      tester,
+      const _Parent(PlateRig.bar, kg: 15, unit: WeightUnit.lb),
+    );
+
+    expect(find.text('Lighter than the 45 lb bar'), findsOneWidget);
   });
 
   testWidgets('a plate that is switched off is not offered', (tester) async {
