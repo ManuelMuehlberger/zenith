@@ -65,11 +65,25 @@ class FinishData {
     final id = workout.planId;
     final plan = id == null ? null : storedPlan(stores.plans, id);
     if (trace == null || plan == null) return null;
-    final changes = planChanges(trace, workout.exercises, plan);
+    final changes = _possible(
+      stores,
+      planChanges(trace, workout.exercises, plan),
+    );
     return changes.isEmpty
         ? null
         : (planId: plan.id, name: nameToSave(plan), changes: changes);
   }
+
+  /// A deleted exercise does not go into a plan again.
+  static List<PlanChange> _possible(
+    AppStores stores,
+    List<PlanChange> changes,
+  ) => [
+    for (final change in changes)
+      if (change.kind == PlanChangeKind.removed ||
+          stores.exercises.byId(change.exercise.id) != null)
+        change,
+  ];
 
   static FinishJump? _jumpOf(AppStores stores, PastWorkout workout) {
     final found = stores.insights.jumpOf(workout);

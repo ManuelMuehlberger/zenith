@@ -137,6 +137,7 @@ void main() {
     await own('large', 'large.jpg');
     await own('empty', 'empty.png');
     await own('missing', 'gone.png');
+    // It can be brought back with its picture.
     await own('deleted', 'deleted.png', deleted: true);
 
     await service.exportData();
@@ -149,9 +150,9 @@ void main() {
     await database.close();
     expect(
       [for (final row in parts) '${row['name']} ${row['parts']}'],
-      ['empty.png 1', 'large.jpg 8', 'small.png 1'],
+      ['deleted.png 1', 'empty.png 1', 'large.jpg 8', 'small.png 1'],
     );
-    expect(parts[1]['longest'], BackupPictures.partSize);
+    expect(parts[2]['longest'], BackupPictures.partSize);
     // The live database never has the table.
     expect(
       await tables(await DatabaseHelper().databasePath),
@@ -163,7 +164,8 @@ void main() {
     expect(await service.importData(), isTrue);
 
     expect(await images(), expected);
-    expect(names(), ['empty.png', 'large.jpg', 'small.png']);
+    expect(names(), ['deleted.png', 'empty.png', 'large.jpg', 'small.png']);
+    expect(bytesOf('deleted.png'), [4]);
     expect(bytesOf('small.png'), [1, 2, 3]);
     expect(bytesOf('large.jpg'), large);
     expect(bytesOf('empty.png'), isEmpty);

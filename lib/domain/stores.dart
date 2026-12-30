@@ -49,7 +49,16 @@ abstract interface class ExerciseStore implements Listenable {
 
   /// Puts the own exercise [id] back as it is now, with its picture.
   Undo restorerOf(String id);
+
+  /// Deletes an own exercise and takes it out of all plans. Workouts keep it,
+  /// also a running one. The result puts everything back.
   Future<Undo> delete(String id);
+
+  /// The deleted own exercises.
+  List<ExerciseInfo> get deleted;
+
+  /// Brings a deleted exercise back to the list, not into the plans.
+  Future<void> bringBack(String id);
   Future<void> setLoadsPlates(String id, bool value);
 }
 
@@ -182,8 +191,9 @@ abstract interface class SessionStore implements Listenable {
   List<double>? platesOf(String exerciseId);
   void keepPlates(String exerciseId, List<double>? plates);
 
-  /// What was changed for [set] and not logged yet, see [SetDrafts]. Kept in
-  /// memory until the workout ends. Null forgets it. Notifies nobody.
+  /// What was changed for [set] and not logged yet, see [SetDrafts]. Kept until
+  /// the workout ends, for a set that is not logged also over a restart. Null
+  /// forgets it. Notifies nobody.
   SetEntry? draftOf(SessionSet set);
   void keepDraft(SessionSet set, SetEntry? entry);
 

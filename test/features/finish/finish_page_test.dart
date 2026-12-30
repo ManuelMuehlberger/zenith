@@ -423,7 +423,7 @@ void main() {
         await changedToday()(stores);
       },
     );
-    await page.tap('Pull-up, Added today, keep in Push day');
+    await page.tap('Pull-up, Add it, change Push day');
 
     await tester.tap(find.text('Done'));
     await tester.pump();
@@ -471,8 +471,8 @@ void main() {
   ) async {
     final page = await Finishing.pump(tester, prepare: changedToday());
     final before = pushDay(page.stores);
-    await page.tap('Pull-up, Added today, keep in Push day');
-    await page.tap('${before.last.$1}, Left out today, keep in Push day');
+    await page.tap('Pull-up, Add it, change Push day');
+    await page.tap('${before.last.$1}, Take it out, change Push day');
 
     await page.tap('Done');
 
@@ -509,7 +509,7 @@ void main() {
       prepare: cardioOnly,
     );
 
-    expect(find.textContaining('Keep this in'), findsNothing);
+    expect(find.textContaining('Change Push day'), findsNothing);
   });
 
   testWidgets('a workout of warm-ups only can be finished', (tester) async {

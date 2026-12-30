@@ -141,6 +141,9 @@ void main() {
 
   test('a deleted custom exercise can be restored', () async {
     final created = await create('Wall Sit');
+    final undo = await service.deleteCustomExercise(created);
+    await undo();
+    expect(service.exercises.map((e) => e.slug), contains(created.slug));
     await service.deleteCustomExercise(created);
 
     await service.restoreCustomExercise(created.slug);

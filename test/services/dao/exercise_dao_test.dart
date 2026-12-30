@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/models/exercise.dart';
 import 'package:zenith/models/muscle_group.dart';
 import 'package:zenith/services/dao/exercise_dao.dart';
+import 'package:zenith/services/dao/plan_dao.dart';
 
 import '../../helpers/test_database.dart';
 
@@ -32,28 +33,24 @@ void main() {
     await expectStoresEveryColumn(dao, exercise(), idColumn: 'slug');
   });
 
-  test('finds, updates and archives by slug', () async {
+  test('finds and updates by slug', () async {
     await dao.createCustomExercise(exercise());
     expect((await dao.getExerciseBySlug('custom-mine'))!.name, 'Mine');
     expect(await dao.getExerciseBySlug('missing'), isNull);
 
     expect(await dao.updateExercise(exercise(name: 'New')), 1);
     expect((await dao.getExerciseBySlug('custom-mine'))!.name, 'New');
-
-    final count = (await dao.getAllExercises()).length;
-    await dao.archiveBySlug('custom-mine');
-    expect((await dao.getExerciseBySlug('custom-mine'))!.isArchived, isTrue);
-    expect(await dao.getAllExercises(), hasLength(count));
   });
 
   test('an archived exercise can be brought back', () async {
     final dao = ExerciseDao();
+    await dao.createCustomExercise(exercise());
     Future<bool> archived() async =>
-        (await dao.getExerciseBySlug('squat'))!.isArchived;
+        (await dao.getExerciseBySlug('custom-mine'))!.isArchived;
 
-    await dao.archiveBySlug('squat');
+    await PlanDao().archiveExercise('custom-mine');
     expect(await archived(), isTrue);
-    await dao.unarchiveBySlug('squat');
+    await dao.unarchiveBySlug('custom-mine');
 
     expect(await archived(), isFalse);
   });

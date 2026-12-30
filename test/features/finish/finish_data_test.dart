@@ -1,3 +1,4 @@
+import 'package:zenith/domain/muscle.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/dev/sample_stores.dart';
@@ -136,6 +137,26 @@ void main() {
     expect(keep.changes.single.kind, PlanChangeKind.removed);
 
     await stores.plans.deletePlan('push-day');
+    expect(FinishData.read(stores)!.keep, isNull);
+  });
+
+  test('does not offer a deleted exercise for the plan', () async {
+    final stores = SampleStores(
+      variant: SampleVariant.running,
+      now: TestClock().call,
+    );
+    final own = await stores.exercises.create(
+      const OwnExerciseDraft(name: 'Sled', main: Muscle.quads),
+    );
+    await stores.session.addExercise(own);
+    await stores.session.logSet(
+      stores.session.current!.exercises.last.id,
+      const SetEntry.strength(reps: 8, kg: 40),
+    );
+    expect(FinishData.read(stores)!.keep!.changes, hasLength(1));
+
+    await stores.exercises.delete(own.id);
+
     expect(FinishData.read(stores)!.keep, isNull);
   });
 }

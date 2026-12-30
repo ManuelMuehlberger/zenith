@@ -69,4 +69,17 @@ void main() {
       controller.dispose();
     },
   );
+
+  test('search and filters also find the deleted ones', () async {
+    final stores = sampleStores();
+    final own = await createOwn(stores);
+    await stores.exercises.delete(own.id);
+    final controller = BrowserController(stores.exercises);
+    List<String> gone() => [for (final e in controller.deleted) e.name];
+
+    controller.text = 'zerch';
+    expect(gone(), ['Zercher squat']);
+    controller.equipment = Equipment.cable;
+    expect(gone(), isEmpty);
+  });
 }
