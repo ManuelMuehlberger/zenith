@@ -40,7 +40,7 @@ From the first real workouts after a long break, on 30 December, with version 14
 | **10** | Pull-ups with 15 kg count as "8 reps" | Chosen after sketches: the same chart with a switch for weight and reps. "+40 kg max" on top of the body, or the reps it is worth without weight. Done |
 | **11** | Finer muscle groups, such as lats, lower back and upper chest | Chosen after sketches: Volume, the exercise page and "Switch out for" name the part. Done. In the list of exercises a picture for each part under the chips, being built |
 | **12** | The small bar of a running workout is easy to overlook | Chosen: the colour of its cover fades inside the bar and at the top of the open page. Done |
-| **13** | Plates, highest level and other important settings belong into the first start | Sketch |
+| **13** | Plates, highest level and other important settings belong into the first start | Chosen after sketches: a step "Your gym" with the plates and their colours, the heaviest dumbbell, the rest and the highest level, filled in already. Done |
 | **14** | "Switch out for": Dumbbell Curl is only tenth for the bicep curl machine. The order learns from switches already, but curls are equal before that and the alphabet decides | Ideas first |
 | **15** | Strength says "-3%, weaker" after a break, where Volume says "No comparison yet" | Proposal |
 
