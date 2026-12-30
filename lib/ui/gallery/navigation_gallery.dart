@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/cover.dart';
 import '../../domain/insights.dart';
+import '../../theme/palettes.dart';
 import '../cover.dart';
 import '../navigation.dart';
 
@@ -31,6 +32,7 @@ class _NavigationGalleryState extends State<NavigationGallery> {
       size: 48,
       ring: true,
     ),
+    tint: context.art.running.coverTints[CoverColor.orange.index],
     rest: rest,
     restShare: rest == null ? 0 : 0.8,
     restOver: restOver,

@@ -503,6 +503,7 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
 
 - **Finish** with open sets asks: "8 sets left. Only the sets you logged are saved." with Finish workout, Keep going, Discard workout. Discard asks once more: "Discard 5 logged sets?". With no logged set it offers Discard workout and Keep going only.
 - **Minimise** (arrow down or back gesture) goes back to the tabs with the running bar.
+- **Colour of the cover:** it fades from the top edge of the running bar into the card colour, and from the top of this page over 330 into the page ground, with no glow outside either. Orange, peach and white covers tint in `peach`, steel and night covers in grey; the bar turns solid orange when the rest is over.
 - The screen stays on while this page is open.
 
 ### 9.2 Finish

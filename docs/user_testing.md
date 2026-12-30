@@ -39,7 +39,7 @@ From the first real workouts after a long break, on 30 December, with version 14
 | **9** | The bar takes 25 kg plates where some would rather use only 20s | Ideas first |
 | **10** | Pull-ups with 15 kg count as "8 reps" | Sketch |
 | **11** | Finer muscle groups, such as lats, lower back and upper chest | Sketch |
-| **12** | The small bar of a running workout is easy to overlook | Sketch |
+| **12** | The small bar of a running workout is easy to overlook | Chosen: the colour of its cover fades inside the bar and at the top of the open page. Done |
 | **13** | Plates, highest level and other important settings belong into the first start | Sketch |
 | **14** | "Switch out for": Dumbbell Curl is only tenth for the bicep curl machine. The order learns from switches already, but curls are equal before that and the alphabet decides | Ideas first |
 | **15** | Strength says "-3%, weaker" after a break, where Volume says "No comparison yet" | Proposal |

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/app/live_running_bar.dart';
 import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/cover.dart';
 import 'package:zenith/ui/navigation.dart';
 
@@ -36,6 +37,13 @@ ZRunningBar _bar(WidgetTester tester) =>
     tester.widget(find.byType(ZRunningBar));
 
 void main() {
+  testWidgets('has the tint of the cover of the workout', (tester) async {
+    final stores = await _pump(tester, _Clock());
+    final color = stores.session.current!.color;
+
+    expect(_bar(tester).tint, RunningTones.light.coverTints[color.index]);
+  });
+
   testWidgets('counts the rest down, says Go and shows the time', (
     tester,
   ) async {

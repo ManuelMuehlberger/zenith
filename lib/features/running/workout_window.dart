@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/cover.dart';
 import '../../domain/exercise.dart';
 import '../../domain/session.dart';
 import '../../domain/set_kind.dart';
@@ -19,6 +20,7 @@ import 'face_context.dart';
 import 'menu_sheets.dart';
 import 'move_order.dart';
 import 'new_best.dart';
+import 'page_tint.dart';
 import 'row_mover.dart';
 import 'running_controller.dart';
 import 'title_overlay.dart';
@@ -479,7 +481,7 @@ class _WorkoutWindowState extends State<WorkoutWindow>
               // Without exercises the card has this button.
               if (rows.isNotEmpty)
                 _placed(places, rows.length, add, moving: false),
-              const _Fade(),
+              _Fade(windowHeight: _height, color: widget.workout.color),
               _card(places, faces, current, fill),
               if (_move case final move?)
                 if (move.from < rows.length)
@@ -692,26 +694,39 @@ class _WorkoutWindowState extends State<WorkoutWindow>
   }
 }
 
-/// The list fades out where it leaves the window at the top.
+/// The list fades out where it leaves the window at the top, into the ground of
+/// the page at that height.
 class _Fade extends StatelessWidget {
-  const _Fade();
+  const _Fade({required this.windowHeight, required this.color});
+
+  /// The window ends at the bottom of the page, which says where it starts.
+  final double windowHeight;
+  final CoverColor color;
+
+  static const _length = 14.0;
 
   @override
-  Widget build(BuildContext context) => Positioned(
-    left: 0,
-    right: 0,
-    top: 0,
-    height: 14,
-    child: IgnorePointer(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [context.z.page, context.z.page.withValues(alpha: 0)],
+  Widget build(BuildContext context) {
+    final top = MediaQuery.sizeOf(context).height - windowHeight;
+    return Positioned(
+      left: 0,
+      right: 0,
+      top: 0,
+      height: _length,
+      child: IgnorePointer(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                pageGround(context, color, top),
+                pageGround(context, color, top + _length).withValues(alpha: 0),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

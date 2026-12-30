@@ -139,6 +139,7 @@ void main() {
     title: 'Overhead press',
     subtitle: 'Set 2 of 3',
     cover: const SizedBox.square(dimension: 48),
+    tint: ZColors.light.peach,
     restOver: restOver,
     onTap: () {},
   );

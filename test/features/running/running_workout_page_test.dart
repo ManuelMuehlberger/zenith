@@ -11,6 +11,7 @@ import 'package:zenith/features/running/break_face.dart';
 import 'package:zenith/features/running/card_face.dart';
 import 'package:zenith/features/running/keep_awake.dart';
 import 'package:zenith/features/running/running_controller.dart';
+import 'package:zenith/features/running/page_tint.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
 import 'package:zenith/features/running/set_fields.dart';
 import 'package:zenith/features/running/value_panel.dart';
@@ -70,6 +71,21 @@ void _expectWhole(WidgetTester tester, Finder finder) {
 }
 
 void main() {
+  testWidgets('the colour of the cover lies behind the top of the page', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester);
+
+    final tint = tester.widget<PageTint>(find.byType(PageTint));
+    expect(tint.color, page.workout.color);
+    final ground = find.descendant(
+      of: find.byType(PageTint),
+      matching: find.byType(DecoratedBox),
+    );
+    // From the very top, over the whole width.
+    expect(tester.getRect(ground), const Rect.fromLTWH(0, 0, 390, 330));
+  });
+
   for (final (size, padding) in const [
     (Size(390, 844), FakeViewPadding(top: 47, bottom: 34)),
     (Size(360, 740), FakeViewPadding(top: 24, bottom: 48)),
