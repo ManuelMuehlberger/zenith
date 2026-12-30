@@ -37,6 +37,8 @@ class ZWeightPicker extends StatelessWidget {
   final Equipment equipment;
   final double kg;
   final WeightUnit unit;
+
+  /// Takes the picked weight in kg, whatever the [unit].
   final ValueChanged<double> onChanged;
 
   /// Whether a machine is loaded with plates.

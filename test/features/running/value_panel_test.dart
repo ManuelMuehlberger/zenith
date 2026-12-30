@@ -1,8 +1,13 @@
 import 'package:zenith/ui/close_layer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/domain/cover.dart';
 import 'package:zenith/domain/exercise.dart';
+import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/plate_machine.dart';
+import 'package:zenith/domain/profile.dart';
+import 'package:zenith/domain/wording.dart';
+import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/ui/training/number_field.dart';
 import 'package:zenith/features/running/set_fields.dart';
 import 'package:zenith/features/running/value_panel.dart';
@@ -13,6 +18,7 @@ import 'package:zenith/ui/training/machines/machine_scene.dart';
 
 import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
+import '../../helpers/weight_taps.dart';
 import 'running_harness.dart';
 
 ZWeightPicker _picker(WidgetTester tester) =>
@@ -331,6 +337,50 @@ void main() {
 
     expect(_picker(tester).loadsPlates, isTrue);
   });
+
+  for (final tap in weightTaps) {
+    testWidgets('one tap on ${tap.exercise} logs ${tap.to} ${tap.unit.name}', (
+      tester,
+    ) async {
+      final kg = tap.from / weightIn(1, tap.unit);
+      final page = await Running.pump(
+        tester,
+        variant: SampleVariant.full,
+        prepare: (stores) async {
+          if (tap.unit == WeightUnit.lb) await useLb(stores);
+          final info = catalogue(stores, tap.exercise);
+          if (tap.exercise == 'Leg press') {
+            await stores.exercises.setLoadsPlates(info.id, true);
+          }
+          await stores.session.start(
+            WorkoutPlan(
+              id: 'one',
+              name: 'One',
+              style: CoverStyle.rings,
+              color: CoverColor.peach,
+              exercises: [
+                PlannedExercise(
+                  id: 'one-1',
+                  exercise: info,
+                  way: WeightWay.fixed,
+                  restSeconds: 0,
+                  sets: [SetEntry.strength(reps: 8, kg: kg)],
+                ),
+              ],
+            ),
+          );
+        },
+      );
+      await _open(tester, 'Weight');
+
+      await tap.make(tester);
+      await page.tap('Done');
+      await page.tap('Log set 1');
+
+      final logged = page.logged(tap.exercise).single.kg;
+      expect(logged, closeTo(tap.to / weightIn(1, tap.unit), 1e-9));
+    });
+  }
 
   testWidgets('opening the sheet in lb changes nothing', (tester) async {
     final page = await Running.pump(tester, prepare: useLb);

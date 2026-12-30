@@ -4,6 +4,7 @@ import 'package:zenith/domain/dumbbells.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/plate_machine.dart';
 import 'package:zenith/domain/profile.dart';
+import 'package:zenith/domain/wording.dart';
 import 'package:zenith/ui/training.dart';
 import 'package:zenith/ui/training/dumbbell_picker.dart';
 import 'package:zenith/ui/training/plate_picker.dart';
@@ -46,6 +47,28 @@ Future<void> _show(
 void main() {
   PlateRig rig(WidgetTester tester) =>
       tester.widget<PlatePicker>(find.byType(PlatePicker)).rig;
+
+  testWidgets('a picked weight is handed on in kg, also in pounds', (
+    tester,
+  ) async {
+    final picked = <double>[];
+    await pumpZ(
+      tester,
+      SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: ZWeightPicker(
+          equipment: Equipment.barbell,
+          kg: 80 / weightIn(1, WeightUnit.lb),
+          unit: WeightUnit.lb,
+          onChanged: picked.add,
+        ),
+      ),
+    );
+
+    await tester.tap(find.bySemanticsLabel('Add two 45 lb plates'));
+
+    expect(picked.single, closeTo(170 / weightIn(1, WeightUnit.lb), 1e-9));
+  });
 
   testWidgets('there is one picker for each way to load', (tester) async {
     await _show(tester, Equipment.barbell);
