@@ -186,4 +186,103 @@ void main() {
     expect(find.bySemanticsLabel('4 weeks'), findsNothing);
     expect(tester.getSize(find.bySemanticsLabel('All')), const Size(56, 48));
   });
+
+  testWidgets('compact opens two by two from its corner', (tester) async {
+    final semantics = tester.ensureSemantics();
+    Timeframe? chosen;
+    Widget button() => Align(
+      alignment: Alignment.topRight,
+      child: ZTimeframeButton(
+        value: Timeframe.months6,
+        untrained: const {Timeframe.days7},
+        compact: true,
+        onChanged: (frame) => chosen = frame,
+      ),
+    );
+    final square = find
+        .ancestor(
+          of: find.byType(OverflowBox),
+          matching: find.byType(Container),
+        )
+        .first;
+    await pumpZ(tester, button());
+    final circle = tester.getRect(find.byType(ZTimeframeButton));
+    await tester.tap(find.text('6m'));
+    await tester.pumpAndSettle();
+
+    final shape = tester.getRect(square);
+    expect(shape.size, const Size(108, 108));
+    expect(shape.topRight, circle.topRight);
+    final box = tester.widget<Container>(square).decoration! as BoxDecoration;
+    expect(box.borderRadius, BorderRadius.circular(29));
+    Rect of(String label) => tester.getRect(find.bySemanticsLabel(label));
+    final places = {
+      '7 days, nothing trained': const Offset(4, 4),
+      '4 weeks': const Offset(56, 4),
+      '6 months': const Offset(4, 56),
+      'All': const Offset(56, 56),
+    };
+    for (final MapEntry(key: label, value: place) in places.entries) {
+      expect(of(label), (shape.topLeft + place) & const Size(48, 48));
+    }
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is ColoredBox && w.color == ZColors.light.page,
+      ),
+      findsNothing,
+    );
+    // Without a workout it is grey and cannot be chosen.
+    final off = find.bySemanticsLabel('7 days, nothing trained');
+    expect(
+      tester.getSemantics(off),
+      isSemantics(hasEnabledState: true, isEnabled: false),
+    );
+    expect(
+      tester.widget<Text>(find.text('7d')).style!.color,
+      ZColors.light.inkSoft.withValues(alpha: 0.5),
+    );
+    await tester.tap(find.text('7d'));
+    await tester.pumpAndSettle();
+    expect(chosen, isNull);
+    // It stays open, until a choice or a tap elsewhere.
+    await tester.tap(find.text('4w'));
+    await tester.pumpAndSettle();
+    expect(chosen, Timeframe.weeks4);
+    expect(find.text('4w'), findsNothing);
+
+    await tester.tap(find.text('6m'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('4w'), findsNothing);
+    await tester.tap(find.text('6m'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(20, 600));
+    await tester.pumpAndSettle();
+    expect(find.text('4w'), findsNothing);
+    semantics.dispose();
+  });
+
+  testWidgets('compact circles grow with large text', (tester) async {
+    await pumpZ(
+      tester,
+      Align(
+        alignment: Alignment.topRight,
+        child: ZTimeframeButton(
+          value: Timeframe.all,
+          compact: true,
+          onChanged: (_) {},
+        ),
+      ),
+      textScale: 2,
+    );
+    await tester.tap(find.text('All'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getSize(find.byType(OverflowBox)).width,
+      closeTo(2 * 62.4 + 12, 0.01),
+    );
+  });
 }

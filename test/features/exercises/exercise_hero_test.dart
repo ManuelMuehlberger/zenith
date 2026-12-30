@@ -8,8 +8,10 @@ import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/exercises/exercise_hero.dart';
 import 'package:zenith/features/exercises/exercise_chart.dart';
-import 'package:zenith/features/exercises/span_button.dart';
+import 'package:zenith/features/exercises/exercise_chart_layout.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
+import 'package:zenith/ui/controls.dart';
+import 'package:zenith/ui/navigation.dart';
 
 import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
@@ -57,46 +59,47 @@ void main() {
     session(_sets, oneRepMaxKg: 76),
   ];
 
-  testWidgets('a gain without room beside the number starts at the left', (
-    tester,
-  ) async {
-    Future<void> pump(double width) => pumpZ(
-      tester,
-      ExerciseHero(
-        report: ExerciseReport(
-          exercise: exercise('a'),
-          sessions: two,
-          gainKg: 38,
-          bestKg: 60,
+  testWidgets('the open timeframe never covers the number', (tester) async {
+    for (final (width, scale) in [(320.0, 1.0), (390.0, 1.0), (320.0, 2.0)]) {
+      await pumpZ(
+        tester,
+        ExerciseHero(
+          report: ExerciseReport(exercise: exercise('a'), sessions: two),
+          frame: Timeframe.all,
+          unit: WeightUnit.kg,
+          today: today,
+          selected: null,
+          onSelected: (_) {},
+          onFrame: (_) {},
         ),
-        frame: Timeframe.all,
-        unit: WeightUnit.kg,
-        today: today,
-        selected: null,
-        onSelected: (_) {},
-        onFrame: (_) {},
-      ),
-      size: Size(width, 844),
-    );
-    Rect of(String text) => tester.getRect(find.text(text));
+        size: Size(width, 844),
+        textScale: scale,
+      );
+      final button = tester.getRect(find.byType(ZTimeframeButton));
+      final number = tester.getRect(find.byType(FittedBox));
+      final card = tester.getRect(find.byType(ExerciseHero));
 
-    await pump(390);
-    expect(of('+38 kg').right, of('since Nov 2026').right);
-    expect(of('+38 kg').left, greaterThan(of('76 kg max').right));
+      expect(number.right, lessThanOrEqualTo(button.left));
+      expect(button.size, const Size(48, 48));
+      expect((card.right - button.right, button.top - card.top), (14, 14));
 
-    await pump(320);
-    final button = tester.getRect(find.byType(SpanButton));
-    expect(button.left, of('76 kg max').left);
-    expect(of('since Nov 2026').left, of('+38 kg').left);
-    expect(of('+38 kg').top, greaterThan(of('76 kg max').bottom));
+      await tester.tap(find.text('All'));
+      await tester.pumpAndSettle();
+      final open = tester.getRect(find.byType(OverflowBox));
+      expect(open.topRight, button.topRight);
+      expect(number.right, lessThanOrEqualTo(open.left));
+      expect(tester.takeException(), isNull);
+      await tester.tapAt(Offset(width / 2, 800));
+      await tester.pumpAndSettle();
+    }
   });
 
   testWidgets('shows the latest estimate and a loss', (tester) async {
     await _pump(tester, sessions: two, gainKg: -4, bestKg: 60);
 
     expect(find.text('76 kg max'), findsOneWidget);
-    expect(find.text('−4 kg'), findsOneWidget);
-    expect(find.text('in 4 weeks'), findsOneWidget);
+    expect(find.text('−4 kg in 4 weeks'), findsOneWidget);
+    expect(find.text('4w'), findsOneWidget);
     // Below the number stands nothing, and a screen reader hears it in full.
     expect(find.textContaining('one-rep'), findsNothing);
     expect(
@@ -105,12 +108,12 @@ void main() {
     );
     expect(find.text('Heaviest set, Sun 20 Dec'), findsOneWidget);
     expect(find.text('60 kg × 8'), findsOneWidget);
+    // Only the workouts of the timeframe.
     final chart = _chart(tester);
-    expect(chart.points.map((p) => p.line), [80, 76]);
-    expect(chart.points.map((p) => p.step), [60, 60]);
-    expect(chart.points.map((p) => p.inFrame), [false, true]);
-    expect(chart.shown, 1);
-    expect(chart.describe(0), 'Thu 12 Nov, 80 kg, heaviest set 60 kg × 8');
+    expect(chart.points.map((p) => p.line), [76]);
+    expect(chart.points.map((p) => p.step), [60]);
+    expect(chart.shown, 0);
+    expect(chart.describe(0), 'Sun 20 Dec, 76 kg, heaviest set 60 kg × 8');
   });
 
   testWidgets('the gain is the difference of the written numbers', (
@@ -124,7 +127,7 @@ void main() {
     // 76 and 78 kg are written, and 1.2 kg alone would round to 1.
     await _pump(tester, sessions: sessions, gainKg: 1.2, bestKg: 60);
 
-    expect(find.text('+2 kg'), findsOneWidget);
+    expect(find.text('+2 kg in 4 weeks'), findsOneWidget);
   });
 
   testWidgets('two numbers that are written the same are no gain', (
@@ -144,7 +147,7 @@ void main() {
     );
 
     expect(find.text('221 lb max'), findsOneWidget);
-    expect(find.text('Same'), findsOneWidget);
+    expect(find.text('Same in 4 weeks'), findsOneWidget);
   });
 
   testWidgets('every timeframe folds a break by what is usual overall', (
@@ -180,26 +183,55 @@ void main() {
 
       final chart = _chart(tester);
       expect(chart.breakDays, 42, reason: frame.label);
-      expect(_folds(tester), contains('5 months off'), reason: frame.label);
+      // The break of five months lies before the latest workout.
+      final long = frame == Timeframe.all || frame == Timeframe.months6;
+      expect(
+        _folds(tester),
+        long ? contains('5 months off') : isEmpty,
+        reason: frame.label,
+      );
     }
   });
 
-  testWidgets('shows the chosen day', (tester) async {
-    await _pump(tester, sessions: two, gainKg: 0.2, bestKg: 60, selected: 0);
+  testWidgets('a picked day names its date', (tester) async {
+    final both = [
+      session(_sets, ago: 20, oneRepMaxKg: 80),
+      session(_sets, oneRepMaxKg: 76),
+    ];
+    await _pump(tester, sessions: both, selected: 0);
 
     expect(find.text('80 kg max'), findsOneWidget);
-    expect(find.text('Heaviest set, Thu 12 Nov'), findsOneWidget);
-    expect(find.text('Same'), findsOneWidget);
+    expect(find.text('2 Dec'), findsOneWidget);
+    expect(find.text('Heaviest set, Wed 2 Dec'), findsOneWidget);
+    expect(find.textContaining('since'), findsNothing);
     expect(_chart(tester).shown, 0);
   });
 
-  testWidgets('has one step, no line and no gain after one workout', (
+  testWidgets('after a long break it says when the last workout was', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      sessions: [
+        for (final ago in [174, 167, 160])
+          session(_sets, ago: ago, inFrame: false, oneRepMaxKg: 76),
+      ],
+    );
+
+    expect(find.text('Last on 15 Jul'), findsOneWidget);
+    // Nothing in 4 weeks, so the card shows 6 months and keeps the app's.
+    expect(find.text('6m'), findsOneWidget);
+    expect(_chart(tester).points, hasLength(3));
+    expect(_folds(tester), ['5 months off']);
+  });
+
+  testWidgets('has no step, no line and a date after one workout', (
     tester,
   ) async {
     await _pump(tester, sessions: [two.last], bestKg: 60);
 
     expect(_chart(tester).points, hasLength(1));
-    expect(find.text('in 4 weeks'), findsNothing);
+    expect(find.text('20 Dec'), findsOneWidget);
     expect(find.textContaining('+0'), findsNothing);
   });
 
@@ -222,53 +254,40 @@ void main() {
     expect(_chart(tester).points.single.step, 12);
   });
 
-  testWidgets('says when the timeframe has no workout', (tester) async {
-    await _pump(
-      tester,
-      sessions: [session(_sets, ago: 60, inFrame: false, oneRepMaxKg: 76)],
-      bestKg: 60,
-    );
-
-    expect(find.text('Not trained'), findsOneWidget);
-    expect(find.text('in 4 weeks'), findsOneWidget);
-  });
-
-  testWidgets('a tap on the timeframe goes on to the next', (tester) async {
+  testWidgets('offers only the timeframes with a workout', (tester) async {
+    final semantics = tester.ensureSemantics();
     final chosen = <Timeframe>[];
-    Future<void> tapFrom(Timeframe frame, List<ExerciseSession> done) async {
-      await pumpZ(
-        tester,
-        ExerciseHero(
-          report: ExerciseReport(
-            exercise: exercise('a'),
-            sessions: done,
-            gainKg: null,
-          ),
-          frame: frame,
-          unit: WeightUnit.kg,
-          today: today,
-          selected: null,
-          onSelected: (_) {},
-          onFrame: chosen.add,
+    await pumpZ(
+      tester,
+      ExerciseHero(
+        report: ExerciseReport(
+          exercise: exercise('a'),
+          sessions: [session(_sets, ago: 60, inFrame: false, oneRepMaxKg: 76)],
         ),
+        frame: Timeframe.weeks4,
+        unit: WeightUnit.kg,
+        today: today,
+        selected: null,
+        onSelected: (_) {},
+        onFrame: chosen.add,
+      ),
+    );
+    await tester.tap(find.text('6m'));
+    await tester.pumpAndSettle();
+
+    for (final label in ['7 days', '4 weeks']) {
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('$label, nothing trained')),
+        isSemantics(isEnabled: false, hasEnabledState: true),
       );
-      await tester.tap(find.byType(SpanButton));
     }
-
-    await tapFrom(Timeframe.weeks4, two);
-    // Nothing to compare: only the time is named.
-    expect(find.text('4 weeks'), findsOneWidget);
-    await tapFrom(Timeframe.all, two);
-    expect(chosen, [Timeframe.months6, Timeframe.days7]);
-
-    // Reps are always shown over six months or more.
-    const reps = [SetEntry.strength(reps: 12, kg: 0)];
-    chosen.clear();
-    await tapFrom(Timeframe.days7, [session(reps, ago: 9), session(reps)]);
-    expect(find.text('6 months'), findsOneWidget);
-    await tapFrom(Timeframe.all, [session(reps, ago: 9), session(reps)]);
-    expect(find.text('since Dec 2026'), findsOneWidget);
-    expect(chosen, [Timeframe.all, Timeframe.months6]);
+    await tester.tap(find.text('7d'));
+    await tester.pumpAndSettle();
+    expect(chosen, isEmpty);
+    await tester.tap(find.text('All'));
+    await tester.pumpAndSettle();
+    expect(chosen, [Timeframe.all]);
+    semantics.dispose();
   });
 
   testWidgets('has no chart without a workout', (tester) async {
@@ -282,12 +301,7 @@ void main() {
     await pumpZ(
       tester,
       ExerciseHero(
-        report: ExerciseReport(
-          exercise: exercise('a'),
-          sessions: two,
-          gainKg: -4,
-          bestKg: 60,
-        ),
+        report: ExerciseReport(exercise: exercise('a'), sessions: two),
         frame: Timeframe.all,
         unit: WeightUnit.kg,
         today: today,
@@ -297,50 +311,73 @@ void main() {
       ),
     );
 
-    expect(find.text('since Nov 2026'), findsOneWidget);
-    // All of it lies in the timeframe, so the line is white from the start.
+    expect(find.text('−4 kg since November'), findsOneWidget);
     expect(_chart(tester).points, hasLength(2));
   });
 
-  testWidgets('draws what comes on top of the body weight', (tester) async {
+  testWidgets('switches between weight and reps with the body weight', (
+    tester,
+  ) async {
+    bool? byWeight;
     await pumpZ(
       tester,
-      ExerciseHero(
-        report: ExerciseReport(
-          exercise: exercise('pull-up'),
-          sessions: [
-            session(
-              const [SetEntry.strength(reps: 6, kg: 0)],
-              ago: 20,
-              oneRepMaxKg: 96,
-              bodyKg: 80,
-            ),
-            session(
-              const [SetEntry.strength(reps: 6, kg: 10)],
-              oneRepMaxKg: 108,
-              bodyKg: 80,
-            ),
-          ],
-          gainKg: 12,
-          bestKg: 10,
-          withBody: true,
+      StatefulBuilder(
+        builder: (context, set) => ExerciseHero(
+          report: ExerciseReport(
+            exercise: exercise('pull-up'),
+            sessions: [
+              session(
+                const [SetEntry.strength(reps: 8, kg: 10)],
+                ago: 20,
+                oneRepMaxKg: 88.4 * (1 + 8 / 30),
+                bodyKg: 78.4,
+              ),
+              session(
+                const [SetEntry.strength(reps: 8, kg: 15)],
+                oneRepMaxKg: 93.4 * (1 + 8 / 30),
+                bodyKg: 78.4,
+              ),
+            ],
+            withBody: true,
+          ),
+          frame: Timeframe.weeks4,
+          unit: WeightUnit.kg,
+          today: today,
+          selected: null,
+          onSelected: (_) {},
+          onFrame: (_) {},
+          byWeight: byWeight,
+          onByWeight: (chosen) => set(() => byWeight = chosen),
         ),
-        frame: Timeframe.weeks4,
-        unit: WeightUnit.kg,
-        today: today,
-        selected: null,
-        onSelected: (_) {},
-        onFrame: (_) {},
       ),
     );
 
-    expect(find.text('108 kg max'), findsOneWidget);
-    expect(find.text('with body weight'), findsOneWidget);
-    expect(find.text('+12 kg'), findsOneWidget);
-    final points = _chart(tester).points;
-    expect(points.map((p) => (p.step, p.line)), [(0, 16), (10, 28)]);
-    // A time without added weight is no gap any more.
+    expect(find.text('+40 kg max'), findsOneWidget);
+    expect(find.text('on top of your 78 kg'), findsOneWidget);
+    expect(find.text('+6 kg in 4 weeks'), findsOneWidget);
+    var points = _chart(tester).points;
+    expect(points.map((p) => p.step), [10, 15]);
+    expect(points.last.line, closeTo(39.91, 0.01));
     expect(points.first.gapFrom, isNull);
+
+    await tester.tap(find.text('Reps'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('15 reps max'), findsOneWidget);
+    expect(find.text('without weight, worked out'), findsOneWidget);
+    expect(find.text('+2 reps in 4 weeks'), findsOneWidget);
+    // The heaviest set stays.
+    expect(find.text('+15 kg × 8'), findsNothing);
+    expect(find.text('15 kg × 8'), findsOneWidget);
+    points = _chart(tester).points;
+    expect(points.map((p) => p.step), [8, 8]);
+    expect(points.last.line, closeTo(15.27, 0.01));
+    expect(
+      _chart(tester).describe(1),
+      'Sun 20 Dec, 15 reps, heaviest set 15 kg × 8',
+    );
+    expect(find.byType(ZSegments<bool>), findsOneWidget);
+    await expectAccessibleTargets(tester);
   });
 
   testWidgets('writes added weight with its plus', (tester) async {
@@ -357,8 +394,8 @@ void main() {
             main: Muscle.back,
           ),
           sessions: [
-            session(added, ago: 40, oneRepMaxKg: 13),
-            session(const [SetEntry.strength(reps: 12, kg: 0)], ago: 20),
+            session(added, ago: 20, oneRepMaxKg: 13),
+            session(const [SetEntry.strength(reps: 12, kg: 0)], ago: 10),
             session(added, oneRepMaxKg: 13),
           ],
           bestKg: 10,
@@ -381,7 +418,7 @@ void main() {
     expect(chart.points.map((p) => p.step), [10, 10]);
     expect(
       chart.points.first.gapFrom,
-      today.subtract(const Duration(days: 20)),
+      today.subtract(const Duration(days: 10)),
     );
     expect(chart.points.last.gapFrom, isNull);
   });

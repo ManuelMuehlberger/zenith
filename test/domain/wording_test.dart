@@ -265,6 +265,12 @@ void main() {
     });
   });
 
+  test('a change of reps', () {
+    expect(repsChangeText(5), '+5 reps');
+    expect(repsChangeText(-1), '−1 rep');
+    expect(repsChangeText(0), 'Same');
+  });
+
   group('a shown weight', () {
     test('is rounded to 0.5 lb and 0.25 kg', () {
       expect(shownWeight(60, lb), 132.5);

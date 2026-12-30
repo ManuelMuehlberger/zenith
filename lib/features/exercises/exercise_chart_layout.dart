@@ -15,7 +15,6 @@ class LiftPoint {
   const LiftPoint({
     required this.date,
     required this.step,
-    required this.inFrame,
     this.line,
     this.gapFrom,
   });
@@ -26,7 +25,6 @@ class LiftPoint {
 
   /// The height of the line above them, where there is one.
   final double? line;
-  final bool inFrame;
 
   /// The day from which on there is nothing to show until the next point.
   final DateTime? gapFrom;
@@ -37,11 +35,10 @@ class LiftPoint {
       other.date == date &&
       other.step == step &&
       other.line == line &&
-      other.inFrame == inFrame &&
       other.gapFrom == gapFrom;
 
   @override
-  int get hashCode => Object.hash(date, step, line, inFrame, gapFrom);
+  int get hashCode => Object.hash(date, step, line, gapFrom);
 }
 
 /// A number on a step, or a month under the chart.
@@ -123,7 +120,6 @@ class LiftLayout {
   List<LiftLabel> get months => _geometry.months;
   bool get condensed => _geometry.condensed;
   bool get hasLine => _geometry.hasLine;
-  int get split => _geometry.split;
 
   /// The long times without the exercise, left to right.
   List<LiftFold> get folds => _geometry.folds;
@@ -134,10 +130,14 @@ class LiftLayout {
       .map((fold) => fold.text)
       .firstOrNull;
 
-  /// The stairs and the two parts of the line, dark before the timeframe.
+  /// The stairs and the line, which goes on in [dots] across the folds between
+  /// two workouts.
   Path get stairs => _geometry.stairs;
-  Path get darkLine => _geometry.darkLine;
-  Path get lightLine => _geometry.lightLine;
+  Path get line => _geometry.line;
+  List<Offset> get dots => _geometry.dots;
+
+  /// The space between two dots.
+  static const dotStep = 8.0;
 
   double x(int index) => _geometry.x(index);
   Offset at(int index) => _geometry.at(index);
@@ -250,8 +250,11 @@ class _Geometry {
   final months = <LiftLabel>[];
   final _vertices = <Offset>[];
   final _joined = <bool>[];
-  final darkLine = Path();
-  final lightLine = Path();
+
+  /// The vertices that the line reaches in dots, across a fold.
+  final _dotted = <int>{};
+  final line = Path();
+  final dots = <Offset>[];
   late final stairs = () {
     final path = Path();
     for (final step in steps) {
@@ -275,12 +278,6 @@ class _Geometry {
   late final int _span = daysBetween(points.first.date, today);
 
   bool get hasLine => points.length > 1 && points.first.line != null;
-
-  /// The line is dark up to here and white from here on.
-  late final int split = () {
-    final first = drawn.indexWhere((point) => point.inFrame);
-    return first < 0 ? drawn.length - 1 : max(0, first - 1);
-  }();
 
   void _drawPoints() {
     if (!condensed) {
@@ -309,17 +306,17 @@ class _Geometry {
           date: own.first.date,
           step: own.map((point) => point.step).reduce(max),
           line: top.line,
-          inFrame: own.any((point) => point.inFrame),
         ),
       );
     }
   }
 
-  /// The lowest step still has room for its number.
+  /// The lowest step still has room for its number, also one of nothing.
   void _range() {
     final values = points.map((point) => point.step);
     final least = values.reduce(min);
-    _high = points.map((p) => max(p.step, p.line ?? p.step)).reduce(max);
+    final top = points.map((p) => max(p.step, p.line ?? p.step)).reduce(max);
+    _high = top > 0 ? top : 1;
     final room = measure('0', bold: true).height + 10;
     final plot = size.height - 10;
     final fits = plot > room
@@ -549,22 +546,37 @@ class _Geometry {
       _vertices.add(latest);
       _joined.add(true);
     }
+    for (var i = lead + 1; i < _vertices.length; i++) {
+      if (!_joined[i] && _breakAfter(i - 1 - lead) != null) _dotted.add(i);
+    }
+    _strokes();
+  }
+
+  void _strokes() {
     for (var i = 0; i < _vertices.length; i++) {
-      final path = split > 0 && i <= split + lead ? darkLine : lightLine;
       final to = _vertices[i];
       // A workout between two gaps still shows as a point of the line.
       final alone =
           !_joined[i] && (i + 1 == _vertices.length || !_joined[i + 1]);
       if (alone) {
-        path
+        line
           ..moveTo(to.dx, to.dy)
           ..lineTo(to.dx, to.dy);
       }
+      if (_dotted.contains(i)) _dot(_vertices[i - 1], to);
       if (!_joined[i]) continue;
       final from = _vertices[i - 1];
-      path
+      line
         ..moveTo(from.dx, from.dy)
         ..lineTo(to.dx, to.dy);
+    }
+  }
+
+  /// Evenly between [from] and [to], not on them.
+  void _dot(Offset from, Offset to) {
+    final count = ((to - from).distance / LiftLayout.dotStep).round();
+    for (var i = 1; i < count; i++) {
+      dots.add(Offset.lerp(from, to, i / count)!);
     }
   }
 
@@ -681,7 +693,7 @@ class _Geometry {
     for (var i = max(1, low); i < _vertices.length; i++) {
       final (from, to) = (_vertices[i - 1], _vertices[i]);
       if (from.dx > rect.right) break;
-      if (!_joined[i]) continue;
+      if (!_joined[i] && !_dotted.contains(i)) continue;
       final parts = max(1, ((to - from).distance / 2).ceil());
       for (var part = 0; part <= parts; part++) {
         if (rect.contains(Offset.lerp(from, to, part / parts)!)) return true;

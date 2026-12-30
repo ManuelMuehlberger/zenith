@@ -1,21 +1,19 @@
-import 'dart:math';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/breaks.dart';
-import '../../domain/calendar.dart';
 import '../../domain/insights.dart';
 import '../../domain/profile.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
+import '../../ui/controls.dart';
+import '../../ui/navigation.dart';
 import '../../ui/surfaces.dart';
 import 'exercise_chart.dart';
 import 'exercise_chart_layout.dart';
 import 'exercise_measure.dart';
-import 'span_button.dart';
 
 /// The number of an exercise, its stairs and line over time and the set behind
-/// them.
+/// them, over the workouts of a timeframe.
 class ExerciseHero extends StatelessWidget {
   ExerciseHero({
     required this.report,
@@ -25,9 +23,14 @@ class ExerciseHero extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     required this.onFrame,
+    this.byWeight,
+    this.onByWeight,
     super.key,
   });
   final ExerciseReport report;
+
+  /// The timeframe of the app. Without a workout in it the card shows a longer
+  /// one.
   final Timeframe frame;
   final WeightUnit unit;
   final DateTime today;
@@ -37,20 +40,25 @@ class ExerciseHero extends StatelessWidget {
   final ValueChanged<int?> onSelected;
   final ValueChanged<Timeframe> onFrame;
 
-  /// Worked out once, as it goes through all workouts.
+  /// Which view is chosen, see [ExerciseMeasure.of].
+  final bool? byWeight;
+  final ValueChanged<bool>? onByWeight;
+
+  static const double _side = 4;
+
   late final ExerciseMeasure _measure = ExerciseMeasure.of(
     report,
     frame,
     today,
+    byWeight: byWeight,
   );
 
-  /// What stands below the number. Nothing with weight, where the number itself
-  /// says that it is the max.
-  String? get _label => _measure != ExerciseMeasure.weight
-      ? _measure.label
-      : report.withBody
-      ? 'with body weight'
-      : null;
+  /// Worked out once, as they go through all workouts.
+  late final Timeframe _shownFrame = _measure.frameFor(
+    report.sessions,
+    frame,
+    today,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -59,10 +67,11 @@ class ExerciseHero extends StatelessWidget {
     final shown = at == null ? null : charted[at];
     return ZCard(
       surface: ZSurface.orange,
+      // The timeframe button stands closer to the corner than the rest.
       padding: const EdgeInsets.fromLTRB(
         ZSize.cardPadding,
-        20,
-        ZSize.cardPadding,
+        14,
+        ZSize.cardPadding - _side,
         16,
       ),
       child: Column(
@@ -70,153 +79,129 @@ class ExerciseHero extends StatelessWidget {
         children: [
           _top(context, shown),
           // Never an empty chart (GR6).
-          if (shown != null) ...[
-            const SizedBox(height: 14),
-            _chart(charted, _gaps(charted), at!),
-            const SizedBox(height: 12),
-            _set(context, shown),
-          ],
+          if (shown != null)
+            _inset(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: 14),
+                  _chart(charted, _gaps(charted), at!),
+                  const SizedBox(height: 12),
+                  _set(context, shown),
+                  if (ExerciseMeasure.hasViews(report)) _views(),
+                ],
+              ),
+            ),
         ],
       ),
     );
   }
 
-  /// The number and, to its right, the gain. Without room for both the gain
-  /// moves below and starts at the left like the rest.
+  Widget _inset(Widget child) => Padding(
+    padding: const EdgeInsets.only(right: _side),
+    child: child,
+  );
+
+  /// The number with the timeframe button to its right, and what it means
+  /// below.
   Widget _top(BuildContext context, ExerciseSession? shown) {
     final value = shown == null
         ? notYetText
-        : _measure.text(_measure.valueOf(shown), unit);
-    final label = _label;
-    final isMax = _measure == ExerciseMeasure.weight && shown != null;
-    final number = TextSpan(
-      text: value,
-      style: ZText.number.copyWith(
-        fontFeatures: const [FontFeature.tabularFigures()],
-      ),
+        : _measure.text(
+            _measure.valueOf(shown),
+            unit,
+            isMax: _measure.isMax(shown),
+          );
+    final note = shown == null
+        ? null
+        : _measure.note(shown, unit, body: report.withBody);
+    final line = shown == null ? null : _line(shown);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (isMax) const TextSpan(text: ' $maxText', style: ZText.numberWord),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 4,
+          children: [
+            Expanded(child: _number(context, value, shown)),
+            // As wide as the open choices, which never cover the number.
+            if (shown != null)
+              SizedBox(
+                width: ZTimeframeButton.compactSide(context),
+                child: Align(
+                  alignment: Alignment.topRight,
+                  heightFactor: 1,
+                  child: ZTimeframeButton(
+                    value: _shownFrame,
+                    untrained: _measure.emptyFrames(report.sessions, today),
+                    compact: true,
+                    onChanged: onFrame,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        if (note != null) _inset(Text(note, style: ZText.small)),
+        if (line != null) ...[
+          const SizedBox(height: 6),
+          _inset(Text(line, style: ZText.smallStrong)),
+        ],
       ],
     );
-    final scaler = MediaQuery.textScalerOf(context);
-    final numberScaler = scaler.clamp(maxScaleFactor: 1.3);
-    final span = _span();
+  }
 
-    double width(InlineSpan text, TextScaler scaler) {
-      final painter = TextPainter(
-        text: TextSpan(
-          style: DefaultTextStyle.of(context).style,
-          children: [text],
-        ),
-        textDirection: Directionality.of(context),
-        textScaler: scaler,
-      )..layout();
-      final width = painter.width;
-      painter.dispose();
-      return width;
-    }
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final left = max(
-          width(number, numberScaler),
-          label == null
-              ? 0.0
-              : width(TextSpan(text: label, style: ZText.small), scaler),
-        );
-        final right = span == null
-            ? 0.0
-            : 2 * SpanButton.side +
-                  max(
-                    width(
-                      TextSpan(text: span.gain, style: ZText.label),
-                      scaler,
-                    ),
-                    width(
-                      TextSpan(text: span.words, style: ZText.small),
-                      scaler,
-                    ),
-                  );
-        final beside = left + 12 + right <= constraints.maxWidth;
-        final first = Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 8,
-          children: [
-            Text.rich(
-              number,
-              textScaler: numberScaler,
-              semanticsLabel: isMax ? '$value, ${_measure.label}' : null,
+  /// Gets smaller where it has no room beside the choices.
+  Widget _number(BuildContext context, String value, ExerciseSession? shown) {
+    final isMax = shown != null && _measure.isMax(shown);
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 2),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: Text.rich(
+          TextSpan(
+            text: value,
+            style: ZText.number.copyWith(
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
-            if (label != null) Text(label, style: ZText.small),
-          ],
-        );
-        final second = span == null
-            ? null
-            : SpanButton(
-                frame: span.frame,
-                choices: span.choices,
-                gain: span.gain,
-                words: span.words,
-                atEnd: beside,
-                onChanged: onFrame,
-              );
-        return beside
-            ? Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [first, ?second],
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 8,
-                children: [first, ?second],
-              );
-      },
+            children: [
+              if (isMax)
+                const TextSpan(text: ' $maxText', style: ZText.numberWord),
+            ],
+          ),
+          textScaler: MediaQuery.textScalerOf(
+            context,
+          ).clamp(maxScaleFactor: 1.3),
+          semanticsLabel: isMax ? '$value, ${_measure.label}' : null,
+        ),
+      ),
     );
   }
 
-  /// The timeframe and the gain in it. Null until there is something to
-  /// compare. Reps and time have no gain and always show six months or more, so
-  /// that is what they can choose from.
-  ({Timeframe frame, List<Timeframe> choices, String? gain, String words})?
-  _span() {
-    final sessions = report.sessions;
-    if (sessions.isEmpty) return null;
-    final weight = _measure == ExerciseMeasure.weight;
-    final shown = weight || frame == Timeframe.all ? frame : Timeframe.months6;
-    final trained = trainedIn(
-      sessions.map((s) => s.workout.startedAt),
-      shown,
+  /// The bold line: the day of a picked workout, after a long break the last
+  /// one, else the gain.
+  String? _line(ExerciseSession shown) {
+    final day = shown.workout.startedAt;
+    if (selected != null) return dateText(day, today);
+    final days = [for (final s in report.sessions) s.workout.startedAt];
+    final resting = breaksIn(
+      days,
       today,
-    );
-    if (trained && sessions.length < 2) return null;
-    final gainKg = weight && trained ? report.gainKg : null;
-    final gain = gainKg == null ? null : _gainText(gainKg);
-    // The gain starts with the first workout with weight.
-    final start = sessions.firstWhere((s) => gain == null || s.oneRepMaxKg > 0);
-    return (
-      frame: shown,
-      choices: weight
-          ? Timeframe.values
-          : const [Timeframe.months6, Timeframe.all],
-      gain: trained ? gain : 'Not trained',
-      words: shown == Timeframe.all
-          ? sinceMonthText(start.workout.startedAt)
-          : trained && gain == null
-          ? shown.label
-          : 'in ${shown.label}',
-    );
+    ).any((rest) => rest.after == days.length - 1);
+    if (resting) return 'Last on ${dateText(days.last, today)}';
+    final gain = _measure.gain(report.sessions, _shownFrame, today, unit);
+    final first = report.sessions.length == 1;
+    return gain ?? (first ? dateText(day, today) : null);
   }
 
-  String _gainText(double gainKg) {
-    final last = report.sessions.lastWhere((s) => s.oneRepMaxKg > 0);
-    return estimateChangeText(
-      last.oneRepMaxKg - gainKg,
-      last.oneRepMaxKg,
-      unit,
-    );
-  }
+  Widget _views() => Padding(
+    padding: const EdgeInsets.only(top: 14),
+    child: ZSegments<bool>(
+      choices: const [ZChoice(true, 'Weight'), ZChoice(false, 'Reps')],
+      selected: _measure == ExerciseMeasure.added,
+      onChanged: (byWeight) => onByWeight?.call(byWeight),
+    ),
+  );
 
   /// For each of [charted] the day of the first workout without weight after it
   /// and before the next one, which leaves a gap in the chart of weights.
@@ -243,22 +228,14 @@ class ExerciseHero extends StatelessWidget {
             LiftPoint(
               date: session.workout.startedAt,
               step: _measure.stepOf(session),
-              // Without the body weight, as the stairs are.
-              line: _measure == ExerciseMeasure.weight
-                  ? session.oneRepMaxKg - session.bodyKg
-                  : null,
-              inFrame: session.inFrame,
+              line: _measure.lineOf(session),
               gapFrom: gaps[index],
             ),
         ],
-        condense: frame == Timeframe.all,
+        condense: _shownFrame == Timeframe.all,
         // A short timeframe has too few workouts to tell what is usual.
         breakDays: breakDays([
-          for (final session in _measure.charted(
-            report.sessions,
-            Timeframe.all,
-            today,
-          ))
+          for (final session in _measure.chartable(report.sessions))
             session.workout.startedAt,
         ]),
         today: today,
@@ -271,14 +248,21 @@ class ExerciseHero extends StatelessWidget {
           withUnit: long,
           equipment: report.exercise.equipment,
         ),
-        semanticLabel: _measure == ExerciseMeasure.weight
-            ? 'One-rep max and heaviest set'
-            : _measure.label,
+        semanticLabel: switch (_measure) {
+          ExerciseMeasure.weight => 'One-rep max and heaviest set',
+          ExerciseMeasure.added => 'Max on top of the body and added weight',
+          ExerciseMeasure.bodyReps => 'Max reps without weight and reps done',
+          ExerciseMeasure.reps || ExerciseMeasure.time => _measure.label,
+        },
         describe: (index) {
           final session = charted[index];
           final day = dayText(session.workout.startedAt, today);
-          final value = _measure.text(_measure.valueOf(session), unit);
-          if (_measure != ExerciseMeasure.weight) return '$day, $value';
+          final value = _measure.text(
+            _measure.valueOf(session),
+            unit,
+            isMax: _measure.isMax(session),
+          );
+          if (_measure.setLabel != 'Heaviest set') return '$day, $value';
           final set = _setText(session);
           return '$day, $value, heaviest set $set';
         },

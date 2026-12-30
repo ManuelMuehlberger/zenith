@@ -2,12 +2,15 @@ part of '../navigation.dart';
 
 /// The circle in the header that opens to the left. Open, it lies over the page
 /// and hides the header title beside it. A choice, a tap anywhere else and the
-/// back gesture close it.
+/// back gesture close it. A [compact] one stands on a card: it opens into a
+/// square of short choices, two by two, and hides no title.
 class ZTimeframeButton extends StatefulWidget {
   const ZTimeframeButton({
     required this.value,
     required this.onChanged,
     this.choices = Timeframe.values,
+    this.untrained = const {},
+    this.compact = false,
     super.key,
   });
 
@@ -15,6 +18,22 @@ class ZTimeframeButton extends StatefulWidget {
   final List<Timeframe> choices;
   final Timeframe value;
   final ValueChanged<Timeframe> onChanged;
+
+  /// Choices without a workout, grey and not to be chosen.
+  final Set<Timeframe> untrained;
+  final bool compact;
+
+  static const _gap = 4.0;
+
+  /// The circle of a compact choice, which grows with the text as far as the
+  /// closed circle's.
+  static double _cell(BuildContext context) =>
+      ZSize.headerButton * textScaleOf(context).clamp(1.0, 1.3);
+
+  /// The width and height of an open [compact] one with four choices, so that
+  /// a card can leave it room.
+  static double compactSide(BuildContext context) =>
+      2 * _cell(context) + 3 * _gap;
 
   @override
   State<ZTimeframeButton> createState() => _ZTimeframeButtonState();
@@ -148,13 +167,14 @@ class _ZTimeframeButtonState extends State<ZTimeframeButton>
       info.childPaintTransform,
       Offset.zero & info.childSize,
     );
-    // Wider for large text, as far as the screen allows.
-    final scale = textScaleOf(context);
-    final openWidth = math.min(
-      widget.choices.fold(0.0, (sum, frame) => sum + _columns[frame]!) *
-          math.max(1.0, scale),
-      button.right - ZSize.margin,
-    );
+    final openWidth = widget.compact
+        ? ZTimeframeButton.compactSide(context)
+        // Wider for large text, as far as the screen allows.
+        : math.min(
+            widget.choices.fold(0.0, (sum, frame) => sum + _columns[frame]!) *
+                math.max(1.0, textScaleOf(context)),
+            button.right - ZSize.margin,
+          );
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.escape): () => _setOpen(false),
@@ -185,28 +205,42 @@ class _ZTimeframeButtonState extends State<ZTimeframeButton>
       children: [
         if (_open) Positioned.fill(child: _barrier()),
         // The header title would show beside the open choices.
-        Positioned(
-          left: 0,
-          // Reaches under the round end of the choices.
-          width: math.max(0, button.right - width + ZSize.headerButton / 2),
-          top: button.top - 10,
-          height: ZSize.header,
-          child: IgnorePointer(
-            child: Opacity(
-              opacity: choices,
-              child: ColoredBox(color: context.z.page),
-            ),
-          ),
-        ),
+        if (!widget.compact) _veil(context, button, width, choices),
         Positioned(
           top: button.top,
           left: button.right - width,
           width: width,
+          // The square grows downwards as it grows to the left.
+          height: widget.compact
+              ? math.max(
+                  ZSize.headerButton,
+                  lerpDouble(ZSize.headerButton, openWidth, _grow.value)!,
+                )
+              : null,
           child: _pill(context, openWidth, choices, circle),
         ),
       ],
     );
   }
+
+  Widget _veil(
+    BuildContext context,
+    Rect button,
+    double width,
+    double opacity,
+  ) => Positioned(
+    left: 0,
+    // Reaches under the round end of the choices.
+    width: math.max(0, button.right - width + ZSize.headerButton / 2),
+    top: button.top - 10,
+    height: ZSize.header,
+    child: IgnorePointer(
+      child: Opacity(
+        opacity: opacity,
+        child: ColoredBox(color: context.z.page),
+      ),
+    ),
+  );
 
   Widget _barrier() => BlockSemantics(
     child: Semantics(
@@ -232,30 +266,26 @@ class _ZTimeframeButtonState extends State<ZTimeframeButton>
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
       color: context.z.card,
-      borderRadius: BorderRadius.circular(ZSize.headerButton / 2),
+      borderRadius: BorderRadius.circular(_corner(context)),
       boxShadow: context.art.shadows.header,
     ),
     child: Stack(
       children: [
-        // Keeps its full width and is uncovered from the right.
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          reverse: true,
-          physics: const NeverScrollableScrollPhysics(),
-          child: IgnorePointer(
+        // Keeps its full size and is uncovered from the top right.
+        _uncovered(
+          openWidth,
+          IgnorePointer(
             ignoring: !_open,
-            child: Opacity(
-              opacity: choices,
-              child: SizedBox(width: openWidth, child: _choices(context)),
-            ),
+            child: Opacity(opacity: choices, child: _choices(context)),
           ),
         ),
         if (circle > 0)
           Positioned(
             top: 0,
-            bottom: 0,
+            bottom: widget.compact ? null : 0,
             right: 0,
             width: ZSize.headerButton,
+            height: widget.compact ? ZSize.headerButton : null,
             child: IgnorePointer(
               child: ExcludeSemantics(
                 child: Opacity(opacity: circle, child: _short(context)),
@@ -266,61 +296,121 @@ class _ZTimeframeButtonState extends State<ZTimeframeButton>
     ),
   );
 
+  /// From the round end of the circle to that of the open shape.
+  double _corner(BuildContext context) {
+    const closed = ZSize.headerButton / 2;
+    if (!widget.compact) return closed;
+    final open = ZTimeframeButton._cell(context) / 2 + 5;
+    return lerpDouble(closed, open, _motion.value)!;
+  }
+
+  Widget _uncovered(double openWidth, Widget child) => widget.compact
+      ? Positioned.fill(
+          child: OverflowBox(
+            alignment: Alignment.topRight,
+            minWidth: openWidth,
+            maxWidth: openWidth,
+            minHeight: openWidth,
+            maxHeight: openWidth,
+            child: child,
+          ),
+        )
+      : SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          reverse: true,
+          physics: const NeverScrollableScrollPhysics(),
+          child: SizedBox(width: openWidth, child: child),
+        );
+
   Widget _choices(BuildContext context) => Semantics(
     container: true,
     explicitChildNodes: true,
     label: 'Timeframe',
-    child: IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final frame in widget.choices)
-            Expanded(flex: _columns[frame]!, child: _choice(context, frame)),
-        ],
-      ),
+    child: widget.compact ? _square(context) : _row(context),
+  );
+
+  Widget _row(BuildContext context) => IntrinsicHeight(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final frame in widget.choices)
+          Expanded(flex: _columns[frame]!, child: _choice(context, frame)),
+      ],
+    ),
+  );
+
+  /// Two by two.
+  Widget _square(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(ZTimeframeButton._gap),
+    child: Wrap(
+      spacing: ZTimeframeButton._gap,
+      runSpacing: ZTimeframeButton._gap,
+      children: [
+        for (final frame in widget.choices)
+          SizedBox.square(
+            dimension: ZTimeframeButton._cell(context),
+            child: _choice(context, frame),
+          ),
+      ],
     ),
   );
 
   Widget _choice(BuildContext context, Timeframe frame) {
     final z = context.z;
     final selected = frame == widget.value;
+    final off = widget.untrained.contains(frame);
+    final choose = off ? null : () => _choose(frame);
+    final color = selected
+        ? z.onSelected
+        : off
+        ? z.inkSoft.withValues(alpha: 0.5)
+        : z.ink;
+    final text = Text(
+      widget.compact ? frame.short : frame.label,
+      textAlign: TextAlign.center,
+      textScaler: widget.compact
+          ? MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3)
+          : null,
+      style: ZText.smallStrong.copyWith(color: color),
+    );
+    final radius = widget.compact
+        ? ZTimeframeButton._cell(context) / 2
+        : ZSize.headerButton / 2;
+    final shape = Container(
+      constraints: const BoxConstraints(minHeight: ZSize.headerButton),
+      padding: const EdgeInsets.all(4),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: selected ? z.selected : null,
+        borderRadius: BorderRadius.circular(radius),
+      ),
+      child: text,
+    );
     return Semantics(
       container: true,
       button: true,
+      enabled: !off,
       selected: selected,
       inMutuallyExclusiveGroup: true,
-      label: frame.label,
-      onTap: () => _choose(frame),
+      label: off ? '${frame.label}, nothing trained' : frame.label,
+      onTap: choose,
       excludeSemantics: true,
-      child: ZPress.custom(
-        onTap: () => _choose(frame),
-        builder: (focused) => CustomPaint(
-          // Inside, because the white pill cuts off what is outside.
-          foregroundPainter: focused
-              ? ZFocusRing(
-                  selected ? z.accent : z.ink,
-                  ZSize.headerButton / 2,
-                  inside: true,
-                )
-              : null,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: ZSize.headerButton),
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: selected ? z.selected : null,
-              borderRadius: BorderRadius.circular(ZSize.headerButton / 2),
-            ),
-            child: Text(
-              frame.label,
-              textAlign: TextAlign.center,
-              style: ZText.smallStrong.copyWith(
-                color: selected ? z.onSelected : z.ink,
+      child: choose == null
+          ? shape
+          : ZPress.custom(
+              onTap: choose,
+              builder: (focused) => CustomPaint(
+                // Inside, because the white pill cuts off what is outside.
+                foregroundPainter: focused
+                    ? ZFocusRing(
+                        selected ? z.accent : z.ink,
+                        radius,
+                        inside: true,
+                      )
+                    : null,
+                child: shape,
               ),
             ),
-          ),
-        ),
-      ),
     );
   }
 }
