@@ -3,6 +3,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zenith/data/phone_store.dart';
 import 'package:zenith/domain/appearance.dart';
 import 'package:zenith/domain/insights.dart';
+import 'package:zenith/services/start_screen_service.dart';
+
+class _StartScreen extends StartScreenService {
+  final shown = <Appearance>[];
+
+  @override
+  Future<void> show(Appearance appearance) async => shown.add(appearance);
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -60,6 +68,20 @@ void main() {
     final next = StoredPhoneStore();
     await next.load();
     expect(next.appearance, Appearance.dark);
+  });
+
+  test('the start screen gets the appearance, also at each start', () async {
+    final start = _StartScreen();
+    final store = StoredPhoneStore(startScreen: start);
+    await store.load();
+    await store.chooseAppearance(Appearance.dark);
+    await StoredPhoneStore(startScreen: start).load();
+
+    expect(start.shown, [
+      Appearance.automatic,
+      Appearance.dark,
+      Appearance.dark,
+    ]);
   });
 
   test('an appearance that cannot be read follows the phone', () async {

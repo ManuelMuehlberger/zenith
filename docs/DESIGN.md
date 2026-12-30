@@ -96,7 +96,7 @@ Values live in `ZColors` in `lib/theme/zenith_colors.dart` and nowhere else.
 - **DM6** A shadow never takes the colour of text, or it glows in dark.
 - **DM7** The open exercise is lighter than the rows around it. Its white fields and the orange button carry the focus.
 - **DM8** The five colours of a workout have grounds of their own in dark (`ZArt.covers`), the same on its plan, Home, Progress and History: orange, ember, a light steel, nearly black and a flat grey. The picture over a card of Home (9.6) lies on that ground, so its black shapes are white, peach or grey there and what is still to come gets lighter (`ZArt.cards`). Its light buttons keep 3 px of the colour of the card around them, as white pieces can lie behind.
-- **DM9** "Same as the phone" is the default. A choice in Profile counts at once. The start screen of the system always follows the phone.
+- **DM9** "Same as the phone" is the default. A choice in Profile counts at once. The start screen of the system has it from the next start on (Android). An iPhone gives apps no way to do that, there it follows the phone.
 - **DM10** The app paints the ground of the three Android buttons itself: `page` at 80%. The system would keep the colour of the start.
 
 **Palettes for drawings** (covers, figure, plates, medals) live in `lib/theme/palettes`. What differs in dark is a set in `ZArt`, reached with `context.art`, and what is the same in both modes is a constant. The table has the light values, the dark ones stand beside them in the code:

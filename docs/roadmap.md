@@ -75,7 +75,6 @@ A figure shows how an exercise is done on its machine, locks included, for examp
 - **Exercise icons (round 2, point 3)**. Try removing equipment pictures from running workout rows after testing how people find the next exercise. Keep completion and timer information.
 
 - **Several gyms**: each with its own plates, dumbbells, machines with plates and highest level, and a quick way to say which one you are in.
-- Dark mode: a start screen that follows the choice in Profile, not only the phone.
 - Real 3D medals in the achievement sheet. Needs new models.
 - Pictures for the exercises of the list. Needs a source with a clear licence.
 - Another look at the design directions of the running workout.
