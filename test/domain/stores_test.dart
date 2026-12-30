@@ -37,8 +37,13 @@ void main() {
       stores.session.changeSet,
       isA<Future<void> Function(String, String, SetEntry)>(),
     );
-    expect(BackupResult.values, hasLength(5));
     expect(stores.session.chooseLighter, isA<Future<void> Function(int)>());
+    expect(BackupResult.values, hasLength(6));
+    // Without a backup there is nothing to add or to close.
+    expect(
+      stores.backup.open,
+      isA<Future<({BackupResult result, OpenBackup? backup})> Function()>(),
+    );
     expect(stores.session, isA<SessionStore>());
     expect(stores.session.cardioOf, isA<CardioClock? Function(String)>());
     expect(

@@ -23,7 +23,7 @@ class CoverAssignment {
   ];
 
   /// The cover of workout number [index], counted from 0.
-  static _Cover _rotation(int index) => (
+  static ({String style, String color}) rotation(int index) => (
     style: _styles[index % _styles.length],
     color: _colors[index % _colors.length],
   );
@@ -43,7 +43,7 @@ class CoverAssignment {
     }
     var index = await _templateCount(db) - uncovered.length;
     for (final row in uncovered) {
-      await _write(db, 'WorkoutTemplate', row['id'], _rotation(index++));
+      await _write(db, 'WorkoutTemplate', row['id'], rotation(index++));
     }
   }
 
@@ -80,7 +80,7 @@ class CoverAssignment {
     for (final row in workouts.where((row) => row['coverStyle'] == null)) {
       final cover =
           sources[row['templateId']] ??
-          (byName[row['name']] ??= _rotation(templateCount + byName.length));
+          (byName[row['name']] ??= rotation(templateCount + byName.length));
       sources[row['id']] = cover;
       await _write(db, 'Workout', row['id'], cover);
     }

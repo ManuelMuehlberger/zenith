@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
@@ -59,6 +60,31 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(ground(), ZColors.dark.card);
+  });
+
+  testWidgets('the longest name of an exercise is not cut', (tester) async {
+    const name = 'Dumbbell Horizontal Internal Shoulder Rotation';
+    await pumpZ(
+      tester,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () => unawaited(
+            showZSheet<void>(
+              context,
+              title: name,
+              titleEnd: (_) => const SizedBox.square(dimension: 48),
+              builder: (_) => const Text('content'),
+            ),
+          ),
+          child: const Text('go'),
+        ),
+      ),
+      size: const Size(360, 780),
+    );
+    await _tapOpener(tester);
+
+    final title = tester.renderObject<RenderParagraph>(find.text(name));
+    expect(title.didExceedMaxLines, isFalse);
   });
 
   testWidgets('a line can stand below the title', (tester) async {
@@ -123,6 +149,38 @@ void main() {
       lessThan(tester.getTopLeft(find.byType(ZButton)).dy),
     );
     await tester.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets('a soft line stands over the title', (tester) async {
+    await pumpZ(
+      tester,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () => unawaited(
+            showZSheet<void>(
+              context,
+              above: 'Backup from 3 December',
+              title: '214 workouts come back',
+              builder: (_) => const Text('content'),
+            ),
+          ),
+          child: const Text('go'),
+        ),
+      ),
+    );
+    await _tapOpener(tester);
+
+    final above = find.text('Backup from 3 December');
+    expect(
+      tester.getBottomLeft(above).dy,
+      lessThanOrEqualTo(
+        tester.getTopLeft(find.text('214 workouts come back')).dy,
+      ),
+    );
+    expect(
+      tester.widget<Text>(above).style!.color,
+      tester.element(above).z.inkSoft,
+    );
   });
 
   testWidgets('a second sheet replaces the first', (tester) async {

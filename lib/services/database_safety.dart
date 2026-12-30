@@ -86,12 +86,7 @@ class DatabaseFiles {
       if (!await file.exists() || await file.length() == 0) {
         return DatabaseState.missing;
       }
-      await deleteSidecars(scratch);
-      await file.copy(scratch);
-      for (final suffix in ['-journal', '-wal']) {
-        final sidecar = File('$source$suffix');
-        if (await sidecar.exists()) await sidecar.copy('$scratch$suffix');
-      }
+      await _copyWithSidecars(source, scratch);
       database = await openDatabase(scratch, singleInstance: false);
       final check = await database.rawQuery('PRAGMA quick_check');
       if (check.first.values.first != 'ok') return DatabaseState.damaged;
@@ -108,6 +103,38 @@ class DatabaseFiles {
       return DatabaseState.damaged;
     } finally {
       await database?.close();
+      await deleteIfExists(scratch);
+      await deleteSidecars(scratch);
+    }
+  }
+
+  static Future<void> _copyWithSidecars(String from, String to) async {
+    await deleteSidecars(to);
+    await File(from).copy(to);
+    for (final suffix in ['-journal', '-wal']) {
+      final sidecar = File('$from$suffix');
+      if (await sidecar.exists()) await sidecar.copy('$to$suffix');
+    }
+  }
+
+  /// The pictures that the data shows, or null if it cannot be read. A write
+  /// that was cut off is only taken back when a file is opened for writing, so
+  /// this looks at a copy.
+  Future<List<String>?> _shownPictures() async {
+    final scratch = '$path.check';
+    try {
+      await _copyWithSidecars(path, scratch);
+      final database = await openDatabase(scratch, singleInstance: false);
+      try {
+        await database.rawQuery('SELECT count(*) FROM sqlite_master');
+      } finally {
+        await database.close();
+      }
+      return await (await BackupPictures.open()).imagesIn(scratch);
+    } catch (error, stackTrace) {
+      _logger.warning('Could not read the pictures', error, stackTrace);
+      return null;
+    } finally {
       await deleteIfExists(scratch);
       await deleteSidecars(scratch);
     }
@@ -175,6 +202,8 @@ class DatabaseFiles {
       await moveSidecars(backup, path);
       onStep?.call();
     }
+    await BackupPictures.removeUnplaced(File(path).parent.path, _shownPictures);
+    onStep?.call();
     await BackupPictures.putBack(
       File(path).parent.path,
       replaceExisting: isCutOff,

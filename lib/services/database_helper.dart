@@ -72,6 +72,20 @@ class DatabaseHelper {
     }
   }
 
+  /// Brings the copy of a backup at [path] to the schema of this version, with
+  /// the same steps as the data of the app.
+  // policy: allow-public-api used before a backup is compared with the phone.
+  Future<void> upgradeCopy(String path) async {
+    final database = await openDatabase(
+      path,
+      version: schemaVersion,
+      onConfigure: (db) => db.execute('PRAGMA foreign_keys = OFF'),
+      onUpgrade: _onUpgrade,
+      singleInstance: false,
+    );
+    await database.close();
+  }
+
   String _joinPath(String directoryPath, String fileName) {
     if (directoryPath.endsWith(Platform.pathSeparator)) {
       return '$directoryPath$fileName';

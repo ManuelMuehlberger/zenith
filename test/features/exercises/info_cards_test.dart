@@ -27,7 +27,7 @@ void main() {
       dark: true,
     );
 
-    expect(find.bySemanticsLabel('Bodyweight\nWhat you need'), findsOneWidget);
+    expect(find.bySemanticsLabel('Bodyweight'), findsOneWidget);
     expectTextsRead(tester, find.byType(EquipmentRow));
     await expectFitsLargeText(tester, const EquipmentRow(Equipment.dumbbell));
   });

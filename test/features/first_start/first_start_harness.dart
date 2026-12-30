@@ -85,6 +85,9 @@ class Backup implements BackupStore {
 
   @override
   Future<BackupResult> save() async => BackupResult.done;
+
+  @override
+  Never open() => throw UnimplementedError();
 }
 
 /// The stores of a phone without a profile.

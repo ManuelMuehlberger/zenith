@@ -224,17 +224,17 @@ Widget _wide(VolumeView view, FigureShape shape) => ZPage(
   children: [
     InsightTiles(
       volume: HomeVolume(
-        sets: 14,
+        reps: 140,
         byMuscle: const {
-          Muscle.chest: 9,
-          Muscle.back: 6,
-          Muscle.quads: 12,
-          Muscle.hamstrings: 8,
-          Muscle.glutes: 5,
-          Muscle.calves: 3,
-          Muscle.biceps: 2,
+          Muscle.chest: 90,
+          Muscle.back: 60,
+          Muscle.quads: 120,
+          Muscle.hamstrings: 80,
+          Muscle.glutes: 50,
+          Muscle.calves: 30,
+          Muscle.biceps: 20,
         },
-        focus: (view: view, partSets: 14),
+        focus: (view: view, partReps: 140),
       ),
       shape: shape,
       onVolume: () {},

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/profile.dart';
+import 'package:zenith/domain/stores.dart';
 import 'package:zenith/features/achievements/achievements_page.dart';
 import 'package:zenith/features/profile/debug_section.dart';
 import 'package:zenith/features/profile/plates_page.dart';
@@ -239,6 +240,16 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('restoring opens the file picker right away', (tester) async {
+    final backup = TestBackupStore()..result = BackupResult.cancelled;
+    await pumpProfile(tester, storesWith(backup: backup));
+
+    await tap(tester, RegExp('^Restore a backup'));
+
+    expect(backup.opens, 1);
+    expect(find.text('Choose file'), findsNothing);
   });
 
   testWidgets('stands still with reduced motion', (tester) async {

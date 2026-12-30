@@ -805,6 +805,26 @@ void main() {
     expect(row['secondaryMuscleGroups'], '["Triceps"]');
   });
 
+  test('the copy of a backup is upgraded beside the open data', () async {
+    final live = await openHelperDatabase();
+    final copy = '$databasePath.import';
+    await createVersion18(copy, (db) async {
+      await db.insert('WorkoutTemplate', {'id': 'p', 'name': 'Push'});
+    });
+
+    await databaseHelper.upgradeCopy(copy);
+
+    final db = await openDatabase(copy, singleInstance: false);
+    expect(await db.getVersion(), DatabaseHelper.schemaVersion);
+    expect(
+      await columnNames(db, 'WorkoutSet'),
+      unorderedEquals(await columnNames(live, 'WorkoutSet')),
+    );
+    expect((await db.query('WorkoutTemplate')).single['name'], 'Push');
+    await db.close();
+    expect(await live.query('WorkoutTemplate'), isEmpty);
+  });
+
   test('a fresh install has the columns of versions 22 and 23', () async {
     final db = await openHelperDatabase();
 

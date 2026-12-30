@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/models/workout.dart';
 import 'package:zenith/models/workout_template.dart';
+import 'package:zenith/services/dao/cover_assignment.dart';
 import 'package:zenith/services/dao/workout_dao.dart';
 import 'package:zenith/services/dao/workout_template_dao.dart';
 import 'package:zenith/services/database_helper.dart';
@@ -50,6 +51,16 @@ void main() {
       'thread white',
       'braid orange',
     ]);
+  });
+
+  test('the cover of a place in the list can be told', () async {
+    for (var i = 0; i < 6; i++) {
+      final cover = CoverAssignment.rotation(i);
+      expect(
+        await coverOf('WorkoutTemplate', (await template('$i')).id),
+        '${cover.style} ${cover.color}',
+      );
+    }
   });
 
   test('a given cover is kept, also by an update without one', () async {
