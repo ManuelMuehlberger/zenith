@@ -254,18 +254,23 @@ void main() {
   }
 
   const seeds = 400;
-  for (var from = 0; from < seeds; from += 50) {
-    test('seeds $from to ${from + 49} are added without a loss', () async {
-      for (var seed = from; seed < from + 50; seed++) {
-        try {
-          await check(seed);
-        } catch (_) {
-          // ignore: avoid_print
-          print('Failed with seed $seed');
-          rethrow;
+  // Few in each, as every one writes files, and the disk of a server can stall.
+  const inOne = 10;
+  for (var from = 0; from < seeds; from += inOne) {
+    test(
+      'seeds $from to ${from + inOne - 1} are added without a loss',
+      () async {
+        for (var seed = from; seed < from + inOne; seed++) {
+          try {
+            await check(seed);
+          } catch (_) {
+            // ignore: avoid_print
+            print('Failed with seed $seed');
+            rethrow;
+          }
         }
-      }
-    });
+      },
+    );
   }
 
   test('the random data has every case', () {
