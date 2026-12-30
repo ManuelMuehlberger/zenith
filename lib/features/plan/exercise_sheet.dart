@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
+import '../../app/routes.dart';
 import '../../domain/dumbbells.dart';
 import '../../domain/exercise.dart';
 import '../../domain/plan.dart';
@@ -52,10 +53,47 @@ void showExerciseSheet(
   final openSet = open ?? ValueNotifier<int?>(null);
   final planned = controller.exercise(plannedId);
   if (planned == null) return;
+  final exercise = planned.exercise;
+  // The mode chosen in the sheet, for when it comes back.
+  var chosen = each;
+  void leave(BuildContext sheet, _Away away) {
+    // A second tap of the same moment would close the page too.
+    if (!(ModalRoute.of(sheet)?.isCurrent ?? false)) return;
+    Navigator.of(sheet).pop();
+    unawaited(
+      away(context).then((back) {
+        if (!back || !context.mounted) return;
+        showExerciseSheet(
+          context,
+          controller,
+          plannedId: plannedId,
+          unit: unit,
+          restTimer: restTimer,
+          // Which can have changed in a picker.
+          dumbbells:
+              AppScope.of(context).profile.profile?.dumbbells ?? dumbbells,
+          last: last,
+          onSwap: onSwap,
+          onRemove: onRemove,
+          each: chosen,
+          open: openSet,
+        );
+      }),
+    );
+  }
+
   unawaited(
     showZSheet<void>(
       context,
-      title: planned.exercise.name,
+      title: exercise.name,
+      subtitle: equipmentName(exercise.equipment),
+      titleEnd: (sheet) => ZInfoButton(
+        label: 'About ${exercise.name}',
+        onPressed: () => leave(sheet, (page) async {
+          await Routes.exerciseInfo(page, exercise.id);
+          return true;
+        }),
+      ),
       builder: (sheet) => _Content(
         controller,
         plannedId: plannedId,
@@ -65,32 +103,8 @@ void showExerciseSheet(
         last: last,
         each: each,
         openSet: openSet,
-        onAway: (away, each) {
-          // A second tap of the same moment would close the page too.
-          if (!(ModalRoute.of(sheet)?.isCurrent ?? false)) return;
-          Navigator.of(sheet).pop();
-          unawaited(
-            away(context).then((back) {
-              if (!back || !context.mounted) return;
-              showExerciseSheet(
-                context,
-                controller,
-                plannedId: plannedId,
-                unit: unit,
-                restTimer: restTimer,
-                // Which can have changed in a picker.
-                dumbbells:
-                    AppScope.of(context).profile.profile?.dumbbells ??
-                    dumbbells,
-                last: last,
-                onSwap: onSwap,
-                onRemove: onRemove,
-                each: each,
-                open: openSet,
-              );
-            }),
-          );
-        },
+        onEach: (value) => chosen = value,
+        onAway: (away) => leave(sheet, away),
         onSwap: () async => !await onSwap(),
         onRemove: () {
           Navigator.of(sheet).pop();
@@ -142,6 +156,7 @@ class _Content extends StatefulWidget {
     required this.last,
     required this.each,
     required this.openSet,
+    required this.onEach,
     required this.onAway,
     required this.onSwap,
     required this.onRemove,
@@ -157,8 +172,11 @@ class _Content extends StatefulWidget {
   /// The index of the set of "Each set" that is open.
   final ValueNotifier<int?> openSet;
 
+  /// "Same sets" or "Each set" was chosen.
+  final ValueChanged<bool> onEach;
+
   /// Leaves the sheet for another one or for a page.
-  final void Function(_Away open, bool each) onAway;
+  final void Function(_Away open) onAway;
 
   /// Swaps the exercise. True if the sheet shall come back.
   final Future<bool> Function() onSwap;
@@ -279,7 +297,7 @@ class _ContentState extends State<_Content> {
           onAway: (show) => widget.onAway((page) async {
             await show(page);
             return true;
-          }, true),
+          }),
           onRange: () {
             final (:from, :to) = _rangeOf(planned);
             _openRange(from, to);
@@ -367,7 +385,7 @@ class _ContentState extends State<_Content> {
         step: step,
       );
       return true;
-    }, _each ?? false);
+    });
   }
 
   String _caption(PlannedExercise planned, double kg) {
@@ -445,11 +463,12 @@ class _ContentState extends State<_Content> {
         onChanged: (from, to) => _setRange(controller, plannedId, from, to),
       );
       return true;
-    }, _each ?? false);
+    });
   }
 
   void _choose(PlannedExercise planned, {required bool each}) {
     setState(() => _each = each);
+    widget.onEach(each);
     widget.openSet.value = null;
     // Every normal set takes over the first one. The others stay.
     final first = measuredSets(planned.sets).firstOrNull;
@@ -551,7 +570,7 @@ class _ContentState extends State<_Content> {
       icon: ZIcon.swap,
       onPressed: () {
         final swap = widget.onSwap;
-        widget.onAway((_) => swap(), _each ?? false);
+        widget.onAway((_) => swap());
       },
     );
     final remove = ZButton(

@@ -149,9 +149,9 @@ class _Tile extends StatelessWidget {
     children: [
       Text(
         title,
-        // The name of an exercise is often longer than half a screen, and
-        // with larger text than two lines of it.
-        maxLines: 3,
+        // The name of an exercise or a medal is often longer than half a
+        // screen, and with larger text than three lines of it.
+        maxLines: 4,
         overflow: TextOverflow.ellipsis,
         style: ZText.label.copyWith(color: ink),
       ),

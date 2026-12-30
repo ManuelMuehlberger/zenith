@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
@@ -38,6 +39,78 @@ Future<void> _tapOpener(WidgetTester tester) async {
 
 void main() {
   setUp(() => _closed = 0);
+
+  testWidgets('an open sheet follows when the phone turns dark', (
+    tester,
+  ) async {
+    Color ground() => tester
+        .widgetList<ColoredBox>(
+          find.ancestor(
+            of: find.text('content'),
+            matching: find.byType(ColoredBox),
+          ),
+        )
+        .first
+        .color;
+    await pumpZ(tester, _opener());
+    await _tapOpener(tester);
+    expect(ground(), ZColors.light.card);
+
+    await pumpZ(tester, _opener(), dark: true);
+    await tester.pumpAndSettle();
+
+    expect(ground(), ZColors.dark.card);
+  });
+
+  testWidgets('the longest name of an exercise is not cut', (tester) async {
+    const name = 'Dumbbell Horizontal Internal Shoulder Rotation';
+    await pumpZ(
+      tester,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () => unawaited(
+            showZSheet<void>(
+              context,
+              title: name,
+              titleEnd: (_) => const SizedBox.square(dimension: 48),
+              builder: (_) => const Text('content'),
+            ),
+          ),
+          child: const Text('go'),
+        ),
+      ),
+      size: const Size(360, 780),
+    );
+    await _tapOpener(tester);
+
+    final title = tester.renderObject<RenderParagraph>(find.text(name));
+    expect(title.didExceedMaxLines, isFalse);
+  });
+
+  testWidgets('a line can stand below the title', (tester) async {
+    await pumpZ(
+      tester,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () => unawaited(
+            showZSheet<void>(
+              context,
+              title: 'Squat',
+              subtitle: 'Barbell',
+              builder: (_) => const Text('content'),
+            ),
+          ),
+          child: const Text('go'),
+        ),
+      ),
+    );
+    await _tapOpener(tester);
+
+    expect(
+      tester.getTopLeft(find.text('Barbell')).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(find.text('Squat')).dy),
+    );
+  });
 
   final ways = <String, Future<void> Function(WidgetTester)>{
     'a tap outside': (tester) => tester.tapAt(const Offset(10, 10)),

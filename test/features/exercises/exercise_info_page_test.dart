@@ -39,8 +39,38 @@ Future<void> _train(SampleStores stores, String id, List<SetEntry> sets) async {
 }
 
 void main() {
-  testWidgets('muscles, folded steps, then chart and workouts', (tester) async {
+  testWidgets('names the equipment below the muscles', (tester) async {
     await pumpExercises(tester, _bench, size: referenceSize);
+
+    expect(find.text('Barbell'), findsOneWidget);
+    expect(find.bySemanticsLabel('Barbell'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Barbell')).dy,
+      lessThan(_top(tester, StepsCard)),
+    );
+  });
+
+  testWidgets('names it too without muscles, and for body weight', (
+    tester,
+  ) async {
+    final stores = sampleStores();
+    await pumpExercises(
+      tester,
+      const ExerciseInfoPage(id: 'skipping-rope'),
+      stores: stores,
+    );
+    expect(find.byType(MuscleCard), findsNothing);
+    expect(find.text('Bodyweight'), findsOneWidget);
+  });
+
+  testWidgets('the equipment fits large text on a narrow screen', (
+    tester,
+  ) async {
+    await expectFitsLargeText(tester, _bench, stores: sampleStores());
+  });
+
+  testWidgets('muscles, folded steps, then chart and workouts', (tester) async {
+    await pumpExercises(tester, _bench);
 
     expect(find.text('Bench press'), findsOneWidget);
     expect(find.text('with shoulders and triceps'), findsOneWidget);
@@ -52,9 +82,9 @@ void main() {
       _top(tester, ExerciseSessions),
     ];
     expect(order, [...order]..sort());
-    // The whole chart is there without scrolling.
+    // The chart still begins on the first screen.
     expect(
-      tester.getBottomLeft(find.byType(ExerciseHero)).dy,
+      tester.getCenter(find.text('76 kg max')).dy,
       lessThan(referenceSize.height),
     );
     // Nothing to swipe to, no other exercise to switch to, not an own one.

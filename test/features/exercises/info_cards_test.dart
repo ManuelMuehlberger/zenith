@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/features/exercises/info_cards.dart';
+import 'package:zenith/ui/surfaces.dart';
 
 import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
@@ -18,6 +20,18 @@ const _cards = SingleChildScrollView(
 );
 
 void main() {
+  testWidgets('the equipment is read once and fits in dark', (tester) async {
+    await pumpZ(
+      tester,
+      const ZCard(child: EquipmentRow(Equipment.bodyweight)),
+      dark: true,
+    );
+
+    expect(find.bySemanticsLabel('Bodyweight'), findsOneWidget);
+    expectTextsRead(tester, find.byType(EquipmentRow));
+    await expectFitsLargeText(tester, const EquipmentRow(Equipment.dumbbell));
+  });
+
   testWidgets('numbers the steps and keeps the place of a lost picture', (
     tester,
   ) async {

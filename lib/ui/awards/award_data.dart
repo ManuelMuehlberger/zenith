@@ -53,6 +53,7 @@ class Award {
     this.gain,
     this.before,
     this.progress = 0,
+    this.toGo = '',
     this.stripes = 24,
     this.needsWeight = false,
     this.exerciseId,
@@ -93,6 +94,9 @@ class Award {
   /// How far an open medal is, 0 to 1, and the stripes of its ring.
   final double progress;
   final int stripes;
+
+  /// `74 to go`, of an open medal whose way can be counted.
+  final String toGo;
 
   /// It stays open until there is a new body weight.
   final bool needsWeight;
@@ -380,6 +384,7 @@ class _Reader {
     unit: unit,
     caption: '${numberText(m.current)} of ${numberText(m.target)}',
     progress: m.current / m.target,
+    toGo: '${numberText(m.target - m.current)} to go',
     stripes: stripes,
   );
 
@@ -424,8 +429,15 @@ class _Reader {
           : '${weightText(kg, unit, withUnit: false)} of '
                 '${weightText(needed, unit)}',
       progress: needed == null ? 0 : kg / needed,
+      toGo: needed == null ? '' : _bodyToGo(kg, needed),
       needsWeight: needed == null,
     );
+  }
+
+  /// Empty where it reads as reached, though it is a few grams short.
+  String _bodyToGo(double kg, double needed) {
+    final left = shownWeightChange(kg, needed, unit);
+    return left <= 0 ? '' : '${numberText(left)} ${unit.name} to go';
   }
 
   /// In kg the milestones are tonnes. In lb they are the same weights, written
@@ -445,8 +457,9 @@ class _Reader {
         title: amount,
         value: short,
         unit: words,
-        caption: '${_current(m.current)} of ${numberText(target)}',
+        caption: '${numberText(_current(m.current))} of ${numberText(target)}',
         progress: m.current / m.target,
+        toGo: _liftedToGo(m, target),
       );
     }
     final day = dayText(reached, today);
@@ -465,14 +478,18 @@ class _Reader {
   }
 
   /// Rounded down, so that it never reads as reached.
-  String _current(int kg) {
-    if (unit == WeightUnit.lb) {
-      return numberText(weightIn(kg.toDouble(), unit).floor());
-    }
+  num _current(int kg) {
+    if (unit == WeightUnit.lb) return weightIn(kg.toDouble(), unit).floor();
     final tonnes = kg / 1000;
-    return numberText(
-      tonnes < 10 ? (tonnes * 10).floor() / 10 : tonnes.floor(),
-    );
+    return tonnes < 10 ? (tonnes * 10).floor() / 10 : tonnes.floor();
+  }
+
+  /// From the number shown as reached so far, so that the two add up.
+  String _liftedToGo(Milestone m, int target) {
+    final left = target - _current(m.current);
+    final shown = left < 10 ? (left * 10).round() / 10 : left.ceil();
+    return '${numberText(shown)} ${unit == WeightUnit.lb ? 'lb' : 'tonnes'} '
+        'to go';
   }
 
   String _capital(String text) => text[0].toUpperCase() + text.substring(1);

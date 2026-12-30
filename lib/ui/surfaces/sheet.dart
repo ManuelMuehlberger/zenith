@@ -5,11 +5,13 @@ ModalBottomSheetRoute<Object?>? _openSheet;
 /// Opens a bottom sheet with grabber, title and content. Closes with a tap
 /// outside, a swipe down, the back gesture, or by popping. A sheet opened from
 /// a sheet replaces it. [bottom] stays in place while the content scrolls.
-/// [above] is a soft line over the title, [titleEnd] stands at its right. Without [scrolls] the content
-/// gets the whole width and the height there is, and scrolls on its own.
+/// [above] is a soft line over the title, [subtitle] one below it, [titleEnd]
+/// stands at the right. Without [scrolls] the content gets the whole width and
+/// the height there is, and scrolls on its own.
 Future<T?> showZSheet<T>(
   BuildContext context, {
   required String title,
+  String? subtitle,
   required WidgetBuilder builder,
   WidgetBuilder? bottom,
   WidgetBuilder? titleEnd,
@@ -18,13 +20,18 @@ Future<T?> showZSheet<T>(
 }) {
   final navigator = Navigator.of(context, rootNavigator: true);
   final route = ModalBottomSheetRoute<T>(
-    builder: (_) => _Sheet(
-      title: title,
-      builder: builder,
-      bottom: bottom,
-      titleEnd: titleEnd,
-      above: above,
-      scrolls: scrolls,
+    // The route would keep its colour when the phone turns dark meanwhile.
+    builder: (sheet) => ColoredBox(
+      color: sheet.z.card,
+      child: _Sheet(
+        title: title,
+        subtitle: subtitle,
+        builder: builder,
+        bottom: bottom,
+        titleEnd: titleEnd,
+        above: above,
+        scrolls: scrolls,
+      ),
     ),
     capturedThemes: InheritedTheme.capture(
       from: context,
@@ -56,6 +63,7 @@ Future<T?> showZSheet<T>(
 class _Sheet extends StatelessWidget {
   const _Sheet({
     required this.title,
+    required this.subtitle,
     required this.builder,
     required this.bottom,
     required this.titleEnd,
@@ -66,6 +74,7 @@ class _Sheet extends StatelessWidget {
   final WidgetBuilder? titleEnd;
   final bool scrolls;
   final String title;
+  final String? subtitle;
   final WidgetBuilder builder;
   final WidgetBuilder? bottom;
 
@@ -109,7 +118,7 @@ class _Sheet extends StatelessWidget {
                     style: ZText.small.copyWith(color: context.z.inkSoft),
                   ),
                 ),
-              Padding(padding: _sides, child: _title()),
+              Padding(padding: _sides, child: _title(context)),
               const SizedBox(height: 8),
               Flexible(child: _content()),
               if (bottom case final bottom?)
@@ -127,16 +136,30 @@ class _Sheet extends StatelessWidget {
     ),
   );
 
-  Widget _title() {
-    final name = Semantics(
+  Widget _title(BuildContext context) {
+    final below = subtitle;
+    final heading = Semantics(
       header: true,
       child: Text(
         title,
-        maxLines: 2,
+        // Fewer lines end before the variants of a long name differ.
+        maxLines: hasLargeText(context) ? 6 : 3,
         overflow: TextOverflow.ellipsis,
         style: ZText.heading,
       ),
     );
+    final name = below == null
+        ? heading
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              heading,
+              Text(
+                below,
+                style: ZText.small.copyWith(color: context.z.inkSoft),
+              ),
+            ],
+          );
     final end = titleEnd;
     if (end == null) return name;
     return Row(

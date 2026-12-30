@@ -11,6 +11,7 @@ import 'package:zenith/domain/profile.dart';
 import 'package:zenith/domain/volume_focus.dart';
 import 'package:zenith/features/home/home_data.dart';
 import 'package:zenith/features/home/home_deck.dart';
+import 'package:zenith/ui/awards.dart';
 import 'package:zenith/ui/medals.dart';
 
 import '../../helpers/gold.dart';
@@ -45,6 +46,19 @@ SampleStores oneExercise(List<num> kg, {required List<int> days}) {
     );
   }
   return stores;
+}
+
+/// The new best of 1 December, and no medal still to come.
+AchievementData lastOnly() {
+  final stores = oneExercise([50, 60], days: [-10, 1]);
+  final last = AchievementData.read(stores).newest!;
+  return AchievementData(
+    latest: const [],
+    reached: {
+      AwardKind.record: [last],
+    },
+    next: const {},
+  );
 }
 
 void main() {
@@ -118,9 +132,9 @@ void main() {
     expect(data.award, isNotNull);
   });
 
-  test('without a recent record the latest milestone shows', () {
+  test('months without a new medal show the next one', () {
     final data = HomeData.read(SampleStores(now: () => DateTime(2027, 3, 1)));
-    expect(data.award?.heading, anyOf('Latest medal', 'Next medal'));
+    expect(data.award?.heading, 'Next medal');
     expect(data.award?.label, endsWith('. Open achievements'));
   });
 
@@ -157,7 +171,37 @@ void main() {
     expect(award.look, MedalLook.newBest('60', count: 1));
   });
 
-  test('a close number of workouts takes the tile', () {
+  // 2 December is 20 days before the clock of the tests, 1 December 21.
+  test('the latest medal is the one Achievements calls newest', () {
+    final stores = oneExercise([50, 60], days: [-10, 2]);
+
+    final award = awardOf(stores)!;
+    final newest = AchievementData.read(stores).newest!;
+
+    expect(
+      (award.heading, award.title, award.subtitle),
+      ('Latest medal', 'Bench press', '60 kg, Wed 2 Dec'),
+    );
+    expect((award.title, award.subtitle), (newest.title, newest.line));
+    expect(award.look, newest.look);
+  });
+
+  test('after 21 days the next medal takes its place', () {
+    final stores = oneExercise([50, 60], days: [-10, 1]);
+
+    final award = awardOf(stores)!;
+
+    expect(award.heading, 'Next medal');
+    expect(award.look, isNull);
+    expect(award.title, award.open!.title);
+    expect(
+      award.label,
+      'Next medal, ${award.title}, ${award.subtitle}. Open achievements',
+    );
+  });
+
+  test('a close next medal waits for the 21 days too', () {
+    // 23 workouts, 2 to go to 25.
     final stores = oneExercise(
       List.filled(23, 50),
       days: [
@@ -166,45 +210,40 @@ void main() {
       ],
     );
 
+    expect(awardOf(stores)!.heading, isNot('Next medal'));
+  });
+
+  test('the next medal is the one furthest along, with what is left', () {
+    // 24 of 25 workouts, the last one on 1 December.
+    final stores = oneExercise(List.filled(24, 50), days: List.filled(24, 1));
+
     final award = awardOf(stores)!;
 
     expect(
       (award.heading, award.title, award.subtitle),
-      ('Next medal', '2 to go', '23 workouts'),
+      ('Next medal', '25 workouts', '1 to go'),
     );
     expect(award.open!.value, '25');
-    expect(
-      award.label,
-      'Next medal, 25 workouts, 2 to go, 23 workouts. Open achievements',
-    );
   });
 
-  test('a row of weeks is close when only this week is missing', () {
-    final stores = oneExercise(List.filled(6, 50), days: [7, 8, 9, 14, 15, 16]);
-    stores.profile.save(const Profile(name: 'Alex')).ignore();
+  test('with nothing left to reach the last medal stays', () {
+    final data = lastOnly();
 
-    final award = awardOf(stores)!;
+    final award = medalTile(data, DateTime(2027, 6))!;
 
-    expect((award.title, award.subtitle), ('1 to go', '2 weeks in a row'));
+    expect((award.heading, award.title), ('Latest medal', 'Bench press'));
   });
 
-  test('a body weight step is close at 2.5 kg with a current weight', () {
-    final stores = oneExercise([57.5], days: [1]);
-    stores.profile.saveBodyWeight(80).ignore();
+  test('a medal dated after today counts as new', () {
+    final award = medalTile(lastOnly(), DateTime(2026, 11))!;
 
-    final award = awardOf(stores)!;
-
-    expect((award.title, award.subtitle), ('2.5 kg to go', 'Bench press'));
-    expect(award.open!.value, '0.75×');
+    expect(award.heading, 'New best');
   });
 
-  test('weight lifted is close when a usual workout reaches it', () {
-    // 8 reps: 9,600 kg so far, 400 to go.
-    final stores = oneExercise([400, 400, 400], days: [1, 10, 16]);
+  test('without any medal there is no tile', () {
+    const data = AchievementData(latest: [], reached: {}, next: {});
 
-    final award = awardOf(stores)!;
-
-    expect((award.title, award.subtitle), ('1 workout to go', '9 tonnes'));
+    expect(medalTile(data, DateTime(2026, 12, 22)), isNull);
   });
 
   test('the 50th workout is gold for a week, a full year instead of it', () {
