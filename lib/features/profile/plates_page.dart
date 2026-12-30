@@ -177,8 +177,8 @@ class _PlatesPageState extends State<PlatesPage> {
         child: ZStepper(
           value: '$highest',
           valueWidth: 96,
-          lessLabel: 'Lower highest level',
-          moreLabel: 'Higher highest level',
+          lessLabel: 'Lower the highest level',
+          moreLabel: 'Raise the highest level',
           onLess: highest <= leastHighestLevel ? null : () => change(-1),
           onMore: highest >= mostHighestLevel ? null : () => change(1),
         ),

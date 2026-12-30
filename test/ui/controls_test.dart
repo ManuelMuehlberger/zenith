@@ -153,8 +153,8 @@ void main() {
         child: ZStepper(
           value: '20',
           valueWidth: 96,
-          lessLabel: 'Lower highest level',
-          moreLabel: 'Higher highest level',
+          lessLabel: 'Lower the highest level',
+          moreLabel: 'Raise the highest level',
           onLess: () {},
           onMore: () {},
         ),
