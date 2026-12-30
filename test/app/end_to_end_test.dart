@@ -142,7 +142,8 @@ Future<void> _firstStart(WidgetTester tester) async {
   await _tap(tester, find.text('Continue'));
   await _tap(tester, find.bySemanticsLabel('Female figure'));
   await _tap(tester, find.text('Continue'));
-  // Body weight, then the weekly goal, both as offered.
+  // Body weight, the gym, then the weekly goal, all as offered.
+  await _tap(tester, find.text('Continue'));
   await _tap(tester, find.text('Continue'));
   await _tap(tester, find.text('Continue'));
   await _tap(tester, find.text('Push, pull, legs'));

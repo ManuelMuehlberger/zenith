@@ -153,13 +153,36 @@ void main() {
         child: ZStepper(
           value: '20',
           valueWidth: 96,
-          lessLabel: 'Lower highest level',
-          moreLabel: 'Higher highest level',
+          lessLabel: 'Lower the highest level',
+          moreLabel: 'Raise the highest level',
           onLess: () {},
           onMore: () {},
         ),
       ),
     );
     await expectAccessibleTargets(tester);
+  });
+
+  testWidgets('a title breaks into lines to stay beside its control', (
+    tester,
+  ) async {
+    Widget line(double width) => SizedBox(
+      width: width,
+      child: const ZSettingLine(
+        title: 'Heaviest dumbbell',
+        beside: 184,
+        child: SizedBox(key: ValueKey('control'), width: 184, height: 44),
+      ),
+    );
+    Finder control() => find.byKey(const ValueKey('control'));
+    double titleBottom() =>
+        tester.getRect(find.text('Heaviest dumbbell')).bottom;
+
+    await pumpZ(tester, line(320));
+    expect(tester.getRect(control()).top, lessThan(titleBottom()));
+
+    // No room for the longest word: the control goes below.
+    await pumpZ(tester, line(230));
+    expect(tester.getRect(control()).top, greaterThan(titleBottom()));
   });
 }

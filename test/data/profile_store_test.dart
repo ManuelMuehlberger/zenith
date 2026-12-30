@@ -44,6 +44,22 @@ void main() {
     );
   });
 
+  test('a first start begins with the gym that is stored', () async {
+    await saveProfile(
+      await openStores(),
+      profile: profile.copyWith(highestLevel: 32, platesOffKg: [25]),
+    );
+    final db = await DatabaseHelper().database;
+    await db.delete('UserData');
+    final stores = await restart();
+
+    expect(stores.profile.profile, isNull);
+    final start = stores.profile.newProfile;
+    expect((start.name, start.highestLevel), ('', 32));
+    expect(start.platesOffKg, [25]);
+    expect(start.restSeconds, 120);
+  });
+
   test('saving keeps what the profile does not show', () async {
     await UserService.instance.saveUserProfile(
       UserData(

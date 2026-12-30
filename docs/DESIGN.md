@@ -733,8 +733,9 @@ Pictures: `profile`, `profile-edit`, `achievements`, `start-*`, and their states
   - Workouts: hills and a sun in a ring, later in the day with each milestone, a gold sun every 100.
   - Body weight: a cut steel stone with a corner for each quarter, a new row of faces at 1 and 1.5 times.
   - Weight lifted: a light gold ribbon wound around a ring, more windings with each milestone.
-- **First start:** welcome, name, figure, body weight (can be skipped), goal, plan. Back keeps what was entered. No question about gender, age or e-mail. "Restore a backup" on the first page skips everything else.
-- **A restored backup without a profile** keeps the welcome page, with the note "Backup restored. Now set up your profile." The first start then keeps the restored workouts and body weights.
+- **First start:** welcome, name, figure, body weight (can be skipped), your gym, goal, plan. Back keeps what was entered. No question about gender, age or e-mail. "Restore a backup" on the first page skips everything else.
+- **Your gym** (first start): everything is filled in, "Continue" works at once, no "Skip". Under "Weights" the plate colours, then all plate sizes of the unit in one line (two on very narrow phones; a tap switches one off and on, the last one stays), "Heaviest dumbbell" and "Rest between sets". Under "Cardio" the "Highest level". Colours, steppers and limits are the same controls as in Gym equipment and Profile. kg and lb keep their own choices.
+- **A restored backup without a profile** keeps the welcome page, with the note "Backup restored. Now set up your profile." The first start then keeps the restored workouts and body weights, and "Your gym" starts with the gym of the backup.
 - **Ready-made workouts:** Push pull legs (3), Full body (2), Upper lower (2). They are normal workouts that can be changed and deleted.
 - Closing the app during first start begins again at the welcome page.
 - **Debug** (for now in every build): the last section of Profile. "Generate history" adds two years of made up training without changing what is there. "Clear all data" deletes everything, also the copies kept for safety, and opens the first start.

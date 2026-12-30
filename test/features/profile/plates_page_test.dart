@@ -153,15 +153,15 @@ void main() {
     expect(find.text('Weights'), findsOneWidget);
     expect(find.text('Cardio'), findsOneWidget);
 
-    await tap(tester, 'Higher highest level');
+    await tap(tester, 'Raise the highest level');
     expect(stores.profile.profile!.highestLevel, 21);
-    await tap(tester, 'Lower highest level');
-    await tap(tester, 'Lower highest level');
+    await tap(tester, 'Lower the highest level');
+    await tap(tester, 'Lower the highest level');
     expect(stores.profile.profile!.highestLevel, 19);
 
     for (final (level, label) in [
-      (5, 'Lower highest level'),
-      (40, 'Higher highest level'),
+      (5, 'Lower the highest level'),
+      (40, 'Raise the highest level'),
     ]) {
       await stores.profile.save(
         stores.profile.profile!.copyWith(highestLevel: level),

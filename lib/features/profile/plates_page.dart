@@ -71,48 +71,15 @@ class _PlatesPageState extends State<PlatesPage> {
       spacing: 12,
       children: [
         _title('Colours'),
-        Row(
-          spacing: 8,
-          children: [
-            for (final colours in PlateColours.values)
-              Expanded(child: _choice(colours, profile.plateColours)),
-          ],
+        PlateColourChoice(
+          selected: profile.plateColours,
+          onChanged: (colours) => _controller!.apply(
+            (profile) => profile.copyWith(plateColours: colours),
+          ),
         ),
       ],
     ),
   );
-
-  Widget _choice(PlateColours colours, PlateColours chosen) {
-    final z = context.z;
-    final on = colours == chosen;
-    final label = switch (colours) {
-      PlateColours.zenith => 'Zenith',
-      PlateColours.competition => 'Competition',
-      PlateColours.iron => 'Iron',
-    };
-    return ZTap(
-      label: label,
-      selected: on,
-      corner: 22,
-      onTap: () => _controller!.apply((p) => p.copyWith(plateColours: colours)),
-      child: Container(
-        height: ZSize.touch,
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        alignment: Alignment.center,
-        decoration: ShapeDecoration(
-          color: on ? z.selected : z.fill,
-          shape: const StadiumBorder(),
-        ),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            label,
-            style: ZText.smallStrong.copyWith(color: on ? z.onSelected : z.ink),
-          ),
-        ),
-      ),
-    );
-  }
 
   Widget _gym(Profile profile) {
     final off = _off(profile);
@@ -159,32 +126,19 @@ class _PlatesPageState extends State<PlatesPage> {
     ),
   );
 
-  Widget _cardio(Profile profile) {
-    final highest = profile.highestLevel;
-    void change(int by) => _controller!.apply(
-      (profile) => profile.copyWith(
-        highestLevel: (profile.highestLevel + by).clamp(
-          leastHighestLevel,
-          mostHighestLevel,
+  Widget _cardio(Profile profile) => ZCard(
+    padding: const EdgeInsets.symmetric(horizontal: 18),
+    child: ZSettingLine(
+      title: 'Highest level',
+      line: false,
+      child: HighestLevelStepper(
+        level: profile.highestLevel,
+        onChanged: (level) => _controller!.apply(
+          (profile) => profile.copyWith(highestLevel: level),
         ),
       ),
-    );
-    return ZCard(
-      padding: const EdgeInsets.symmetric(horizontal: 18),
-      child: ZSettingLine(
-        title: 'Highest level',
-        line: false,
-        child: ZStepper(
-          value: '$highest',
-          valueWidth: 96,
-          lessLabel: 'Lower highest level',
-          moreLabel: 'Higher highest level',
-          onLess: highest <= leastHighestLevel ? null : () => change(-1),
-          onMore: highest >= mostHighestLevel ? null : () => change(1),
-        ),
-      ),
-    );
-  }
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(

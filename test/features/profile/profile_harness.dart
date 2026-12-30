@@ -22,6 +22,9 @@ class TestProfileStore extends ChangeNotifier implements ProfileStore {
   @override
   Profile? profile = const Profile(name: 'Alex');
 
+  @override
+  Profile get newProfile => const Profile(name: '');
+
   /// Every profile that was stored, in order.
   final saved = <Profile>[];
 

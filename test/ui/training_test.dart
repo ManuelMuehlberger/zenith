@@ -37,6 +37,9 @@ void main() {
             ),
             ZMinuteStrip(minutes: 20, onChanged: (_) {}),
             ZLevelKnob(level: 8, highest: 20, onChanged: (_) {}),
+            PlateColourChoice(selected: PlateColours.zenith, onChanged: (_) {}),
+            HighestLevelStepper(level: 20, onChanged: (_) {}),
+            RestStepper(seconds: 120, onChanged: (_) {}),
             const BarbellView(kg: 260, unit: WeightUnit.kg),
             TickDial(
               share: 0.4,

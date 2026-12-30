@@ -10,6 +10,10 @@ const usualHighestLevel = 20;
 const leastHighestLevel = 5;
 const mostHighestLevel = 40;
 
+/// The steps of the rest between sets in seconds, and its longest.
+const restStepSeconds = 15;
+const mostRestSeconds = 600;
+
 class Profile {
   const Profile({
     required this.name,
