@@ -95,6 +95,35 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('during the cardio clock a logged set can still be corrected', (
+    tester,
+  ) async {
+    final page = await Running.pump(
+      tester,
+      prepare: (stores) =>
+          stores.session.addExercise(catalogue(stores, 'Rowing machine')),
+    );
+    final semantics = tester.ensureSemantics();
+    await page.stores.session.startCardio(page.workout.exercises.last.id);
+    await page.stores.session.selectExercise(page.named('Overhead press').id);
+    await tester.pumpAndSettle();
+    VoidCallback? press(String label) =>
+        tester.widget<ZButton>(find.widgetWithText(ZButton, label)).onPressed;
+    expect(press('Log set 2'), isNull);
+
+    await page.tap('Edit set 1');
+    tester.semantics.increase(find.semantics.byLabel('Reps'));
+    await tester.pumpAndSettle();
+    await page.tap('Save set 1');
+
+    expect(page.logged('Overhead press').single.reps, 9);
+    expect(press('Log set 2'), isNull);
+    await page.stores.session.pauseCardio();
+    await tester.pumpAndSettle();
+    expect(press('Log set 2'), isNotNull);
+    semantics.dispose();
+  });
+
   testWidgets('an open logged set saves only after a change', (tester) async {
     final page = await Running.pump(tester);
     final semantics = tester.ensureSemantics();

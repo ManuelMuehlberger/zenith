@@ -268,6 +268,8 @@ void main() {
     await _pump(tester, stores);
     await tap(tester, 'Get started');
 
+    // Only the keyboard of a field in use takes room.
+    await tester.showKeyboard(find.byType(TextField));
     tester.view.viewInsets = const FakeViewPadding(bottom: 336);
     addTearDown(tester.view.resetViewInsets);
     await tester.pumpAndSettle();

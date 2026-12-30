@@ -213,9 +213,16 @@ class RunningController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// False while the clock of another exercise runs: one thing at a time.
+  bool canLog(String exerciseId) {
+    final running = session.cardio;
+    return running == null || running.exerciseId == exerciseId;
+  }
+
   /// Logs [setId] with what its wheels show. A second tap on the same button,
   /// before the screen shows the next set, does nothing.
   Future<void> log(String exerciseId, String setId, {SetEntry? entry}) async {
+    if (!canLog(exerciseId)) return;
     final exercise = this.exercise(exerciseId);
     final open = exercise?.sets.where((s) => s.logged == null).firstOrNull;
     if (open == null || open.id != setId || _logging == setId) return;

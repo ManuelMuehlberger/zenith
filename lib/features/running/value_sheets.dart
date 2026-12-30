@@ -128,7 +128,12 @@ void showTimeSheet(
           onChanged: (next) => minutes.value = next.clamp(1, _mostMinutes),
         ),
       ),
-      bottom: (context) => ZButton('Save', onPressed: () => save(context)),
+      bottom: (context) => ZButton(
+        'Save',
+        onPressed: set.logged != null || controller.canLog(exerciseId)
+            ? () => save(context)
+            : null,
+      ),
     ),
   );
 }

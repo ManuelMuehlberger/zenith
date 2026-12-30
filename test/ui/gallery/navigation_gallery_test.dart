@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/domain/cover.dart';
+import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/gallery/navigation_gallery.dart';
 import 'package:zenith/ui/navigation.dart';
 
@@ -38,6 +40,10 @@ void main() {
     await tester.pumpAndSettle();
     for (final bar in find.byType(ZRunningBar).evaluate().toList()) {
       (bar.widget as ZRunningBar).onTap();
+      expect(
+        (bar.widget as ZRunningBar).tint,
+        RunningTones.light.coverTints[CoverColor.orange.index],
+      );
     }
 
     expect(find.text('6m'), findsOneWidget);

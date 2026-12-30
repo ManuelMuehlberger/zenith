@@ -142,4 +142,35 @@ void main() {
       'All together +40%, a +60%, b +20%',
     );
   });
+
+  test('says the break that is dragged over', () {
+    final list = [
+      strength('a', ago: const [300, 290, 40, 2]),
+    ];
+    final model = WaveModel(
+      all: list,
+      span: WaveSpan(
+        list,
+        Timeframe.all,
+        today,
+        trained: [for (final p in list.single.points) p.date],
+      ),
+      tones: WaveTones.light,
+    );
+    final fold = model.span.folds.single;
+    final share = (fold.from + 5) / waveSteps;
+
+    expect(dayOrBreak(model, share), '8 months off');
+    expect(dayOrBreak(model, 0), isNot(contains('off')));
+    expect(
+      headlineOf(
+        model,
+        frame: Timeframe.all,
+        unit: WeightUnit.kg,
+        past: model.span.dayAt(share),
+      ).note,
+      '8 months off',
+    );
+    expect(pictureText(model, WeightUnit.kg), endsWith(', 8 months off'));
+  });
 }

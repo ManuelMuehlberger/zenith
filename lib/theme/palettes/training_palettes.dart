@@ -13,30 +13,56 @@ abstract final class RunningPalette {
 class RunningTones {
   const RunningTones({
     required this.openSets,
+    required this.laterSets,
     required this.openMark,
     required this.wheelBand,
+    required this.coverTints,
+    required this.restInk,
   });
 
   static const light = RunningTones(
     openSets: Color(0xFFFFB9A6),
+    laterSets: Color(0x26141515),
     openMark: Color(0xFF6C706C),
     wheelBand: Color(0xFFEFF0ED),
+    coverTints: [_warmLight, _warmLight, _coolLight, _coolLight, _warmLight],
+    // The orange of `accent` is too light on a tint.
+    restInk: RunningPalette.restFill,
   );
 
   static const dark = RunningTones(
     openSets: Color(0xFF6B2C1C),
+    laterSets: Color(0x2EFFFFFF),
     openMark: Color(0xFF868B87),
     wheelBand: Color(0xFFE2E4E0),
+    coverTints: [_warmDark, _warmDark, _coolDark, _coolDark, _warmDark],
+    restInk: Color(0xFFFF5330),
   );
+
+  /// The warm tint is `peach` of its set.
+  static const _warmLight = Color(0xFFFFD3C6);
+  static const _warmDark = Color(0xFF45190F);
+  static const _coolLight = Color(0xFFD3D6D2);
+  static const _coolDark = Color(0xFF3B3F3F);
 
   /// The open part of the current exercise in the progress line.
   final Color openSets;
+
+  /// The open part of all others in it, seen through, as it lies on a tint.
+  final Color laterSets;
 
   /// The ring around the number of a set that is still to come.
   final Color openMark;
 
   /// Behind the value in the middle of the number wheel, which stays white.
   final Color wheelBand;
+
+  /// The colour of the cover of a running workout, which fades into its bar and
+  /// into the top of its page. In the order of `CoverColor`.
+  final List<Color> coverTints;
+
+  /// The time of a break on the bar, where it lies on a tint.
+  final Color restInk;
 }
 
 /// Plates, bar and the light on them.

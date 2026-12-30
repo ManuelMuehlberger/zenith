@@ -9,6 +9,7 @@ import '../../domain/strength_waves.dart';
 import '../../theme/palettes.dart';
 import '../../ui/card_flight.dart';
 import 'strength_texts.dart';
+import 'strength_words.dart';
 
 /// Where things lie on the card of the page, in units of a card 366 wide. The
 /// numbers are those of the design.
@@ -74,6 +75,42 @@ class WaveLine {
   /// How much of the dark edge is there that sets it off from the others.
   final double edge;
 
+  /// The line with [steps] also left out, where a break is folded.
+  WaveLine without(Set<int> steps) => steps.isEmpty
+      ? this
+      : WaveLine(
+          points,
+          widths,
+          color: color,
+          ranked: ranked,
+          alpha: alpha,
+          rests: {...rests, ...steps},
+          edge: edge,
+        );
+
+  /// The steps between which it goes on in dots across [fold]. A pause of its
+  /// own that touches the break is part of it.
+  (double, double) bridge(WaveFold fold) {
+    var (from, to) = (fold.from.round(), fold.to.round());
+    while (from > 0 && rests.contains(from)) {
+      from--;
+    }
+    while (to < waveSteps && rests.contains(to)) {
+      to++;
+    }
+    return (
+      from == fold.from.round() ? fold.from : from.toDouble(),
+      to == fold.to.round() ? fold.to : to.toDouble(),
+    );
+  }
+
+  /// Where it passes the step [step], which can lie between two points.
+  Offset at(double step) {
+    final i = step.floor().clamp(0, points.length - 1);
+    final next = math.min(i + 1, points.length - 1);
+    return Offset.lerp(points[i], points[next], step - i)!;
+  }
+
   WaveLine fade(double value) => WaveLine(
     points,
     widths,
@@ -100,6 +137,67 @@ class WaveLine {
   );
 }
 
+/// A long time without any workout, from the step [from] to the step [to].
+@immutable
+class WaveFold {
+  const WaveFold({
+    required this.since,
+    required this.from,
+    required this.to,
+    required this.label,
+    required this.days,
+    this.open = false,
+    this.alpha = 1,
+  });
+
+  /// The last workout before it, which tells one break from another.
+  final DateTime since;
+  final double from;
+  final double to;
+  final String label;
+  final int days;
+
+  /// Whether nothing was done since.
+  final bool open;
+  final double alpha;
+
+  /// Whether the step [k] lies in it, where no line runs.
+  bool hides(int k) =>
+      k > from.round() && (k < to.round() || open && k <= waveSteps);
+
+  WaveFold fade(double value) => WaveFold(
+    since: since,
+    from: from,
+    to: to,
+    label: label,
+    days: days,
+    open: open,
+    alpha: value,
+  );
+
+  static List<WaveFold> lerp(List<WaveFold> a, List<WaveFold> b, double t) {
+    WaveFold? find(List<WaveFold> list, DateTime since) =>
+        list.where((fold) => fold.since == since).firstOrNull;
+    return [
+      for (final fold in a)
+        if (find(b, fold.since) == null) fold.fade(fold.alpha * (1 - t)),
+      for (final fold in b)
+        if (find(a, fold.since) case final old?)
+          WaveFold(
+            since: fold.since,
+            from: old.from + (fold.from - old.from) * t,
+            to: old.to + (fold.to - old.to) * t,
+            label: fold.label,
+            days: fold.days,
+            open: fold.open,
+            alpha: old.alpha + (fold.alpha - old.alpha) * t,
+          )
+        else
+          fold.fade(fold.alpha * t),
+    ];
+  }
+}
+
 /// A horizontal line at a gain, with its percent above it, except at the start.
 typedef WaveGrid = ({double y, String? label});
 
@@ -112,6 +210,7 @@ class WaveScene {
     required this.hillAlpha,
     this.hillRests = const {},
     this.grid = const [],
+    this.folds = const [],
     this.crest,
   });
 
@@ -125,6 +224,24 @@ class WaveScene {
   /// The steps at which all exercises of the hill rest.
   final Set<int> hillRests;
   final List<WaveGrid> grid;
+  final List<WaveFold> folds;
+
+  /// The steps that the folds of the breaks take.
+  Set<int> get folded => {
+    for (final fold in folds)
+      if (fold.alpha >= 0.5)
+        for (var k = 0; k <= waveSteps; k++)
+          if (fold.hides(k)) k,
+  };
+
+  /// The steps at which the dots across the breaks take the place of [line].
+  Set<int> bridged(WaveLine line) => {
+    if (line.ranked)
+      for (final fold in folds)
+        if (!fold.open && fold.alpha >= 0.5)
+          if (line.bridge(fold) case (final from, final to))
+            for (var k = from.floor() + 1; k < to; k++) k,
+  };
 
   /// The line of "Overall" while it is chosen, in front of all others.
   final WaveLine? crest;
@@ -162,6 +279,7 @@ class WaveScene {
     hillAlpha: a.hillAlpha + (b.hillAlpha - a.hillAlpha) * t,
     hillRests: t < 0.5 ? a.hillRests : b.hillRests,
     grid: b.grid,
+    folds: WaveFold.lerp(a.folds, b.folds, t),
     crest: switch ((a.crest, b.crest)) {
       (final old?, final line?) => WaveLine.lerp(old, line, t),
       (final old?, null) => old.fade(old.alpha * (1 - t)),
@@ -228,7 +346,29 @@ class WaveModel {
     for (final e in about) curveOf(e),
   ]);
 
-  late final Set<int> _allRest = allRestSteps(about, span);
+  /// Without anything grown there is nothing to fold.
+  late final List<WaveFold> _folds = [
+    if (grown)
+      for (final (:rest, :from, :to, :open) in span.folds)
+        WaveFold(
+          since: rest.from,
+          from: from,
+          to: to,
+          label: offText(rest),
+          days: rest.days,
+          open: open,
+        ),
+  ];
+
+  /// What the folds hide is theirs, not a pause of one exercise.
+  Set<int> _outside(Set<int> rests) => rests.difference({
+    for (final k in rests)
+      if (_folds.any((fold) => fold.hides(k))) k,
+  });
+
+  Set<int> _restsOf(ExerciseStrength e) => _outside(restSteps(e, span));
+
+  late final Set<int> _allRest = _outside(allRestSteps(about, span));
 
   List<double> _gains(ExerciseStrength e) {
     final curve = curveOf(e);
@@ -278,7 +418,7 @@ class WaveModel {
       [for (final g in gains) 2 + 5.5 * math.max(0, g) / _axis.top],
       color: WavePalette.ranked[rank],
       ranked: true,
-      rests: restSteps(e, span),
+      rests: _restsOf(e),
     );
   }
 
@@ -317,7 +457,7 @@ class WaveModel {
       color: tones.faint,
       ranked: false,
       alpha: overallOnly ? _behindCrest : 1,
-      rests: restSteps(e, span),
+      rests: _restsOf(e),
     );
   }
 
@@ -339,7 +479,7 @@ class WaveModel {
       [for (final v in curve) 2 + 7 * (v - low) / room],
       color: WavePalette.ranked.first,
       ranked: true,
-      rests: restSteps(e, span),
+      rests: _restsOf(e),
     );
   }
 
@@ -372,6 +512,7 @@ class WaveModel {
     hillAlpha: picked != null || !grown ? 0 : 1,
     hillRests: _allRest,
     grid: _grid(),
+    folds: _folds,
     crest: overallOnly && picked == null && grown ? _crest() : null,
   );
 

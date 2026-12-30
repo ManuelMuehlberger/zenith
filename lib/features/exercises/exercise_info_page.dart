@@ -36,6 +36,9 @@ class _ExerciseInfoPageState extends State<ExerciseInfoPage> {
   var _stepsOpen = false;
   var _allWorkouts = false;
 
+  /// The view of an exercise with the body weight, not kept.
+  bool? _byWeight;
+
   /// Where the last touch outside the chart began.
   Offset? _down;
   ValueNotifier<Timeframe>? _timeframe;
@@ -162,6 +165,7 @@ class _ExerciseInfoPageState extends State<ExerciseInfoPage> {
       frame,
       today,
     ).charted(report.sessions, frame, today);
+    // Both views have the same workouts, so a picked day stays.
     return [
       _releasing(
         ExerciseHero(
@@ -172,6 +176,8 @@ class _ExerciseInfoPageState extends State<ExerciseInfoPage> {
           selected: (_day ?? 0) < charted.length ? _day : null,
           onSelected: (index) => setState(() => _day = index),
           onFrame: (chosen) => _timeframe!.value = chosen,
+          byWeight: _byWeight,
+          onByWeight: (chosen) => setState(() => _byWeight = chosen),
         ),
       ),
       ExerciseSessions(

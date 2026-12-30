@@ -1,4 +1,4 @@
-import '../../domain/calendar.dart';
+import '../../domain/breaks.dart';
 import '../../domain/insights.dart';
 import '../../domain/profile.dart';
 import '../../domain/strength_waves.dart';
@@ -6,6 +6,16 @@ import '../../domain/wording.dart';
 import 'strength_texts.dart';
 import 'wave_painter.dart';
 import 'wave_scene.dart';
+
+/// `5 months off`
+String offText(TimeBreak rest) => '${rest.length} off';
+
+/// What a screen reader says of the day at [share] of the picture.
+String dayOrBreak(WaveModel model, double share) {
+  final day = model.span.dayAt(share);
+  final off = model.span.breakOn(day);
+  return off == null ? dayText(day, model.span.today) : offText(off);
+}
 
 /// The big number of the card and the words below it, for [day].
 typedef Headline = ({String value, String note});
@@ -91,7 +101,10 @@ Headline headlineOf(
       : !trained
       ? notTrainedText
       : overallShare(model, day, unit);
-  final when = past == null
+  final off = past == null ? null : span.breakOn(past);
+  final when = off != null
+      ? offText(off)
+      : past == null
       ? (span.sinceStart
             ? 'since ${monthYearText(span.from)}'
             : 'in ${frame.label}')
@@ -123,14 +136,15 @@ List<WaveDate> datesOf(WaveModel model) {
     ),
     if (long)
       for (var year = span.from.year + 1; year <= span.today.year; year++)
-        if (_yearX(span, year, solo) case final x when x > 96 && x < 290)
+        if (_yearX(span, year, solo) case final x
+            when x > 96 && x < 290 && span.breakOn(DateTime(year)) == null)
           (x: x, text: '$year', align: 0.5),
     (x: 348, text: 'Today', align: 1),
   ];
 }
 
 double _yearX(WaveSpan span, int year, bool solo) {
-  final share = daysBetween(span.from, DateTime(year)) / span.days;
+  final share = span.stepOf(DateTime(year)) / waveSteps;
   return solo ? WaveLayout.soloX(share) : share * WaveLayout.width;
 }
 
@@ -148,13 +162,17 @@ WaveEnds? endsOf(WaveModel model, WeightUnit unit) {
 String pictureText(WaveModel model, WeightUnit unit) {
   final today = model.span.today;
   if (model.picked case final one? when model.grown && one.points.length > 1) {
-    return '${one.exercise.name} '
-        '${spanText(one.fromKg, one.toKg, unit)}, '
-        '${estimateChangeText(one.fromKg, one.toKg, unit)}';
+    return [
+      '${one.exercise.name} ${spanText(one.fromKg, one.toKg, unit)}',
+      estimateChangeText(one.fromKg, one.toKg, unit),
+      for (final fold in model.span.folds) offText(fold.rest),
+    ].join(', ');
   }
   return [
     if (model.grown) 'All together ${overallShare(model, today, unit)}',
     for (final e in model.picked != null ? [model.picked!] : model.ranked)
       '${e.exercise.name} ${waveShare(model, e, today, unit)}',
+    if (model.grown)
+      for (final fold in model.span.folds) offText(fold.rest),
   ].join(', ');
 }

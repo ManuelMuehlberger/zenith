@@ -6,6 +6,7 @@ import '../domain/appearance.dart';
 import '../theme/zenith_theme.dart';
 import '../theme/zenith_tokens.dart';
 import '../ui/close_layer.dart';
+import 'keyboard_room.dart';
 
 /// The app around the pages, light or dark. The start and the app itself share
 /// it, so that nothing changes its colour between them.
@@ -45,7 +46,9 @@ class ThemedApp extends StatelessWidget {
         maxScaleFactor: _maxTextScale,
         // For what opens over a sheet, such as the standing wheel of a field.
         // A page with a layer of its own goes before it.
-        child: _ButtonStrip(child: CloseLayerHost(child: child!)),
+        child: KeyboardRoom(
+          child: _ButtonStrip(child: CloseLayerHost(child: child!)),
+        ),
       ),
     ),
     home: home,

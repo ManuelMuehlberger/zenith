@@ -1,14 +1,16 @@
 part of '../navigation.dart';
 
-/// Sits on the tab bar while a workout runs, white and in one piece with it. On
-/// the right it shows "Go" when [restOver], which also turns it orange, else
-/// the [rest] left, else the workout time [elapsed].
+/// Sits on the tab bar while a workout runs, in one piece with it: [tint] at the
+/// top fades into the colour of the tab bar. On the right it shows "Go" when
+/// [restOver], which also turns it orange, else the [rest] left, else the
+/// workout time [elapsed].
 class ZRunningBar extends StatelessWidget {
   const ZRunningBar({
     required this.workoutName,
     required this.title,
     required this.subtitle,
     required this.cover,
+    required this.tint,
     this.rest,
     this.restShare = 0,
     this.restOver = false,
@@ -22,6 +24,9 @@ class ZRunningBar extends StatelessWidget {
 
   /// 48 × 48.
   final Widget cover;
+
+  /// The colour of the cover of the workout.
+  final Color tint;
   final Duration? rest;
 
   /// How much of the line at the bottom is filled, 0 to 1. Shown while resting.
@@ -58,7 +63,12 @@ class ZRunningBar extends StatelessWidget {
             duration: ZMotion.calm(context) ? Duration.zero : _fade,
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
-              color: restOver ? z.accent : z.card,
+              // Two colours also when orange, so that one fades into the other.
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: restOver ? [z.accent, z.accent] : [tint, z.card],
+              ),
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(ZSize.cardCorner),
               ),
@@ -148,7 +158,7 @@ class ZRunningBar extends StatelessWidget {
     final style = restOver
         ? ZText.heading.copyWith(color: z.onAccent)
         : rest != null
-        ? ZText.title.copyWith(color: z.accent)
+        ? ZText.title.copyWith(color: context.art.running.restInk)
         : ZText.name.copyWith(color: z.ink);
     return Padding(
       padding: const EdgeInsets.only(left: 12),

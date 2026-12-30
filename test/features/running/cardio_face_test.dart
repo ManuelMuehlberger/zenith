@@ -6,6 +6,7 @@ import 'package:zenith/features/running/card_face.dart';
 import 'package:zenith/features/running/cardio_face.dart';
 import 'package:zenith/features/running/value_panel.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
+import 'package:zenith/ui/controls.dart';
 import 'package:zenith/ui/haptics.dart';
 
 import '../../helpers/dark.dart';
@@ -220,4 +221,33 @@ void main() {
     expect(find.byType(ValuePanel), findsOneWidget);
     expect(find.text('Start'), findsNothing);
   });
+
+  for (final dark in [false, true]) {
+    testWidgets('while it runs no other exercise can be logged, dark $dark', (
+      tester,
+    ) async {
+      setPhoneDark(tester, dark: dark);
+      final page = await Running.pump(
+        tester,
+        prepare: (stores) =>
+            stores.session.addExercise(catalogue(stores, 'Rowing machine')),
+      );
+      final rowing = page.workout.exercises.last;
+      final before = page.logged('Overhead press');
+      await page.stores.session.startCardio(rowing.id);
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+
+      final button = find.widgetWithText(ZButton, 'Log set 2');
+      expect(tester.widget<ZButton>(button).onPressed, isNull);
+      expectTextsRead(tester, button);
+      await tester.tap(button, warnIfMissed: false);
+      await tester.pump(ZMotion.tapGuard);
+      expect(page.logged('Overhead press'), before);
+
+      await page.stores.session.pauseCardio();
+      await tester.pumpAndSettle();
+      await page.tap('Log set 2');
+      expect(page.logged('Overhead press'), hasLength(before.length + 1));
+    });
+  }
 }

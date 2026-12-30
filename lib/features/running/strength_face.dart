@@ -83,17 +83,22 @@ double _activeHeight(
 /// Logs the open set, or saves the one that is corrected.
 ZButton _button(FaceContext face, SessionExercise exercise, SessionSet set) {
   final words = setWords(exercise.kinds, exercise.sets.indexOf(set));
+  void press() {
+    if (set.logged != null) {
+      unawaited(face.controller.save(exercise.id, set));
+      return;
+    }
+    unawaited(Haptics.mediumImpact());
+    unawaited(face.controller.log(exercise.id, set.id));
+  }
+
   return ZButton(
     set.logged == null ? 'Log $words' : 'Save $words',
     kind: ZButtonKind.training,
-    onPressed: () => face.controller.press(() {
-      if (set.logged != null) {
-        unawaited(face.controller.save(exercise.id, set));
-        return;
-      }
-      unawaited(Haptics.mediumImpact());
-      unawaited(face.controller.log(exercise.id, set.id));
-    }),
+    onDark: true,
+    onPressed: set.logged != null || face.controller.canLog(exercise.id)
+        ? () => face.controller.press(press)
+        : null,
   );
 }
 

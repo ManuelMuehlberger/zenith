@@ -8,12 +8,14 @@ import 'package:zenith/features/running/best_views.dart';
 import 'package:zenith/features/running/card_face.dart';
 import 'package:zenith/features/running/card_shell.dart';
 import 'package:zenith/features/running/open_set.dart';
+import 'package:zenith/features/running/page_tint.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
 import 'package:zenith/features/running/window_places.dart';
 import 'package:zenith/features/running/workout_row.dart';
 import 'package:zenith/features/running/workout_window.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/close_layer.dart';
+import 'package:zenith/ui/controls.dart';
 
 import '../../helpers/letters.dart';
 import '../../helpers/redesign_checks.dart';
@@ -81,6 +83,31 @@ void _expectCut(WidgetTester tester) {
 }
 
 void main() {
+  testWidgets('the list fades into the ground of the page at its height', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester);
+    final fade = find.byWidgetPredicate(
+      (widget) => widget.runtimeType.toString() == '_Fade',
+    );
+    final box = find.descendant(of: fade, matching: find.byType(DecoratedBox));
+    final top = tester.getTopLeft(box).dy;
+    final colors =
+        ((tester.widget<DecoratedBox>(box).decoration as BoxDecoration)
+                    .gradient!
+                as LinearGradient)
+            .colors;
+    final context = tester.element(box);
+
+    // In the part that has the tint, so that it matters.
+    expect(top, lessThan(330));
+    expect(colors.first, pageGround(context, page.workout.color, top));
+    expect(
+      colors.last,
+      pageGround(context, page.workout.color, top + 14).withValues(alpha: 0),
+    );
+  });
+
   testWidgets('a low window raises the card over the row above it', (
     tester,
   ) async {
@@ -542,5 +569,39 @@ void main() {
     expect(sizes(), before);
     await finger.up();
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('the break stays on its exercise while the finger is down', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester, resting: true);
+    final card = find.bySemanticsLabel('Current exercise');
+    Rect cut(Finder finder) =>
+        tester.getRect(finder).intersect(tester.getRect(card));
+    final skip = find.text('Skip');
+    final log = find.widgetWithText(ZButton, 'Log set 1');
+    expect(cut(skip).height, greaterThan(10));
+
+    final finger = await tester.startGesture(
+      tester.getTopLeft(card) + const Offset(60, 30),
+    );
+    for (var i = 0; i < 20; i++) {
+      await finger.moveBy(const Offset(0, -10));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.pump(const Duration(seconds: 1));
+
+    // The next exercise is in the window, the finger still on the glass.
+    expect(cut(log).height, greaterThan(40));
+    expect(skip, findsNothing);
+    expect(
+      find.descendant(of: card, matching: find.byType(RestFill)),
+      findsNothing,
+    );
+
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(cut(log).height, greaterThan(40));
+    expect(page.stores.session.rest, isNotNull);
   });
 }

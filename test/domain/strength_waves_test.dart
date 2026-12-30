@@ -183,4 +183,27 @@ void main() {
       [for (var step = 22; step < 60; step++) step],
     );
   });
+
+  test('folds a long time without any workout', () {
+    final list = [
+      strength('a', ago: const [300, 290, 40, 2]),
+    ];
+    final trained = [for (final point in list.single.points) point.date];
+    final span = WaveSpan(list, Timeframe.all, today, trained: trained);
+    final fold = span.folds.single;
+
+    expect(fold.to - fold.from, foldSteps);
+    expect(span.stepOf(fold.rest.from), fold.from);
+    expect(span.stepOf(fold.rest.to), fold.to);
+    expect(span.breakOn(span.dayAt((fold.from + 5) / waveSteps)), isNotNull);
+    expect(span.breakOn(span.today), isNull);
+    expect(span.dayAt(1), span.today);
+    expect(span.dayAt(0), span.from);
+    // The line has the value of each side at the edges of the fold.
+    final curve = waveCurve(list.single, span);
+    expect(curve[fold.from.round()], closeTo(1.1, 0.001));
+    expect(curve[fold.to.round()], closeTo(1.1, 0.001));
+    expect(restSteps(list.single, span), contains(fold.from.round() + 1));
+    expect(WaveSpan(list, Timeframe.all, today).folds, isEmpty);
+  });
 }

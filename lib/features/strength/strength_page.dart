@@ -99,6 +99,7 @@ class _StrengthPageState extends State<StrengthPage> {
         else ...[
           WavesCard(
             exercises: report.exercises,
+            trained: report.trained,
             frame: timeframe.value,
             today: stores.now(),
             unit: unit,
