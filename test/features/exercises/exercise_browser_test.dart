@@ -7,6 +7,11 @@ import 'package:zenith/features/exercises/exercise_info_page.dart';
 import 'package:zenith/features/exercises/exercise_row.dart';
 import 'package:zenith/features/own_exercise/own_exercise_page.dart';
 
+import 'package:zenith/domain/exercise.dart';
+import 'package:zenith/domain/muscle.dart';
+import 'package:zenith/ui/controls.dart';
+import 'package:zenith/ui/muscle_tiles.dart';
+
 import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import 'exercises_harness.dart';
@@ -273,5 +278,83 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     semantics.dispose();
+  });
+
+  testWidgets('scrolling down closes the pictures of the parts', (
+    tester,
+  ) async {
+    final stores = sampleStores();
+    for (var i = 0; i < 12; i++) {
+      await stores.exercises.create(
+        OwnExerciseDraft(
+          name: 'Row $i',
+          main: Muscle.back,
+          equipment: Equipment.cable,
+        ),
+      );
+    }
+    await pumpExercises(tester, _add, stores: stores, size: referenceSize);
+    await tester.tap(find.widgetWithText(ZChip, 'Back'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ZMuscleTiles), findsOneWidget);
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(find.byType(ZMuscleTiles), findsNothing);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 600));
+    await tester.pumpAndSettle();
+    expect(find.byType(ZMuscleTiles), findsNothing);
+  });
+
+  testWidgets('a part without an exercise is the usual empty state', (
+    tester,
+  ) async {
+    await pumpExercises(tester, _add);
+    await tester.tap(find.widgetWithText(ZChip, 'Back'));
+    await tester.pumpAndSettle();
+    await tap(tester, 'Lats');
+    await tester.enterText(find.byType(TextField), 'bench');
+    await tester.pumpAndSettle();
+
+    expect(find.text('No exercises found'), findsOneWidget);
+    await tap(tester, 'Clear filters');
+    expect(find.byType(ZMuscleTiles), findsNothing);
+  });
+
+  testWidgets('a small phone hides the pictures above the keyboard', (
+    tester,
+  ) async {
+    for (final scale in [1.0, 2.0]) {
+      await pumpZ(
+        tester,
+        _add,
+        stores: sampleStores(),
+        size: const Size(320, 568),
+        textScale: scale,
+      );
+      await tester.pumpAndSettle();
+      final chip = find.widgetWithText(ZChip, 'Core');
+      await tester.ensureVisible(chip);
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+      expect(find.byType(ZMuscleTiles), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // The keyboard counts while a field is in use.
+      await tester.tap(find.byType(TextField));
+      tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+      await tester.pumpAndSettle();
+      expect(find.byType(ZMuscleTiles), findsNothing);
+      // At 200% text the search and chips alone leave no room, as before.
+      if (scale == 1) expect(tester.takeException(), isNull);
+      tester.takeException();
+
+      // The chip brings them back with the keyboard gone.
+      await tester.tap(chip);
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      expect(find.byType(ZMuscleTiles), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 }

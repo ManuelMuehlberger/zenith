@@ -112,11 +112,16 @@ class ZChip extends StatelessWidget {
     required this.onPressed,
     this.selected,
     this.icon,
+    this.expanded,
     this.onDark = false,
     super.key,
   });
   final String label;
   final VoidCallback onPressed;
+
+  /// For a chip that shows something below it: an arrow says whether that is
+  /// open. It takes the place of [icon].
+  final bool? expanded;
 
   /// Null for a chip that opens something.
   final bool? selected;
@@ -132,14 +137,15 @@ class ZChip extends StatelessWidget {
       selected: selected,
       onDark: onDark,
       onTap: onPressed,
-      icon: icon,
+      icon: expanded == null ? icon : ZIcon.down,
+      expanded: expanded,
       fill: on
           ? (onDark ? z.paper : z.selected)
           : (onDark ? z.nightRaised : z.card),
       color: on
           ? (onDark ? z.onPaper : z.onSelected)
           : (onDark ? z.onNight : z.ink),
-      padding: icon == null
+      padding: icon == null && expanded == null
           ? const EdgeInsets.symmetric(horizontal: 15)
           : const EdgeInsets.only(left: 16, right: 10),
     );
@@ -154,6 +160,7 @@ class ZChips<T> extends StatefulWidget {
     required this.selected,
     required this.onChanged,
     this.leading,
+    this.expanded,
     this.onDark = false,
     this.padding = EdgeInsets.zero,
     super.key,
@@ -162,6 +169,9 @@ class ZChips<T> extends StatefulWidget {
   final T selected;
   final ValueChanged<T> onChanged;
   final Widget? leading;
+
+  /// [ZChip.expanded] of the selected chip.
+  final bool? expanded;
   final bool onDark;
   final EdgeInsets padding;
 
@@ -182,7 +192,10 @@ class _ZChipsState<T> extends State<ZChips<T>> {
   @override
   void didUpdateWidget(ZChips<T> old) {
     super.didUpdateWidget(old);
-    if (old.selected != widget.selected) _revealAfterFrame(animate: true);
+    // The arrow and a longer label can push the chip past the edge.
+    if (old.selected != widget.selected || old.expanded != widget.expanded) {
+      _revealAfterFrame(animate: true);
+    }
   }
 
   @override
@@ -234,6 +247,9 @@ class _ZChipsState<T> extends State<ZChips<T>> {
               choice.label,
               key: _keys.putIfAbsent(choice.value, GlobalKey.new),
               selected: choice.value == widget.selected,
+              expanded: choice.value == widget.selected
+                  ? widget.expanded
+                  : null,
               onDark: widget.onDark,
               onPressed: () => widget.onChanged(choice.value),
             ),
@@ -265,9 +281,11 @@ class _Pill extends StatelessWidget {
     required this.color,
     required this.padding,
     this.icon,
+    this.expanded,
   });
   final String label;
   final bool? selected;
+  final bool? expanded;
   final bool onDark;
   final VoidCallback onTap;
   final Color? fill;
@@ -279,6 +297,7 @@ class _Pill extends StatelessWidget {
   Widget build(BuildContext context) => ZTap(
     label: label,
     selected: selected,
+    expanded: expanded,
     onTap: onTap,
     corner: 22,
     onDark: onDark,
@@ -305,7 +324,13 @@ class _Pill extends StatelessWidget {
                 style: ZText.smallStrong.copyWith(color: color),
               ),
             ),
-            if (icon case final icon?) ZGlyph(icon, size: 18, color: color),
+            if (expanded != null) const SizedBox(width: 4),
+            if (icon case final icon?)
+              AnimatedRotation(
+                turns: expanded ?? false ? 0.5 : 0,
+                duration: ZMotion.calm(context) ? Duration.zero : ZMotion.fold,
+                child: ZGlyph(icon, size: 18, color: color),
+              ),
           ],
         ),
       ),

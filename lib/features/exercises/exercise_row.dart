@@ -7,11 +7,12 @@ import '../../ui/icons.dart';
 import '../../ui/press.dart';
 import '../../ui/text_scale.dart';
 
-/// `Quads, barbell`, `Cardio, machine`, or `Barbell` without a known muscle.
+/// `Lats, machine` with a known part, else `Quads, barbell`, `Cardio, machine`,
+/// or `Barbell` without a known muscle.
 String exerciseLine(ExerciseInfo exercise) {
   final group = exercise.kind == ExerciseKind.cardio
       ? 'Cardio'
-      : exercise.main?.label;
+      : exercise.part?.label ?? exercise.main?.label;
   return group == null
       ? equipmentName(exercise.equipment)
       : '$group, ${exercise.equipment.name}';
@@ -81,7 +82,7 @@ class ExerciseRow extends StatelessWidget {
                   ),
                   Text(
                     detail ?? line,
-                    maxLines: 2,
+                    maxLines: textScaleOf(context) > _usualScale ? 4 : 2,
                     overflow: TextOverflow.ellipsis,
                     style: ZText.small.copyWith(color: context.z.inkSoft),
                   ),

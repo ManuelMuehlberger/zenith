@@ -118,4 +118,66 @@ void main() {
     expect(titles('overhead-press'), ['Shoulder exercises', 'Others']);
     expect(titles('bench-press').first, 'Also for the chest');
   });
+
+  test('a part of the chosen muscle narrows the list', () async {
+    final stores = sampleStores();
+    final controller = BrowserController(stores.exercises);
+    const chest = (muscle: Muscle.chest, cardio: false);
+    controller.tapChip(chest);
+    expect(controller.partsOpen, isTrue);
+    final all = controller.hits.length;
+
+    controller.tapPart(MusclePart.upperChest);
+    expect(controller.hits, isNotEmpty);
+    expect(controller.hits.length, lessThan(all));
+    expect(controller.hits.map((e) => e.part).toSet(), {MusclePart.upperChest});
+
+    controller.equipment = Equipment.dumbbell;
+    expect(controller.hits.map((e) => e.equipment).toSet(), {
+      Equipment.dumbbell,
+    });
+    controller.equipment = null;
+
+    controller.tapChip(chest);
+    expect(
+      (controller.partsOpen, controller.part),
+      (false, MusclePart.upperChest),
+    );
+    controller.tapChip(chest);
+    controller.tapPart(MusclePart.upperChest);
+    expect(controller.hits.length, all);
+
+    for (final other in [allChip, cardioChip]) {
+      controller
+        ..tapChip(chest)
+        ..tapPart(MusclePart.chest)
+        ..tapChip(other);
+      expect((controller.part, controller.partsOpen), (null, false));
+    }
+    controller
+      ..tapChip(chest)
+      ..tapPart(MusclePart.upperChest)
+      ..clearFilters();
+    expect((controller.part, controller.partsOpen), (null, false));
+    controller.dispose();
+  });
+
+  test('own and deleted exercises show with the muscle only', () async {
+    final stores = sampleStores();
+    final own = await createOwn(stores);
+    final gone = await createOwn(stores, name: 'Sled press');
+    await stores.exercises.delete(gone.id);
+    final controller = BrowserController(stores.exercises)
+      ..chip = (muscle: Muscle.quads, cardio: false);
+    expect(controller.hits.map((e) => e.id), contains(own.id));
+    expect(controller.deleted.map((e) => e.id), [gone.id]);
+
+    // Quads are not split, so the filter is tried with a part of the back.
+    controller
+      ..chip = (muscle: Muscle.back, cardio: false)
+      ..tapPart(MusclePart.upperChest);
+    expect(controller.hits.where((e) => e.isOwn), isEmpty);
+    expect(controller.deleted, isEmpty);
+    controller.dispose();
+  });
 }
