@@ -112,21 +112,155 @@ void main() {
     );
   });
 
-  test('charts six months, the weighted workouts only', () {
+  test('charts the timeframe, the weighted workouts only', () {
     const sets = [SetEntry.strength(reps: 8, kg: 60)];
     final old = session(sets, ago: 200, oneRepMaxKg: 70);
-    final bare = session(const [SetEntry.strength(reps: 9, kg: 0)], ago: 20);
     final recent = session(sets, ago: 100, oneRepMaxKg: 76);
+    final bare = session(const [SetEntry.strength(reps: 9, kg: 0)], ago: 20);
     final sessions = [old, recent, bare];
-    List<ExerciseSession> charted(ExerciseMeasure measure) =>
-        measure.charted(sessions, Timeframe.days7, today);
+    List<ExerciseSession> charted(ExerciseMeasure measure, Timeframe frame) =>
+        measure.charted(sessions, frame, today);
 
-    expect(charted(ExerciseMeasure.weight), [recent]);
-    expect(charted(ExerciseMeasure.reps), [recent, bare]);
-    // Nothing that recent: all of them, never an empty chart.
-    expect(ExerciseMeasure.weight.charted([old], Timeframe.weeks4, today), [
-      old,
-    ]);
+    expect(charted(ExerciseMeasure.weight, Timeframe.all), [old, recent]);
+    expect(charted(ExerciseMeasure.reps, Timeframe.weeks4), [bare]);
+    // Nothing in 7 days: the next longer timeframe that has a workout.
+    expect(
+      ExerciseMeasure.weight.frameFor(sessions, Timeframe.days7, today),
+      Timeframe.months6,
+    );
+    expect(charted(ExerciseMeasure.weight, Timeframe.days7), [recent]);
+    expect(ExerciseMeasure.weight.emptyFrames(sessions, today), {
+      Timeframe.days7,
+      Timeframe.weeks4,
+    });
+    expect(ExerciseMeasure.reps.emptyFrames(sessions, today), {
+      Timeframe.days7,
+    });
+  });
+
+  group('with the body weight', () {
+    // Pull-ups at 78.4 kg: 10 kg × 8, then 15 kg × 8.
+    final first = session(
+      const [SetEntry.strength(reps: 8, kg: 10)],
+      ago: 40,
+      oneRepMaxKg: 88.4 * (1 + 8 / 30),
+      bodyKg: 78.4,
+    );
+    final last = session(
+      const [SetEntry.strength(reps: 8, kg: 15)],
+      oneRepMaxKg: 93.4 * (1 + 8 / 30),
+      bodyKg: 78.4,
+    );
+    const added = ExerciseMeasure.added;
+    const bodyReps = ExerciseMeasure.bodyReps;
+    const kg = WeightUnit.kg;
+
+    test('has the max on top of the body', () {
+      // 93.4 × (1 + 8/30) − 78.4 = 39.9
+      expect(added.valueOf(last), closeTo(39.91, 0.01));
+      expect(added.text(added.valueOf(last), kg), '+40 kg');
+      expect(added.note(last, kg), 'on top of your 78 kg');
+      expect(added.stepOf(last), 15);
+      expect(added.lineOf(last), added.valueOf(last));
+      // 88.4 × (1 + 8/30) − 78.4 = 33.6, so 34 and 40 kg.
+      expect(
+        added.gain([first, last], Timeframe.months6, today, kg),
+        '+6 kg since November',
+      );
+    });
+
+    test('has the reps it is worth without added weight', () {
+      // 30 × (118.31 ÷ 78.4 − 1) = 15.3
+      expect(bodyReps.valueOf(last), closeTo(15.27, 0.01));
+      expect(bodyReps.text(bodyReps.valueOf(last), kg), '15 reps');
+      expect(bodyReps.note(last, kg), 'without weight, worked out');
+      expect(bodyReps.stepOf(last), 8);
+      expect(bodyReps.setOf(last).kg, 15);
+      // 30 × (111.97 ÷ 78.4 − 1) = 12.8, so 13 and 15 reps.
+      expect(
+        bodyReps.gain([first, last], Timeframe.all, today, kg),
+        '+2 reps since November',
+      );
+    });
+
+    test('is never below the reps that were done', () {
+      // One rep counts as itself: 80 kg of 80 kg.
+      final single = session(
+        const [SetEntry.strength(reps: 1, kg: 0)],
+        oneRepMaxKg: 80,
+        bodyKg: 80,
+      );
+      expect(bodyReps.valueOf(single), 1);
+      expect(added.valueOf(single), 0);
+      // 1 × 20 kg is worth 30 × (100 ÷ 80 − 1) = 7.5 reps.
+      final heavy = session(
+        const [SetEntry.strength(reps: 1, kg: 20)],
+        oneRepMaxKg: 100,
+        bodyKg: 80,
+      );
+      expect(bodyReps.valueOf(heavy), 7.5);
+      // Without added weight the reps are exactly those done.
+      final bare = session(
+        const [SetEntry.strength(reps: 12, kg: 0)],
+        oneRepMaxKg: 80 * 1.4,
+        bodyKg: 80,
+      );
+      expect(bodyReps.valueOf(bare).round(), 12);
+    });
+
+    test('works nothing out without a body weight', () {
+      final ten = session(
+        const [SetEntry.strength(reps: 8, kg: 10)],
+        ago: 40,
+        oneRepMaxKg: 12.7,
+      );
+      final bare = session(const [SetEntry.strength(reps: 12, kg: 0)], ago: 20);
+      final more = session(const [
+        SetEntry.strength(reps: 8, kg: 15),
+      ], oneRepMaxKg: 19);
+      final all = [ten, more, bare];
+
+      expect(added.lineOf(more), isNull);
+      expect(added.isMax(more), isFalse);
+      expect(added.text(added.valueOf(more), kg, isMax: false), '+15 kg');
+      expect(added.note(more, kg), 'Heaviest added weight');
+      expect(added.current(all), 1);
+      expect(
+        added.gain([ten, bare, more], Timeframe.months6, today, kg),
+        '+5 kg since November',
+      );
+      expect(bodyReps.lineOf(more), isNull);
+      expect(bodyReps.valueOf(bare), 12);
+      expect(bodyReps.note(bare, kg), 'Most reps');
+      expect(bodyReps.current(all), 2);
+      expect(bodyReps.gain(all, Timeframe.months6, today, kg), isNull);
+    });
+
+    test('has two views once weight was added to the body', () {
+      ExerciseReport of(String id, List<ExerciseSession> sessions) =>
+          ExerciseReport(exercise: exercise(id), sessions: sessions);
+      final bare = session(const [SetEntry.strength(reps: 12, kg: 0)], ago: 1);
+      ExerciseMeasure shown(ExerciseReport report, {bool? byWeight}) =>
+          ExerciseMeasure.of(
+            report,
+            Timeframe.months6,
+            today,
+            byWeight: byWeight,
+          );
+
+      expect(shown(of('pull-up', [first, last])), added);
+      // The latest one had no weight.
+      expect(shown(of('pull-up', [first, bare])), bodyReps);
+      expect(shown(of('pull-up', [first, bare]), byWeight: true), added);
+      expect(ExerciseMeasure.hasViews(of('pull-up', [bare])), isFalse);
+      expect(shown(of('pull-up', [bare])), ExerciseMeasure.reps);
+      // Help instead of weight, and other exercises.
+      for (final id in ['assisted-pull-up-machine', 'push-up']) {
+        final report = of(id, [first, last]);
+        expect(ExerciseMeasure.hasViews(report), isFalse, reason: id);
+        expect(shown(report), ExerciseMeasure.weight, reason: id);
+      }
+    });
   });
 
   test('stands the stairs on the heaviest set', () {

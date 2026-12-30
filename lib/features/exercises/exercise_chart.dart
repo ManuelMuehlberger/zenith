@@ -198,11 +198,14 @@ class LiftPainter extends CustomPainter {
           ..strokeWidth = 1.5,
       );
     }
-    canvas.drawCircle(
-      dot,
-      LiftLayout.dotRadius,
-      Paint()..color = colors.onNight,
-    );
+    // A dark ring keeps it apart from the line and the stairs.
+    canvas
+      ..drawCircle(
+        dot,
+        LiftLayout.dotRadius + 2.5,
+        Paint()..color = colors.onAccent,
+      )
+      ..drawCircle(dot, LiftLayout.dotRadius, Paint()..color = colors.onNight);
     for (final label in layout.labels) {
       _text(canvas, label, colors.onNight);
     }
@@ -212,18 +215,18 @@ class LiftPainter extends CustomPainter {
   }
 
   void _line(Canvas canvas) {
-    void draw(Path path, Color color, double width) => canvas.drawPath(
-      path,
+    canvas.drawPath(
+      layout.line,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = width
+        ..strokeWidth = 3.5
         ..strokeJoin = StrokeJoin.round
         ..strokeCap = StrokeCap.round
-        ..color = color,
+        ..color = colors.onNight,
     );
-
-    draw(layout.darkLine, colors.onAccent, 3);
-    draw(layout.lightLine, colors.onNight, 3.5);
+    for (final dot in layout.dots) {
+      canvas.drawCircle(dot, 2, Paint()..color = colors.onNight);
+    }
   }
 
   void _text(Canvas canvas, LiftLabel label, Color color) {

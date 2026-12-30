@@ -15,7 +15,6 @@ final _points = [
       date: today.subtract(Duration(days: 30 * (3 - i))),
       step: 40.0 + 5 * i,
       line: 50.0 + 5 * i,
-      inFrame: i == 3,
     ),
 ];
 
@@ -123,7 +122,6 @@ void main() {
             date: today.subtract(Duration(days: ago)),
             step: 40,
             line: 50,
-            inFrame: false,
           ),
       ],
       selected: 15,
@@ -170,9 +168,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('the older part of the line stays dark on orange in dark', (
-    tester,
-  ) async {
+  testWidgets('the line is white on orange in dark', (tester) async {
     await pumpZ(
       tester,
       inDark(
@@ -195,7 +191,6 @@ void main() {
       ),
       paints
         ..path(color: ChartPalette.stair)
-        ..path(color: ZColors.dark.onAccent)
         ..path(color: ZColors.dark.onNight),
     );
   });

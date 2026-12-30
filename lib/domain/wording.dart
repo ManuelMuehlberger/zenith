@@ -434,6 +434,11 @@ String changeText(ExerciseChange change, WeightUnit unit) {
 
 String _sign(num value) => value < 0 ? _minus : '+';
 
+/// `+5 reps`, `−1 rep` or `Same`.
+// policy: allow-public-api the gain of the reps of an exercise
+String repsChangeText(int change) =>
+    change == 0 ? 'Same' : '${_sign(change)}${countText(change.abs(), 'rep')}';
+
 /// [trained] is false when nothing was trained in the shown span.
 String verdictText(UsualVerdict verdict, {bool trained = true}) =>
     switch (verdict) {
