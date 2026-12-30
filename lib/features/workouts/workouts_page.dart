@@ -235,13 +235,7 @@ class _WorkoutsPageState extends State<WorkoutsPage>
     for (final plan in loose) {
       final last = plan == lowest;
       add(
-        WorkoutCard(
-          key: ValueKey(plan.id),
-          plan: plan,
-          cards: cards,
-          tail: last ? 0 : ZSize.cardCorner,
-          foot: last ? 16 : 44,
-        ),
+        _LooseCard(key: ValueKey(plan.id), plan, cards, last: last),
         -ZSize.cardCorner,
       );
     }
@@ -343,5 +337,31 @@ class _WorkoutsPageState extends State<WorkoutsPage>
             lead: -ZSize.cardCorner,
             height: held.size.height + ZSize.cardCorner,
           );
+  }
+}
+
+/// A card outside of the folders, which lies in the pile.
+class _LooseCard extends StatelessWidget {
+  const _LooseCard(this.plan, this.cards, {required this.last, super.key});
+  final WorkoutPlan plan;
+  final CardContext cards;
+
+  /// Nothing covers its end.
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    // Built once, so that opening a card does not build it again from here.
+    final card = WorkoutCard(
+      plan: plan,
+      cards: cards,
+      tail: last ? 0 : ZSize.cardCorner,
+      foot: last ? 16 : 44,
+    );
+    return SelectionBuilder<bool>(
+      selection: cards.selection,
+      select: () => cards.selection.openPlan == plan.id,
+      builder: (context, open) => PileKeepEnd(whole: open, child: card),
+    );
   }
 }

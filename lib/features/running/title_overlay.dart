@@ -56,7 +56,14 @@ String startText(RunningWorkout workout) {
 
 /// The sizes of the header and of the start above the first card.
 class TitleSizes {
-  factory TitleSizes(BuildContext context, {required double height}) {
+  /// [card] is the least height of the first card, which the large cover must
+  /// leave free above [bottom].
+  factory TitleSizes(
+    BuildContext context, {
+    required double height,
+    double card = 0,
+    double bottom = 0,
+  }) {
     final scaler = MediaQuery.textScalerOf(context);
     final name = scaler.clamp(maxScaleFactor: 1.3).scale(28) * 1.1;
     final time = scaler.scale(13) * 1.25;
@@ -67,7 +74,8 @@ class TitleSizes {
     );
     // On a low window the cover gets smaller, and then goes.
     final around = _top + _underCover + name + _underName + sub + _underText;
-    final cover = min(_large, height - row - progressHeight - around - 320);
+    final left = height - row - progressHeight - around;
+    final cover = [_large, left - 320, left - card - bottom].reduce(min);
     return TitleSizes._(
       row: row,
       cover: cover < _smallest ? 0 : cover,

@@ -29,7 +29,8 @@ import 'window_places.dart';
 import 'workout_row.dart';
 
 /// Between the card and the bottom of the window.
-const _below = 8.0;
+// policy: allow-public-api the large cover leaves this free too
+const cardBelow = 8.0;
 
 /// The room a sheet wants below the card. A low window moves the card up over
 /// the row above it to give that room.
@@ -220,13 +221,17 @@ class _WorkoutWindowState extends State<WorkoutWindow>
       final growing = !listEquals(taller, _taller);
       _taller = taller;
       final faces = _faces(context, width, rowSlot);
+      final raised = [
+        for (final (i, face) in faces.indexed) _raise(i, rowSlot, face.least),
+      ];
       final cards = [
         for (final (i, face) in faces.indexed)
-          face.height.clamp(0.0, _room(i, rowSlot)).toDouble(),
+          face.height.clamp(0.0, _room(i, rowSlot) + raised[i]).toDouble(),
       ];
       final addSlot = _addSlot(context);
       WindowShape shape({double lift = 0}) => WindowShape(
         cards: cards,
+        raised: raised,
         rowSlot: rowSlot,
         addSlot: addSlot,
         coverSpace: widget.titles.coverSpace,
@@ -300,13 +305,26 @@ class _WorkoutWindowState extends State<WorkoutWindow>
       );
 
   /// The height the card may have at the exercise [index].
-  double _room(int index, double rowSlot) {
+  double _room(int index, double rowSlot) =>
+      _height -
+      _above(index, rowSlot) -
+      cardBelow -
+      MediaQuery.paddingOf(context).bottom;
+
+  /// Where the card stands at the exercise [index].
+  double _above(int index, double rowSlot) {
     final over = index > 0 && index <= _taller.length ? _taller[index - 1] : 0;
-    final above = index > 0
+    return index > 0
         ? restTop(rowSlot + over)
         : firstTop + (_motion.aim == 0 ? widget.titles.coverSpace : 0);
-    return _height - above - _below - MediaQuery.paddingOf(context).bottom;
   }
+
+  /// How far the card moves over the row above it to reach [least] high.
+  double _raise(int index, double rowSlot, double least) => index == 0
+      ? 0
+      : (least - _room(index, rowSlot))
+            .clamp(0, max(0, _above(index, rowSlot) - firstTop))
+            .toDouble();
 
   FaceContext _face(CardSizes sizes, double room, String? open) => FaceContext(
     controller: widget.controller,

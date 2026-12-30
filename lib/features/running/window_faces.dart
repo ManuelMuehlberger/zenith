@@ -4,8 +4,10 @@ import '../../domain/exercise.dart';
 import '../../domain/session.dart';
 import 'break_face.dart';
 import 'card_face.dart';
+import 'card_sizes.dart';
 import 'cardio_face.dart';
 import 'face_context.dart';
+import 'running_controller.dart';
 import 'strength_face.dart';
 
 /// What the card holds for each exercise, and after the last one.
@@ -24,6 +26,15 @@ List<CardFace> windowFaces(
   else
     allDoneFace(face, onFinish: onFinish),
 ];
+
+/// The least height of the card of [exercise] that shows its open set whole.
+double leastCard(
+  CardSizes sizes,
+  RunningController controller,
+  SessionExercise exercise,
+) => exercise.exercise.kind == ExerciseKind.cardio
+    ? leastCardioCard(sizes, controller, exercise)
+    : leastSetsCard(sizes, controller, exercise);
 
 CardFace _faceOf(FaceContext face, SessionExercise exercise, RestTimer? rest) {
   final up = face.activeSet(exercise);

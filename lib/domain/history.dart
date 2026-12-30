@@ -22,6 +22,14 @@ class PastExercise {
   /// How many normal sets it had, logged or not, if known. A workout that is
   /// finished now keeps the logged ones only.
   final int? plannedSets;
+
+  /// The kg each set that counts lifted. The help of an assisted machine is not
+  /// lifted weight.
+  Iterable<double> get liftedBySet => countedSets(
+    sets,
+  ).map((set) => exercise.weightHelps ? 0 : set.reps * set.kg);
+
+  double get totalKg => liftedBySet.fold(0, (sum, kg) => sum + kg);
 }
 
 class PastWorkout {
@@ -53,7 +61,5 @@ class PastWorkout {
   /// Without warm-ups, like [totalKg].
   int get setCount =>
       exercises.fold(0, (sum, e) => sum + countedSets(e.sets).length);
-  double get totalKg => exercises
-      .expand((e) => countedSets(e.sets))
-      .fold(0, (sum, set) => sum + set.reps * set.kg);
+  double get totalKg => exercises.fold(0, (sum, e) => sum + e.totalKg);
 }

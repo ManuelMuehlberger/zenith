@@ -124,6 +124,15 @@ void main() {
       expect(list.last.reachedOn, isNull);
     });
 
+    test('does not count help on an assisted machine', () {
+      final assisted = info('assisted-dip', equipment: Equipment.machine);
+      final list = weightLiftedMilestones([
+        workout(day(1), {assisted: sets(2000, 10)}),
+      ]);
+
+      expect((list.first.current, list.first.reachedOn), (0, null));
+    });
+
     test('of nothing is the first target', () {
       expect(weightLiftedMilestones([]).single.current, 0);
     });

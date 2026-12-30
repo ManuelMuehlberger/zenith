@@ -745,9 +745,12 @@ class _Geometry {
     }
   }
 
-  /// The short month, as the wording writes it in a date.
-  String _monthName(DateTime month) =>
-      dayText(month, DateTime(month.year, 12, 31)).split(' ').last;
+  /// The short month, as the wording writes it in a date. From its first day, so
+  /// that the end of the year never makes it Yesterday or Today.
+  String _monthName(DateTime month) => dayText(
+    DateTime(month.year, month.month),
+    DateTime(month.year, 12, 31),
+  ).split(' ').last;
 
   LiftLabel _monthOfFirst() {
     final name = _monthName(points.first.date);

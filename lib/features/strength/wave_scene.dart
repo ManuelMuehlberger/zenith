@@ -58,6 +58,19 @@ class WaveLine {
   /// The steps in a long time without the exercise, which are only dotted.
   final Set<int> rests;
 
+  /// Whether the line runs from the step before [k] to [k].
+  bool joins(int k) => !rests.contains(k) && !rests.contains(k - 1);
+
+  /// A workout between two breaks, which is a single dot.
+  bool isAlone(int k) =>
+      rests.isNotEmpty &&
+      !rests.contains(k) &&
+      (k == 0 || rests.contains(k - 1)) &&
+      (k == waveSteps || rests.contains(k + 1));
+
+  /// Every other step of a break has a dot.
+  bool isDot(int k) => rests.contains(k) && k.isOdd;
+
   /// How much of the dark edge is there that sets it off from the others.
   final double edge;
 
@@ -81,7 +94,8 @@ class WaveLine {
     // Its thickness changes along the line until it is a faint one.
     ranked: b.ranked || a.ranked && t < 1,
     alpha: a.alpha + (b.alpha - a.alpha) * t,
-    rests: b.rests,
+    // Where the change begins it looks as it did before.
+    rests: t < 0.5 ? a.rests : b.rests,
     edge: a.edge + (b.edge - a.edge) * t,
   );
 }
@@ -96,6 +110,7 @@ class WaveScene {
     required this.lines,
     required this.hill,
     required this.hillAlpha,
+    this.hillRests = const {},
     this.grid = const [],
     this.crest,
   });
@@ -106,6 +121,9 @@ class WaveScene {
   /// The height of the hill at each step.
   final List<double> hill;
   final double hillAlpha;
+
+  /// The steps at which all exercises of the hill rest.
+  final Set<int> hillRests;
   final List<WaveGrid> grid;
 
   /// The line of "Overall" while it is chosen, in front of all others.
@@ -142,6 +160,7 @@ class WaveScene {
       for (final (i, y) in b.hill.indexed) a.hill[i] + (y - a.hill[i]) * t,
     ],
     hillAlpha: a.hillAlpha + (b.hillAlpha - a.hillAlpha) * t,
+    hillRests: t < 0.5 ? a.hillRests : b.hillRests,
     grid: b.grid,
     crest: switch ((a.crest, b.crest)) {
       (final old?, final line?) => WaveLine.lerp(old, line, t),
@@ -209,6 +228,8 @@ class WaveModel {
     for (final e in about) curveOf(e),
   ]);
 
+  late final Set<int> _allRest = allRestSteps(about, span);
+
   List<double> _gains(ExerciseStrength e) {
     final curve = curveOf(e);
     return [for (final v in curve) v / curve.first - 1];
@@ -257,6 +278,7 @@ class WaveModel {
       [for (final g in gains) 2 + 5.5 * math.max(0, g) / _axis.top],
       color: WavePalette.ranked[rank],
       ranked: true,
+      rests: restSteps(e, span),
     );
   }
 
@@ -277,6 +299,7 @@ class WaveModel {
       ],
       color: WavePalette.ranked.first,
       ranked: true,
+      rests: _allRest,
     );
   }
 
@@ -294,6 +317,7 @@ class WaveModel {
       color: tones.faint,
       ranked: false,
       alpha: overallOnly ? _behindCrest : 1,
+      rests: restSteps(e, span),
     );
   }
 
@@ -346,6 +370,7 @@ class WaveModel {
             : yOf(g).clamp(WaveLayout.top - 8, WaveLayout.bottom),
     ],
     hillAlpha: picked != null || !grown ? 0 : 1,
+    hillRests: _allRest,
     grid: _grid(),
     crest: overallOnly && picked == null && grown ? _crest() : null,
   );

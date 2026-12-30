@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show PointMode;
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -62,6 +63,7 @@ class WavePainter extends CustomPainter {
   void _hill(Canvas canvas, double sx) {
     if (scene.hillAlpha < 0.02) return;
     final path = <double>[...scene.hill];
+    final runs = _runs(scene.hillRests);
     final width = WaveLayout.width * sx;
     void draw(List<Color> colors, double from, double to) {
       if (to - from < 0.5) return;
@@ -70,16 +72,25 @@ class WavePainter extends CustomPainter {
         ..clipRect(Rect.fromLTRB(from, 0, to, WaveLayout.bottom));
       for (final (layer, color) in colors.indexed) {
         final share = 1 - layer * 0.2;
-        final hill = Path()..moveTo(-2, WaveLayout.bottom);
-        for (final (k, y) in path.indexed) {
-          hill.lineTo(
-            k / waveSteps * width + (k == waveSteps ? 2 : 0),
-            WaveLayout.bottom - (WaveLayout.bottom - y) * share,
+        final hill = Path();
+        for (final (first, last) in runs) {
+          hill.moveTo(
+            first == 0 ? -2 : first / waveSteps * width,
+            WaveLayout.bottom,
           );
+          for (var k = first; k <= last; k++) {
+            hill.lineTo(
+              k / waveSteps * width + (k == waveSteps ? 2 : 0),
+              WaveLayout.bottom - (WaveLayout.bottom - path[k]) * share,
+            );
+          }
+          hill
+            ..lineTo(
+              last == waveSteps ? width + 2 : last / waveSteps * width,
+              WaveLayout.bottom,
+            )
+            ..close();
         }
-        hill
-          ..lineTo(width + 2, WaveLayout.bottom)
-          ..close();
         canvas.drawPath(
           hill,
           Paint()..color = color.withValues(alpha: scene.hillAlpha),
@@ -90,6 +101,21 @@ class WavePainter extends CustomPainter {
 
     draw(WavePalette.hill, -2, now * width);
     draw(tones.hillPast, now * width, width + 2);
+  }
+
+  /// The first and last step of each stretch between the breaks.
+  static List<(int, int)> _runs(Set<int> rests) {
+    final runs = <(int, int)>[];
+    int? first;
+    for (var k = 0; k <= waveSteps + 1; k++) {
+      if (k <= waveSteps && !rests.contains(k)) {
+        first ??= k;
+      } else if (first != null) {
+        if (k - 1 > first) runs.add((first, k - 1));
+        first = null;
+      }
+    }
+    return runs;
   }
 
   void _grid(Canvas canvas, double sx) {
@@ -228,6 +254,7 @@ class WavePainter extends CustomPainter {
     // An edge of the card's colour sets a shown wave off from the others.
     if (line.edge > 0 && !solo) {
       for (var k = 1; k < line.points.length && !later(k); k++) {
+        if (!line.joins(k)) continue;
         canvas.drawLine(
           _at(line, k - 1, sx),
           _at(line, k, sx),
@@ -238,23 +265,22 @@ class WavePainter extends CustomPainter {
       }
     }
     final (color, far) = (on(line.color), on(tones.faint));
-    bool rests(int k) => line.rests.contains(k);
     for (var k = 0; k < line.points.length; k++) {
       final past = later(k);
-      if (line.rests.isNotEmpty) {
-        final alone =
-            !rests(k) &&
-            (k == 0 || rests(k - 1)) &&
-            (k == waveSteps || rests(k + 1));
-        if (alone || (rests(k) && k.isOdd)) {
-          canvas.drawCircle(
-            _at(line, k, sx),
-            alone ? math.max(3, line.widths[k] / 2) : 1.4,
-            Paint()..color = past ? far : color,
-          );
-        }
+      final alone = line.isAlone(k);
+      if (alone || line.isDot(k)) {
+        final radius = alone ? math.max(3.0, line.widths[k] / 2) : 1.4;
+        final at = _at(line, k, sx);
+        canvas.drawCircle(
+          // Whole also where it is today, at the edge of the card.
+          alone
+              ? Offset(math.min(at.dx, WaveLayout.width * sx - radius), at.dy)
+              : at,
+          radius,
+          Paint()..color = past ? far : color,
+        );
       }
-      if (k == 0 || rests(k) || rests(k - 1)) continue;
+      if (k == 0 || !line.joins(k)) continue;
       canvas.drawLine(
         _at(line, k - 1, sx),
         _at(line, k, sx),
@@ -282,13 +308,26 @@ class WavePainter extends CustomPainter {
       final start = _at(line, from, sx);
       final path = Path()..moveTo(start.dx, start.dy);
       for (var k = from + 1; k <= to; k++) {
-        path.lineTo(_at(line, k, sx).dx, _at(line, k, sx).dy);
+        final at = _at(line, k, sx);
+        line.joins(k) ? path.lineTo(at.dx, at.dy) : path.moveTo(at.dx, at.dy);
       }
       canvas.drawPath(
         path,
         paint
           ..strokeWidth = width
           ..color = on(color),
+      );
+      if (line.rests.isEmpty) return;
+      // The first step belongs to the part before.
+      final dots = [
+        for (var k = from == 0 ? 0 : from + 1; k <= to; k++)
+          if (line.isDot(k) || line.isAlone(k)) _at(line, k, sx),
+      ];
+      if (dots.isEmpty) return;
+      canvas.drawPoints(
+        PointMode.points,
+        dots,
+        paint..strokeWidth = width + 0.6,
       );
     }
 

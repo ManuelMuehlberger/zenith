@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/domain/breaks.dart';
+import 'package:zenith/domain/calendar.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/weight_points.dart';
 
@@ -98,6 +99,62 @@ void main() {
 
     expect(window.from, DateTime(2026, 12, 25 - 90 - 27));
     expect(window.to, _today);
+    expect(window.step, WeightStep.day);
+  });
+
+  test('takes single days up to a break that is still running', () {
+    // Daily for two months, then nothing for four.
+    final entries = _row(60, ago: 120);
+    final last = entries.last.date;
+
+    for (final time in [
+      _today,
+      DateTime(2026, 12, 25, 0, 1),
+      DateTime(2026, 12, 25, 12),
+      DateTime(2026, 12, 25, 23, 59),
+    ]) {
+      WeightWindow at(Timeframe frame) => WeightWindow.of(
+        frame,
+        today: time,
+        entries: entries,
+        breaks: breaksIn([for (final entry in entries) entry.date], time),
+      );
+
+      for (final (frame, days, step) in [
+        (Timeframe.days7, 7, WeightStep.day),
+        (Timeframe.weeks4, 28, WeightStep.day),
+        // What is left beside the break is two months.
+        (Timeframe.months6, 62, WeightStep.week),
+        (Timeframe.all, 60, WeightStep.week),
+      ]) {
+        final window = at(frame);
+        expect(window.to, _today, reason: '$frame $time');
+        expect(window.step, step, reason: '$frame $time');
+        if (frame != Timeframe.all) {
+          expect(
+            window.from,
+            frame == Timeframe.months6
+                ? entries.first.date
+                : daysBefore(last, days - 1),
+            reason: '$frame $time',
+          );
+        }
+      }
+    }
+  });
+
+  test('keeps a break that is over out of the steps at any time', () {
+    // Two weeks of days before a break of four months, and two after it.
+    final entries = [..._row(14, ago: 135), ..._row(14)];
+    final time = DateTime(2026, 12, 25, 21);
+    final window = WeightWindow.of(
+      Timeframe.months6,
+      today: time,
+      entries: entries,
+      breaks: breaksIn([for (final entry in entries) entry.date], time),
+    );
+
+    expect((window.from, window.to), (entries.first.date, _today));
     expect(window.step, WeightStep.day);
   });
 

@@ -15,6 +15,7 @@ import 'card_lines.dart';
 import 'card_sizes.dart';
 import 'face_context.dart';
 import 'open_set.dart';
+import 'running_controller.dart';
 import 'set_fields.dart';
 import 'set_lines.dart';
 
@@ -37,11 +38,45 @@ CardTitle _title(FaceContext face, SessionExercise exercise, SessionSet? set) {
 }
 
 /// The height of the name and what stands with it.
-double _titleHeight(FaceContext face, SessionExercise exercise) =>
-    face.sizes.title(
-      exercise.exercise.name,
-      best: face.controller.bestOf(exercise.exercise.id) != null,
-    );
+double _titleHeight(
+  CardSizes sizes,
+  RunningController controller,
+  SessionExercise exercise,
+) => sizes.title(
+  exercise.exercise.name,
+  best: controller.bestOf(exercise.exercise.id) != null,
+);
+
+double _headHeight(
+  CardSizes sizes,
+  RunningController controller,
+  SessionExercise exercise,
+) => cardTopPad + _titleHeight(sizes, controller, exercise) + 8;
+
+/// The height of the card that shows the name, the open set and the button.
+// policy: allow-public-api what the large cover has to leave free
+double leastSetsCard(
+  CardSizes sizes,
+  RunningController controller,
+  SessionExercise exercise,
+) {
+  final set = controller.activeSet(exercise) ?? exercise.sets.lastOrNull;
+  if (set == null) return 0;
+  final (goal, last) = _goalOf(controller, exercise, set);
+  return _headHeight(sizes, controller, exercise) +
+      _activeHeight(sizes, set, goal, last) +
+      sizes.foot;
+}
+
+/// A warm-up or wind-down has one line, whatever it says.
+double _activeHeight(
+  CardSizes sizes,
+  SessionSet set,
+  String goal,
+  String? last,
+) => set.kind == SetKind.normal
+    ? sizes.activeSet('Goal $goal', _lastLine(last))
+    : sizes.activeSet(set.kind.label, null);
 
 /// Logs the open set, or saves the one that is corrected.
 ZButton _button(FaceContext face, SessionExercise exercise, SessionSet set) {
@@ -64,7 +99,7 @@ ZButton _button(FaceContext face, SessionExercise exercise, SessionSet set) {
 CardFace setsFace(FaceContext face, SessionExercise exercise) {
   final sizes = face.sizes;
   final set = face.activeSet(exercise);
-  final head = cardTopPad + _titleHeight(face, exercise) + 8;
+  final head = _headHeight(sizes, face.controller, exercise);
   final button = set != null && face.needsButton(exercise, set)
       ? _button(face, exercise, set)
       : null;
@@ -75,6 +110,7 @@ CardFace setsFace(FaceContext face, SessionExercise exercise) {
     body: list?.height ?? 0,
     foot: foot,
     reveal: list?.reveal ?? 0,
+    least: list == null ? 0 : head + list.active + foot,
     title: _title(face, exercise, set),
     button: button,
     content: Column(
@@ -86,7 +122,14 @@ CardFace setsFace(FaceContext face, SessionExercise exercise) {
 
 /// The rows of the sets, their height, and how far down the active set or the
 /// open one ends.
-typedef _SetList = ({List<Widget> rows, double height, double reveal});
+typedef _SetList = ({
+  List<Widget> rows,
+  double height,
+  double reveal,
+
+  /// The height of the active set.
+  double active,
+});
 
 _SetList _listOf(
   FaceContext face,
@@ -95,11 +138,8 @@ _SetList _listOf(
   double around,
 ) {
   final sizes = face.sizes;
-  final (goal, last) = _goalOf(face, exercise, set);
-  // A warm-up or wind-down has one line, whatever it says.
-  final activeHeight = set.kind == SetKind.normal
-      ? sizes.activeSet('Goal $goal', _lastLine(last))
-      : sizes.activeSet(set.kind.label, null);
+  final (goal, last) = _goalOf(face.controller, exercise, set);
+  final activeHeight = _activeHeight(sizes, set, goal, last);
   final lineHeight = sizes.setLine(exercise.sets.length);
   final active = exercise.sets.indexOf(set);
   final open = exercise.sets.indexWhere((s) => s.id == face.open);
@@ -131,6 +171,7 @@ _SetList _listOf(
   return (
     height: activeHeight + (lines.length - 1) * lineHeight + extra + add,
     reveal: (shown + 1) * lineHeight + below + extra,
+    active: activeHeight,
     rows: [
       for (final line in lines) ...[
         if (line case SetLine(:final index) when index == active)
@@ -194,11 +235,11 @@ Widget _addLine(FaceContext face, SessionExercise exercise) => SetLineRow(
 
 /// What "Goal" and "Last time" say of [set].
 (String, String?) _goalOf(
-  FaceContext face,
+  RunningController controller,
   SessionExercise exercise,
   SessionSet set,
 ) {
-  final unit = face.controller.unit;
+  final unit = controller.unit;
   final equipment = exercise.exercise.equipment;
   final goal = goalText(
     set.planned,
@@ -373,7 +414,7 @@ class _ActiveSet extends StatelessWidget {
 /// sheet both fit. Nothing else can be used then.
 CardFace pickFace(FaceContext face, SessionExercise exercise, SessionSet set) {
   return CardFace(
-    head: cardTopPad + _titleHeight(face, exercise) + 14,
+    head: cardTopPad + _titleHeight(face.sizes, face.controller, exercise) + 14,
     body: smallFieldHeight,
     foot: cardPad,
     // Only the set that is up says whether it is a new best.
