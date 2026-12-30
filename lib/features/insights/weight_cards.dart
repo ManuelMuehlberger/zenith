@@ -26,7 +26,13 @@ List<double> _earlier(InsightsData data) => [
     _shown(entry.kg, data.unit),
 ];
 
+/// The change in the timeframe, without an entry in it the day of the latest.
 String? _change(InsightsData data) {
+  final latest = data.weight.entries.lastOrNull;
+  if (latest != null &&
+      daysBetween(latest.date, data.today) >= daysBack(data.frame)) {
+    return 'on ${monthDayText(latest.date, data.today)}';
+  }
   final change = data.weight.changeKg;
   if (change == null) return null;
   final span = changeSpanText(data.frame, data.weight.changeSince, data.today);

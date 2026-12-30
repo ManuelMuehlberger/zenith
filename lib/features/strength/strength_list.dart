@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/calendar.dart';
 import '../../domain/insights.dart';
 import '../../domain/profile.dart';
 import '../../domain/wording.dart';
@@ -14,6 +15,8 @@ class StrengthList extends StatelessWidget {
   const StrengthList({
     required this.exercises,
     required this.unit,
+    required this.frame,
+    required this.today,
     required this.picked,
     required this.onTap,
     super.key,
@@ -22,8 +25,19 @@ class StrengthList extends StatelessWidget {
   /// Largest gain first and not empty.
   final List<ExerciseStrength> exercises;
   final WeightUnit unit;
+  final Timeframe frame;
+  final DateTime today;
   final String? picked;
   final ValueChanged<String> onTap;
+
+  /// The day of an exercise that was not done in the timeframe, null for one
+  /// that was or that has no change to stand in for.
+  DateTime? _idle(ExerciseStrength e) {
+    final last = e.points.last.date;
+    return e.gainPercent != null && daysBetween(last, today) >= daysBack(frame)
+        ? last
+        : null;
+  }
 
   @override
   Widget build(BuildContext context) => ZCard(
@@ -42,7 +56,14 @@ class StrengthList extends StatelessWidget {
             detail: spanText(e.fromKg, e.toKg, unit),
             value: e.gainPercent == null
                 ? startText
-                : estimateChangeText(e.fromKg, e.toKg, unit),
+                : switch (_idle(e)) {
+                    final day? => dateText(day, today),
+                    null => estimateChangeText(e.fromKg, e.toKg, unit),
+                  },
+            spoken: switch (_idle(e)) {
+              final day? => 'last on ${monthDayText(day, today)}',
+              null => null,
+            },
             arrow: false,
             highlighted: e.exercise.id == picked,
             // No line at the peach of the chosen row.

@@ -18,11 +18,15 @@ class LiftRow extends StatelessWidget {
     this.highlighted,
     this.arrow = true,
     this.line = true,
+    this.spoken,
     super.key,
   });
   final String name;
   final String detail;
   final String value;
+
+  /// What a screen reader says in place of [value], where that is too short.
+  final String? spoken;
   final VoidCallback onTap;
   final double valueWidth;
 
@@ -49,7 +53,11 @@ class LiftRow extends StatelessWidget {
     // From 130% text on, the numbers move below the name (TY7).
     final stacked = hasLargeText(context);
     return ZTap(
-      label: [name, detail, value].where((text) => text.isNotEmpty).join(', '),
+      label: [
+        name,
+        detail,
+        spoken ?? value,
+      ].where((text) => text.isNotEmpty).join(', '),
       selected: highlighted,
       onTap: onTap,
       corner: ZSize.iconCorner,

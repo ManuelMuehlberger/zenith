@@ -118,6 +118,8 @@ class _StrengthPageState extends State<StrengthPage> {
               child: StrengthList(
                 exercises: listed,
                 unit: unit,
+                frame: timeframe.value,
+                today: stores.now(),
                 picked: picked,
                 onTap: _pick,
               ),

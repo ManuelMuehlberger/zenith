@@ -116,4 +116,24 @@ void main() {
       );
     }
   });
+
+  testWidgets('can say more to a screen reader than it shows', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpZ(
+      tester,
+      LiftRow(
+        name: 'Fly',
+        detail: '24 kg',
+        value: '9 Dec',
+        spoken: 'last on 9 December',
+        onTap: () {},
+      ),
+    );
+
+    expect(
+      find.bySemanticsLabel('Fly, 24 kg, last on 9 December'),
+      findsOneWidget,
+    );
+    semantics.dispose();
+  });
 }
