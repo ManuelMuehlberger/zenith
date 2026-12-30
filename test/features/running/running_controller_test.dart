@@ -127,6 +127,19 @@ void main() {
     expect(controller.correctingIn(controller.exercise(exercise.id)!), isNull);
   });
 
+  test('closing a correction forgets what was not saved', () {
+    start(SampleVariant.running);
+    final exercise = controller.workout!.exercises[1];
+    final logged = exercise.sets.first;
+    controller
+      ..correct(logged)
+      ..change(logged, const SetEntry.strength(reps: 3, kg: 20))
+      ..closeCorrection();
+
+    expect(controller.correctingIn(exercise), isNull);
+    expect(stores.session.draftOf(logged), isNull);
+  });
+
   test('says when a move did not work', () async {
     start(SampleVariant.failing);
 

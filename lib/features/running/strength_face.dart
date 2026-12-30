@@ -60,12 +60,14 @@ double leastSetsCard(
   RunningController controller,
   SessionExercise exercise,
 ) {
-  final set = controller.activeSet(exercise) ?? exercise.sets.lastOrNull;
-  if (set == null) return 0;
+  if (exercise.sets.isEmpty) return 0;
+  final head = _headHeight(sizes, controller, exercise);
+  final set = controller.activeSet(exercise);
+  if (set == null) {
+    return head + sizes.setLine(exercise.sets.length) + cardPad;
+  }
   final (goal, last) = _goalOf(controller, exercise, set);
-  return _headHeight(sizes, controller, exercise) +
-      _activeHeight(sizes, set, goal, last) +
-      sizes.foot;
+  return head + _activeHeight(sizes, set, goal, last) + sizes.foot;
 }
 
 /// A warm-up or wind-down has one line, whatever it says.
@@ -98,20 +100,22 @@ ZButton _button(FaceContext face, SessionExercise exercise, SessionSet set) {
 /// The sets of a strength exercise, the active one with its fields.
 CardFace setsFace(FaceContext face, SessionExercise exercise) {
   final sizes = face.sizes;
-  final set = face.activeSet(exercise);
+  final set = face.controller.activeSet(exercise);
   final head = _headHeight(sizes, face.controller, exercise);
-  final button = set != null && face.needsButton(exercise, set)
+  final button = set != null && face.needsButton(set)
       ? _button(face, exercise, set)
       : null;
   final foot = button == null ? cardPad : sizes.foot;
-  final list = set == null ? null : _listOf(face, exercise, set, head + foot);
+  final list = exercise.sets.isEmpty
+      ? null
+      : _listOf(face, exercise, set, head + foot);
   return CardFace(
     head: head,
     body: list?.height ?? 0,
     foot: foot,
     reveal: list?.reveal ?? 0,
     least: list == null ? 0 : head + list.active + foot,
-    title: _title(face, exercise, set),
+    title: _title(face, exercise, set ?? exercise.sets.lastOrNull),
     button: button,
     content: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -134,17 +138,22 @@ typedef _SetList = ({
 _SetList _listOf(
   FaceContext face,
   SessionExercise exercise,
-  SessionSet set,
+  SessionSet? set,
   double around,
 ) {
   final sizes = face.sizes;
-  final (goal, last) = _goalOf(face.controller, exercise, set);
-  final activeHeight = _activeHeight(sizes, set, goal, last);
   final lineHeight = sizes.setLine(exercise.sets.length);
-  final active = exercise.sets.indexOf(set);
+  final bin = exercise.sets.length > 1;
+  // Without a set that is up, all rows are as high as each other.
+  final activeHeight = set == null
+      ? lineHeight
+      : set.logged != null
+      ? lineHeight + _correctedExtra(sizes.kinds(bin: bin))
+      : _upHeight(face, exercise, set);
+  final active = set == null ? -1 : exercise.sets.indexOf(set);
   final open = exercise.sets.indexWhere((s) => s.id == face.open);
   // What the open row or the small line of the active set adds.
-  final kinds = open < 0 ? 0.0 : sizes.kinds(bin: exercise.sets.length > 1);
+  final kinds = open < 0 ? 0.0 : sizes.kinds(bin: bin);
   final extra = open < 0
       ? 0.0
       : open == active
@@ -178,13 +187,9 @@ _SetList _listOf(
           SizedBox(
             key: const ValueKey('active'),
             height: activeHeight,
-            child: _ActiveSet(
-              face: face,
-              exercise: exercise,
-              set: set,
-              goal: goal,
-              last: last,
-            ),
+            child: set!.logged != null
+                ? _corrected(face, exercise, set, lineHeight)
+                : _up(face, exercise, set),
           )
         else
           SizedBox(height: lineHeight, child: _line(face, exercise, line)),
@@ -196,13 +201,52 @@ _SetList _listOf(
   );
 }
 
+double _upHeight(FaceContext face, SessionExercise exercise, SessionSet set) {
+  final (goal, last) = _goalOf(face.controller, exercise, set);
+  return _activeHeight(face.sizes, set, goal, last);
+}
+
+Widget _up(FaceContext face, SessionExercise exercise, SessionSet set) {
+  final (goal, last) = _goalOf(face.controller, exercise, set);
+  return _ActiveSet(
+    face: face,
+    exercise: exercise,
+    set: set,
+    goal: goal,
+    last: last,
+  );
+}
+
+/// What a corrected set has below its row: the fields and the small line.
+double _correctedExtra(double kinds) =>
+    openSetGap + fieldHeight + openSetGap + kinds + openSetPad;
+
+Widget _corrected(
+  FaceContext face,
+  SessionExercise exercise,
+  SessionSet set,
+  double lineHeight,
+) => Column(
+  crossAxisAlignment: CrossAxisAlignment.stretch,
+  children: [
+    SizedBox(
+      height: lineHeight,
+      child: LoggedRow(face: face, exercise: exercise, set: set, open: true),
+    ),
+    const SizedBox(height: openSetGap),
+    SetFields(face: face, exercise: exercise, set: set),
+    const SizedBox(height: openSetGap),
+    SetKindLine(face: face, exercise: exercise, set: set),
+  ],
+);
+
 /// What the open [set] shows below its row: a coming one its fields too.
 Widget _opened(
   FaceContext face,
   SessionExercise exercise,
   SessionSet set,
   double height,
-) => face.activeSet(exercise)?.id == set.id
+) => face.controller.activeSet(exercise)?.id == set.id
     ? SizedBox(
         key: const ValueKey('kinds'),
         height: height,
@@ -283,7 +327,15 @@ Widget _line(FaceContext face, SessionExercise exercise, CardLine line) {
 
 Widget _setLine(FaceContext face, SessionExercise exercise, int index) {
   final set = exercise.sets[index];
-  if (set.logged != null) return _loggedLine(face, exercise, index);
+  if (set.logged != null) {
+    return LoggedRow(
+      key: ValueKey(set.id),
+      face: face,
+      exercise: exercise,
+      set: set,
+      open: false,
+    );
+  }
   final kinds = exercise.kinds;
   final name = setName(kinds, index);
   final kind = set.kind == SetKind.normal ? null : set.kind.label;
@@ -317,40 +369,6 @@ Widget _setLine(FaceContext face, SessionExercise exercise, int index) {
         open: face.open == set.id,
         onTap: tap,
       );
-    },
-  );
-}
-
-/// A logged set, which a tap opens to correct.
-Widget _loggedLine(FaceContext face, SessionExercise exercise, int index) {
-  final set = exercise.sets[index];
-  final kind = set.kind == SetKind.normal ? null : set.kind.label;
-  final text = setText(
-    set.logged!,
-    face.controller.unit,
-    equipment: exercise.exercise.equipment,
-  );
-  final jump = face.controller.jump?.setId == set.id
-      ? face.controller.jump
-      : null;
-  return SetLineRow(
-    key: ValueKey(set.id),
-    text: text,
-    label: 'Edit ${setName(exercise.kinds, index).toLowerCase()}',
-    value: text,
-    strong: true,
-    mark: SetMark(
-      SetMarkKind.done,
-      number: setNumber(exercise.kinds, index),
-      set: set.kind,
-      gold: jump != null,
-    ),
-    note: kind ?? (jump == null ? null : jumpText(jump.percent)),
-    keepsNote: kind != null,
-    open: false,
-    onTap: () {
-      face.onClose();
-      face.controller.correct(set);
     },
   );
 }
@@ -418,7 +436,11 @@ CardFace pickFace(FaceContext face, SessionExercise exercise, SessionSet set) {
     body: smallFieldHeight,
     foot: cardPad,
     // Only the set that is up says whether it is a new best.
-    title: _title(face, exercise, face.activeSet(exercise)),
+    title: _title(
+      face,
+      exercise,
+      face.controller.activeSet(exercise) ?? exercise.sets.lastOrNull,
+    ),
     content: SetFields(
       face: face,
       exercise: exercise,

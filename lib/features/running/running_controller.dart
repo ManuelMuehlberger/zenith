@@ -197,8 +197,17 @@ class RunningController extends ChangeNotifier {
     _lock = Timer(ZMotion.tapGuard, () {});
   }
 
+  /// Closes the corrected set. What was not saved is forgotten.
+  void closeCorrection() => _correct(null);
+
   void _correct(String? setId) {
     if (_correcting == setId) return;
+    final left = [
+      for (final e in workout?.exercises ?? const <SessionExercise>[])
+        for (final s in e.sets)
+          if (s.id == _correcting && s.logged != null) s,
+    ];
+    _take(left);
     _correcting = setId;
     notifyListeners();
   }

@@ -14,6 +14,7 @@ import '../../ui/press.dart';
 import '../../ui/second_ticker.dart';
 import 'card_shell.dart';
 import 'cardio_face.dart';
+import 'set_lines.dart';
 import 'window_places.dart';
 
 /// A row without large text.
@@ -24,6 +25,16 @@ const addRowHeight = 56.0;
 
 const _picture = 44.0;
 const _handle = 48.0;
+
+/// The dots of the sets of a row, and the room before them.
+const _dot = 9.0;
+const _dotGap = 4.0;
+const _ring = 1.8;
+const _beforeDots = 8.0;
+
+/// The text beside the dots gets no smaller than this, else words stand for
+/// both.
+const _leastText = 12.0;
 
 /// The lines of a cardio clock below a row, their height and the room around
 /// them.
@@ -168,6 +179,18 @@ class WorkoutRow extends StatelessWidget {
     final done = exercise.isDone;
     final name = exercise.exercise.name;
     final dark = rest != null || share != null;
+    // Only a plain row of an exercise that was begun says how far it is.
+    final logged = exercise.sets.where((set) => set.logged != null).length;
+    final sets = dark || done || logged == 0
+        ? null
+        : (done: logged, total: exercise.sets.length);
+    final state = done
+        ? ', done'
+        : sets != null
+        ? ', ${_doneText(sets)}'
+        : timer == null
+        ? ''
+        : ', resting';
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: ZSize.margin,
@@ -196,15 +219,13 @@ class WorkoutRow extends StatelessWidget {
                 if (share != null) _ticks(z, share),
                 ZTap(
                   label: name,
-                  value: done
-                      ? '$amount, done'
-                      : timer == null
-                      ? amount
-                      : '$amount, resting',
+                  value: '$amount$state',
                   corner: ZSize.trainingCorner,
                   onDark: dark,
                   onTap: onTap,
-                  child: _top(_content(context, amount, dark: dark)),
+                  child: _top(
+                    _content(context, amount, sets: sets, dark: dark),
+                  ),
                 ),
                 if (handle case final handle?)
                   Positioned(
@@ -252,7 +273,12 @@ class WorkoutRow extends StatelessWidget {
           ),
   );
 
-  Widget _content(BuildContext context, String amount, {required bool dark}) {
+  Widget _content(
+    BuildContext context,
+    String amount, {
+    required ({int done, int total})? sets,
+    required bool dark,
+  }) {
     final z = context.z;
     final done = exercise.isDone;
     return Padding(
@@ -285,6 +311,7 @@ class WorkoutRow extends StatelessWidget {
             child: RowTexts(
               name: exercise.exercise.name,
               second: amount,
+              sets: sets,
               color: dark ? z.onNight : z.ink,
               // The set of a break is read at a glance.
               soft: rest != null
@@ -338,10 +365,14 @@ class RowTexts extends StatelessWidget {
     required this.second,
     required this.color,
     required this.soft,
+    this.sets,
     super.key,
   });
   final String name;
   final String second;
+
+  /// Dots after [second], for an exercise with some sets logged.
+  final ({int done, int total})? sets;
   final Color color;
   final Color soft;
 
@@ -356,19 +387,77 @@ class RowTexts extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: ZText.name.copyWith(color: color),
       ),
-      FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Text(
-          second,
-          style: ZText.small.copyWith(
-            color: soft,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
-        ),
-      ),
+      if (sets case final sets?) _withDots(sets) else _line(second),
     ],
   );
+
+  Widget _line(String text) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: Alignment.centerLeft,
+    child: Text(text, style: _style),
+  );
+
+  TextStyle get _style => ZText.small.copyWith(
+    color: soft,
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
+
+  /// The text gets shorter first, the dots never wrap or get cut. Where the
+  /// text would get too small, words say how far it is.
+  Widget _withDots(({int done, int total}) sets) => LayoutBuilder(
+    builder: (context, box) {
+      final dots = sets.total * (_dot + _dotGap) - _dotGap;
+      final room = box.maxWidth - dots - _beforeDots;
+      final scaler = MediaQuery.textScalerOf(context);
+      final full = textWidth(context, second, _style);
+      final shrunk = scaler.scale(_style.fontSize!) * room / full;
+      if (room < full && shrunk < _leastText) return _line(_doneText(sets));
+      return Row(
+        spacing: _beforeDots,
+        children: [
+          Flexible(child: _line(second)),
+          SetDots(done: sets.done, total: sets.total),
+        ],
+      );
+    },
+  );
+}
+
+String _doneText(({int done, int total}) sets) =>
+    '${sets.done} of ${sets.total} done';
+
+/// One dot for each set: filled is done, a ring is still to come.
+// policy: allow-public-api part of a row of the running workout
+class SetDots extends StatelessWidget {
+  const SetDots({required this.done, required this.total, super.key});
+  final int done;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = context.z;
+    return ExcludeSemantics(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: _dotGap,
+        children: [
+          for (var i = 0; i < total; i++)
+            Container(
+              width: _dot,
+              height: _dot,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: i < done ? z.ink : null,
+                border: Border.all(
+                  color: i < done ? z.ink : z.inkSoft,
+                  width: _ring,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 /// The two lines that pick a row up. Arrow keys and screen reader actions

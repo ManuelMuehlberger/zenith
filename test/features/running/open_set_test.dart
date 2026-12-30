@@ -267,9 +267,8 @@ void main() {
 
     await page.tap('Edit set 1');
 
+    // The logged set has its fields and kinds at once.
     expect(find.byType(OpenSetFields), findsNothing);
-    expect(find.text('Save set 1'), findsOneWidget);
-    await page.tap('Set 1, change the kind of set');
     expect(find.byType(ZSetKinds), findsOneWidget);
 
     // The next set leads back to logging, a later one also opens.
