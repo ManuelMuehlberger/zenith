@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/controls.dart';
 import 'package:zenith/ui/surfaces.dart';
 
@@ -37,6 +38,28 @@ Future<void> _tapOpener(WidgetTester tester) async {
 
 void main() {
   setUp(() => _closed = 0);
+
+  testWidgets('an open sheet follows when the phone turns dark', (
+    tester,
+  ) async {
+    Color ground() => tester
+        .widgetList<ColoredBox>(
+          find.ancestor(
+            of: find.text('content'),
+            matching: find.byType(ColoredBox),
+          ),
+        )
+        .first
+        .color;
+    await pumpZ(tester, _opener());
+    await _tapOpener(tester);
+    expect(ground(), ZColors.light.card);
+
+    await pumpZ(tester, _opener(), dark: true);
+    await tester.pumpAndSettle();
+
+    expect(ground(), ZColors.dark.card);
+  });
 
   testWidgets('a line can stand below the title', (tester) async {
     await pumpZ(

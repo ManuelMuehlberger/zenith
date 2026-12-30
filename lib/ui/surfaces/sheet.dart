@@ -5,8 +5,9 @@ ModalBottomSheetRoute<Object?>? _openSheet;
 /// Opens a bottom sheet with grabber, title and content. Closes with a tap
 /// outside, a swipe down, the back gesture, or by popping. A sheet opened from
 /// a sheet replaces it. [bottom] stays in place while the content scrolls.
-/// [titleEnd] stands at the right of the title, [subtitle] below it. Without [scrolls] the content
-/// gets the whole width and the height there is, and scrolls on its own.
+/// [titleEnd] stands at the right of the title, [subtitle] below it. Without
+/// [scrolls] the content gets the whole width and the height there is, and
+/// scrolls on its own.
 Future<T?> showZSheet<T>(
   BuildContext context, {
   required String title,
@@ -18,13 +19,17 @@ Future<T?> showZSheet<T>(
 }) {
   final navigator = Navigator.of(context, rootNavigator: true);
   final route = ModalBottomSheetRoute<T>(
-    builder: (_) => _Sheet(
-      title: title,
-      subtitle: subtitle,
-      builder: builder,
-      bottom: bottom,
-      titleEnd: titleEnd,
-      scrolls: scrolls,
+    // The route would keep its colour when the phone turns dark meanwhile.
+    builder: (sheet) => ColoredBox(
+      color: sheet.z.card,
+      child: _Sheet(
+        title: title,
+        subtitle: subtitle,
+        builder: builder,
+        bottom: bottom,
+        titleEnd: titleEnd,
+        scrolls: scrolls,
+      ),
     ),
     capturedThemes: InheritedTheme.capture(
       from: context,
