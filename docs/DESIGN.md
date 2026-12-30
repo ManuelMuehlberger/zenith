@@ -526,7 +526,7 @@ Pictures: `finish`, `finish--keep`, `finish-short`, `finish-first`, and their st
 Pictures: `workouts`, `workouts-folder`, and their states.
 
 - A stack of cards, one is open. A tap on another opens it. The open one lists exercises and has "Start workout" and "Edit".
-- While scrolling, cards slide under each other at the bottom as in the prototype. With reduced motion they scroll normally.
+- While scrolling, cards slide under each other at the bottom as in the prototype. With reduced motion they scroll normally. The open card is not held where the end of the scroll would hide its end: its buttons show there in full.
 - Folders are pockets that open in place. One level, workouts only. The three dots rename or remove a folder. Removing keeps its workouts and offers Undo.
 - **Moving:** held for 350 ms, a workout or folder is lifted: it closes, tilts a little and follows the finger. Taps and scrolling work as before.
   - *Its room* is always open where it would land, and the others slide there (250 ms). What was pushed together at the top comes apart, and the page moves so that the room is below the finger. Near the upper or lower edge the page scrolls.

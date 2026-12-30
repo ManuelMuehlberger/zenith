@@ -139,6 +139,50 @@ void main() {
     expect(_card(tester, 0).bottom, closeTo(400 - 12, 40));
   });
 
+  testWidgets('a kept card is not held where its end would stay hidden', (
+    tester,
+  ) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    Widget page({required bool whole, required double after}) => MaterialApp(
+      home: Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: 300,
+          height: 400,
+          child: SingleChildScrollView(
+            controller: controller,
+            child: PileColumn(
+              piled: 1,
+              leads: const [0, 0],
+              children: [
+                PileKeepEnd(
+                  whole: whole,
+                  child: const SizedBox(key: ValueKey(0), height: 600),
+                ),
+                SizedBox(height: after),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(page(whole: false, after: 100));
+    controller.jumpTo(300);
+    await tester.pump();
+    expect(_card(tester, 0).top, -212);
+
+    await tester.pumpWidget(page(whole: true, after: 100));
+    await tester.pump();
+    expect(_card(tester, 0).top, -300);
+
+    // With its end above the view at the end of the scroll, it is held.
+    await tester.pumpWidget(page(whole: true, after: 700));
+    await tester.pump();
+    expect(_card(tester, 0).top, -212);
+  });
+
   testWidgets('reveal scrolls back to a held card', (tester) async {
     final controller = ScrollController();
     addTearDown(controller.dispose);
