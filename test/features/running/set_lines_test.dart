@@ -215,4 +215,13 @@ void main() {
       );
     }
   });
+
+  testWidgets('a word before the text stands beside it', (tester) async {
+    await pumpZ(
+      tester,
+      const SetLineRow(lead: 'Logged ', text: '60 kg × 8', label: 'Set 1'),
+    );
+
+    expect(find.text('Logged 60 kg × 8'), findsOneWidget);
+  });
 }

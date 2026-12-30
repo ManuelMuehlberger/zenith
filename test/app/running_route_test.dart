@@ -347,6 +347,9 @@ void main() {
   ) async {
     await _open(tester);
     await _toTop(tester);
+    // The finished exercise at the top shows fields only for an opened set.
+    await tester.tap(find.bySemanticsLabel('Edit set 1'));
+    await tester.pumpAndSettle();
 
     await _pull(tester, tester.getCenter(find.bySemanticsLabel('Weight')), 200);
 

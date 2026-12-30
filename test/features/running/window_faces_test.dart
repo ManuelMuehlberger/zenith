@@ -76,4 +76,17 @@ void main() {
     expect((field.value, field.open), (6, true));
     semantics.dispose();
   });
+
+  testWidgets('a finished exercise has no button and no fields', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester);
+
+    await page.tap('Bench press');
+
+    final face = tester.widget<FaceView>(find.byType(FaceView)).face;
+    expect(face.button, isNull);
+    expect(face.least, lessThanOrEqualTo(face.height));
+    expect(find.byType(NumberField), findsNothing);
+  });
 }

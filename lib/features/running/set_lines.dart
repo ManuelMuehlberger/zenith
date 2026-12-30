@@ -73,9 +73,13 @@ class SetLineRow extends StatelessWidget {
     this.note,
     this.keepsNote = false,
     this.open,
+    this.lead,
     super.key,
   });
   final String text;
+
+  /// A soft word before [text], as "Logged ".
+  final String? lead;
 
   /// Whether what the arrow at the right end opens is open. Null without one.
   final bool? open;
@@ -136,7 +140,19 @@ class SetLineRow extends StatelessWidget {
     final main = FittedBox(
       fit: BoxFit.scaleDown,
       alignment: Alignment.centerLeft,
-      child: Text(text, style: style),
+      child: Text.rich(
+        TextSpan(
+          children: [
+            if (lead case final lead?)
+              TextSpan(
+                text: lead,
+                style: ZText.body.copyWith(color: z.onNightSoft),
+              ),
+            TextSpan(text: text),
+          ],
+        ),
+        style: style,
+      ),
     );
     final note = this.note;
     if (note == null) return main;

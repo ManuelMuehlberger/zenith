@@ -37,7 +37,7 @@ double leastCard(
     : leastSetsCard(sizes, controller, exercise);
 
 CardFace _faceOf(FaceContext face, SessionExercise exercise, RestTimer? rest) {
-  final up = face.activeSet(exercise);
+  final up = face.controller.activeSet(exercise);
   // The set of the open sheet, which can be a coming one.
   final set = exercise.sets.where((s) => s.id == face.pick?.setId).firstOrNull;
   if (rest != null) {
