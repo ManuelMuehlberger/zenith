@@ -20,6 +20,7 @@ void main() {
         )
         .map((box) => box.color);
     expect(colours, contains(RunningTones.light.openSets));
+    expect(colours, contains(RunningTones.light.laterSets));
   });
 
   testWidgets('one piece per exercise, as wide as its sets', (tester) async {

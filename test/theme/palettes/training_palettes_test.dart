@@ -41,5 +41,12 @@ void main() {
         }
       }
     });
+
+    test('$name: the open part of the progress line shows on each tint', () {
+      for (final ground in [...art.running.coverTints, z.page]) {
+        final line = Color.alphaBlend(art.running.laterSets, ground);
+        expect(contrastOf(line, ground), greaterThanOrEqualTo(1.27));
+      }
+    });
   }
 }

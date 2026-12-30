@@ -13,6 +13,7 @@ abstract final class RunningPalette {
 class RunningTones {
   const RunningTones({
     required this.openSets,
+    required this.laterSets,
     required this.openMark,
     required this.wheelBand,
     required this.coverTints,
@@ -21,6 +22,7 @@ class RunningTones {
 
   static const light = RunningTones(
     openSets: Color(0xFFFFB9A6),
+    laterSets: Color(0x26141515),
     openMark: Color(0xFF6C706C),
     wheelBand: Color(0xFFEFF0ED),
     coverTints: [_warmLight, _warmLight, _coolLight, _coolLight, _warmLight],
@@ -30,6 +32,7 @@ class RunningTones {
 
   static const dark = RunningTones(
     openSets: Color(0xFF6B2C1C),
+    laterSets: Color(0x2EFFFFFF),
     openMark: Color(0xFF868B87),
     wheelBand: Color(0xFFE2E4E0),
     coverTints: [_warmDark, _warmDark, _coolDark, _coolDark, _warmDark],
@@ -44,6 +47,9 @@ class RunningTones {
 
   /// The open part of the current exercise in the progress line.
   final Color openSets;
+
+  /// The open part of all others in it, seen through, as it lies on a tint.
+  final Color laterSets;
 
   /// The ring around the number of a set that is still to come.
   final Color openMark;
