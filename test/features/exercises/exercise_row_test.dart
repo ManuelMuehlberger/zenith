@@ -1,3 +1,4 @@
+import 'package:zenith/domain/muscle.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -130,5 +131,17 @@ void main() {
     expect(contrastOf(ground, ZColors.dark.card), greaterThan(1.2));
     expectIconsRead(tester, find.byType(ExerciseRow));
     expectTextsRead(tester, find.byType(ExerciseRow));
+  });
+
+  test('a known part takes the place of the muscle', () {
+    const pulldown = ExerciseInfo(
+      id: 'lat-pulldown',
+      name: 'Lat pulldown',
+      kind: ExerciseKind.strength,
+      equipment: Equipment.machine,
+      main: Muscle.back,
+      parts: {Muscle.back: MusclePart.lats},
+    );
+    expect(exerciseLine(pulldown), 'Lats, machine');
   });
 }

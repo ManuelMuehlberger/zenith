@@ -187,4 +187,34 @@ void main() {
       );
     }
   });
+
+  testWidgets('the selected chip can say that it is open', (tester) async {
+    final semantics = tester.ensureSemantics();
+    for (final open in [true, false]) {
+      await pumpZ(
+        tester,
+        ZChips<int>(
+          choices: const [ZChoice(1, 'Back'), ZChoice(2, 'Quads')],
+          selected: 1,
+          expanded: open,
+          onChanged: (_) {},
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Back')),
+        isSemantics(hasExpandedState: true, isExpanded: open),
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Quads')),
+        isSemantics(hasExpandedState: false),
+      );
+      expect(
+        tester.widget<AnimatedRotation>(find.byType(AnimatedRotation)).turns,
+        open ? 0.5 : 0,
+      );
+    }
+    semantics.dispose();
+  });
 }
