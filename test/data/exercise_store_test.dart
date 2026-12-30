@@ -2,6 +2,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/domain/exercise.dart';
+import 'package:zenith/domain/weight_way.dart';
+import 'package:zenith/domain/set_kind.dart';
+import 'package:zenith/domain/plan.dart';
+import 'package:zenith/data/real_stores.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/services/exercise_switch_service.dart';
@@ -189,15 +193,17 @@ void main() {
     expect(second.readAsStringSync(), 'b.png');
     expect(firstFile.existsSync(), isFalse);
 
-    // Deleting can be undone, so the file stays until the next start.
+    // It can be brought back, so the file stays.
     final undo = await stores.exercises.delete(created.id);
     expect(second.existsSync(), isTrue);
     await undo();
     await restart();
     expect(second.existsSync(), isTrue);
     await stores.exercises.delete(created.id);
-    await restart();
-    expect(second.existsSync(), isFalse);
+    final next = await restart();
+    expect(second.existsSync(), isTrue);
+    await next.exercises.bringBack(created.id);
+    expect(next.exercises.byId(created.id)!.imagePath, second.path);
   });
 
   test('an exercise is put back with the picture it had', () async {
@@ -291,5 +297,107 @@ void main() {
     final later = await restart();
     expect(later.exercises.byId('leg-press')!.loadsPlates, isFalse);
     expect(later.exercises.byId('leg-extension')!.loadsPlates, isTrue);
+  });
+
+  /// Every row of every table with its place, as stored in the file.
+  Future<Map<String, List<Map<String, Object?>>>> everyRow() async {
+    final db = await DatabaseHelper().database;
+    final tables = await db.rawQuery(
+      "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
+    );
+    return {
+      for (final table in [for (final row in tables) row['name']! as String])
+        table: await db.rawQuery(
+          'SELECT rowid AS position, * FROM $table ORDER BY rowid',
+        ),
+    };
+  }
+
+  /// Push day and Leg day with [own] between two others, done once and
+  /// running again.
+  Future<void> used(RealStores stores, ExerciseInfo own) async {
+    for (final name in ['Push day', 'Leg day']) {
+      final plan = await savedPlan(
+        stores,
+        name,
+        slugs: ['bench-press', 'squat'],
+      );
+      await stores.plans.savePlan(
+        WorkoutPlan(
+          id: plan.id,
+          name: name,
+          style: plan.style,
+          color: plan.color,
+          exercises: [
+            plan.exercises.first,
+            PlannedExercise(
+              id: 'own in $name',
+              exercise: own,
+              restSeconds: 75,
+              way: WeightWay.climbs,
+              topReps: 12,
+              sets: const [
+                SetEntry.strength(reps: 8, kg: 20, kind: SetKind.warmUp),
+                SetEntry.strength(reps: 10, kg: 62.5),
+              ],
+            ),
+            plan.exercises.last,
+          ],
+        ),
+      );
+    }
+    await finishWorkout(stores, stores.plans.plans.first);
+    await stores.session.start(stores.plans.plans.first);
+  }
+
+  bool isOfOwn(Map<String, Object?> row, String own, Set<Object?> entries) =>
+      entries.contains(row['workoutExerciseId']) || entries.contains(row['id']);
+
+  test('a deleted one only leaves the plans, and Undo puts it back', () async {
+    final stores = await openStores();
+    final own = await stores.exercises.create(_draft);
+    await used(stores, own);
+    final before = await everyRow();
+    final entries = {
+      for (final row in before['WorkoutExercise']!)
+        if (row['exerciseSlug'] == own.id && row['workoutTemplateId'] != null)
+          row['id'],
+    };
+    expect(entries, hasLength(2));
+
+    final undo = await stores.exercises.delete(own.id);
+
+    final expected = {
+      ...before,
+      'Exercise': [
+        for (final row in before['Exercise']!)
+          row['slug'] == own.id ? {...row, 'isArchived': 1} : row,
+      ],
+      for (final table in ['WorkoutExercise', 'WorkoutSet'])
+        table: [
+          for (final row in before[table]!)
+            if (!isOfOwn(row, own.id, entries)) row,
+        ],
+    };
+    expect(await everyRow(), expected);
+    expect(
+      [
+        for (final plan in stores.plans.plans)
+          [for (final planned in plan.exercises) planned.exercise.id],
+      ],
+      [
+        ['bench-press', 'squat'],
+        ['bench-press', 'squat'],
+      ],
+    );
+    // The running workout keeps it.
+    expect([
+      for (final e in stores.session.current!.exercises) e.exercise.name,
+    ], contains('Zercher carry'));
+
+    await undo();
+
+    expect(await everyRow(), before);
+    expect(stores.plans.plans.first.exercises[1].exercise.id, own.id);
   });
 }

@@ -2,6 +2,7 @@ import 'package:logging/logging.dart';
 import '../models/exercise.dart';
 import '../models/muscle_group.dart';
 import 'dao/exercise_dao.dart';
+import 'dao/plan_dao.dart';
 
 class ExerciseService {
   static final ExerciseService _instance = ExerciseService._internal();
@@ -161,16 +162,23 @@ class ExerciseService {
     _all = await _exerciseDao.getAllExercises();
   }
 
-  Future<void> deleteCustomExercise(Exercise exercise) async {
+  /// Also takes it out of all plans. Returns how to put it back, there too.
+  Future<Future<void> Function()> deleteCustomExercise(
+    Exercise exercise,
+  ) async {
     if (!exercise.isCustom) {
       throw ArgumentError('Only custom exercises can be deleted');
     }
-    await _exerciseDao.archiveBySlug(exercise.slug);
+    final undo = await PlanDao().archiveExercise(exercise.slug);
     _all = await _exerciseDao.getAllExercises();
     _logger.info('Deleted custom exercise ${exercise.slug}');
+    return () async {
+      await undo();
+      _all = await _exerciseDao.getAllExercises();
+    };
   }
 
-  /// Takes back [deleteCustomExercise].
+  /// Brings a deleted one back to the list, not into the plans.
   Future<void> restoreCustomExercise(String slug) async {
     await _exerciseDao.unarchiveBySlug(slug);
     _all = await _exerciseDao.getAllExercises();

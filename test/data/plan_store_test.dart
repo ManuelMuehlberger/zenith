@@ -1,3 +1,5 @@
+import 'package:zenith/domain/muscle.dart';
+import 'package:zenith/domain/exercise.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -439,5 +441,25 @@ void main() {
     expect(plans.first.folderId, isNull);
     expect(plans.first.exercises.single.sets, hasLength(3));
     expect(stores.plans.restorerOf('gone'), isNull);
+  });
+
+  test('a deleted exercise is gone from the plans at once', () async {
+    final stores = await openStores();
+    final own = await stores.exercises.create(
+      const OwnExerciseDraft(name: 'Sled', main: Muscle.quads),
+    );
+    final plan = await savedPlan(stores, 'Legs', slugs: [own.id, 'squat']);
+    List<String> planned() => [
+      for (final each in stores.plans.plans.single.exercises) each.exercise.id,
+    ];
+
+    final undo = await stores.exercises.delete(own.id);
+    expect(planned(), ['squat']);
+    expect(stores.plans.plans.single.id, plan.id);
+    expect(stores.exercises.deleted.single.name, 'Sled');
+
+    await undo();
+    expect(planned(), [own.id, 'squat']);
+    expect(stores.exercises.deleted, isEmpty);
   });
 }

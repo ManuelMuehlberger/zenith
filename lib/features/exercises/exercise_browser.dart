@@ -10,8 +10,10 @@ import '../../domain/set_kind.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
+import '../../ui/dashes.dart';
 import '../../ui/icons.dart';
 import '../../ui/surfaces.dart';
+import '../../ui/text_scale.dart';
 import 'browser_controller.dart';
 import 'exercise_row.dart';
 import 'filter_bar.dart';
@@ -174,6 +176,11 @@ class _ExerciseBrowserState extends State<ExerciseBrowser> {
               ),
             ),
           ),
+          if (widget.mode == BrowserMode.library)
+            SliverPadding(
+              padding: EdgeInsets.symmetric(horizontal: side),
+              sliver: _deleted(),
+            ),
           SliverPadding(
             padding: EdgeInsets.fromLTRB(
               side,
@@ -247,6 +254,30 @@ class _ExerciseBrowserState extends State<ExerciseBrowser> {
     );
   }
 
+  /// What was deleted, at the end of the list, to bring it back.
+  Widget _deleted() {
+    final gone = _list.deleted;
+    return SliverList.builder(
+      itemCount: gone.length,
+      itemBuilder: (context, index) => Padding(
+        key: ValueKey('deleted ${gone[index].id}'),
+        padding: const EdgeInsets.only(top: ZSize.gap),
+        child: _DeletedCard(
+          name: gone[index].name,
+          onBringBack: () => unawaited(_bringBack(gone[index].id)),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _bringBack(String id) async {
+    try {
+      await _list.store.bringBack(id);
+    } catch (_) {
+      if (mounted) showZNote(context, "Couldn't bring back the exercise");
+    }
+  }
+
   Widget _nothing() => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 22),
     child: SizedBox(
@@ -297,4 +328,47 @@ class _ExerciseBrowserState extends State<ExerciseBrowser> {
       ),
     ),
   );
+}
+
+/// A deleted exercise, dashed as it is not there.
+class _DeletedCard extends StatelessWidget {
+  const _DeletedCard({required this.name, required this.onBringBack});
+  final String name;
+  final VoidCallback onBringBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(name, style: ZText.name),
+        Text('Deleted', style: ZText.small.copyWith(color: context.z.inkSoft)),
+      ],
+    );
+    final button = ZSmallButton(
+      'Bring back',
+      kind: ZSmallKind.raised,
+      onPressed: onBringBack,
+    );
+    return CustomPaint(
+      foregroundPainter: ZDashes(context.z.dashed),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 10, 10, 10),
+        child: hasLargeText(context)
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 8,
+                children: [label, button],
+              )
+            : Row(
+                spacing: 14,
+                children: [
+                  Expanded(child: label),
+                  button,
+                ],
+              ),
+      ),
+    );
+  }
 }
