@@ -80,6 +80,18 @@ void main() {
       ? report.total
       : report.byMuscle[Muscle.values.firstWhere((m) => m.label == name)]!;
 
+  test('counts the reps of an assisted machine, but no kg', () {
+    final history = [
+      _workout(today, _info('assisted-pull-up', main: Muscle.back), kg: 20),
+    ];
+    VolumeReport read(VolumeUnit unit) =>
+        report(Timeframe.days7, unit: unit, history: history);
+
+    expect(read(VolumeUnit.reps).total.value, 30);
+    expect(read(VolumeUnit.kg).total.value, 0);
+    expect(read(VolumeUnit.reps).exercises.single.kg, 0);
+  });
+
   for (final MapEntry(key: name, value: frame) in _frames.entries) {
     final values = expected['frames'][name] as Map<String, dynamic>;
     for (final (unit, amountKey, usualKey) in [

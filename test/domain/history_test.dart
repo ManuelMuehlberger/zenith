@@ -75,4 +75,33 @@ void main() {
 
     expect((workout.setCount, workout.totalKg), (2, 200));
   });
+
+  test('help on an assisted machine is not lifted', () {
+    PastExercise done(String id, double kg) => PastExercise(
+      id: id,
+      exercise: ExerciseInfo(
+        id: id,
+        name: id,
+        kind: ExerciseKind.strength,
+        equipment: Equipment.machine,
+      ),
+      sets: [SetEntry.strength(reps: 10, kg: kg)],
+    );
+    final workout = PastWorkout(
+      id: 'w',
+      name: 'Pull day',
+      style: CoverStyle.mosaic,
+      color: CoverColor.orange,
+      startedAt: DateTime(2026, 12, 16),
+      minutes: 30,
+      exercises: [
+        done('assisted-pull-up', 20),
+        done('assisted-chin-up', 20),
+        done('assisted-dip', 20),
+        done('pulldown', 50),
+      ],
+    );
+
+    expect((workout.setCount, workout.totalKg), (4, 500));
+  });
 }

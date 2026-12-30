@@ -5,7 +5,6 @@ import '../../domain/insights.dart';
 import '../../domain/plan_changes.dart';
 import '../../domain/plan_saving.dart';
 import '../../domain/profile.dart';
-import '../../domain/set_kind.dart';
 import '../../domain/stores.dart';
 import '../../domain/wording.dart';
 import '../../ui/cover.dart';
@@ -119,7 +118,7 @@ class FinishData {
       : numberText(weightIn(_kgAfter(sets), unit).round());
 
   double _kgAfter(int sets) => workout.exercises
-      .expand((exercise) => countedSets(exercise.sets))
+      .expand((exercise) => exercise.liftedBySet)
       .take(sets)
-      .fold(0, (sum, set) => sum + set.reps * set.kg);
+      .fold(0, (sum, kg) => sum + kg);
 }

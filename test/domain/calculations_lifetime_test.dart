@@ -106,6 +106,15 @@ void main() {
     expect(report.periods.single.pieces.map((p) => p.sets), [2, 0, 2]);
   });
 
+  test('counts help on an assisted machine as sets, not as weight', () {
+    final report = _report([
+      _workout(DateTime(2026, 12, 1), [_info('assisted-pull-up')], kg: 20),
+    ]);
+
+    expect((report.kg, report.weighted), (0, false));
+    expect(report.periods.single.pieces.single.sets, 2);
+  });
+
   test('a piece is a workout, a week of them or a month', () {
     List<PastWorkout> since(DateTime first) => [
       _workout(first, [_squat]),
