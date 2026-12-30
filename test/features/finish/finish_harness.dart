@@ -37,6 +37,7 @@ class Finishing {
     Size size = const Size(390, 1400),
     double textScale = 1,
     bool calm = false,
+    bool dark = false,
     bool settle = true,
     Future<void> Function(SampleStores stores)? prepare,
   }) async {
@@ -59,6 +60,7 @@ class Finishing {
       size: size,
       textScale: textScale,
       calm: calm,
+      dark: dark,
     );
     final page = Finishing._(tester, stores, haptics);
     await page.open(settle: settle);

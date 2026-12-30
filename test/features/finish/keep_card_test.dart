@@ -31,13 +31,13 @@ void main() {
       ),
     );
 
-    expect(line(PlanChangeKind.sets, sets: 5, was: 4), '5 sets, was 4');
-    expect(line(PlanChangeKind.added), 'Added today');
-    expect(line(PlanChangeKind.removed), 'Left out today');
-    expect(line(PlanChangeKind.switched), 'Instead of Bench press');
+    expect(line(PlanChangeKind.sets, sets: 5, was: 4), '5 sets instead of 4');
+    expect(line(PlanChangeKind.added), 'Add it');
+    expect(line(PlanChangeKind.removed), 'Take it out');
+    expect(line(PlanChangeKind.switched), 'instead of Bench press');
     expect(
       line(PlanChangeKind.switched, sets: 5, was: 4),
-      'Instead of Bench press, 5 sets, was 4',
+      'instead of Bench press, 5 sets instead of 4',
     );
   });
 
@@ -56,23 +56,24 @@ void main() {
 
     expect(line(warmUps: 1), '1 more warm-up');
     expect(line(windDowns: 2), '2 more wind-downs');
-    expect(line(sets: 5, warmUps: 1), '5 sets, was 4, 1 more warm-up');
+    expect(line(sets: 5, warmUps: 1), '5 sets instead of 4, 1 more warm-up');
   });
 
   testWidgets('all switches are off and a row turns its own', (tester) async {
     final handle = tester.ensureSemantics();
     final page = await Finishing.pump(tester, prepare: changedToday());
 
-    expect(find.text('Keep this in Push day?'), findsOneWidget);
-    expect(find.text('5 sets, was 4'), findsOneWidget);
-    expect(find.text('Added today'), findsOneWidget);
-    expect(find.text('Left out today'), findsOneWidget);
+    expect(find.text('Change Push day too?'), findsOneWidget);
+    expect(find.text('What is on counts from now on.'), findsOneWidget);
+    expect(find.text('5 sets instead of 4'), findsOneWidget);
+    expect(find.text('Add it'), findsOneWidget);
+    expect(find.text('Take it out'), findsOneWidget);
     List<bool> switches() => [
       for (final s in tester.widgetList<ZSwitch>(find.byType(ZSwitch))) s.value,
     ];
     expect(switches(), [false, false, false]);
 
-    const label = 'Bench press, 5 sets, was 4, keep in Push day';
+    const label = 'Bench press, 5 sets instead of 4, change Push day';
     expect(
       tester.getSemantics(find.bySemanticsLabel(label)),
       matchesSemantics(
@@ -83,7 +84,7 @@ void main() {
         hasTapAction: true,
       ),
     );
-    await tester.tap(find.text('5 sets, was 4'));
+    await tester.tap(find.text('5 sets instead of 4'));
     await tester.pumpAndSettle();
     expect(switches(), [true, false, false]);
     expect(
@@ -106,7 +107,7 @@ void main() {
     await page.tap('1 more');
     expect(find.byType(ZSwitch), findsNWidgets(5));
     expect(find.text('1 more'), findsNothing);
-    await page.tap('Face pull, Added today, keep in Push day');
+    await page.tap('Face pull, Add it, change Push day');
 
     await page.back();
     await page.open();
@@ -116,6 +117,19 @@ void main() {
         .where((s) => s.value);
     expect(find.byType(ZSwitch), findsNWidgets(5));
     expect(on.single.label, startsWith('Face pull'));
+  });
+
+  testWidgets('large text in the dark look cuts nothing', (tester) async {
+    await Finishing.pump(
+      tester,
+      prepare: changedToday(),
+      size: const Size(360, 2400),
+      textScale: 2,
+      dark: true,
+    );
+
+    expect(find.text('What is on counts from now on.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('large text on a narrow phone cuts nothing', (tester) async {
