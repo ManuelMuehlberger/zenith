@@ -369,6 +369,23 @@ A lookup table for muscle groups.
     *   Easier tracking of workout history and template usage
     *   Flexibility to modify session data without affecting the original template
 
+## Adding a backup
+
+A backup can be added to the data on the phone (`lib/services/merge`, `BackupMerge`). It inserts rows and changes none. **A new table or column has to be handled there.** Two tests in `test/services/merge/merge_rows_test.dart` fail until it is named: every table is either in `mergedTables` (added) or in `leftTables` (stays that of the phone), and every column of an added table is in the list of the test. Before adding a column to that list, decide whether it names another row, an exercise or a picture. Then the merge has to follow it: `parentColumns` for rows, `ExerciseMerge.use` for exercises, `MergePlan.pictureColumns` for pictures.
+
+1. The picked file is copied, the copy is checked and upgraded with the normal steps. The picked file is never written.
+2. `planMerge` compares both sides. It is pure and gives the rows to insert. The sheet shows the numbers of this plan, and this plan is carried out. If the phone changed since, it is made again.
+3. A copy of the database is kept (`.good`), then the pictures are added as new files, then all rows are written in one transaction. Before it counts, the number of rows, rows without a parent and `quick_check` are looked at. Anything wrong takes all of it back. After a killed run the next start removes the pictures that no row shows.
+
+The rules, with the names the tests use:
+
+*   **W1** A workout that is on both sides (same `id`) stays as on the phone. **W2** One that is only in the backup comes with all its rows. **W3** Only finished ones. **W4** An `id` that is taken gets another one, always the same for the same `id` (`otherId`), and the rows below it follow. An `id` that rows without a parent still name counts as taken.
+*   **P1** The same `id` is the same template. **P2** So is the same name (without case and spaces around it) with the same exercises in the same order, and `Workout.templateId` follows. **P3** Otherwise both stay. **P4** A ready-made template that was never used or changed makes way for one of the same name. Nothing marks one, so every column has to be what the app writes for it today, and no workout may name it (`untouchedReadyMade`). **P5** Folders are matched by `id`, then by name. Added templates go to the end.
+*   **E1** Bundled exercises stay as on the phone. **E2** Own ones are the same with the same name and type. A `slug` that another exercise has gets a new one, and all rows that name it follow. **E3** `isArchived` stays as on the phone. An archived one that the phone lacks only comes if an added row needs it. **E4** A picture never takes the name of another file.
+*   **B1** One `WeightEntry` for each day without any on the phone. **U1** `UserData` stays. **D1** What was deleted comes back. **I1** Adding the same backup again adds nothing.
+
+Taking it back (`rowsToTakeBack`) deletes the inserted rows by their ids. A workout, template, exercise or body weight that was changed or used since stays whole.
+
 ## Version 16
 
 The upgrade to version 16 (`DatabaseRepair`) changes no columns. It repairs what earlier versions left behind:
