@@ -16,10 +16,9 @@ import '../../ui/training.dart';
 import 'face_context.dart';
 import 'running_controller.dart';
 
-/// The repetitions and levels offered as a grid. Reps go as far as those of a
-/// plan, more goes through the field.
+/// The repetitions offered as a grid. They go as far as those of a plan, more
+/// goes through the field.
 const _gridReps = 50;
-const _gridLevels = 10;
 
 /// Dragged down this share of its height, or flicked faster than this and at
 /// least this far, the sheet closes. Less was often not meant.
@@ -105,48 +104,73 @@ class ValuePanel extends StatelessWidget {
         set: set,
         onDone: onClose,
       ),
-      ValueKind.reps => _grid(
-        count: _gridReps,
-        chosen: controller.entryOf(set).reps,
-        noun: 'rep',
-        onPick: (reps) => controller.enter(
-          pick.exerciseId,
-          set,
-          SetEntry.strength(reps: reps, kg: controller.entryOf(set).kg),
-        ),
-      ),
-      ValueKind.level => _grid(
-        count: _gridLevels,
-        chosen: controller.cardioEntryOf(exercise, set).level,
-        noun: 'level',
-        onPick: (level) => controller.change(
-          set,
-          SetEntry.cardio(
-            seconds: controller.entryOf(set).seconds,
-            level: level,
-          ),
-        ),
+      ValueKind.reps => _repsGrid(set),
+      ValueKind.level => _Level(
+        key: ValueKey(set.id),
+        controller: controller,
+        exercise: exercise,
+        set: set,
+        onDone: onClose,
       ),
     };
   }
 
-  /// 1 to [count], a tap picks and closes.
-  Widget _grid({
-    required int count,
-    required int chosen,
-    required String noun,
-    required ValueChanged<int> onPick,
-  }) => ZNumberGrid(
+  /// A tap picks and closes.
+  Widget _repsGrid(SessionSet set) => ZNumberGrid(
     key: ValueKey((pick.setId, pick.kind)),
-    count: count,
-    chosen: chosen,
-    noun: noun,
-    onPick: (n) {
+    count: _gridReps,
+    chosen: controller.entryOf(set).reps,
+    noun: 'rep',
+    onPick: (reps) {
       unawaited(Haptics.lightImpact());
-      onPick(n);
+      controller.enter(
+        pick.exerciseId,
+        set,
+        SetEntry.strength(reps: reps, kg: controller.entryOf(set).kg),
+      );
       onClose();
     },
   );
+}
+
+/// The knob of the level, and below it minus, "Done" and plus. A change counts
+/// at once and leaves the sheet open.
+class _Level extends StatelessWidget {
+  const _Level({
+    required this.controller,
+    required this.exercise,
+    required this.set,
+    required this.onDone,
+    super.key,
+  });
+  final RunningController controller;
+  final SessionExercise exercise;
+  final SessionSet set;
+  final VoidCallback onDone;
+
+  void _change(int level) => controller.change(
+    set,
+    SetEntry.cardio(seconds: controller.entryOf(set).seconds, level: level),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final level = controller.cardioEntryOf(exercise, set).level;
+    final highest = controller.highestLevel;
+    return ZPickerFrame(
+      lessLabel: 'Lower level',
+      moreLabel: 'Higher level',
+      onLess: level <= 1 ? null : () => _change(level - 1),
+      onMore: level >= highest ? null : () => _change(level + 1),
+      onDone: onDone,
+      picker: (room) => ZLevelKnob(
+        level: level,
+        highest: highest,
+        onChanged: _change,
+        room: room,
+      ),
+    );
+  }
 }
 
 /// The sheet follows a finger that pulls it down and closes after a clear pull.

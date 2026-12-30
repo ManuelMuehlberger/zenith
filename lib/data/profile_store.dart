@@ -91,6 +91,7 @@ class StoredProfileStore extends ChangeNotifier implements ProfileStore {
     platesOffLb: _service.currentGym.platesOffLb,
     dumbbellsKg: _service.currentGym.dumbbellsKg,
     dumbbellsLb: _service.currentGym.dumbbellsLb,
+    highestLevel: _service.currentGym.highestLevel,
   );
 
   @override
@@ -123,6 +124,7 @@ class StoredProfileStore extends ChangeNotifier implements ProfileStore {
         platesOffLb: profile.platesOffLb,
         dumbbellsKg: profile.dumbbellsKg,
         dumbbellsLb: profile.dumbbellsLb,
+        highestLevel: profile.highestLevel,
       ),
     );
   });

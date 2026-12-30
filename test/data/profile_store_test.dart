@@ -276,4 +276,13 @@ void main() {
       expect(kgs(store), [80, 81]);
     });
   });
+
+  test('the highest level is stored with the gym', () async {
+    final stores = await openStores();
+    await saveProfile(stores, profile: profile.copyWith(highestLevel: 32));
+
+    final db = await DatabaseHelper().database;
+    expect((await db.query('Gym')).single['highestLevel'], 32);
+    expect((await restart()).profile.profile!.highestLevel, 32);
+  });
 }

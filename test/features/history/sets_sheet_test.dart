@@ -20,6 +20,7 @@ Future<PastWorkoutController> _open(
   WeightUnit unit = WeightUnit.kg,
   double textScale = 1,
   Size size = referenceSize,
+  int highestLevel = 20,
 }) async {
   final controller = controllerOf(stores, id);
   addTearDown(controller.dispose);
@@ -30,6 +31,7 @@ Future<PastWorkoutController> _open(
       controller,
       pastExerciseId: controller.workout!.exercises.first.id,
       unit: unit,
+      highestLevel: highestLevel,
     ),
     textScale: textScale,
     size: size,
@@ -176,6 +178,16 @@ void main() {
 
     final set = stored(stores, 'run').exercises.single.sets.single;
     expect((set.seconds, set.level), (660, 6));
+  });
+
+  testWidgets('the level ends at the highest of the gym', (tester) async {
+    final stores = sampleStores();
+    add(stores, id: 'run', at: sampleDay, exercises: [cardio()]);
+    await _open(tester, stores, 'run', highestLevel: 5);
+
+    await step(tester, 'More', 'Set 1, level 5');
+
+    expect(stored(stores, 'run').exercises.single.sets.single.level, 5);
   });
 
   testWidgets('cardio without a level has a time only and stores 0', (

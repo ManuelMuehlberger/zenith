@@ -142,6 +142,26 @@ abstract final class PlatePalette {
   static const faceEdge = Color(0x38141515);
 }
 
+/// The knob of the cardio level and the strip of the cardio time, the same in
+/// both appearances.
+// policy: allow-public-api a palette of the cardio pickers
+abstract final class CardioPalette {
+  /// The plate that the knob stands on, and a mark above the level.
+  static const plate = Color(0xFFBCC2BE);
+  static const mark = Color(0xFF5B615E);
+
+  /// The black capsule of the minutes, from side to side with [stripStops].
+  static const strip = [
+    Color(0xFF050606),
+    Color(0xFF202323),
+    Color(0xFF3A3F3F),
+    Color(0xFF202323),
+    Color(0xFF050606),
+  ];
+  static const stripStops = [0.0, 0.28, 0.5, 0.72, 1.0];
+  static const stripNumber = Color(0xFFFFFFFF);
+}
+
 /// The parts of the solid pickers that lie on the sheet itself.
 @immutable
 // policy: allow-public-api a palette of ZArt.

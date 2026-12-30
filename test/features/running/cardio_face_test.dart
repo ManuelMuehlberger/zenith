@@ -2,22 +2,32 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/running/card_face.dart';
 import 'package:zenith/features/running/cardio_face.dart';
 import 'package:zenith/features/running/value_panel.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/controls.dart';
 import 'package:zenith/ui/haptics.dart';
+import 'package:zenith/ui/training.dart';
 
 import '../../helpers/dark.dart';
 import '../../helpers/redesign_checks.dart';
 import 'running_harness.dart';
 
-Future<Running> _rowing(WidgetTester tester) => Running.pump(
+Future<Running> _rowing(
+  WidgetTester tester, {
+  int level = 0,
+  int highest = 20,
+}) => Running.pump(
   tester,
   variant: SampleVariant.full,
-  prepare: (stores) =>
-      stores.session.start(cardioPlan(catalogue(stores, 'Rowing machine'))),
+  prepare: (stores) async {
+    await stores.profile.save(Profile(name: 'Alex', highestLevel: highest));
+    await stores.session.start(
+      cardioPlan(catalogue(stores, 'Rowing machine'), level: level),
+    );
+  },
 );
 
 double _share(WidgetTester tester) => tester
@@ -250,4 +260,35 @@ void main() {
       expect(page.logged('Overhead press'), hasLength(before.length + 1));
     });
   }
+
+  testWidgets('the field goes up to the highest level of the gym', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await _rowing(tester, level: 20, highest: 24);
+
+    tester.semantics.increase(find.semantics.byLabel('Level'));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester
+          .getSemantics(find.bySemanticsLabel('Level'))
+          .getSemanticsData()
+          .value,
+      '21 level',
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('a level above the highest stays when the knob opens', (
+    tester,
+  ) async {
+    final page = await _rowing(tester, level: 25);
+
+    await page.tap('Level');
+
+    final knob = tester.widget<ZLevelKnob>(find.byType(ZLevelKnob));
+    expect((knob.level, knob.highest), (25, 20));
+    expect(find.text('25'), findsWidgets);
+  });
 }

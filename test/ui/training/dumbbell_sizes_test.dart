@@ -134,4 +134,24 @@ void main() {
     // Whoever opened it is told.
     expect(closed, 1);
   });
+
+  testWidgets('each setting is a line under a divider', (tester) async {
+    await pumpZ(
+      tester,
+      DumbbellSizes(
+        dumbbells: Dumbbells.usual(WeightUnit.kg),
+        unit: WeightUnit.kg,
+        onChanged: (_) {},
+      ),
+    );
+
+    final lines = tester.widgetList<ZSettingLine>(find.byType(ZSettingLine));
+    expect(lines.map((line) => line.title), [
+      'Up to 10 kg',
+      'Above 10 kg',
+      'Heaviest',
+      'Other sizes',
+    ]);
+    expect(lines.every((line) => line.line), isTrue);
+  });
 }

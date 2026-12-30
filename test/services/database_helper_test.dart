@@ -836,7 +836,9 @@ void main() {
       'platesOffLb',
       'dumbbellsKg',
       'dumbbellsLb',
+      'highestLevel',
     ]);
+    expect((await db.query('Gym')).single['highestLevel'], 20);
     expect(await columnNames(db, 'GymMachine'), [
       'gymId',
       'exerciseSlug',

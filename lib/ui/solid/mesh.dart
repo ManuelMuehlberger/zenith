@@ -55,20 +55,48 @@ class Mesh {
   /// A turned part: [profile] goes around the axis z, given as radius, height
   /// and the roundness of the corner, from the back over the outside to the
   /// front.
+  ///
+  /// With [ribs] the outer half of it is a grip: as many ridges as its count,
+  /// its depth above and below the radius.
   factory Mesh.turned(
     List<(double, double, double)> profile, {
     int sides = 56,
+    (int count, double deep)? ribs,
   }) {
     final line = _rounded(profile);
     final outline = [
       for (var i = 0; i < sides; i++)
         (cos(2 * pi * i / sides), sin(2 * pi * i / sides)),
     ];
+    final widest = profile.fold(0.0, (most, point) => max(most, point.$1));
     return _swept(line, sides, (place, side) {
       final (radius, height, out, front) = line[place];
       final (x, y) = outline[side];
-      return [x * radius, y * radius, height, x * out, y * out, front];
-    });
+      var reach = radius;
+      var (across, along) = (x, y);
+      if (ribs != null && radius > widest / 2) {
+        final (ridge, slope) = _ridge(ribs, 2 * pi * side / sides);
+        reach += ridge;
+        // A ridge faces to the side where it rises or falls.
+        final lean = slope / reach;
+        final length = sqrt(1 + lean * lean);
+        across = (x + y * lean) / length;
+        along = (y - x * lean) / length;
+      }
+      return [x * reach, y * reach, height, across * out, along * out, front];
+    }, tangled: ribs != null);
+  }
+
+  /// How far a grip stands out at [angle], and how fast that changes.
+  static (double, double) _ridge((int, double) ribs, double angle) {
+    final (count, deep) = ribs;
+    const steep = 2.2;
+    final wave = steep * cos(angle * count);
+    final flat = (exp(2 * wave) - 1) / (exp(2 * wave) + 1);
+    return (
+      deep * flat,
+      -deep * (1 - flat * flat) * steep * count * sin(angle * count),
+    );
   }
 
   /// A block with [corner] as its round corners and a small round edge. [arc]
@@ -210,6 +238,7 @@ class Mesh {
     int sides,
     List<double> Function(int place, int side) at, {
     bool closed = false,
+    bool tangled = false,
   }) {
     final points = <double>[];
     final facing = <double>[];
@@ -238,6 +267,7 @@ class Mesh {
         if (closed)
           for (var i = 1; i < sides - 1; i++) ...[last, last + i, last + i + 1],
       ]),
+      tangled: tangled,
     );
   }
 
