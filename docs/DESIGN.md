@@ -587,6 +587,7 @@ Pictures: `plan`, `plan-new`, `plan-sets`, `plan-cover`, and their states. `plan
 Pictures: `exercise-picker`, `exercise-picker-none`, `exercise-info` (from before the chart moved here), `exercise-own`, `exercise-own-cardio`, and their states.
 
 - **Picker:** search, equipment, muscle chips and Cardio. Several can be added, the button counts them: "Add 2 exercises". The mark on an added one takes it out again.
+- **Parts of a muscle** (Chest, Back, Shoulders, Core): the chosen chip has an arrow, and below the chips is a card for each part, a close view of the body of the user with only that part in colour and its name. A tap on the selected chip closes and opens the cards. A tap on a card turns it peach and the list shows only exercises with this as their main part, a second tap or another chip clears it. Closed with a part, the chip says "Back, lats". Scrolling down the list closes the cards, they do not open again by themselves. Above the keyboard of a small phone they are hidden. Own exercises have no part. A row names the part in place of the muscle where one is known: "Lats, machine".
 - Search finds parts of words and small typing mistakes, best match first. It knows common short forms and other names ("rdl", "ohp", "skull crusher"), and after the names it looks at the muscle and the equipment ("bicep dumbbell"). Without a search the most used come first.
 - Nothing found: "Create “Zercher squat”" opens the form with the name filled in.
 - **Library** is the same page without adding. A tap opens the page of the exercise.

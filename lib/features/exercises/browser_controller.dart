@@ -32,12 +32,26 @@ class BrowserController extends ChangeNotifier {
   var _text = '';
   Equipment? _equipment;
   var _chip = allChip;
+  MusclePart? _part;
+  var _partsOpen = false;
   final _picked = <String>[];
   late List<ExerciseInfo> _hits;
 
   String get text => _text;
   Equipment? get equipment => _equipment;
   MuscleChip get chip => _chip;
+
+  /// The chosen part of the muscle of the [chip].
+  MusclePart? get part => _part;
+
+  /// The parts of the muscle of the [chip], none where it is not split.
+  List<MusclePart> get parts => switch (_chip.muscle) {
+    final muscle? => MusclePart.of(muscle),
+    null => const [],
+  };
+
+  /// Whether the pictures of the parts are asked for.
+  bool get partsOpen => _partsOpen;
 
   /// In the order they were added.
   List<String> get picked => List.unmodifiable(_picked);
@@ -55,6 +69,7 @@ class BrowserController extends ChangeNotifier {
         if (exercise.name.toLowerCase().contains(text) &&
             (_equipment == null || exercise.equipment == _equipment) &&
             (muscle == null || exercise.main == muscle) &&
+            (_part == null || exercise.part == _part) &&
             (!_chip.cardio || exercise.kind == ExerciseKind.cardio))
           exercise,
     ];
@@ -104,12 +119,21 @@ class BrowserController extends ChangeNotifier {
           for (final exercise in store.closestTo(replacing!))
             if (!unavailable.contains(exercise.id)) exercise,
         ]
-      : store.search(
-          _text,
-          equipment: _equipment,
-          muscle: _chip.muscle,
-          cardioOnly: _chip.cardio,
+      : _ofPart(
+          store.search(
+            _text,
+            equipment: _equipment,
+            muscle: _chip.muscle,
+            cardioOnly: _chip.cardio,
+          ),
         );
+
+  List<ExerciseInfo> _ofPart(List<ExerciseInfo> found) => _part == null
+      ? found
+      : [
+          for (final exercise in found)
+            if (exercise.part == _part) exercise,
+        ];
 
   void _reload() {
     _picked.removeWhere((id) => store.byId(id) == null);
@@ -131,15 +155,40 @@ class BrowserController extends ChangeNotifier {
     _update();
   }
 
+  /// Another chip has no part chosen, and its pictures are open.
   set chip(MuscleChip value) {
-    _chip = value;
+    if (value != _chip) {
+      _chip = value;
+      _part = null;
+      _partsOpen = parts.isNotEmpty;
+    }
     _update();
+  }
+
+  /// A tap on a chip: on the selected one it closes or opens the pictures.
+  void tapChip(MuscleChip value) {
+    if (value == _chip && parts.isNotEmpty) _partsOpen = !_partsOpen;
+    chip = value;
+  }
+
+  /// A tap on the picture of a part chooses it, a second one clears it.
+  void tapPart(MusclePart value) {
+    _part = value == _part ? null : value;
+    _update();
+  }
+
+  void closeParts() {
+    if (!_partsOpen) return;
+    _partsOpen = false;
+    notifyListeners();
   }
 
   void clearFilters() {
     _text = '';
     _equipment = null;
     _chip = allChip;
+    _part = null;
+    _partsOpen = false;
     _update();
   }
 
