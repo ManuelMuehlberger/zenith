@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/exercise.dart';
@@ -49,6 +50,36 @@ void main() {
     await expectAccessibleTargets(tester);
     await expectFitsLargeText(tester, row);
   });
+
+  for (final (scale, lines) in const [
+    (1.0, 2),
+    (1.3, 2),
+    (1.95, 4),
+    (2.0, 4),
+  ]) {
+    testWidgets('at $scale a long name takes up to $lines lines', (
+      tester,
+    ) async {
+      const exercise = ExerciseInfo(
+        id: 'incline',
+        name: 'Incline dumbbell bench press',
+        kind: ExerciseKind.strength,
+        equipment: Equipment.dumbbell,
+      );
+      await pumpZ(
+        tester,
+        ExerciseRow(exercise: exercise, added: false, onTap: () {}),
+        size: const Size(360, 780),
+        textScale: scale,
+      );
+
+      final name = tester.renderObject<RenderParagraph>(
+        find.text(exercise.name),
+      );
+      expect(name.maxLines, lines);
+      expect(name.didExceedMaxLines, isFalse);
+    });
+  }
 
   testWidgets('says why it cannot be chosen', (tester) async {
     var taps = 0;

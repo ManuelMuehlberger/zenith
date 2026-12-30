@@ -14,6 +14,7 @@ import '../../ui/training.dart';
 import 'card_face.dart';
 import 'card_sizes.dart';
 import 'face_context.dart';
+import 'running_controller.dart';
 import 'value_sheets.dart';
 import 'window_gestures.dart';
 
@@ -30,8 +31,7 @@ CardFace cardioFace(FaceContext face, SessionExercise exercise) {
   final set = face.activeSet(exercise);
   final sizes = face.sizes;
   final picking = set != null && face.pick?.setId == set.id;
-  final head =
-      cardTopPad + sizes.title(exercise.exercise.name) + (picking ? 14 : 6);
+  final head = cardTopPad + sizes.title(exercise.exercise.name);
   final title = CardTitle(
     name: exercise.exercise.name,
     onOptions: () => face.onOptions(exercise.id),
@@ -39,31 +39,22 @@ CardFace cardioFace(FaceContext face, SessionExercise exercise) {
   );
   if (set == null) {
     return CardFace(
-      head: head,
+      head: head + 6,
       body: 0,
       foot: cardPad,
       title: title,
       content: const SizedBox.shrink(),
     );
   }
-  final goal = set.planned.seconds > 0
-      ? hoursText((set.planned.seconds / 60).round())
-      : null;
-  final last = set.last == null
-      ? null
-      : setText(set.last!, face.controller.unit);
-  final goalHeight = sizes.goal(
-    goal == null ? '' : 'Goal $goal',
-    last == null ? null : 'Last time $last',
-  );
+  final (goal, last, goalHeight) = _goalOf(sizes, face.controller, set);
   final hideButton = picking || !face.needsButton(exercise, set);
   final fields = _CardioFields(face: face, exercise: exercise, set: set);
+  final foot = hideButton ? cardPad : sizes.foot;
   return CardFace(
-    head: head,
-    body: picking
-        ? smallFieldHeight
-        : _ticksHeight + _gap + goalHeight + _gap + smallFieldHeight,
-    foot: hideButton ? cardPad : sizes.foot,
+    least: picking ? 0 : head + 6 + _bodyHeight(goalHeight) + foot,
+    head: head + (picking ? 14 : 6),
+    body: picking ? smallFieldHeight : _bodyHeight(goalHeight),
+    foot: foot,
     title: title,
     button: hideButton
         ? null
@@ -93,6 +84,42 @@ CardFace cardioFace(FaceContext face, SessionExercise exercise) {
             ],
           ),
   );
+}
+
+/// The planned time, the one of last time and the height of their line.
+(String?, String?, double) _goalOf(
+  CardSizes sizes,
+  RunningController controller,
+  SessionSet set,
+) {
+  final goal = set.planned.seconds > 0
+      ? hoursText((set.planned.seconds / 60).round())
+      : null;
+  final last = set.last == null ? null : setText(set.last!, controller.unit);
+  final height = sizes.goal(
+    goal == null ? '' : 'Goal $goal',
+    last == null ? null : 'Last time $last',
+  );
+  return (goal, last, height);
+}
+
+double _bodyHeight(double goalHeight) =>
+    _ticksHeight + _gap + goalHeight + _gap + smallFieldHeight;
+
+/// The height of the card that shows the name, the open set and the buttons.
+// policy: allow-public-api what the large cover has to leave free
+double leastCardioCard(
+  CardSizes sizes,
+  RunningController controller,
+  SessionExercise exercise,
+) {
+  final set = controller.activeSet(exercise) ?? exercise.sets.lastOrNull;
+  if (set == null) return 0;
+  return cardTopPad +
+      sizes.title(exercise.exercise.name) +
+      6 +
+      _bodyHeight(_goalOf(sizes, controller, set).$3) +
+      sizes.foot;
 }
 
 /// The clock of [exercise] while [set] is open.

@@ -1,9 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zenith/features/running/value_panel.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/features/running/card_face.dart';
 import 'package:zenith/features/running/cardio_face.dart';
+import 'package:zenith/features/running/value_panel.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/haptics.dart';
 
@@ -57,6 +58,13 @@ void main() {
 
     final done = page.logged('Rowing machine').single;
     expect((done.seconds, done.level), (300, 5));
+  });
+
+  testWidgets('with its buttons the whole card has to fit', (tester) async {
+    await _rowing(tester);
+
+    final face = tester.widget<FaceView>(find.byType(FaceView)).face;
+    expect(face.least, face.height);
   });
 
   testWidgets('on dark the time stays on white', (tester) async {

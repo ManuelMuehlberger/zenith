@@ -135,10 +135,10 @@ Archivo, one variable font, bundled with the app. "Wide" is width 118 at weight 
 - **TY1** Only these roles are used. The only other sizes are the number in a medal (scales with the medal) and the weekly goal at first start (88 wide).
 - **TY2** The drawings contain a few odd sizes. Build them like this: weight in the weight sheet 40, not 44; numbers in the reps sheet `heading`; plate numbers `label`.
 - **TY3** Numbers that change in place use tabular figures, so nothing jumps.
-- **TY4** Names wrap to two lines, then end with "…", in the half-width tiles on Home to three. Numbers and units never wrap or get cut. When space is short, the name gives way.
+- **TY4** Names wrap to two lines, then end with "…", in the half-width tiles on Home to three. In the list of exercises they take up to four with text above 130%, so that variants can be told apart. Numbers and units never wrap or get cut. When space is short, the name gives way.
 - **TY5** Page titles and names are sentence case. Nothing is all caps.
 
-**Large text.** The system text size is respected up to 200%.
+**Large text.** The system text size is respected up to 200%. Above that the text of the whole app stays at 200%, also in sheets, notes and dialogs.
 
 - **TY6** `number` and `title` grow to 130% at most, everything else to 200%.
 - **TY7** From 130% on, half-width tiles stack to full width, and a row's value moves below its name. `hasLargeText` in `lib/ui/text_scale.dart` tells it. Do not measure a large size: Android enlarges it less than the setting, and from 100 on not at all.
@@ -424,7 +424,7 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
 - **Notches:** 170 px of finger movement for each exercise. The list follows slowly at first and pulls back until 0.6 of a notch, then it clicks over with a medium vibration. Let go earlier, it springs back. A flick (over 0.9 px per ms and at least 70 px) moves exactly one exercise. A long slow drag can pass several, one click each. The card shrinks by up to 4.5% between two exercises. Movements below 22 px do nothing. The constants of the prototype are the reference, except these three, which are longer against accidents.
 - A tap on the name on the dark card opens the page of the exercise (9.5) above the workout. Read out as "Bench press, open exercise".
 - A tap on a row rolls it into the card. Every row can be reached this way without dragging (AX3).
-- **Height:** the card is as high as its sets need. If all sets do not fit above the bottom edge, logged ones fold into one row "3 sets done", then following ones into "and 2 more". The active set, its fields and the button are always complete. A tap on such a row unfolds it, the card then scrolls inside. With very large text the card scrolls inside as well.
+- **Height:** the card is as high as its sets need. If all sets do not fit above the bottom edge, logged ones fold into one row "3 sets done", then following ones into "and 2 more". The active set, its fields and the button are always complete: with large text the large cover gets smaller or goes, and a later card moves up over the row above it. A tap on such a row unfolds it, the card then scrolls inside. With very large text the card scrolls inside as well.
 
 **Start and header**
 
@@ -526,7 +526,7 @@ Pictures: `finish`, `finish--keep`, `finish-short`, `finish-first`, and their st
 Pictures: `workouts`, `workouts-folder`, and their states.
 
 - A stack of cards, one is open. A tap on another opens it. The open one lists exercises and has "Start workout" and "Edit".
-- While scrolling, cards slide under each other at the bottom as in the prototype. With reduced motion they scroll normally.
+- While scrolling, cards slide under each other at the bottom as in the prototype. With reduced motion they scroll normally. The open card is not held where the end of the scroll would hide its end: its buttons show there in full.
 - Folders are pockets that open in place. One level, workouts only. The three dots rename or remove a folder. Removing keeps its workouts and offers Undo.
 - **Moving:** held for 350 ms, a workout or folder is lifted: it closes, tilts a little and follows the finger. Taps and scrolling work as before.
   - *Its room* is always open where it would land, and the others slide there (250 ms). What was pushed together at the top comes apart, and the page moves so that the room is below the finger. Near the upper or lower edge the page scrolls.

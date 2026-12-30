@@ -20,6 +20,9 @@ class ThemedApp extends StatelessWidget {
   final Widget home;
   final GlobalKey<NavigatorState>? navigatorKey;
 
+  /// The largest size of the system that the pages are made for.
+  static const _maxTextScale = 2.0;
+
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Zenith',
@@ -37,9 +40,13 @@ class ThemedApp extends StatelessWidget {
     // The theme in use decides, which need not be the one of the phone.
     builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
       value: zenithBars(Theme.of(context).brightness),
-      // For what opens over a sheet, such as the standing wheel of a field. A
-      // page with a layer of its own goes before it.
-      child: _ButtonStrip(child: CloseLayerHost(child: child!)),
+      // Here, so that sheets, notes and dialogs are inside as well.
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: _maxTextScale,
+        // For what opens over a sheet, such as the standing wheel of a field.
+        // A page with a layer of its own goes before it.
+        child: _ButtonStrip(child: CloseLayerHost(child: child!)),
+      ),
     ),
     home: home,
   );

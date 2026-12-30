@@ -4,6 +4,7 @@ import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/cover.dart';
 import 'package:zenith/domain/plan.dart';
+import 'package:zenith/features/running/card_face.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
 
 import '../../helpers/gold.dart';
@@ -43,6 +44,15 @@ void main() {
     await page.tap('Save set 4');
     expect(find.text('Save set 4'), findsNothing);
     semantics.dispose();
+  });
+
+  testWidgets('the card must show the open set, not all the others', (
+    tester,
+  ) async {
+    await Running.pump(tester);
+
+    final face = tester.widget<FaceView>(find.byType(FaceView)).face;
+    expect(face.least, inExclusiveRange(face.head + face.foot, face.height));
   });
 
   testWidgets('logging rolls the next unfinished exercise in', (tester) async {

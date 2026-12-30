@@ -115,9 +115,30 @@ class _Pile extends MultiChildRenderObjectWidget {
         ..arrange(hidden: pile.hidden, slot: pile.slot, turn: pile.turn);
 }
 
+/// With [whole], the child is not held where that would hide its end at the end
+/// of the scroll. For the open card, whose buttons are at its end.
+class PileKeepEnd extends ParentDataWidget<ContainerBoxParentData<RenderBox>> {
+  const PileKeepEnd({required this.whole, required super.child, super.key});
+  final bool whole;
+
+  @override
+  void applyParentData(RenderObject renderObject) {
+    final data = renderObject.parentData! as _PileData;
+    if (data.whole == whole) return;
+    data.whole = whole;
+    renderObject.parent!.markNeedsPaint();
+  }
+
+  @override
+  Type get debugTypicalAncestorWidgetClass => PileColumn;
+}
+
 class _PileData extends ContainerBoxParentData<RenderBox> {
   /// Where its top was last painted, null when it did not show.
   double? painted;
+
+  /// See [PileKeepEnd].
+  var whole = false;
 
   /// How far from its place it starts to slide.
   var from = 0.0;
@@ -301,9 +322,16 @@ class RenderPile extends RenderBox
 
   /// The top of a child while the page is scrolled.
   double _place(RenderBox child, int index) {
-    final natural = (child.parentData! as _PileData).offset.dy;
+    final data = child.parentData! as _PileData;
+    final natural = data.offset.dy;
     final scroll = _scroll;
     if (index >= _piled || scroll == null || !scroll.hasViewportDimension) {
+      return natural;
+    }
+    // Held, what follows would still lie over its end when the page stops.
+    if (data.whole &&
+        scroll.hasContentDimensions &&
+        natural + child.size.height > scroll.maxScrollExtent) {
       return natural;
     }
     final pin = math.min(

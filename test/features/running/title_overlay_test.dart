@@ -70,6 +70,21 @@ void main() {
     expect(find.textContaining('exercises, about'), findsNothing);
   });
 
+  testWidgets('with large text the cover leaves the open set its room', (
+    tester,
+  ) async {
+    tester.view.padding = const FakeViewPadding(top: 47, bottom: 34);
+    await Running.pump(
+      tester,
+      variant: SampleVariant.full,
+      prepare: _fresh,
+      size: const Size(390, 844),
+      textScale: 1.95,
+    );
+
+    expect(_cover(tester), inExclusiveRange(64, 148));
+  });
+
   testWidgets('the large cover has the shadow of its appearance', (
     tester,
   ) async {
