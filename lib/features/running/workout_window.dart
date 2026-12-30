@@ -36,6 +36,9 @@ const cardBelow = 8.0;
 /// the row above it to give that room.
 const _sheetRoom = 300.0;
 
+/// What a weight sheet wants, so that all of its controls are in view.
+const _weightRoom = 480.0;
+
 /// The window: one card that stands still, with the exercises rolling through
 /// it, the one before it as a row above and the following ones below.
 class WorkoutWindow extends StatefulWidget {
@@ -266,7 +269,10 @@ class _WorkoutWindowState extends State<WorkoutWindow>
   double _liftFor(WindowShape shape) {
     if (widget.sheet == null) return 0;
     final places = WindowPlaces.at(shape, _motion.aim.toDouble());
-    final missing = _sheetRoom - (_height - places.cardTop - places.cardHeight);
+    final wanted = widget.pick?.kind == ValueKind.weight
+        ? _weightRoom
+        : _sheetRoom;
+    final missing = wanted - (_height - places.cardTop - places.cardHeight);
     return missing.clamp(0, max(0, places.cardTop - firstTop)).toDouble();
   }
 

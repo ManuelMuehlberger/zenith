@@ -9,12 +9,13 @@ import 'package:zenith/features/running/card_face.dart';
 import 'package:zenith/features/running/card_shell.dart';
 import 'package:zenith/features/running/open_set.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
+import 'package:zenith/features/running/window_places.dart';
 import 'package:zenith/features/running/workout_row.dart';
+import 'package:zenith/features/running/workout_window.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/close_layer.dart';
 
 import '../../helpers/letters.dart';
-import '../../helpers/medals.dart';
 import '../../helpers/redesign_checks.dart';
 import 'new_best_harness.dart';
 import 'running_harness.dart';
@@ -317,6 +318,24 @@ void main() {
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(card).dy, before);
+  });
+
+  testWidgets('a weight sheet asks for more room than reps', (tester) async {
+    await Running.pump(tester, size: const Size(360, 700));
+    final card = find.byType(CardShell);
+
+    final top = tester.getTopLeft(find.byType(WorkoutWindow)).dy + firstTop;
+
+    // The grid of reps needs no more than it gets, so a row stays above.
+    await tester.tap(find.bySemanticsLabel('Reps'));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(card).dy, greaterThan(top));
+    await tester.tapAt(const Offset(4, 4));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Weight'));
+    await tester.pumpAndSettle();
+
+    expect(tester.getTopLeft(card).dy, closeTo(top, 0.5));
   });
 
   testWidgets('the row under the card takes no focus', (tester) async {

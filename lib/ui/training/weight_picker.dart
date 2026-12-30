@@ -37,6 +37,8 @@ class ZWeightPicker extends StatelessWidget {
   final Equipment equipment;
   final double kg;
   final WeightUnit unit;
+
+  /// Takes the picked weight in kg, whatever the [unit].
   final ValueChanged<double> onChanged;
 
   /// Whether a machine is loaded with plates.
@@ -74,14 +76,20 @@ class ZWeightPicker extends StatelessWidget {
     off: platesOff,
     kept: plates,
     onPlates: onPlates,
-    room: _left,
+    room: room,
+    above: _switch,
   );
 
   bool get _asksForPlates =>
       equipment == Equipment.machine && onLoadsPlates != null;
 
-  /// The height without the switch.
-  double get _left => room - (_asksForPlates ? ZSize.button + 15 : 0);
+  /// Above the drawing, so that it is seen without scrolling.
+  Widget? get _switch => _asksForPlates
+      ? Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: _TakesPlates(value: loadsPlates, onChanged: onLoadsPlates!),
+        )
+      : null;
 
   Widget get _picker => switch (equipment) {
     Equipment.barbell when machine == PlateMachine.floorBar => _plates(
@@ -95,7 +103,8 @@ class ZWeightPicker extends StatelessWidget {
       kg: kg,
       unit: unit,
       onChanged: onChanged,
-      room: _left,
+      room: room,
+      above: _switch,
     ),
     Equipment.dumbbell => DumbbellPicker(
       kg: kg,
@@ -108,19 +117,7 @@ class ZWeightPicker extends StatelessWidget {
   };
 
   @override
-  Widget build(BuildContext context) {
-    if (!_asksForPlates) return _picker;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // Above the picker, so that it is seen without scrolling.
-        _TakesPlates(value: loadsPlates, onChanged: onLoadsPlates!),
-        const SizedBox(height: 14),
-        _picker,
-      ],
-    );
-  }
+  Widget build(BuildContext context) => _picker;
 }
 
 /// The switch of a machine that takes plates. The whole row toggles it.

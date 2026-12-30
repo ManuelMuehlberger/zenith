@@ -12,7 +12,7 @@ import 'step_button.dart';
 
 /// The weight in kg of [shown] in [unit], within what can be entered for
 /// [equipment].
-// policy: allow-public-api what a picker of either sheet hands on
+// policy: allow-public-api tested bounds of minus and plus
 double kgOfShown(double shown, Equipment equipment, WeightUnit unit) =>
     shown.clamp(leastWeight(equipment, unit), heaviestShown) /
     weightIn(1, unit);

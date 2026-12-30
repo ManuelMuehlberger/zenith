@@ -207,7 +207,7 @@ class _Weight extends StatelessWidget {
       equipment: info.equipment,
       kg: kg,
       unit: unit,
-      onChanged: (shown) => onKg(kgOfShown(shown, info.equipment, unit)),
+      onChanged: onKg,
       loadsPlates: info.loadsPlates,
       machine: plateMachineOf(info.id),
       onLoadsPlates: info.equipment == Equipment.machine

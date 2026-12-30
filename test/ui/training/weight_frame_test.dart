@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/profile.dart';
+import 'package:zenith/domain/wording.dart';
 import 'package:zenith/ui/training.dart';
 
 import '../../helpers/redesign_checks.dart';
@@ -39,5 +40,26 @@ void main() {
     expect(stepped, 2);
     expect(done, 1);
     await expectAccessibleTargets(tester);
+  });
+
+  testWidgets('minus and plus in pounds hand on kg', (tester) async {
+    final changed = <double>[];
+    await pumpZ(
+      tester,
+      ZWeightFrame(
+        equipment: Equipment.machine,
+        kg: 80 / weightIn(1, WeightUnit.lb),
+        unit: WeightUnit.lb,
+        onChanged: changed.add,
+        onDone: () {},
+        picker: (room) => const SizedBox(height: 100),
+      ),
+    );
+
+    await tester.tap(find.bySemanticsLabel('More weight'));
+    await tester.tap(find.bySemanticsLabel('Less weight'));
+
+    expect(changed.first, closeTo(85 / weightIn(1, WeightUnit.lb), 1e-9));
+    expect(changed.last, closeTo(75 / weightIn(1, WeightUnit.lb), 1e-9));
   });
 }
