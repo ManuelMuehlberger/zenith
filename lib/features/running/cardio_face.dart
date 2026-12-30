@@ -14,6 +14,7 @@ import '../../ui/training.dart';
 import 'card_face.dart';
 import 'card_sizes.dart';
 import 'face_context.dart';
+import 'open_set.dart';
 import 'running_controller.dart';
 import 'value_sheets.dart';
 import 'window_gestures.dart';
@@ -28,7 +29,7 @@ const _gap = 14.0;
 /// and the level, and what starts and ends the clock. With a sheet open only
 /// the fields and the button.
 CardFace cardioFace(FaceContext face, SessionExercise exercise) {
-  final set = face.activeSet(exercise);
+  final set = face.controller.activeSet(exercise);
   final sizes = face.sizes;
   final picking = set != null && face.pick?.setId == set.id;
   final head = cardTopPad + sizes.title(exercise.exercise.name);
@@ -37,17 +38,11 @@ CardFace cardioFace(FaceContext face, SessionExercise exercise) {
     onOptions: () => face.onOptions(exercise.id),
     onOpen: () => face.onOpen(exercise.id),
   );
-  if (set == null) {
-    return CardFace(
-      head: head + 6,
-      body: 0,
-      foot: cardPad,
-      title: title,
-      content: const SizedBox.shrink(),
-    );
+  if (set == null || (set.logged != null && !picking)) {
+    return _loggedFace(face, exercise, set, head + 6, title);
   }
   final (goal, last, goalHeight) = _goalOf(sizes, face.controller, set);
-  final hideButton = picking || !face.needsButton(exercise, set);
+  final hideButton = picking || !face.needsButton(set);
   final fields = _CardioFields(face: face, exercise: exercise, set: set);
   final foot = hideButton ? cardPad : sizes.foot;
   return CardFace(
@@ -86,6 +81,56 @@ CardFace cardioFace(FaceContext face, SessionExercise exercise) {
   );
 }
 
+/// The logged sets as closed rows. The corrected one has its fields below.
+CardFace _loggedFace(
+  FaceContext face,
+  SessionExercise exercise,
+  SessionSet? corrected,
+  double head,
+  Widget title,
+) {
+  final line = face.sizes.setLine(exercise.sets.length);
+  final fields = corrected == null
+      ? 0.0
+      : openSetGap + smallFieldHeight + openSetPad;
+  final button = corrected != null && face.needsButton(corrected)
+      ? _CardioButtons(face: face, exercise: exercise, set: corrected)
+      : null;
+  final foot = button == null ? cardPad : face.sizes.foot;
+  final at = corrected == null ? -1 : exercise.sets.indexOf(corrected);
+  return CardFace(
+    head: head,
+    body: exercise.sets.length * line + fields,
+    foot: foot,
+    least: head + (exercise.sets.isEmpty ? 0 : line) + fields + foot,
+    reveal: at < 0 ? 0 : (at + 1) * line + fields,
+    title: title,
+    button: button,
+    content: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final set in exercise.sets) ...[
+          SizedBox(
+            height: line,
+            child: LoggedRow(
+              key: ValueKey(set.id),
+              face: face,
+              exercise: exercise,
+              set: set,
+              open: set.id == corrected?.id,
+            ),
+          ),
+          if (set.id == corrected?.id) ...[
+            const SizedBox(height: openSetGap),
+            _CardioFields(face: face, exercise: exercise, set: set),
+            const SizedBox(height: openSetPad),
+          ],
+        ],
+      ],
+    ),
+  );
+}
+
 /// The planned time, the one of last time and the height of their line.
 (String?, String?, double) _goalOf(
   CardSizes sizes,
@@ -113,13 +158,13 @@ double leastCardioCard(
   RunningController controller,
   SessionExercise exercise,
 ) {
-  final set = controller.activeSet(exercise) ?? exercise.sets.lastOrNull;
-  if (set == null) return 0;
-  return cardTopPad +
-      sizes.title(exercise.exercise.name) +
-      6 +
-      _bodyHeight(_goalOf(sizes, controller, set).$3) +
-      sizes.foot;
+  if (exercise.sets.isEmpty) return 0;
+  final head = cardTopPad + sizes.title(exercise.exercise.name) + 6;
+  final set = controller.activeSet(exercise);
+  if (set == null) {
+    return head + sizes.setLine(exercise.sets.length) + cardPad;
+  }
+  return head + _bodyHeight(_goalOf(sizes, controller, set).$3) + sizes.foot;
 }
 
 /// The clock of [exercise] while [set] is open.

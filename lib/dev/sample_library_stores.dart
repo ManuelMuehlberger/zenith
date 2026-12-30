@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 
 import '../data/exercise_search.dart';
+import '../domain/backup_contents.dart';
 import '../domain/cover.dart';
 import '../domain/exercise.dart';
 import '../domain/history.dart';
@@ -672,6 +673,41 @@ class SampleBackupStore implements BackupStore {
     data.command();
     return BackupResult.done;
   }
+
+  @override
+  Future<({BackupResult result, OpenBackup? backup})> open() async =>
+      (result: BackupResult.done, backup: _SampleOpenBackup(data));
+}
+
+/// Shows the sheet of a backup, and changes nothing.
+class _SampleOpenBackup implements OpenBackup {
+  _SampleOpenBackup(this.data);
+  final SampleData data;
+
+  @override
+  BackupContents get contents => BackupContents(
+    onlyInBackup: 214,
+    onlyOnPhone: data.history.length,
+    bodyWeights: 31,
+    ownExercises: 2,
+    plans: const ['Push day', 'Legs'],
+    savedAt: DateTime(2026, 12, 3),
+  );
+
+  @override
+  Future<Undo?> add() async {
+    data.command();
+    return () async => data.command();
+  }
+
+  @override
+  Future<BackupResult> replace() async {
+    data.command();
+    return BackupResult.done;
+  }
+
+  @override
+  Future<void> close() async {}
 }
 
 // policy: allow-public-api the sample stores copy the immutable types.

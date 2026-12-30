@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/domain/backup_contents.dart';
 import 'package:zenith/domain/stores.dart';
 import 'package:zenith/features/profile/backup_actions.dart';
 
@@ -11,6 +12,7 @@ import 'profile_harness.dart';
 const _refusals = {
   BackupResult.notABackup: 'This is not a Zenith backup',
   BackupResult.tooNew: 'This backup is from a newer version',
+  BackupResult.running: 'Finish your workout first',
 };
 
 const _saving = {
@@ -33,9 +35,12 @@ Future<TestBackupStore> _pump(WidgetTester tester) async {
   return backup;
 }
 
-Future<void> _restore(WidgetTester tester) async {
-  await tap(tester, RegExp('^Restore a backup'));
-  await tap(tester, 'Choose file');
+Future<void> _restore(WidgetTester tester) =>
+    tap(tester, RegExp('^Restore a backup'));
+
+Future<void> _passUndo(WidgetTester tester) async {
+  await tester.pump(const Duration(seconds: 6));
+  await tester.pump();
 }
 
 void _expectNote(Map<BackupResult, String?> texts, BackupResult result) {
@@ -66,25 +71,132 @@ void main() {
 
       await _restore(tester);
 
-      expect(backup.restores, 1);
+      expect(backup.opens, 1);
+      if (result == BackupResult.done) {
+        await tap(tester, 'Replace everything instead');
+        await tap(tester, 'Replace everything');
+        expect(backup.opened.replaces, 1);
+        expect(backup.opened.closes, 1);
+      }
       _expectNote(_restoring, result);
+      expect(backupRunning(backup), isFalse);
       await passNote(tester);
     });
   }
 
-  testWidgets('asks before restoring', (tester) async {
+  testWidgets('says what a backup brings before anything changes', (
+    tester,
+  ) async {
     final backup = await _pump(tester);
 
-    await tap(tester, RegExp('^Restore a backup'));
+    await _restore(tester);
 
-    expect(find.text('This replaces everything in the app.'), findsOneWidget);
-    expect(backup.restores, 0);
+    expect(find.text('214 workouts come back'), findsOneWidget);
+    expect(backup.opened.adds, 0);
+    expect(backup.opened.closes, 0);
     await tap(tester, 'Cancel');
-    expect(find.text('This replaces everything in the app.'), findsNothing);
-    await tap(tester, RegExp('^Restore a backup'));
+    expect(find.text('214 workouts come back'), findsNothing);
+    expect(backup.opened.closes, 1);
+    await _restore(tester);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(backup.restores, 0);
+    expect((backup.opened.adds, backup.opened.replaces), (0, 0));
+    expect(backup.opened.closes, 2);
+    expect(backupRunning(backup), isFalse);
+  });
+
+  testWidgets('adds it, and takes that back', (tester) async {
+    final backup = await _pump(tester);
+    await _restore(tester);
+    await tap(tester, 'Add them');
+
+    expect(backup.opened.adds, 1);
+    expect(backup.opened.closes, 1);
+    expect(find.text('214 workouts are back'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(backup.opened.undos, 1);
+    expect(find.text("Couldn't undo"), findsNothing);
+  });
+
+  testWidgets('says when it could not be added or taken back', (tester) async {
+    final backup = await _pump(tester);
+    backup.opened.addThrows = true;
+    await _restore(tester);
+    await tap(tester, 'Add them');
+    expect(find.text("Couldn't restore the backup"), findsOneWidget);
+    expect(backup.opened.closes, 1);
+    await passNote(tester);
+
+    backup.opened
+      ..addThrows = false
+      ..undoThrows = true;
+    await _restore(tester);
+    await tap(tester, 'Add them');
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text("Couldn't undo"), findsOneWidget);
+    await passNote(tester);
+  });
+
+  testWidgets('asks again with new numbers if the data changed', (
+    tester,
+  ) async {
+    final backup = await _pump(tester);
+    backup.opened.changed = const BackupContents(onlyInBackup: 1, inBoth: 3);
+    await _restore(tester);
+    await tap(tester, 'Add them');
+
+    expect(find.text('1 workout comes back'), findsOneWidget);
+    await tap(tester, 'Add them');
+    expect(backup.opened.adds, 2);
+    expect(find.text('1 workout is back'), findsOneWidget);
+    await _passUndo(tester);
+  });
+
+  testWidgets('asks once more before everything is replaced', (tester) async {
+    final backup = await _pump(tester);
+    await _restore(tester);
+    await tap(tester, 'Replace everything instead');
+    expect(find.textContaining('The 38 workouts on this phone'), findsOne);
+
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('214 workouts come back'), findsOneWidget);
+    await tap(tester, 'Replace everything instead');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('214 workouts come back'), findsOneWidget);
+    expect(backup.opened.replaces, 0);
+    await tap(tester, 'Cancel');
+  });
+
+  testWidgets('replaces nothing while a workout runs', (tester) async {
+    final backup = TestBackupStore();
+    final stores = storesWith(backup: backup);
+    await stores.session.startEmpty();
+    await pumpProfile(tester, stores);
+    await _restore(tester);
+    await tap(tester, 'Replace everything instead');
+
+    expect(find.text('Finish your workout first'), findsOneWidget);
+    expect(find.text('Replace everything?'), findsNothing);
+    expect(backup.opened.replaces, 0);
+    await passNote(tester);
+  });
+
+  testWidgets('restores all of it on an empty phone', (tester) async {
+    final backup = await _pump(tester);
+    backup.opened.contents = const BackupContents(
+      onlyInBackup: 271,
+      isPhoneEmpty: true,
+    );
+    await _restore(tester);
+    await tap(tester, 'Restore');
+
+    expect((backup.opened.adds, backup.opened.replaces), (0, 1));
+    expect(find.text('271 workouts are back'), findsOneWidget);
+    await passNote(tester);
   });
 
   testWidgets('a command that throws has failed', (tester) async {
@@ -111,7 +223,7 @@ void main() {
     await tap(tester, RegExp('^Restore a backup'));
 
     expect(backup.saves, 1);
-    expect(find.text('Choose file'), findsNothing);
+    expect(backup.opens, 0);
     backup.pending!.complete(BackupResult.cancelled);
     await tester.pumpAndSettle();
     expect(backupRunning(backup), isFalse);
@@ -120,6 +232,7 @@ void main() {
   testWidgets('still says so when the page was left meanwhile', (tester) async {
     final backup = TestBackupStore()..pending = Completer<BackupResult>();
     late BuildContext under;
+    final stores = storesWith(backup: backup);
     await pumpZ(
       tester,
       Builder(
@@ -128,28 +241,40 @@ void main() {
           return const SizedBox.shrink();
         },
       ),
-      stores: storesWith(backup: backup),
+      stores: stores,
     );
     final navigator = Navigator.of(under);
-    unawaited(restoreBackup(backup, navigator));
+    unawaited(restoreBackup(stores, navigator));
 
     backup.pending!.complete(BackupResult.done);
     await tester.pumpAndSettle();
+    await tap(tester, 'Add them');
 
-    expect(find.text('Backup restored'), findsOneWidget);
-    await passNote(tester);
+    expect(find.text('214 workouts are back'), findsOneWidget);
+    await _passUndo(tester);
   });
 
-  testWidgets('the question has accessible targets and fits', (tester) async {
-    await pumpProfile(tester);
-    await tap(tester, RegExp('^Restore a backup'));
+  testWidgets('a failed start asks before the file is picked', (tester) async {
+    var chosen = 0;
+    await pumpZ(
+      tester,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () => showRestoreSheet(context, onChoose: () => chosen++),
+          child: const Text('go'),
+        ),
+      ),
+      size: smallSize,
+      textScale: 2,
+    );
+    await tap(tester, 'go');
+    expect(find.text('This replaces everything in the app.'), findsOneWidget);
     await expectAccessibleTargets(tester);
-
-    await tester.pumpWidget(const SizedBox.shrink());
-    await pumpProfile(tester, null, smallSize, 2, true);
-    await scrollAndTap(tester, 'Restore a backup');
-
-    expect(find.text('Choose file'), findsOneWidget);
+    await tap(tester, 'Cancel');
+    expect(chosen, 0);
+    await tap(tester, 'go');
+    await tap(tester, 'Choose file');
+    expect(chosen, 1);
     expect(tester.takeException(), isNull);
   });
 }

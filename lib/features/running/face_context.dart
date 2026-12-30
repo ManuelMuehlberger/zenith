@@ -78,21 +78,14 @@ class FaceContext {
   /// The new best of the running break.
   final BreakBest? best;
 
-  /// The set that has the fields: the corrected one, else the first open one,
-  /// else the last one, which can then be corrected.
-  SessionSet? activeSet(SessionExercise exercise) =>
-      controller.activeSet(exercise) ?? exercise.sets.lastOrNull;
-
-  /// An explicit correction still needs a way back to the next open set.
-  bool needsButton(SessionExercise exercise, SessionSet set) =>
-      set.logged == null ||
-      controller.correctingIn(exercise) != null ||
-      controller.session.draftOf(set) != null;
+  /// A logged set needs saving only once its values were changed.
+  bool needsButton(SessionSet set) =>
+      set.logged == null || controller.session.draftOf(set) != null;
 
   /// How [set] would be opened now.
   OpenRow rowOf(SessionExercise exercise, SessionSet set) => (
     setId: set.id,
-    up: activeSet(exercise)?.id == set.id,
+    up: controller.activeSet(exercise)?.id == set.id,
     logged: set.logged != null,
   );
 

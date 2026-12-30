@@ -27,17 +27,36 @@ double _share(WidgetTester tester) => tester
     .share;
 
 void main() {
-  testWidgets('a finished set only needs saving while changed', (tester) async {
+  testWidgets('a logged set is a closed row, which a tap opens', (
+    tester,
+  ) async {
     final page = await _rowing(tester);
     await page.tap('Start');
     await page.pass(const Duration(seconds: 45));
     await page.tap('Done');
     await page.tap('Rowing machine');
-    expect(find.text('Save set 1'), findsNothing);
+
+    expect(find.bySemanticsLabel('Level'), findsNothing);
+    expect(find.textContaining('Goal', findRichText: true), findsNothing);
     final semantics = tester.ensureSemantics();
+
+    await page.tap('Edit set 1');
+    expect(find.text('Save set 1'), findsNothing);
     tester.semantics.increase(find.semantics.byLabel('Level'));
     await tester.pumpAndSettle();
     expect(find.text('Save set 1'), findsOneWidget);
+    await page.tap('Edit set 1');
+
+    expect(find.bySemanticsLabel('Level'), findsNothing);
+    expect(find.text('Save set 1'), findsNothing);
+    expect(page.logged('Rowing machine').single.level, 5);
+
+    await page.tap('Edit set 1');
+    tester.semantics.increase(find.semantics.byLabel('Level'));
+    await tester.pumpAndSettle();
+    await page.tap('Save set 1');
+    expect(page.logged('Rowing machine').single.level, 6);
+    expect(find.bySemanticsLabel('Level'), findsNothing);
     semantics.dispose();
   });
 

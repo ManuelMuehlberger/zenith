@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/profile.dart';
+import 'package:zenith/domain/plan.dart';
 import 'package:zenith/features/running/card_shell.dart';
 import 'package:zenith/features/running/cardio_face.dart';
 import 'package:zenith/features/running/workout_row.dart';
@@ -46,6 +47,76 @@ void main() {
     expect(find.bySemanticsLabel('Move Lateral raise'), findsOneWidget);
     await expectAccessibleTargets(tester);
   });
+
+  testWidgets('a row with some sets logged has a dot for each', (tester) async {
+    final page = await Running.pump(tester);
+    final semantics = tester.ensureSemantics();
+    await page.tap('Lateral raise');
+
+    // None for a finished one or an untouched one.
+    final dots = tester.widget<SetDots>(find.byType(SetDots));
+    expect((dots.done, dots.total), (1, 3));
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Overhead press')).value,
+      endsWith(', 1 of 3 done'),
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('a resting row has no dots', (tester) async {
+    final page = await Running.pump(tester, resting: true);
+    await page.tap('Lateral raise');
+
+    expect(find.byType(SetDots), findsNothing);
+  });
+
+  for (final (sets, even, dotted) in [
+    (8, true, true),
+    (8, false, false),
+    (12, true, false),
+  ]) {
+    testWidgets('$sets sets, even $even, narrow with large text', (
+      tester,
+    ) async {
+      final page = await Running.pump(
+        tester,
+        size: const Size(360, 800),
+        textScale: 2,
+        prepare: (stores) async {
+          final press = stores.session.current!.exercises[1];
+          for (var i = press.sets.length; i < sets; i++) {
+            await stores.session.addSet(press.id);
+          }
+          if (!even) return;
+          const entry = SetEntry.strength(reps: 10, kg: 40);
+          final now = stores.session.current!.exercises[1].sets;
+          await stores.session.correctSet(press.id, now.first.id, entry);
+          for (final set in now.skip(1)) {
+            await stores.session.changeSet(press.id, set.id, entry);
+          }
+        },
+      );
+      // Overhead press is then the row right above the card.
+      await page.stores.session.selectExercise(
+        page.named('Incline dumbbell').id,
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final row = find.byWidgetPredicate(
+        (w) => w is WorkoutRow && w.exercise.exercise.name == 'Overhead press',
+      );
+      Finder inRow(Finder of) => find.descendant(of: row, matching: of);
+      if (dotted) {
+        final dots = tester.getRect(inRow(find.byType(SetDots)));
+        expect(dots.width, 13.0 * sets - 4);
+        expect(dots.right, lessThan(tester.getRect(row).right - 48));
+      } else {
+        expect(inRow(find.byType(SetDots)), findsNothing);
+        expect(inRow(find.text('1 of $sets done')), findsOneWidget);
+      }
+    });
+  }
 
   testWidgets('a closed row with a clock is tall, dark and has the lines', (
     tester,

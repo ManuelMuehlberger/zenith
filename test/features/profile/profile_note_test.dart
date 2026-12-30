@@ -26,6 +26,28 @@ void main() {
     expect(find.text('Backup restored'), findsNothing);
   });
 
+  testWidgets('can be taken back', (tester) async {
+    late NavigatorState navigator;
+    var undos = 0;
+    await pumpZ(
+      tester,
+      Builder(
+        builder: (context) {
+          navigator = Navigator.of(context);
+          return const SizedBox.shrink();
+        },
+      ),
+    );
+    noteOn(navigator, '3 workouts are back', onUndo: () => undos++);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+
+    expect(undos, 1);
+    expect(find.text('3 workouts are back'), findsNothing);
+  });
+
   testWidgets('does nothing once the app is gone', (tester) async {
     late NavigatorState navigator;
     await pumpZ(

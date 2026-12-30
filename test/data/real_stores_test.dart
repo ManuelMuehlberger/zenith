@@ -177,6 +177,20 @@ void main() {
     expect(reported, 1);
   });
 
+  test('reading what was added leaves the running workout alone', () async {
+    final stores = await openStores();
+    await saveProfile(stores);
+    await stores.session.start(await savedPlan(stores, 'Push'));
+    final running = stores.session.current;
+    await writeWorkout(stores, 'old', DateTime(2026, 12, 1));
+
+    await stores.loadAdded();
+
+    expect(stores.history.workouts.single.id, 'old');
+    expect(stores.session.current!.id, running!.id);
+    expect(stores.session.current!.startedAt, running.startedAt);
+  });
+
   test('there are debug tools only when they are given', () async {
     final stores = await openStores();
     expect(stores.debug, isNull);

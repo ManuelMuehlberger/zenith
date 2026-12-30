@@ -56,15 +56,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   void _save() => unawaited(saveBackup(_stores!.backup, Navigator.of(context)));
 
-  void _restore() {
-    final store = _stores!.backup;
-    if (backupRunning(store)) return;
-    final navigator = Navigator.of(context);
-    showRestoreSheet(
-      context,
-      onChoose: () => unawaited(restoreBackup(store, navigator)),
-    );
-  }
+  void _restore() => unawaited(restoreBackup(_stores!, Navigator.of(context)));
 
   /// Null while there is nothing that could be lost.
   String? get _lastBackup {

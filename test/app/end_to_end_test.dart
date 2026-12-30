@@ -371,7 +371,13 @@ void main() {
 
       await _tap(tester, find.bySemanticsLabel('Profile and settings'));
       await _tap(tester, find.text('Restore a backup'));
-      await _tap(tester, find.text('Choose file'));
+      await _until(
+        tester,
+        () => tester.any(find.text('1 workout comes back')),
+        reason: 'the backup was not compared',
+      );
+      await _tap(tester, find.text('Replace everything instead'));
+      await _tap(tester, find.text('Replace everything'));
       await _until(
         tester,
         () => tester.any(find.text('Sam')),

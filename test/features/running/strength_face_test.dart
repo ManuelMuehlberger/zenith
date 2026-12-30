@@ -6,6 +6,8 @@ import 'package:zenith/domain/cover.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/features/running/card_face.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
+import 'package:zenith/ui/controls.dart';
+import 'package:zenith/ui/training/number_field.dart';
 
 import '../../helpers/gold.dart';
 import '../../helpers/redesign_checks.dart';
@@ -39,6 +41,7 @@ void main() {
     final page = await Running.pump(tester);
     await page.tap('Bench press');
     final semantics = tester.ensureSemantics();
+    await page.tap('Edit set 4');
     tester.semantics.increase(find.semantics.byLabel('Reps'));
     await tester.pumpAndSettle();
     await page.tap('Save set 4');
@@ -90,6 +93,32 @@ void main() {
     expect(page.stores.session.rest, isNull);
     expect(find.text('Log set 2'), findsOneWidget);
     semantics.dispose();
+  });
+
+  testWidgets('an open logged set saves only after a change', (tester) async {
+    final page = await Running.pump(tester);
+    final semantics = tester.ensureSemantics();
+
+    await page.tap('Edit set 1');
+
+    expect(find.byType(ZButton), findsNothing);
+    await page.tap('Edit set 1');
+    expect(find.text('Log set 2'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('a finished card with little room fits', (tester) async {
+    final page = await Running.pump(
+      tester,
+      size: const Size(360, 560),
+      textScale: 2,
+    );
+    await page.stores.session.selectExercise(page.named('Bench press').id);
+    await tester.pumpAndSettle();
+
+    expect(page.openName, 'Bench press');
+    expect(tester.takeException(), isNull);
+    expect(find.byType(NumberField), findsNothing);
   });
 
   testWidgets('sets that do not fit fold and unfold', (tester) async {
