@@ -63,6 +63,20 @@ void main() {
     expect(places.rows, [for (final top in standing.rows) top - 40]);
   });
 
+  test('a raised card stands higher, and the row above with it', () {
+    const raised = WindowShape(
+      cards: [400, 300, 190],
+      rowSlot: 68,
+      addSlot: 56,
+      raised: [0, 20],
+    );
+    final places = WindowPlaces.at(raised, 2);
+
+    expect((places.cardTop, places.cardHeight), (restTop(68) - 20, 300));
+    expect(places.rows[0], places.cardTop - 68);
+    expect(WindowPlaces.at(raised, 1).cardTop, firstTop);
+  });
+
   test('a row with a clock is taller only away from the card', () {
     const tall = WindowShape(
       cards: [400, 300, 190],

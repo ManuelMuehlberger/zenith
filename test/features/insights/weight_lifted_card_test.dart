@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/insights.dart';
+import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
+import 'package:zenith/domain/session.dart';
 import 'package:zenith/domain/wording.dart';
 import 'package:zenith/features/insights/weight_lifted_card.dart';
 
@@ -14,6 +16,13 @@ RawImage _picture(WidgetTester tester) => tester.widget(find.byType(RawImage));
 
 double _height(WidgetTester tester) =>
     tester.getSize(find.byType(WeightLiftedCard)).height;
+
+const _assisted = ExerciseInfo(
+  id: 'assisted-pull-up',
+  name: 'Assisted pull-up',
+  kind: ExerciseKind.strength,
+  equipment: Equipment.machine,
+);
 
 void main() {
   testWidgets('shows the unit and says the whole number', (tester) async {
@@ -81,6 +90,26 @@ void main() {
     expect(find.byType(WeightLiftedCard), findsNothing);
     await pumpInsights(tester, stores: sampleStores(SampleVariant.empty));
     expect(find.byType(WeightLiftedCard), findsNothing);
+  });
+
+  testWidgets('no card for a workout of assisted pull-ups only', (
+    tester,
+  ) async {
+    final stores = sampleStores(SampleVariant.empty);
+    await stores.session.startEmpty();
+    await stores.session.addExercise(_assisted);
+    await stores.session.logSet(
+      stores.session.current!.exercises.single.id,
+      const SetEntry.strength(reps: 10, kg: 20),
+    );
+    await stores.session.finish(const FinishDetails(minutes: 30));
+    final data = read(Timeframe.days7, stores);
+
+    expect(data.workouts.single.totalKg, 0);
+    expect(WeightLiftedCard.of(data), isNull);
+    await pumpInsights(tester, stores: stores);
+    expect(find.byType(WeightLiftedCard), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('no card when nothing was lifted', (tester) async {

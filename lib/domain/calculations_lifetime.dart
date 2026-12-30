@@ -96,10 +96,7 @@ class _Workout {
       if (done.exercise.kind == ExerciseKind.cardio) continue;
       final counted = countedSets(done.sets);
       sets += counted.length;
-      var own = 0.0;
-      for (final set in counted) {
-        own += set.reps * set.kg;
-      }
+      final own = done.totalKg;
       kg += own;
       final shares = [
         for (final layer in MountainLayer.values)

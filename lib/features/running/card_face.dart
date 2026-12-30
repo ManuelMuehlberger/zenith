@@ -18,6 +18,7 @@ class CardFace {
     required this.content,
     this.button,
     this.reveal = 0,
+    this.least = 0,
     this.fill,
   });
 
@@ -35,6 +36,9 @@ class CardFace {
 
   /// Where the content must be visible when it does not fit and is scrolled.
   final double reveal;
+
+  /// The height the card needs to show the open set whole.
+  final double least;
 
   double get height => head + body + foot;
 }

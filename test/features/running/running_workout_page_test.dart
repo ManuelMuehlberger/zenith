@@ -1,17 +1,20 @@
-import 'package:zenith/features/running/running_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/exercise.dart';
+import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/domain/stores.dart';
-import 'package:zenith/features/exercises/exercise_info_page.dart';
 import 'package:zenith/features/exercises/exercise_hero.dart';
+import 'package:zenith/features/exercises/exercise_info_page.dart';
 import 'package:zenith/features/running/break_face.dart';
+import 'package:zenith/features/running/card_face.dart';
 import 'package:zenith/features/running/keep_awake.dart';
+import 'package:zenith/features/running/running_controller.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
 import 'package:zenith/features/running/set_fields.dart';
 import 'package:zenith/features/running/value_panel.dart';
+import 'package:zenith/features/running/workout_window.dart';
 import 'package:zenith/ui/icons.dart';
 import 'package:zenith/ui/training.dart';
 
@@ -20,7 +23,105 @@ import 'running_harness.dart';
 
 const _longName = 'Single arm cable lateral raise with a very long name indeed';
 
+/// A new workout with the first exercise of [plan], or with [cardio], in
+/// place of the running one.
+Future<void> Function(SampleStores) _fresh({int? sets, bool cardio = false}) =>
+    (stores) async {
+      await stores.session.discard();
+      final plan = stores.plans.plans.first;
+      if (cardio) {
+        final rowing = catalogue(stores, 'Rowing machine');
+        return stores.session.start(cardioPlan(rowing));
+      }
+      final first = plan.exercises.first;
+      await stores.session.start(
+        WorkoutPlan(
+          id: plan.id,
+          name: plan.name,
+          style: plan.style,
+          color: plan.color,
+          exercises: [
+            PlannedExercise(
+              id: first.id,
+              exercise: first.exercise,
+              restSeconds: first.restSeconds,
+              sets: [
+                for (var i = 0; i < (sets ?? first.sets.length); i++)
+                  first.sets.first,
+              ],
+            ),
+            ...plan.exercises.skip(1),
+          ],
+        ),
+      );
+    };
+
+/// All of [finder] shows in the content of the card, above the button.
+void _expectWhole(WidgetTester tester, Finder finder) {
+  final view = tester.getRect(
+    find.descendant(
+      of: find.byType(FaceView),
+      matching: find.byType(SingleChildScrollView),
+    ),
+  );
+  final part = tester.getRect(finder);
+  expect(part.top, greaterThanOrEqualTo(view.top - 0.5));
+  expect(part.bottom, lessThanOrEqualTo(view.bottom + 0.5));
+}
+
 void main() {
+  for (final (size, padding) in const [
+    (Size(390, 844), FakeViewPadding(top: 47, bottom: 34)),
+    (Size(360, 740), FakeViewPadding(top: 24, bottom: 48)),
+  ]) {
+    for (final scale in [1.0, 1.95, 2.0]) {
+      for (final (name, sets, cardio) in const [
+        ('with a best and last time', null, false),
+        ('with one set', 1, false),
+        ('with five sets', 5, false),
+        ('for cardio', null, true),
+      ]) {
+        testWidgets('at $scale on ${size.width} the open set is whole $name', (
+          tester,
+        ) async {
+          tester.view.padding = padding;
+          await Running.pump(
+            tester,
+            size: size,
+            textScale: scale,
+            prepare: _fresh(sets: sets, cardio: cardio),
+          );
+
+          if (cardio) {
+            _expectWhole(tester, find.bySemanticsLabel('Time, type it in'));
+            _expectWhole(
+              tester,
+              find.textContaining('Goal ', findRichText: true),
+            );
+          } else {
+            _expectWhole(tester, find.byKey(const ValueKey('active')));
+          }
+          // At normal size the large cover is as large as ever.
+          if (scale == 1 && !cardio) {
+            final window = tester.widget<WorkoutWindow>(
+              find.byType(WorkoutWindow),
+            );
+            expect(window.titles.cover, 148);
+          }
+        });
+      }
+
+      testWidgets('at $scale on ${size.width} a later open set is whole', (
+        tester,
+      ) async {
+        tester.view.padding = padding;
+        await Running.pump(tester, size: size, textScale: scale);
+
+        _expectWhole(tester, find.byKey(const ValueKey('active')));
+      });
+    }
+  }
+
   testWidgets('logs a whole workout with one tap per set', (tester) async {
     final page = await Running.pump(tester);
     var taps = 0;

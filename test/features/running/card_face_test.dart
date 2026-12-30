@@ -15,6 +15,8 @@ void main() {
     );
 
     expect(face.height, 356);
+    // Without an open set there is nothing it must show.
+    expect(face.least, 0);
   });
 
   testWidgets('the name has its options, a large enough target', (

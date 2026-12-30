@@ -5,6 +5,7 @@ import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
+import '../../ui/text_scale.dart';
 
 /// `Quads, barbell`, `Cardio, machine`, or `Barbell` without a known muscle.
 String exerciseLine(ExerciseInfo exercise) {
@@ -35,6 +36,9 @@ class ExerciseRow extends StatelessWidget {
   final VoidCallback? onInfo;
 
   static const double _height = 68;
+
+  /// A little above 130%, up to which names have two lines.
+  static const _usualScale = 1.35;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -68,7 +72,8 @@ class ExerciseRow extends StatelessWidget {
                 children: [
                   Text(
                     exercise.name,
-                    maxLines: 2,
+                    // With large text two lines end before the variants differ.
+                    maxLines: textScaleOf(context) > _usualScale ? 4 : 2,
                     overflow: TextOverflow.ellipsis,
                     style: ZText.name.copyWith(
                       color: onTap == null ? context.z.inkSoft : context.z.ink,

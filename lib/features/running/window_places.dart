@@ -21,6 +21,7 @@ class WindowShape {
     this.coverSpace = 0,
     this.lift = 0,
     this.taller = const [],
+    this.raised = const [],
   });
 
   /// The height of the card for each exercise, and for "All sets done" after
@@ -33,6 +34,10 @@ class WindowShape {
   /// How much taller each exercise row is than [rowSlot] while it is away from
   /// the card. In the card it is not.
   final List<double> taller;
+
+  /// How far each card stands higher than the others, over the row above it,
+  /// so that its open set fits.
+  final List<double> raised;
 
   /// The height of "Add exercise".
   final double addSlot;
@@ -50,7 +55,9 @@ class WindowShape {
       ? addSlot
       : rowSlot + (i < taller.length ? taller[i] * min(1, away) : 0);
 
-  double _top(int i) => i == 0 ? firstTop : restTop(_slot(i - 1, 1));
+  double _top(int i) =>
+      (i == 0 ? firstTop : restTop(_slot(i - 1, 1))) -
+      (i < raised.length ? raised[i] : 0);
 }
 
 /// The top of the card while a row is above it.

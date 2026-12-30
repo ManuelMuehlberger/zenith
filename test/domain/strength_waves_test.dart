@@ -147,4 +147,40 @@ void main() {
     // It began before the timeframe.
     expect(rests(before, Timeframe.weeks4), hasLength(waveSteps + 1));
   });
+
+  test('all rest only where each one that has begun rests', () {
+    Set<int> rests(List<List<int>> each) {
+      final list = [
+        for (final (i, ago) in each.indexed) strength('e$i', ago: ago),
+      ];
+      return allRestSteps(list, _span(list, Timeframe.all));
+    }
+
+    final weekly = [for (var ago = 420; ago >= 315; ago -= 7) ago];
+    final paused = [...weekly, 105, 98];
+    final alone = rests([paused]);
+    expect(
+      alone,
+      restSteps(
+        strength('a', ago: paused),
+        _span([strength('a', ago: paused)], Timeframe.all),
+      ),
+    );
+    // One that went on fills the break.
+    expect(
+      rests([
+        paused,
+        [for (var ago = 420; ago >= 0; ago -= 7) ago],
+      ]),
+      isEmpty,
+    );
+    // One that began only afterwards takes nothing from it.
+    expect(
+      rests([
+        paused,
+        [105, 98],
+      ]).where((step) => step < 60),
+      [for (var step = 22; step < 60; step++) step],
+    );
+  });
 }

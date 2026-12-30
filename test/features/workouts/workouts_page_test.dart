@@ -1,6 +1,7 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/app/app_shell.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/session.dart';
@@ -15,6 +16,7 @@ import 'package:zenith/features/workouts/workout_card.dart';
 import 'package:zenith/features/workouts/workouts_page.dart';
 import 'package:zenith/ui/cover.dart';
 import 'package:zenith/ui/first_workout.dart';
+import 'package:zenith/ui/navigation.dart';
 import 'package:zenith/ui/surfaces.dart';
 
 import '../../helpers/redesign_checks.dart';
@@ -49,7 +51,167 @@ class _NoStart extends ChangeNotifier implements SessionStore {
   Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// [count] exercises, taken from all sample workouts in turn.
+List<PlannedExercise> _exercises(int count) {
+  final all = [
+    for (final plan in sampleStores().plans.plans) ...plan.exercises,
+  ];
+  return [for (var i = 0; i < count; i++) all[i % all.length]];
+}
+
+/// Three workouts, of which the one at [at] has [exercises] or is the
+/// ready-made Leg day. With [folder] they are all in one.
+Future<(SampleStores, String)> _threeWorkouts({
+  required int at,
+  int? exercises,
+  bool running = false,
+  bool folder = false,
+}) async {
+  final stores = sampleStores(
+    running ? SampleVariant.running : SampleVariant.full,
+  );
+  for (final plan in [...stores.plans.plans]) {
+    await stores.plans.deletePlan(plan.id);
+  }
+  for (final old in [...stores.plans.folders]) {
+    await stores.plans.removeFolder(old.id);
+  }
+  final folderId = folder
+      ? (await stores.plans.createFolder('Trips')).id
+      : null;
+  if (exercises == null) {
+    await stores.plans.addStarter(StarterPlan.pushPullLegs);
+    final ready = [...stores.plans.plans];
+    final leg = ready.removeLast();
+    ready.insert(at, leg);
+    for (final plan in ready) {
+      await stores.plans.movePlan(plan.id, folderId: folderId);
+    }
+    return (stores, leg.id);
+  }
+  late String long;
+  for (var i = 0; i < 3; i++) {
+    final plan = await addPlan(stores, 'Workout $i', folderId: folderId);
+    if (i != at) continue;
+    long = plan.id;
+    await stores.plans.savePlan(
+      WorkoutPlan(
+        id: plan.id,
+        name: plan.name,
+        style: plan.style,
+        color: plan.color,
+        folderId: folderId,
+        exercises: _exercises(exercises),
+      ),
+    );
+  }
+  return (stores, long);
+}
+
+/// Opens the card of the workout [id] and scrolls the page to its end.
+Future<void> _openAndScrollToEnd(WidgetTester tester, String id) async {
+  final card = find.byKey(ValueKey(id));
+  if (find
+      .descendant(of: card, matching: control('Start workout'))
+      .evaluate()
+      .isEmpty) {
+    final head = find
+        .descendant(of: card, matching: find.byType(WorkoutCover))
+        .first;
+    await tester.ensureVisible(head);
+    await tester.pumpAndSettle();
+    await tester.tap(head);
+    await tester.pumpAndSettle();
+  }
+  final position = tester
+      .state<ScrollableState>(
+        find
+            .descendant(
+              of: find.byType(WorkoutsPage),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      )
+      .position;
+  position.jumpTo(position.maxScrollExtent);
+  await tester.pumpAndSettle();
+}
+
+/// Start workout and Edit show in full.
+void _expectButtons() {
+  for (final label in ['Start workout', 'Edit']) {
+    for (final edge in [Alignment.topCenter, Alignment.bottomCenter]) {
+      // Just inside the button, its edge itself is not part of it.
+      final at = Alignment(0, edge.y * 0.9);
+      expect(control(label).hitTestable(at: at), findsOneWidget, reason: label);
+    }
+  }
+}
+
 void main() {
+  for (final (name, exercises, scale) in [
+    ('11 exercises', 11, 1.0),
+    ('19 exercises', 19, 1.0),
+    ('Leg day at 130%', null, 1.3),
+    ('Leg day at 200%', null, 2.0),
+  ]) {
+    for (final at in [0, 1, 2]) {
+      testWidgets('the end of the scroll shows the buttons, $name, card $at', (
+        tester,
+      ) async {
+        final (stores, id) = await _threeWorkouts(at: at, exercises: exercises);
+        await pumpWorkouts(tester, stores: stores, textScale: scale);
+        await _openAndScrollToEnd(tester, id);
+
+        _expectButtons();
+        await tester.tap(control('Edit'));
+        await tester.pumpAndSettle();
+        expect(tester.widget<PlanPage>(find.byType(PlanPage)).planId, id);
+
+        await tap(tester, 'Back');
+        await _openAndScrollToEnd(tester, id);
+        await tester.tap(control('Start workout'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(stores.session.current?.planId, id);
+      });
+
+      testWidgets('and above the running bar, $name, card $at', (tester) async {
+        final (stores, id) = await _threeWorkouts(
+          at: at,
+          exercises: exercises,
+          running: true,
+        );
+        await pumpZ(tester, const AppShell(), stores: stores, textScale: scale);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Workouts').last);
+        await tester.pumpAndSettle();
+        await _openAndScrollToEnd(tester, id);
+
+        expect(find.byType(ZRunningBar), findsOneWidget);
+        _expectButtons();
+        await tester.tap(control('Edit'));
+        await tester.pumpAndSettle();
+        expect(tester.widget<PlanPage>(find.byType(PlanPage)).planId, id);
+      });
+    }
+  }
+
+  testWidgets('the end of the scroll shows the buttons inside a folder', (
+    tester,
+  ) async {
+    final (stores, id) = await _threeWorkouts(
+      at: 1,
+      exercises: 19,
+      folder: true,
+    );
+    await pumpWorkouts(tester, stores: stores);
+    await tap(tester, 'Trips, 3 workouts');
+    await _openAndScrollToEnd(tester, id);
+
+    _expectButtons();
+  });
+
   testWidgets('shows the stack, the folders and the tiles', (tester) async {
     await pumpWorkouts(tester);
 

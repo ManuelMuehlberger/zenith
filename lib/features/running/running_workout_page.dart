@@ -13,6 +13,7 @@ import '../../theme/zenith_tokens.dart';
 import '../../ui/close_layer.dart';
 import '../../ui/surfaces.dart';
 import '../../ui/training.dart';
+import 'card_sizes.dart';
 import 'face_context.dart';
 import 'finish_sheets.dart';
 import 'keep_awake.dart';
@@ -24,6 +25,7 @@ import 'running_header.dart';
 import 'title_overlay.dart';
 import 'value_panel.dart';
 import 'way_back.dart';
+import 'window_faces.dart';
 import 'window_motion.dart';
 import 'workout_window.dart';
 
@@ -316,8 +318,7 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage>
                 maxWidth: ZSize.maxContentWidth,
               ),
               child: LayoutBuilder(
-                builder: (context, box) =>
-                    _page(context, workout, box.maxHeight),
+                builder: (context, box) => _page(context, workout, box.biggest),
               ),
             ),
           ),
@@ -326,10 +327,21 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage>
     ),
   );
 
-  Widget _page(BuildContext context, RunningWorkout workout, double height) {
+  TitleSizes _titles(BuildContext context, RunningWorkout workout, Size size) {
+    final first = workout.exercises.firstOrNull;
+    final sizes = CardSizes(context, cardWidth: size.width - 2 * ZSize.margin);
+    return TitleSizes(
+      context,
+      height: size.height,
+      card: first == null ? 0 : leastCard(sizes, _controller!, first),
+      bottom: cardBelow + MediaQuery.paddingOf(context).bottom,
+    );
+  }
+
+  Widget _page(BuildContext context, RunningWorkout workout, Size size) {
     final controller = _controller!;
     final motion = _motion!;
-    final titles = TitleSizes(context, height: height);
+    final titles = _titles(context, workout, size);
     // The large cover comes out as long as no set is logged.
     final first = _seen!.logged.isEmpty && titles.cover > 0 ? 0 : 1;
     if (motion.aim < first) motion.jumpTo(first);

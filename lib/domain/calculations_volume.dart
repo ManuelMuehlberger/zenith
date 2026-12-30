@@ -207,7 +207,7 @@ class _Tally {
     final sets = countedSets(done.sets);
     final amount = unit == VolumeUnit.reps
         ? repsOf(sets).toDouble()
-        : _kilograms(sets);
+        : done.totalKg;
     for (final MapEntry(key: group, value: amounts) in blocks.entries) {
       amounts[block] += amount * muscleShare(done.exercise, group);
     }
@@ -222,11 +222,8 @@ class _Tally {
     tally
       ..seen(block, start)
       ..reps += repsOf(countedSets(done.sets))
-      ..kg += _kilograms(countedSets(done.sets));
+      ..kg += done.totalKg;
   }
-
-  double _kilograms(List<SetEntry> sets) =>
-      sets.fold(0, (sum, set) => sum + set.reps * set.kg);
 
   VolumeAmount amount(Muscle? of, {required bool compares}) {
     final amounts = blocks[of]!;

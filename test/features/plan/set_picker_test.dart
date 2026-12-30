@@ -1,23 +1,31 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
+import 'package:zenith/domain/wording.dart';
 import 'package:zenith/ui/training.dart';
 
+import '../../helpers/weight_taps.dart';
 import 'plan_harness.dart';
 
-/// Push day with the exercise [name] alone, its three sets of 8 at 20 kg, and
+/// Push day with the exercise [name] alone, its three sets of 8 at [kg], and
 /// its sheet with the second set open and the weight picker over it.
-Future<void> _picker(
+Future<SampleStores> _picker(
   WidgetTester tester,
   String name, {
   WeightUnit unit = WeightUnit.kg,
+  double kg = 20,
 }) async {
   final stores = sampleStores();
   if (unit == WeightUnit.lb) await usePounds(stores);
   final plan = pushDayOf(stores);
-  final info = stores.exercises.all.firstWhere((e) => e.name == name);
+  var info = stores.exercises.all.firstWhere((e) => e.name == name);
+  if (name == 'Leg press') {
+    await stores.exercises.setLoadsPlates(info.id, true);
+    info = stores.exercises.byId(info.id)!;
+  }
   await stores.plans.savePlan(
     WorkoutPlan(
       id: plan.id,
@@ -30,7 +38,7 @@ Future<void> _picker(
           exercise: info,
           way: WeightWay.fixed,
           restSeconds: 90,
-          sets: List.filled(3, const SetEntry.strength(reps: 8, kg: 20)),
+          sets: List.filled(3, SetEntry.strength(reps: 8, kg: kg)),
         ),
       ],
     ),
@@ -47,9 +55,29 @@ Future<void> _picker(
   );
   await tester.tapAt(field.centerLeft + const Offset(30, 0));
   await tester.pumpAndSettle();
+  return stores;
 }
 
 void main() {
+  for (final tap in weightTaps) {
+    testWidgets('one tap on ${tap.exercise} plans ${tap.to} ${tap.unit.name}', (
+      tester,
+    ) async {
+      final stores = await _picker(
+        tester,
+        tap.exercise,
+        unit: tap.unit,
+        kg: tap.from / weightIn(1, tap.unit),
+      );
+
+      await tap.make(tester);
+      await stored(tester);
+
+      final set = pushDayOf(stores).exercises.single.sets[1];
+      expect(set.kg, closeTo(tap.to / weightIn(1, tap.unit), 1e-9));
+    });
+  }
+
   testWidgets('pounds step by pounds', (tester) async {
     await _picker(tester, 'Bench press', unit: WeightUnit.lb);
 
