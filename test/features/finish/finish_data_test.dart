@@ -9,6 +9,13 @@ import 'package:zenith/features/finish/finish_data.dart';
 import '../../helpers/gold.dart';
 import 'finish_harness.dart';
 
+const _assisted = ExerciseInfo(
+  id: 'assisted-pull-up',
+  name: 'Assisted pull-up',
+  kind: ExerciseKind.strength,
+  equipment: Equipment.machine,
+);
+
 void main() {
   test('reads the running workout once', () {
     final stores = SampleStores(
@@ -83,6 +90,22 @@ void main() {
     );
 
     expect(FinishData.read(stores)!.liftedAfter(1), isNull);
+  });
+
+  test('says nothing about weight where all of it was help', () async {
+    final stores = SampleStores(variant: SampleVariant.full);
+    await stores.session.startEmpty();
+    await stores.session.addExercise(_assisted);
+    final exercise = stores.session.current!.exercises.single;
+    await stores.session.logSet(
+      exercise.id,
+      const SetEntry.strength(reps: 10, kg: 20),
+    );
+
+    final data = FinishData.read(stores)!;
+
+    expect(data.workout.setCount, 1);
+    expect(data.liftedAfter(1), isNull);
   });
 
   test('names the great jump and its piece of the cover', () {

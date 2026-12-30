@@ -21,10 +21,11 @@ LiftLayout _layout(
   double width = 330,
   double scale = 1,
   int? breakDays,
+  DateTime? on,
 }) => LiftLayout(
   points: points,
   breakDays: breakDays,
-  today: today,
+  today: on ?? today,
   size: Size(width, 184),
   shown: shown ?? points.length - 1,
   picked: picked,
@@ -106,6 +107,21 @@ void main() {
 
     expect(layout.months.single.text, 'Dec');
     expect(layout.months.single.rect.center.dx, closeTo(165, 1));
+  });
+
+  test('writes the month of a first workout, also late in a year', () {
+    for (final (day, month) in [
+      (DateTime(2026, 12, 29), 'Dec'),
+      (DateTime(2026, 12, 30), 'Dec'),
+      (DateTime(2026, 12, 31), 'Dec'),
+      (DateTime(2027, 2, 14), 'Feb'),
+    ]) {
+      final layout = _layout([
+        LiftPoint(date: day, step: 40, inFrame: true),
+      ], on: day);
+
+      expect(layout.months.single.text, month, reason: '$day');
+    }
   });
 
   test('puts the dot on the stairs where there is no line', () {

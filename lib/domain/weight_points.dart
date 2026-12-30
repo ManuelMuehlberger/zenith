@@ -71,7 +71,9 @@ class WeightWindow {
     if (before.date.isBefore(start)) start = before.date;
     final resting = [
       for (final rest in breaks)
-        if (!rest.from.isBefore(start) && !rest.to.isAfter(end)) rest.days,
+        // By days, as a break that still runs ends at a time of today.
+        if (!rest.from.isBefore(start) && daysBetween(rest.to, end) >= 0)
+          rest.days,
     ].fold(0, (sum, days) => sum + days);
     final count = entries
         .where((e) => !e.date.isBefore(start) && !e.date.isAfter(end))
