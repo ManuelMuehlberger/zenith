@@ -135,7 +135,7 @@ Archivo, one variable font, bundled with the app. "Wide" is width 118 at weight 
 - **TY1** Only these roles are used. The only other sizes are the number in a medal (scales with the medal) and the weekly goal at first start (88 wide).
 - **TY2** The drawings contain a few odd sizes. Build them like this: weight in the weight sheet 40, not 44; numbers in the reps sheet `heading`; plate numbers `label`.
 - **TY3** Numbers that change in place use tabular figures, so nothing jumps.
-- **TY4** Names wrap to two lines, then end with "…", in the half-width tiles on Home to three. Numbers and units never wrap or get cut. When space is short, the name gives way.
+- **TY4** Names wrap to two lines, then end with "…", in the half-width tiles on Home to three. In the list of exercises they take up to four with text above 130%, so that variants can be told apart. Numbers and units never wrap or get cut. When space is short, the name gives way.
 - **TY5** Page titles and names are sentence case. Nothing is all caps.
 
 **Large text.** The system text size is respected up to 200%. Above that the text of the whole app stays at 200%, also in sheets, notes and dialogs.
