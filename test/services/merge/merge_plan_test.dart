@@ -355,6 +355,25 @@ void main() {
     expect(plan.contents.ownExercises, 1);
   });
 
+  test('a renamed own exercise takes the older workouts with it', () {
+    final phone = Data()
+      ..exercise('custom-row', 'Seal row')
+      ..workout('w1', slugs: ['custom-row']);
+    final backup = Data()
+      ..exercise('custom-row', 'Row')
+      ..workout('w1', slugs: ['custom-row'])
+      ..workout('w2', slugs: ['custom-row']);
+
+    final plan = planMerge(phone: phone.rows, backup: backup.rows);
+
+    expect(byId(plan.added, 'Exercise'), isEmpty);
+    expect(
+      byId(plan.added, 'WorkoutExercise')['w2-e0']!['exerciseSlug'],
+      'custom-row',
+    );
+    expect(plan.contents.changed, 0);
+  });
+
   group('body weights', () {
     final day = DateTime(2026, 3, 4);
 

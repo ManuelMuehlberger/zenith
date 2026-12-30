@@ -39,6 +39,35 @@ Object _said(Rows rows, Row workout) {
   ];
 }
 
+/// [backup] with the names that the phone has given its own exercises since. An
+/// entry that both have, with the same slug, says that they are the same.
+Rows _renamed(Rows backup, Rows phone) {
+  final entries = {
+    for (final row in phone['WorkoutExercise']!)
+      (row['id'], row['exerciseSlug']),
+  };
+  final shared = {
+    for (final row in backup['WorkoutExercise']!)
+      if (entries.contains((row['id'], row['exerciseSlug'])))
+        row['exerciseSlug'],
+  };
+  Row nameOf(Row row) {
+    final here = phone['Exercise']!.where(
+      (own) =>
+          shared.contains(row['slug']) &&
+          own['slug'] == row['slug'] &&
+          own['type'] == row['type'] &&
+          own['isCustom'] == 1,
+    );
+    return here.isEmpty ? row : {...row, 'name': here.first['name']};
+  }
+
+  return {
+    ...backup,
+    'Exercise': [for (final row in backup['Exercise']!) nameOf(row)],
+  };
+}
+
 List<Object> _switches(Rows rows, Object? workout) {
   Object? name(Object? slug) {
     final row = rows['Exercise']!.where((row) => row['slug'] == slug);
@@ -85,7 +114,7 @@ void main() {
     final picturesBefore = harness.pictures();
 
     final file = await openDatabase(harness.picked!, singleInstance: false);
-    final inBackup = await readRows(file);
+    final inBackup = _renamed(await readRows(file), rowsBefore);
     await file.close();
     final picked = (await harness.service.openBackup())!;
     final contents = picked.contents;

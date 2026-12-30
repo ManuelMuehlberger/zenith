@@ -1,11 +1,18 @@
 import 'merge_rows.dart';
 
 /// Which exercise of the phone each one of a backup is, and which ones the
-/// phone lacks. An own one is the same if name and kind are the same: sets of
-/// reps would not show under a cardio exercise.
+/// phone lacks. An own one is the same if name and kind are the same, and also
+/// if it was renamed since: sets of reps would not show under a cardio exercise.
 // policy: allow-public-api a part of adding a backup.
 class ExerciseMerge {
-  ExerciseMerge(this._phone, List<Row> backup) {
+  /// [entries] are the exercises in the workouts and plans of the backup.
+  ExerciseMerge(this._phone, List<Row> backup, {required List<Row> entries}) {
+    _shared = {
+      for (final entry in entries)
+        if (_phone.byId('WorkoutExercise', entry['id']) case final here?
+            when here['exerciseSlug'] == entry['exerciseSlug'])
+          entry['exerciseSlug'],
+    };
     _own = [
       for (final row in _phone['Exercise'])
         if (_isOwn(row)) row,
@@ -31,6 +38,12 @@ class ExerciseMerge {
 
   final PhoneRows _phone;
   late final List<Row> _own;
+
+  /// The slugs that name the same exercise on both sides, whatever it is called
+  /// now: one and the same entry has it in both. The slug alone does not say
+  /// that. It is made from the first name without other letters than a to z, so
+  /// two phones can give the same one to different exercises.
+  late final Set<Object?> _shared;
   final _slugs = <String, String>{};
   final _missing = <String, Row>{};
   final _wanted = <String>{};
@@ -50,14 +63,23 @@ class ExerciseMerge {
   /// The one of the phone was made a cardio exercise since, or the other way.
   bool _isOtherKind(Row row) {
     final here = _here(row['slug']);
-    return here != null && textKey(here['name']) == textKey(row['name']);
+    return here != null &&
+        (_shared.contains(row['slug']) ||
+            textKey(here['name']) == textKey(row['name']));
   }
 
   String? _onPhone(Row row) {
     final here = _here(row['slug']);
     if (here != null) {
       final isBundled = !_isOwn(here) && !_isOwn(row);
-      if (isBundled || _alike(here, row)) return here['slug']! as String;
+      final isRenamed =
+          _isOwn(here) &&
+          _isOwn(row) &&
+          here['type'] == row['type'] &&
+          _shared.contains(row['slug']);
+      if (isBundled || isRenamed || _alike(here, row)) {
+        return here['slug']! as String;
+      }
     }
     if (_isOwn(row)) {
       final named = _own.where((own) => _alike(own, row)).firstOrNull;

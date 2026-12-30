@@ -4,8 +4,11 @@ import 'package:zenith/services/merge/merge_rows.dart';
 
 import 'merge_fixtures.dart';
 
-ExerciseMerge _merge(Data phone, Data backup) =>
-    ExerciseMerge(PhoneRows(phone.rows), backup['Exercise']);
+ExerciseMerge _merge(Data phone, Data backup) => ExerciseMerge(
+  PhoneRows(phone.rows),
+  backup['Exercise'],
+  entries: backup['WorkoutExercise'],
+);
 
 void main() {
   test('a bundled exercise is the one of the phone, whatever it says', () {
@@ -50,6 +53,46 @@ void main() {
       ..exercise(slug, 'Жим');
     expect(_merge(phone, backup).use('custom-exercise'), slug);
     expect(_merge(phone, backup).added, isEmpty);
+  });
+
+  group('renamed since the backup', () {
+    Data side(String name, {String workout = 'w', String type = 'strength'}) =>
+        Data()
+          ..exercise('custom-row', name, type: type)
+          ..workout(workout, slugs: ['custom-row']);
+
+    test('it is the one of a workout that both have', () {
+      final merge = _merge(side('Seal row'), side('Row'));
+      expect(merge.use('custom-row'), 'custom-row');
+      expect(merge.added, isEmpty);
+    });
+
+    test('it stays that one if another one took the old name', () {
+      final phone = side('Seal row')..exercise('custom-row-2', 'Row');
+      final merge = _merge(phone, side('Row'));
+      expect(merge.use('custom-row'), 'custom-row');
+    });
+
+    test('without a workout that both have it is another one', () {
+      final merge = _merge(side('Seal row'), side('Row', workout: 'other'));
+      expect(merge.use('custom-row'), isNot('custom-row'));
+      expect(merge.added.single['name'], 'Row');
+    });
+
+    test('a workout with another exercise there now says nothing', () {
+      final phone = Data()
+        ..exercise('custom-row', 'Seal row')
+        ..workout('w', slugs: ['bench-press']);
+      expect(_merge(phone, side('Row')).use('custom-row'), isNot('custom-row'));
+    });
+
+    test('reps still never go to minutes', () {
+      final phone = side('Rowing', type: 'cardio');
+      expect(_merge(phone, side('Row')).added, isEmpty);
+      final merge = _merge(phone, side('Row'));
+      expect(merge.use('custom-row'), isNot('custom-row'));
+      expect(merge.added.single['type'], 'strength');
+    });
   });
 
   test('names that are swapped lead to the right one', () {

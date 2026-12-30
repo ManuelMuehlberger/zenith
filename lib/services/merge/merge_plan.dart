@@ -131,7 +131,11 @@ class _Merge {
   final Map<Object?, List<Row>> _switches;
   final Map<Object?, List<Row>> _phoneSets;
 
-  late final _slugs = ExerciseMerge(_phone, _of(_backup, 'Exercise'));
+  late final _slugs = ExerciseMerge(
+    _phone,
+    _of(_backup, 'Exercise'),
+    entries: _of(_backup, 'WorkoutExercise'),
+  );
   final _added = {for (final table in mergedTables.keys) table: <Row>[]};
   final _madeWay = <String>{};
 
