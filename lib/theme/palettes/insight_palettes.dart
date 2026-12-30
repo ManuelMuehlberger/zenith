@@ -166,6 +166,11 @@ abstract final class WavePalette {
     Color(0xFF251210),
   ];
 
+  /// The stripes of the hill folded over a long break, and the shade of every
+  /// second pleat.
+  static const fold = Color(0xFFC93A14);
+  static const foldShade = Color(0x4DB92F0E);
+
   /// The mark of "Overall".
   static const overall = Color(0xFFA8371B);
 

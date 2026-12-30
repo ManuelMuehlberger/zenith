@@ -4,12 +4,14 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/breaks.dart';
 import '../../domain/calendar.dart';
 import '../../domain/insights.dart';
 import '../../domain/periods.dart';
 import '../../domain/wording.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
+import 'fold.dart';
 import 'scrub.dart';
 
 /// The part from [highlightFrom] on is orange, the rest dark.
@@ -27,6 +29,7 @@ class ZLine extends StatelessWidget {
     required this.semanticLabel,
     this.onDark = false,
     this.until,
+    this.trained = const [],
     this.selected,
     this.onSelected,
     this.describe,
@@ -42,6 +45,10 @@ class ZLine extends StatelessWidget {
 
   /// The right end of the time axis, usually today. Without it, the last date.
   final DateTime? until;
+
+  /// When anything was done, oldest first. A long time without it is folded:
+  /// the line stops before it and starts again after it.
+  final List<DateTime> trained;
 
   /// An index into [points].
   final int? selected;
@@ -64,6 +71,7 @@ class ZLine extends StatelessWidget {
       axes: axes,
       scaler: scaler,
       until: until,
+      trained: trained,
     );
     return ChartScrub(
       count: points.length,
@@ -99,6 +107,7 @@ class _Plot {
     required this.axes,
     required this.scaler,
     required DateTime? until,
+    required this.trained,
   }) {
     final all = [...points, for (final line in others) ...line];
     if (all.isEmpty) return;
@@ -121,6 +130,7 @@ class _Plot {
   final double height;
   final bool axes;
   final TextScaler scaler;
+  final List<DateTime> trained;
   DateTime first = DateTime(0);
   DateTime last = DateTime(0);
   double low = 0;
@@ -134,10 +144,25 @@ class _Plot {
   /// The room for the percent labels on the right.
   double get gutter => axes ? math.max(50, scaler.scale(13) * 3.2 + 8) : 0;
 
+  /// The width of the line, which a long break folds.
+  FoldedAxis axis(double width) => FoldedAxis(
+    first,
+    last,
+    dates: trained,
+    width: width - gutter,
+    fold: foldWidth,
+    least: 2,
+    newest: 16,
+  );
+
   double x(DateTime date, double width) {
     final span = daysBetween(first, last);
     final wide = width - gutter;
-    return span == 0 ? wide : wide * daysBetween(first, date) / span;
+    if (span == 0) return wide;
+    final folded = axis(width);
+    return folded.folds.isEmpty
+        ? wide * daysBetween(first, date) / span
+        : folded.placeOf(date);
   }
 
   double y(double percent) => high == low
@@ -219,13 +244,57 @@ class _LinePainter extends CustomPainter {
     ..strokeCap = StrokeCap.round
     ..color = color;
 
+  /// It stops before a long break and starts again after it.
   Path _path(List<StrengthPoint> line, double width) {
+    final folds = plot.axis(width).folds;
     final path = Path();
-    for (final (index, point) in line.indexed) {
+    StrengthPoint? last;
+    for (final point in line) {
+      // The value a timeframe starts with is no workout.
+      if (folds.any((fold) => fold.rest.holds(point.date))) continue;
       final at = plot.at(point, width);
-      index == 0 ? path.moveTo(at.dx, at.dy) : path.lineTo(at.dx, at.dy);
+      final before = last?.date;
+      final joined =
+          before != null &&
+          !folds.any(
+            (fold) =>
+                before.isBefore(fold.rest.to) &&
+                point.date.isAfter(fold.rest.from),
+          );
+      if (joined) {
+        path.lineTo(at.dx, at.dy);
+      } else {
+        path.moveTo(at.dx, at.dy);
+        // A workout between two breaks is a dot.
+        if (folds.isNotEmpty) path.lineTo(at.dx, at.dy);
+      }
+      last = point;
     }
     return path;
+  }
+
+  /// Each long break folded between the heights of the line on both sides.
+  void _folds(Canvas canvas, double width) {
+    for (final (:rest, :from, :to, open: _) in plot.axis(width).folds) {
+      final before = plot.points
+          .where((p) => !p.date.isAfter(rest.from) || rest.holds(p.date))
+          .lastOrNull;
+      final after = plot.points
+          .where((p) => !p.date.isBefore(rest.to))
+          .firstOrNull;
+      double edge(StrengthPoint? point) =>
+          math.min(plot.y(point!.percent), plot.height - foldLeast);
+      final left = edge(before ?? after);
+      final right = edge(after ?? before);
+      paintFold(
+        canvas,
+        Rect.fromLTRB(from, math.min(left, right), to, plot.height),
+        from: left,
+        to: right,
+        stripe: onDark ? ChartPalette.foldLine : colors.line,
+        shade: onDark ? ChartPalette.foldLineShade : colors.dashed,
+      );
+    }
   }
 
   @override
@@ -234,6 +303,7 @@ class _LinePainter extends CustomPainter {
     if (points.isEmpty) return;
     final width = size.width;
     if (plot.axes) _axes(canvas, width);
+    _folds(canvas, width);
     for (final other in plot.others) {
       canvas.drawPath(
         _path(other, width),
@@ -327,6 +397,7 @@ class _LinePainter extends CustomPainter {
     ) {
       final x = plot.x(month, width);
       if (daysBetween(plot.first, month) <= 3 || x < free) continue;
+      if (plot.axis(width).folds.any((f) => f.rest.holds(month))) continue;
       // The short month, as the wording writes it in a date.
       final label = _text(
         years == 1
@@ -345,6 +416,7 @@ class _LinePainter extends CustomPainter {
   bool shouldRepaint(_LinePainter old) =>
       !plot.samePoints(old.plot) ||
       plot.last != old.plot.last ||
+      !listEquals(plot.trained, old.plot.trained) ||
       plot.height != old.plot.height ||
       plot.axes != old.plot.axes ||
       plot.scaler != old.plot.scaler ||

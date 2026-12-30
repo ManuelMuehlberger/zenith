@@ -265,4 +265,35 @@ void main() {
       expect(faint.map((line) => line.color), everyElement(tones.faint));
     }
   });
+
+  test('folds a break, which glides to another timeframe', () {
+    final list = [
+      strength('a', percent: 40, ago: const [300, 290, 40, 2]),
+    ];
+    final trained = [for (final p in list.single.points) p.date];
+    WaveModel model(Timeframe frame) => WaveModel(
+      all: list,
+      span: WaveSpan(list, frame, today, trained: trained),
+      tones: WaveTones.light,
+    );
+    final all = model(Timeframe.all).scene;
+    final months = model(Timeframe.months6).scene;
+    final fold = all.folds.single;
+
+    expect(fold.label, '8 months off');
+    expect(fold.open, isFalse);
+    // What the fold hides is not a pause of the exercise.
+    expect(all.hillRests.intersection(all.folded), isEmpty);
+    expect(all.lines['a']!.rests.intersection(all.folded), isEmpty);
+    expect(all.folded, contains(fold.from.round() + 1));
+    expect(all.lines['a']!.without(all.folded).joins(fold.to.round()), isFalse);
+
+    final between = WaveScene.lerp(all, months, 0.5).folds.single;
+    expect(between.from, (fold.from + months.folds.single.from) / 2);
+    final line = all.lines['a']!;
+    expect(line.at(0.5).dx, (line.points[0].dx + line.points[1].dx) / 2);
+    final gone = WaveFold.lerp(all.folds, const [], 0.25).single;
+    expect(gone.alpha, 0.75);
+    expect(WaveFold.lerp(const [], all.folds, 0.25).single.alpha, 0.25);
+  });
 }

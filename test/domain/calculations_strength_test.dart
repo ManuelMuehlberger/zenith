@@ -434,4 +434,20 @@ void main() {
       isTrue,
     );
   });
+
+  test('names when any workout was done, oldest first', () {
+    final bench = _info('bench');
+    final report = strengthReport(
+      [
+        _workout(20, {
+          bench: [(8, 60)],
+        }),
+        _workout(2, {}),
+      ],
+      today: DateTime(2026, 12, 22),
+      frame: Timeframe.weeks4,
+    );
+
+    expect([for (final day in report.trained) day.day], [2, 20]);
+  });
 }

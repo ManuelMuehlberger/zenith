@@ -4,7 +4,6 @@ import '../../domain/insights.dart';
 import '../../domain/muscle.dart';
 import '../../domain/profile.dart';
 import '../../domain/strength_waves.dart';
-import '../../domain/wording.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/card_flight.dart';
@@ -29,11 +28,15 @@ class WavesCard extends StatefulWidget {
     required this.unit,
     required this.shape,
     required this.controller,
+    this.trained = const [],
     super.key,
   });
 
   /// Every exercise with weight.
   final List<ExerciseStrength> exercises;
+
+  /// When any workout was done, oldest first.
+  final List<DateTime> trained;
   final Timeframe frame;
   final DateTime today;
   final WeightUnit unit;
@@ -70,7 +73,14 @@ class _WavesCardState extends State<WavesCard> {
       _now = 1;
       _model = WaveModel(
         all: widget.exercises,
-        span: WaveSpan(widget.exercises, widget.frame, widget.today),
+        span: WaveSpan(
+          widget.exercises,
+          widget.frame,
+          widget.today,
+          trained: widget.trained,
+          // The picture of one exercise is narrower.
+          fold: controller.picked == null ? foldSteps : foldSteps + 1,
+        ),
         tones: tones,
         muscle: controller.muscle,
         picked: controller.picked,
@@ -300,9 +310,7 @@ class _WavesCardState extends State<WavesCard> {
             dates: datesOf(model),
             ends: endsOf(model, widget.unit),
             label: pictureText(model, widget.unit),
-            value: (now) => now > 0.995
-                ? 'Today'
-                : dayText(model.span.dayAt(now), model.span.today),
+            value: (now) => now > 0.995 ? 'Today' : dayOrBreak(model, now),
             onTapAt: (at) => _tap(model, at),
           ),
           if (!solo) _legend(model),
