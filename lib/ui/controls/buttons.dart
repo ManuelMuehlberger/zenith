@@ -34,6 +34,7 @@ class ZButton extends StatelessWidget {
   static const double _dashedHeight = 60;
 
   (Color?, Color) _colors(ZColors z) => switch (kind) {
+    _ when onPressed == null && onDark => (z.trainingRaised, z.onNightSoft),
     _ when onPressed == null => (z.line, z.inkSoft),
     ZButtonKind.main when onOrange => (z.onPaper, z.paper),
     ZButtonKind.main when onDark && !onColor => (z.paper, z.onPaper),

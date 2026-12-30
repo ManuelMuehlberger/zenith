@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import '../../helpers/dark.dart';
@@ -7,10 +8,12 @@ import 'new_best_harness.dart';
 import 'package:zenith/ui/close_layer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/features/running/card_face.dart';
 import 'package:zenith/features/running/card_shell.dart';
 import 'package:zenith/features/running/workout_row.dart';
 import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
+import 'package:zenith/ui/controls.dart';
 
 import 'running_harness.dart';
 
@@ -151,5 +154,66 @@ void main() {
     final fill = tester.getRect(find.byType(RestFill));
     expect(fill.height, lessThan(card.height / 2));
     expect(fill.bottom, closeTo(card.bottom, 1));
+  });
+
+  testWidgets('between two sets to log the button stands still', (
+    tester,
+  ) async {
+    await Running.pump(tester);
+    final card = find.bySemanticsLabel('Current exercise');
+    final button = find.byType(ZButton);
+    Offset below() =>
+        tester.getRect(card).bottomCenter - tester.getRect(button).bottomCenter;
+    final still = below();
+    expect(find.text('Log set 2'), findsOneWidget);
+
+    final finger = await tester.startGesture(
+      tester.getTopLeft(card) + const Offset(60, 30),
+    );
+    var between = false;
+    for (var i = 0; i < 20; i++) {
+      await finger.moveBy(const Offset(0, -10));
+      await tester.pump(const Duration(milliseconds: 16));
+      between |= find.byType(FaceView).evaluate().length == 2;
+      expect(button, findsOneWidget);
+      expect(below().dy, closeTo(still.dy, 2));
+    }
+
+    expect(between, isTrue);
+    // It is the one of the next exercise by now.
+    expect(find.text('Log set 1'), findsOneWidget);
+    await finger.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('the filling rolls as the break buttons do', (tester) async {
+    await Running.pump(tester, resting: true);
+    final card = find.bySemanticsLabel('Current exercise');
+    // The row of the exercise below has a filling of its own.
+    final fill = find.descendant(of: card, matching: find.byType(RestFill));
+    final skip = find.text('Skip');
+    final rest = tester.getRect(fill);
+    expect(rest, tester.getRect(card));
+    // Both hang at the bottom of the card, whose height changes on the way.
+    final apart = rest.bottom - tester.getCenter(skip).dy;
+
+    final finger = await tester.startGesture(
+      tester.getTopLeft(card) + const Offset(60, 30),
+    );
+    var moved = 0.0;
+    for (var i = 0; i < 20 && fill.evaluate().isNotEmpty; i++) {
+      await finger.moveBy(const Offset(0, -10));
+      await tester.pump(const Duration(milliseconds: 16));
+      if (fill.evaluate().isEmpty) break;
+      final now = tester.getRect(fill);
+      // The card gets a bit smaller on the way.
+      final scale = now.width / rest.width;
+      expect(now.bottom - tester.getCenter(skip).dy, closeTo(apart * scale, 1));
+      moved = math.max(moved, tester.getRect(card).top - now.top);
+    }
+
+    expect(moved, greaterThan(40));
+    await finger.up();
+    await tester.pumpAndSettle();
   });
 }

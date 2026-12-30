@@ -138,6 +138,8 @@ Archivo, one variable font, bundled with the app. "Wide" is width 118 at weight 
 - **TY4** Names wrap to two lines, then end with "…", in the half-width tiles on Home to three. In the list of exercises they take up to four with text above 130%, so that variants can be told apart. Numbers and units never wrap or get cut. When space is short, the name gives way.
 - **TY5** Page titles and names are sentence case. Nothing is all caps.
 
+**Keyboard.** The pages give way only to the keyboard of one of their own fields. Android can go on reporting that of another app.
+
 **Large text.** The system text size is respected up to 200%. Above that the text of the whole app stays at 200%, also in sheets, notes and dialogs.
 
 - **TY6** `number` and `title` grow to 130% at most, everything else to 200%.
@@ -421,6 +423,7 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
 **The window**
 
 - One dark card stands still and the exercises roll through it. The exercise before it is a row above the card, the following ones are rows below it, then "Add exercise". The card always shows exactly one whole exercise.
+- **Between two exercises:** the filling and the buttons of a break roll with their own exercise, also while the finger is still down. Two buttons of the same kind, such as Log set, stand still and change half way.
 - **Notches:** 170 px of finger movement for each exercise. The list follows slowly at first and pulls back until 0.6 of a notch, then it clicks over with a medium vibration. Let go earlier, it springs back. A flick (over 0.9 px per ms and at least 70 px) moves exactly one exercise. A long slow drag can pass several, one click each. The card shrinks by up to 4.5% between two exercises. Movements below 22 px do nothing. The constants of the prototype are the reference, except these three, which are longer against accidents.
 - A tap on the name on the dark card opens the page of the exercise (9.5) above the workout. Read out as "Bench press, open exercise".
 - A tap on a row rolls it into the card. Every row can be reached this way without dragging (AX3).
@@ -448,6 +451,7 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
 - **Goal:** the weight the set starts with and the planned reps, "Goal 80 kg × 8". An exercise that climbs says "Goal 8 to 12 reps".
 - **Rows outside the card** have the amount below the name, in the words of chapter 6: "4 × 8, 62.5 kg", "3 sets, up to 24 kg". An exercise with some sets logged has a dot for each set after it (9, 4 apart): filled is done, a ring is still to come, warm-ups and wind-downs count. Not for an untouched or finished exercise, nor in the dark row of a break or a clock. The text gets smaller first, the dots never wrap. Where the text would get under 12, "3 of 12 done" stands for both. Screen readers hear "1 of 3 done" once after the amount.
 - **Start lighter:** the first workout after a break (9.6) has a peach card above the exercises: "Start lighter?", "You last worked out 4 months ago." and **As before** / **10% less** / **20% less**, 10% chosen at first. It changes the start weights and goals of this workout only, to the nearest weight the equipment has (UN2), never up, and a loaded bar not below the usual empty one. "Last time" stays real and the plan is never changed, so the next workout starts with what was lifted. Exercises without weight, cardio and assisted machines stay as they are: more help is another thing than less weight. A weight entered by hand stays when the choice changes. Added and switched exercises follow. The card goes with the first logged set, and there is none without a weight to change. While it is there the cover is in the header. It steps aside for an open sheet. From 160% text on it leaves out the sentence, which Home says too, and it scrolls in two fifths of the page at most.
+- **While a cardio clock runs** no other exercise can be logged: its button is grey, and sets can still be opened and corrected. Paused or done, it is back.
 - **Log set:** stores at once, starts the break, moves to the next set. After the last set of an exercise the next unfinished one rolls into the card.
 - **Best:** below the name of a strength exercise, small and soft, "Best 60 kg" from the saved and the logged sets. While the weight on the wheel is a new best (ST7, and above every set logged before it) it says "New best" in `peach`, and a small still medal without a number (48) stands left of the options. Without a best before and with reps only, nothing. The medal is left out where it would break a word of the name.
 - **Correct a set:** a tap on a logged set opens its row in place: "Logged 14 kg × 10" beside the check, the two fields and the small line with the kinds and the bin. A second tap closes it and forgets what was not saved. Nothing is stored by opening or closing. "Save set 1" is there only once a value differs, else the card has no button. No goal and no orange number. No break starts. While it is open the set that was up is a closed row, and a tap on it goes back to logging. A finished exercise has no set up: all rows are closed, with "Add a set" below, and a set added there is up as usual. Screen readers hear the row as "Edit set 1" with its values and whether it is open.
@@ -581,7 +585,7 @@ Pictures: `plan`, `plan-new`, `plan-sets`, `plan-cover`, and their states. `plan
 Pictures: `exercise-picker`, `exercise-picker-none`, `exercise-info` (from before the chart moved here), `exercise-own`, `exercise-own-cardio`, and their states.
 
 - **Picker:** search, equipment, muscle chips and Cardio. Several can be added, the button counts them: "Add 2 exercises". The mark on an added one takes it out again.
-- Search finds parts of words and small typing mistakes, best match first. Without a search the most used come first.
+- Search finds parts of words and small typing mistakes, best match first. It knows common short forms and other names ("rdl", "ohp", "skull crusher"), and after the names it looks at the muscle and the equipment ("bicep dumbbell"). Without a search the most used come first.
 - Nothing found: "Create “Zercher squat”" opens the form with the name filled in.
 - **Library** is the same page without adding. A tap opens the page of the exercise.
 - **Page of an exercise:** the one page of an exercise, from the library, a running workout, Strength, Volume and the progress of a workout. Its header has only the name, there is no way to switch to another exercise. From the top:

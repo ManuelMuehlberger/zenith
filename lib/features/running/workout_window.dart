@@ -446,12 +446,15 @@ class _WorkoutWindowState extends State<WorkoutWindow>
     final plain = _exercises.indexWhere((e) => e.id == restId);
     final under = plain < 0 ? null : _row(plain, resting: false);
     final add = AddExerciseRow(onTap: widget.onAdd);
-    final fill =
-        widget.rest == null ||
-            _shown >= _exercises.length ||
-            _exercises[_shown].id != _restId
+    final fill = widget.rest == null || plain < 0
         ? null
-        : RestFill(rest: widget.rest!, now: widget.controller.stores.now);
+        : (
+            face: plain,
+            child: RestFill(
+              rest: widget.rest!,
+              now: widget.controller.stores.now,
+            ),
+          );
     final current = _currentRow();
     return ClipRect(
       child: AnimatedBuilder(
@@ -616,7 +619,7 @@ class _WorkoutWindowState extends State<WorkoutWindow>
     WindowPlaces places,
     List<CardFace> faces,
     Widget row,
-    Widget? fill,
+    ({int face, Widget child})? fill,
   ) {
     final folded = _motion.fold.value;
     var top = places.cardTop;

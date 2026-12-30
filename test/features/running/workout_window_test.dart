@@ -14,6 +14,7 @@ import 'package:zenith/features/running/workout_row.dart';
 import 'package:zenith/features/running/workout_window.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/close_layer.dart';
+import 'package:zenith/ui/controls.dart';
 
 import '../../helpers/letters.dart';
 import '../../helpers/redesign_checks.dart';
@@ -542,5 +543,39 @@ void main() {
     expect(sizes(), before);
     await finger.up();
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('the break stays on its exercise while the finger is down', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester, resting: true);
+    final card = find.bySemanticsLabel('Current exercise');
+    Rect cut(Finder finder) =>
+        tester.getRect(finder).intersect(tester.getRect(card));
+    final skip = find.text('Skip');
+    final log = find.widgetWithText(ZButton, 'Log set 1');
+    expect(cut(skip).height, greaterThan(10));
+
+    final finger = await tester.startGesture(
+      tester.getTopLeft(card) + const Offset(60, 30),
+    );
+    for (var i = 0; i < 20; i++) {
+      await finger.moveBy(const Offset(0, -10));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.pump(const Duration(seconds: 1));
+
+    // The next exercise is in the window, the finger still on the glass.
+    expect(cut(log).height, greaterThan(40));
+    expect(skip, findsNothing);
+    expect(
+      find.descendant(of: card, matching: find.byType(RestFill)),
+      findsNothing,
+    );
+
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(cut(log).height, greaterThan(40));
+    expect(page.stores.session.rest, isNotNull);
   });
 }

@@ -15,6 +15,35 @@ What people said when they tried Zenith, and what became of it. Each round has i
 
 When something is built, its rules go into [DESIGN.md](DESIGN.md) and its state here changes to Done.
 
+## Round 4, December 2026
+
+From the first real workouts after a long break, on 30 December, with version 142.
+
+### Fixes
+
+| | What was found | What we do | State |
+|---|---|---|---|
+| **1** | While a cardio clock runs, sets of other exercises can be logged | Their button is grey until the clock is paused or done. Opening and correcting sets still works | Done |
+| **2** | "rdl" does not find the Romanian deadlift | The search knows short forms and other names, plurals, "pullup" in one word, and the muscle and equipment: "bicep dumbbell" finds Dumbbell Curl | Done |
+| **3** | While scrolling, the rest timer lies over the next exercise | The filling and the buttons of a break roll with their own exercise. They changed only when the finger left the glass | Done |
+| **4** | Seen on a recording: back from another app, Zenith uses only the upper two thirds of the screen | Android went on reporting the keyboard of the other app. The pages now give way only to a keyboard of their own. Not seen on the emulator, so it has to prove itself on the phone | Done, to be watched |
+
+### Ideas to choose from
+
+| | What was found | State |
+|---|---|---|
+| **5** | Adding an exercise needs many scrolls to the end of a long workout | Sketch |
+| **6** | Exercise page after months off: "Not trained in 4 weeks" is unclear and does not look like a button, and the max line disappears behind the bars | Sketch |
+| **7** | Strength page: a break is a dotted line there and folds everywhere else, and the overall line does not show a break at all | Sketch |
+| **8** | Cardio: the highest level belongs into the settings of the gym, and time and level should turn like the weight | Sketch |
+| **9** | The bar takes 25 kg plates where some would rather use only 20s | Ideas first |
+| **10** | Pull-ups with 15 kg count as "8 reps" | Sketch |
+| **11** | Finer muscle groups, such as lats, lower back and upper chest | Sketch |
+| **12** | The small bar of a running workout is easy to overlook | Sketch |
+| **13** | Plates, highest level and other important settings belong into the first start | Sketch |
+| **14** | "Switch out for": Dumbbell Curl is only tenth for the bicep curl machine. The order learns from switches already, but curls are equal before that and the alphabet decides | Ideas first |
+| **15** | Strength says "-3%, weaker" after a break, where Volume says "No comparison yet" | Proposal |
+
 ## Round 3, December 2026
 
 Eight agents used the app as different people on 29 and 30 December, one phone each: a parent who is always called away, a nervous beginner, a powerlifter in pounds, someone training at home, someone back after four months, someone with very large text, someone worried about their data, and someone trying to break it. A second agent repeated every finding. Nothing crashed and no saved workout was lost. Their numbers are kept: **N** to look at, **I** works as designed, **W** a wish.
@@ -49,18 +78,9 @@ Not covered: real phones, screen readers, dark mode on the iPhone, sharing a bac
 | **New** | Found while testing the fixes: a sheet that is open when the phone turns dark stays white, with white text | It follows | Done, #141 |
 | **New** | The plate buttons of a machine are cut in half on a small phone with three buttons at the bottom | The drawing gives way | Done, #136 |
 
-### Sketches
-
-On the canvas [Zenith user testing round 3](https://claude.ai/artifact/Y7AXdGwHn6xhoQBPdkKo1t) (private). What is chosen moves up to the fixes.
-
-| | What was found | What to compare | State |
-|---|---|---|---|
-| **I1** | The first time on a machine starts at 0 kg, without advice | A short line and a button "Choose a weight", with or without a question how the set felt | Sketch |
-| **I2, I10** | The setup does not say which plan suits whom | The plan that fits the goal comes first, with or without its content | Sketch |
-
 ### Roadmap
 
-In [later ideas](roadmap.md#5-later-ideas): **W1** holds in seconds, **W2** bands, **W3** more cardio, **W4** distance, **W5** reps per side, **W6** failed sets, **I3** a better order in "Switch out for", **I4** and **I5** goals after a single heavy set.
+In [later ideas](roadmap.md#5-later-ideas): **W1** holds in seconds, **W2** bands, **W3** more cardio, **W4** distance, **W5** reps per side, **W6** failed sets, **I3** a better order in "Switch out for", **I4** and **I5** goals after a single heavy set, **I1** help with the first weight, **I2** and **I10** which plan suits whom.
 
 ### Stays as it is
 
