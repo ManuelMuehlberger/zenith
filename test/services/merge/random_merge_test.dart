@@ -186,6 +186,28 @@ void main() {
       reason: reason,
     );
 
+    // An exercise that came takes plates as one like it in the backup did,
+    // and no other switch changed.
+    Object like(Row row) => (textKey(row['name']), row['type']);
+    Object? plates(Rows of, Object? slug) => of['GymMachine']!
+        .where((row) => row['exerciseSlug'] == slug)
+        .firstOrNull?['loadsPlates'];
+    final had = {for (final row in rowsBefore['Exercise']!) row['slug']};
+    for (final row in rows['Exercise']!) {
+      if (had.contains(row['slug'])) continue;
+      expect(
+        {
+          for (final other in inBackup['Exercise']!)
+            if (like(other) == like(row)) plates(inBackup, other['slug']),
+        },
+        contains(plates(rows, row['slug'])),
+        reason: '$reason: $row',
+      );
+    }
+    for (final slug in had) {
+      expect(plates(rows, slug), plates(rowsBefore, slug), reason: reason);
+    }
+
     // No new orphan, no id twice, one weight for each new day.
     expect(_orphans(rows), _orphans(rowsBefore), reason: reason);
     for (final MapEntry(key: table, value: column) in mergedTables.entries) {

@@ -1,3 +1,4 @@
+import 'package:zenith/models/gym.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/constants/app_constants.dart';
 import 'package:zenith/models/user_data.dart';
@@ -70,5 +71,23 @@ void main() {
 
     final kept = await weights.getWeightEntriesByUserId(user.id);
     expect(kept.map((entry) => entry.value), [82, 80]);
+  });
+
+  test('writes the gym with the user, or neither', () async {
+    await dao.saveWithWeightHistory(user, gym: Gym(platesOffKg: [20]));
+    expect((await dao.readGym()).platesOffKg, [20]);
+
+    await failWritesTo('Gym', operation: 'UPDATE');
+    await expectLater(
+      dao.saveWithWeightHistory(
+        user.copyWith(name: 'Other'),
+        gym: Gym(platesOffKg: [10]),
+      ),
+      throwsException,
+    );
+    await dropTrigger('Gym');
+
+    expect((await dao.readGym()).platesOffKg, [20]);
+    expect((await dao.getAll()).single.name, user.name);
   });
 }

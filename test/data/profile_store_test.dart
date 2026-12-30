@@ -7,6 +7,7 @@ import 'package:zenith/models/user_data.dart';
 import 'package:zenith/services/dao/user_dao.dart';
 import 'package:zenith/services/user_service.dart';
 
+import 'package:zenith/services/database_helper.dart';
 import '../helpers/test_database.dart';
 import 'store_fixtures.dart';
 
@@ -171,6 +172,23 @@ void main() {
     expect(loaded.platesOffLb, [35.0, 2.5]);
     expect(loaded.dumbbellsKg, [1, 2, 50, 28.5]);
     expect(loaded.dumbbellsLb, [5, 10, 120]);
+  });
+
+  test('plates and dumbbells are stored with the gym', () async {
+    final stores = await openStores();
+    await saveProfile(
+      stores,
+      profile: profile.copyWith(platesOffKg: [25], dumbbellsLb: [5, 10, 120]),
+    );
+
+    final db = await DatabaseHelper().database;
+    final gym = (await db.query('Gym')).single;
+    expect(
+      (gym['platesOffKg'], gym['dumbbellsLb']),
+      ('25.0', '5.0,10.0,120.0'),
+    );
+    final user = (await db.query('UserData')).single;
+    expect((user['platesOffKg'], user['dumbbellsLb']), ('15', ''));
   });
 
   group('a past day', () {

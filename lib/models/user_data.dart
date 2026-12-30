@@ -70,14 +70,6 @@ class UserData {
   /// 'zenith', 'competition' or 'iron'.
   final String plateColours;
 
-  /// The plate sizes that are switched off.
-  final List<double> platesOffKg;
-  final List<double> platesOffLb;
-
-  /// The dumbbells of the gym, empty for the usual ones.
-  final List<double> dumbbellsKg;
-  final List<double> dumbbellsLb;
-
   UserData({
     UserDataId? id,
     required this.name,
@@ -91,16 +83,8 @@ class UserData {
     this.restSound = false,
     this.restTimer = true,
     this.plateColours = 'zenith',
-    List<double> platesOffKg = const [15],
-    List<double> platesOffLb = const [],
-    List<double> dumbbellsKg = const [],
-    List<double> dumbbellsLb = const [],
   }) : id = id ?? const Uuid().v4(),
-       weightHistory = List.unmodifiable(weightHistory),
-       platesOffKg = List.unmodifiable(platesOffKg),
-       platesOffLb = List.unmodifiable(platesOffLb),
-       dumbbellsKg = List.unmodifiable(dumbbellsKg),
-       dumbbellsLb = List.unmodifiable(dumbbellsLb);
+       weightHistory = List.unmodifiable(weightHistory);
 
   Map<String, dynamic> toMap() {
     return {
@@ -115,10 +99,6 @@ class UserData {
       'restSound': restSound ? 1 : 0,
       'restTimer': restTimer ? 1 : 0,
       'plateColours': plateColours,
-      'platesOffKg': platesOffKg.join(','),
-      'platesOffLb': platesOffLb.join(','),
-      'dumbbellsKg': dumbbellsKg.join(','),
-      'dumbbellsLb': dumbbellsLb.join(','),
     };
   }
 
@@ -137,10 +117,6 @@ class UserData {
       restSound: map['restSound'] == 1,
       restTimer: map['restTimer'] != 0,
       plateColours: _readNullableString(map, 'plateColours') ?? 'zenith',
-      platesOffKg: _readSizes(map, 'platesOffKg', missing: '15'),
-      platesOffLb: _readSizes(map, 'platesOffLb'),
-      dumbbellsKg: _readSizes(map, 'dumbbellsKg'),
-      dumbbellsLb: _readSizes(map, 'dumbbellsLb'),
     );
   }
 
@@ -157,10 +133,6 @@ class UserData {
     bool? restSound,
     bool? restTimer,
     String? plateColours,
-    List<double>? platesOffKg,
-    List<double>? platesOffLb,
-    List<double>? dumbbellsKg,
-    List<double>? dumbbellsLb,
   }) {
     return UserData(
       id: id ?? this.id,
@@ -175,10 +147,6 @@ class UserData {
       restSound: restSound ?? this.restSound,
       restTimer: restTimer ?? this.restTimer,
       plateColours: plateColours ?? this.plateColours,
-      platesOffKg: platesOffKg ?? this.platesOffKg,
-      platesOffLb: platesOffLb ?? this.platesOffLb,
-      dumbbellsKg: dumbbellsKg ?? this.dumbbellsKg,
-      dumbbellsLb: dumbbellsLb ?? this.dumbbellsLb,
     );
   }
 }
@@ -193,16 +161,6 @@ String? _readNullableString(Map<String, dynamic> map, String key) {
   }
   throw FormatException('Invalid "$key" for UserData: expected String');
 }
-
-/// Numbers separated by commas, [missing] where there is no value.
-List<double> _readSizes(
-  Map<String, dynamic> map,
-  String key, {
-  String missing = '',
-}) => [
-  for (final part in (_readNullableString(map, key) ?? missing).split(','))
-    ?double.tryParse(part),
-];
 
 DateTime? _readNullableDateTime(Map<String, dynamic> map, String key) {
   final value = map[key];

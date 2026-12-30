@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
 
 import '../constants/app_constants.dart';
+import '../models/gym.dart';
 import '../models/user_data.dart';
 import 'dao/user_dao.dart';
 import 'dao/weight_entry_dao.dart';
@@ -33,6 +34,11 @@ class UserService with ChangeNotifier {
 
   UserData? get currentProfile => _currentProfile;
 
+  Gym _currentGym = Gym();
+
+  /// The settings of the gym, loaded and saved with the profile.
+  Gym get currentGym => _currentGym;
+
   /// Loads the profile. If that fails, the last loaded one stays.
   Future<void> loadUserProfile() async {
     try {
@@ -46,9 +52,11 @@ class UserService with ChangeNotifier {
   /// Like [loadUserProfile], but throws if the profile cannot be read.
   Future<void> reloadProfile() async {
     final users = await _userDao.getAll();
+    final gym = await _userDao.readGym();
     _currentProfile = users.isEmpty
         ? null
         : await _withStoredWeights(users.first);
+    _currentGym = gym;
     _logger.info('Loaded profile: ${_currentProfile?.id ?? 'none'}');
     notifyListeners();
   }
@@ -105,7 +113,8 @@ class UserService with ChangeNotifier {
         ),
       );
 
-  Future<void> saveUserProfile(UserData profile) async {
+  /// Also saves the [gym] if given, together with the profile or not at all.
+  Future<void> saveUserProfile(UserData profile, {Gym? gym}) async {
     _logger.info('Saving user profile for id: ${profile.id}');
     if (profile.name.trim().isEmpty) {
       _logger.warning('User name is empty');
@@ -113,9 +122,10 @@ class UserService with ChangeNotifier {
     }
 
     try {
-      await _userDao.saveWithWeightHistory(profile);
+      await _userDao.saveWithWeightHistory(profile, gym: gym);
       // The stored history can have entries that this copy does not.
       _currentProfile = await _withStoredWeights(profile);
+      _currentGym = gym ?? _currentGym;
     } catch (e, stackTrace) {
       _logger.severe('Failed to save user profile', e, stackTrace);
       throw Exception('Failed to save user profile: $e');
@@ -154,5 +164,6 @@ class UserService with ChangeNotifier {
   // Method for testing to reset the service state
   void resetForTesting() {
     _currentProfile = null;
+    _currentGym = Gym();
   }
 }

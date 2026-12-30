@@ -1,3 +1,4 @@
+import 'package:zenith/models/gym.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/constants/app_constants.dart';
 import 'package:zenith/models/user_data.dart';
@@ -180,5 +181,18 @@ void main() {
     await expectLater(service.reloadProfile(), throwsException);
 
     expect(service.currentProfile!.name, 'Test');
+  });
+
+  test('the gym is saved and loaded with the profile', () async {
+    await service.saveUserProfile(user(), gym: Gym(platesOffKg: [20]));
+    expect(service.currentGym.platesOffKg, [20]);
+    // A save that names no gym leaves it.
+    await service.saveUserProfile(user());
+    expect(service.currentGym.platesOffKg, [20]);
+
+    service.resetForTesting();
+    expect(service.currentGym.platesOffKg, [15]);
+    await service.reloadProfile();
+    expect(service.currentGym.platesOffKg, [20]);
   });
 }

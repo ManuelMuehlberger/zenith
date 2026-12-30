@@ -1,17 +1,32 @@
 import 'dart:convert';
 
+import 'package:sqflite/sqflite.dart';
+
 import '../../models/exercise.dart';
 import 'base_dao.dart';
+import 'gym_dao.dart';
 
 class ExerciseDao extends BaseDao<Exercise> {
   ExerciseDao() : super('ExerciseDao');
 
+  static const _gym = GymDao();
+
   @override
   String get tableName => 'Exercise';
 
+  /// Whether it takes plates is the gym's to say, not the row's: without
+  /// [loadsPlates] it is as usual.
   @override
-  Exercise fromMap(Map<String, dynamic> map) {
-    return Exercise.fromMap(map);
+  Exercise fromMap(Map<String, dynamic> map, {bool? loadsPlates}) {
+    return Exercise.fromMap({
+      ...map,
+      'loadsPlates':
+          loadsPlates ??
+          GymDao.usuallyTakesPlates(
+            map['slug'] as String,
+            isOwn: map['isCustom'] == 1,
+          ),
+    });
   }
 
   @override
@@ -38,13 +53,17 @@ class ExerciseDao extends BaseDao<Exercise> {
       'isArchived': exercise.isArchived ? 1 : 0,
       'type': exercise.type.storageValue,
       'logsLevel': exercise.logsLevel ? 1 : 0,
-      'loadsPlates': exercise.loadsPlates ? 1 : 0,
     };
   }
 
   /// Get all exercises
   Future<List<Exercise>> getAllExercises() async {
-    return await getAll();
+    final db = await database;
+    final switches = await _gym.switches(db);
+    return [
+      for (final row in await db.query(tableName))
+        fromMap(row, loadsPlates: switches[row['slug']]),
+    ];
   }
 
   /// Get exercise by slug
@@ -60,7 +79,8 @@ class ExerciseDao extends BaseDao<Exercise> {
 
       if (maps.isNotEmpty) {
         logger.fine('Found exercise with slug: $slug');
-        return fromMap(maps.first);
+        final switches = await _gym.switches(db);
+        return fromMap(maps.first, loadsPlates: switches[slug]);
       }
       logger.fine('Exercise with slug $slug not found');
       return null;
@@ -71,22 +91,40 @@ class ExerciseDao extends BaseDao<Exercise> {
   }
 
   Future<Exercise> createCustomExercise(Exercise exercise) async {
-    await insert(exercise);
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.insert(
+        tableName,
+        toMap(exercise),
+        conflictAlgorithm: ConflictAlgorithm.abort,
+      );
+      await _setSwitch(txn, exercise);
+    });
     return exercise;
   }
 
   Future<int> updateExercise(Exercise exercise) async {
-    return await update(exercise, idColumn: 'slug');
+    final db = await database;
+    return db.transaction((txn) async {
+      final count = await txn.update(
+        tableName,
+        toMap(exercise)..remove('slug'),
+        where: 'slug = ?',
+        whereArgs: [exercise.slug],
+      );
+      await _setSwitch(txn, exercise);
+      return count;
+    });
   }
+
+  Future<void> _setSwitch(DatabaseExecutor db, Exercise exercise) =>
+      _gym.setSwitch(db, exercise.slug, loadsPlates: exercise.loadsPlates);
 
   // policy: allow-public-api the switch of a machine, also a bundled one.
   Future<void> setLoadsPlates(String slug, bool value) async {
     final db = await database;
-    await db.update(
-      tableName,
-      {'loadsPlates': value ? 1 : 0},
-      where: 'slug = ?',
-      whereArgs: [slug],
+    await db.transaction(
+      (txn) => _gym.setSwitch(txn, slug, loadsPlates: value),
     );
   }
 

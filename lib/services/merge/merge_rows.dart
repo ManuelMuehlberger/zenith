@@ -15,6 +15,8 @@ typedef TableRow = ({String table, Row row});
 /// row. Parents come before what belongs to them.
 const mergedTables = {
   'Exercise': 'slug',
+  // Rows come and go with their exercise, so its slug names them.
+  'GymMachine': 'exerciseSlug',
   'WorkoutFolder': 'id',
   'WorkoutTemplate': 'id',
   'Workout': 'id',
@@ -25,11 +27,11 @@ const mergedTables = {
   'WeightEntry': 'id',
 };
 
-/// The tables that stay as they are on the phone: the profile with its
-/// settings, a fixed list, and unsaved changes of an earlier version, which
+/// The tables that stay as they are on the phone: the profile and the gym with
+/// their settings, a fixed list, and unsaved changes of an earlier version, which
 /// would change a workout of the phone at the next start.
 // policy: allow-public-api a test holds every table to be in one of the lists.
-const leftTables = {'UserData', 'MuscleGroup', 'PlanDraft'};
+const leftTables = {'UserData', 'Gym', 'MuscleGroup', 'PlanDraft'};
 
 /// Which column of which table names the row it belongs to.
 const parentColumns = [

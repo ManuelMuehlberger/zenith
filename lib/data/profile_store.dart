@@ -5,6 +5,7 @@ import '../domain/insights.dart';
 import '../domain/muscle.dart';
 import '../domain/profile.dart';
 import '../domain/stores.dart';
+import '../models/gym.dart';
 import '../models/user_data.dart';
 import '../services/user_service.dart';
 import 'serial_queue.dart';
@@ -86,10 +87,10 @@ class StoredProfileStore extends ChangeNotifier implements ProfileStore {
     plateColours:
         PlateColours.values.asNameMap()[data.plateColours] ??
         PlateColours.zenith,
-    platesOffKg: data.platesOffKg,
-    platesOffLb: data.platesOffLb,
-    dumbbellsKg: data.dumbbellsKg,
-    dumbbellsLb: data.dumbbellsLb,
+    platesOffKg: _service.currentGym.platesOffKg,
+    platesOffLb: _service.currentGym.platesOffLb,
+    dumbbellsKg: _service.currentGym.dumbbellsKg,
+    dumbbellsLb: _service.currentGym.dumbbellsLb,
   );
 
   @override
@@ -115,6 +116,9 @@ class StoredProfileStore extends ChangeNotifier implements ProfileStore {
         restSound: profile.restSound,
         restTimer: profile.restTimer,
         plateColours: profile.plateColours.name,
+      ),
+      gym: Gym(
+        id: _service.currentGym.id,
         platesOffKg: profile.platesOffKg,
         platesOffLb: profile.platesOffLb,
         dumbbellsKg: profile.dumbbellsKg,

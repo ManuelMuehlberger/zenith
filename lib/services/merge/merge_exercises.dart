@@ -60,6 +60,10 @@ class ExerciseMerge {
 
   Row? _here(Object? slug) => _phone.byId('Exercise', slug);
 
+  /// By an exercise, or by the switch of one that is gone.
+  bool _isTaken(String slug) =>
+      _here(slug) != null || _phone.byId('GymMachine', slug) != null;
+
   /// The one of the phone was made a cardio exercise since, or the other way.
   bool _isOtherKind(Row row) {
     final here = _here(row['slug']);
@@ -99,7 +103,7 @@ class ExerciseMerge {
   String _freeSlug(Row row, Set<Object?> inBackup) {
     final own = row['slug']! as String;
     var free = own;
-    while (_here(free) != null ||
+    while (_isTaken(free) ||
         _given.contains(free) ||
         (free != own && inBackup.contains(free))) {
       free = _otherSlug(row, free);
@@ -123,6 +127,13 @@ class ExerciseMerge {
   List<Row> get added => [
     for (final MapEntry(key: slug, value: row) in _missing.entries)
       if (_wanted.contains(slug)) row,
+  ];
+
+  /// Each of [added], as the backup and as the phone name it.
+  Iterable<({String inBackup, String onPhone})> get addedSlugs => [
+    for (final MapEntry(key: slug, value: row) in _missing.entries)
+      if (_wanted.contains(slug))
+        (inBackup: slug, onPhone: row['slug']! as String),
   ];
 
   /// How many of [added] the person will find among the own ones.
