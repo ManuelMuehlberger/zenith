@@ -4,11 +4,13 @@ import 'package:logging/logging.dart';
 import 'package:meta/meta.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:sqflite/sqflite.dart';
+import 'package:zenith/services/backup_merge.dart';
 import 'package:zenith/services/backup_pictures.dart';
 import 'package:zenith/services/database_helper.dart';
 import 'package:zenith/services/database_safety.dart';
 import 'package:zenith/services/exercise_service.dart';
 import 'package:zenith/services/exercise_switch_service.dart';
+import 'package:zenith/services/picked_backup.dart';
 import 'package:zenith/services/user_service.dart';
 import 'package:zenith/services/workout_service.dart';
 import 'package:zenith/services/workout_session_service.dart';
@@ -270,53 +272,112 @@ class ExportImportService {
   /// Replaces the database with a picked backup and brings its pictures.
   /// Returns false if nothing was picked. On any error the existing data and
   /// pictures stay in place.
-  Future<bool> importData() async {
-    _logger.info('Starting database import');
+  Future<bool> importData() => _logged('import', () async {
+    final picked = await _stagePicked();
+    if (picked == null) return false;
+    await _replace(picked.files);
+    return true;
+  });
+
+  /// Lets a backup be picked and compares it with the data on the phone.
+  /// Nothing is changed. Returns null if nothing was picked.
+  Future<PickedBackup?> openBackup() => _logged('comparison', () async {
+    final picked = await _stagePicked();
+    if (picked == null) return null;
     try {
-      final picked = await _pickFile(
-        type: FileType.any,
-        // We use FileType.any because on some Android devices/versions,
-        // filtering by extension (custom) can prevent selecting files
-        // that don't have the exact MIME type registered.
-        // However, if the user reports issues, we might need to adjust this.
+      return await PickedBackup.compare(
+        picked.files,
+        helper: _databaseHelper,
+        savedAt: savedAtOf(picked.name, now: _nowProvider()),
+        onStep: _onStep,
       );
+    } catch (error) {
+      await _discard(picked.files);
+      if (error is! FormatException) rethrow;
+      _logger.warning('The picked backup cannot be read: $error');
+      throw const BackupRejectedException(
+        'This backup is damaged.',
+        isDamaged: true,
+      );
+    }
+  });
 
-      if (picked == null) {
-        _logger.info('No file selected for import');
-        return false;
-      }
+  /// Replaces everything with the backup of [openBackup], which is used up.
+  Future<void> replaceWithOpened() => _logged('import', () async {
+    final files = DatabaseFiles(await _databaseHelper.databasePath);
+    // Without the copy a new and empty database would take the place.
+    await _verifyBackup(files.staged);
+    await _replace(files);
+  });
 
-      final pickedFile = File(picked.path!);
-      final dbPath = await _databaseHelper.databasePath;
-      final files = DatabaseFiles(dbPath);
-      // A restore before this one may have been cut off.
-      if (await files.hasLeftovers) {
-        await _databaseHelper.close();
-        await files.recover();
-      }
-      // All checks run on a copy next to the database, never on the picked
-      // file: opening a damaged database can delete it on Android.
-      final staged = File(files.staged);
-      try {
-        // SQLite would apply the journal of an interrupted restore to the copy.
-        await DatabaseFiles.deleteSidecars(staged.path);
-        await pickedFile.copy(staged.path);
-        _onStep?.call();
-        await _verifyBackup(staged.path);
-        await _replaceData(staged, files);
-      } finally {
-        await DatabaseFiles.deleteIfExists(staged.path);
-        await DatabaseFiles.deleteSidecars(staged.path);
-      }
-      await files.replaceLastGood();
+  /// Takes back what [PickedBackup.add] did, see [BackupMerge.takeBack].
+  Future<void> takeBack(
+    AddedBackup added, {
+    Future<void> Function(Iterable<String> ids)? onWeightsGone,
+  }) => _logged('undo', () async {
+    await BackupMerge(
+      database: await _databaseHelper.database,
+      files: DatabaseFiles(await _databaseHelper.databasePath),
+      onStep: _onStep,
+    ).takeBack(added, onWeightsGone: onWeightsGone);
+  });
 
-      await _reloadAfterImport();
-      _logger.info('Database import completed successfully');
-      return true;
+  Future<T> _logged<T>(String what, Future<T> Function() action) async {
+    _logger.info('Starting database $what');
+    try {
+      final result = await action();
+      _logger.info('Database $what done');
+      return result;
     } catch (e) {
-      _logger.severe('Failed to import database: $e');
+      _logger.severe('Database $what failed: $e');
       rethrow;
     }
+  }
+
+  /// Copies a picked file next to the database and checks the copy. Returns
+  /// null if nothing was picked.
+  Future<({DatabaseFiles files, String name})?> _stagePicked() async {
+    // We use FileType.any because on some Android devices/versions,
+    // filtering by extension (custom) can prevent selecting files
+    // that don't have the exact MIME type registered.
+    // However, if the user reports issues, we might need to adjust this.
+    final picked = await _pickFile(type: FileType.any);
+    if (picked == null) return null;
+    final pickedFile = File(picked.path!);
+    final files = DatabaseFiles(await _databaseHelper.databasePath);
+    // A restore before this one may have been cut off.
+    if (await files.hasLeftovers) {
+      await _databaseHelper.close();
+      await files.recover();
+    }
+    try {
+      // All checks run on a copy next to the database, never on the picked
+      // file: opening a damaged database can delete it on Android.
+      // SQLite would apply the journal of an interrupted restore to the copy.
+      await DatabaseFiles.deleteSidecars(files.staged);
+      await pickedFile.copy(files.staged);
+      _onStep?.call();
+      await _verifyBackup(files.staged);
+    } catch (_) {
+      await _discard(files);
+      rethrow;
+    }
+    return (files: files, name: pickedFile.uri.pathSegments.last);
+  }
+
+  Future<void> _discard(DatabaseFiles files) async {
+    await DatabaseFiles.deleteIfExists(files.staged);
+    await DatabaseFiles.deleteSidecars(files.staged);
+  }
+
+  Future<void> _replace(DatabaseFiles files) async {
+    try {
+      await _replaceData(File(files.staged), files);
+    } finally {
+      await _discard(files);
+    }
+    await files.replaceLastGood();
+    await _reloadAfterImport();
   }
 
   /// Puts the verified backup and its pictures in the place of the data. A

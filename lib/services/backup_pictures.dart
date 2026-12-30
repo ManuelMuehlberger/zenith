@@ -1,7 +1,8 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
@@ -51,6 +52,32 @@ class BackupPictures {
   /// Whether a killed restore left files of pictures in [documents].
   static Future<bool> hasSetAside(String documents) =>
       _stagingIn(documents).exists();
+
+  /// The names of files that are being added to those of the phone, in the
+  /// staging folder until it is sure that rows show them.
+  static File _notedIn(Directory staging) => File('${staging.path}/new.json');
+
+  /// After adding a backup, or taking that back, was cut off: deletes those of
+  /// the noted files that no row shows. [shown] names the pictures of the data,
+  /// or is null if that cannot be read. Then all files stay.
+  static Future<void> removeUnplaced(
+    String documents,
+    Future<List<String>?> Function() shown,
+  ) async {
+    final noted = _notedIn(_stagingIn(documents));
+    if (!await noted.exists()) return;
+    final List<String> names;
+    try {
+      names = (jsonDecode(await noted.readAsString()) as List).cast<String>();
+    } on FormatException {
+      return; // Cut off while it was written, before any file was added.
+    }
+    final used = names.isEmpty ? null : await shown();
+    if (used == null) return;
+    final pictures = ExercisePictures();
+    await pictures.open();
+    await pictures.remove(names, used: used);
+  }
 
   /// After a killed restore: brings the pictures back that were set aside, over
   /// those of the backup with [replaceExisting], and removes the rest.
@@ -198,6 +225,118 @@ class BackupPictures {
     } finally {
       await database.close();
     }
+  }
+
+  /// Takes those of [wanted] out of the backup at [path] that the phone lacks,
+  /// which is only read. The pictures folder is not touched yet. A file of the
+  /// phone with the same name and other content stays, so the one of the backup
+  /// gets another name. So does one with a name that the data of the phone uses
+  /// for a file that is gone, or its row would show another picture. Those are
+  /// [named]. Returns the new names by the old ones.
+  Future<Map<String, String>> unpackNew(
+    String path,
+    Set<String> wanted, {
+    required Set<String> named,
+  }) async {
+    final names = <String, String>{};
+    final database = await openDatabase(
+      path,
+      readOnly: true,
+      singleInstance: false,
+    );
+    try {
+      final tables = await database.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+        [table],
+      );
+      if (tables.isEmpty) return names;
+      if (await _staging.exists()) await _staging.delete(recursive: true);
+      await Directory('${_staging.path}/new').create(recursive: true);
+      await Directory('${_staging.path}/named').create();
+      final rows = await database.rawQuery('SELECT DISTINCT name FROM $table');
+      for (final row in rows) {
+        final name = row['name'];
+        if (name is! String || !_isName(name) || !wanted.contains(name)) {
+          continue;
+        }
+        await _unpackFile(database, name);
+        final unpacked = File('${_staging.path}/new/$name');
+        final (free, isThere) = await _freeName(name, unpacked, named);
+        if (free != name) names[name] = free;
+        if (isThere) {
+          await unpacked.delete();
+        } else {
+          await unpacked.rename('${_staging.path}/named/$free');
+          _unpacked.add(free);
+        }
+      }
+      return names;
+    } finally {
+      await database.close();
+    }
+  }
+
+  /// [name], or another one if the phone has a file with other content there.
+  /// Also whether the phone has this very picture already.
+  Future<(String, bool)> _freeName(
+    String name,
+    File unpacked,
+    Set<String> named,
+  ) async {
+    final content = await unpacked.readAsBytes();
+    final dot = name.lastIndexOf('.');
+    final start = dot <= 0 ? name : name.substring(0, dot);
+    final ending = dot <= 0 ? '' : name.substring(dot);
+    var free = name;
+    // The start stays: it tells covers from pictures of exercises.
+    for (var i = 2; ; i++) {
+      final here = File('$_folder/$free');
+      final isFree =
+          await FileSystemEntity.type(here.path) ==
+          FileSystemEntityType.notFound;
+      if (isFree && !_unpacked.contains(free) && !named.contains(free)) {
+        return (free, false);
+      }
+      if (!isFree &&
+          await here.exists() &&
+          listEquals(withoutMetadata(await here.readAsBytes()), content)) {
+        return (free, true);
+      }
+      free = '$start-$i$ending';
+    }
+  }
+
+  /// Notes [names] in the staging folder for [removeUnplaced].
+  Future<void> noteNew(List<String> names) async {
+    if (names.isEmpty) return;
+    await _staging.create(recursive: true);
+    await _notedIn(_staging).writeAsString(jsonEncode(names), flush: true);
+    _onStep?.call();
+  }
+
+  /// Moves the pictures of [unpackNew] into the pictures folder, never over a
+  /// file that is there. Returns their names.
+  Future<List<String>> placeNew() async {
+    if (_unpacked.isEmpty) return const [];
+    await noteNew(_unpacked);
+    await Directory(_folder).create(recursive: true);
+    for (final name in _unpacked) {
+      final target = File('$_folder/$name');
+      if (await target.exists()) {
+        throw StateError('There is a picture with the name $name');
+      }
+      await File('${_staging.path}/named/$name').rename(target.path);
+      _added.add(name);
+      _onStep?.call();
+    }
+    return List.unmodifiable(_unpacked);
+  }
+
+  /// Deletes those of [names] that the data at [path] does not show.
+  Future<void> removeUnused(List<String> names, String path) async {
+    if (names.isEmpty) return;
+    final used = await imagesIn(path);
+    if (used != null) await _pictures.remove(names, used: used);
   }
 
   Future<void> _unpackFile(Database database, String name) async {

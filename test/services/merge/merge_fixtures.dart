@@ -138,7 +138,7 @@ class Data {
     'id': id,
     'workoutId': workout,
     'ruleId': 'first',
-    'type': 'first',
+    'type': 'firstWorkout',
     'title': 'First',
     'reason': 'Your first workout',
     'earnedAt': '2026-03-04T19:00:00.000',

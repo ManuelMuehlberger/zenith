@@ -40,6 +40,9 @@ class FakeDatabaseHelper implements DatabaseHelper {
 
   @override
   Future<String> get databasePath async => databasePathValue;
+
+  @override
+  Future<void> upgradeCopy(String path) => throw UnimplementedError();
 }
 
 void main() {

@@ -364,6 +364,96 @@ void main() {
     expectNothingLeft();
   });
 
+  group('added to those of the phone', () {
+    setUp(() async {
+      await own('a', 'a.png');
+      picture('a.png', [1]);
+      await service.exportData();
+      await emptyTable('Exercise');
+    });
+
+    test('they only come when a row wants them, with a free name', () async {
+      picture('a.png', [2]);
+      picture('a-2.png', [3]);
+      final pictures = await BackupPictures.open();
+
+      expect(await pictures.unpackNew(backup, {}, named: {}), isEmpty);
+      expect(await pictures.placeNew(), isEmpty);
+      expect(await pictures.unpackNew(backup, {'a.png'}, named: {'a-3.png'}), {
+        'a.png': 'a-4.png',
+      });
+      expect(names(), ['a-2.png', 'a.png'], reason: 'not placed yet');
+      expect(await pictures.placeNew(), ['a-4.png']);
+      expect(bytesOf('a-4.png'), [1]);
+
+      await pictures.undo();
+      await pictures.discard();
+      expect(names(), ['a-2.png', 'a.png']);
+      expect(bytesOf('a.png'), [2]);
+    });
+
+    test('the same picture is not kept twice', () async {
+      final pictures = await BackupPictures.open();
+      expect(await pictures.unpackNew(backup, {'a.png'}, named: {}), isEmpty);
+      expect(await pictures.placeNew(), isEmpty);
+      await pictures.discard();
+      expect(names(), ['a.png']);
+    });
+
+    test('a backup without pictures brings none', () async {
+      await createVersion18('${sandbox.path}/old.db');
+      final pictures = await BackupPictures.open();
+      expect(
+        await pictures.unpackNew('${sandbox.path}/old.db', {
+          'a.png',
+        }, named: {}),
+        isEmpty,
+      );
+    });
+
+    group('and left by a run that was cut off', () {
+      Future<void> cutOff() async {
+        picture('b.png', [2]);
+        await (await BackupPictures.open()).noteNew(['a.png', 'b.png']);
+      }
+
+      test('go if no row shows them', () async {
+        await cutOff();
+        await BackupPictures.removeUnplaced(documents, () async => ['b.png']);
+        expect(names(), ['b.png']);
+      });
+
+      test('stay if the data cannot be read', () async {
+        await cutOff();
+        await BackupPictures.removeUnplaced(documents, () async => null);
+        expect(names(), ['a.png', 'b.png']);
+      });
+
+      test('stay if the note was cut off too', () async {
+        await cutOff();
+        File(
+          '$documents/exercise_pictures.import/new.json',
+        ).writeAsStringSync('["a.p');
+        await BackupPictures.removeUnplaced(
+          documents,
+          () async => fail('nothing was added yet'),
+        );
+        expect(names(), ['a.png', 'b.png']);
+      });
+
+      test('go once they are no longer shown', () async {
+        await cutOff();
+        await own('b', 'b.png');
+        final path = await DatabaseHelper().databasePath;
+        final pictures = await BackupPictures.open();
+        await pictures.removeUnused(['a.png', 'b.png'], '$path.missing');
+        expect(names(), ['a.png', 'b.png']);
+        await pictures.removeUnused(['a.png', 'b.png'], path);
+        expect(names(), ['b.png']);
+      });
+    });
+  });
+
   test('a backup of version 18 without pictures keeps the files', () async {
     picture('mine.png', [1]);
     picture('newer.png', [2]);

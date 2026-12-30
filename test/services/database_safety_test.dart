@@ -418,6 +418,36 @@ void main() {
         expect(File(files.backup).existsSync(), isFalse);
       });
 
+      test('loses the pictures of a backup that was not added', () async {
+        for (final name in ['a.png', 'new.png']) {
+          picture(name).writeAsStringSync('new');
+        }
+        File('$documents/exercise_pictures.import/new.json')
+          ..createSync(recursive: true)
+          ..writeAsStringSync('["a.png","new.png"]');
+        final before = File(files.path).readAsBytesSync();
+
+        await files.recover();
+
+        // An exercise shows the first one.
+        expect(picture('a.png').existsSync(), isTrue);
+        expect(picture('new.png').existsSync(), isFalse);
+        expect(await files.hasLeftovers, isFalse);
+        expect(File(files.path).readAsBytesSync(), before);
+      });
+
+      test('keeps such pictures if the data cannot be read', () async {
+        picture('new.png').writeAsStringSync('new');
+        File('$documents/exercise_pictures.import/new.json')
+          ..createSync(recursive: true)
+          ..writeAsStringSync('["new.png"]');
+        File(files.path).writeAsStringSync('damaged' * 500);
+
+        await files.recover();
+
+        expect(picture('new.png').existsSync(), isTrue);
+      });
+
       test('gets back the pictures that are missing', () async {
         final old = File('$documents/exercise_pictures.import/old/b.png')
           ..createSync(recursive: true)
