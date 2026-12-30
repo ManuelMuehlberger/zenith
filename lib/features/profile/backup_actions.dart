@@ -52,6 +52,7 @@ Future<void> _run(
     BackupResult.cancelled => null,
     BackupResult.notABackup => 'This is not a Zenith backup',
     BackupResult.tooNew => 'This backup is from a newer version',
+    BackupResult.running => 'Finish your workout first',
     BackupResult.failed => failed,
   };
   if (text == null) return;

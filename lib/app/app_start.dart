@@ -135,7 +135,8 @@ class _AppStartState extends State<AppStart> {
         break;
       case BackupResult.failed ||
           BackupResult.notABackup ||
-          BackupResult.tooNew:
+          BackupResult.tooNew ||
+          BackupResult.running:
         showZNote(context, "Couldn't save the backup");
     }
   }

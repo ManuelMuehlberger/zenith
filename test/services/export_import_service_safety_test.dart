@@ -90,6 +90,7 @@ void main() {
 
     ExportImportService sharing() => ExportImportService.withDependencies(
       databaseHelper: DatabaseHelper(),
+      nowProvider: () => DateTime(2026, 12, 30, 14, 5),
       tempDirectoryProvider: () => sandbox,
       shareFiles: (files, {subject}) async {
         for (final file in files) {
@@ -121,7 +122,7 @@ void main() {
 
       expect(await sharing().exportDatabaseFile(), isTrue);
 
-      expect(shared, hasLength(1));
+      expect(shared.keys.single, 'zenith_backup_2026-12-30_14-05.db');
       expect(File(path).readAsBytesSync(), before);
       final copy = File('${sandbox.path}/shared.db')
         ..writeAsBytesSync(shared.values.single);

@@ -223,6 +223,7 @@ void main() {
     (BackupResult.cancelled, null),
     (BackupResult.notABackup, 'This is not a Zenith backup'),
     (BackupResult.tooNew, 'This backup is from a newer version'),
+    (BackupResult.running, 'Finish your workout first'),
     (BackupResult.failed, "Couldn't restore the backup"),
   ]) {
     testWidgets('restoring with ${result.name}', (tester) async {
@@ -239,6 +240,7 @@ void main() {
         'Backup restored. Now set up your profile.',
         'This is not a Zenith backup',
         'This backup is from a newer version',
+        'Finish your workout first',
         "Couldn't restore the backup",
       ]) {
         expect(find.text(text), text == note ? findsOneWidget : findsNothing);

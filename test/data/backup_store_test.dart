@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:zenith/data/backup_store.dart';
 import 'package:zenith/domain/insights.dart';
+import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/domain/stores.dart';
 import 'package:zenith/services/database_helper.dart';
@@ -28,6 +29,7 @@ void main() {
 
   late Directory folder;
   String? picked;
+  var picks = 0;
   var shared = const ShareResult('', ShareResultStatus.success);
   late ExportImportService service;
 
@@ -42,8 +44,10 @@ void main() {
         File(files.single.path).copySync(picked!);
         return shared;
       },
-      pickFile: ({required type}) async =>
-          picked == null ? null : _Picked(picked!),
+      pickFile: ({required type}) async {
+        picks++;
+        return picked == null ? null : _Picked(picked!);
+      },
     );
   });
   tearDown(() => folder.deleteSync(recursive: true));
@@ -61,7 +65,6 @@ void main() {
     await saveProfile(stores, profile: const Profile(name: 'Sam'));
     await stores.plans.deletePlan(plan.id);
     await stores.history.delete(stores.history.workouts.single.id);
-    await stores.session.startEmpty();
 
     expect(await stores.backup.restore(), BackupResult.done);
 
@@ -72,6 +75,27 @@ void main() {
     expect(stores.history.workouts.single.name, 'Push');
     expect(stores.insights.bodyWeight(Timeframe.days7).latestKg, 78);
     expect(stores.session.current, isNull);
+  });
+
+  test('a restore refuses while a workout runs, before the picker', () async {
+    final stores = await openStores(backupService: service);
+    await saveProfile(stores);
+    final plan = await savedPlan(stores, 'Push');
+    expect(await stores.backup.save(), BackupResult.done);
+    await stores.session.start(plan);
+    final running = stores.session.current!;
+    await stores.session.logSet(
+      running.exercises.single.id,
+      const SetEntry.strength(reps: 8, kg: 60),
+    );
+    final rows = await allRows();
+    picks = 0;
+
+    expect(await stores.backup.restore(), BackupResult.running);
+
+    expect(picks, 0);
+    expect(await allRows(), rows);
+    expect(stores.session.current!.id, running.id);
   });
 
   test('closing the share sheet or the picker is no result', () async {

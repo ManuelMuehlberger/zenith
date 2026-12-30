@@ -217,6 +217,7 @@ void main() {
     for (final (result, note) in [
       (BackupResult.done, 'Backup file saved'),
       (BackupResult.failed, "Couldn't save the backup"),
+      (BackupResult.running, "Couldn't save the backup"),
       (BackupResult.cancelled, null),
     ]) {
       await tester.tap(find.text('Save a backup'));
@@ -230,7 +231,7 @@ void main() {
       await tester.pumpAndSettle(const Duration(seconds: 4));
       expect(find.byType(Text), findsNWidgets(4));
     }
-    expect(saves, 3);
+    expect(saves, 4);
     expect(opener.attempts, hasLength(1));
     await expectAccessibleTargets(tester);
   });

@@ -68,6 +68,7 @@ void main() {
     expect(note(BackupResult.done), contains('set up your profile'));
     expect(note(BackupResult.cancelled), isNull);
     expect(note(BackupResult.tooNew), contains('newer'));
+    expect(note(BackupResult.running), 'Finish your workout first');
     expect(note(BackupResult.notABackup), contains('not a Zenith'));
     expect(note(BackupResult.failed), startsWith("Couldn't"));
   });

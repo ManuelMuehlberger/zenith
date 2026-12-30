@@ -11,6 +11,7 @@ import 'profile_harness.dart';
 const _refusals = {
   BackupResult.notABackup: 'This is not a Zenith backup',
   BackupResult.tooNew: 'This backup is from a newer version',
+  BackupResult.running: 'Finish your workout first',
 };
 
 const _saving = {

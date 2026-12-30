@@ -61,6 +61,14 @@ const Map<int, List<String>> _tablesByVersion = {
   24: ['ExerciseSwitch'],
 };
 
+/// `zenith_backup_2026-12-30_14-05.db`, the local time of saving, so that a
+/// list of files says which one it is.
+String _backupName(DateTime now) {
+  final local = now.toLocal().toIso8601String();
+  final time = local.substring(11, 16).replaceFirst(':', '-');
+  return 'zenith_backup_${local.substring(0, 10)}_$time.db';
+}
+
 class ExportImportService {
   static ExportImportService? _instance;
   final Logger _logger = Logger('ExportImportService');
@@ -146,9 +154,8 @@ class ExportImportService {
         throw Exception('Database file not found at $dbPath');
       }
 
-      final timestamp = _nowProvider().millisecondsSinceEpoch;
       final exportPath =
-          '${_tempDirectoryProvider().path}/zenith_backup_$timestamp.db';
+          '${_tempDirectoryProvider().path}/${_backupName(_nowProvider())}';
       final ShareResult? shared;
       try {
         await _copyDatabase(dbFile, exportPath);
@@ -182,7 +189,7 @@ class ExportImportService {
     }
     final folder = await _tempDirectoryProvider().createTemp('zenith_rescue');
     try {
-      final name = 'zenith_backup_${_nowProvider().millisecondsSinceEpoch}.db';
+      final name = _backupName(_nowProvider());
       final files = await _rescueCopy(dbPath, '${folder.path}/$name');
       if (files.length == 1) await _addPicturesIfReadable(files.single);
       final shared = await _shareFiles([

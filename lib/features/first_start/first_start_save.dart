@@ -55,5 +55,6 @@ String? restoreNote(BackupResult result, {required bool hasProfile}) =>
       BackupResult.done || BackupResult.cancelled => null,
       BackupResult.notABackup => 'This is not a Zenith backup',
       BackupResult.tooNew => 'This backup is from a newer version',
+      BackupResult.running => 'Finish your workout first',
       BackupResult.failed => "Couldn't restore the backup",
     };

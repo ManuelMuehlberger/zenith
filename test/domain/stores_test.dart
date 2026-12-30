@@ -37,7 +37,7 @@ void main() {
       stores.session.changeSet,
       isA<Future<void> Function(String, String, SetEntry)>(),
     );
-    expect(BackupResult.values, hasLength(5));
+    expect(BackupResult.values, hasLength(6));
     expect(stores.session, isA<SessionStore>());
     expect(stores.session.cardioOf, isA<CardioClock? Function(String)>());
     expect(

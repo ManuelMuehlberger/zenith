@@ -293,7 +293,16 @@ abstract interface class HealthStore implements Listenable {
   Future<bool> openSettings();
 }
 
-enum BackupResult { done, cancelled, notABackup, tooNew, failed }
+enum BackupResult {
+  done,
+  cancelled,
+  notABackup,
+  tooNew,
+
+  /// Not while a workout runs, as it would be gone.
+  running,
+  failed,
+}
 
 abstract interface class BackupStore {
   Future<BackupResult> save();

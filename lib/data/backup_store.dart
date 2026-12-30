@@ -2,6 +2,7 @@ import 'package:logging/logging.dart';
 
 import '../domain/stores.dart';
 import '../services/export_import_service.dart';
+import '../services/workout_session_service.dart';
 import 'phone_store.dart';
 
 Future<BackupResult> _saved(
@@ -75,6 +76,9 @@ class StoredBackupStore implements BackupStore {
 
   @override
   Future<BackupResult> restore() async {
+    if (WorkoutSessionService.instance.hasActiveSession) {
+      return BackupResult.running;
+    }
     final result = await _restored(_service, _logger);
     if (result != BackupResult.done) return result;
     // The data is in place, so a reading problem is not a failed restore.
