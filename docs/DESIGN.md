@@ -601,6 +601,7 @@ Pictures: `exercise-picker`, `exercise-picker-none`, `exercise-info` (from befor
 Pictures: `home`, `home-calendar`, `home-after-workout`, `home-no-plan`, `home-first-day`, `home-after-first`.
 
 - Greeting with first name, workouts this week against the goal, circle with the initial to Profile.
+- **After a break** (28 days or more since the last finished workout of any kind, never of one plan): "Welcome back, Sam" and "You last worked out 4 months ago" in place of the week. Below three months in weeks ("5 weeks"). Not while a workout runs, not after one is done, never without a finished workout. A full year keeps its line. The first card stays as it is.
 - **A full year** since the first workout (CO7), on that day only: the circle is `gold` and the line says "One year today, 151 workouts", later "2 years today, 298 workouts".
 - **Every 50th workout** (CO7), for 7 days from its day, only the newest: in the dot months a `goldMark` dot of 11 with a glow, in the calendar a frame of 3 in `gold` around the cover of 38, instead of the ring of today. A first tap on that day in the open calendar chooses it: the row below says "50 workouts", the date and its medal (without one its cover) and opens the workout, as a second tap on the day does. A full year comes first: then, and for a 50th workout on such a day, the calendar stays as always.
 - **Cards** as suggested in 7.6, swipe sideways, next one visible at the edge. The older pictures of Home, also `home-cards`, still show a loaded bar or a list there. The last card is "Empty workout".

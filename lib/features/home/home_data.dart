@@ -5,6 +5,7 @@ import '../../domain/history.dart';
 import '../../domain/insights.dart';
 import '../../domain/muscle.dart';
 import '../../domain/stores.dart';
+import '../../domain/time_away.dart';
 import '../../domain/volume_focus.dart';
 import '../../domain/wording.dart';
 import '../../ui/awards.dart';
@@ -108,6 +109,7 @@ class HomeData {
     this.award,
     this.year,
     this.goldDay,
+    this.away,
   });
 
   factory HomeData.read(AppStores stores) {
@@ -119,13 +121,20 @@ class HomeData {
     final goal = countText(profile?.weeklyGoal ?? 3, 'workout');
     final moments = insights.goldMoments();
     final year = _year(moments, today);
+    // A running workout ends the break, a finished one is in the history.
+    final away = stores.session.current == null
+        ? daysAway(history.firstOrNull?.startedAt, today)
+        : null;
     return HomeData._(
       today: today,
       firstName: (profile?.name ?? '').trim().split(RegExp(r'\s+')).first,
-      weekText: year == null
-          ? '${insights.doneThisWeek} of $goal this week'
-          : _yearText(year, history.length),
+      weekText: year != null
+          ? _yearText(year, history.length)
+          : away != null
+          ? lastWorkedOutText(away)
+          : '${insights.doneThisWeek} of $goal this week',
       year: year,
+      away: away,
       // At most one gold thing on a screen, and the year comes first.
       goldDay: year == null ? _goldDay(stores, moments, today) : null,
       figure: profile?.figure ?? FigureShape.female,
@@ -157,7 +166,14 @@ class HomeData {
   final int? year;
   final GoldDay? goldDay;
 
-  String get greeting => firstName.isEmpty ? 'Hey' : 'Hey, $firstName';
+  /// Set when this is the return from a break.
+  final int? away;
+
+  String get greeting {
+    final hello = away == null ? 'Hey' : 'Welcome back';
+    return firstName.isEmpty ? hello : '$hello, $firstName';
+  }
+
   String get initial =>
       firstName.isEmpty ? '' : firstName.characters.first.toUpperCase();
 

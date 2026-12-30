@@ -150,6 +150,50 @@ void main() {
     expect(data.award?.subtitle, contains('lb'));
   });
 
+  group('after a break', () {
+    /// The sample data with the clock [days] after its last workout.
+    SampleStores later(int days, {String? name}) {
+      final last = sample().history.workouts.first.startedAt;
+      final stores = SampleStores(
+        now: () => DateTime(last.year, last.month, last.day + days, 9),
+      );
+      if (name != null) {
+        stores.profile.save(stores.profile.profile!.copyWith(name: name));
+      }
+      return stores;
+    }
+
+    test('28 days on Home says how long it has been', () {
+      final data = HomeData.read(later(28));
+      expect(data.greeting, 'Welcome back, Alex');
+      expect(data.weekText, 'You last worked out 4 weeks ago');
+    });
+
+    test('before that the week stands', () {
+      final data = HomeData.read(later(27));
+      expect(data.greeting, 'Hey, Alex');
+      expect(data.weekText, endsWith('this week'));
+    });
+
+    test('without a name too', () {
+      expect(HomeData.read(later(121, name: '')).greeting, 'Welcome back');
+    });
+
+    test('a running workout ends it', () async {
+      final stores = later(121);
+      await stores.session.startEmpty();
+      expect(HomeData.read(stores).greeting, 'Hey, Alex');
+    });
+
+    test('never without a finished workout', () {
+      final stores = SampleStores(
+        variant: SampleVariant.empty,
+        now: () => DateTime(2030),
+      );
+      expect(HomeData.read(stores).greeting, startsWith('Hey'));
+    });
+  });
+
   test('without a name the greeting stands alone', () {
     final stores = sample();
     stores.profile.save(const Profile(name: ''));
