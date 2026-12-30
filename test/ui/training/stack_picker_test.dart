@@ -309,6 +309,24 @@ void main() {
     expect(_kg(tester), 5);
   });
 
+  testWidgets('a low stack keeps the pinned plate in the middle', (
+    tester,
+  ) async {
+    await pumpZ(
+      tester,
+      const Align(
+        alignment: Alignment.topCenter,
+        child: _Parent(kg: 45, room: 220),
+      ),
+    );
+
+    final stack = tester.getSize(find.byType(FadingEdges));
+    expect(stack.height, lessThan(150));
+    await tester.tapAt(_plate(tester, -1));
+    await tester.pumpAndSettle();
+    expect(_kg(tester), 50);
+  });
+
   testWidgets('gets shorter to fit', (tester) async {
     await pumpZ(
       tester,

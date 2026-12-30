@@ -11,16 +11,16 @@ import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
 import '../haptics.dart';
 import 'choice_pill.dart';
+import 'drawing_room.dart';
 import 'fading_edges.dart';
 import 'solid_motion.dart';
 import 'solid_plates.dart';
 import 'stack_scene.dart';
 
 const _tallest = 340.0;
-const _shortest = 190.0;
 
-/// What stands below the stack: the small weights and the hint.
-const _below = 14 + ZSize.touch + 14 + 24;
+/// Still shows the pinned plate and its neighbours, which are not made smaller.
+const _shortest = 96.0;
 
 /// The weight stack of a machine or cable, close to its pin: swipe the plates
 /// past it or tap one. Small weights come on top.
@@ -31,6 +31,7 @@ class StackPicker extends StatefulWidget {
     required this.unit,
     required this.onChanged,
     this.room = double.infinity,
+    this.above,
     super.key,
   });
   final Equipment equipment;
@@ -40,6 +41,9 @@ class StackPicker extends StatefulWidget {
 
   /// The height there is for the picker. Below the shortest stack it scrolls.
   final double room;
+
+  /// What stands above the stack and takes its share of [room].
+  final Widget? above;
 
   @override
   State<StackPicker> createState() => _StackPickerState();
@@ -109,8 +113,6 @@ class _StackPickerState extends State<StackPicker>
   int get _count =>
       max((widget.unit == WeightUnit.kg ? 200 : 450) ~/ _step, _pinned + 4);
 
-  double get _height => (widget.room - _below).clamp(_shortest, _tallest);
-
   @override
   void didUpdateWidget(StackPicker old) {
     super.didUpdateWidget(old);
@@ -175,29 +177,36 @@ class _StackPickerState extends State<StackPicker>
   }
 
   @override
-  Widget build(BuildContext context) {
-    final z = context.z;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _stack(context),
-        const SizedBox(height: 14),
-        Row(
-          spacing: 8,
-          children: [
-            for (final extra in _extras) Expanded(child: _extraButton(extra)),
-          ],
-        ),
-        const SizedBox(height: 14),
-        Text(
-          'Swipe, or tap a plate',
-          textAlign: TextAlign.center,
-          style: ZText.small.copyWith(color: z.inkSoft),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => DrawingRoom(
+    room: widget.room,
+    least: _shortest,
+    most: _tallest,
+    above: widget.above,
+    drawing: LayoutBuilder(
+      builder: (context, box) => _stack(context, box.maxHeight),
+    ),
+    below: _controls(context),
+  );
+
+  Widget _controls(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const SizedBox(height: 14),
+      Row(
+        spacing: 8,
+        children: [
+          for (final extra in _extras) Expanded(child: _extraButton(extra)),
+        ],
+      ),
+      const SizedBox(height: 14),
+      Text(
+        'Swipe, or tap a plate',
+        textAlign: TextAlign.center,
+        style: ZText.small.copyWith(color: context.z.inkSoft),
+      ),
+    ],
+  );
 
   Widget _extraButton(double extra) => ChoicePill(
     extra == 0 ? 'Exact' : '+ ${numberText(extra)}',
@@ -209,7 +218,7 @@ class _StackPickerState extends State<StackPicker>
     },
   );
 
-  Widget _stack(BuildContext context) {
+  Widget _stack(BuildContext context, double height) {
     final pinned = _pinned;
     String weight(double shown) => '${numberText(shown)} ${widget.unit.name}';
     final more = _at(pinned + 1);
@@ -220,7 +229,7 @@ class _StackPickerState extends State<StackPicker>
       label: (place) => numberText((place + 1) * _step),
       numbers: _numbers,
       tones: context.art.pickers,
-      height: _height,
+      height: height,
       repaint: _motion,
     );
     return Semantics(
@@ -232,23 +241,20 @@ class _StackPickerState extends State<StackPicker>
       onIncrease: () => _pin(pinned + 1),
       onDecrease: () => _pin(_under - 1),
       excludeSemantics: true,
-      child: SizedBox(
-        height: _height,
-        child: LayoutBuilder(
-          builder: (context, room) => GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapUp: (tap) => _pin(
-              scene.placeAt(scene.inside(tap.localPosition, room.biggest)),
-            ),
-            onVerticalDragStart: (_) => _start(scene, room.biggest),
-            onVerticalDragUpdate: (way) => _go(-_drag.move(way.delta.dy)),
-            onVerticalDragEnd: _end,
-            onVerticalDragCancel: () => _hold(false),
-            child: FadingEdges(
-              below: true,
-              child: RepaintBoundary(
-                child: CustomPaint(size: Size.infinite, painter: scene),
-              ),
+      child: LayoutBuilder(
+        builder: (context, room) => GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapUp: (tap) => _pin(
+            scene.placeAt(scene.inside(tap.localPosition, room.biggest)),
+          ),
+          onVerticalDragStart: (_) => _start(scene, room.biggest),
+          onVerticalDragUpdate: (way) => _go(-_drag.move(way.delta.dy)),
+          onVerticalDragEnd: _end,
+          onVerticalDragCancel: () => _hold(false),
+          child: FadingEdges(
+            below: true,
+            child: RepaintBoundary(
+              child: CustomPaint(size: Size.infinite, painter: scene),
             ),
           ),
         ),
