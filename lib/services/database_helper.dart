@@ -25,7 +25,7 @@ class DatabaseHelper {
   static const String _dbName = 'workout_tracker.db';
 
   /// Schema version this build creates and can upgrade to.
-  static const int schemaVersion = 30; // The settings of a gym
+  static const int schemaVersion = 31; // The highest cardio level of a gym
 
   Future<String> get databasePath async {
     final documentsDirectory = await getApplicationDocumentsDirectory();
@@ -247,6 +247,7 @@ class DatabaseHelper {
       await RedesignMigration.addDumbbellColumns(db);
       await _addColumnIfMissing(db, 'UserData', _restSoundColumn);
       await GymMigration.run(db);
+      await _addColumnIfMissing(db, 'Gym', _highestLevelColumn);
 
       _logger.info('Database creation completed successfully');
     } catch (e) {
@@ -254,6 +255,8 @@ class DatabaseHelper {
       rethrow;
     }
   }
+
+  static const _highestLevelColumn = 'highestLevel INTEGER NOT NULL DEFAULT 20';
 
   /// Off at first, also for a profile from before.
   static const _restSoundColumn = 'restSound INTEGER NOT NULL DEFAULT 0';
@@ -617,6 +620,10 @@ class DatabaseHelper {
       // Before the sync, as it adds exercises without a plate switch.
       if (oldVersion < 30) {
         await GymMigration.run(db);
+      }
+
+      if (oldVersion < 31) {
+        await _addColumnIfMissing(db, 'Gym', _highestLevelColumn);
       }
 
       // Last, as the sync writes the columns of today.

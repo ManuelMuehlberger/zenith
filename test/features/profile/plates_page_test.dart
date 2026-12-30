@@ -146,4 +146,30 @@ void main() {
       expectTextsRead(tester, find.bySemanticsLabel(label).first);
     }
   });
+
+  testWidgets('sets the highest level of cardio from 5 to 40', (tester) async {
+    final stores = sampleStores();
+    await _pump(tester, stores, size: const Size(390, 1500));
+    expect(find.text('Weights'), findsOneWidget);
+    expect(find.text('Cardio'), findsOneWidget);
+
+    await tap(tester, 'Higher highest level');
+    expect(stores.profile.profile!.highestLevel, 21);
+    await tap(tester, 'Lower highest level');
+    await tap(tester, 'Lower highest level');
+    expect(stores.profile.profile!.highestLevel, 19);
+
+    for (final (level, label) in [
+      (5, 'Lower highest level'),
+      (40, 'Higher highest level'),
+    ]) {
+      await stores.profile.save(
+        stores.profile.profile!.copyWith(highestLevel: level),
+      );
+      await _pump(tester, stores, size: const Size(390, 1500));
+      await tester.tap(find.bySemanticsLabel(label), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(stores.profile.profile!.highestLevel, level);
+    }
+  });
 }

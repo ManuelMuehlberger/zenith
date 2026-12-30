@@ -727,4 +727,83 @@ void main() {
     expect(page.stores.session.draftOf(sets[1]), isNull);
     semantics.dispose();
   });
+
+  Future<Running> rowing(WidgetTester tester, {int level = 8}) async {
+    final page = await Running.pump(
+      tester,
+      variant: SampleVariant.full,
+      prepare: (stores) => stores.session.start(
+        cardioPlan(catalogue(stores, 'Rowing machine'), level: level),
+      ),
+    );
+    await _open(tester, 'Level');
+    return page;
+  }
+
+  int shown(WidgetTester tester) =>
+      tester.widget<ZLevelKnob>(find.byType(ZLevelKnob)).level;
+
+  testWidgets('the level is a knob, which changes it at once', (tester) async {
+    final page = await rowing(tester);
+    await expectAccessibleTargets(tester);
+    final semantics = tester.ensureSemantics();
+
+    tester.semantics.increase(find.semantics.byLabel('Level knob'));
+    await tester.pumpAndSettle();
+    expect(shown(tester), 9);
+    await page.tap('Higher level');
+    await page.tap('Higher level');
+    await page.tap('Lower level');
+
+    expect(find.byType(ValuePanel), findsOneWidget);
+    expect(shown(tester), 10);
+    semantics.dispose();
+    await page.tap('Done');
+    expect(find.byType(ValuePanel), findsNothing);
+    await page.tap('Start');
+    await page.pass(const Duration(seconds: 30));
+    await page.tap('Done');
+    expect(page.logged('Rowing machine').single.level, 10);
+  });
+
+  testWidgets('the knob leaves a running clock alone', (tester) async {
+    final page = await rowing(tester);
+    await page.tap('Done');
+    await page.tap('Start');
+    await page.pass(const Duration(seconds: 30));
+    await _open(tester, 'Level');
+
+    await page.tap('Higher level');
+    await page.pass(const Duration(seconds: 10));
+
+    expect(page.stores.session.cardio!.runningSince, isNotNull);
+    expect(find.text('0:40'), findsWidgets);
+  });
+
+  testWidgets('plus ends at the highest, minus at 1', (tester) async {
+    final page = await rowing(tester, level: 20);
+    await page.tap('Higher level');
+    expect(shown(tester), 20);
+
+    for (var i = 0; i < 2; i++) {
+      await page.tap('Lower level');
+    }
+    expect(shown(tester), 18);
+  });
+
+  testWidgets('the knob fits 200% text on a small phone', (tester) async {
+    await Running.pump(
+      tester,
+      variant: SampleVariant.full,
+      size: const Size(360, 640),
+      textScale: 2,
+      prepare: (stores) => stores.session.start(
+        cardioPlan(catalogue(stores, 'Rowing machine'), level: 8),
+      ),
+    );
+    await _open(tester, 'Level');
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Done').hitTestable(), findsOneWidget);
+  });
 }

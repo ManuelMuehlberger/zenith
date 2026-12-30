@@ -17,6 +17,7 @@ import '../../ui/controls.dart';
 import '../../ui/icons.dart';
 import '../../ui/surfaces.dart';
 import '../../ui/text_scale.dart';
+import '../../ui/training.dart';
 import 'each_sets.dart';
 import 'plan_controller.dart';
 import 'weight_part.dart';
@@ -25,8 +26,6 @@ const _mostSets = 10;
 const _mostReps = 50;
 const _restStep = 15;
 const _longestRest = 600;
-const _mostMinutes = 240;
-const _mostLevel = 10;
 
 /// For an exercise that came without any set.
 const _firstSet = SetEntry.strength(reps: 10, kg: 0);
@@ -223,35 +222,20 @@ class _ContentState extends State<_Content> {
     void change({required int seconds, required int level}) =>
         _setSets([SetEntry.cardio(seconds: seconds, level: level)]);
     return [
-      _Line(
-        'Time',
-        ZStepper(
-          value: hoursText(minutes),
-          lessLabel: 'Less time',
-          moreLabel: 'More time',
-          onLess: minutes <= 1
-              ? null
-              : () => change(seconds: (minutes - 1) * 60, level: level),
-          onMore: minutes >= _mostMinutes
-              ? null
-              : () => change(seconds: (minutes + 1) * 60, level: level),
-        ),
+      ZMinuteStrip(
+        minutes: minutes,
+        onChanged: (next) => change(seconds: next * 60, level: level),
       ),
-      if (logsLevel)
-        _Line(
-          'Level',
-          ZStepper(
-            value: level == 0 ? '–' : '$level',
-            lessLabel: 'Lower level',
-            moreLabel: 'Higher level',
-            onLess: level <= 1
-                ? null
-                : () => change(seconds: seconds, level: level - 1),
-            onMore: level >= _mostLevel
-                ? null
-                : () => change(seconds: seconds, level: level + 1),
-          ),
+      if (logsLevel) ...[
+        const SizedBox(height: 20),
+        ZLevelKnob(
+          level: level,
+          highest:
+              AppScope.of(context).profile.profile?.highestLevel ??
+              usualHighestLevel,
+          onChanged: (next) => change(seconds: seconds, level: next),
         ),
+      ],
     ];
   }
 

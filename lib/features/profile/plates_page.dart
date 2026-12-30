@@ -12,7 +12,8 @@ import '../../ui/training.dart';
 import 'profile_controller.dart';
 import 'profile_note.dart';
 
-/// The colours of the plates, and which plates and dumbbells the gym has.
+/// The colours of the plates, which plates and dumbbells the gym has, and how
+/// high its cardio machines go.
 class PlatesPage extends StatefulWidget {
   const PlatesPage({super.key});
 
@@ -122,7 +123,7 @@ class _PlatesPageState extends State<PlatesPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _title('Plates in your gym'),
+          _title('Plates'),
           const SizedBox(height: 12),
           for (final size in sizes)
             _PlateRow(
@@ -145,7 +146,7 @@ class _PlatesPageState extends State<PlatesPage> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _title('Dumbbells in your gym'),
+        _title('Dumbbells'),
         const SizedBox(height: 12),
         DumbbellSizes(
           key: ValueKey(profile.unit),
@@ -158,6 +159,33 @@ class _PlatesPageState extends State<PlatesPage> {
     ),
   );
 
+  Widget _cardio(Profile profile) {
+    final highest = profile.highestLevel;
+    void change(int by) => _controller!.apply(
+      (profile) => profile.copyWith(
+        highestLevel: (profile.highestLevel + by).clamp(
+          leastHighestLevel,
+          mostHighestLevel,
+        ),
+      ),
+    );
+    return ZCard(
+      padding: const EdgeInsets.symmetric(horizontal: 18),
+      child: ZSettingLine(
+        title: 'Highest level',
+        line: false,
+        child: ZStepper(
+          value: '$highest',
+          valueWidth: 96,
+          lessLabel: 'Lower highest level',
+          moreLabel: 'Higher highest level',
+          onLess: highest <= leastHighestLevel ? null : () => change(-1),
+          onMore: highest >= mostHighestLevel ? null : () => change(1),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: _controller!,
@@ -165,7 +193,14 @@ class _PlatesPageState extends State<PlatesPage> {
       final profile = _controller!.profile;
       return ZPage(
         header: const ZHeader(title: 'Gym equipment'),
-        children: [_colours(profile), _gym(profile), _dumbbells(profile)],
+        children: [
+          const ZSectionTitle('Weights'),
+          _colours(profile),
+          _gym(profile),
+          _dumbbells(profile),
+          const ZSectionTitle('Cardio'),
+          _cardio(profile),
+        ],
       );
     },
   );

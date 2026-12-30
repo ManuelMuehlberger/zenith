@@ -328,4 +328,13 @@ void main() {
     await controller.chooseLighter(20);
     expect(failures, isEmpty);
   });
+
+  test('the highest level is the one of the gym', () async {
+    start(SampleVariant.running);
+    expect(controller.highestLevel, 20);
+    await stores.profile.save(
+      stores.profile.profile!.copyWith(highestLevel: 32),
+    );
+    expect(controller.highestLevel, 32);
+  });
 }

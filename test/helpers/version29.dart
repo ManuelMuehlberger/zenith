@@ -58,3 +58,10 @@ const switchesOfVersion29 = {
   'leg-press': 0,
   'leg-extension': 1,
 };
+
+/// Makes a database of today into one of version 30, whose gym had no highest
+/// level.
+Future<void> backToVersion30(Database db) async {
+  await db.execute('ALTER TABLE Gym DROP COLUMN highestLevel');
+  await db.setVersion(30);
+}

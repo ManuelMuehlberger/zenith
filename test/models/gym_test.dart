@@ -29,4 +29,14 @@ void main() {
     expect(Gym.fromMap(Gym(platesOffKg: []).toMap()).platesOffKg, isEmpty);
     expect(() => gym.platesOffKg.add(5), throwsUnsupportedError);
   });
+
+  test('the highest level is stored within 5 to 40', () {
+    expect(Gym().highestLevel, 20);
+    expect(Gym.fromMap(Gym(highestLevel: 32).toMap()).highestLevel, 32);
+    Gym read(Object? level) =>
+        Gym.fromMap({'id': Gym.onlyId, 'highestLevel': level});
+    expect(read(null).highestLevel, 20);
+    expect(read(2).highestLevel, 5);
+    expect(read(99).highestLevel, 40);
+  });
 }

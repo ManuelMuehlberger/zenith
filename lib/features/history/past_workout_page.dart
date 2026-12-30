@@ -201,6 +201,8 @@ class _PastWorkoutPageState extends State<PastWorkoutPage> {
                 pastExerciseId: id,
                 unit: unit,
                 dumbbells: stores.profile.profile?.dumbbells,
+                highestLevel:
+                    stores.profile.profile?.highestLevel ?? usualHighestLevel,
               ),
             ),
             PastMoodCard(

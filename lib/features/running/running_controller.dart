@@ -290,6 +290,10 @@ class RunningController extends ChangeNotifier {
     "Couldn't change the machine",
   );
 
+  /// The highest level of the cardio machines of the gym.
+  int get highestLevel =>
+      stores.profile.profile?.highestLevel ?? usualHighestLevel;
+
   Dumbbells get dumbbells =>
       stores.profile.profile?.dumbbells ?? Dumbbells.usual(unit);
 

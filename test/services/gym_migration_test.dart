@@ -110,6 +110,25 @@ void main() {
     expect(await switches(), switchesOfVersion29);
   });
 
+  test('the upgrade from 29 gives the gym a highest level of 20', () async {
+    final db = await upgraded();
+
+    expect((await db.query('Gym')).single['highestLevel'], 20);
+  });
+
+  test('version 30 gets the highest level and keeps its gym', () async {
+    final db = await database();
+    await db.update('Gym', {'platesOffKg': '20'});
+    await backToVersion30(db);
+    await DatabaseHelper().close();
+
+    final upgraded = await database();
+
+    expect(await upgraded.getVersion(), DatabaseHelper.schemaVersion);
+    expect((await gym(upgraded))[3], '20');
+    expect((await upgraded.query('Gym')).single['highestLevel'], 20);
+  });
+
   test('running it again overwrites nothing', () async {
     final db = await upgraded();
     await db.update('Gym', {'platesOffKg': '20'});
@@ -182,9 +201,25 @@ void main() {
       expect(UserService.instance.currentGym.dumbbellsLb, [5, 10, 120]);
     });
 
+    test('of version 30 is restored with a highest level of 20', () async {
+      final path = await backup((db) async {
+        await db.update('Gym', {'platesOffKg': '20'});
+        await backToVersion30(db);
+      });
+
+      expect(await serviceFor(path).importData(), isTrue);
+
+      final row = (await (await database()).query('Gym')).single;
+      expect((row['platesOffKg'], row['highestLevel']), ('20', 20));
+    });
+
     test('of today is restored with its gym', () async {
       final path = await backup((db) async {
-        await db.update('Gym', {'platesOffKg': '20', 'dumbbellsLb': '5'});
+        await db.update('Gym', {
+          'platesOffKg': '20',
+          'dumbbellsLb': '5',
+          'highestLevel': 32,
+        });
         await db.insert('GymMachine', {
           'gymId': 'main',
           'exerciseSlug': 'leg-press',
@@ -195,6 +230,8 @@ void main() {
       expect(await serviceFor(path).importData(), isTrue);
 
       expect(await gym(), ['main', '', 0, '20', '', '', '5']);
+      await UserService.instance.reloadProfile();
+      expect(UserService.instance.currentGym.highestLevel, 32);
       expect(await switches(), {'leg-press': 0});
     });
 

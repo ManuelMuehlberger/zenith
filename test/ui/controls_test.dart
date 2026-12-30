@@ -144,4 +144,22 @@ void main() {
       ),
     );
   });
+
+  testWidgets('a setting line with a stepper fits large text', (tester) async {
+    await expectFitsLargeText(
+      tester,
+      ZSettingLine(
+        title: 'Highest level',
+        child: ZStepper(
+          value: '20',
+          valueWidth: 96,
+          lessLabel: 'Lower highest level',
+          moreLabel: 'Higher highest level',
+          onLess: () {},
+          onMore: () {},
+        ),
+      ),
+    );
+    await expectAccessibleTargets(tester);
+  });
 }

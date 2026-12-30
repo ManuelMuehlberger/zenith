@@ -41,6 +41,7 @@ erDiagram
         String platesOffLb
         String dumbbellsKg
         String dumbbellsLb
+        int highestLevel
     }
 
     GymMachine {
@@ -173,6 +174,7 @@ What there is to train with in a gym. There is exactly one row, with the id `mai
 | `platesOffLb` | String | Not Null, Default: '' | The same for lb. |
 | `dumbbellsKg` | String | Not Null, Default: '' | The dumbbells of the gym in kg, separated by commas: step up to 10, step above it, heaviest one, then the odd sizes. Empty for the usual ones. |
 | `dumbbellsLb` | String | Not Null, Default: '' | The same for lb, where the larger step begins at 25. |
+| `highestLevel` | int | Not Null, Default: 20 | The highest level of the cardio machines, 5 to 40. Added in version 31. |
 
 ### `GymMachine`
 Whether a machine takes plates in a gym, only where that differs from the usual. The usual is on for the bundled `BundledExercises.plateMachines` and off for all others, own exercises included (`GymDao`). Rows go with their gym or exercise. Foreign keys are off, so whoever deletes one deletes them (only taking back an added backup deletes exercises).
@@ -493,3 +495,7 @@ An app of an earlier version cannot open a version 21 database or restore a vers
 ## Version 30
 
 The upgrade (`GymMigration`) creates `Gym` and `GymMachine`. The one gym takes the plates and dumbbells of `UserData`, or the usual ones without a profile. Each exercise whose `loadsPlates` differs from the usual, also an own or deleted one, gets a `GymMachine` row. Once there is a gym it is left alone. The old columns stay and are not used any more. A backup of an earlier version is upgraded in the same way when it is restored or added. An app of an earlier version cannot open a version 30 database or restore a version 30 backup.
+
+## Version 31
+
+`Gym` gets the column `highestLevel`, 20 for every gym there is. A backup of an earlier version is upgraded in the same way when it is restored or added. An app of an earlier version cannot open a version 31 database or restore a version 31 backup.
