@@ -56,6 +56,12 @@ void main() {
     expect(SampleStores().exercises.restorerOf, isA<Undo Function(String)>());
   });
 
+  test('a first start begins with the usual settings', () {
+    final start = SampleStores().profile.newProfile;
+
+    expect((start.name, start.restSeconds, start.highestLevel), ('', 120, 20));
+  });
+
   test('the phone vibrates on touch until it is switched off', () async {
     final PhoneStore phone = SampleStores().phone!;
     expect(phone.vibratesOnTouch, isTrue);

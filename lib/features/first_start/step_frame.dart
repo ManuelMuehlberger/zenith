@@ -27,7 +27,7 @@ class StepFrame extends StatelessWidget {
   final Widget child;
   final Widget bottom;
 
-  static const steps = 5;
+  static const steps = 6;
 
   /// From the edge of the page to the text.
   static const _inset = ZSize.margin - 4;

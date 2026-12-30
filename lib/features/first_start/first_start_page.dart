@@ -14,13 +14,14 @@ import '../../ui/surfaces.dart';
 import 'figure_step.dart';
 import 'first_start_save.dart';
 import 'goal_step.dart';
+import 'gym_step.dart';
 import 'plan_step.dart';
 import 'retry_sheet.dart';
 import 'step_frame.dart';
 import 'weight_step.dart';
 import 'welcome_step.dart';
 
-enum _Step { welcome, name, figure, weight, goal, plan }
+enum _Step { welcome, name, figure, weight, gym, goal, plan }
 
 /// The pages before there is a profile. Every answer is kept here, so that back
 /// never loses one.
@@ -41,6 +42,10 @@ class _FirstStartPageState extends State<FirstStartPage> {
   /// Kept in kg, so that switching the unit back and forth changes nothing.
   var _kg = 78.4;
   var _weighed = false;
+
+  /// The gym, the plate colours and the rest, from the first time they are
+  /// read.
+  Profile? _gym;
   var _goal = 3;
   StarterPlan? _plan;
 
@@ -53,6 +58,10 @@ class _FirstStartPageState extends State<FirstStartPage> {
     _name.dispose();
     super.dispose();
   }
+
+  /// The settings the profile starts with, in the chosen unit.
+  Profile get _settings =>
+      (_gym ??= AppScope.of(context).profile.newProfile).copyWith(unit: _unit);
 
   void _go(_Step step) {
     FocusManager.instance.primaryFocus?.unfocus();
@@ -79,6 +88,8 @@ class _FirstStartPageState extends State<FirstStartPage> {
     }
     _busy = false;
     if (!mounted) return;
+    // A backup can bring a gym without a profile.
+    if (result == BackupResult.done) _gym = null;
     final note = restoreNote(
       result,
       hasProfile: stores.profile.profile != null,
@@ -102,10 +113,9 @@ class _FirstStartPageState extends State<FirstStartPage> {
     final plan = _plan;
     final failed = await saveFirstStart(
       stores,
-      profile: Profile(
+      profile: _settings.copyWith(
         name: _name.text.trim(),
-        figure: _figure!,
-        unit: _unit,
+        figure: _figure,
         weeklyGoal: _goal,
       ),
       bodyWeight: bodyWeight,
@@ -150,6 +160,14 @@ class _FirstStartPageState extends State<FirstStartPage> {
       ),
     ),
     _Step.weight => _weightStep(),
+    _Step.gym => _framed(
+      title: 'Your gym',
+      bottom: ZButton('Continue', onPressed: _next),
+      child: GymStep(
+        profile: _settings,
+        onChanged: (gym) => setState(() => _gym = gym),
+      ),
+    ),
     _Step.goal => _framed(
       title: 'How often do you want to train?',
       bottom: ZButton('Continue', onPressed: _next),

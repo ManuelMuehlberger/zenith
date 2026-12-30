@@ -82,6 +82,7 @@ void main() {
     await tap(tester, 'lb');
     await tap(tester, 'More');
     await tap(tester, 'Continue');
+    await tap(tester, 'Continue');
     await tap(tester, '5 workouts a week');
     await tap(tester, 'Continue');
     await tap(tester, 'Continue');
@@ -107,6 +108,8 @@ void main() {
 
     await systemBack();
     expect(find.text('3'), findsOneWidget);
+    await systemBack();
+    expect(find.text('Your gym'), findsOneWidget);
     await tap(tester, 'Back');
     expect(find.text('78.4'), findsOneWidget);
     await systemBack();
@@ -118,6 +121,64 @@ void main() {
 
     await toPlan(tester);
     await tap(tester, 'Continue');
+  });
+
+  testWidgets('saves the gym, kg and lb each with their own', (tester) async {
+    final (:stores, :saved, plans: _) = freshStores();
+    await _pump(tester, stores);
+    await tap(tester, 'Get started');
+    await enterName(tester, 'Sam');
+    await tap(tester, 'Continue');
+    await tap(tester, 'Female figure');
+    await tap(tester, 'Continue');
+    await tap(tester, 'Continue');
+
+    await tap(tester, 'Competition');
+    await tap(tester, '15 kg');
+    await tap(tester, '25 kg');
+    await tap(tester, 'Higher heaviest dumbbell');
+    await tap(tester, 'More rest');
+    await tap(tester, 'Raise the highest level');
+    await tap(tester, 'Back');
+    await tap(tester, 'lb');
+    await tap(tester, 'Continue');
+    await tap(tester, '45 lb');
+    await tap(tester, 'Lower heaviest dumbbell');
+    await tap(tester, 'Back');
+    await tap(tester, 'kg');
+    await tap(tester, 'Continue');
+    expect(find.text('60 kg'), findsOneWidget);
+    await tap(tester, 'Continue');
+    await tap(tester, 'Continue');
+    await tap(tester, 'Continue');
+
+    final profile = saved.value!;
+    expect(profile.plateColours, PlateColours.competition);
+    expect(profile.platesOffKg, [25]);
+    expect(profile.platesOffLb, [45]);
+    expect(profile.dumbbellsKg, [1, 2, 60]);
+    expect(profile.dumbbellsLb, [2.5, 5, 90]);
+    expect((profile.restSeconds, profile.highestLevel), (135, 21));
+  });
+
+  testWidgets('a restored gym replaces the answers', (tester) async {
+    final (:stores, :saved, plans: _) = freshStores(
+      backup: Backup(BackupResult.done),
+    );
+    await _pump(tester, stores);
+    await toPlan(tester);
+    for (var i = 0; i < 6; i++) {
+      await tap(tester, 'Back');
+    }
+    saved.newProfile = const Profile(name: '', highestLevel: 33);
+
+    await tap(tester, 'Restore a backup');
+    await tester.pump(const Duration(seconds: 4));
+    await toPlan(tester);
+    await tap(tester, 'Back');
+    await tap(tester, 'Back');
+
+    expect(find.text('33'), findsOneWidget);
   });
 
   testWidgets('a name of spaces only is refused', (tester) async {
@@ -295,6 +356,8 @@ void main() {
     await enterName(tester, 'Alex');
     await tap(tester, 'Continue');
     await tap(tester, 'Male figure');
+    await check();
+    await tap(tester, 'Continue');
     await check();
     await tap(tester, 'Continue');
     await check();

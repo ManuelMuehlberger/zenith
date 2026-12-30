@@ -8,6 +8,7 @@ import '../controls.dart';
 import '../icons.dart';
 import '../press.dart';
 import '../surfaces.dart';
+import 'gym_controls.dart';
 
 /// The step of an odd size, and the heaviest one.
 const _oddStep = .5;
@@ -92,23 +93,14 @@ class _DumbbellSizesState extends State<DumbbellSizes> {
     ),
   );
 
-  Widget _heaviest() {
-    final (least, most, step) = Dumbbells.boundsOf(widget.unit);
-    final heaviest = _all.heaviest;
-    void change(double next) =>
-        widget.onChanged(_all.copyWith(heaviest: next.clamp(least, most)));
-    return ZSettingLine(
-      title: 'Heaviest',
-      child: ZStepper(
-        value: _text(heaviest),
-        valueWidth: 96,
-        lessLabel: 'Lower heaviest dumbbell',
-        moreLabel: 'Higher heaviest dumbbell',
-        onLess: heaviest <= least ? null : () => change(heaviest - step),
-        onMore: heaviest >= most ? null : () => change(heaviest + step),
-      ),
-    );
-  }
+  Widget _heaviest() => ZSettingLine(
+    title: 'Heaviest',
+    child: HeaviestDumbbellStepper(
+      dumbbells: _all,
+      unit: widget.unit,
+      onChanged: widget.onChanged,
+    ),
+  );
 
   Widget _odd() => ZSettingLine(
     title: 'Other sizes',

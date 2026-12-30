@@ -11,6 +11,9 @@ class Saved extends ChangeNotifier implements ProfileStore {
   Profile? value;
   double? bodyWeight;
 
+  /// What the first start begins with.
+  var newProfile = const Profile(name: '');
+
   /// The parts that throw.
   final failing = <String>{};
 
@@ -130,6 +133,8 @@ Future<void> toPlan(WidgetTester tester, {bool skip = false}) async {
   await tap(tester, 'Male figure');
   await tap(tester, 'Continue');
   await tap(tester, skip ? 'Skip' : 'Continue');
+  // The gym and the weekly goal as offered.
+  await tap(tester, 'Continue');
   await tap(tester, 'Continue');
 }
 

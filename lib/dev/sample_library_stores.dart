@@ -39,6 +39,9 @@ class SampleProfileStore extends SampleStore implements ProfileStore {
   Profile? get profile => data.profile;
 
   @override
+  Profile get newProfile => const Profile(name: '');
+
+  @override
   Future<void> save(Profile profile) async {
     data.command();
     data.profile = profile;
