@@ -147,11 +147,11 @@ void main() {
     expect(tester.state(find.byType(VolumeFigure)), same(state));
   });
 
-  testWidgets('a close medal is a ring on white', (tester) async {
+  testWidgets('the next medal is a ring on white', (tester) async {
     const next = HomeAward(
       heading: 'Next medal',
-      title: '1 to go',
-      subtitle: '6 weeks in a row',
+      title: '7 weeks in a row',
+      subtitle: '1 to go',
       open: Award(
         kind: AwardKind.weeks,
         title: '7 weeks in a row',
@@ -169,12 +169,40 @@ void main() {
     expect(find.byType(Medal), findsNothing);
     expect(
       find.bySemanticsLabel(
-        'Next medal, 7 weeks in a row, 1 to go, 6 weeks in a row. '
-        'Open achievements',
+        'Next medal, 7 weeks in a row, 1 to go. Open achievements',
       ),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the longest next medal is not cut', (tester) async {
+    const name = 'Three quarters of your body weight';
+    for (final width in [360.0, 390.0]) {
+      for (final scale in [1.0, 1.29, 2.0]) {
+        await pumpPart(
+          tester,
+          tiles(
+            award: const HomeAward(
+              heading: 'Next medal',
+              title: name,
+              subtitle: '12.5 kg to go',
+              open: Award(
+                kind: AwardKind.bodyWeight,
+                title: name,
+                value: '0.75×',
+                caption: '',
+              ),
+            ),
+          ),
+          size: Size(width, 700),
+          textScale: scale,
+        );
+        final words = tester.renderObject<RenderParagraph>(find.text(name));
+        expect(words.didExceedMaxLines, isFalse, reason: '$width, $scale');
+        expect(tester.takeException(), isNull);
+      }
+    }
   });
 
   testWidgets('a long name is not cut when the text is a little larger', (

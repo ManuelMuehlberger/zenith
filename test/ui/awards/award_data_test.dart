@@ -55,6 +55,16 @@ void main() {
     expect(data.next(AwardKind.record), isNull);
   });
 
+  test('only an open medal says what is left to it', () {
+    final data = AchievementData.read(sampleStores());
+
+    final next = data.next(AwardKind.workouts)!;
+    final current = int.parse(next.caption.split(' ').first);
+    expect(next.toGo, '${int.parse(next.value) - current} to go');
+    expect(data.newest!.toGo, isEmpty);
+    expect(data.next(AwardKind.lifted)!.toGo, endsWith(' tonnes to go'));
+  });
+
   test('of one day the rarest medal is the newest', () {
     final newest = AchievementData.read(sampleStores()).newest!;
 
