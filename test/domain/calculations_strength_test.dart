@@ -82,6 +82,19 @@ void main() {
     expect(oneRepMax(const SetEntry.strength(reps: 6, kg: 0)), 0);
   });
 
+  test('a single rep counts as its own weight', () {
+    expect(oneRepMax(const SetEntry.strength(reps: 1, kg: 93)), 93);
+    expect(oneRepMax(const SetEntry.strength(reps: 2, kg: 90)), 96);
+    // So two reps with a little less now beat the single.
+    expect(
+      isBetterSet(
+        const SetEntry.strength(reps: 2, kg: 90),
+        const SetEntry.strength(reps: 1, kg: 93),
+      ),
+      isTrue,
+    );
+  });
+
   for (final MapEntry(key: name, value: frame) in _frames.entries) {
     group('the sample history over $name', () {
       final values = (expected['frames'] as Map)[name] as Map<String, dynamic>;

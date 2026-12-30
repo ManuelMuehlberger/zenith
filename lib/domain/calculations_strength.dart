@@ -13,8 +13,9 @@ export 'calculations_records.dart' show achievementReport, workoutSummary;
 
 // Strength, rules ST1 to ST6. Pure functions, no clock and no store.
 
-/// kg × (1 + reps ÷ 30)
-double oneRepMax(SetEntry set) => set.kg * (1 + set.reps / 30);
+/// kg × (1 + reps ÷ 30). One rep is no estimate, it is what was lifted.
+double oneRepMax(SetEntry set) =>
+    set.reps > 1 ? set.kg * (1 + set.reps / 30) : set.kg;
 
 /// The body weight on a day: the last entry up to then, or the first one after
 /// it, so that a later first entry makes no jump. Null without any.
