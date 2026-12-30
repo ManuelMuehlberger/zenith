@@ -22,18 +22,7 @@ class EquipmentRow extends StatelessWidget {
       children: [
         // The word beside it says the same.
         ExcludeSemantics(child: EquipmentIcon(equipment)),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(equipmentName(equipment), style: ZText.label),
-              Text(
-                'What you need',
-                style: ZText.small.copyWith(color: context.z.inkSoft),
-              ),
-            ],
-          ),
-        ),
+        Expanded(child: Text(equipmentName(equipment), style: ZText.label)),
       ],
     ),
   );

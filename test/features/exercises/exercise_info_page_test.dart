@@ -39,12 +39,11 @@ Future<void> _train(SampleStores stores, String id, List<SetEntry> sets) async {
 }
 
 void main() {
-  testWidgets('names what you need below the muscles', (tester) async {
+  testWidgets('names the equipment below the muscles', (tester) async {
     await pumpExercises(tester, _bench, size: referenceSize);
 
     expect(find.text('Barbell'), findsOneWidget);
-    expect(find.text('What you need'), findsOneWidget);
-    expect(find.bySemanticsLabel('Barbell\nWhat you need'), findsOneWidget);
+    expect(find.bySemanticsLabel('Barbell'), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('Barbell')).dy,
       lessThan(_top(tester, StepsCard)),
@@ -62,7 +61,6 @@ void main() {
     );
     expect(find.byType(MuscleCard), findsNothing);
     expect(find.text('Bodyweight'), findsOneWidget);
-    expect(find.text('What you need'), findsOneWidget);
   });
 
   testWidgets('the equipment fits large text on a narrow screen', (
