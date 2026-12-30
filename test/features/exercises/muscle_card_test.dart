@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/features/exercises/muscle_card.dart';
 import 'package:zenith/ui/figure.dart';
@@ -53,6 +54,22 @@ void main() {
     expect(tester.getRect(find.byType(BodyFigure).last).width, lessThan(102));
 
     await expectFitsLargeText(tester, SingleChildScrollView(child: card));
+  });
+
+  testWidgets('the equipment stands below the figures', (tester) async {
+    const card = MuscleCard(
+      main: Muscle.chest,
+      helpers: [],
+      shape: FigureShape.male,
+      equipment: Equipment.cable,
+    );
+    await pumpZ(tester, card);
+
+    expect(
+      tester.getTopLeft(find.text('Cable')).dy,
+      greaterThan(tester.getBottomLeft(find.byType(BodyFigure).first).dy),
+    );
+    await expectFitsLargeText(tester, const SingleChildScrollView(child: card));
   });
 
   testWidgets('its words read well in dark', (tester) async {

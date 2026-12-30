@@ -1,9 +1,11 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/profile.dart';
+import 'package:zenith/features/exercises/exercise_info_page.dart';
 import 'package:zenith/ui/training.dart';
 
 import '../../helpers/redesign_checks.dart';
@@ -28,6 +30,58 @@ final _weightField = find.byWidgetPredicate(
 );
 
 void main() {
+  testWidgets('names the equipment and opens the exercise page', (
+    tester,
+  ) async {
+    await pumpPlan(tester);
+    await openBench(tester);
+    expect(find.text('Barbell'), findsOneWidget);
+    await tap(tester, 'Each set');
+
+    await tap(tester, 'About Bench press');
+    expect(find.byType(ExerciseInfoPage), findsOneWidget);
+
+    Navigator.of(tester.element(find.byType(ExerciseInfoPage))).pop();
+    await tester.pumpAndSettle();
+    // The sheet is back as it was.
+    expect(find.text('62.5 kg × 8'), findsNWidgets(4));
+    expect(find.text('Barbell'), findsOneWidget);
+  });
+
+  testWidgets('a long name and body weight fit large text', (tester) async {
+    final stores = sampleStores();
+    await _only(
+      stores,
+      const ExerciseInfo(
+        id: 'long',
+        name: 'Dumbbell Horizontal External Shoulder Rotation',
+        kind: ExerciseKind.strength,
+        equipment: Equipment.bodyweight,
+      ),
+    );
+    await pumpPlan(
+      tester,
+      stores: stores,
+      size: const Size(360, 780),
+      textScale: 2,
+    );
+    await tester.tap(
+      find.bySemanticsLabel(RegExp('^Dumbbell Horizontal')).first,
+    );
+    await tester.pumpAndSettle();
+
+    final sheet = find.byType(BottomSheet);
+    final name = tester.renderObject<RenderParagraph>(
+      find.descendant(
+        of: sheet,
+        matching: find.text('Dumbbell Horizontal External Shoulder Rotation'),
+      ),
+    );
+    expect(name.didExceedMaxLines, isFalse);
+    expect(find.text('Bodyweight'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('steps sets, reps, weight and rest', (tester) async {
     final stores = await pumpPlan(tester);
     await openBench(tester);

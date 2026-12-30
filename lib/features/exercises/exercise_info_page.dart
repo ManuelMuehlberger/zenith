@@ -106,6 +106,8 @@ class _ExerciseInfoPageState extends State<ExerciseInfoPage> {
     ExerciseInfo? exercise,
     ExerciseReport? report,
   ) {
+    // A deleted exercise is still known from its workouts.
+    final equipment = exercise?.equipment ?? report?.exercise.equipment;
     final media = [
       if (exercise?.imagePath case final path?) PictureCard(path),
       if (exercise?.main case final main?
@@ -114,8 +116,10 @@ class _ExerciseInfoPageState extends State<ExerciseInfoPage> {
           main: main,
           helpers: exercise.helpers,
           shape: stores.profile.profile?.figure ?? FigureShape.female,
+          equipment: equipment,
         ),
     ];
+    final onMuscles = media.any((card) => card is MuscleCard);
     final how = [
       if (exercise != null && exercise.steps.isNotEmpty)
         StepsCard(
@@ -135,6 +139,8 @@ class _ExerciseInfoPageState extends State<ExerciseInfoPage> {
     ];
     return [
       if (media.isNotEmpty) MediaDeck(cards: media),
+      if (!onMuscles && equipment != null)
+        ZCard(child: EquipmentRow(equipment)),
       // Without anything to look at, the page starts with the chart.
       if (media.isEmpty && report != null) ...[
         ...strength,

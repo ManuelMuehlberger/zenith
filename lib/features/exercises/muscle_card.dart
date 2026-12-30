@@ -1,20 +1,24 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/exercise.dart';
 import '../../domain/muscle.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/figure.dart';
 import '../../ui/surfaces.dart';
+import 'info_cards.dart';
 
-/// The main muscle as the title, the helping ones below it, and both sides of
-/// the figure with them.
+/// The main muscle as the title, the helping ones below it, both sides of the
+/// figure with them, and the equipment at the bottom.
 class MuscleCard extends StatelessWidget {
   const MuscleCard({
     required this.main,
     required this.helpers,
     required this.shape,
+    this.equipment,
     super.key,
   });
+  final Equipment? equipment;
   final Muscle main;
   final List<Muscle> helpers;
   final FigureShape shape;
@@ -52,6 +56,12 @@ class MuscleCard extends StatelessWidget {
         const SizedBox(height: 8),
         // Smaller where a card beside another has less room.
         FittedBox(fit: BoxFit.scaleDown, child: _figures()),
+        if (equipment case final equipment?) ...[
+          const SizedBox(height: 6),
+          Divider(height: 1, color: context.z.line),
+          const SizedBox(height: 12),
+          EquipmentRow(equipment),
+        ],
       ],
     ),
   );

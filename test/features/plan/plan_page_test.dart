@@ -227,6 +227,9 @@ void main() {
     await openBench(tester);
     await tap(tester, 'Each set');
 
+    // Below the sets and the weight, so scrolled to.
+    await tester.ensureVisible(find.text('Swap'));
+    await tester.pumpAndSettle();
     await tap(tester, 'Swap');
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();

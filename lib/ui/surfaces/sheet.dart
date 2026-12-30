@@ -5,11 +5,12 @@ ModalBottomSheetRoute<Object?>? _openSheet;
 /// Opens a bottom sheet with grabber, title and content. Closes with a tap
 /// outside, a swipe down, the back gesture, or by popping. A sheet opened from
 /// a sheet replaces it. [bottom] stays in place while the content scrolls.
-/// [titleEnd] stands at the right of the title. Without [scrolls] the content
+/// [titleEnd] stands at the right of the title, [subtitle] below it. Without [scrolls] the content
 /// gets the whole width and the height there is, and scrolls on its own.
 Future<T?> showZSheet<T>(
   BuildContext context, {
   required String title,
+  String? subtitle,
   required WidgetBuilder builder,
   WidgetBuilder? bottom,
   WidgetBuilder? titleEnd,
@@ -19,6 +20,7 @@ Future<T?> showZSheet<T>(
   final route = ModalBottomSheetRoute<T>(
     builder: (_) => _Sheet(
       title: title,
+      subtitle: subtitle,
       builder: builder,
       bottom: bottom,
       titleEnd: titleEnd,
@@ -54,6 +56,7 @@ Future<T?> showZSheet<T>(
 class _Sheet extends StatelessWidget {
   const _Sheet({
     required this.title,
+    required this.subtitle,
     required this.builder,
     required this.bottom,
     required this.titleEnd,
@@ -62,6 +65,7 @@ class _Sheet extends StatelessWidget {
   final WidgetBuilder? titleEnd;
   final bool scrolls;
   final String title;
+  final String? subtitle;
   final WidgetBuilder builder;
   final WidgetBuilder? bottom;
 
@@ -97,7 +101,7 @@ class _Sheet extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 14),
-              Padding(padding: _sides, child: _title()),
+              Padding(padding: _sides, child: _title(context)),
               const SizedBox(height: 8),
               Flexible(child: _content()),
               if (bottom case final bottom?)
@@ -115,16 +119,30 @@ class _Sheet extends StatelessWidget {
     ),
   );
 
-  Widget _title() {
-    final name = Semantics(
+  Widget _title(BuildContext context) {
+    final below = subtitle;
+    final heading = Semantics(
       header: true,
       child: Text(
         title,
-        maxLines: 2,
+        // With large text two lines end before the variants of a name differ.
+        maxLines: hasLargeText(context) ? 6 : 2,
         overflow: TextOverflow.ellipsis,
         style: ZText.heading,
       ),
     );
+    final name = below == null
+        ? heading
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              heading,
+              Text(
+                below,
+                style: ZText.small.copyWith(color: context.z.inkSoft),
+              ),
+            ],
+          );
     final end = titleEnd;
     if (end == null) return name;
     return Row(

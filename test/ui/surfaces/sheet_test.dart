@@ -38,6 +38,31 @@ Future<void> _tapOpener(WidgetTester tester) async {
 void main() {
   setUp(() => _closed = 0);
 
+  testWidgets('a line can stand below the title', (tester) async {
+    await pumpZ(
+      tester,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () => unawaited(
+            showZSheet<void>(
+              context,
+              title: 'Squat',
+              subtitle: 'Barbell',
+              builder: (_) => const Text('content'),
+            ),
+          ),
+          child: const Text('go'),
+        ),
+      ),
+    );
+    await _tapOpener(tester);
+
+    expect(
+      tester.getTopLeft(find.text('Barbell')).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(find.text('Squat')).dy),
+    );
+  });
+
   final ways = <String, Future<void> Function(WidgetTester)>{
     'a tap outside': (tester) => tester.tapAt(const Offset(10, 10)),
     'a swipe down': (tester) =>

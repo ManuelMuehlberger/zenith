@@ -2,12 +2,42 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/exercise.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/dashes.dart';
 import '../../ui/fold_row.dart';
 import '../../ui/icons.dart';
 import '../../ui/surfaces.dart';
 import '../../ui/unfold.dart';
+
+/// The equipment of an exercise, with its drawing.
+class EquipmentRow extends StatelessWidget {
+  const EquipmentRow(this.equipment, {super.key});
+  final Equipment equipment;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Row(
+      spacing: 14,
+      children: [
+        // The word beside it says the same.
+        ExcludeSemantics(child: EquipmentIcon(equipment)),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(equipmentName(equipment), style: ZText.label),
+              Text(
+                'What you need',
+                style: ZText.small.copyWith(color: context.z.inkSoft),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
 
 /// The numbered instructions. With [onToggle] they fold away below their title,
 /// for someone who has done the exercise before.
