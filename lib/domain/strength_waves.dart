@@ -215,11 +215,13 @@ List<double> waveCurve(ExerciseStrength exercise, WaveSpan span) {
   ]);
 }
 
+int _stepOf(DateTime day, WaveSpan span) =>
+    (daysBetween(span.from, day) / span.days * waveSteps).round();
+
 /// The steps of its curve that lie in a long time without the exercise. The
 /// steps closest to a workout do not.
 Set<int> restSteps(ExerciseStrength exercise, WaveSpan span) {
-  int step(DateTime day) =>
-      (daysBetween(span.from, day) / span.days * waveSteps).round();
+  int step(DateTime day) => _stepOf(day, span);
   final dates = [for (final point in exercise.points) point.date];
   return {
     for (final rest in breaksIn(dates, span.today))
@@ -229,6 +231,27 @@ Set<int> restSteps(ExerciseStrength exercise, WaveSpan span) {
         k++
       )
         k,
+  };
+}
+
+/// The steps at which every exercise that had begun by then rests, for what
+/// is drawn of all of them together.
+Set<int> allRestSteps(Iterable<ExerciseStrength> exercises, WaveSpan span) {
+  final each = [
+    for (final exercise in exercises)
+      (
+        first: _stepOf(exercise.points.first.date, span),
+        rests: restSteps(exercise, span),
+      ),
+  ];
+  bool allRest(int k) {
+    final begun = each.where((exercise) => exercise.first <= k);
+    return begun.isNotEmpty && begun.every((e) => e.rests.contains(k));
+  }
+
+  return {
+    for (var k = 0; k <= waveSteps; k++)
+      if (allRest(k)) k,
   };
 }
 

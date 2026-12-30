@@ -150,25 +150,74 @@ void main() {
     expect(WaveScene.lerp(b, a, 0.5).lines['c']!.alpha, 0.5);
   });
 
-  test('only an exercise shown alone rests', () {
+  test('every line rests in a break, also faint ones and Overall', () {
     final list = [
-      strength('a', ago: const [400, 390, 0]),
-      strength('b', ago: const [400, 390, 0]),
+      for (var i = 0; i < 7; i++)
+        strength('e$i', percent: i * 5, ago: const [400, 390, 0]),
     ];
-    WaveScene scene(String? picked) => WaveModel(
+    WaveScene scene({String? picked, bool overallOnly = false}) => WaveModel(
       all: list,
       span: WaveSpan(list, Timeframe.all, today),
       tones: WaveTones.light,
       picked: picked,
+      overallOnly: overallOnly,
     ).scene;
 
-    expect(scene('a').lines['a']!.rests, isNotEmpty);
-    expect(scene('a').lines['a']!.fade(0.5).rests, isNotEmpty);
-    expect(scene(null).lines['a']!.rests, isEmpty);
-    expect(
-      WaveScene.lerp(scene(null), scene('a'), 0.5).lines['a']!.rests,
-      isNotEmpty,
-    );
+    final alone = scene(picked: 'e0').lines['e0']!.rests;
+    expect(alone, isNotEmpty);
+    final all = scene();
+    expect(all.lines.values.where((line) => !line.ranked), isNotEmpty);
+    for (final line in all.lines.values) {
+      expect(line.rests, alone);
+    }
+    expect(all.hillRests, alone);
+    expect(scene(overallOnly: true).crest!.rests, alone);
+    expect(all.lines['e6']!.fade(0.5).rests, alone);
+  });
+
+  test('Overall goes on while one of its exercises does', () {
+    final list = [
+      strength('a', ago: const [400, 390, 0]),
+      strength('b', ago: [for (var ago = 420; ago >= 0; ago -= 7) ago]),
+    ];
+    final scene = WaveModel(
+      all: list,
+      span: WaveSpan(list, Timeframe.all, today),
+      tones: WaveTones.light,
+      overallOnly: true,
+    ).scene;
+
+    expect(scene.hillRests, isEmpty);
+    expect(scene.crest!.rests, isEmpty);
+    expect(scene.lines['a']!.rests, isNotEmpty);
+    expect(scene.lines['b']!.rests, isEmpty);
+  });
+
+  test('a change begins with the breaks it comes from', () {
+    final list = [
+      strength('a', ago: const [400, 390, 0]),
+    ];
+    final page = WaveModel(
+      all: list,
+      span: WaveSpan(list, Timeframe.all, today),
+      tones: WaveTones.light,
+    ).scene;
+    final card = WaveScene.ofCard([
+      (
+        id: 'a',
+        color: WavePalette.text,
+        points: [
+          for (var k = 0; k <= waveSteps; k++) (const Offset(1, 20), 2.0),
+        ],
+      ),
+    ]);
+
+    final start = WaveScene.lerp(card, page, 0);
+    expect(start.lines['a']!.rests, isEmpty);
+    expect(start.hillRests, isEmpty);
+    final end = WaveScene.lerp(card, page, 1);
+    expect(end.lines['a']!.rests, page.lines['a']!.rests);
+    expect(end.hillRests, page.hillRests);
   });
 
   test('the waves of the card become those of the page', () {

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -250,5 +252,91 @@ void main() {
       expect(edges(0.5, tones).single, closeTo(0.5, 0.01));
       expect(edges(1, tones), {1.0});
     }
+  });
+
+  test('draws no line and no hill across a break of several', () {
+    final list = [
+      for (var i = 0; i < 7; i++)
+        strength(
+          'e$i',
+          percent: i * 5,
+          ago: const [420, 413, 406, 399, 14, 7, 0],
+        ),
+    ];
+    final scene = WaveModel(
+      all: list,
+      span: WaveSpan(list, Timeframe.all, today),
+      tones: WaveTones.light,
+    ).scene;
+    final canvas = TestRecordingCanvas();
+
+    WavePainter(
+      scene: scene,
+      tones: WaveTones.light,
+      now: 1,
+      details: 0,
+      dates: const [],
+      scaler: TextScaler.noScaling,
+    ).paint(canvas, const Size(366, 400));
+
+    final rests = scene.hillRests;
+    expect(rests, hasLength(greaterThan(60)));
+    final middle = rests.elementAt(rests.length ~/ 2);
+    final x = middle / waveSteps * 366;
+    for (final call in canvas.invocations) {
+      final args = call.invocation.positionalArguments;
+      switch (call.invocation.memberName) {
+        case #drawLine:
+          final (from, to) = (args[0] as Offset, args[1] as Offset);
+          expect(from.dx < x && to.dx > x, isFalse, reason: 'a line');
+        case #drawPath:
+          final path = args[0] as Path;
+          final paint = args[1] as Paint;
+          if (paint.style == PaintingStyle.fill) {
+            expect(path.contains(Offset(x, WaveLayout.bottom - 1)), isFalse);
+          } else {
+            for (final part in path.computeMetrics()) {
+              final ends = part.extractPath(0, part.length).getBounds();
+              expect(ends.left < x && ends.right > x, isFalse);
+            }
+          }
+      }
+    }
+    // Faint lines are dotted as well.
+    expect(
+      canvas.invocations.where(
+        (call) => call.invocation.memberName == #drawPoints,
+      ),
+      isNotEmpty,
+    );
+  });
+
+  test('keeps a single workout of today whole at the edge', () {
+    final list = [
+      strength('a', percent: 40, ago: const [420, 413, 406, 399, 0]),
+    ];
+    final scene = WaveModel(
+      all: list,
+      span: WaveSpan(list, Timeframe.all, today),
+      tones: WaveTones.light,
+    ).scene;
+    final canvas = TestRecordingCanvas();
+
+    WavePainter(
+      scene: scene,
+      tones: WaveTones.light,
+      now: 1,
+      details: 0,
+      dates: const [],
+      scaler: TextScaler.noScaling,
+    ).paint(canvas, const Size(366, 400));
+
+    final right = [
+      for (final call in canvas.invocations)
+        if (call.invocation.memberName == #drawCircle)
+          (call.invocation.positionalArguments[0] as Offset).dx +
+              (call.invocation.positionalArguments[1] as double),
+    ].reduce(max);
+    expect(right, lessThanOrEqualTo(366));
   });
 }
