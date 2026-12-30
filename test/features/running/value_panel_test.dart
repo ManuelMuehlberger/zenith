@@ -13,6 +13,7 @@ import 'package:zenith/features/running/set_fields.dart';
 import 'package:zenith/features/running/value_panel.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/training.dart';
+import 'package:zenith/ui/training/choice_pill.dart';
 import 'package:zenith/ui/training/machines/lock_motion.dart';
 import 'package:zenith/ui/training/machines/machine_scene.dart';
 
@@ -83,6 +84,48 @@ Future<void> _openWeight(
       if (!exercises.any((e) => e.exercise.id == info.id)) {
         await stores.session.addExercise(info);
       }
+    },
+  );
+  await page.stores.session.selectExercise(page.named(name).id);
+  await tester.pumpAndSettle();
+  await _open(tester, 'Weight');
+}
+
+final _hint = find.text('Swipe, or tap a plate');
+final _oneSide = find.widgetWithText(ChoicePill, 'One side');
+
+const _longName = 'Machine Chest Press';
+
+/// The weight sheet of a machine, by default one with a long name, in pounds,
+/// on a phone with a status bar and a home bar.
+Future<void> _openMachine(
+  WidgetTester tester,
+  Size size,
+  double textScale, {
+  required bool plates,
+  String name = _longName,
+}) async {
+  // The bars of an iPhone, or of an Android phone that is swiped.
+  tester.view.padding = size.width > 380
+      ? const FakeViewPadding(top: 47, bottom: 34)
+      : const FakeViewPadding(top: 24, bottom: 24);
+  addTearDown(tester.view.resetPadding);
+  final page = await Running.pump(
+    tester,
+    size: size,
+    textScale: textScale,
+    prepare: (stores) async {
+      await useLb(stores);
+      final info = name == _longName
+          ? await stores.exercises.create(
+              const OwnExerciseDraft(
+                name: _longName,
+                equipment: Equipment.machine,
+              ),
+            )
+          : catalogue(stores, name);
+      await stores.exercises.setLoadsPlates(info.id, plates);
+      await stores.session.addExercise(info);
     },
   );
   await page.stores.session.selectExercise(page.named(name).id);
@@ -381,6 +424,70 @@ void main() {
       expect(logged, closeTo(tap.to / weightIn(1, tap.unit), 1e-9));
     });
   }
+
+  for (final (size, textScale) in [
+    (const Size(390, 844), 1.0),
+    (const Size(390, 844), 1.35),
+    (const Size(360, 740), 1.0),
+    (const Size(360, 740), 1.35),
+  ]) {
+    for (final plates in [false, true]) {
+      testWidgets('a machine ${plates ? 'with plates' : 'with a stack'} shows '
+          'all of its sheet at ${size.width.round()} and $textScale', (
+        tester,
+      ) async {
+        await _openMachine(tester, size, textScale, plates: plates);
+
+        final view = tester.getRect(_grid);
+        expect(
+          tester.getRect(plates ? _oneSide : _hint).bottom,
+          lessThanOrEqualTo(view.bottom),
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  for (final name in ['Overhead press', 'Pull-up', 'Incline dumbbell']) {
+    testWidgets('$name shows all of its sheet on a small phone', (
+      tester,
+    ) async {
+      await _openWeight(tester, name, size: const Size(360, 740));
+
+      expect(
+        tester.getSize(find.byType(ZWeightPicker)).height,
+        lessThanOrEqualTo(tester.getSize(_grid).height),
+      );
+    });
+  }
+
+  testWidgets('a stack below a "Best" line shows all of its sheet', (
+    tester,
+  ) async {
+    await _openMachine(
+      tester,
+      const Size(360, 740),
+      1.35,
+      plates: false,
+      name: 'Calf raise',
+    );
+
+    expect(find.textContaining('Best'), findsOneWidget);
+    expect(
+      tester.getRect(_hint).bottom,
+      lessThanOrEqualTo(tester.getRect(_grid).bottom),
+    );
+  });
+
+  testWidgets('a sheet that has to scroll cuts its first control in half', (
+    tester,
+  ) async {
+    await _openMachine(tester, const Size(360, 740), 2, plates: false);
+
+    final view = tester.getRect(_grid);
+    final pill = tester.getRect(find.widgetWithText(ChoicePill, 'Exact'));
+    expect(pill.center.dy, closeTo(view.bottom, 1));
+  });
 
   testWidgets('opening the sheet in lb changes nothing', (tester) async {
     final page = await Running.pump(tester, prepare: useLb);

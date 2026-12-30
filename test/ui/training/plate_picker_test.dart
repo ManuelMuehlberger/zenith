@@ -176,6 +176,20 @@ void main() {
     }
   });
 
+  testWidgets('six buttons stay in one row on a small phone', (tester) async {
+    await pumpZ(
+      tester,
+      const _Parent(PlateRig.machine, kg: 40, off: [15]),
+      size: const Size(360, 740),
+    );
+
+    final buttons = [
+      for (var i = 0; i < 6; i++) tester.getRect(find.byType(PlateFace).at(i)),
+    ];
+    expect({for (final button in buttons) button.top}, hasLength(1));
+    expect(buttons.first.width, greaterThanOrEqualTo(48));
+  });
+
   testWidgets('15 kg is offered once it is switched on', (tester) async {
     final semantics = tester.ensureSemantics();
     final off = const Profile(name: 'Alex').platesOffKg;

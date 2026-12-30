@@ -15,6 +15,7 @@ import '../haptics.dart';
 import '../press.dart';
 import 'bar_scene.dart';
 import 'choice_pill.dart';
+import 'drawing_room.dart';
 import 'fading_edges.dart';
 import 'machines/lock_motion.dart';
 import 'machines/machine_kit.dart';
@@ -26,6 +27,12 @@ import 'plate_stack.dart';
 import 'plates.dart';
 import 'solid_motion.dart';
 import 'solid_plates.dart';
+
+/// The lowest drawings. A machine and a bar get smaller as a whole, a belt
+/// loses its chain and keeps its foot.
+const _lowestMachine = 88.0;
+const _lowestBar = 110.0;
+const _lowestBelt = 180.0;
 
 /// The plates of a bar, a machine or a belt, and a button for each plate size.
 ///
@@ -43,6 +50,7 @@ class PlatePicker extends StatefulWidget {
     this.kept,
     this.onPlates,
     this.room = double.infinity,
+    this.above,
     super.key,
   });
   final PlateRig rig;
@@ -65,6 +73,9 @@ class PlatePicker extends StatefulWidget {
 
   /// The height there is for the picker.
   final double room;
+
+  /// What stands above the drawing and takes its share of [room].
+  final Widget? above;
 
   @override
   State<PlatePicker> createState() => _PlatePickerState();
@@ -238,19 +249,15 @@ class _PlatePickerState extends State<PlatePicker>
     return '${numberText(bar)} ${other.name}';
   }
 
-  /// The height of the drawing. The bar gets smaller, the chain shorter.
-  double get _height {
-    final below = _asksForSides ? ZSize.touch : 20;
-    final room = widget.room - 14 - 54 - 14 - below;
-    // A machine is still clear when it is small. It stands below a switch and
-    // often below a long name.
-    if (_model case final model?) return room.clamp(150, model.high);
+  /// The least and the most height of the drawing.
+  (double, double) get _heights {
+    if (_model case final model?) return (_lowestMachine, model.high);
     return _lying
-        ? room.clamp(230, PinScene.tallest)
-        : room.clamp(200, BarScene.tallest);
+        ? (_lowestBelt, PinScene.tallest)
+        : (_lowestBar, BarScene.tallest);
   }
 
-  PickerDrawing _drawing() {
+  PickerDrawing _drawing(double height) {
     final plates = SolidPlates(
       stack: _stack,
       unit: widget.unit,
@@ -269,7 +276,7 @@ class _PlatePickerState extends State<PlatePicker>
       );
     }
     return _lying
-        ? PinScene(plates, _swing, height: _height, repaint: _motion)
+        ? PinScene(plates, _swing, height: height, repaint: _motion)
         : BarScene(plates, repaint: _motion);
   }
 
@@ -293,73 +300,78 @@ class _PlatePickerState extends State<PlatePicker>
     _send([...load]..removeAt(place));
   }
 
-  Widget _picture(List<double> load) {
-    final drawing = _drawing();
-    final goesOn = _model?.goesOn ?? false;
-    final paint = RepaintBoundary(
-      child: CustomPaint(size: Size.infinite, painter: drawing),
-    );
-    return SizedBox(
-      height: _height,
-      child: LayoutBuilder(
-        builder: (context, room) => Listener(
-          onPointerDown: (down) => _touch = down.localPosition,
-          // A tap comes before the microtask.
-          onPointerUp: (_) => scheduleMicrotask(() => _touch = null),
-          onPointerCancel: (_) => _touch = null,
-          child: ZTap(
-            label: _rig.sides == 1
-                ? 'Take the last plate off'
-                : 'Take the outer plates off',
-            value: weightText(widget.kg, widget.unit),
-            corner: ZSize.fieldCorner,
-            onTap: load.isEmpty
-                ? null
-                : () => _takeOff(load, drawing, room.biggest),
-            child: _lying || goesOn
-                ? FadingEdges(below: goesOn, child: paint)
-                : paint,
-          ),
+  Widget _picture(List<double> load) => LayoutBuilder(
+    builder: (context, room) {
+      final drawing = _drawing(room.maxHeight);
+      final goesOn = _model?.goesOn ?? false;
+      final paint = RepaintBoundary(
+        child: CustomPaint(size: Size.infinite, painter: drawing),
+      );
+      return Listener(
+        onPointerDown: (down) => _touch = down.localPosition,
+        // A tap comes before the microtask.
+        onPointerUp: (_) => scheduleMicrotask(() => _touch = null),
+        onPointerCancel: (_) => _touch = null,
+        child: ZTap(
+          label: _rig.sides == 1
+              ? 'Take the last plate off'
+              : 'Take the outer plates off',
+          value: weightText(widget.kg, widget.unit),
+          corner: ZSize.fieldCorner,
+          onTap: load.isEmpty
+              ? null
+              : () => _takeOff(load, drawing, room.biggest),
+          child: _lying || goesOn
+              ? FadingEdges(below: goesOn, child: paint)
+              : paint,
         ),
-      ),
-    );
-  }
+      );
+    },
+  );
 
   @override
   Widget build(BuildContext context) {
-    final z = context.z;
     final load = _load(widget);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _picture(load),
-        const SizedBox(height: 14),
-        _buttons(load),
-        const SizedBox(height: 14),
-        if (_asksForSides)
-          Row(
-            spacing: 8,
-            children: [
-              for (final one in const [false, true])
-                Expanded(
-                  child: ChoicePill(
-                    one ? 'One side' : 'Both sides',
-                    chosen: one == _oneSide,
-                    onTap: () => _loadOneSide(one),
-                  ),
-                ),
-            ],
-          )
-        else
-          Text(
-            _caption(load),
-            textAlign: TextAlign.center,
-            style: ZText.small.copyWith(color: z.inkSoft),
-          ),
-      ],
+    final (least, most) = _heights;
+    return DrawingRoom(
+      room: widget.room,
+      least: least,
+      most: most,
+      above: widget.above,
+      drawing: _picture(load),
+      below: _controls(load),
     );
   }
+
+  Widget _controls(List<double> load) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const SizedBox(height: 14),
+      _buttons(load),
+      const SizedBox(height: 14),
+      if (_asksForSides)
+        Row(
+          spacing: 8,
+          children: [
+            for (final one in const [false, true])
+              Expanded(
+                child: ChoicePill(
+                  one ? 'One side' : 'Both sides',
+                  chosen: one == _oneSide,
+                  onTap: () => _loadOneSide(one),
+                ),
+              ),
+          ],
+        )
+      else
+        Text(
+          _caption(load),
+          textAlign: TextAlign.center,
+          style: ZText.small.copyWith(color: context.z.inkSoft),
+        ),
+    ],
+  );
 
   /// In one row while each button is wide enough, else in two.
   Widget _buttons(List<double> load) => LayoutBuilder(
@@ -369,10 +381,13 @@ class _PlatePickerState extends State<PlatePicker>
           if (!widget.off.contains(size)) size,
       ];
       final count = sizes.length;
-      final one = count * 48 + (count - 1) * 8 <= room.maxWidth;
+      final one = count * 48 + (count - 1) * 6 <= room.maxWidth;
       final top = one ? count : (count + 1) ~/ 2;
       final few = one && count < 5;
-      final gap = one ? 8.0 : 10.0;
+      // One row moves closer together before it breaks into two.
+      final gap = one
+          ? min(8.0, (room.maxWidth - count * 48) / (count - 1))
+          : 10.0;
       final side = min(54.0, (room.maxWidth - (top - 1) * gap) / top);
       Widget row(List<double> of) => Row(
         mainAxisAlignment: one && !few

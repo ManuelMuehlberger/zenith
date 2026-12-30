@@ -7,6 +7,7 @@ import 'package:zenith/domain/profile.dart';
 import 'package:zenith/domain/wording.dart';
 import 'package:zenith/ui/training.dart';
 import 'package:zenith/ui/training/dumbbell_picker.dart';
+import 'package:zenith/ui/training/fading_edges.dart';
 import 'package:zenith/ui/training/plate_picker.dart';
 import 'package:zenith/ui/training/plates.dart';
 import 'package:zenith/ui/training/stack_picker.dart';
@@ -125,7 +126,7 @@ void main() {
 
     expect(
       tester.getBottomLeft(find.text(_title)).dy,
-      lessThan(tester.getTopLeft(find.byType(StackPicker)).dy),
+      lessThan(tester.getTopLeft(find.byType(FadingEdges)).dy),
     );
   });
 
@@ -175,16 +176,19 @@ void main() {
   testWidgets('the switch takes some room from the stack', (tester) async {
     await pumpZ(
       tester,
-      ZWeightPicker(
-        equipment: Equipment.machine,
-        kg: 60,
-        unit: WeightUnit.kg,
-        onChanged: (_) {},
-        onLoadsPlates: (_) {},
-        room: 400,
+      SingleChildScrollView(
+        child: ZWeightPicker(
+          equipment: Equipment.machine,
+          kg: 60,
+          unit: WeightUnit.kg,
+          onChanged: (_) {},
+          onLoadsPlates: (_) {},
+          room: 300,
+        ),
       ),
     );
 
-    expect(tester.widget<StackPicker>(find.byType(StackPicker)).room, 329);
+    // Switch, stack and small weights together.
+    expect(tester.getSize(find.byType(ZWeightPicker)).height, 300);
   });
 }

@@ -1,3 +1,5 @@
+import 'package:zenith/features/running/workout_window.dart';
+import 'package:zenith/features/running/window_places.dart';
 import 'package:zenith/features/running/open_set.dart';
 import 'package:zenith/features/running/best_views.dart';
 import '../../helpers/letters.dart';
@@ -298,6 +300,24 @@ void main() {
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(card).dy, before);
+  });
+
+  testWidgets('a weight sheet asks for more room than reps', (tester) async {
+    await Running.pump(tester, size: const Size(360, 700));
+    final card = find.byType(CardShell);
+
+    final top = tester.getTopLeft(find.byType(WorkoutWindow)).dy + firstTop;
+
+    // The grid of reps needs no more than it gets, so a row stays above.
+    await tester.tap(find.bySemanticsLabel('Reps'));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(card).dy, greaterThan(top));
+    await tester.tapAt(const Offset(4, 4));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Weight'));
+    await tester.pumpAndSettle();
+
+    expect(tester.getTopLeft(card).dy, closeTo(top, 0.5));
   });
 
   testWidgets('the row under the card takes no focus', (tester) async {
