@@ -37,6 +37,7 @@ void main() {
       stores.session.changeSet,
       isA<Future<void> Function(String, String, SetEntry)>(),
     );
+    expect(stores.session.chooseLighter, isA<Future<void> Function(int)>());
     expect(BackupResult.values, hasLength(6));
     // Without a backup there is nothing to add or to close.
     expect(

@@ -234,6 +234,70 @@ void main() {
     expect(running.exercise.loadsPlates, isFalse);
     await stores.session.discard();
   });
+
+  test('starting lighter changes no plan and no past workout', () async {
+    final stores = await openStores();
+    await saveProfile(stores);
+    final plan = await savedPlan(
+      stores,
+      'Push',
+      slugs: ['bench-press', 'leg-press', 'assisted-pull-up'],
+    );
+    testTime = DateTime(2026, 8, 20, 18);
+    await stores.session.start(plan);
+    for (final exercise in stores.session.current!.exercises) {
+      for (var set = 0; set < 3; set++) {
+        await stores.session.logSet(
+          exercise.id,
+          const SetEntry.strength(reps: 8, kg: 60),
+        );
+      }
+    }
+    await stores.session.finish(const FinishDetails(minutes: 45));
+    testTime = DateTime(2026, 12, 22, 18);
+    final before = await allRows();
+
+    List<double> firsts(RunningWorkout workout) => [
+      for (final exercise in workout.exercises) exercise.sets.first.planned.kg,
+    ];
+
+    await stores.session.start(plan);
+    expect(stores.session.lighter, (days: 124, percent: 10));
+    // Help stays as it is.
+    expect(firsts(stores.session.current!), [55, 55, 60]);
+    await stores.session.chooseLighter(20);
+    await stores.session.chooseLighter(0);
+    expect(firsts(stores.session.current!), [60, 60, 60]);
+    await stores.session.chooseLighter(20);
+    final bench = stores.session.current!.exercises.first;
+    await stores.session.addSet(bench.id);
+    await stores.session.logSet(
+      bench.id,
+      SetEntry.strength(reps: 8, kg: bench.sets.first.planned.kg),
+    );
+    expect(
+      planChanges(
+        stores.session.trace!,
+        stores.session.current!.exercises,
+        plan,
+      ),
+      isEmpty,
+    );
+    await stores.session.finish(const FinishDetails(minutes: 30));
+
+    final after = await allRows();
+    for (final table in before.keys) {
+      final ids = {for (final row in before[table]!) row['position']};
+      final kept = after[table]!.where((row) => ids.contains(row['position']));
+      expect(kept.toList(), before[table], reason: table);
+    }
+    // The next one starts with what was lifted, as after any workout.
+    testTime = DateTime(2026, 12, 24, 18);
+    await stores.session.start(plan);
+    expect(stores.session.lighter, isNull);
+    expect(firsts(stores.session.current!).first, 47.5);
+    await stores.session.discard();
+  });
 }
 
 class _NoDebug implements DebugStore {

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/domain/wording.dart';
 import 'package:zenith/ui/lift_row.dart';
@@ -23,6 +24,8 @@ void main() {
           strength('d', percent: 0.8),
         ],
         unit: WeightUnit.kg,
+        frame: Timeframe.weeks4,
+        today: today,
         picked: 'b',
         onTap: taps.add,
       ),
@@ -49,6 +52,8 @@ void main() {
       StrengthList(
         exercises: [strength('a'), strength('b', withBody: true)],
         unit: WeightUnit.kg,
+        frame: Timeframe.weeks4,
+        today: today,
         picked: null,
         onTap: (_) {},
       ),
@@ -58,5 +63,35 @@ void main() {
       find.text('$strengthMeasureText. $withBodyWeightText'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('names the day of an exercise not done in the timeframe', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final exercise = strength('a', percent: 20);
+    final last = exercise.points.last.date;
+    final later = DateTime(last.year, last.month, last.day + 28);
+
+    await pumpZ(
+      tester,
+      StrengthList(
+        exercises: [exercise, strength('c', percent: null)],
+        unit: WeightUnit.kg,
+        frame: Timeframe.weeks4,
+        today: later,
+        picked: null,
+        onTap: (_) {},
+      ),
+    );
+
+    expect(find.text(dateText(last, later)), findsOneWidget);
+    expect(find.text('+10 kg'), findsNothing);
+    expect(find.text('start'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp('last on ${monthDayText(last, later)}')),
+      findsOneWidget,
+    );
+    semantics.dispose();
   });
 }

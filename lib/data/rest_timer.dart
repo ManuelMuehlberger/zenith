@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:logging/logging.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../domain/lighter.dart';
 import '../domain/plan_trace.dart';
 import '../domain/session.dart';
 import '../domain/stores.dart';
@@ -124,6 +125,7 @@ class SessionMemory {
     this.askedFor,
     this.trace,
     this.drafts = const {},
+    this.lighter,
   });
 
   static const String key = 'running_workout';
@@ -155,6 +157,9 @@ class SessionMemory {
   /// What was changed and not logged yet, see `SetDrafts.toJson`.
   final Map<String, dynamic> drafts;
 
+  /// The break before this workout and what was chosen for it.
+  final Lighter? lighter;
+
   /// The cardio clock of each exercise that has one.
   final List<CardioClock> clocks;
 
@@ -172,6 +177,7 @@ class SessionMemory {
         'askedFor': askedFor?.millisecondsSinceEpoch,
         if (trace case final trace?) 'trace': trace.toJson(),
         if (drafts.isNotEmpty) 'drafts': drafts,
+        if (lighter case final offer?) 'lighter': [offer.days, offer.percent],
         if (rest case final rest?)
           'rest': [
             rest.startedAt.millisecondsSinceEpoch,
@@ -214,6 +220,7 @@ class SessionMemory {
             ? null
             : PlanTrace.fromJson(map['trace'] as Map<String, dynamic>),
         drafts: map['drafts'] as Map<String, dynamic>? ?? const {},
+        lighter: _lighter(map['lighter']),
         rest: rest == null
             ? null
             : RestTimer(startedAt: _time(rest[0])!, endsAt: _time(rest[1])!),
@@ -231,6 +238,13 @@ class SessionMemory {
       return null;
     }
   }
+
+  /// Anything else than what [write] stores is no offer, and no error.
+  static Lighter? _lighter(Object? kept) => switch (kept) {
+    [final int days, final int percent] when lighterChoices.contains(percent) =>
+      (days: days, percent: percent),
+    _ => null,
+  };
 
   static DateTime? _time(Object? millis) => millis == null
       ? null

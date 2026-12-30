@@ -12,6 +12,7 @@ import 'package:zenith/ui/controls.dart';
 import 'package:zenith/ui/lift_row.dart';
 import 'package:zenith/features/strength/rings_card.dart';
 import 'package:zenith/features/strength/strength_glow.dart';
+import 'package:zenith/features/strength/strength_list.dart';
 import 'package:zenith/features/strength/strength_page.dart';
 import 'package:zenith/features/strength/waves_graph.dart';
 
@@ -343,5 +344,13 @@ void main() {
         stores: stores(ringWeek(RingWeek.full)),
       );
     });
+  });
+
+  testWidgets('gives the list the timeframe of the page', (tester) async {
+    await _pumpWaves(tester);
+
+    final list = tester.widget<StrengthList>(find.byType(StrengthList));
+
+    expect(list.frame, Timeframe.weeks4);
   });
 }

@@ -212,6 +212,33 @@ void main() {
   });
 
   group('changing', () {
+    test('a copied weight can be kept as entered', () async {
+      await service.startWorkout(twoExercises());
+      final exercise = service.currentSession!.exercises.first;
+      for (var i = 0; i < 2; i++) {
+        await service.logSet(exercise.id, (
+          reps: 5,
+          weight: 42.5,
+          durationSeconds: null,
+          difficulty: null,
+        ));
+      }
+
+      await service.addSet(exercise.id, kind: SetKind.warmUp);
+      await service.addSet(
+        exercise.id,
+        kind: SetKind.windDown,
+        keepLifted: true,
+      );
+
+      final sets = service.currentSession!.exercises.first.sets;
+      final kept = [
+        for (final kind in [SetKind.warmUp, SetKind.windDown])
+          sets.firstWhere((set) => set.kind == kind).changedWeight,
+      ];
+      expect(kept, [null, 42.5]);
+    });
+
     test('a change that cannot be saved is not shown either', () async {
       await service.startWorkout(twoExercises());
       final exercise = service.currentSession!.exercises.first;

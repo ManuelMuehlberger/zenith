@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/app_scope.dart';
 import '../../app/routes.dart';
 import '../../domain/exercise.dart';
+import '../../domain/lighter.dart';
 import '../../domain/session.dart';
 import '../../domain/stores.dart';
 import '../../theme/zenith_tokens.dart';
@@ -17,6 +18,7 @@ import 'card_sizes.dart';
 import 'face_context.dart';
 import 'finish_sheets.dart';
 import 'keep_awake.dart';
+import 'lighter_card.dart';
 import 'menu_sheets.dart';
 import 'new_best.dart';
 import 'progress_line.dart';
@@ -342,8 +344,12 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage>
     final controller = _controller!;
     final motion = _motion!;
     final titles = _titles(context, workout, size);
-    // The large cover comes out as long as no set is logged.
-    final first = _seen!.logged.isEmpty && titles.cover > 0 ? 0 : 1;
+    final offer = controller.lighter;
+    // The large cover comes out as long as no set is logged, and not above the
+    // offer to start lighter, which takes its place.
+    final first = _seen!.logged.isEmpty && titles.cover > 0 && offer == null
+        ? 0
+        : 1;
     if (motion.aim < first) motion.jumpTo(first);
     final pick = _pick;
     final rest = _resting();
@@ -363,6 +369,8 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage>
                 middle: _wayBack(workout, aim, rest),
               ),
             ),
+            // A sheet needs the room.
+            if (offer != null && pick == null) _offer(offer, size.height),
             Expanded(
               child: WorkoutWindow(
                 controller: controller,
@@ -418,6 +426,19 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage>
       ],
     );
   }
+
+  /// With large text the card scrolls, so that the exercises keep most of the
+  /// page.
+  Widget _offer(Lighter offer, double height) => ConstrainedBox(
+    constraints: BoxConstraints(maxHeight: height * 0.4),
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: ZSize.margin),
+      child: LighterCard(
+        offer: offer,
+        onChoose: (percent) => unawaited(_controller!.chooseLighter(percent)),
+      ),
+    ),
+  );
 
   /// The next exercise while another one is in the window at [aim].
   SessionExercise? _awayFrom(RunningWorkout workout, int aim, RestTimer? rest) {

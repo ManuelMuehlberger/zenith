@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/insights.dart';
+import 'package:zenith/domain/wording.dart';
 import 'package:zenith/features/insights/weight_cards.dart';
 import 'package:zenith/features/insights/weight_graphs.dart';
 import 'package:zenith/ui/training.dart';
@@ -127,5 +128,23 @@ void main() {
         if (after >= first) after - first,
     });
     expect(recent.breaks, containsAll([4 - first, 6 - first]));
+  });
+
+  testWidgets('names the day without an entry in the timeframe', (
+    tester,
+  ) async {
+    final stores = sampleStores(SampleVariant.full, DateTime(2027, 4, 22, 18));
+    final data = read(Timeframe.weeks4, stores);
+    final day = data.weight.entries.last.date;
+
+    for (final card in [
+      WeightTile(data: data, onTap: () {}),
+      WeightCard(data: read(Timeframe.days7, stores), onTap: () {}),
+    ]) {
+      await pumpCard(tester, card);
+
+      expect(find.text('on ${monthDayText(day, data.today)}'), findsOneWidget);
+      expect(find.textContaining('Same in'), findsNothing);
+    }
   });
 }

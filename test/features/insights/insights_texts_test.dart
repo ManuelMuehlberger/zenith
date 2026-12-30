@@ -17,4 +17,8 @@ void main() {
     expect(musclesText([Muscle.chest, Muscle.back]), 'Chest, Back');
     expect(musclesText(Muscle.values.sublist(0, 5)), 'Chest, Back and 3 more');
   });
+
+  test('a time without lifting is a pause', () {
+    expect(onPauseText, 'On pause');
+  });
 }

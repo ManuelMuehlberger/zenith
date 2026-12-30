@@ -90,8 +90,24 @@ void main() {
 
     await pumpCard(tester, StrengthTile(data: data, onTap: () {}));
 
-    expect(find.text('Same'), findsOneWidget);
-    expect(find.text('Not trained lately'), findsOneWidget);
+    expect(find.text('On pause'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^Last on \d+ \w+')), findsOneWidget);
+    expect(find.text('Same'), findsNothing);
+  });
+
+  testWidgets('names the day of the last lift after a break', (tester) async {
+    final stores = sampleStores(SampleVariant.full, DateTime(2027, 4, 22, 18));
+
+    for (final card in [
+      StrengthTile(data: read(Timeframe.weeks4, stores), onTap: () {}),
+      StrengthTile(data: read(Timeframe.days7, stores), onTap: () {}),
+    ]) {
+      await pumpCard(tester, card);
+
+      expect(find.text('On pause'), findsOneWidget);
+      expect(find.text('Last on 21 December 2026'), findsOneWidget);
+      expect(find.byType(ZLine), findsNothing);
+    }
   });
 
   testWidgets('draws the line of the last 6 months only', (tester) async {

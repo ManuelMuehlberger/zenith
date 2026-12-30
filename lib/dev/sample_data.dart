@@ -6,6 +6,7 @@ import '../domain/cover.dart';
 import '../domain/exercise.dart';
 import '../domain/history.dart';
 import '../domain/insights.dart';
+import '../domain/lighter.dart';
 import '../domain/muscle.dart';
 import '../domain/plan.dart';
 import '../domain/plan_trace.dart';
@@ -52,6 +53,9 @@ class SampleData extends ChangeNotifier {
 
   /// What [running] keeps of its plan.
   PlanTrace? trace;
+
+  /// The offer of the running workout after a break.
+  Lighter? lighter;
   RestTimer? rest;
 
   /// The "Keep going" and the last question of "Still training?".

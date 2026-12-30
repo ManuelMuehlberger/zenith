@@ -4,7 +4,6 @@ import '../../domain/wording.dart';
 // The words the overview needs beyond the shared wording.
 
 const noRecentWorkoutsText = 'No workouts in the last 7 days';
-const notTrainedText = 'Not trained lately';
 
 /// Under a cover: `Today`, `Yesterday`, else `Wed 16`.
 String coverDayText(DateTime day, DateTime today) =>
@@ -15,3 +14,6 @@ String musclesText(List<Muscle> muscles) {
   final named = muscles.take(2).map((muscle) => muscle.label).join(', ');
   return muscles.length > 2 ? '$named and ${muscles.length - 2} more' : named;
 }
+
+/// In place of the gain while nothing was lifted in the timeframe.
+const onPauseText = 'On pause';

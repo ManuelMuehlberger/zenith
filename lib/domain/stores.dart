@@ -5,6 +5,7 @@ import 'backup_contents.dart';
 import 'exercise.dart';
 import 'history.dart';
 import 'insights.dart';
+import 'lighter.dart';
 import 'muscle.dart';
 import 'plan.dart';
 import 'plan_trace.dart';
@@ -118,6 +119,14 @@ abstract interface class SessionStore implements Listenable {
   /// What the running workout keeps of the plan it was started from. Null
   /// without a plan, and for a workout an earlier version started.
   PlanTrace? get trace;
+
+  /// The offer to start lighter after a break. Null without a break, without a
+  /// weight and from the first logged set on. What was chosen holds on.
+  Lighter? get lighter;
+
+  /// Chooses how much less to lift today, one of [lighterChoices]. A weight
+  /// entered by hand stays.
+  Future<void> chooseLighter(int percent);
 
   /// Takes over what was tapped on the live card while the app was away. Await
   /// it before deciding anything about [current] when the app comes back.

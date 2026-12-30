@@ -15,6 +15,69 @@ What people said when they tried Zenith, and what became of it. Each round has i
 
 When something is built, its rules go into [DESIGN.md](DESIGN.md) and its state here changes to Done.
 
+## Round 3, December 2026
+
+Eight agents used the app as different people on 29 and 30 December, one phone each: a parent who is always called away, a nervous beginner, a powerlifter in pounds, someone training at home, someone back after four months, someone with very large text, someone worried about their data, and someone trying to break it. A second agent repeated every finding. Nothing crashed and no saved workout was lost. Their numbers are kept: **N** to look at, **I** works as designed, **W** a wish.
+
+Not covered: real phones, screen readers, dark mode on the iPhone, sharing a backup to another app.
+
+### Fixes
+
+| | What was found | What we do | State |
+|---|---|---|---|
+| **N1** | In pounds, every weight picker saved the wrong weight: 80 lb and two 45s gave 77 lb | The weight is converted once. Sets saved wrong between 27 and 30 December stay as they are, they have to be corrected by hand | Done, #136 |
+| **N2** | The weight sheet of a machine is cut off | The drawing gets lower, so that all controls are in view | Done, #136 |
+| **N3** | Help on assisted machines counted as weight lifted | Help is no lifted weight, in no total and no medal | Done, #135 |
+| **N4** | Strength draws a line across a break of four months | No line across a break, as for a single exercise | Done, #135 |
+| **N5** | Body weight on 7 days shows averages of two weeks after a break | Single days up to the break | Done, #135 |
+| **N6** | Text grows past 200%, and pages break | One limit of 200% for the whole app | Done, #137 |
+| **N7** | At 200% the goal of the open set is cut in half | The open set is always complete | Done, #137 |
+| **N8** | At the end of the scroll the Workouts tab hides Start and Edit of a long workout | The end of the open card is always reachable | Done, #137 |
+| **N9, N10** | A finished last set looks still to do, and the row of a half-done exercise reads like an untouched one | Chosen after sketches: logged sets are closed rows with a check, also the last one, and a tap opens one to correct it. The row of a half-done exercise has a dot for each set | Done, #140 |
+| **I12, W7** | After a long break every exercise says "Same", and the goals are those of before the break | Chosen after sketches: from four weeks without any workout Home greets with "Welcome back" and how long ago the last workout was, the first workout offers 10 or 20% less, and Insights names the day instead of "Same" | Done, #142 |
+| **N12** | Restoring a backup drops the running workout without a word | "Finish your workout first", as Clear all data says | Done, #139 |
+| **N13** | A deleted own exercise stays in its workouts and is gone for good after 5 seconds | Chosen after sketches: a sheet says which workouts use it, it is taken out of them, and it can be brought back from the end of the list of exercises | Done, #138 |
+| **I6** | "Keep this in Push day?" on "Left out today" takes the exercise out | Chosen after sketches: "Change Push day too?", and each row says what its switch does: "5 sets instead of 4", "Add it", "Take it out" | Done, #138 |
+| **I11** | One rep at 205 lb shows a max of 212 lb | Chosen after sketches: a single rep counts as itself, from two reps on it is an estimate | Done, #141 |
+| **I13** | "Latest medal" on Home is older than the newest in Achievements | Chosen after sketches: always the medal reached last. After 21 days without another one the next medal takes its place | Done, #141 |
+| **N14** | Nothing says which backup is being restored, and restoring replaces everything | Chosen after sketches: the name of the file has the date and the time. The app compares it with the phone and says what it would bring. "Add them" adds only what is missing and changes nothing on the phone, with Undo. "Replace everything instead" asks once more. The rules are in [the database](database_schema.md) | Done, #139 |
+| **N11** | Nothing names the equipment of an exercise, and the plan has no way to How to | Chosen after sketches: the exercise page shows the equipment. In the plan it stands below the name, with an info ring that opens the page | Done, #141 |
+| **N15** | Reps that were changed but not logged are lost when the app is closed | They are kept | Done, #138 |
+| **N16** | The exercise chart says "Yesterday" where the month belongs | Always the month | Done, #135 |
+| **N17** | Large text cuts long exercise names, so variants look the same | The name takes the lines it needs | Done, #137 |
+| **N18** | An empty 20 kg bar reads "Lighter than the 45 lb bar" in pounds | It says "No plates, bar 20 kg" | Done, #136 |
+| **New** | Found while testing the fixes: a sheet that is open when the phone turns dark stays white, with white text | It follows | Done, #141 |
+| **New** | The plate buttons of a machine are cut in half on a small phone with three buttons at the bottom | The drawing gives way | Done, #136 |
+
+### Sketches
+
+On the canvas [Zenith user testing round 3](https://claude.ai/artifact/Y7AXdGwHn6xhoQBPdkKo1t) (private). What is chosen moves up to the fixes.
+
+| | What was found | What to compare | State |
+|---|---|---|---|
+| **I1** | The first time on a machine starts at 0 kg, without advice | A short line and a button "Choose a weight", with or without a question how the set felt | Sketch |
+| **I2, I10** | The setup does not say which plan suits whom | The plan that fits the goal comes first, with or without its content | Sketch |
+
+### Roadmap
+
+In [later ideas](roadmap.md#5-later-ideas): **W1** holds in seconds, **W2** bands, **W3** more cardio, **W4** distance, **W5** reps per side, **W6** failed sets, **I3** a better order in "Switch out for", **I4** and **I5** goals after a single heavy set.
+
+### Stays as it is
+
+| | What was found | Why |
+|---|---|---|
+| **I7** | Weight lifted leaves out body weight | ST10. The page behind the card can say so |
+| **I8** | With all sets logged, Finish asks nothing | Back on the next page offers "Discard workout" (round 1, point 19) |
+| **I9** | Muscles add up to more reps than the workout has | A helping muscle counts half, the info button explains it |
+| **I14** | "Rest between sets" does not change workouts you already have | Each exercise of a workout keeps its own rest |
+| **I15** | Dragging the list opens another exercise | The exercises roll on purpose, longer ways since round 1 |
+| **I16** | "New best" shows before the set is logged | It is the reward for turning the weight up |
+| **I17** | A lighter restart is listed as "-22.5 kg" | HI1, grey and never red |
+| **I18** | Leaving an edit keeps the change | SH5, with Undo |
+| **I19** | Deleting a workout asks nothing | NT2, with Undo |
+| **I20** | A backup is saved through the share sheet | It offers Files and Drive on a real phone, still to be checked there |
+| **W8** | "Clear all data" does not remind of a backup | It is in the debug section, which goes before the release |
+
 ## Round 2, December 2026
 
 The testers had the first round of fixes except for #109 (growth rings) and #110 (opening a set). We checked all 13 reports against main including both. Numbers follow the order of the feedback.

@@ -10,14 +10,31 @@ import 'insight_card.dart';
 import 'insights_data.dart';
 import 'insights_texts.dart';
 
-/// The line under the gain.
-String _note(InsightsData data) {
-  if (data.strength.gainPercent == null) return repeatFirstText;
-  if (!data.trainedStrength) return notTrainedText;
-  return changeSpanText(
-    data.frame,
-    data.strength.together.first.date,
-    data.today,
+/// What a card says when nothing was lifted in its timeframe.
+({String value, String note}) _pause(InsightsData data) {
+  final last = data.strength.together.last.date;
+  return (
+    value: onPauseText,
+    note: 'Last on ${monthDayText(last, data.today)}',
+  );
+}
+
+bool _paused(InsightsData data) =>
+    data.strength.exercises.isNotEmpty && !data.trainedStrength;
+
+/// The gain and the line under it.
+({String value, String note}) _words(InsightsData data) {
+  if (_paused(data)) return _pause(data);
+  final gain = data.strength.gainPercent;
+  return (
+    value: percentText(gain),
+    note: gain == null
+        ? repeatFirstText
+        : changeSpanText(
+            data.frame,
+            data.strength.together.first.date,
+            data.today,
+          ),
   );
 }
 
@@ -25,14 +42,7 @@ String _note(InsightsData data) {
 ({String value, String note}) _weekWords(InsightsData data) {
   final rings = data.rings!;
   final done = rings.muscles.any((m) => m.trained);
-  if (!done) {
-    return (
-      value: percentText(data.strength.gainPercent),
-      note: data.strength.gainPercent == null
-          ? repeatFirstText
-          : notTrainedText,
-    );
-  }
+  if (!done) return _pause(data);
   if (rings.exercises.isEmpty) {
     return (value: 'Trained', note: 'without weight');
   }
@@ -120,9 +130,7 @@ class StrengthTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rings = data.rings;
-    final (:value, :note) = rings == null
-        ? (value: percentText(data.strength.gainPercent), note: _note(data))
-        : _weekWords(data);
+    final (:value, :note) = rings == null ? _words(data) : _weekWords(data);
     return InsightTile(
       title: 'Strength',
       surface: ZSurface.night,
@@ -134,7 +142,9 @@ class StrengthTile extends StatelessWidget {
   }
 
   Widget? _line() =>
-      data.frame == Timeframe.days7 || data.strength.gainPercent == null
+      data.frame == Timeframe.days7 ||
+          data.strength.gainPercent == null ||
+          _paused(data)
       ? null
       : Padding(
           padding: const EdgeInsets.only(
@@ -161,7 +171,9 @@ class StrengthMonthsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final gain = data.strength.gainPercent;
+    // Without training there is no line and no gain to name.
+    final gain = _paused(data) ? null : data.strength.gainPercent;
+    final (:value, :note) = _words(data);
     // The largest share whose weight is also higher as it is shown. A loss is
     // no gain to name.
     final biggest = data.strength.exercises
@@ -198,7 +210,7 @@ class StrengthMonthsCard extends StatelessWidget {
             ),
             const SizedBox(height: 16),
           ],
-          ValueWithNote(percentText(gain), _note(data)),
+          ValueWithNote(value, note),
           if (gain != null && biggest != null) ...[
             const SizedBox(height: 12),
             _biggest(context, biggest),

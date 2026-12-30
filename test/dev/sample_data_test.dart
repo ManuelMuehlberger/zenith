@@ -83,4 +83,8 @@ void main() {
     expect(data.untaken, isEmpty);
     expect(data.restSetId, isNull);
   });
+
+  test('nothing is offered after a break until a workout starts', () {
+    expect(SampleData(now: DateTime.now).lighter, isNull);
+  });
 }

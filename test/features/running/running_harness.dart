@@ -33,10 +33,13 @@ class Running {
     double textScale = 1,
     bool resting = false,
     bool calm = false,
+    Duration later = Duration.zero,
     Future<void> Function(SampleStores stores)? prepare,
   }) async {
     final clock = TestClock();
     final stores = SampleStores(variant: variant, now: clock.call);
+    // Time that passed since the data of the stores.
+    clock.time = clock.time.add(later);
     await prepare?.call(stores);
     // The failing stores take no command, so their rest runs out instead.
     if (variant == SampleVariant.failing) {
