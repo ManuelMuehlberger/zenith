@@ -130,8 +130,8 @@ class _Sheet extends StatelessWidget {
       header: true,
       child: Text(
         title,
-        // With large text two lines end before the variants of a name differ.
-        maxLines: hasLargeText(context) ? 6 : 2,
+        // Fewer lines end before the variants of a long name differ.
+        maxLines: hasLargeText(context) ? 6 : 3,
         overflow: TextOverflow.ellipsis,
         style: ZText.heading,
       ),
