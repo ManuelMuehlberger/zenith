@@ -224,4 +224,14 @@ void main() {
 
     expect(find.text('Logged 60 kg × 8'), findsOneWidget);
   });
+
+  testWidgets('measures a text as wide as it is drawn', (tester) async {
+    await pumpZ(tester, const Center(child: Text('3 sets')), textScale: 2);
+    final context = tester.element(find.text('3 sets'));
+
+    expect(
+      textWidth(context, '3 sets', DefaultTextStyle.of(context).style),
+      closeTo(tester.getSize(find.text('3 sets')).width, 1),
+    );
+  });
 }
