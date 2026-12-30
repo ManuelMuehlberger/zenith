@@ -11,6 +11,13 @@ import 'muscle.dart';
 /// The steps of a wave across its picture.
 const waveSteps = 84;
 
+/// The steps that a break takes, as wide as a fold of the other charts.
+const foldSteps = 11;
+
+/// The steps of a time between two breaks, and of the one after the last.
+const _leastSteps = 2.0;
+const _newestSteps = 6.0;
+
 /// The waves of one picture, at most.
 const waveLimit = 5;
 
@@ -28,15 +35,33 @@ double ratioOn(ExerciseStrength exercise, DateTime day) {
 
 /// The time a picture shows, up to today.
 class WaveSpan {
-  const WaveSpan._(this.from, this.today, {required this.sinceStart});
+  WaveSpan._(
+    this.from,
+    this.today, {
+    required this.sinceStart,
+    required List<DateTime> trained,
+    required int fold,
+  }) : _axis = FoldedAxis(
+         from,
+         today,
+         dates: trained,
+         width: waveSteps.toDouble(),
+         fold: fold.toDouble(),
+         least: _leastSteps,
+         newest: _newestSteps,
+         whole: true,
+       );
 
   /// The timeframe, or the whole history where that is shorter. [exercises]
-  /// is not empty.
+  /// is not empty. A long time without any workout of [trained] takes [fold]
+  /// steps instead of its real length.
   factory WaveSpan(
     Iterable<ExerciseStrength> exercises,
     Timeframe frame,
-    DateTime today,
-  ) {
+    DateTime today, {
+    List<DateTime> trained = const [],
+    int fold = foldSteps,
+  }) {
     final day = DateTime(today.year, today.month, today.day);
     var first = day;
     for (final exercise in exercises) {
@@ -47,8 +72,19 @@ class WaveSpan {
     }
     final start = daysBefore(day, daysBack(frame));
     final shorter = frame == Timeframe.all || !start.isAfter(first);
-    return WaveSpan._(shorter ? first : start, day, sinceStart: shorter);
+    return WaveSpan._(
+      shorter ? first : start,
+      day,
+      sinceStart: shorter,
+      trained: trained,
+      fold: fold,
+    );
   }
+
+  final FoldedAxis _axis;
+
+  /// The long times without any workout, in steps.
+  List<AxisFold> get folds => _axis.folds;
 
   final DateTime from;
   final DateTime today;
@@ -59,8 +95,23 @@ class WaveSpan {
   int get days => math.max(1, daysBetween(from, today));
 
   /// The day at [share] of the way from the start to today.
-  DateTime dayAt(double share) =>
-      daysBefore(today, days - (days * share.clamp(0, 1)).round());
+  DateTime dayAt(double share) => daysBefore(
+    today,
+    days - daysToStep(share.clamp(0.0, 1.0) * waveSteps).round(),
+  );
+
+  /// The days from the start to the step [step].
+  double daysToStep(double step) =>
+      folds.isEmpty ? days * step / waveSteps : _axis.daysAt(step);
+
+  /// The step at which [day] lies.
+  double stepOf(DateTime day) => folds.isEmpty
+      ? daysBetween(from, day) / days * waveSteps
+      : _axis.placeOf(day);
+
+  /// The long time without any workout that [day] lies in.
+  TimeBreak? breakOn(DateTime day) =>
+      folds.where((fold) => fold.rest.holds(day)).firstOrNull?.rest;
 
   /// The workouts of the exercise in this time.
   Iterable<StrengthPoint> pointsOf(ExerciseStrength exercise) =>
@@ -173,14 +224,14 @@ Map<Muscle, double> muscleGains(
   };
 }
 
-/// Each pass mixes a value with its neighbours, the ends stay.
-List<double> _smoothed(List<double> values) {
+/// Each pass mixes a value with its neighbours, the ends and [kept] stay.
+List<double> _smoothed(List<double> values, [bool Function(int i)? kept]) {
   var result = values;
   for (var pass = 0; pass < 4; pass++) {
     final before = result;
     result = [
       for (final (i, value) in before.indexed)
-        i > 0 && i < before.length - 1
+        i > 0 && i < before.length - 1 && !(kept?.call(i) ?? false)
             ? (before[i - 1] + 2 * value + before[i + 1]) / 4
             : value,
     ];
@@ -201,10 +252,10 @@ List<double> waveCurve(ExerciseStrength exercise, WaveSpan span) {
     (length, last),
   ];
   var next = 1;
-  return _smoothed([
+  final values = [
     for (var step = 0; step <= waveSteps; step++)
       () {
-        final day = length * step / waveSteps;
+        final day = span.daysToStep(step.toDouble());
         while (next < knots.length - 1 && knots[next].$1 < day) {
           next++;
         }
@@ -212,11 +263,15 @@ List<double> waveCurve(ExerciseStrength exercise, WaveSpan span) {
         if (b <= a) return y;
         return x + (y - x) * ((day - a) / (b - a)).clamp(0.0, 1.0);
       }(),
-  ]);
+  ];
+  // The two sides of a break stay as they are.
+  return _smoothed(
+    values,
+    (i) => span.folds.any((fold) => i >= fold.from && i <= fold.to),
+  );
 }
 
-int _stepOf(DateTime day, WaveSpan span) =>
-    (daysBetween(span.from, day) / span.days * waveSteps).round();
+int _stepOf(DateTime day, WaveSpan span) => span.stepOf(day).round();
 
 /// The steps of its curve that lie in a long time without the exercise. The
 /// steps closest to a workout do not.

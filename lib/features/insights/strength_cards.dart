@@ -102,8 +102,10 @@ class _Curve extends StatelessWidget {
     required this.points,
     required this.height,
     required this.today,
+    required this.trained,
   });
   final List<StrengthPoint> points;
+  final List<DateTime> trained;
   final double height;
   final DateTime today;
 
@@ -116,6 +118,7 @@ class _Curve extends StatelessWidget {
       axes: false,
       onDark: true,
       until: today,
+      trained: trained,
       semanticLabel: 'Strength',
     ),
   );
@@ -155,6 +158,7 @@ class StrengthTile extends StatelessWidget {
             points: data.recentStrength,
             height: 60,
             today: data.today,
+            trained: data.strength.trained,
           ),
         );
 }
@@ -206,6 +210,7 @@ class StrengthMonthsCard extends StatelessWidget {
                 points: data.recentStrength,
                 height: 92,
                 today: data.today,
+                trained: data.strength.trained,
               ),
             ),
             const SizedBox(height: 16),

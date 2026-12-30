@@ -1,3 +1,4 @@
+import 'package:zenith/features/strength/waves_card.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/app_state.dart';
@@ -352,5 +353,16 @@ void main() {
     final list = tester.widget<StrengthList>(find.byType(StrengthList));
 
     expect(list.frame, Timeframe.weeks4);
+  });
+
+  testWidgets('hands the workouts to the card', (tester) async {
+    final stores = sampleStores();
+    await stores.phone!.chooseTimeframe(Timeframe.months6);
+    await pumpPage(tester, const StrengthPage(), stores: stores);
+
+    expect(
+      tester.widget<WavesCard>(find.byType(WavesCard)).trained,
+      stores.insights.strength(Timeframe.months6).trained,
+    );
   });
 }

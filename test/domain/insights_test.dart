@@ -226,4 +226,14 @@ void main() {
     ], unorderedEquals(Muscle.values));
     expect(MountainLayer.arms.muscles, contains(Muscle.forearms));
   });
+
+  test('a strength report knows of no workouts unless told', () {
+    const report = StrengthReport(
+      exercises: [],
+      together: [],
+      musclesWithData: {},
+    );
+
+    expect(report.trained, isEmpty);
+  });
 }

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/strength_waves.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
+import '../../ui/charts/fold.dart';
 import 'wave_scene.dart';
 
 /// A date below the picture. [align] is 0 for one that starts at [x], 0.5 for
@@ -51,8 +52,11 @@ class WavePainter extends CustomPainter {
     canvas.translate(0, -WaveLayout.graphTop);
     _hill(canvas, sx);
     _grid(canvas, sx);
+    _folds(canvas, sx);
+    final folded = scene.folded;
     for (final line in scene.lines.values) {
-      _line(canvas, line, sx);
+      _line(canvas, line.without(folded), sx);
+      _bridges(canvas, line, sx);
     }
     _crest(canvas, sx);
     _labels(canvas, sx);
@@ -63,7 +67,7 @@ class WavePainter extends CustomPainter {
   void _hill(Canvas canvas, double sx) {
     if (scene.hillAlpha < 0.02) return;
     final path = <double>[...scene.hill];
-    final runs = _runs(scene.hillRests);
+    final runs = _runs({...scene.hillRests, ...scene.folded});
     final width = WaveLayout.width * sx;
     void draw(List<Color> colors, double from, double to) {
       if (to - from < 0.5) return;
@@ -101,6 +105,84 @@ class WavePainter extends CustomPainter {
 
     draw(WavePalette.hill, -2, now * width);
     draw(tones.hillPast, now * width, width + 2);
+  }
+
+  /// The hill folded over each break, as high as it is on both sides.
+  void _folds(Canvas canvas, double sx) {
+    final width = WaveLayout.width * sx;
+    double edge(double step) {
+      final i = step.floor().clamp(0, waveSteps);
+      final next = math.min(i + 1, waveSteps);
+      final y = scene.hill[i] + (scene.hill[next] - scene.hill[i]) * (step - i);
+      return math.min(y, WaveLayout.bottom - foldLeast);
+    }
+
+    for (final fold in scene.folds) {
+      final alpha = scene.hillAlpha * fold.alpha;
+      if (alpha < 0.02) continue;
+      final (left, right) = (edge(fold.from), edge(fold.to));
+      final rect = Rect.fromLTRB(
+        fold.from / waveSteps * width,
+        math.min(left, right),
+        fold.to / waveSteps * width,
+        WaveLayout.bottom,
+      );
+      void draw(Color stripe, Color shade, double from, double to) {
+        if (to - from < 0.5) return;
+        canvas
+          ..save()
+          ..clipRect(Rect.fromLTRB(from, 0, to, WaveLayout.bottom));
+        paintFold(
+          canvas,
+          rect,
+          from: left,
+          to: right,
+          stripe: stripe.withValues(alpha: stripe.a * alpha),
+          shade: shade.withValues(alpha: shade.a * alpha),
+        );
+        canvas.restore();
+      }
+
+      draw(WavePalette.fold, WavePalette.foldShade, 0, now * width);
+      draw(tones.faint, tones.hillPast.last, now * width, width);
+    }
+  }
+
+  /// A dot in this distance to the next one.
+  static const _dotGap = 9.2;
+
+  /// The lines of the single exercises go on across a break in dots of their
+  /// colour, each with a dark edge that shows it on the stripes.
+  void _bridges(Canvas canvas, WaveLine line, double sx) {
+    if (line.alpha < 0.02) return;
+    final alpha = line.alpha.clamp(0.0, 1.0);
+    for (final fold in scene.folds) {
+      if (fold.open || fold.alpha < 0.02) continue;
+      final (a, b) = (line.at(fold.from), line.at(fold.to));
+      final count = math.max(1, ((b.dx - a.dx) * sx / _dotGap).round() - 1);
+      final radius = line.ranked
+          ? (line.widths[fold.from.round()] * 0.45).clamp(1.9, 3.0)
+          : 1.4;
+      for (var i = 1; i <= count; i++) {
+        final share = i / (count + 1);
+        final step = fold.from + (fold.to - fold.from) * share;
+        final color = step / waveSteps > now ? tones.faint : line.color;
+        final spot = Offset.lerp(a, b, share)!;
+        final at = Offset(spot.dx * sx, spot.dy);
+        final seen = alpha * fold.alpha;
+        canvas
+          ..drawCircle(
+            at,
+            radius + 1.2,
+            Paint()..color = tones.ground.withValues(alpha: seen),
+          )
+          ..drawCircle(
+            at,
+            radius,
+            Paint()..color = color.withValues(alpha: seen),
+          );
+      }
+    }
   }
 
   /// The first and last step of each stretch between the breaks.
@@ -145,10 +227,15 @@ class WavePainter extends CustomPainter {
     final first = math.min(WaveLayout.soloBottom, line.points.first.dy + 25);
     _text(canvas, weights.first, Offset(18 * sx, first), bold: true);
     if (_past) return;
+    // A break up to today takes the right edge.
+    final open = scene.folds.where((fold) => fold.open).firstOrNull;
+    final end = open == null ? null : line.at(open.from);
     _text(
       canvas,
       weights.last,
-      Offset(350 * sx, lastBaseline(line)),
+      end == null
+          ? Offset(350 * sx, lastBaseline(line))
+          : Offset(end.dx * sx - 4, end.dy - 16),
       align: 1,
       bold: true,
     );
@@ -168,8 +255,30 @@ class WavePainter extends CustomPainter {
 
   void _dates(Canvas canvas, double sx) {
     final y = solo ? WaveLayout.soloDates : WaveLayout.dates;
+    if (details <= 0) return;
+    final taken = <Rect>[];
+    bool free(Rect rect) =>
+        taken.every((other) => !other.inflate(_air / 2).overlaps(rect));
+    // How long each break was stays, the longest first.
+    for (final fold in [...scene.folds]..sort((a, b) => b.days - a.days)) {
+      if (fold.alpha < 0.02) continue;
+      final wide = _widthOf(fold.label, bold: true);
+      final middle = (fold.from + fold.to) / 2 / waveSteps;
+      final centre = solo
+          ? WaveLayout.soloX(middle)
+          : middle * WaveLayout.width;
+      final double left = (centre * sx - wide / 2).clamp(
+        _margin * sx,
+        math.max(_margin * sx, (WaveLayout.width - _margin) * sx - wide),
+      );
+      final rect = Rect.fromLTWH(left, y, wide, 1);
+      if (!free(rect)) continue;
+      taken.add(rect);
+      _text(canvas, fold.label, Offset(left, y), bold: true, alpha: fold.alpha);
+    }
     for (final (:x, :text, :align) in dates) {
-      if (details <= 0) return;
+      final wide = _widthOf(text);
+      if (!free(Rect.fromLTWH(x * sx - wide * align, y, wide, 1))) continue;
       _text(
         canvas,
         text,
@@ -178,6 +287,30 @@ class WavePainter extends CustomPainter {
         color: WavePalette.label,
       );
     }
+  }
+
+  static const _margin = 18.0;
+
+  /// The room between two words of the dates.
+  static const _air = 12.0;
+
+  static TextStyle _style(bool bold) =>
+      (bold ? ZText.smallStrong : ZText.tiny).copyWith(
+        fontVariations: [FontVariation('wght', bold ? 750 : 500)],
+        height: 1,
+      );
+
+  TextPainter _painter(String text, TextStyle style) => TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: scaler.clamp(maxScaleFactor: 1.3),
+  )..layout();
+
+  double _widthOf(String text, {bool bold = false}) {
+    final painter = _painter(text, _style(bold));
+    final width = painter.width;
+    painter.dispose();
+    return width;
   }
 
   /// [at] is where the baseline starts.
@@ -189,30 +322,24 @@ class WavePainter extends CustomPainter {
     double align = 0,
     bool bold = false,
     bool halo = false,
+    double alpha = 1,
   }) {
-    final style = (bold ? ZText.smallStrong : ZText.tiny).copyWith(
-      fontVariations: [FontVariation('wght', bold ? 750 : 500)],
-      height: 1,
-    );
-    TextPainter layout(Paint? stroke) => TextPainter(
-      text: TextSpan(
-        text: text,
-        style: stroke == null
-            ? style.copyWith(color: color.withValues(alpha: details))
-            : style.copyWith(foreground: stroke),
-      ),
-      textDirection: TextDirection.ltr,
-      textScaler: scaler.clamp(maxScaleFactor: 1.3),
-    )..layout();
+    final seen = details * alpha;
+    final style = _style(bold);
     final edge = halo
         ? (Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = 5
             ..strokeJoin = StrokeJoin.round
-            ..color = tones.ground.withValues(alpha: details))
+            ..color = tones.ground.withValues(alpha: seen))
         : null;
     for (final stroke in [?edge, null]) {
-      final painter = layout(stroke);
+      final painter = _painter(
+        text,
+        stroke == null
+            ? style.copyWith(color: color.withValues(alpha: seen))
+            : style.copyWith(foreground: stroke),
+      );
       final base = painter.computeDistanceToActualBaseline(
         TextBaseline.alphabetic,
       );
@@ -233,12 +360,14 @@ class WavePainter extends CustomPainter {
       null,
       Paint()..color = WavePalette.text.withValues(alpha: crest.alpha),
     );
-    _line(canvas, crest.fade(1), sx);
+    // All together stops at a break, where the hill is folded.
+    _line(canvas, crest.fade(1).without(scene.folded), sx);
     canvas.restore();
   }
 
   void _line(Canvas canvas, WaveLine line, double sx) {
     if (line.alpha < 0.02) return;
+    final folded = scene.folded;
     final alpha = line.alpha.clamp(0.0, 1.0);
     Color on(Color color) => Color.lerp(tones.ground, color, alpha)!;
     bool later(int k) => (k - 0.5) / waveSteps > now;
@@ -268,7 +397,7 @@ class WavePainter extends CustomPainter {
     for (var k = 0; k < line.points.length; k++) {
       final past = later(k);
       final alone = line.isAlone(k);
-      if (alone || line.isDot(k)) {
+      if (!folded.contains(k) && (alone || line.isDot(k))) {
         final radius = alone ? math.max(3.0, line.widths[k] / 2) : 1.4;
         final at = _at(line, k, sx);
         canvas.drawCircle(
@@ -318,10 +447,12 @@ class WavePainter extends CustomPainter {
           ..color = on(color),
       );
       if (line.rests.isEmpty) return;
+      final folded = scene.folded;
       // The first step belongs to the part before.
       final dots = [
         for (var k = from == 0 ? 0 : from + 1; k <= to; k++)
-          if (line.isDot(k) || line.isAlone(k)) _at(line, k, sx),
+          if (!folded.contains(k) && (line.isDot(k) || line.isAlone(k)))
+            _at(line, k, sx),
       ];
       if (dots.isEmpty) return;
       canvas.drawPoints(

@@ -119,4 +119,15 @@ void main() {
     final line = tester.widget<ZLine>(find.byType(ZLine));
     expect(line.points.first.date, DateTime(2026, 8, 31));
   });
+
+  testWidgets('hands the workouts to the line, which folds', (tester) async {
+    final data = read(Timeframe.months6);
+    await pumpCard(tester, StrengthMonthsCard(data: data, onTap: () {}));
+
+    expect(
+      tester.widget<ZLine>(find.byType(ZLine)).trained,
+      data.strength.trained,
+    );
+    expect(data.strength.trained, isNotEmpty);
+  });
 }
