@@ -321,4 +321,11 @@ void main() {
 
     expect(controller.jump, isNull);
   });
+
+  test('passes the choice after a break on to the store', () async {
+    start(SampleVariant.running);
+    expect(controller.lighter, isNull);
+    await controller.chooseLighter(20);
+    expect(failures, isEmpty);
+  });
 }

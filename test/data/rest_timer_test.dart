@@ -188,4 +188,24 @@ void main() {
 
     expect((await SessionMemory.read())!.restSetId, 's');
   });
+
+  test('keeps what was chosen after a break', () async {
+    SharedPreferences.setMockInitialValues({});
+    await const SessionMemory(
+      workoutId: 'w',
+      lighter: (days: 40, percent: 20),
+    ).write();
+
+    expect((await SessionMemory.read())!.lighter, (days: 40, percent: 20));
+  });
+
+  test('takes a choice it does not know as none', () async {
+    SharedPreferences.setMockInitialValues({
+      SessionMemory.key: '{"workoutId":"w","lighter":[40,55]}',
+    });
+
+    final memory = (await SessionMemory.read())!;
+
+    expect((memory.workoutId, memory.lighter), ('w', null));
+  });
 }

@@ -9,6 +9,7 @@ import '../domain/cover_spec.dart';
 import '../domain/dumbbells.dart';
 import '../domain/exercise.dart';
 import '../domain/history.dart';
+import '../domain/lighter.dart';
 import '../domain/live_card.dart';
 import '../domain/plan.dart';
 import '../domain/plan_trace.dart';
@@ -17,6 +18,7 @@ import '../domain/session.dart';
 import '../domain/set_drafts.dart';
 import '../domain/still_on.dart';
 import '../domain/stores.dart';
+import '../domain/time_away.dart';
 import '../domain/usual_sets.dart';
 import '../models/workout_set.dart';
 import '../services/exercise_switch_service.dart';
@@ -62,7 +64,9 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     Future<void> Function(double kg)? saveBodyWeight,
     WorkoutPlan? Function(String id)? planOf,
     UsualSets Function(ExerciseInfo exercise)? usual,
+    DateTime? Function()? lastWorkout,
   }) : _planOf = planOf,
+       _lastWorkout = lastWorkout,
        _usual = usual,
        _dumbbells = dumbbells ?? (() => null),
        _service = service ?? WorkoutSessionService.instance,
@@ -127,6 +131,12 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
 
   /// How an added exercise is usually done.
   final UsualSets Function(ExerciseInfo exercise)? _usual;
+
+  /// When the last finished workout started, of whatever plan.
+  final DateTime? Function()? _lastWorkout;
+
+  /// Set for the first workout after a break.
+  Lighter? _lighter;
 
   /// The sizes of the gym, by which a weight climbs.
   final Dumbbells? Function() _dumbbells;
@@ -196,13 +206,56 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
   RunningWorkout? _workout(String? currentExerciseId) {
     final session = _service.currentSession;
     if (session == null || !_service.hasActiveSession) return null;
-    return runningWorkoutOf(
-      session,
-      currentExerciseId: currentExerciseId,
-      lastLoggedAt: _lastLoggedAt,
-      last: _last,
-      defaultRestSeconds: _defaultRestSeconds(),
+    // Less is only shown and logged: what is stored for a set stays, so that
+    // "As before" is exactly that.
+    return lighterWorkout(
+      runningWorkoutOf(
+        session,
+        currentExerciseId: currentExerciseId,
+        lastLoggedAt: _lastLoggedAt,
+        last: _last,
+        defaultRestSeconds: _defaultRestSeconds(),
+      ),
+      percent: _lighter?.percent ?? 0,
+      unit: _unit(),
+      dumbbells: _dumbbells(),
     );
+  }
+
+  @override
+  Lighter? get lighter {
+    final workout = current;
+    return workout != null && offersLighter(workout) ? _lighter : null;
+  }
+
+  @override
+  Future<void> chooseLighter(int percent) async {
+    final offer = lighter;
+    if (offer == null || !lighterChoices.contains(percent)) return;
+    List<SessionSet> sets() => [
+      for (final exercise in current!.exercises) ...exercise.sets,
+    ];
+    // A change that was not stored yet holds only for the set as it was, so it
+    // moves on to the set as it is now.
+    final before = {
+      for (final set in sets())
+        if (_drafts.of(set) case final draft?)
+          set.id: (draft: draft, kg: set.planned.kg),
+    };
+    _lighter = (days: offer.days, percent: percent);
+    // What was tapped onto a bar no longer says the weight.
+    _plates.clear();
+    for (final set in sets()) {
+      final kept = before[set.id];
+      if (kept == null) continue;
+      final (:draft, :kg) = kept;
+      _drafts.keep(
+        set,
+        draft.kg == kg ? draft.copyWith(kg: set.planned.kg) : draft,
+      );
+    }
+    notifyListeners();
+    await _remember();
   }
 
   String? get _currentExerciseId => _service.currentSession?.exercises
@@ -427,6 +480,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
       _askedFor = memory.askedFor;
       _trace = memory.trace;
       _restSetId = memory.restSetId;
+      _lighter = memory.lighter;
       _restore(memory.rest);
       if (memory.currentExerciseId case final id?) {
         await _service.selectExercise(id);
@@ -536,11 +590,23 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     await _readLast(slugs, planId: planId);
     await startSession();
     _forget();
+    _lighter = _offerAfterBreak();
     _workoutId = _service.currentSession?.id;
     if (from != null) _trace = PlanTrace.of(from, current!.exercises);
     await _remember();
     notifyListeners();
   });
+
+  Lighter? _offerAfterBreak() {
+    try {
+      final days = daysAway(_lastWorkout?.call(), now());
+      return days == null ? null : (days: days, percent: usualLighter);
+    } catch (error, stackTrace) {
+      // A workout can be started without the offer.
+      _logger.severe('Failed to read the last workout', error, stackTrace);
+      return null;
+    }
+  }
 
   Future<void> _readLast(Set<String> slugs, {String? planId}) async {
     try {
@@ -634,6 +700,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
       takeOverLoggedWeight: true,
       kind: kind,
       start: kind == SetKind.normal ? null : _lastOf(exerciseId, kind),
+      keepLifted: _lighter != null,
     );
     await _remember();
   }
@@ -1018,6 +1085,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     askedFor: _askedFor,
     trace: _trace,
     drafts: _drafts.toJson(),
+    lighter: _lighter,
   );
 
   /// Drops everything that belongs to one workout.
@@ -1032,6 +1100,7 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
     _keptAt = null;
     _askedFor = null;
     _trace = null;
+    _lighter = null;
     _workoutId = null;
     _plates.clear();
   }

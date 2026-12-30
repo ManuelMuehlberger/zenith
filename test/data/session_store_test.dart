@@ -81,6 +81,7 @@ void main() {
     Future<void> Function(double)? saveWeight,
     WorkoutPlan? Function(String id)? planOf,
     UsualSets Function(ExerciseInfo exercise)? usual,
+    DateTime? Function()? lastWorkout,
   }) {
     final created = RunningSessionStore(
       now: () => now,
@@ -94,6 +95,7 @@ void main() {
       saveBodyWeight: saveWeight,
       planOf: planOf,
       usual: usual,
+      lastWorkout: lastWorkout,
     );
     stores.add(created);
     return created;
@@ -1774,6 +1776,181 @@ void main() {
       await store.swapExercise(exercise(0).id, _squat);
       await store.swapExercise(exercise(0).id, _bench);
       expect(starts().first, (11, 80.0));
+    });
+  });
+
+  group('after a break', () {
+    /// A store whose last finished workout was [days] ago.
+    Future<void> away(int days) async {
+      store = newStore(lastWorkout: () => now.subtract(Duration(days: days)));
+      await store.load();
+    }
+
+    /// The same, after the app was closed.
+    Future<void> restart() async {
+      for (final each in stores) {
+        each.dispose();
+      }
+      stores.clear();
+      await service.clearActiveSession();
+      await away(121);
+    }
+
+    final plan = _plan([
+      _planned(_bench, [
+        const SetEntry.strength(reps: 8, kg: 60),
+        const SetEntry.strength(reps: 8, kg: 60),
+        const SetEntry.strength(reps: 8, kg: 60),
+      ]),
+      _planned(_squat, [const SetEntry.strength(reps: 5, kg: 100)]),
+    ]);
+
+    List<int> goals() => [for (final set in exercise(0).sets) set.goalReps];
+
+    SessionSet ahead(int index) => exercise(0).sets[index];
+
+    test('10% less is chosen at first, 20% and as before can be', () async {
+      await away(121);
+      await store.start(plan);
+
+      expect(store.lighter, (days: 121, percent: 10));
+      expect(plannedKg(0), [55, 55, 55]);
+      expect(plannedKg(1), [90]);
+      expect(goals(), [8, 8, 8]);
+
+      await store.chooseLighter(20);
+      expect(plannedKg(0), [47.5, 47.5, 47.5]);
+
+      await store.chooseLighter(0);
+      expect(plannedKg(0), [60, 60, 60]);
+      expect(plannedKg(1), [100]);
+    });
+
+    test('without a break there is no offer', () async {
+      await away(27);
+      await store.start(plan);
+
+      expect(store.lighter, isNull);
+      expect(plannedKg(0), [60, 60, 60]);
+      await store.chooseLighter(20);
+      expect(plannedKg(0), [60, 60, 60]);
+    });
+
+    test('a weight changed by hand stays', () async {
+      await away(121);
+      await store.start(plan);
+      // The set that is up has a draft, a coming one is stored.
+      store.keepDraft(ahead(0), const SetEntry.strength(reps: 8, kg: 65));
+      await store.changeSet(
+        exercise(0).id,
+        ahead(1).id,
+        const SetEntry.strength(reps: 8, kg: 70),
+      );
+      store.keepDraft(ahead(2), const SetEntry.strength(reps: 12, kg: 55));
+
+      await store.chooseLighter(20);
+
+      expect(store.draftOf(ahead(0))!.kg, 65);
+      expect(ahead(1).planned.kg, 70);
+      // Only the reps of this one were changed.
+      final third = store.draftOf(ahead(2))!;
+      expect((third.reps, third.kg), (12, 47.5));
+    });
+
+    test('the choice and the entered values survive closing', () async {
+      await away(121);
+      await store.start(plan);
+      await store.chooseLighter(20);
+      store.keepDraft(ahead(0), const SetEntry.strength(reps: 8, kg: 52.5));
+      await pumpEventQueue();
+
+      await restart();
+
+      expect(store.lighter, (days: 121, percent: 20));
+      expect(plannedKg(0), [47.5, 47.5, 47.5]);
+      expect(store.draftOf(ahead(0))!.kg, 52.5);
+    });
+
+    test('an offer that cannot be read does not stop the start', () async {
+      await away(121);
+      await store.start(plan);
+      final preferences = await SharedPreferences.getInstance();
+      final kept =
+          jsonDecode(preferences.getString(SessionMemory.key)!)
+              as Map<String, dynamic>;
+      await preferences.setString(
+        SessionMemory.key,
+        jsonEncode({...kept, 'lighter': 'much'}),
+      );
+
+      await restart();
+
+      expect(store.lighter, isNull);
+      expect(plannedKg(0), [60, 60, 60]);
+    });
+
+    test('is gone after the first set, which the others follow', () async {
+      await away(121);
+      await store.start(plan);
+
+      await log(0, const SetEntry.strength(reps: 8, kg: 50));
+
+      expect(store.lighter, isNull);
+      // Taken over as lifted, not made lighter once more.
+      expect(plannedKg(0).sublist(1), [50, 50]);
+      // The other exercise keeps what was chosen.
+      expect(plannedKg(1), [90]);
+    });
+
+    test('a set added after the first one is as was lifted', () async {
+      await away(121);
+      await store.start(
+        _plan([
+          _planned(_bench, [_ten, const SetEntry.strength(reps: 8, kg: 70)]),
+        ]),
+      );
+      await log(0, const SetEntry.strength(reps: 10, kg: 55));
+      await log(0, const SetEntry.strength(reps: 8, kg: 62.5));
+
+      await store.addSet(exercise(0).id);
+      await store.addSet(exercise(0).id, kind: SetKind.warmUp);
+
+      final added = [
+        for (final set in exercise(0).sets)
+          if (set.logged == null) set.planned.kg,
+      ];
+      expect(added, [62.5, 62.5]);
+    });
+
+    test('an added and a switched in exercise follow', () async {
+      await benchedBefore([80]);
+      await away(121);
+      await store.start(
+        _plan([
+          _planned(_squat, [const SetEntry.strength(reps: 5, kg: 100)]),
+        ]),
+      );
+      await store.chooseLighter(20);
+
+      await store.addExercise(_bench);
+      expect(plannedKg(1).first, 65);
+
+      await store.swapExercise(exercise(0).id, _deadlift);
+      await store.chooseLighter(0);
+      expect(plannedKg(1).first, 80);
+      await store.chooseLighter(20);
+      expect(plannedKg(1).first, 65);
+    });
+
+    test('an empty workout offers it with its first weight', () async {
+      await benchedBefore([80]);
+      await away(121);
+      await store.startEmpty();
+      expect(store.lighter, isNull);
+
+      await store.addExercise(_bench);
+
+      expect(store.lighter?.percent, 10);
     });
   });
 }

@@ -38,6 +38,7 @@ void main() {
       isA<Future<void> Function(String, String, SetEntry)>(),
     );
     expect(BackupResult.values, hasLength(5));
+    expect(stores.session.chooseLighter, isA<Future<void> Function(int)>());
     expect(stores.session, isA<SessionStore>());
     expect(stores.session.cardioOf, isA<CardioClock? Function(String)>());
     expect(

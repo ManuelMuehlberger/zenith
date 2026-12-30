@@ -438,4 +438,24 @@ void main() {
       expect(sets[1].planned.kg, 65);
     });
   });
+
+  test('the first workout after a break offers to start lighter', () async {
+    var now = DateTime(2026, 12, 22, 18);
+    final stores = SampleStores(now: () => now);
+    now = DateTime(2027, 4, 22, 18);
+    final plan = stores.plans.plans.first;
+    await stores.session.start(plan);
+    SessionExercise first() => stores.session.current!.exercises.first;
+    final chosen = first().sets.first.planned.kg;
+    await stores.session.chooseLighter(0);
+    final asBefore = first().sets.first.planned.kg;
+
+    expect(stores.session.lighter?.percent, 0);
+    expect(chosen, lessThan(asBefore));
+    await stores.session.chooseLighter(20);
+    expect(first().sets.first.planned.kg, lessThan(chosen));
+
+    await stores.session.logSet(first().id, first().sets.first.planned);
+    expect(stores.session.lighter, isNull);
+  });
 }

@@ -3,6 +3,7 @@ import 'dart:math';
 import '../domain/cover.dart';
 import '../domain/exercise.dart';
 import '../domain/history.dart';
+import '../domain/lighter.dart';
 import '../domain/plan.dart';
 import '../domain/plan_trace.dart';
 import '../domain/profile.dart';
@@ -11,6 +12,7 @@ import '../domain/set_start.dart';
 import '../domain/similarity.dart';
 import '../domain/still_on.dart';
 import '../domain/stores.dart';
+import '../domain/time_away.dart';
 import 'sample_data.dart';
 import 'sample_library_stores.dart';
 
@@ -19,7 +21,43 @@ class SampleSessionStore extends SampleStore implements SessionStore {
   SampleSessionStore(super.data);
 
   @override
-  RunningWorkout? get current => data.running;
+  RunningWorkout? get current {
+    final running = data.running;
+    final offer = data.lighter;
+    if (running == null || offer == null) return running;
+    return lighterWorkout(
+      running.withExercises([
+        for (final e in running.exercises)
+          SessionExercise(
+            id: e.id,
+            exercise: e.exercise,
+            sets: e.sets,
+            restSeconds: e.restSeconds,
+            takesOverWeight: !data.ownWeights.contains(e.id),
+            topReps: e.topReps,
+          ),
+      ]),
+      percent: offer.percent,
+      unit: data.profile?.unit ?? WeightUnit.kg,
+      dumbbells: data.profile?.dumbbells,
+    );
+  }
+
+  @override
+  Lighter? get lighter {
+    final workout = current;
+    return workout != null && offersLighter(workout) ? data.lighter : null;
+  }
+
+  @override
+  Future<void> chooseLighter(int percent) async {
+    data.command();
+    final offer = data.lighter;
+    if (offer == null) return;
+    data
+      ..lighter = (days: offer.days, percent: percent)
+      ..changed();
+  }
 
   @override
   PlanTrace? get trace => data.running == null ? null : data.trace;
@@ -135,6 +173,7 @@ class SampleSessionStore extends SampleStore implements SessionStore {
     }
     data
       ..running = workout
+      ..lighter = _offerAfterBreak()
       ..trace = from == null ? null : PlanTrace.of(from, workout.exercises)
       ..rest = null
       ..keptAt = null
@@ -144,6 +183,12 @@ class SampleSessionStore extends SampleStore implements SessionStore {
       ..untaken.clear()
       ..plates.clear()
       ..changed();
+  }
+
+  Lighter? _offerAfterBreak() {
+    final last = data.history.firstOrNull?.startedAt;
+    final days = daysAway(last, data.now());
+    return days == null ? null : (days: days, percent: usualLighter);
   }
 
   @override
@@ -413,7 +458,10 @@ class SampleSessionStore extends SampleStore implements SessionStore {
     data.drafts.drop([set]);
     final shown = strengthStart(
       exercise.exercise,
-      set,
+      current!.exercises
+          .firstWhere((e) => e.id == exerciseId)
+          .sets
+          .firstWhere((s) => s.id == setId),
       data.profile?.unit ?? WeightUnit.kg,
     );
     final isNewWeight = entry.kg != shown.kg;

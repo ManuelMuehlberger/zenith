@@ -375,12 +375,15 @@ class WorkoutSessionService extends ChangeNotifier {
   /// Adds a normal set after the last normal one, before a wind-down. With
   /// [takeOverLoggedWeight] it plans the weight that one was logged with.
   /// One more set of [kind]. [start] is what a warm-up or wind-down did last
-  /// time, without it it repeats a set of the exercise.
+  /// time, without it it repeats a set of the exercise. With [keepLifted] a
+  /// weight that was lifted or entered is stored as entered, so that "Start
+  /// lighter?" leaves it as it is.
   Future<void> addSet(
     String exerciseId, {
     bool takeOverLoggedWeight = false,
     SetKind kind = SetKind.normal,
     ({int reps, double weight})? start,
+    bool keepLifted = false,
   }) => _changeExercises((exercises) {
     final index = exercises.indexWhere((e) => e.id == exerciseId);
     if (index == -1) {
@@ -388,8 +391,8 @@ class WorkoutSessionService extends ChangeNotifier {
     }
     final exercise = exercises[index];
     final added = kind == SetKind.normal
-        ? _newNormalSet(exercise, takeOverLoggedWeight)
-        : _newOtherSet(exercise, kind, start);
+        ? _newNormalSet(exercise, takeOverLoggedWeight, keepLifted)
+        : _newOtherSet(exercise, kind, start, keepLifted);
     final place = placeOfAddedSet(
       [for (final set in exercise.sets) set.kind],
       kind,
@@ -404,6 +407,7 @@ class WorkoutSessionService extends ChangeNotifier {
   WorkoutSet _newNormalSet(
     WorkoutExercise exercise,
     bool takeOverLoggedWeight,
+    bool keepLifted,
   ) {
     final like = _likeForNewSet(exercise);
     final added = _nextSetFor(exercise, like);
@@ -419,7 +423,11 @@ class WorkoutSessionService extends ChangeNotifier {
     // Where all were planned the same, the new one is planned so too and
     // takes over the logged weight like the others.
     return takeOverLoggedWeight && !exercise.isPlannedUniform
-        ? kept.copyWith(targetWeight: like.actualWeight, startWeight: null)
+        ? kept.copyWith(
+            targetWeight: like.actualWeight,
+            startWeight: null,
+            changedWeight: keepLifted ? like.actualWeight : null,
+          )
         : kept;
   }
 
@@ -428,6 +436,7 @@ class WorkoutSessionService extends ChangeNotifier {
     WorkoutExercise exercise,
     SetKind kind,
     ({int reps, double weight})? start,
+    bool keepLifted,
   ) {
     final like =
         exercise.sets.where((set) => set.kind == kind).lastOrNull ??
@@ -436,7 +445,12 @@ class WorkoutSessionService extends ChangeNotifier {
     final shown = like == null || done
         ? like?.actualWeight
         : exercise.plannedWeightOf(exercise.sets.indexOf(like));
+    // Not the plain weight of a set that waits.
+    final own =
+        like != null &&
+        (done || like.changedWeight != null || shown != like.weight);
     return _nextSetFor(exercise, like).copyWith(
+      changedWeight: keepLifted && start == null && own ? shown : null,
       kind: kind,
       targetReps:
           start?.reps ??

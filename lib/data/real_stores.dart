@@ -120,6 +120,7 @@ RealStores realStores({
       saveBodyWeight: profile.saveBodyWeight,
       liveTarget: liveTarget,
       usual: plans.usualFor,
+      lastWorkout: () => history.workouts.firstOrNull?.startedAt,
       planOf: (id) => storedPlan(plans, id),
       dumbbells: () => profile.profile?.dumbbells,
       drawCover: drawCover == null

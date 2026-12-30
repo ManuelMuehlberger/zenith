@@ -7,6 +7,7 @@ import 'package:logging/logging.dart';
 import '../../domain/dumbbells.dart';
 import '../../domain/exercise.dart';
 import '../../domain/insights.dart';
+import '../../domain/lighter.dart';
 import '../../domain/plan.dart';
 import '../../domain/profile.dart';
 import '../../domain/session.dart';
@@ -386,6 +387,12 @@ class RunningController extends ChangeNotifier {
   }
 
   Future<void> undo(Undo undo) => _run(undo, "Couldn't undo");
+
+  /// The offer above the exercises, see [SessionStore.lighter].
+  Lighter? get lighter => session.lighter;
+
+  Future<void> chooseLighter(int percent) =>
+      _run(() => session.chooseLighter(percent), "Couldn't change the weights");
 
   Future<void> extendRest() =>
       _run(() async => session.extendRest(), "Couldn't extend the rest");

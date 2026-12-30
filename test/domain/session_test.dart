@@ -288,4 +288,41 @@ void main() {
 
     expect((set.hasOwnWeight, set.hasOwnReps), (false, false));
   });
+
+  test('a workout with other weights keeps everything else', () {
+    final set = SessionSet(
+      id: 's',
+      planned: const SetEntry.strength(reps: 8, kg: 60),
+      last: const SetEntry.strength(reps: 6, kg: 62.5),
+      goalReps: 10,
+      isPrefilled: true,
+      hasOwnReps: true,
+    );
+    final lighter = set.withPlanned(set.planned.copyWith(kg: 55));
+    expect((lighter.planned.kg, lighter.goalReps), (55, 10));
+    expect(
+      (lighter.last, lighter.isPrefilled, lighter.hasOwnReps),
+      (set.last, true, true),
+    );
+
+    final workout = RunningWorkout(
+      id: 'w',
+      planId: 'p',
+      name: 'Push day',
+      style: CoverStyle.mosaic,
+      color: CoverColor.orange,
+      startedAt: DateTime(2026),
+      currentExerciseId: 'e',
+      exercises: [exercise(null)],
+    );
+    final changed = workout.withExercises([
+      workout.exercises.single.withSets([lighter]),
+    ]);
+    expect(
+      (changed.id, changed.planId, changed.currentExerciseId),
+      ('w', 'p', 'e'),
+    );
+    expect(changed.exercises.single.restSeconds, 120);
+    expect(changed.exercises.single.sets.single, lighter);
+  });
 }

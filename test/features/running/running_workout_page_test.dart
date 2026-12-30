@@ -482,4 +482,57 @@ void main() {
     await page.tap('Leg press');
     expect(ahead(), 'Leg press');
   });
+
+  group('after a break', () {
+    /// A new Push day four months after the last workout.
+    Future<void> newDay(SampleStores stores) async {
+      await stores.session.discard();
+      await stores.session.start(stores.plans.plans.first);
+    }
+
+    Future<Running> open(
+      WidgetTester tester, {
+      Size size = const Size(390, 1000),
+      double textScale = 1,
+    }) => Running.pump(
+      tester,
+      size: size,
+      textScale: textScale,
+      later: const Duration(days: 120),
+      prepare: newDay,
+    );
+
+    double first(Running page) =>
+        page.workout.exercises.first.sets.first.planned.kg;
+
+    testWidgets('offers to start lighter until a set is logged', (
+      tester,
+    ) async {
+      final page = await open(tester);
+      expect(find.text('Start lighter?'), findsOneWidget);
+      expect(find.textContaining('You last worked out'), findsOneWidget);
+      final chosen = first(page);
+
+      await page.tap('As before');
+      expect(first(page), greaterThan(chosen));
+      await page.tap('20% less');
+      expect(first(page), lessThan(chosen));
+
+      await page.tap('Log set 1');
+      expect(find.text('Start lighter?'), findsNothing);
+    });
+
+    for (final (size, scale) in const [
+      (Size(390, 844), 1.0),
+      (Size(360, 740), 2.0),
+    ]) {
+      testWidgets('fits at $scale on ${size.width}', (tester) async {
+        await open(tester, size: size, textScale: scale);
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('Start lighter?'), findsOneWidget);
+        await expectAccessibleTargets(tester);
+      });
+    }
+  });
 }

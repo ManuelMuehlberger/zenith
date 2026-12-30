@@ -45,6 +45,18 @@ class SessionSet {
 
   /// Planned and logged values are of one set, so they are of one kind.
   SetKind get kind => planned.kind;
+
+  /// This set starting with [entry].
+  SessionSet withPlanned(SetEntry entry) => SessionSet(
+    id: id,
+    planned: entry,
+    logged: logged,
+    last: last,
+    goalReps: goalReps,
+    isPrefilled: isPrefilled,
+    hasOwnWeight: hasOwnWeight,
+    hasOwnReps: hasOwnReps,
+  );
 }
 
 class SessionExercise {
@@ -71,6 +83,15 @@ class SessionExercise {
   bool get isDone => sets.every((set) => set.logged != null);
 
   List<SetKind> get kinds => [for (final set in sets) set.kind];
+
+  SessionExercise withSets(List<SessionSet> sets) => SessionExercise(
+    id: id,
+    exercise: exercise,
+    sets: sets,
+    restSeconds: restSeconds,
+    takesOverWeight: takesOverWeight,
+    topReps: topReps,
+  );
 }
 
 /// The effort a cardio set starts with when there is no last time.
@@ -128,6 +149,20 @@ class RunningWorkout {
   /// Null only while there are no exercises.
   final String? currentExerciseId;
   final DateTime? lastLoggedAt;
+
+  RunningWorkout withExercises(List<SessionExercise> exercises) =>
+      RunningWorkout(
+        id: id,
+        planId: planId,
+        name: name,
+        style: style,
+        color: color,
+        coverImage: coverImage,
+        startedAt: startedAt,
+        exercises: exercises,
+        currentExerciseId: currentExerciseId,
+        lastLoggedAt: lastLoggedAt,
+      );
 }
 
 /// The set that "Remove a set" takes out: the last one that is not logged. Null
