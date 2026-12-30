@@ -189,4 +189,30 @@ void main() {
       lessThanOrEqualTo(usual.indexOf('bench-press')),
     );
   });
+
+  test('groups by the part, each group in the order it had', () {
+    final pulldown = named('close-grip-lat-pulldown');
+    final order = ranked(
+      pulldown.id,
+      switches: [_switch(pulldown.id, 'seated-machine-row')],
+    );
+    final groups = groupedByPart(pulldown, order);
+
+    expect(groups.samePart.map((e) => e.part).toSet(), {MusclePart.lats});
+    expect(groups.sameMuscle.map((e) => e.main).toSet(), {Muscle.back});
+    expect(
+      groups.sameMuscle.map((e) => e.part),
+      isNot(contains(MusclePart.lats)),
+    );
+    expect(groups.others.map((e) => e.main), isNot(contains(Muscle.back)));
+    // Switched to before: first of its group, not above the first group.
+    expect(groups.sameMuscle.first.id, 'seated-machine-row');
+    for (final group in [groups.samePart, groups.sameMuscle, groups.others]) {
+      expect(group, order.where(group.contains));
+    }
+    expect(
+      groups.samePart.length + groups.sameMuscle.length + groups.others.length,
+      order.length,
+    );
+  });
 }

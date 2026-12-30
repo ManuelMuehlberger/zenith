@@ -118,6 +118,8 @@ class _ExerciseInfoPageState extends State<ExerciseInfoPage> {
         MuscleCard(
           main: main,
           helpers: exercise.helpers,
+          parts: exercise.parts,
+          alsoWorks: exercise.alsoWorks,
           shape: stores.profile.profile?.figure ?? FigureShape.female,
           equipment: equipment,
         ),

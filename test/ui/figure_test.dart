@@ -399,4 +399,70 @@ void main() {
     expect(_drawing, _fills(FigureTones.onDark.strong));
     expect(_drawing, _fills(FigureTones.onDark.body));
   });
+
+  testWidgets('paints a split muscle part by part', (tester) async {
+    await pumpZ(
+      tester,
+      const Center(
+        child: SizedBox(
+          width: 180,
+          height: 392,
+          child: BodyFigure(
+            shape: FigureShape.male,
+            side: FigureSide.back,
+            tones: {},
+            partTones: {MusclePart.lats: MuscleTone.main},
+            selected: Muscle.back,
+            selectedPart: MusclePart.lats,
+            semanticLabel: 'Back of the body',
+          ),
+        ),
+      ),
+    );
+
+    expect(_drawing, _fills(figureFill(MuscleTone.main)));
+  });
+
+  testWidgets('a tap on the chosen muscle picks the part', (tester) async {
+    final muscles = <Muscle>[];
+    final parts = <MusclePart>[];
+    Future<void> pump(Muscle? selected) => pumpZ(
+      tester,
+      Center(
+        child: SizedBox(
+          width: 180,
+          height: 392,
+          child: BodyFigure(
+            shape: FigureShape.male,
+            side: FigureSide.back,
+            tones: const {},
+            selected: selected,
+            onTap: muscles.add,
+            onTapPart: parts.add,
+            semanticLabel: 'Back of the body',
+          ),
+        ),
+      ),
+    );
+    final lats = FigureGeometry.of(
+      FigureShape.male,
+      FigureSide.back,
+    ).parts[MusclePart.lats]!;
+    // The right one of the two shapes of the lats.
+    final box = Path.combine(
+      PathOperation.intersect,
+      lats,
+      Path()..addRect(const Rect.fromLTRB(0, 0, 90, 392)),
+    ).getBounds();
+
+    await pump(null);
+    await tester.tapAt(_onScreen(tester, box.center));
+    expect(muscles, [Muscle.back]);
+    expect(parts, isEmpty);
+
+    await pump(Muscle.back);
+    await tester.tapAt(_onScreen(tester, box.center));
+    expect(muscles, [Muscle.back]);
+    expect(parts, [MusclePart.lats]);
+  });
 }

@@ -171,4 +171,28 @@ void main() {
     );
     expect(geometry.body, same(geometry.body));
   });
+
+  test('the parts of a muscle are found by a tap in them', () {
+    for (final shape in FigureShape.values) {
+      for (final side in FigureSide.values) {
+        final geometry = FigureGeometry.of(shape, side);
+        for (final MapEntry(key: part, value: path) in geometry.parts.entries) {
+          for (final middle in _middles(path)) {
+            expect(
+              geometry.partAt(middle, part.muscle),
+              part,
+              reason: '${shape.name} ${side.name} ${part.name}',
+            );
+          }
+        }
+        expect(geometry.partAt(Offset.zero, Muscle.quads), isNull);
+      }
+    }
+  });
+
+  test('a tap beside a muscle takes its nearest part', () {
+    final geometry = FigureGeometry.of(FigureShape.male, FigureSide.back);
+
+    expect(geometry.partAt(const Offset(0, 20), Muscle.back), MusclePart.traps);
+  });
 }

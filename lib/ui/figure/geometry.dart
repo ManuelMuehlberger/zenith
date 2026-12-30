@@ -31,6 +31,17 @@ class FigureGeometry {
       key: _path(value),
   };
 
+  /// The parts of the split muscles that this side shows.
+  late final Map<MusclePart, Path> parts = {
+    for (final MapEntry(:key, :value) in _data.parts.entries)
+      key: _path(_shapesOf(_data.muscles[key.muscle]!, value)),
+  };
+
+  late final Map<MusclePart, List<List<Offset>>> _partOutlines = {
+    for (final MapEntry(:key, :value) in _data.parts.entries)
+      key: _outline(_shapesOf(_data.muscles[key.muscle]!, value)),
+  };
+
   late final Map<Muscle, List<List<Offset>>> _outlines = {
     for (final MapEntry(:key, :value) in _data.muscles.entries)
       key: _outline(value),
@@ -56,6 +67,36 @@ class FigureGeometry {
     }
     return nearest;
   }
+
+  /// The part of [muscle] that contains [point], else the nearest one. Null
+  /// where the muscle has no parts on this side.
+  MusclePart? partAt(Offset point, Muscle muscle) {
+    MusclePart? nearest;
+    var best = double.infinity;
+    for (final MapEntry(key: part, value: path) in parts.entries) {
+      if (part.muscle != muscle) continue;
+      if (path.contains(point)) return part;
+      for (final outline in _partOutlines[part]!) {
+        final distance = _distance(point, outline);
+        if (distance < best) {
+          best = distance;
+          nearest = part;
+        }
+      }
+    }
+    return nearest;
+  }
+}
+
+/// The shapes with the [numbers] out of [values], in the same form.
+List<int> _shapesOf(List<int> values, List<int> numbers) {
+  final shapes = <List<int>>[];
+  for (var index = 0; index < values.length;) {
+    final end = index + 3 + values[index] * 4;
+    shapes.add(values.sublist(index, end));
+    index = end;
+  }
+  return [for (final number in numbers) ...shapes[number]];
 }
 
 /// Reads the form of scripts/generate_figure.py, one closed shape at a time.

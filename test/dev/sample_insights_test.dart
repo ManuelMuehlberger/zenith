@@ -221,4 +221,15 @@ void main() {
 
     expect(jump.moment.exercise!.name, 'Front squat');
   });
+
+  test('a part narrows the volume of its muscle', () {
+    final lats = insights.volume(
+      Timeframe.days7,
+      muscle: Muscle.back,
+      part: MusclePart.lats,
+    );
+
+    expect(lats.part, MusclePart.lats);
+    expect(lats.total.value, lats.byPart[MusclePart.lats]!.value);
+  });
 }

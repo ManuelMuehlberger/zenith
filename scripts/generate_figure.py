@@ -7,6 +7,10 @@ curves, with one decimal, and stops at anything else.
 Each closed shape becomes the number of its curves, its start, and for every
 curve the control point and the end, both relative to the end before. All
 numbers are tenths of a unit of the view box.
+
+The muscles that are split also get their parts, as the numbers of their shapes
+in the order of the muscle. PART_SHAPES says which these are, the same for both
+figures.
 """
 
 import json
@@ -22,6 +26,34 @@ PAIR = rf'{NUMBER} {NUMBER}'
 SHAPE = re.compile(rf'M({PAIR})((?:Q{PAIR} {PAIR})+)Z')
 WIDTH = 80
 PARTS = ('behind', 'body', 'detail', 'hair', 'ponytail')
+
+PART_SHAPES = {
+    ('front', 'Chest'): {'upperChest': [0, 1], 'chest': [2, 3]},
+    ('front', 'Back'): {'lats': [0, 1], 'traps': [2, 3]},
+    ('front', 'Shoulders'): {'frontShoulders': [0, 1], 'sideShoulders': [2, 3]},
+    ('front', 'Core'): {'abs': list(range(8)), 'obliques': list(range(8, 14))},
+    ('back', 'Back'): {
+        'traps': [0, 1],
+        'middleBack': [2, 3],
+        'lats': [4, 5],
+        'lowerBack': [6, 7],
+    },
+    ('back', 'Shoulders'): {'rearShoulders': [0, 1]},
+    ('back', 'Core'): {'obliques': [0, 1]},
+}
+
+
+def part_shapes(side, muscles):
+    """The lines of the parts, each shape of a split muscle in just one."""
+    for muscle, data in muscles.items():
+        parts = PART_SHAPES.get((side, muscle))
+        if parts is None:
+            continue
+        numbers = sorted(n for shapes in parts.values() for n in shapes)
+        if numbers != list(range(len(SHAPE.findall(data)))):
+            raise SystemExit(f'The parts of {side} {muscle} miss its shapes')
+        for part, shapes in parts.items():
+            yield f'      MusclePart.{part}: {shapes},'
 
 
 def tenths(text):
@@ -94,6 +126,9 @@ def main():
                 '    muscles: {',
                 *muscles,
                 '    },',
+                '    parts: {',
+                *part_shapes(side, parts['muscles']),
+                '    },',
                 '  ),',
             ]
 
@@ -110,9 +145,13 @@ def main():
         '  const FigureData({',
         *[f'    required this.{part},' for part in PARTS],
         '    required this.muscles,',
+        '    required this.parts,',
         '  });',
         f'  final List<int> {", ".join(PARTS)};',
         '  final Map<Muscle, List<int>> muscles;',
+        '',
+        '  /// The numbers of the shapes of a part among those of its muscle.',
+        '  final Map<MusclePart, List<int>> parts;',
         '}',
         '',
         '/// The view box: x from -90 to 90, y from 0 to 392.',

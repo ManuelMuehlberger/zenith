@@ -37,8 +37,8 @@ From the first real workouts after a long break, on 30 December, with version 14
 | **7** | Strength page: a break is a dotted line there and folds everywhere else, and the overall line does not show a break at all | Chosen after sketches: all exercises together are folded, as high as the data, and each single exercise goes on in dots. Done |
 | **8** | Cardio: the highest level belongs into the settings of the gym, and time and level should turn like the weight | Sketch |
 | **9** | The bar takes 25 kg plates where some would rather use only 20s | Ideas first |
-| **10** | Pull-ups with 15 kg count as "8 reps" | Chosen after sketches: the same chart with a switch for weight and reps. "+40 kg max" on top of the body, or the reps it is worth without weight. Done |
-| **11** | Finer muscle groups, such as lats, lower back and upper chest | Sketch |
+| **10** | Pull-ups with 15 kg count as "8 reps" | Chosen after sketches: the same chart with a switch for weight and reps. "+40 kg max" on top of the body, or the reps it is worth without weight. Done. The switch may become the small one of Volume: Sketch |
+| **11** | Finer muscle groups, such as lats, lower back and upper chest | Chosen after sketches: Volume, the exercise page and "Switch out for" name the part. In the list of exercises a picture for each part opens under the chips. Done |
 | **12** | The small bar of a running workout is easy to overlook | Chosen: the colour of its cover fades inside the bar and at the top of the open page. Done |
 | **13** | Plates, highest level and other important settings belong into the first start | Sketch |
 | **14** | "Switch out for": Dumbbell Curl is only tenth for the bicep curl machine. The order learns from switches already, but curls are equal before that and the alphabet decides | Ideas first |

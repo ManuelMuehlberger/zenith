@@ -46,7 +46,9 @@ void main() {
     final figure = tester.widget<BodyFigure>(find.byType(BodyFigure));
     expect(figure.shape, FigureShape.male);
     expect(figure.semanticLabel, startsWith('Chest 62 reps, Back 107 reps, '));
-    expect(figure.tones[Muscle.shoulders], MuscleTone.strong);
+    // The split muscles are coloured by their parts.
+    expect(figure.tones[Muscle.shoulders], MuscleTone.none);
+    expect(figure.partTones[MusclePart.frontShoulders], MuscleTone.medium);
     expect(tester.getSize(find.byType(BodyFigure)).width, 171);
     expect(find.text('last 7 days'), findsOneWidget);
     expect(find.text('your usual'), findsOneWidget);
@@ -158,5 +160,113 @@ void main() {
       expect(swatches, containsAll(colors), reason: '$frame');
       expectTextsRead(tester, find.byType(MuscleCard));
     }
+  });
+
+  testWidgets('the chosen split muscle opens into its parts', (tester) async {
+    final controller = VolumeController();
+    final stores = sampleStores();
+    await pumpZ(
+      tester,
+      SingleChildScrollView(
+        child: ListenableBuilder(
+          listenable: controller,
+          builder: (context, _) => MuscleCard(
+            reps: stores.insights.volume(Timeframe.days7),
+            frame: Timeframe.days7,
+            shape: FigureShape.male,
+            controller: controller,
+          ),
+        ),
+      ),
+    );
+    BodyFigure figure() => tester.widget<BodyFigure>(find.byType(BodyFigure));
+    double figureTop() =>
+        tester.getTopLeft(find.byType(BodyFigure)).dy -
+        tester.getTopLeft(find.byType(MuscleCard)).dy;
+    final top = figureTop();
+    // Coloured by part with nothing chosen.
+    expect(figure().partTones, hasLength(MusclePart.values.length));
+    expect(figure().partTones[MusclePart.obliques], MuscleTone.none);
+    expect(find.byType(PartRow), findsNothing);
+
+    controller.chooseRow(Muscle.back);
+    await tester.pumpAndSettle();
+    expect(find.byType(PartRow), findsNWidgets(4));
+    // The figure stays where it is.
+    expect(figureTop(), top);
+
+    await tester.tap(find.text('Lats'));
+    await tester.pumpAndSettle();
+    expect(figure().selectedPart, MusclePart.lats);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the parts fit large text, and reduced motion has them at once', (
+    tester,
+  ) async {
+    final controller = VolumeController();
+    final stores = sampleStores();
+    await pumpZ(
+      tester,
+      SingleChildScrollView(
+        child: ListenableBuilder(
+          listenable: controller,
+          builder: (context, _) => MuscleCard(
+            reps: stores.insights.volume(Timeframe.months6),
+            frame: Timeframe.months6,
+            first: 8,
+            shape: FigureShape.female,
+            controller: controller,
+          ),
+        ),
+      ),
+      textScale: 2,
+      calm: true,
+    );
+
+    controller.chooseRow(Muscle.shoulders);
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(PartRow), findsNWidgets(3));
+    expect(tester.hasRunningAnimations, isFalse);
+    expect(find.byType(MuscleStrip), findsNWidgets(14));
+  });
+
+  testWidgets('own exercises get a row, and colour their muscle alone', (
+    tester,
+  ) async {
+    const none = VolumeAmount(value: 0, verdict: UsualVerdict.noComparison);
+    const some = VolumeAmount(value: 20, verdict: UsualVerdict.noComparison);
+    await pumpZ(
+      tester,
+      SingleChildScrollView(
+        child: MuscleCard(
+          reps: VolumeReport(
+            unit: VolumeUnit.reps,
+            total: some,
+            byMuscle: {
+              for (final muscle in Muscle.values)
+                muscle: muscle == Muscle.back ? some : none,
+            },
+            byPart: {for (final part in MusclePart.values) part: none},
+            ownByMuscle: const {Muscle.back: some},
+            blocks: const [],
+            exercises: const [],
+          ),
+          frame: Timeframe.days7,
+          shape: FigureShape.male,
+          controller: VolumeController()..chooseRow(Muscle.back),
+        ),
+      ),
+    );
+
+    expect(find.text('Your own exercises'), findsOneWidget);
+    final figure = tester.widget<BodyFigure>(find.byType(BodyFigure));
+    expect(figure.tones[Muscle.back], MuscleTone.strong);
+    expect(
+      figure.partTones.keys.map((part) => part.muscle),
+      isNot(contains(Muscle.back)),
+    );
   });
 }

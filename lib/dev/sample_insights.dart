@@ -26,6 +26,7 @@ class SampleInsightsReader extends SampleStore implements InsightsReader {
     Timeframe frame, {
     VolumeUnit unit = VolumeUnit.reps,
     Muscle? muscle,
+    MusclePart? part,
     int? block,
   }) => volumeReport(
     data.history,
@@ -33,6 +34,7 @@ class SampleInsightsReader extends SampleStore implements InsightsReader {
     frame: frame,
     unit: unit,
     muscle: muscle,
+    part: part,
     block: block,
     weightUnit: _unit,
   );

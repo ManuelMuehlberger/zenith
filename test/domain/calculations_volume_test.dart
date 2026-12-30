@@ -64,6 +64,7 @@ void main() {
     Timeframe frame, {
     VolumeUnit unit = VolumeUnit.reps,
     Muscle? muscle,
+    MusclePart? part,
     int? block,
     List<PastWorkout>? history,
     DateTime? on,
@@ -73,6 +74,7 @@ void main() {
     frame: frame,
     unit: unit,
     muscle: muscle,
+    part: part,
     block: block,
   );
 
@@ -502,5 +504,83 @@ void main() {
         report(Timeframe.days7, history: history, unit: unit).total.value;
 
     expect((total(VolumeUnit.reps), total(VolumeUnit.kg)), (20, 200));
+  });
+
+  group('parts', () {
+    ExerciseInfo back(String id, MusclePart? part) => ExerciseInfo(
+      id: id,
+      name: id,
+      kind: ExerciseKind.strength,
+      equipment: Equipment.cable,
+      main: Muscle.back,
+      parts: {Muscle.back: ?part},
+    );
+    final pulldown = back('pulldown', MusclePart.lats);
+    final row = back('row', MusclePart.middleBack);
+    const deadlift = ExerciseInfo(
+      id: 'deadlift',
+      name: 'deadlift',
+      kind: ExerciseKind.strength,
+      equipment: Equipment.barbell,
+      main: Muscle.hamstrings,
+      helpers: [Muscle.back],
+      parts: {Muscle.back: MusclePart.lowerBack},
+    );
+    DateTime ago(int days) => DateTime(2026, 12, 22 - days, 9);
+    final history = [
+      _workout(ago(0), pulldown),
+      _workout(ago(1), row, sets: 2),
+      _workout(ago(2), deadlift, sets: 4),
+      _workout(ago(3), back('own', null), sets: 1),
+    ];
+    final now = DateTime(2026, 12, 22, 18);
+
+    VolumeReport of({MusclePart? part}) => report(
+      Timeframe.days7,
+      muscle: part?.muscle,
+      part: part,
+      history: history,
+      on: now,
+    );
+
+    test('each rep counts for one part, so they add up to the muscle', () {
+      final all = of();
+
+      expect(all.byPart, hasLength(MusclePart.values.length));
+      expect(all.byPart[MusclePart.lats]!.value, 30);
+      expect(all.byPart[MusclePart.middleBack]!.value, 20);
+      // Helping counts half, for the part too.
+      expect(all.byPart[MusclePart.lowerBack]!.value, 20);
+      expect(all.byPart[MusclePart.traps]!.value, 0);
+      expect(all.ownByMuscle.keys, [Muscle.back]);
+      expect(all.ownByMuscle[Muscle.back]!.value, 10);
+      expect(all.byMuscle[Muscle.back]!.value, 30 + 20 + 20 + 10);
+      expect(all.partBlocks[MusclePart.lats]!.last, 30);
+      expect(all.ownBlocks[Muscle.back]!.last, 10);
+    });
+
+    test('a chosen part filters total, blocks and exercises', () {
+      final lower = of(part: MusclePart.lowerBack);
+
+      expect(lower.part, MusclePart.lowerBack);
+      expect(lower.total.value, 20);
+      expect(lower.blocks.last.value, 20);
+      expect(
+        [for (final e in lower.exercises) (e.exercise.id, e.helps)],
+        [('deadlift', true)],
+      );
+      expect(of(part: MusclePart.traps).exercises, isEmpty);
+    });
+
+    test('no own exercises, no row for them', () {
+      final none = report(
+        Timeframe.months6,
+        history: [_workout(ago(0), pulldown)],
+        on: now,
+      );
+
+      expect(none.ownByMuscle, isEmpty);
+      expect(none.ownBlocks, isEmpty);
+    });
   });
 }

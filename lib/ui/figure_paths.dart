@@ -14,9 +14,13 @@ class FigureData {
     required this.hair,
     required this.ponytail,
     required this.muscles,
+    required this.parts,
   });
   final List<int> behind, body, detail, hair, ponytail;
   final Map<Muscle, List<int>> muscles;
+
+  /// The numbers of the shapes of a part among those of its muscle.
+  final Map<MusclePart, List<int>> parts;
 }
 
 /// The view box: x from -90 to 90, y from 0 to 392.
@@ -40,6 +44,16 @@ const figureData = <(FigureShape, FigureSide), FigureData>{
       Muscle.quads: _maleFrontQuads,
       Muscle.calves: _maleFrontCalves,
     },
+    parts: {
+      MusclePart.upperChest: [0, 1],
+      MusclePart.chest: [2, 3],
+      MusclePart.lats: [0, 1],
+      MusclePart.traps: [2, 3],
+      MusclePart.frontShoulders: [0, 1],
+      MusclePart.sideShoulders: [2, 3],
+      MusclePart.abs: [0, 1, 2, 3, 4, 5, 6, 7],
+      MusclePart.obliques: [8, 9, 10, 11, 12, 13],
+    },
   ),
   (FigureShape.male, FigureSide.back): FigureData(
     behind: _maleFrontBehind,
@@ -56,6 +70,14 @@ const figureData = <(FigureShape, FigureSide), FigureData>{
       Muscle.hamstrings: _maleBackHamstrings,
       Muscle.glutes: _maleBackGlutes,
       Muscle.calves: _maleBackCalves,
+    },
+    parts: {
+      MusclePart.traps: [0, 1],
+      MusclePart.middleBack: [2, 3],
+      MusclePart.lats: [4, 5],
+      MusclePart.lowerBack: [6, 7],
+      MusclePart.rearShoulders: [0, 1],
+      MusclePart.obliques: [0, 1],
     },
   ),
   (FigureShape.female, FigureSide.front): FigureData(
@@ -74,6 +96,16 @@ const figureData = <(FigureShape, FigureSide), FigureData>{
       Muscle.quads: _femaleFrontQuads,
       Muscle.calves: _femaleFrontCalves,
     },
+    parts: {
+      MusclePart.upperChest: [0, 1],
+      MusclePart.chest: [2, 3],
+      MusclePart.lats: [0, 1],
+      MusclePart.traps: [2, 3],
+      MusclePart.frontShoulders: [0, 1],
+      MusclePart.sideShoulders: [2, 3],
+      MusclePart.abs: [0, 1, 2, 3, 4, 5, 6, 7],
+      MusclePart.obliques: [8, 9, 10, 11, 12, 13],
+    },
   ),
   (FigureShape.female, FigureSide.back): FigureData(
     behind: _maleFrontBehind,
@@ -90,6 +122,14 @@ const figureData = <(FigureShape, FigureSide), FigureData>{
       Muscle.hamstrings: _femaleBackHamstrings,
       Muscle.glutes: _femaleBackGlutes,
       Muscle.calves: _femaleBackCalves,
+    },
+    parts: {
+      MusclePart.traps: [0, 1],
+      MusclePart.middleBack: [2, 3],
+      MusclePart.lats: [4, 5],
+      MusclePart.lowerBack: [6, 7],
+      MusclePart.rearShoulders: [0, 1],
+      MusclePart.obliques: [0, 1],
     },
   ),
 };

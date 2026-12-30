@@ -85,6 +85,26 @@ List<ExerciseInfo> rankedBySimilarity(
   return List.unmodifiable([for (final entry in rated) entry.other]);
 }
 
+/// [ranked] in three groups for an exercise with a part, each in the order it
+/// had: the same part first, then the same muscle, then the rest.
+({
+  List<ExerciseInfo> samePart,
+  List<ExerciseInfo> sameMuscle,
+  List<ExerciseInfo> others,
+})
+groupedByPart(ExerciseInfo exercise, Iterable<ExerciseInfo> ranked) {
+  final samePart = <ExerciseInfo>[];
+  final sameMuscle = <ExerciseInfo>[];
+  final others = <ExerciseInfo>[];
+  for (final other in ranked) {
+    final group = other.main != exercise.main
+        ? others
+        : (other.part == exercise.part ? samePart : sameMuscle);
+    group.add(other);
+  }
+  return (samePart: samePart, sameMuscle: sameMuscle, others: others);
+}
+
 /// How alike two exercises are by muscles and equipment, 0 when they share
 /// nothing. Cardio is only like cardio.
 // policy: allow-public-api what a new exercise learns from.

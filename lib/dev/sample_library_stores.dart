@@ -251,6 +251,8 @@ class SampleExerciseStore extends SampleStore implements ExerciseStore {
     equipment: old.equipment,
     main: old.main,
     helpers: old.helpers,
+    parts: old.parts,
+    alsoWorks: old.alsoWorks,
     steps: old.steps,
     note: old.note,
     imagePath: old.imagePath,

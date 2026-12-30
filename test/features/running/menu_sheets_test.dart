@@ -27,7 +27,7 @@ void main() {
 
     await page.tap('Exercise options');
     await page.tap('Switch out for');
-    expect(find.text('Closest to Overhead press'), findsOneWidget);
+    expect(find.text('Shoulder exercises'), findsOneWidget);
     await tester.tap(find.text(other.name).first);
     await tester.pumpAndSettle();
 

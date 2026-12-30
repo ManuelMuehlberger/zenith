@@ -56,4 +56,41 @@ void main() {
     controller.showAll();
     expect(controller.muscle, isNull);
   });
+
+  test('a part filters within its muscle and turns to where it is', () {
+    final controller = VolumeController()..chooseRow(Muscle.back);
+
+    controller.choosePart(MusclePart.lats);
+    expect(controller.part, MusclePart.lats);
+    expect(controller.side, FigureSide.back);
+    // A second tap goes back to the whole muscle.
+    controller.choosePart(MusclePart.lats);
+    expect((controller.muscle, controller.part), (Muscle.back, null));
+
+    controller
+      ..chooseRow(Muscle.shoulders)
+      ..choosePart(MusclePart.sideShoulders);
+    expect(controller.side, FigureSide.front);
+  });
+
+  test('closing the muscle or showing all clears the part', () {
+    final controller = VolumeController()
+      ..choosePart(MusclePart.traps)
+      ..chooseRow(Muscle.back);
+    expect((controller.muscle, controller.part), (null, null));
+
+    controller
+      ..choosePart(MusclePart.abs)
+      ..showAll();
+    expect((controller.muscle, controller.part), (null, null));
+  });
+
+  test('a part tapped on the figure does not turn it', () {
+    final controller = VolumeController()
+      ..chooseOnFigure(Muscle.back)
+      ..choosePartOnFigure(MusclePart.lats);
+
+    expect(controller.part, MusclePart.lats);
+    expect(controller.side, FigureSide.front);
+  });
 }

@@ -1,3 +1,4 @@
+import 'package:zenith/domain/muscle.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/insights.dart';
@@ -172,5 +173,24 @@ void main() {
           (d) => d.borderRadius == const BorderRadius.all(Radius.circular(3)),
         );
     expect(contrastOf(swatch.color!, ZColors.dark.peach), greaterThan(1.3));
+  });
+
+  testWidgets('names the chosen part', (tester) async {
+    await pumpZ(
+      tester,
+      VolumeHero(
+        report: sampleStores().insights.volume(
+          Timeframe.days7,
+          muscle: Muscle.back,
+          part: MusclePart.lats,
+        ),
+        frame: Timeframe.days7,
+        weightUnit: WeightUnit.kg,
+        today: today,
+        controller: VolumeController(),
+      ),
+    );
+
+    expect(find.text('Lats, reps, last 7 days'), findsOneWidget);
   });
 }

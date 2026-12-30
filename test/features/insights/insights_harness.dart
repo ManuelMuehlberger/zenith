@@ -58,6 +58,7 @@ class FakeInsights implements InsightsReader {
     Timeframe frame, {
     VolumeUnit unit = VolumeUnit.reps,
     Muscle? muscle,
+    MusclePart? part,
     int? block,
   }) {
     reads++;

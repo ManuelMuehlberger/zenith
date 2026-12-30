@@ -70,6 +70,7 @@ class _VolumePageState extends State<VolumePage> {
       frame,
       unit: unit,
       muscle: _controller.muscle,
+      part: _controller.part,
       block: _controller.block,
     );
     // The muscles and exercises are counted in reps, the chart in either.

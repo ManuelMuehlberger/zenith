@@ -27,6 +27,8 @@ class ExerciseInfo {
     required this.equipment,
     this.main,
     this.helpers = const [],
+    this.parts = const {},
+    this.alsoWorks = const [],
     this.steps = const [],
     this.note = '',
     this.imagePath,
@@ -44,6 +46,16 @@ class ExerciseInfo {
   /// Null for cardio and for exercises without a known muscle.
   final Muscle? main;
   final List<Muscle> helpers;
+
+  /// The part worked most of the main muscle and of the helping ones, for those
+  /// that are split. Empty for own exercises.
+  final Map<Muscle, MusclePart> parts;
+
+  /// Other parts of the main muscle that work hard too.
+  final List<MusclePart> alsoWorks;
+
+  /// The part of the main muscle.
+  MusclePart? get part => parts[main];
   final List<String> steps;
   final String note;
   final String? imagePath;

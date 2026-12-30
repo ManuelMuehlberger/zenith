@@ -307,4 +307,15 @@ void main() {
     await stores.plans.moveFolder(rest.last, before: first);
     expect(folders().first, rest.last);
   });
+
+  test('switching a machine keeps the parts', () async {
+    final exercises = SampleStores().exercises;
+    final before = exercises.byId('lat-pulldown')!;
+
+    await exercises.setLoadsPlates(before.id, true);
+
+    final after = exercises.byId(before.id)!;
+    expect(after.parts, before.parts);
+    expect(after.alsoWorks, before.alsoWorks);
+  });
 }

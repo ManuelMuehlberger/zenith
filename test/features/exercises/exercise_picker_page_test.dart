@@ -33,11 +33,11 @@ void main() {
     );
 
     expect(find.text('Switch out for'), findsOneWidget);
-    expect(find.text('Closest to Bench press'), findsOneWidget);
+    expect(find.text('Also for the chest'), findsOneWidget);
     expect(find.textContaining('Last time '), findsWidgets);
     expect(find.text('Bench press'), findsNothing);
 
     await tap(tester, 'Chest');
-    expect(find.text('Closest to Bench press'), findsNothing);
+    expect(find.text('Also for the chest'), findsNothing);
   });
 }

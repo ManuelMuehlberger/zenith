@@ -1,3 +1,4 @@
+import 'package:zenith/features/volume/muscle_row.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
@@ -188,5 +189,25 @@ void main() {
       const VolumePage(muscle: Muscle.back),
       stores: sampleStores(),
     );
+  });
+
+  testWidgets('Back opens into its parts, a part filters the page', (
+    tester,
+  ) async {
+    await pumpVolume(tester);
+    final lats = RegExp(r'^Lats, \d.*part of back$');
+
+    await tapLabel(tester, RegExp(r'^Back, \d'));
+    await tapLabel(tester, lats);
+    expect(find.text('Lats, reps, last 7 days'), findsOneWidget);
+    expect(_side(tester), FigureSide.back);
+
+    await tapLabel(tester, lats);
+    expect(find.text('Back, reps, last 7 days'), findsOneWidget);
+
+    await tapLabel(tester, lats);
+    await tapLabel(tester, 'Show all');
+    expect(find.text('reps, last 7 days'), findsOneWidget);
+    expect(find.byType(PartRow), findsNothing);
   });
 }

@@ -48,4 +48,28 @@ void main() {
     expect(draft.helpers, [Muscle.biceps]);
     expect(draft.equipment, isNull);
   });
+
+  test('the part of an exercise is the one of its main muscle', () {
+    const info = ExerciseInfo(
+      id: 'row',
+      name: 'Row',
+      kind: ExerciseKind.strength,
+      equipment: Equipment.cable,
+      main: Muscle.back,
+      parts: {Muscle.back: MusclePart.lats, Muscle.core: MusclePart.abs},
+    );
+
+    expect(info.part, MusclePart.lats);
+    expect(info.alsoWorks, isEmpty);
+    expect(
+      const ExerciseInfo(
+        id: 'curl',
+        name: 'Curl',
+        kind: ExerciseKind.strength,
+        equipment: Equipment.cable,
+        main: Muscle.biceps,
+      ).part,
+      isNull,
+    );
+  });
 }

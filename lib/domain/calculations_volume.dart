@@ -41,6 +41,7 @@ VolumeReport volumeReport(
   required Timeframe frame,
   required VolumeUnit unit,
   Muscle? muscle,
+  MusclePart? part,
   int? block,
   WeightUnit weightUnit = WeightUnit.kg,
 }) {
@@ -58,6 +59,7 @@ VolumeReport volumeReport(
     unit: unit,
     weightUnit: weightUnit,
     muscle: muscle,
+    part: part,
     shown: shown,
     // By age like the blocks of 7 days, 0 is the latest.
     periods: all ? periods.reversed.toList() : null,
@@ -67,16 +69,37 @@ VolumeReport volumeReport(
   history.forEach(tally.count);
   // Six months as a whole have no usual amount, a single block of them does.
   final compares = !all && (block != null || frame != Timeframe.months6);
-  VolumeAmount amount(Muscle? of) => tally.amount(of, compares: compares);
+  VolumeAmount amount(List<double> amounts) =>
+      tally.amount(amounts, compares: compares);
   // A block of 7 days is a week already, a period of "All" is not.
   double aWeek(double amount, int age) =>
       all ? amount / weeksOf(periods[charted - 1 - age].days) : amount;
+  List<double> oldestFirst(List<double> amounts) => List.unmodifiable([
+    for (var age = charted - 1; age >= 0; age--) aWeek(amounts[age], age),
+  ]);
+  final chosenAmounts = tally.chosen;
+  // Own exercises get a row only where they have something to say.
+  final own = {
+    for (final group in Muscle.values)
+      if (MusclePart.of(group).isNotEmpty) group: tally.parts[(group, null)]!,
+  };
+  own.removeWhere((_, amounts) {
+    final said = amount(amounts);
+    return said.value == 0 && said.usual == null;
+  });
   return VolumeReport(
     unit: unit,
     muscle: muscle,
+    part: part,
     period: periods.firstOrNull?.unit,
-    total: amount(muscle),
-    byMuscle: {for (final group in Muscle.values) group: amount(group)},
+    total: amount(chosenAmounts),
+    byMuscle: {
+      for (final group in Muscle.values) group: amount(tally.blocks[group]!),
+    },
+    byPart: {
+      for (final part in MusclePart.values)
+        part: amount(tally.parts[(part.muscle, part)]!),
+    },
     blocks: [
       for (var age = charted - 1; age >= 0; age--)
         VolumeBlock(
@@ -84,16 +107,23 @@ VolumeReport volumeReport(
               ? periods[charted - 1 - age].from
               : daysBefore(today, age * 7 + 6),
           to: all ? periods[charted - 1 - age].to : daysBefore(today, age * 7),
-          value: aWeek(tally.blocks[muscle]![age], age),
+          value: aWeek(chosenAmounts[age], age),
           inFrame: shown.contains(age),
         ),
     ],
     muscleBlocks: {
       for (final group in Muscle.values)
-        group: List.unmodifiable([
-          for (var age = charted - 1; age >= 0; age--)
-            aWeek(tally.blocks[group]![age], age),
-        ]),
+        group: oldestFirst(tally.blocks[group]!),
+    },
+    partBlocks: {
+      for (final part in MusclePart.values)
+        part: oldestFirst(tally.parts[(part.muscle, part)]!),
+    },
+    ownByMuscle: {
+      for (final MapEntry(:key, :value) in own.entries) key: amount(value),
+    },
+    ownBlocks: {
+      for (final MapEntry(:key, :value) in own.entries) key: oldestFirst(value),
     },
     exercises: tally.exercises(),
   );
@@ -140,6 +170,7 @@ class _Tally {
     required this.unit,
     required this.weightUnit,
     required this.muscle,
+    required this.part,
     required this.shown,
     required this.counted,
     this.periods,
@@ -149,6 +180,9 @@ class _Tally {
   final VolumeUnit unit;
   final WeightUnit weightUnit;
   final Muscle? muscle;
+
+  /// Narrows [muscle] to one of its parts.
+  final MusclePart? part;
 
   /// The periods of "All", latest first. Null counts blocks of 7 days.
   final List<Period>? periods;
@@ -163,6 +197,21 @@ class _Tally {
   late final Map<Muscle?, List<double>> blocks = {
     for (final muscle in [null, ...Muscle.values])
       muscle: List.filled(counted, 0),
+  };
+
+  /// The same for the parts of the split muscles. The part null holds what
+  /// exercises without one add.
+  late final Map<(Muscle, MusclePart?), List<double>> parts = {
+    for (final muscle in Muscle.values)
+      if (MusclePart.of(muscle) case final split when split.isNotEmpty)
+        for (final part in [null, ...split])
+          (muscle, part): List.filled(counted, 0),
+  };
+
+  /// The amounts that the filter shows.
+  List<double> get chosen => switch ((muscle, part)) {
+    (final Muscle muscle, final MusclePart part) => parts[(muscle, part)]!,
+    _ => blocks[muscle]!,
   };
   final Map<String, _ExerciseTally> _exercises = {};
 
@@ -209,12 +258,17 @@ class _Tally {
         ? repsOf(sets).toDouble()
         : done.totalKg;
     for (final MapEntry(key: group, value: amounts) in blocks.entries) {
-      amounts[block] += amount * muscleShare(done.exercise, group);
+      final share = muscleShare(done.exercise, group);
+      amounts[block] += amount * share;
+      if (share > 0 && group != null) {
+        parts[(group, done.exercise.parts[group])]?[block] += amount * share;
+      }
     }
   }
 
   void _addExercise(PastExercise done, int block, DateTime start) {
     if (muscleShare(done.exercise, muscle) == 0) return;
+    if (part != null && done.exercise.parts[muscle] != part) return;
     final tally = _exercises.putIfAbsent(
       done.exercise.id,
       () => _ExerciseTally(done.exercise, block, start),
@@ -225,8 +279,7 @@ class _Tally {
       ..kg += done.totalKg;
   }
 
-  VolumeAmount amount(Muscle? of, {required bool compares}) {
-    final amounts = blocks[of]!;
+  VolumeAmount amount(List<double> amounts, {required bool compares}) {
     final value =
         shown.fold<double>(0, (sum, age) => sum + amounts[age]) / _averaged;
     final usual = compares ? _usual(amounts) : null;

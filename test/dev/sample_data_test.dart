@@ -87,4 +87,19 @@ void main() {
   test('nothing is offered after a break until a workout starts', () {
     expect(SampleData(now: DateTime.now).lighter, isNull);
   });
+
+  test('every sample exercise of a split muscle has a part', () {
+    for (final exercise in data.exercises) {
+      for (final muscle in [?exercise.main, ...exercise.helpers]) {
+        expect(
+          exercise.parts[muscle]?.muscle,
+          MusclePart.of(muscle).isEmpty ? isNull : muscle,
+          reason: '${exercise.name} ${muscle.name}',
+        );
+      }
+    }
+    expect(data.exerciseNamed('Lat pulldown').alsoWorks, [
+      MusclePart.middleBack,
+    ]);
+  });
 }

@@ -194,7 +194,7 @@ void main() {
       unavailable: {'bench-press'},
     );
     await tester.pumpAndSettle();
-    expect(find.text('Closest to Bench press'), findsOneWidget);
+    expect(find.text('Also for the chest'), findsOneWidget);
     await tester.tap(find.byType(ZIconButton).first);
     await tester.pumpAndSettle();
     expect(await chosen, isNull);

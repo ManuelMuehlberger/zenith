@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
 import '../../app/routes.dart';
+import '../../domain/exercise.dart';
+import '../../domain/muscle.dart';
 import '../../domain/profile.dart';
 import '../../domain/set_kind.dart';
 import '../../domain/wording.dart';
@@ -133,9 +135,7 @@ class _ExerciseBrowserState extends State<ExerciseBrowser> {
                 },
               ),
             ),
-            _centred(
-              FilterBar(controller: _list, search: _search, onChanged: _toTop),
-            ),
+            _centred(_filters()),
             Expanded(child: _results(context)),
             if (_list.picked.isNotEmpty) _bottom(context),
           ],
@@ -144,68 +144,111 @@ class _ExerciseBrowserState extends State<ExerciseBrowser> {
     ),
   );
 
+  /// Less than this above the keyboard has no room for the pictures.
+  static const _roomForParts = 500.0;
+
+  Widget _filters() {
+    // Of the page: below the scaffold the keyboard is taken off already.
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final profile = AppScope.of(context).profile.profile;
+    return FilterBar(
+      controller: _list,
+      search: _search,
+      onChanged: _toTop,
+      shape: profile?.figure ?? FigureShape.female,
+      roomy:
+          keyboard == 0 ||
+          MediaQuery.sizeOf(context).height - keyboard >= _roomForParts,
+    );
+  }
+
+  /// Scrolling down the list gives it the room of the pictures.
+  bool _scrolled(ScrollUpdateNotification scroll) {
+    final at = scroll.metrics;
+    // Not by a bounce past the end of a list that does not scroll that far.
+    if (scroll.depth == 0 &&
+        (scroll.scrollDelta ?? 0) > 0 &&
+        math.min(at.pixels, at.maxScrollExtent) > ZSize.margin * 2) {
+      _list.closeParts();
+    }
+    return false;
+  }
+
   Widget _results(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final side = math.max(
         ZSize.margin,
         (constraints.maxWidth - ZSize.maxContentWidth) / 2,
       );
-      return CustomScrollView(
-        controller: _scroll,
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        slivers: [
-          if (_list.isRanked && _list.hits.isNotEmpty)
-            SliverPadding(
-              padding: EdgeInsets.symmetric(horizontal: side),
-              sliver: SliverToBoxAdapter(child: _heading(context)),
-            ),
-          SliverPadding(
-            padding: EdgeInsets.symmetric(horizontal: side),
-            sliver: DecoratedSliver(
-              decoration: BoxDecoration(
-                color: context.z.card,
-                borderRadius: const BorderRadius.all(
-                  Radius.circular(ZSize.cardCorner),
-                ),
-              ),
-              sliver: SliverPadding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                sliver: _list.hits.isEmpty
-                    ? SliverToBoxAdapter(child: _nothing())
-                    : _rows(),
-              ),
-            ),
-          ),
-          if (widget.mode == BrowserMode.library)
-            SliverPadding(
-              padding: EdgeInsets.symmetric(horizontal: side),
-              sliver: _deleted(),
-            ),
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(
-              side,
-              ZSize.gap,
-              side,
-              16 + MediaQuery.paddingOf(context).bottom,
-            ),
-            sliver: SliverToBoxAdapter(child: _createButton()),
-          ),
-        ],
+      return NotificationListener<ScrollUpdateNotification>(
+        onNotification: _scrolled,
+        child: _scroller(context, side),
       );
     },
   );
 
-  Widget _heading(BuildContext context) {
-    final stores = AppScope.of(context);
-    final name = stores.exercises.byId(widget.replacing!)?.name;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(6, 2, 6, 8),
-      child: Semantics(
-        header: true,
-        child: Text('Closest to ${name ?? ''}', style: ZText.label),
+  Widget _scroller(BuildContext context, double side) => CustomScrollView(
+    controller: _scroll,
+    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+    slivers: [
+      if (_list.hits.isEmpty)
+        _card(side, SliverToBoxAdapter(child: _nothing()))
+      else
+        ..._sections(side),
+      if (widget.mode == BrowserMode.library)
+        SliverPadding(
+          padding: EdgeInsets.symmetric(horizontal: side),
+          sliver: _deleted(),
+        ),
+      SliverPadding(
+        padding: EdgeInsets.fromLTRB(
+          side,
+          ZSize.gap,
+          side,
+          16 + MediaQuery.paddingOf(context).bottom,
+        ),
+        sliver: SliverToBoxAdapter(child: _createButton()),
       ),
-    );
+    ],
+  );
+
+  /// One card of rows.
+  Widget _card(double side, Widget rows) => SliverPadding(
+    padding: EdgeInsets.symmetric(horizontal: side),
+    sliver: DecoratedSliver(
+      decoration: BoxDecoration(
+        color: context.z.card,
+        borderRadius: const BorderRadius.all(Radius.circular(ZSize.cardCorner)),
+      ),
+      sliver: SliverPadding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        sliver: rows,
+      ),
+    ),
+  );
+
+  /// The list, in what replaces an exercise with a heading over each group.
+  List<Widget> _sections(double side) {
+    final added = _list.picked.toSet();
+    final last = _lastTimes();
+    return [
+      for (final (index, section) in _list.sections.indexed) ...[
+        if (section.title case final title?)
+          SliverPadding(
+            padding: EdgeInsets.symmetric(horizontal: side),
+            sliver: SliverToBoxAdapter(
+              child: _heading(title, first: index == 0),
+            ),
+          ),
+        _card(side, _rows(section.exercises, added, last)),
+      ],
+    ];
   }
+
+  Widget _heading(String title, {required bool first}) => Padding(
+    padding: EdgeInsets.fromLTRB(6, first ? 2 : ZSize.gap + 4, 6, 8),
+    child: Semantics(header: true, child: Text(title, style: ZText.label)),
+  );
 
   /// `Last time 30 kg × 10` for each exercise done before, when one is being
   /// switched out.
@@ -229,30 +272,29 @@ class _ExerciseBrowserState extends State<ExerciseBrowser> {
     return lines;
   }
 
-  Widget _rows() {
-    final hits = _list.hits;
-    final added = _list.picked.toSet();
-    final last = _lastTimes();
-    return SliverList.builder(
-      itemCount: hits.length,
-      itemBuilder: (context, index) {
-        final exercise = hits[index];
-        final taken = widget.unavailable.contains(exercise.id);
-        return ExerciseRow(
-          key: ValueKey(exercise.id),
-          exercise: exercise,
-          added: widget.mode == BrowserMode.add
-              ? added.contains(exercise.id)
-              : null,
-          onInfo: widget.mode == BrowserMode.library
-              ? null
-              : () => unawaited(Routes.exerciseInfo(context, exercise.id)),
-          detail: taken ? 'In this workout' : last[exercise.id],
-          onTap: taken ? null : () => _open(exercise.id),
-        );
-      },
-    );
-  }
+  Widget _rows(
+    List<ExerciseInfo> exercises,
+    Set<String> added,
+    Map<String, String> last,
+  ) => SliverList.builder(
+    itemCount: exercises.length,
+    itemBuilder: (context, index) {
+      final exercise = exercises[index];
+      final taken = widget.unavailable.contains(exercise.id);
+      return ExerciseRow(
+        key: ValueKey(exercise.id),
+        exercise: exercise,
+        added: widget.mode == BrowserMode.add
+            ? added.contains(exercise.id)
+            : null,
+        onInfo: widget.mode == BrowserMode.library
+            ? null
+            : () => unawaited(Routes.exerciseInfo(context, exercise.id)),
+        detail: taken ? 'In this workout' : last[exercise.id],
+        onTap: taken ? null : () => _open(exercise.id),
+      );
+    },
+  );
 
   /// What was deleted, at the end of the list, to bring it back.
   Widget _deleted() {

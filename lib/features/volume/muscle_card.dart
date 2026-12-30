@@ -13,12 +13,14 @@ import '../../ui/controls.dart';
 import '../../ui/figure.dart';
 import '../../ui/surfaces.dart';
 import '../../ui/text_scale.dart';
+import '../../ui/unfold.dart';
 import 'muscle_row.dart';
 import 'muscle_strip.dart';
 import 'volume_controller.dart';
 import 'volume_help_sheet.dart';
 
-/// The figure beside the eleven muscles.
+/// The figure beside the eleven muscles. The chosen one of the split muscles
+/// opens into its parts.
 class MuscleCard extends StatelessWidget {
   const MuscleCard({
     required this.reps,
@@ -54,6 +56,37 @@ class MuscleCard extends StatelessWidget {
 
   VolumeAmount _of(Muscle muscle) => reps.byMuscle[muscle]!;
 
+  /// The tones of the figure, by the largest amount that is drawn: a part or
+  /// a muscle without parts. A muscle that only own exercises trained has no
+  /// part to show it on, so it is coloured as a whole.
+  ({Map<Muscle, MuscleTone> muscles, Map<MusclePart, MuscleTone> parts})
+  get _tones {
+    final amounts = <Object, double>{};
+    for (final muscle in Muscle.values) {
+      final parts = MusclePart.of(muscle);
+      final trained = parts.any((part) => reps.byPart[part]!.value > 0);
+      if (!trained) {
+        amounts[muscle] = _of(muscle).value;
+        continue;
+      }
+      for (final part in parts) {
+        amounts[part] = reps.byPart[part]!.value;
+      }
+    }
+    final tones = tonesFor(amounts);
+    return (
+      muscles: {
+        for (final muscle in Muscle.values)
+          muscle: tones[muscle] ?? MuscleTone.none,
+      },
+      parts: {
+        for (final part in MusclePart.values)
+          if (!tones.containsKey(part.muscle))
+            part: tones[part] ?? MuscleTone.none,
+      },
+    );
+  }
+
   /// Amounts and usual amounts share one scale.
   double get _scale => Muscle.values.fold(
     0,
@@ -80,6 +113,8 @@ class MuscleCard extends StatelessWidget {
           }
           final room = constraints.maxWidth - _between - _rowsWidth;
           return Row(
+            // The rows grow below the figure, which stays where it is.
+            crossAxisAlignment: CrossAxisAlignment.start,
             spacing: _between,
             children: [
               _figure(context, min(_figureWidth, room)),
@@ -93,6 +128,7 @@ class MuscleCard extends StatelessWidget {
 
   Widget _figure(BuildContext context, double width) {
     final height = width * _figureHeight / _figureWidth;
+    final tones = _tones;
     return SizedBox(
       width: width,
       height: height + _below,
@@ -106,11 +142,12 @@ class MuscleCard extends StatelessWidget {
             child: BodyFigure(
               shape: shape,
               side: controller.side,
-              tones: tonesFor({
-                for (final muscle in Muscle.values) muscle: _of(muscle).value,
-              }),
+              tones: tones.muscles,
+              partTones: tones.parts,
               selected: controller.muscle,
+              selectedPart: controller.part,
               onTap: controller.chooseOnFigure,
+              onTapPart: controller.choosePartOnFigure,
               semanticLabel: [
                 for (final muscle in Muscle.values)
                   '${muscle.label} ${repsCountText(_of(muscle).value)}',
@@ -151,9 +188,8 @@ class MuscleCard extends StatelessWidget {
   double get _most =>
       reps.muscleBlocks.values.expand((values) => values).fold<double>(0, max);
 
-  MuscleStrip _strip(Muscle muscle, double most) {
+  MuscleStrip _strip(List<double> values, double most) {
     final picked = controller.block;
-    final values = reps.muscleBlocks[muscle]!;
     // After a change of the history there can be fewer blocks than before.
     final shown = picked != null && picked >= first && picked < values.length;
     return MuscleStrip(
@@ -172,18 +208,85 @@ class MuscleCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final muscle in Muscle.values)
-          MuscleRow(
-            muscle: muscle,
-            reps: _of(muscle),
-            max: scale,
-            selected: controller.muscle == muscle,
-            onTap: () => controller.chooseRow(muscle),
-            strip: _strips ? _strip(muscle, most) : null,
-          ),
+          if (MusclePart.of(muscle).isEmpty)
+            _row(muscle, scale, most)
+          else
+            _split(context, muscle, scale, most),
         if (!_strips) _key(context) else if (most > 0) _shades(context, most),
       ],
     );
   }
+
+  MuscleRow _row(Muscle muscle, double scale, double most) => MuscleRow(
+    muscle: muscle,
+    reps: _of(muscle),
+    max: scale,
+    selected: controller.muscle == muscle,
+    onTap: () => controller.chooseRow(muscle),
+    strip: _strips ? _strip(reps.muscleBlocks[muscle]!, most) : null,
+  );
+
+  /// A split muscle with its parts, in one field while they show.
+  Widget _split(
+    BuildContext context,
+    Muscle muscle,
+    double scale,
+    double most,
+  ) {
+    final open = controller.muscle == muscle;
+    return Container(
+      decoration: BoxDecoration(
+        color: open ? context.z.fill : null,
+        borderRadius: const BorderRadius.all(
+          Radius.circular(ZSize.fieldCorner),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _row(muscle, scale, most),
+          ZUnfold(
+            open: open,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: _parts(muscle, scale, most),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _parts(Muscle muscle, double scale, double most) {
+    final own = reps.ownByMuscle[muscle];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final part in MusclePart.of(muscle))
+          PartRow(
+            name: part.short,
+            spoken: part.label,
+            muscle: muscle,
+            reps: reps.byPart[part]!,
+            max: scale,
+            selected: controller.part == part,
+            onTap: () => controller.choosePart(part),
+            strip: _strips ? _strip(reps.partBlocks[part]!, most) : null,
+          ),
+        if (own != null)
+          PartRow(
+            name: _ownName,
+            spoken: _ownName,
+            muscle: muscle,
+            reps: own,
+            max: scale,
+            strip: _strips ? _strip(reps.ownBlocks[muscle]!, most) : null,
+          ),
+      ],
+    );
+  }
+
+  static const _ownName = 'Your own exercises';
 
   /// What the tones of the strips mean, those of the figure.
   Widget _shades(BuildContext context, double most) => Padding(
