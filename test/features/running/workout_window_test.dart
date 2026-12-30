@@ -1,21 +1,22 @@
-import 'package:zenith/features/running/open_set.dart';
-import 'package:zenith/features/running/best_views.dart';
-import '../../helpers/letters.dart';
-import '../../helpers/medals.dart';
-import 'new_best_harness.dart';
-import 'package:zenith/features/running/workout_row.dart';
-import 'package:zenith/theme/zenith_tokens.dart';
-import 'package:zenith/ui/close_layer.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zenith/features/running/card_shell.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/minimise_drag.dart';
 import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/features/running/best_views.dart';
+import 'package:zenith/features/running/card_face.dart';
+import 'package:zenith/features/running/card_shell.dart';
+import 'package:zenith/features/running/open_set.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
+import 'package:zenith/features/running/workout_row.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
+import 'package:zenith/ui/close_layer.dart';
 
+import '../../helpers/letters.dart';
+import '../../helpers/medals.dart';
 import '../../helpers/redesign_checks.dart';
+import 'new_best_harness.dart';
 import 'running_harness.dart';
 
 /// Notes what the window asks of the page.
@@ -79,6 +80,24 @@ void _expectCut(WidgetTester tester) {
 }
 
 void main() {
+  testWidgets('a low window raises the card over the row above it', (
+    tester,
+  ) async {
+    tester.view.padding = const FakeViewPadding(top: 24, bottom: 48);
+    Future<double> cardTop(double scale, {required double height}) async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await Running.pump(tester, size: Size(360, height), textScale: scale);
+      return tester.getTopLeft(find.byType(FaceView)).dy;
+    }
+
+    // In a high window every card stands below the whole row above it.
+    expect(await cardTop(1, height: 740), await cardTop(1, height: 1200));
+    expect(
+      await cardTop(2, height: 740),
+      lessThan(await cardTop(2, height: 1200) - 10),
+    );
+  });
+
   testWidgets('a new set takes over the single rest', (tester) async {
     final page = await Running.pump(tester, resting: true);
     await page.tap('Incline dumbbell');

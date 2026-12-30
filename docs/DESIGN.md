@@ -424,7 +424,7 @@ Pictures: `workout-start`, `workout`, `workout-rest`, `workout-weight`, `workout
 - **Notches:** 170 px of finger movement for each exercise. The list follows slowly at first and pulls back until 0.6 of a notch, then it clicks over with a medium vibration. Let go earlier, it springs back. A flick (over 0.9 px per ms and at least 70 px) moves exactly one exercise. A long slow drag can pass several, one click each. The card shrinks by up to 4.5% between two exercises. Movements below 22 px do nothing. The constants of the prototype are the reference, except these three, which are longer against accidents.
 - A tap on the name on the dark card opens the page of the exercise (9.5) above the workout. Read out as "Bench press, open exercise".
 - A tap on a row rolls it into the card. Every row can be reached this way without dragging (AX3).
-- **Height:** the card is as high as its sets need. If all sets do not fit above the bottom edge, logged ones fold into one row "3 sets done", then following ones into "and 2 more". The active set, its fields and the button are always complete. A tap on such a row unfolds it, the card then scrolls inside. With very large text the card scrolls inside as well.
+- **Height:** the card is as high as its sets need. If all sets do not fit above the bottom edge, logged ones fold into one row "3 sets done", then following ones into "and 2 more". The active set, its fields and the button are always complete: with large text the large cover gets smaller or goes, and a later card moves up over the row above it. A tap on such a row unfolds it, the card then scrolls inside. With very large text the card scrolls inside as well.
 
 **Start and header**
 

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zenith/ui/training/number_field.dart';
 import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/features/running/card_face.dart';
+import 'package:zenith/ui/training/number_field.dart';
 
 import 'running_harness.dart';
 
@@ -49,6 +50,16 @@ void main() {
 
     expect(find.byType(NumberField), findsNWidgets(2));
     expect(find.text('Skip'), findsNothing);
+  });
+
+  testWidgets('a card in a sheet has nothing it must show', (tester) async {
+    final page = await Running.pump(tester);
+    await page.tap('Set 3, 40 kg × 6');
+    await tester.tap(find.bySemanticsLabel('Reps').last);
+    await tester.pumpAndSettle();
+
+    final face = tester.widget<FaceView>(find.byType(FaceView)).face;
+    expect(face.least, 0);
   });
 
   testWidgets('the sheet of a coming set shows its values', (tester) async {
