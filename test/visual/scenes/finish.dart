@@ -165,7 +165,7 @@ Widget _keepMore() => const _Finished(
 );
 
 Future<void> _keepOn(WidgetTester tester) async {
-  await _tap(tester, 'Bench press, 5 sets, was 4, keep in Push day');
+  await _tap(tester, 'Bench press, 5 sets instead of 4, change Push day');
 }
 
 Widget _finish() => const _Finished(_full, minutes: 48);

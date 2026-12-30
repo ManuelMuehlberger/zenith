@@ -13,11 +13,11 @@ import 'finish_draft.dart';
 /// How many changes are shown before "3 more".
 const _shown = 4;
 
-/// The second line of a change.
+/// The second line of a change: what its switch does.
 String changeLine(PlanChange change) {
   final sets = [
     if (change.sets case final count?)
-      '${countText(count, 'set')}, was ${change.was}',
+      '${countText(count, 'set')} instead of ${change.was}',
     if (change.warmUps.isNotEmpty)
       countText(change.warmUps.length, 'more warm-up'),
     if (change.windDowns.isNotEmpty)
@@ -25,16 +25,16 @@ String changeLine(PlanChange change) {
   ];
   return switch (change.kind) {
     PlanChangeKind.sets => sets.join(', '),
-    PlanChangeKind.added => 'Added today',
-    PlanChangeKind.removed => 'Left out today',
+    PlanChangeKind.added => 'Add it',
+    PlanChangeKind.removed => 'Take it out',
     PlanChangeKind.switched => [
-      'Instead of ${change.replaced!.name}',
+      'instead of ${change.replaced!.name}',
       ...sets,
     ].join(', '),
   };
 }
 
-/// Offers to keep in the plan what was changed today. Nothing is kept unless
+/// Offers to change the plan by what was changed today. Nothing changes unless
 /// its switch is turned on.
 class KeepCard extends StatefulWidget {
   const KeepCard({required this.keep, required this.draft, super.key});
@@ -58,7 +58,14 @@ class _KeepCardState extends State<KeepCard> {
         builder: (context, kept, _) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ZSectionTitle('Keep this in ${widget.keep.name}?'),
+            ZSectionTitle('Change ${widget.keep.name} too?'),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(2, 0, 2, 6),
+              child: Text(
+                'What is on counts from now on.',
+                style: ZText.small.copyWith(color: context.z.inkSoft),
+              ),
+            ),
             for (final (index, change) in rows.indexed)
               _row(
                 change,
@@ -82,7 +89,7 @@ class _KeepCardState extends State<KeepCard> {
   /// The whole row is the switch (CH3).
   Widget _row(PlanChange change, {required bool on, required bool divider}) {
     final line = changeLine(change);
-    final label = '${change.exercise.name}, $line, keep in ${widget.keep.name}';
+    final label = '${change.exercise.name}, $line, change ${widget.keep.name}';
     return ZTap(
       key: ValueKey(change.key),
       label: label,

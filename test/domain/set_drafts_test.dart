@@ -30,4 +30,15 @@ void main() {
       expect(drafts.of(_set()), isNull);
     }
   });
+
+  test('those of open sets are taken up again after a restart', () {
+    final kept = (SetDrafts()..keep(_set(), _turned)).toJson();
+    SetDrafts restored(SessionSet set) => SetDrafts()..restore(kept, [set]);
+
+    expect(restored(_set()).of(_set())?.kg, 45);
+    expect(restored(_set(planned: _turned)).toJson(), isEmpty);
+    expect(restored(_set(logged: _planned)).toJson(), isEmpty);
+    final correction = SetDrafts()..keep(_set(logged: _planned), _turned);
+    expect(correction.toJson(), isEmpty);
+  });
 }

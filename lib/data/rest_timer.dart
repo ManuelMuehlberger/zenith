@@ -123,6 +123,7 @@ class SessionMemory {
     this.keptAt,
     this.askedFor,
     this.trace,
+    this.drafts = const {},
   });
 
   static const String key = 'running_workout';
@@ -151,6 +152,9 @@ class SessionMemory {
   /// Where the exercises came from, see [PlanTrace].
   final PlanTrace? trace;
 
+  /// What was changed and not logged yet, see `SetDrafts.toJson`.
+  final Map<String, dynamic> drafts;
+
   /// The cardio clock of each exercise that has one.
   final List<CardioClock> clocks;
 
@@ -167,6 +171,7 @@ class SessionMemory {
         'keptAt': keptAt?.millisecondsSinceEpoch,
         'askedFor': askedFor?.millisecondsSinceEpoch,
         if (trace case final trace?) 'trace': trace.toJson(),
+        if (drafts.isNotEmpty) 'drafts': drafts,
         if (rest case final rest?)
           'rest': [
             rest.startedAt.millisecondsSinceEpoch,
@@ -208,6 +213,7 @@ class SessionMemory {
         trace: map['trace'] == null
             ? null
             : PlanTrace.fromJson(map['trace'] as Map<String, dynamic>),
+        drafts: map['drafts'] as Map<String, dynamic>? ?? const {},
         rest: rest == null
             ? null
             : RestTimer(startedAt: _time(rest[0])!, endsAt: _time(rest[1])!),

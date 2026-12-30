@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:zenith/services/exercise_switch_service.dart';
 import 'package:zenith/services/exercise_service.dart';
 import 'package:fake_async/fake_async.dart';
@@ -400,6 +402,46 @@ void main() {
     final undo = await store.removeExercise(exercise(1).id);
     await undo();
     expect(store.draftOf(exercise(1).sets[0]), isNull);
+  });
+
+  test('values that are not logged survive closing the app', () async {
+    await store.start(_push);
+    const turned = SetEntry.strength(reps: 6, kg: 62.5);
+    store.keepDraft(exercise(0).sets.first, turned);
+    store.keepDraft(exercise(1).sets.first, turned);
+    store.keepDraft(exercise(1).sets.first, null);
+
+    await reopen();
+
+    final up = exercise(0).sets.first;
+    expect((store.draftOf(up)?.reps, store.draftOf(up)?.kg), (6, 62.5));
+    // Nothing of it counts as planned or entered ahead.
+    expect((up.planned.reps, up.goalReps, up.hasOwnReps), (10, 10, false));
+    expect(store.draftOf(exercise(1).sets.first), isNull);
+  });
+
+  test('changed values that cannot be read do not stop the start', () async {
+    await store.start(_push);
+    final id = exercise(0).sets.first.id;
+    final preferences = await SharedPreferences.getInstance();
+    final kept = jsonDecode(preferences.getString(SessionMemory.key)!) as Map;
+    await preferences.setString(
+      SessionMemory.key,
+      jsonEncode({
+        ...kept,
+        'drafts': {
+          id: [
+            ['a'],
+            <Object>[],
+          ],
+        },
+      }),
+    );
+
+    await reopen();
+
+    expect(store.current, isNotNull);
+    expect(store.draftOf(exercise(0).sets.first), isNull);
   });
 
   group('the permission for notifications', () {
