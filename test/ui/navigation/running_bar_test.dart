@@ -1,6 +1,8 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/domain/cover.dart';
+import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/navigation.dart';
 
@@ -14,11 +16,13 @@ Widget bar({
   bool restOver = false,
   Duration? elapsed,
   VoidCallback? onTap,
+  Color? tint,
 }) => ZRunningBar(
   workoutName: 'Push day',
   title: title,
   subtitle: 'Set 2 of 3',
   cover: const SizedBox.square(dimension: 48),
+  tint: tint ?? RunningTones.light.coverTints.first,
   rest: rest,
   restShare: restShare,
   restOver: restOver,
@@ -26,10 +30,14 @@ Widget bar({
   onTap: onTap ?? () {},
 );
 
-Color background(WidgetTester tester) {
+/// The colours of the bar, from its top to its bottom.
+List<Color> ground(WidgetTester tester) {
   final box = tester.widget<AnimatedContainer>(find.byType(AnimatedContainer));
-  return (box.decoration! as BoxDecoration).color!;
+  return (box.decoration! as BoxDecoration).gradient!.colors;
 }
+
+/// The colour at the bottom, where it meets the tab bar.
+Color background(WidgetTester tester) => ground(tester).last;
 
 /// How much of the shade of a press shows right now.
 double shade(WidgetTester tester) => tester
@@ -217,25 +225,57 @@ void main() {
     expect(tester.hasRunningAnimations, isFalse);
   });
 
-  testWidgets('its text can be read in dark, also when the rest is over', (
+  testWidgets('the tint fades into the card, orange covers it whole', (
     tester,
   ) async {
-    for (final over in [false, true]) {
-      await pumpZ(
-        tester,
-        bar(restOver: over, elapsed: const Duration(minutes: 3)),
-        dark: true,
-      );
-      await tester.pumpAndSettle();
+    final tint = RunningTones.light.coverTints[CoverColor.night.index];
+    await pumpZ(tester, bar(tint: tint));
+    expect(ground(tester), [tint, ZColors.light.card]);
 
-      for (final text in tester.widgetList<Text>(find.byType(Text))) {
-        expect(
-          contrastOf(text.style!.color!, background(tester)),
-          greaterThan(4.5),
-          reason: '${text.data}, over: $over',
-        );
-      }
-      expect(background(tester), isNot(ZColors.dark.page));
-    }
+    await pumpZ(tester, bar(tint: tint, restOver: true));
+    await tester.pumpAndSettle();
+
+    expect(ground(tester), [ZColors.light.accent, ZColors.light.accent]);
   });
+
+  for (final (name, z, art, dark) in const [
+    ('light', ZColors.light, ZArt.light, false),
+    ('dark', ZColors.dark, ZArt.dark, true),
+  ]) {
+    testWidgets('its text can be read on every tint in $name', (tester) async {
+      for (final color in CoverColor.values) {
+        for (final (rest, over) in [
+          (const Duration(seconds: 72), false),
+          (null, false),
+          (null, true),
+        ]) {
+          await pumpZ(
+            tester,
+            bar(
+              tint: art.running.coverTints[color.index],
+              rest: rest,
+              restOver: over,
+              elapsed: const Duration(minutes: 3),
+            ),
+            dark: dark,
+          );
+          await tester.pumpAndSettle();
+
+          for (final text in tester.widgetList<Text>(find.byType(Text))) {
+            final style = text.style!;
+            // Large text needs less.
+            final large = style.fontSize! >= 24;
+            for (final behind in ground(tester)) {
+              expect(
+                contrastOf(style.color!, behind),
+                greaterThanOrEqualTo(large ? 3 : 4.5),
+                reason: '${text.data} on $color, over: $over',
+              );
+            }
+          }
+          expect(background(tester), over ? z.accent : z.card);
+        }
+      }
+    });
+  }
 }

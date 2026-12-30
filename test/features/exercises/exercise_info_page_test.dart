@@ -198,6 +198,9 @@ void main() {
     tester,
   ) async {
     await pumpExercises(tester, _bench);
+    expect(find.text('7d'), findsOneWidget);
+    await tap(tester, 'Timeframe, now 7 days. Change it');
+    await tap(tester, '6 months');
     final chart = tester.getRect(find.byType(ExerciseChart));
 
     await tester.dragFrom(
@@ -207,10 +210,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(_chart(tester).selected, 0);
     expect(find.text('Heaviest set, Wed 19 Aug'), findsOneWidget);
+    expect(find.text('19 Aug'), findsWidgets);
 
-    await tap(tester, 'Timeframe, now 7 days. Change it');
+    await tap(tester, 'Timeframe, now 6 months. Change it');
+    await tap(tester, '4 weeks');
     expect(_chart(tester).selected, isNull);
-    expect(find.text('in 4 weeks'), findsOneWidget);
+    expect(find.textContaining('in 4 weeks'), findsOneWidget);
   });
 
   testWidgets('lets the day go on a tap outside, not on a scroll', (

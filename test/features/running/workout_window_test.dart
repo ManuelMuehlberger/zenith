@@ -8,6 +8,7 @@ import 'package:zenith/features/running/best_views.dart';
 import 'package:zenith/features/running/card_face.dart';
 import 'package:zenith/features/running/card_shell.dart';
 import 'package:zenith/features/running/open_set.dart';
+import 'package:zenith/features/running/page_tint.dart';
 import 'package:zenith/features/running/running_workout_page.dart';
 import 'package:zenith/features/running/window_places.dart';
 import 'package:zenith/features/running/workout_row.dart';
@@ -82,6 +83,31 @@ void _expectCut(WidgetTester tester) {
 }
 
 void main() {
+  testWidgets('the list fades into the ground of the page at its height', (
+    tester,
+  ) async {
+    final page = await Running.pump(tester);
+    final fade = find.byWidgetPredicate(
+      (widget) => widget.runtimeType.toString() == '_Fade',
+    );
+    final box = find.descendant(of: fade, matching: find.byType(DecoratedBox));
+    final top = tester.getTopLeft(box).dy;
+    final colors =
+        ((tester.widget<DecoratedBox>(box).decoration as BoxDecoration)
+                    .gradient!
+                as LinearGradient)
+            .colors;
+    final context = tester.element(box);
+
+    // In the part that has the tint, so that it matters.
+    expect(top, lessThan(330));
+    expect(colors.first, pageGround(context, page.workout.color, top));
+    expect(
+      colors.last,
+      pageGround(context, page.workout.color, top + 14).withValues(alpha: 0),
+    );
+  });
+
   testWidgets('a low window raises the card over the row above it', (
     tester,
   ) async {

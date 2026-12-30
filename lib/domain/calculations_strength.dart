@@ -73,6 +73,12 @@ StrengthReport strengthReport(
   ];
   final together = _together([for (final e in exercises) e.points]);
   return StrengthReport(
+    trained: List.unmodifiable(
+      [
+        for (final workout in history)
+          if (daysBetween(workout.startedAt, today) >= 0) workout.startedAt,
+      ]..sort(),
+    ),
     muscle: muscle,
     exercises: List.unmodifiable(
       stableSorted<ExerciseStrength>(exercises, _largestGainFirst),

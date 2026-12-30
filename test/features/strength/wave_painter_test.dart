@@ -53,6 +53,18 @@ class _ColorCanvas extends TestRecordingCanvas {
       colors.add(paint.color.toARGB32());
 }
 
+class _FoldCanvas extends TestRecordingCanvas {
+  final paths = <int>[];
+  final circles = <int>[];
+
+  @override
+  void drawPath(Path path, Paint paint) => paths.add(paint.color.toARGB32());
+
+  @override
+  void drawCircle(Offset c, double radius, Paint paint) =>
+      circles.add(paint.color.toARGB32());
+}
+
 void main() {
   testWidgets('draws a white line at a day in the past', (tester) async {
     await _pump(
@@ -339,4 +351,35 @@ void main() {
     ].reduce(max);
     expect(right, lessThanOrEqualTo(366));
   });
+
+  for (final (name, ago, dots) in [
+    ('goes on in dots across a break', const [300, 290, 40, 2], true),
+    ('stops at a break up to today', const [300, 290, 280], false),
+  ]) {
+    testWidgets('$name, on a folded hill', (tester) async {
+      final list = [strength('a', percent: 40, ago: ago)];
+      final scene = WaveModel(
+        all: list,
+        span: WaveSpan(
+          list,
+          Timeframe.all,
+          today,
+          trained: [for (final p in list.single.points) p.date],
+        ),
+        tones: WaveTones.light,
+      ).scene;
+      final canvas = _FoldCanvas();
+      WavePainter(
+        scene: scene,
+        tones: WaveTones.light,
+        now: 1,
+        details: 1,
+        dates: const [(x: 18, text: 'Today', align: 0)],
+        scaler: const TextScaler.linear(2),
+      ).paint(canvas, const Size(366, 266));
+
+      expect(canvas.paths, contains(WavePalette.foldShade.toARGB32()));
+      expect(canvas.circles.contains(WaveTones.light.ground.toARGB32()), dots);
+    });
+  }
 }

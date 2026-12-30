@@ -135,4 +135,32 @@ void main() {
       expect(groundsOf(tester, find.byType(WavesGraph)), [tones.ground]);
     }
   });
+
+  testWidgets('says a break, also with large text', (tester) async {
+    final exercises = [
+      strength('a', ago: const [300, 290, 40, 2]),
+    ];
+    for (final scale in [1.0, 2.0]) {
+      await pumpZ(
+        tester,
+        SingleChildScrollView(
+          child: WavesCard(
+            exercises: exercises,
+            trained: [for (final p in exercises.single.points) p.date],
+            frame: Timeframe.all,
+            today: today,
+            unit: WeightUnit.kg,
+            shape: FigureShape.female,
+            controller: StrengthController(),
+          ),
+        ),
+        size: const Size(360, 900),
+        textScale: scale,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.bySemanticsLabel(RegExp('8 months off')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+  });
 }

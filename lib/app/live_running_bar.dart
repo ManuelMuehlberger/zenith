@@ -4,6 +4,7 @@ import '../domain/cover_spec.dart';
 import '../domain/session.dart';
 import '../domain/set_kind.dart';
 import '../domain/stores.dart';
+import '../theme/palettes.dart';
 import '../theme/zenith_tokens.dart';
 import '../ui/cover.dart';
 import '../ui/navigation.dart';
@@ -56,6 +57,7 @@ class LiveRunningBar extends StatelessWidget {
       title: current?.exercise.name ?? workout.name,
       subtitle: sets.isEmpty ? 'No exercises yet' : setPlace(kinds, up),
       cover: WorkoutCover(workout.cover, size: ZSize.coverInRow),
+      tint: context.art.running.coverTints[workout.color.index],
       // Rounded up like the rest on the page, so that both show the same.
       rest: resting ? _wholeSeconds(left) : null,
       restShare: resting

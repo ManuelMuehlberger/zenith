@@ -22,6 +22,10 @@ abstract final class ChartPalette {
   static const foldNight = Color(0xFF3E4241);
   static const foldNightShade = Color(0xFF101111);
 
+  /// The fold under the line on the Strength card, which is white.
+  static const foldLine = Color(0xFFC9CCC7);
+  static const foldLineShade = Color(0x24FFFFFF);
+
   /// Light on the marker of a gauge.
   static const markerLight = Color(0x61FFFFFF);
   static const markerShade = Color(0x5C000000);

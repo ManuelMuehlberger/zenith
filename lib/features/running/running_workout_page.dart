@@ -21,6 +21,7 @@ import 'keep_awake.dart';
 import 'lighter_card.dart';
 import 'menu_sheets.dart';
 import 'new_best.dart';
+import 'page_tint.dart';
 import 'progress_line.dart';
 import 'running_controller.dart';
 import 'running_header.dart';
@@ -312,18 +313,25 @@ class _RunningWorkoutPageState extends State<RunningWorkoutPage>
     child: CloseLayerHost(
       child: Scaffold(
         backgroundColor: context.z.page,
-        body: SafeArea(
-          bottom: false,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: ZSize.maxContentWidth,
-              ),
-              child: LayoutBuilder(
-                builder: (context, box) => _page(context, workout, box.biggest),
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            PageTint(color: workout.color),
+            SafeArea(
+              bottom: false,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: ZSize.maxContentWidth,
+                  ),
+                  child: LayoutBuilder(
+                    builder: (context, box) =>
+                        _page(context, workout, box.biggest),
+                  ),
+                ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     ),

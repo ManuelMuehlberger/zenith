@@ -6,13 +6,11 @@ import 'package:zenith/features/exercises/exercise_chart_layout.dart';
 
 import '../strength/strength_harness.dart';
 
-LiftPoint _point(int ago, double step, {double? line, bool inFrame = false}) =>
-    LiftPoint(
-      date: today.subtract(Duration(days: ago)),
-      step: step,
-      line: line,
-      inFrame: inFrame,
-    );
+LiftPoint _point(int ago, double step, {double? line}) => LiftPoint(
+  date: today.subtract(Duration(days: ago)),
+  step: step,
+  line: line,
+);
 
 LiftLayout _layout(
   List<LiftPoint> points, {
@@ -116,9 +114,7 @@ void main() {
       (DateTime(2026, 12, 31), 'Dec'),
       (DateTime(2027, 2, 14), 'Feb'),
     ]) {
-      final layout = _layout([
-        LiftPoint(date: day, step: 40, inFrame: true),
-      ], on: day);
+      final layout = _layout([LiftPoint(date: day, step: 40)], on: day);
 
       expect(layout.months.single.text, month, reason: '$day');
     }
@@ -135,19 +131,30 @@ void main() {
     }
   });
 
-  test('turns the line white with the timeframe', () {
-    final points = [
-      _point(40, 60, line: 70),
-      _point(30, 60, line: 71),
-      _point(3, 60, line: 72, inFrame: true),
-    ];
+  test('has one scale, the line is never below its step', () {
+    final layout = _layout([
+      _point(60, 40, line: 40),
+      _point(30, 95, line: 104.5),
+      _point(0, 0, line: 31),
+    ]);
 
-    expect(_layout(points).split, 1);
-    expect(_layout(points.sublist(0, 2)).split, 1);
-    expect(
-      _layout([_point(2, 60, line: 70, inFrame: true), points.last]).split,
-      0,
-    );
+    for (var i = 0; i < 3; i++) {
+      expect(
+        layout.at(i).dy,
+        lessThanOrEqualTo(layout.steps[layout.stepOfPoint[i]].top),
+      );
+    }
+    // Exactly on it where both are the same.
+    expect(layout.at(0).dy, layout.steps.first.top);
+    // A step of nothing is still seen.
+    expect(layout.size.height - layout.steps.last.top, greaterThan(16));
+  });
+
+  test('shows a low bar where nothing but nothing was added', () {
+    final layout = _layout([_point(30, 0), _point(0, 0)]);
+
+    expect(layout.size.height - layout.steps.single.top, greaterThan(16));
+    expect(layout.steps.single.top, greaterThan(layout.size.height / 2));
   });
 
   test('picks the nearest workout', () {
@@ -241,7 +248,6 @@ void main() {
         date: today.subtract(const Duration(days: 100)),
         step: 10,
         line: 12,
-        inFrame: true,
         gapFrom: today.subtract(const Duration(days: 60)),
       ),
       _point(20, 10, line: 12),
@@ -251,13 +257,13 @@ void main() {
     expect(layout.steps, hasLength(2));
     expect(layout.steps.first.right, lessThan(layout.steps.last.left - 50));
     final gap = layout.steps.first.right + 40;
-    expect(layout.darkLine.getBounds().left, lessThan(gap));
-    for (final path in [layout.darkLine, layout.lightLine]) {
-      for (final part in path.computeMetrics()) {
-        final ends = part.extractPath(0, part.length).getBounds();
-        expect(ends.left < gap && ends.right > gap, isFalse);
-      }
+    expect(layout.line.getBounds().left, lessThan(gap));
+    for (final part in layout.line.computeMetrics()) {
+      final ends = part.extractPath(0, part.length).getBounds();
+      expect(ends.left < gap && ends.right > gap, isFalse);
     }
+    // A time without weight is no long break, so no dots either.
+    expect(layout.dots, isEmpty);
   });
 
   test('draws the best of each period where the days have no room', () {
@@ -282,7 +288,7 @@ void main() {
     expect(of(condense: false).condensed, isFalse);
     expect(layout.condensed, isTrue);
     // The line still begins at the first workout.
-    expect(layout.darkLine.getBounds().left, closeTo(layout.at(0).dx, 1));
+    expect(layout.line.getBounds().left, closeTo(layout.at(0).dx, 1));
     // One height, as each year reaches the same best.
     expect(layout.steps, hasLength(1));
     // Dragging still finds single days.
@@ -301,25 +307,6 @@ void main() {
     expect(identical(other.stairs, layout.stairs), isTrue);
     expect(other.labels.first.text, '45 kg');
     expect(layout.choose(1, picked: false), same(layout));
-  });
-
-  test('is white all the way where all of it is in the timeframe', () {
-    final layout = LiftLayout(
-      points: [
-        for (var i = 400; i >= 0; i--)
-          _point(i * 3, 60, line: 60 + (i % 7), inFrame: true),
-      ],
-      today: today,
-      size: const Size(330, 184),
-      shown: 400,
-      picked: false,
-      text: (value, {required long}) => '${value.round()}',
-      measure: (text, {required bold}) => Size(text.length * 7.4, 16),
-      condense: true,
-    );
-
-    expect(layout.condensed, isTrue);
-    expect(layout.darkLine.computeMetrics(), isEmpty);
   });
 
   group('a long time without the exercise', () {
@@ -342,15 +329,20 @@ void main() {
       expect(layout.steps.last.left, closeTo(fold.rect.right, 0.01));
       expect(fold.from, layout.steps.first.top);
       expect(fold.to, layout.steps.last.top);
-      // The line stops before it and starts again after it.
-      for (final path in [layout.darkLine, layout.lightLine]) {
-        for (final part in path.computeMetrics()) {
-          final ends = part.extractPath(0, part.length).getBounds();
-          expect(
-            ends.left < fold.rect.left && ends.right > fold.rect.right,
-            isFalse,
-          );
-        }
+      // The line stops before it and goes on in dots across it.
+      for (final part in layout.line.computeMetrics()) {
+        final ends = part.extractPath(0, part.length).getBounds();
+        expect(
+          ends.left < fold.rect.left && ends.right > fold.rect.right,
+          isFalse,
+        );
+      }
+      final (from, to) = (layout.at(before), layout.at(before + 1));
+      expect(layout.dots, isNotEmpty);
+      for (final dot in layout.dots) {
+        expect(dot.dx, inExclusiveRange(from.dx, to.dx));
+        final share = (dot.dx - from.dx) / (to.dx - from.dx);
+        expect(dot.dy, closeTo(from.dy + (to.dy - from.dy) * share, 0.01));
       }
       // Its length stands below it, clear of the months.
       final label = layout.months.singleWhere((month) => month.bold);
@@ -359,6 +351,13 @@ void main() {
         expect(month.rect.overlaps(label.rect), isFalse);
       }
       _expectClean(layout);
+    });
+
+    test('has no dots after the latest workout', () {
+      final layout = _layout(weekly(700, 420, 60));
+
+      expect(layout.folds, hasLength(1));
+      expect(layout.dots, isEmpty);
     });
 
     test('is folded at the end, up to today', () {
@@ -436,7 +435,6 @@ void main() {
         date: today.subtract(const Duration(days: 400)),
         step: 10,
         line: 12,
-        inFrame: false,
         gapFrom: today.subtract(const Duration(days: 390)),
       ),
       for (var ago = 100; ago >= 0; ago -= 7) _point(ago, 10, line: 12),

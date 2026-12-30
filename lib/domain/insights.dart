@@ -182,6 +182,7 @@ class StrengthReport {
     required this.musclesWithData,
     this.muscle,
     this.gainPercent,
+    this.trained = const [],
   });
   final Muscle? muscle;
   final double? gainPercent;
@@ -190,6 +191,10 @@ class StrengthReport {
   /// Largest gain first.
   final List<ExerciseStrength> exercises;
   final Set<Muscle> musclesWithData;
+
+  /// When any workout was done, oldest first. A long time without one is a
+  /// break.
+  final List<DateTime> trained;
 }
 
 class ExerciseSession {

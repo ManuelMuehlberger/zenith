@@ -163,4 +163,29 @@ void main() {
     expect(_paint, labels);
     expect(_paint, isNot(labels..paragraph()));
   });
+
+  testWidgets('folds a long break as high as the line', (tester) async {
+    StrengthPoint on(int month, double percent) =>
+        StrengthPoint(date: DateTime(2026, month), percent: percent);
+    for (final (points, until) in [
+      ([on(1, 0), on(2, 10), on(9, 20), on(10, 30)], DateTime(2026, 10)),
+      ([on(1, 0), on(2, 10)], DateTime(2026, 10)),
+    ]) {
+      await _show(
+        tester,
+        ZLine(
+          points: points,
+          highlightFrom: DateTime(2027),
+          axes: false,
+          onDark: true,
+          until: until,
+          trained: [for (final point in points) point.date],
+          semanticLabel: 'Strength',
+        ),
+      );
+
+      expect(_paint, paints..path(color: ChartPalette.foldLineShade));
+      expect(tester.takeException(), isNull);
+    }
+  });
 }

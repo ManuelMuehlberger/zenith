@@ -242,4 +242,14 @@ void main() {
     expect(report.ownByMuscle, isEmpty);
     expect(report.ownBlocks, isEmpty);
   });
+
+  test('a strength report knows of no workouts unless told', () {
+    const report = StrengthReport(
+      exercises: [],
+      together: [],
+      musclesWithData: {},
+    );
+
+    expect(report.trained, isEmpty);
+  });
 }
