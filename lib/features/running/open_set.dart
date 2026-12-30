@@ -4,11 +4,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/session.dart';
 import '../../domain/set_kind.dart';
+import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
 import 'card_sizes.dart';
 import 'face_context.dart';
 import 'set_fields.dart';
+import 'set_lines.dart';
 
 /// Between the edge of the card and the ground of an open coming set.
 const _panelEdge = 8.0;
@@ -94,4 +96,55 @@ class OpenSetFields extends StatelessWidget {
       ),
     ],
   );
+}
+
+/// A logged set: a closed row with its check. A tap opens it to correct it, a
+/// second one closes it.
+// policy: allow-public-api the rows of strength and cardio
+class LoggedRow extends StatelessWidget {
+  const LoggedRow({
+    required this.face,
+    required this.exercise,
+    required this.set,
+    required this.open,
+    super.key,
+  });
+  final FaceContext face;
+  final SessionExercise exercise;
+  final SessionSet set;
+  final bool open;
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = face.controller;
+    final index = exercise.sets.indexOf(set);
+    final kind = set.kind == SetKind.normal ? null : set.kind.label;
+    final text = setText(
+      set.logged!,
+      controller.unit,
+      equipment: exercise.exercise.equipment,
+    );
+    final jump = controller.jump?.setId == set.id ? controller.jump : null;
+    return SetLineRow(
+      lead: open ? 'Logged ' : null,
+      text: text,
+      label: 'Edit ${setName(exercise.kinds, index).toLowerCase()}',
+      value: open ? 'Logged $text' : text,
+      strong: true,
+      mark: SetMark(
+        SetMarkKind.done,
+        number: setNumber(exercise.kinds, index),
+        set: set.kind,
+        gold: jump != null,
+      ),
+      note: kind ?? (jump == null ? null : jumpText(jump.percent)),
+      keepsNote: kind != null,
+      open: open,
+      onTap: () {
+        face.onClose();
+        if (open) return controller.closeCorrection();
+        controller.correct(set);
+      },
+    );
+  }
 }

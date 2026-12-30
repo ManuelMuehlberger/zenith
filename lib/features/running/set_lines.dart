@@ -73,9 +73,13 @@ class SetLineRow extends StatelessWidget {
     this.note,
     this.keepsNote = false,
     this.open,
+    this.lead,
     super.key,
   });
   final String text;
+
+  /// A soft word before [text], as "Logged ".
+  final String? lead;
 
   /// Whether what the arrow at the right end opens is open. Null without one.
   final bool? open;
@@ -136,7 +140,19 @@ class SetLineRow extends StatelessWidget {
     final main = FittedBox(
       fit: BoxFit.scaleDown,
       alignment: Alignment.centerLeft,
-      child: Text(text, style: style),
+      child: Text.rich(
+        TextSpan(
+          children: [
+            if (lead case final lead?)
+              TextSpan(
+                text: lead,
+                style: ZText.body.copyWith(color: z.onNightSoft),
+              ),
+            TextSpan(text: text),
+          ],
+        ),
+        style: style,
+      ),
     );
     final note = this.note;
     if (note == null) return main;
@@ -153,7 +169,7 @@ class SetLineRow extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         final needed =
-            _widthOf(context, text, style) + _widthOf(context, note, soft);
+            textWidth(context, text, style) + textWidth(context, note, soft);
         if (needed + markGap > box.maxWidth) return main;
         return Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -167,7 +183,8 @@ class SetLineRow extends StatelessWidget {
   }
 }
 
-double _widthOf(BuildContext context, String words, TextStyle style) {
+/// How wide [words] are in one line.
+double textWidth(BuildContext context, String words, TextStyle style) {
   final painter = TextPainter(
     text: TextSpan(
       text: words,
@@ -291,8 +308,8 @@ class GoalLine extends StatelessWidget {
       final last = this.last;
       if (last == null) return word;
       final needed =
-          _widthOf(context, kind.label, style) +
-          _widthOf(context, 'Last time $last', ZText.small);
+          textWidth(context, kind.label, style) +
+          textWidth(context, 'Last time $last', ZText.small);
       if (needed + 20 > box.maxWidth) return word;
       return Row(
         spacing: 20,
