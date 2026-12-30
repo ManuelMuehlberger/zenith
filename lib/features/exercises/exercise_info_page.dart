@@ -9,7 +9,6 @@ import '../../domain/muscle.dart';
 import '../../domain/profile.dart';
 import '../../domain/stores.dart';
 import '../../ui/controls.dart';
-import '../../ui/icons.dart';
 import '../../ui/surfaces.dart';
 import 'exercise_hero.dart';
 import 'exercise_measure.dart';
@@ -88,9 +87,9 @@ class _ExerciseInfoPageState extends State<ExerciseInfoPage> {
       header: InfoHeader(
         name: exercise?.name ?? report?.exercise.name ?? '',
         trailing: exercise != null && exercise.isOwn
-            ? ZIconButton(
-                ZIcon.moreHorizontal,
+            ? ZMoreButton(
                 label: 'More options',
+                filled: true,
                 onPressed: () => showExerciseMenu(context, exercise),
               )
             : null,

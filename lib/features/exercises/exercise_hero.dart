@@ -5,7 +5,6 @@ import '../../domain/insights.dart';
 import '../../domain/profile.dart';
 import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
-import '../../ui/controls.dart';
 import '../../ui/navigation.dart';
 import '../../ui/surfaces.dart';
 import 'exercise_chart.dart';
@@ -88,7 +87,6 @@ class ExerciseHero extends StatelessWidget {
                   _chart(charted, _gaps(charted), at!),
                   const SizedBox(height: 12),
                   _set(context, shown),
-                  if (ExerciseMeasure.hasViews(report)) _views(),
                 ],
               ),
             ),
@@ -112,9 +110,7 @@ class ExerciseHero extends StatelessWidget {
             unit,
             isMax: _measure.isMax(shown),
           );
-    final note = shown == null
-        ? null
-        : _measure.note(shown, unit, body: report.withBody);
+    final note = shown == null ? null : _note(shown);
     final line = shown == null ? null : _line(shown);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -135,6 +131,9 @@ class ExerciseHero extends StatelessWidget {
                     value: _shownFrame,
                     untrained: _measure.emptyFrames(report.sessions, today),
                     compact: true,
+                    views: ExerciseMeasure.hasViews(report)
+                        ? _views()
+                        : const [],
                     onChanged: onFrame,
                   ),
                 ),
@@ -194,14 +193,31 @@ class ExerciseHero extends StatelessWidget {
     return gain ?? (first ? dateText(day, today) : null);
   }
 
-  Widget _views() => Padding(
-    padding: const EdgeInsets.only(top: 14),
-    child: ZSegments<bool>(
-      choices: const [ZChoice(true, 'Weight'), ZChoice(false, 'Reps')],
-      selected: _measure == ExerciseMeasure.added,
-      onChanged: (byWeight) => onByWeight?.call(byWeight),
+  /// The same order as on the volume page.
+  List<ZTimeframeView> _views() => [
+    ZTimeframeView(
+      label: 'Reps',
+      selected: _measure != ExerciseMeasure.added,
+      onChosen: () => onByWeight?.call(false),
     ),
-  );
+    ZTimeframeView(
+      label: 'Weight',
+      short: unit.name,
+      selected: _measure == ExerciseMeasure.added,
+      onChosen: () => onByWeight?.call(true),
+    ),
+  ];
+
+  /// What the number means. Behind three dots the timeframe is out of sight, so
+  /// it stands here.
+  String? _note(ExerciseSession shown) {
+    final note = _measure.note(shown, unit, body: report.withBody);
+    if (note == null || !ExerciseMeasure.hasViews(report)) return note;
+    final span = _shownFrame == Timeframe.all
+        ? 'All time'
+        : 'Last ${_shownFrame.label}';
+    return '$span, ${note[0].toLowerCase()}${note.substring(1)}';
+  }
 
   /// For each of [charted] the day of the first workout without weight after it
   /// and before the next one, which leaves a gap in the chart of weights.

@@ -71,7 +71,7 @@ final _minimise = _Art(
     ..lineTo(12, 16)
     ..lineTo(19, 9),
 );
-final _moreHorizontal = _Art(
+final _more = _Art(
   Path()
     ..moveTo(5, 12)
     ..lineTo(5.01, 12)
@@ -80,13 +80,6 @@ final _moreHorizontal = _Art(
     ..moveTo(19, 12)
     ..lineTo(19.01, 12),
   width: 3.4,
-);
-final _moreVertical = _Art(
-  Path(),
-  fill: Path()
-    ..addOval(Rect.fromCircle(center: const Offset(12, 5), radius: 2.4))
-    ..addOval(Rect.fromCircle(center: const Offset(12, 12), radius: 2.4))
-    ..addOval(Rect.fromCircle(center: const Offset(12, 19), radius: 2.4)),
 );
 final _home = _Art(
   Path()
@@ -574,8 +567,7 @@ _Art _iconArt(ZIcon icon) => switch (icon) {
   ZIcon.close => _close,
   ZIcon.check => _check,
   ZIcon.minimise => _minimise,
-  ZIcon.moreHorizontal => _moreHorizontal,
-  ZIcon.moreVertical => _moreVertical,
+  ZIcon.more => _more,
   ZIcon.home => _home,
   ZIcon.workouts => _workouts,
   ZIcon.insights => _insights,

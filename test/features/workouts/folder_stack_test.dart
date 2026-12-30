@@ -101,7 +101,7 @@ void main() {
     expect(
       tester
           .widgetList<ZGlyph>(find.byType(ZGlyph))
-          .where((glyph) => glyph.icon == ZIcon.moreHorizontal)
+          .where((glyph) => glyph.icon == ZIcon.more)
           .single
           .stroke,
       isNull,
