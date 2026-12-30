@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/controls.dart';
 import 'package:zenith/ui/surfaces.dart';
 
@@ -75,6 +76,38 @@ void main() {
       lessThan(tester.getTopLeft(find.byType(ZButton)).dy),
     );
     await tester.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets('a soft line stands over the title', (tester) async {
+    await pumpZ(
+      tester,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () => unawaited(
+            showZSheet<void>(
+              context,
+              above: 'Backup from 3 December',
+              title: '214 workouts come back',
+              builder: (_) => const Text('content'),
+            ),
+          ),
+          child: const Text('go'),
+        ),
+      ),
+    );
+    await _tapOpener(tester);
+
+    final above = find.text('Backup from 3 December');
+    expect(
+      tester.getBottomLeft(above).dy,
+      lessThanOrEqualTo(
+        tester.getTopLeft(find.text('214 workouts come back')).dy,
+      ),
+    );
+    expect(
+      tester.widget<Text>(above).style!.color,
+      tester.element(above).z.inkSoft,
+    );
   });
 
   testWidgets('a second sheet replaces the first', (tester) async {

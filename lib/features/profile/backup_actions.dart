@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/backup_wording.dart';
 import '../../domain/stores.dart';
 import '../../ui/controls.dart';
 import '../../ui/icons.dart';
 import '../../ui/surfaces.dart';
+import 'backup_sheets.dart';
 import 'profile_note.dart';
 
 /// Kept with the store, so that leaving the page and coming back cannot start
@@ -14,39 +16,121 @@ final _running = Expando<bool>();
 
 bool backupRunning(BackupStore store) => _running[store] ?? false;
 
-Future<void> saveBackup(BackupStore store, NavigatorState navigator) => _run(
-  store,
-  navigator,
-  store.save,
-  done: 'Backup file saved',
-  failed: "Couldn't save the backup",
-);
-
-Future<void> restoreBackup(BackupStore store, NavigatorState navigator) => _run(
-  store,
-  navigator,
-  store.restore,
-  done: 'Backup restored',
-  failed: "Couldn't restore the backup",
-);
-
-Future<void> _run(
-  BackupStore store,
-  NavigatorState navigator,
-  Future<BackupResult> Function() action, {
-  required String done,
-  required String failed,
-}) async {
+/// One at a time, [action] says itself what came of it.
+Future<void> _alone(BackupStore store, Future<void> Function() action) async {
   if (backupRunning(store)) return;
   _running[store] = true;
-  var result = BackupResult.failed;
   try {
-    result = await action();
-  } catch (_) {
-    // Stays failed, which the note says.
+    await action();
   } finally {
     _running[store] = false;
   }
+}
+
+Future<void> saveBackup(BackupStore store, NavigatorState navigator) =>
+    _alone(store, () async {
+      var result = BackupResult.failed;
+      try {
+        result = await store.save();
+      } catch (_) {
+        // Stays failed, which the note says.
+      }
+      _say(
+        navigator,
+        result,
+        done: 'Backup file saved',
+        failed: "Couldn't save the backup",
+      );
+    });
+
+/// Lets a backup be picked, says what it would bring, and adds it to the data
+/// or replaces everything with it.
+Future<void> restoreBackup(AppStores stores, NavigatorState navigator) =>
+    _alone(stores.backup, () async {
+      OpenBackup? backup;
+      try {
+        final opened = await stores.backup.open();
+        backup = opened.backup;
+        if (backup == null) return _sayRestored(navigator, opened.result);
+        await _ask(backup, stores, navigator);
+      } catch (_) {
+        _sayRestored(navigator, BackupResult.failed);
+      } finally {
+        await backup?.close();
+      }
+    });
+
+/// Until there is an answer. The sheet comes back after "Back", and with new
+/// numbers if the data changed while it was open.
+Future<void> _ask(
+  OpenBackup backup,
+  AppStores stores,
+  NavigatorState navigator,
+) async {
+  while (navigator.mounted) {
+    final context = navigator.context;
+    if (!context.mounted) return;
+    final contents = backup.contents;
+    final choice = await showBackupSheet(
+      context,
+      contents,
+      today: stores.now(),
+    );
+    switch (choice) {
+      case null:
+        return;
+      case BackupChoice.add:
+        final undo = await backup.add();
+        if (undo == null) continue;
+        return noteOn(
+          navigator,
+          backupDoneText(contents),
+          onUndo: () => unawaited(_takeBack(undo, navigator)),
+        );
+      case BackupChoice.replace:
+        // Said before the question what may be lost.
+        if (stores.session.current != null) {
+          return _sayRestored(navigator, BackupResult.running);
+        }
+        if (!contents.isPhoneEmpty) {
+          if (!context.mounted) return;
+          final isSure = await showReplaceSheet(context, contents);
+          if (!isSure) continue;
+        }
+        return _sayRestored(
+          navigator,
+          await backup.replace(),
+          done: contents.isPhoneEmpty ? backupDoneText(contents) : null,
+        );
+    }
+  }
+}
+
+Future<void> _takeBack(Undo undo, NavigatorState navigator) async {
+  try {
+    await undo();
+  } catch (_) {
+    noteOn(navigator, "Couldn't undo");
+  }
+}
+
+void _sayRestored(
+  NavigatorState navigator,
+  BackupResult result, {
+  String? done,
+}) => _say(
+  navigator,
+  result,
+  done: done ?? 'Backup restored',
+  failed: "Couldn't restore the backup",
+);
+
+void _say(
+  NavigatorState navigator,
+  BackupResult result, {
+  required String done,
+  required String failed,
+}) {
   final text = switch (result) {
     BackupResult.done => done,
     BackupResult.cancelled => null,
@@ -63,7 +147,8 @@ Future<void> _run(
   );
 }
 
-/// Says what restoring does before the file picker opens.
+/// Says what restoring does before the file picker opens, where the data on the
+/// phone cannot be read and so not be compared.
 void showRestoreSheet(BuildContext context, {required VoidCallback onChoose}) =>
     unawaited(
       showZSheet<void>(

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
 import 'package:zenith/domain/profile.dart';
+import 'package:zenith/domain/backup_contents.dart';
 import 'package:zenith/domain/stores.dart';
 import 'package:zenith/features/profile/profile_page.dart';
 
@@ -44,6 +45,50 @@ class TestProfileStore extends ChangeNotifier implements ProfileStore {
   Future<Undo> changeBodyWeight(DateTime day, double? kg) async => () async {};
 }
 
+/// A picked backup that keeps what was asked of it.
+class TestOpenBackup implements OpenBackup {
+  @override
+  BackupContents contents = const BackupContents(
+    onlyInBackup: 214,
+    onlyOnPhone: 38,
+    bodyWeights: 31,
+  );
+
+  /// The numbers after the data changed once, while the sheet was open.
+  BackupContents? changed;
+  var replaced = BackupResult.done;
+  var addThrows = false;
+  var undoThrows = false;
+  var adds = 0;
+  var replaces = 0;
+  var undos = 0;
+  var closes = 0;
+
+  @override
+  Future<Undo?> add() async {
+    adds++;
+    if (addThrows) throw StateError('broken');
+    if (changed case final now?) {
+      contents = now;
+      changed = null;
+      return null;
+    }
+    return () async {
+      undos++;
+      if (undoThrows) throw StateError('broken');
+    };
+  }
+
+  @override
+  Future<BackupResult> replace() async {
+    replaces++;
+    return replaced;
+  }
+
+  @override
+  Future<void> close() async => closes++;
+}
+
 class TestBackupStore implements BackupStore {
   var result = BackupResult.done;
 
@@ -52,6 +97,10 @@ class TestBackupStore implements BackupStore {
   var throws = false;
   var saves = 0;
   var restores = 0;
+  var opens = 0;
+
+  /// What [open] gives with [BackupResult.done].
+  final opened = TestOpenBackup();
 
   Future<BackupResult> _answer() async {
     if (throws) throw StateError('broken');
@@ -68,6 +117,16 @@ class TestBackupStore implements BackupStore {
   Future<BackupResult> restore() {
     restores++;
     return _answer();
+  }
+
+  @override
+  Future<({BackupResult result, OpenBackup? backup})> open() async {
+    opens++;
+    final result = await _answer();
+    return (
+      result: result,
+      backup: result == BackupResult.done ? opened : null,
+    );
   }
 }
 

@@ -205,6 +205,12 @@ void main() {
   test('backup is done', () async {
     expect(await stores.backup.save(), BackupResult.done);
     expect(await stores.backup.restore(), BackupResult.done);
+    final (:result, :backup) = await stores.backup.open();
+    expect(result, BackupResult.done);
+    expect(backup!.contents.onlyInBackup, 214);
+    await (await backup.add())!();
+    expect(await backup.replace(), BackupResult.done);
+    await backup.close();
   });
 
   test('lists cannot be changed from outside', () {

@@ -144,6 +144,27 @@ void main() {
     expect(stores.profile.profile!.name, 'Alex');
   });
 
+  test('a picked file is compared, or why it is not', () async {
+    final stores = await openStores(backupService: service);
+    await saveProfile(stores);
+    await finishWorkout(stores, await savedPlan(stores, 'Push'));
+    var opened = await stores.backup.open();
+    expect(opened.result, BackupResult.cancelled);
+    expect(opened.backup, isNull);
+
+    await stores.backup.save();
+    opened = await stores.backup.open();
+    expect(opened.result, BackupResult.done);
+    expect(opened.backup!.contents.inBoth, 1);
+    expect(opened.backup!.contents.hasNothingNew, isTrue);
+    await opened.backup!.close();
+
+    picked = '${folder.path}/missing.db';
+    opened = await stores.backup.open();
+    expect(opened.result, BackupResult.failed);
+    expect(opened.backup, isNull);
+  });
+
   test('a failed start restores a file and says how it went', () async {
     final stores = await openStores(backupService: service);
     await saveProfile(stores);

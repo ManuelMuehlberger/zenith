@@ -67,6 +67,15 @@ class RealStores extends AppStores {
     await _health.load();
   }
 
+  /// Reads what adding a backup can change. What belongs to the phone stays,
+  /// and so does the running workout, with its clock.
+  Future<void> loadAdded() async {
+    await _exercises.load();
+    await _profile.load();
+    await _history.load();
+    await _plans.load();
+  }
+
   void dispose() {
     _phone.dispose();
     _health.dispose();
@@ -100,14 +109,16 @@ RealStores realStores({
   final phone = StoredPhoneStore(now: now);
   final liveTarget = ValueNotifier<LiveTarget?>(null);
   late final RealStores stores;
-  Future<void> reload() async {
+  Future<void> reading(Future<void> Function() load) async {
     try {
-      await stores.load();
+      await load();
     } catch (_) {
       onReloadFailed?.call();
       rethrow;
     }
   }
+
+  Future<void> reload() => reading(stores.load);
 
   return stores = RealStores._(
     profile,
@@ -140,6 +151,8 @@ RealStores realStores({
       onSaved: phone.noteBackup,
       // Pages must not show what was read before the restore, or nothing.
       reload: reload,
+      reloadAdded: () => reading(stores.loadAdded),
+      onWeightsGone: (ids) async => profile.onWeightsDeleted?.call(ids),
     ),
     now,
     debug?.call(reload),
