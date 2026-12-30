@@ -432,9 +432,11 @@ class RunningSessionStore extends ChangeNotifier implements SessionStore {
         await _service.selectExercise(id);
       }
       // Before the taps, which log some of these sets.
-      _drafts.restore(memory.drafts, [
-        for (final exercise in current!.exercises) ...exercise.sets,
-      ]);
+      await _attempt('take up the changed values', () async {
+        _drafts.restore(memory.drafts, [
+          for (final exercise in current!.exercises) ...exercise.sets,
+        ]);
+      });
     }
     // Without them the app must start all the same. They stay with the phone.
     await _attempt('take over the taps', _sync.catchUp);
