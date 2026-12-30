@@ -12,7 +12,8 @@ const _peek = 14 + ZSize.touch / 2;
 /// [room], from [least] to [most].
 ///
 /// Where not even [least] is left, the sheet scrolls, and the height is such
-/// that the first control below is cut in half, as a sign that there is more.
+/// that a control is cut in half, as a sign that there is more: the last one
+/// with [endsInControl], if that leaves [least], else the first one below.
 /// The other parts are measured, so that every text size is right.
 // policy: allow-public-api shared by the weight pickers
 class DrawingRoom extends MultiChildRenderObjectWidget {
@@ -23,19 +24,28 @@ class DrawingRoom extends MultiChildRenderObjectWidget {
     required Widget drawing,
     required Widget below,
     Widget? above,
+    this.endsInControl = false,
     super.key,
   }) : super(children: [drawing, below, ?above]);
   final double room;
   final double least;
   final double most;
 
+  /// Whether the last row below the drawing is a row of buttons.
+  final bool endsInControl;
+
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderDrawingRoom(room, least, most);
+      _RenderDrawingRoom(room, least, most, endsInControl);
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) =>
-      (renderObject as _RenderDrawingRoom).change(room, least, most);
+      (renderObject as _RenderDrawingRoom).change(
+        room,
+        least,
+        most,
+        endsInControl,
+      );
 }
 
 class _Part extends ContainerBoxParentData<RenderBox> {}
@@ -44,16 +54,23 @@ class _RenderDrawingRoom extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _Part>,
         RenderBoxContainerDefaultsMixin<RenderBox, _Part> {
-  _RenderDrawingRoom(this._room, this._least, this._most);
+  _RenderDrawingRoom(this._room, this._least, this._most, this._endsInControl);
   double _room;
   double _least;
   double _most;
+  bool _endsInControl;
 
-  void change(double room, double least, double most) {
-    if (room == _room && least == _least && most == _most) return;
+  void change(double room, double least, double most, bool endsInControl) {
+    if (room == _room &&
+        least == _least &&
+        most == _most &&
+        endsInControl == _endsInControl) {
+      return;
+    }
     _room = room;
     _least = least;
     _most = most;
+    _endsInControl = endsInControl;
     markNeedsLayout();
   }
 
@@ -65,6 +82,8 @@ class _RenderDrawingRoom extends RenderBox
   double _height(double above, double below) {
     final free = _room - above - below;
     if (free >= _least) return min(free, _most);
+    final cut = free + ZSize.touch / 2;
+    if (_endsInControl && cut >= _least) return min(cut, _most);
     return (_room - above - _peek).clamp(_least, _most);
   }
 

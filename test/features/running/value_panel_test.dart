@@ -104,11 +104,12 @@ Future<void> _openMachine(
   double textScale, {
   required bool plates,
   String name = _longName,
+  FakeViewPadding bars = const FakeViewPadding(top: 24, bottom: 24),
 }) async {
   // The bars of an iPhone, or of an Android phone that is swiped.
   tester.view.padding = size.width > 380
       ? const FakeViewPadding(top: 47, bottom: 34)
-      : const FakeViewPadding(top: 24, bottom: 24);
+      : bars;
   addTearDown(tester.view.resetPadding);
   final page = await Running.pump(
     tester,
@@ -460,6 +461,24 @@ void main() {
       );
     });
   }
+
+  testWidgets('above a bar with three buttons the plate buttons are whole', (
+    tester,
+  ) async {
+    await _openMachine(
+      tester,
+      const Size(360, 740),
+      1,
+      plates: true,
+      // As on an Android phone with a camera in the status bar.
+      bars: const FakeViewPadding(top: 52, bottom: 48),
+    );
+
+    final view = tester.getRect(_grid);
+    final plate = find.bySemanticsLabel(RegExp('Add .* 45 lb'));
+    expect(tester.getRect(plate).bottom, lessThanOrEqualTo(view.bottom));
+    expect(tester.getRect(_oneSide).center.dy, closeTo(view.bottom, 23));
+  });
 
   testWidgets('a stack below a "Best" line shows all of its sheet', (
     tester,

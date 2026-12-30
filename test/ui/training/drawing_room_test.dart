@@ -11,6 +11,7 @@ Future<double> _height(
   WidgetTester tester,
   double room, {
   double above = 0,
+  bool endsInControl = false,
 }) async {
   await pumpZ(
     tester,
@@ -20,6 +21,7 @@ Future<double> _height(
         least: 100,
         most: 300,
         above: above == 0 ? null : SizedBox(height: above),
+        endsInControl: endsInControl,
         drawing: const SizedBox.expand(key: _drawing),
         below: const SizedBox(key: _below, height: 120),
       ),
@@ -46,5 +48,12 @@ void main() {
     expect(await _height(tester, 180), 144);
     expect(await _height(tester, 230, above: 50), 144);
     expect(await _height(tester, 100), 100);
+  });
+
+  testWidgets('rather the last row of buttons is cut in half', (tester) async {
+    expect(await _height(tester, 230, endsInControl: true), 110);
+    expect(await _height(tester, 200, endsInControl: true), 102);
+    // That would leave too little for the drawing.
+    expect(await _height(tester, 180, endsInControl: true), 144);
   });
 }

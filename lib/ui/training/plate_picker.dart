@@ -30,7 +30,7 @@ import 'solid_plates.dart';
 
 /// The lowest drawings. A machine and a bar get smaller as a whole, a belt
 /// loses its chain and keeps its foot.
-const _lowestMachine = 88.0;
+const _lowestMachine = 72.0;
 const _lowestBar = 110.0;
 const _lowestBelt = 180.0;
 
@@ -338,6 +338,7 @@ class _PlatePickerState extends State<PlatePicker>
       least: least,
       most: most,
       above: widget.above,
+      endsInControl: _asksForSides,
       drawing: _picture(load),
       below: _controls(load),
     );
