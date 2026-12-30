@@ -1,3 +1,5 @@
+import 'package:zenith/domain/insights.dart';
+import 'package:zenith/domain/muscle.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/dev/sample_session_store.dart';
 import 'package:zenith/dev/sample_stores.dart';
@@ -102,6 +104,16 @@ void main() {
     final jump = stores.insights.jumpOf(stores.session.preview())!;
 
     expect(jump.moment.exercise!.name, 'Front squat');
+  });
+
+  test('a part is asked of the volume by name', () {
+    final report = SampleStores().insights.volume(
+      Timeframe.days7,
+      muscle: Muscle.core,
+      part: MusclePart.abs,
+    );
+
+    expect(report.part, MusclePart.abs);
   });
 }
 

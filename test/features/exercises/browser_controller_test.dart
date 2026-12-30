@@ -82,4 +82,40 @@ void main() {
     controller.equipment = Equipment.cable;
     expect(gone(), isEmpty);
   });
+
+  test('what replaces an exercise with a part comes in groups', () {
+    final controller = BrowserController(
+      sampleStores().exercises,
+      replacing: 'lat-pulldown',
+    );
+
+    expect(
+      [for (final section in controller.sections) section.title],
+      // The samples have no back exercise but those for the lats.
+      ['Also for the lats', 'Others'],
+    );
+    expect([
+      for (final e in controller.sections.first.exercises) e.id,
+    ], containsAll(['pull-up', 'barbell-row']));
+
+    // A search is one list.
+    controller.text = 'row';
+    expect(controller.sections.single.title, isNull);
+    controller.dispose();
+  });
+
+  test('the headings fit the muscle, or keep the one of today', () {
+    List<String?> titles(String replacing) => [
+      for (final section in BrowserController(
+        sampleStores().exercises,
+        replacing: replacing,
+      ).sections)
+        section.title,
+    ];
+
+    expect(titles('lunge'), ['Closest to Lunge']);
+    // Nothing else works the front shoulders most.
+    expect(titles('overhead-press'), ['Shoulder exercises', 'Others']);
+    expect(titles('bench-press').first, 'Also for the chest');
+  });
 }

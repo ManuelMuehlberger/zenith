@@ -114,6 +114,7 @@ class VolumeHero extends StatelessWidget {
             report.total.value,
             frame: frame,
             muscle: report.muscle,
+            part: report.part,
             week: _week,
             since: report.blocks.firstOrNull?.from,
           ),

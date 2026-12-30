@@ -142,4 +142,16 @@ void main() {
       'May 2026',
     );
   });
+
+  test('the caption names the part', () {
+    expect(
+      _reps.caption(
+        62,
+        frame: Timeframe.days7,
+        muscle: Muscle.back,
+        part: MusclePart.lats,
+      ),
+      'Lats, reps, last 7 days',
+    );
+  });
 }

@@ -101,6 +101,7 @@ List<WorkoutPlan> _plansOf(SampleHistory sample) => [
 Object _volume(VolumeReport r) => [
   for (final a in [r.total, ...r.byMuscle.values])
     [a.value, a.verdict, a.usual?.low, a.usual?.high],
+  for (final a in r.byPart.values) a.value,
   for (final b in r.blocks) [b.from, b.to, b.value, b.inFrame],
   for (final e in r.exercises) [e.exercise.name, e.reps, e.kg, e.helps],
 ];
@@ -442,5 +443,19 @@ void main() {
     final stores = await openStores();
 
     expect(stores.insights.bestOf('never'), isNull);
+  });
+
+  test('keeps the report of a part apart from that of its muscle', () async {
+    final stores = await openStores();
+
+    final back = stores.insights.volume(Timeframe.days7, muscle: Muscle.back);
+    final lats = stores.insights.volume(
+      Timeframe.days7,
+      muscle: Muscle.back,
+      part: MusclePart.lats,
+    );
+
+    expect(lats.part, MusclePart.lats);
+    expect(lats, isNot(same(back)));
   });
 }

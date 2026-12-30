@@ -113,4 +113,28 @@ void main() {
     expect(find.text('a week'), findsOneWidget);
     expect(find.text('Not trained in this time'), findsOneWidget);
   });
+
+  testWidgets('the list of a part is named by it', (tester) async {
+    await pumpZ(
+      tester,
+      VolumeExercises(
+        report: const VolumeReport(
+          unit: VolumeUnit.reps,
+          muscle: Muscle.back,
+          part: MusclePart.traps,
+          total: VolumeAmount(value: 0, verdict: UsualVerdict.noComparison),
+          byMuscle: {},
+          blocks: [],
+          exercises: [],
+        ),
+        frame: Timeframe.days7,
+        oneWeek: false,
+        weightUnit: WeightUnit.kg,
+        onShowAll: () {},
+      ),
+    );
+
+    expect(find.text('Traps'), findsOneWidget);
+    expect(find.text('Show all'), findsOneWidget);
+  });
 }

@@ -254,4 +254,24 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('a swap has a heading over each group', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpExercises(
+      tester,
+      const ExerciseBrowser(mode: BrowserMode.swap, replacing: 'lat-pulldown'),
+    );
+
+    expect(find.text('Also for the lats'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Also for the lats')).dy,
+      lessThan(tester.getTopLeft(find.text('Pull-up')).dy),
+    );
+    expect(
+      tester.getSemantics(find.text('Also for the lats')),
+      isSemantics(isHeader: true),
+    );
+    expect(tester.takeException(), isNull);
+    semantics.dispose();
+  });
 }

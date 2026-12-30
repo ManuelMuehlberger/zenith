@@ -242,6 +242,9 @@ abstract interface class InsightsReader implements Listenable {
     VolumeUnit unit = VolumeUnit.reps,
     Muscle? muscle,
 
+    /// Narrows [muscle] to one of its parts.
+    MusclePart? part,
+
     /// 0 is the oldest block of the graph. Null means the whole timeframe.
     int? block,
   });

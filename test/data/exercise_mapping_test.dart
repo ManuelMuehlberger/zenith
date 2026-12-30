@@ -5,6 +5,7 @@ import 'package:zenith/domain/muscle.dart';
 import 'package:zenith/models/exercise.dart';
 import 'package:zenith/models/muscle_group.dart';
 import 'package:zenith/services/dao/exercise_dao.dart';
+import 'package:zenith/services/database_helper.dart';
 
 import '../helpers/test_database.dart';
 
@@ -102,4 +103,99 @@ void main() {
 
     expect(exerciseInfoOf(press).loadsPlates, isTrue);
   });
+
+  test('every bundled exercise of a split muscle has a part', () async {
+    final bundled = await ExerciseDao().getAllExercises();
+
+    for (final exercise in bundled) {
+      final info = exerciseInfoOf(exercise);
+      // Cardio counts for no muscle.
+      if (info.kind == ExerciseKind.cardio) continue;
+      for (final muscle in [?info.main, ...info.helpers]) {
+        expect(
+          info.parts[muscle]?.muscle,
+          MusclePart.of(muscle).isEmpty ? isNull : muscle,
+          reason: '${exercise.slug} ${muscle.name}',
+        );
+      }
+    }
+  });
+
+  test('the part is the one the activation names strongest', () async {
+    final bundled = {
+      for (final exercise in await ExerciseDao().getAllExercises())
+        exercise.slug: exerciseInfoOf(exercise),
+    };
+    MusclePart? part(String slug) => bundled[slug]!.part;
+
+    expect(part('pull-up'), MusclePart.lats);
+    expect(part('seated-machine-row'), MusclePart.middleBack);
+    expect(part('dumbbell-shrug'), MusclePart.traps);
+    expect(part('floor-back-extension'), MusclePart.lowerBack);
+    // The data counts the whole back above the lats here.
+    expect(part('chin-up'), MusclePart.lats);
+    expect(part('chest-to-bar'), MusclePart.lats);
+    expect(part('towel-pull-up'), MusclePart.lats);
+    // It has no upper chest, and only the raised feet reach it.
+    expect(part('incline-bench-press'), MusclePart.upperChest);
+    expect(part('decline-push-up'), MusclePart.upperChest);
+    expect(part('incline-push-up'), MusclePart.chest);
+    expect(part('bench-press'), MusclePart.chest);
+    // "Shoulders" and the rotator cuffs name no part.
+    expect(part('seated-dumbbell-shoulder-press'), MusclePart.frontShoulders);
+    expect(part('split-jerk'), MusclePart.frontShoulders);
+    expect(part('cuban-press'), MusclePart.sideShoulders);
+    expect(part('face-pull'), MusclePart.rearShoulders);
+    expect(part('high-to-low-wood-chop-with-cable'), MusclePart.obliques);
+    // The helping muscles have theirs.
+    expect(
+      bundled['incline-dumbbell-press']!.parts[Muscle.shoulders],
+      MusclePart.frontShoulders,
+    );
+    expect(bundled['pull-up']!.alsoWorks, [MusclePart.middleBack]);
+    expect(bundled['dumbbell-shrug']!.alsoWorks, isEmpty);
+    expect(bundled['incline-bench-press']!.alsoWorks, isEmpty);
+  });
+
+  test('own exercises and cardio have no part', () {
+    Exercise made({bool own = false, ExerciseType? type}) => Exercise(
+      slug: 'x',
+      name: 'X',
+      primaryMuscleGroup: MuscleGroup.back,
+      secondaryMuscleGroups: const [MuscleGroup.abs],
+      instructions: const [],
+      image: '',
+      animation: '',
+      muscleActivation: const {MuscleGroup.lats: 1},
+      isCustom: own,
+      type: type ?? ExerciseType.strength,
+    );
+
+    expect(exerciseInfoOf(made()).parts, {
+      Muscle.back: MusclePart.lats,
+      Muscle.core: MusclePart.abs,
+    });
+    expect(exerciseInfoOf(made(own: true)).parts, isEmpty);
+    expect(exerciseInfoOf(made(type: ExerciseType.cardio)).parts, isEmpty);
+  });
+
+  test(
+    'an install from before the sync of today gets the activation',
+    () async {
+      var db = await DatabaseHelper().database;
+      await db.update('Exercise', {'muscleActivation': null});
+      await db.execute('PRAGMA user_version = 27');
+      await DatabaseHelper().close();
+      db = await DatabaseHelper().database;
+
+      final pullUp = (await ExerciseDao().getAllExercises()).firstWhere(
+        (exercise) => exercise.slug == 'pull-up',
+      );
+      expect(
+        (await db.rawQuery('PRAGMA user_version')).single['user_version'],
+        DatabaseHelper.schemaVersion,
+      );
+      expect(exerciseInfoOf(pullUp).part, MusclePart.lats);
+    },
+  );
 }

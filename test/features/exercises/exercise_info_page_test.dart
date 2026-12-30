@@ -73,7 +73,7 @@ void main() {
     await pumpExercises(tester, _bench);
 
     expect(find.text('Bench press'), findsOneWidget);
-    expect(find.text('with shoulders and triceps'), findsOneWidget);
+    expect(find.text('with front shoulders and triceps'), findsOneWidget);
     expect(find.text('76 kg max'), findsOneWidget);
     final order = [
       _top(tester, MuscleCard),

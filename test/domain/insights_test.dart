@@ -226,4 +226,20 @@ void main() {
     ], unorderedEquals(Muscle.values));
     expect(MountainLayer.arms.muscles, contains(Muscle.forearms));
   });
+
+  test('a volume report has no parts unless told', () {
+    const report = VolumeReport(
+      unit: VolumeUnit.reps,
+      total: VolumeAmount(value: 0, verdict: UsualVerdict.noComparison),
+      byMuscle: {},
+      blocks: [],
+      exercises: [],
+    );
+
+    expect(report.part, isNull);
+    expect(report.byPart, isEmpty);
+    expect(report.partBlocks, isEmpty);
+    expect(report.ownByMuscle, isEmpty);
+    expect(report.ownBlocks, isEmpty);
+  });
 }

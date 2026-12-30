@@ -67,15 +67,17 @@ class StoredInsightsReader extends ChangeNotifier implements InsightsReader {
     Timeframe frame, {
     VolumeUnit unit = VolumeUnit.reps,
     Muscle? muscle,
+    MusclePart? part,
     int? block,
   }) => _cached(
-    ('volume', frame, unit, muscle, block),
+    ('volume', frame, unit, muscle, part, block),
     () => volumeReport(
       history.workouts,
       today: _today,
       frame: frame,
       unit: unit,
       muscle: muscle,
+      part: part,
       block: block,
       weightUnit: _unit,
     ),

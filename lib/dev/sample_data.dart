@@ -138,6 +138,8 @@ class SampleData extends ChangeNotifier {
           helpers: List.unmodifiable([
             for (final helper in raw['helpers'] as List) _muscle('$helper'),
           ]),
+          parts: _sampleParts[name] ?? const {},
+          alsoWorks: _sampleAlsoWorks[name] ?? const [],
           steps: List.unmodifiable((raw['steps'] as List).cast<String>()),
           loadsPlates: BundledExercises.plateMachines.contains(slug(name)),
         ),
@@ -242,6 +244,44 @@ class SampleData extends ChangeNotifier {
     );
   }
 }
+
+/// What the activation of the bundled exercises says of the parts, for the
+/// samples, which have none.
+const Map<String, Map<Muscle, MusclePart>> _sampleParts = {
+  'Front squat': {Muscle.core: MusclePart.abs},
+  'Romanian deadlift': {Muscle.back: MusclePart.lowerBack},
+  'Barbell row': {Muscle.back: MusclePart.lats},
+  'Lat pulldown': {Muscle.back: MusclePart.lats},
+  'Pull-up': {Muscle.back: MusclePart.lats},
+  'Face pull': {
+    Muscle.shoulders: MusclePart.rearShoulders,
+    Muscle.back: MusclePart.traps,
+  },
+  'Bench press': {
+    Muscle.chest: MusclePart.chest,
+    Muscle.shoulders: MusclePart.frontShoulders,
+  },
+  'Incline dumbbell': {
+    Muscle.chest: MusclePart.upperChest,
+    Muscle.shoulders: MusclePart.frontShoulders,
+  },
+  'Push-up': {Muscle.chest: MusclePart.chest},
+  'Overhead press': {Muscle.shoulders: MusclePart.frontShoulders},
+  'Lateral raise': {Muscle.shoulders: MusclePart.sideShoulders},
+  'Plank': {
+    Muscle.core: MusclePart.abs,
+    Muscle.shoulders: MusclePart.frontShoulders,
+  },
+  'Hanging leg raise': {Muscle.core: MusclePart.abs},
+};
+
+const Map<String, List<MusclePart>> _sampleAlsoWorks = {
+  'Lat pulldown': [MusclePart.middleBack],
+  'Pull-up': [MusclePart.middleBack],
+  'Barbell row': [MusclePart.middleBack, MusclePart.lowerBack],
+  'Plank': [MusclePart.obliques],
+  'Hanging leg raise': [MusclePart.obliques],
+};
 
 final Map<String, dynamic> _catalog =
     jsonDecode(sampleCatalogJson) as Map<String, dynamic>;

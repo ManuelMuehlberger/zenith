@@ -102,4 +102,55 @@ void main() {
     expect(contrastOf(ground, ZColors.dark.card), greaterThan(1.2));
     expectTextsRead(tester, find.byType(MuscleRow));
   });
+
+  testWidgets('a part says its muscle, without a tap it is no button', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    const reps = VolumeAmount(
+      value: 62,
+      usual: UsualRange(40, 56),
+      verdict: UsualVerdict.more,
+    );
+    var taps = 0;
+    await pumpZ(
+      tester,
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          PartRow(
+            name: 'Front',
+            spoken: 'Front shoulders',
+            muscle: Muscle.shoulders,
+            reps: reps,
+            max: 100,
+            selected: true,
+            onTap: () => taps++,
+          ),
+          const PartRow(
+            name: 'Your own exercises',
+            spoken: 'Your own exercises',
+            muscle: Muscle.back,
+            reps: reps,
+            max: 100,
+          ),
+        ],
+      ),
+    );
+
+    expect(find.text('Front'), findsOneWidget);
+    const label =
+        'Front shoulders, 62 reps, more than usual, part of shoulders';
+    expect(
+      tester.getSemantics(find.bySemanticsLabel(label)),
+      isSemantics(isButton: true, isSelected: true),
+    );
+    expect(
+      tester.getSemantics(find.bySemanticsLabel(RegExp('^Your own exercises'))),
+      isSemantics(isButton: false),
+    );
+    await tester.tap(find.text('Front'));
+    expect(taps, 1);
+    semantics.dispose();
+  });
 }

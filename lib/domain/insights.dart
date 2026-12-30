@@ -78,8 +78,13 @@ class VolumeReport {
     required this.blocks,
     required this.exercises,
     this.muscle,
+    this.part,
     this.period,
     this.muscleBlocks = const {},
+    this.byPart = const {},
+    this.partBlocks = const {},
+    this.ownByMuscle = const {},
+    this.ownBlocks = const {},
   });
   final VolumeUnit unit;
 
@@ -89,6 +94,9 @@ class VolumeReport {
 
   /// The filter. Null means all muscles, where each set counts once.
   final Muscle? muscle;
+
+  /// The filter within [muscle]. Null means the whole muscle.
+  final MusclePart? part;
   final VolumeAmount total;
 
   /// Always all eleven groups, whatever the filter is.
@@ -100,6 +108,16 @@ class VolumeReport {
 
   /// The same blocks for each of the eleven groups, also in amounts a week.
   final Map<Muscle, List<double>> muscleBlocks;
+
+  /// Every part of the split muscles, whatever the filter is. With
+  /// [ownByMuscle] the parts of a muscle add up to it.
+  final Map<MusclePart, VolumeAmount> byPart;
+  final Map<MusclePart, List<double>> partBlocks;
+
+  /// What the exercises without a part add to a split muscle, only for muscles
+  /// where there are any in the shown time or the usual amount.
+  final Map<Muscle, VolumeAmount> ownByMuscle;
+  final Map<Muscle, List<double>> ownBlocks;
 
   /// Where a graph over a long time starts: at the first block with any muscle
   /// trained, so that empty ones from before the history are left out, but never

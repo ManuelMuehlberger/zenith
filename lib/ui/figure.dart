@@ -16,7 +16,7 @@ import 'press.dart';
 enum MuscleTone { none, light, medium, strong, main, helper }
 
 /// Tones from amounts: share of the largest value, limits 0.35 and 0.8.
-Map<Muscle, MuscleTone> tonesFor(Map<Muscle, double> amounts) {
+Map<K, MuscleTone> tonesFor<K>(Map<K, double> amounts) {
   var largest = 0.0;
   for (final amount in amounts.values) {
     if (amount > largest) largest = amount;
@@ -76,7 +76,8 @@ void paintFigure(
 }
 
 /// Fits its box, view box 180 × 392. With [onTap] every muscle is a button.
-/// A change of [side] turns the figure, a change of [tones] fades.
+/// A change of [side] turns the figure, a change of [tones] fades. A muscle
+/// with any part in [partTones] is painted part by part.
 class BodyFigure extends StatefulWidget {
   const BodyFigure({
     required this.shape,
@@ -87,6 +88,9 @@ class BodyFigure extends StatefulWidget {
     this.onDark = false,
     this.fills = const {},
     this.values = const {},
+    this.partTones = const {},
+    this.selectedPart,
+    this.onTapPart,
     required this.semanticLabel,
     super.key,
   });
@@ -103,6 +107,15 @@ class BodyFigure extends StatefulWidget {
 
   /// What a screen reader says of a muscle, instead of its tone.
   final Map<Muscle, String> values;
+
+  /// Tones of parts. Those of a split muscle that are missing are not worked.
+  final Map<MusclePart, MuscleTone> partTones;
+
+  /// Outlined instead of [selected].
+  final MusclePart? selectedPart;
+
+  /// A tap on a part of the [selected] muscle. Other taps go to [onTap].
+  final ValueChanged<MusclePart>? onTapPart;
 
   @override
   State<BodyFigure> createState() => _BodyFigureState();
@@ -129,8 +142,9 @@ class _BodyFigureState extends State<BodyFigure> with TickerProviderStateMixin {
 
   FigureGeometry get _geometry => FigureGeometry.of(widget.shape, widget.side);
 
-  /// The fills in the order of [Muscle], then the glows in the same order, so
-  /// that both fade together.
+  /// The fills in the order of [Muscle], then the glows in the same order,
+  /// then the fills of the parts in the order of [MusclePart], so that all fade
+  /// together.
   static List<Color> _colorsOf(BodyFigure figure, FigureTones palette) => [
     for (final muscle in Muscle.values)
       figure.fills[muscle] ??
@@ -143,6 +157,12 @@ class _BodyFigureState extends State<BodyFigure> with TickerProviderStateMixin {
       figure.onDark && figure.tones[muscle] == MuscleTone.main
           ? FigurePalette.glowOnDark
           : FigurePalette.glowOnDark.withAlpha(0),
+    for (final part in MusclePart.values)
+      figureFill(
+        figure.partTones[part] ?? MuscleTone.none,
+        onDark: figure.onDark,
+        palette: palette,
+      ),
   ];
 
   List<Color> get _colors => _fade.isCompleted
@@ -208,7 +228,9 @@ class _BodyFigureState extends State<BodyFigure> with TickerProviderStateMixin {
           painter: _FigurePainter(
             geometry: _geometry,
             colors: _colors,
+            split: {for (final part in widget.partTones.keys) part.muscle},
             selected: widget.selected,
+            selectedPart: widget.selectedPart,
             outline: widget.onDark ? context.z.onNight : context.z.ink,
             onDark: widget.onDark,
             palette: _palette,
@@ -273,6 +295,17 @@ class _BodyFigureState extends State<BodyFigure> with TickerProviderStateMixin {
     );
   }
 
+  /// A tap on the drawing, at [point] of the view box.
+  void _tapAt(Offset point, double reach) {
+    final muscle = _geometry.muscleAt(point, reach);
+    if (muscle == null) return;
+    final part = muscle == widget.selected && widget.onTapPart != null
+        ? _geometry.partAt(point, muscle)
+        : null;
+    if (part != null) return widget.onTapPart!(part);
+    widget.onTap!(muscle);
+  }
+
   Widget _tappable(BuildContext context, BoxConstraints constraints) {
     final size = constraints.biggest;
     final fit = _Fit(size);
@@ -290,13 +323,8 @@ class _BodyFigureState extends State<BodyFigure> with TickerProviderStateMixin {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             excludeFromSemantics: true,
-            onTapUp: (details) {
-              final muscle = _geometry.muscleAt(
-                fit.toView(details.localPosition),
-                _reach / fit.scale,
-              );
-              if (muscle != null) widget.onTap!(muscle);
-            },
+            onTapUp: (details) =>
+                _tapAt(fit.toView(details.localPosition), _reach / fit.scale),
             child: _drawing(context),
           ),
         ),
@@ -383,7 +411,9 @@ class _FigurePainter extends CustomPainter {
   const _FigurePainter({
     required this.geometry,
     required this.colors,
+    required this.split,
     required this.selected,
+    required this.selectedPart,
     required this.outline,
     required this.onDark,
     required this.palette,
@@ -391,7 +421,11 @@ class _FigurePainter extends CustomPainter {
   final FigureTones palette;
   final FigureGeometry geometry;
   final List<Color> colors;
+
+  /// The muscles painted part by part.
+  final Set<Muscle> split;
   final Muscle? selected;
+  final MusclePart? selectedPart;
   final Color outline;
   final bool onDark;
 
@@ -420,9 +454,10 @@ class _FigurePainter extends CustomPainter {
       );
     }
     for (final MapEntry(key: muscle, value: path) in geometry.muscles.entries) {
+      if (split.contains(muscle) && _paintParts(canvas, muscle)) continue;
       canvas.drawPath(path, Paint()..color = colors[muscle.index]);
     }
-    final chosen = geometry.muscles[selected];
+    final chosen = geometry.parts[selectedPart] ?? geometry.muscles[selected];
     if (chosen == null) return;
     canvas.drawPath(
       chosen,
@@ -434,10 +469,24 @@ class _FigurePainter extends CustomPainter {
     );
   }
 
+  /// Whether this side has parts of [muscle] to paint.
+  bool _paintParts(Canvas canvas, Muscle muscle) {
+    var painted = false;
+    for (final MapEntry(key: part, value: path) in geometry.parts.entries) {
+      if (part.muscle != muscle) continue;
+      final color = colors[2 * Muscle.values.length + part.index];
+      canvas.drawPath(path, Paint()..color = color);
+      painted = true;
+    }
+    return painted;
+  }
+
   @override
   bool shouldRepaint(_FigurePainter old) =>
       geometry != old.geometry ||
+      !setEquals(split, old.split) ||
       selected != old.selected ||
+      selectedPart != old.selectedPart ||
       outline != old.outline ||
       onDark != old.onDark ||
       palette != old.palette ||

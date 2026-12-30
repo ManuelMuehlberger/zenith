@@ -124,4 +124,27 @@ void main() {
     expect(front, isNotEmpty);
     expect(front, back);
   });
+
+  test('every shape of a split muscle belongs to one part', () {
+    for (final MapEntry(key: (shape, side), value: data)
+        in figureData.entries) {
+      for (final muscle in data.muscles.keys) {
+        final numbers = [
+          for (final MapEntry(key: part, value: shapes) in data.parts.entries)
+            if (part.muscle == muscle) ...shapes,
+        ]..sort();
+        final count = _dart(data.muscles[muscle]!).length;
+        expect(
+          numbers,
+          MusclePart.of(muscle).isEmpty
+              ? isEmpty
+              : List.generate(count, (i) => i),
+          reason: '${shape.name} ${side.name} ${muscle.name}',
+        );
+      }
+    }
+    expect({
+      for (final data in figureData.values) ...data.parts.keys,
+    }, MusclePart.values.toSet());
+  });
 }

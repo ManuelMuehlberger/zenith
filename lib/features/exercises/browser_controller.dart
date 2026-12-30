@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../domain/exercise.dart';
 import '../../domain/muscle.dart';
+import '../../domain/similarity.dart';
 import '../../domain/stores.dart';
 
 /// The one selected chip: a muscle, cardio, or neither for "All".
@@ -9,6 +10,10 @@ typedef MuscleChip = ({Muscle? muscle, bool cardio});
 
 const MuscleChip allChip = (muscle: null, cardio: false);
 const MuscleChip cardioChip = (muscle: null, cardio: true);
+
+/// Exercises of the list under one [title], which the list of a search and of
+/// a filter does not have.
+typedef ExerciseSection = ({String? title, List<ExerciseInfo> exercises});
 
 /// Search text, filters and chosen exercises of the list.
 class BrowserController extends ChangeNotifier {
@@ -61,6 +66,38 @@ class BrowserController extends ChangeNotifier {
       _text.trim().isEmpty &&
       _equipment == null &&
       _chip == allChip;
+
+  /// The [hits] as they are shown. What replaces an exercise with a part comes
+  /// in groups, the same part first.
+  List<ExerciseSection> get sections {
+    if (!isRanked) return [(title: null, exercises: _hits)];
+    final replaced = store.byId(replacing!);
+    final part = replaced?.part;
+    if (replaced == null || part == null) {
+      return [(title: 'Closest to ${replaced?.name ?? ''}', exercises: _hits)];
+    }
+    final groups = groupedByPart(replaced, _hits);
+    // As in "Other shoulder exercises".
+    final muscle = part.muscle == Muscle.shoulders
+        ? 'shoulder'
+        : part.muscle.label.toLowerCase();
+    // "Other" would have nothing to refer to without the first group.
+    final sameMuscle = groups.samePart.isEmpty
+        ? '${muscle[0].toUpperCase()}${muscle.substring(1)} exercises'
+        : 'Other $muscle exercises';
+    final sections = [
+      (
+        title: 'Also for the ${part.label.toLowerCase()}',
+        exercises: groups.samePart,
+      ),
+      (title: sameMuscle, exercises: groups.sameMuscle),
+      (title: 'Others', exercises: groups.others),
+    ];
+    return [
+      for (final section in sections)
+        if (section.exercises.isNotEmpty) section,
+    ];
+  }
 
   List<ExerciseInfo> _search() => isRanked
       ? [

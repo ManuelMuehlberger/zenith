@@ -83,7 +83,7 @@ class VolumeExercises extends StatelessWidget {
               Semantics(
                 header: true,
                 child: Text(
-                  report.muscle?.label ?? 'Exercises',
+                  report.part?.label ?? report.muscle?.label ?? 'Exercises',
                   style: ZText.label,
                 ),
               ),

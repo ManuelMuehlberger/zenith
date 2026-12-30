@@ -77,4 +77,75 @@ void main() {
 
     expectTextsRead(tester, find.byType(MuscleCard));
   });
+
+  const pulldown = MuscleCard(
+    main: Muscle.back,
+    helpers: [Muscle.biceps],
+    parts: {Muscle.back: MusclePart.lats},
+    alsoWorks: [MusclePart.middleBack],
+    shape: FigureShape.male,
+  );
+
+  testWidgets('names the part, then the muscle and what else works', (
+    tester,
+  ) async {
+    await pumpZ(tester, pulldown);
+
+    expect(find.text('Lats'), findsOneWidget);
+    expect(find.text('Back, with middle back and biceps'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(
+        'Lats: Main. Also Middle back. Biceps: Helps, counts half',
+      ),
+      findsOneWidget,
+    );
+    final figure = tester.widget<BodyFigure>(find.byType(BodyFigure).first);
+    expect(figure.partTones, {
+      MusclePart.middleBack: MuscleTone.helper,
+      MusclePart.lats: MuscleTone.main,
+    });
+    await expectFitsLargeText(
+      tester,
+      const SingleChildScrollView(child: pulldown),
+    );
+  });
+
+  testWidgets('a helping muscle is named by its part', (tester) async {
+    await pumpZ(
+      tester,
+      const MuscleCard(
+        main: Muscle.glutes,
+        helpers: [Muscle.back],
+        parts: {Muscle.back: MusclePart.lowerBack},
+        shape: FigureShape.female,
+      ),
+    );
+
+    expect(find.text('Glutes'), findsOneWidget);
+    expect(find.text('with lower back'), findsOneWidget);
+  });
+
+  testWidgets('the upper chest lights the rest of the chest', (tester) async {
+    await pumpZ(
+      tester,
+      const MuscleCard(
+        main: Muscle.chest,
+        helpers: [Muscle.shoulders],
+        parts: {
+          Muscle.chest: MusclePart.upperChest,
+          Muscle.shoulders: MusclePart.frontShoulders,
+        },
+        shape: FigureShape.male,
+      ),
+    );
+
+    expect(find.text('Upper chest'), findsOneWidget);
+    expect(find.text('Chest, with front shoulders'), findsOneWidget);
+    final figure = tester.widget<BodyFigure>(find.byType(BodyFigure).first);
+    expect(figure.partTones, {
+      MusclePart.chest: MuscleTone.helper,
+      MusclePart.frontShoulders: MuscleTone.helper,
+      MusclePart.upperChest: MuscleTone.main,
+    });
+  });
 }

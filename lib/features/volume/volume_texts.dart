@@ -28,6 +28,7 @@ class VolumeTexts {
     double value, {
     required Timeframe frame,
     Muscle? muscle,
+    MusclePart? part,
     String? week,
     DateTime? since,
   }) {
@@ -42,7 +43,8 @@ class VolumeTexts {
         (all
             ? (since == null ? 'since the start' : sinceMonthText(since))
             : 'last ${frame.label}');
-    return '${muscle == null ? '' : '${muscle.label}, '}$noun$each, $span';
+    final name = part?.label ?? muscle?.label;
+    return '${name == null ? '' : '$name, '}$noun$each, $span';
   }
 
   /// How the amount compares. Six months have no usual amount and name their
