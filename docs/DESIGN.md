@@ -138,7 +138,7 @@ Archivo, one variable font, bundled with the app. "Wide" is width 118 at weight 
 - **TY4** Names wrap to two lines, then end with "…", in the half-width tiles on Home to three. Numbers and units never wrap or get cut. When space is short, the name gives way.
 - **TY5** Page titles and names are sentence case. Nothing is all caps.
 
-**Large text.** The system text size is respected up to 200%.
+**Large text.** The system text size is respected up to 200%. Above that the text of the whole app stays at 200%, also in sheets, notes and dialogs.
 
 - **TY6** `number` and `title` grow to 130% at most, everything else to 200%.
 - **TY7** From 130% on, half-width tiles stack to full width, and a row's value moves below its name. `hasLargeText` in `lib/ui/text_scale.dart` tells it. Do not measure a large size: Android enlarges it less than the setting, and from 100 on not at all.

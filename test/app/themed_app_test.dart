@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,6 +29,34 @@ Future<void> _show(
 }
 
 void main() {
+  for (final (set, shown) in const [(1.3, 1.3), (1.95, 1.95), (3.1, 2.0)]) {
+    testWidgets('a text size of $set shows as $shown, also over the page', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = set;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await _show(tester, Appearance.light, Brightness.light);
+      double scaleAt(Finder finder) =>
+          MediaQuery.textScalerOf(tester.element(finder)).scale(10) / 10;
+      final page = tester.element(find.byKey(_page));
+
+      expect(scaleAt(find.byKey(_page)), closeTo(shown, 0.001));
+      unawaited(
+        showDialog<void>(context: page, builder: (_) => const Text('dialog')),
+      );
+      unawaited(
+        showModalBottomSheet<void>(
+          context: page,
+          builder: (_) => const Text('sheet'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(scaleAt(find.text('dialog')), closeTo(shown, 0.001));
+      expect(scaleAt(find.text('sheet')), closeTo(shown, 0.001));
+    });
+  }
+
   for (final (appearance, phone, expected) in const [
     (Appearance.automatic, Brightness.light, Brightness.light),
     (Appearance.automatic, Brightness.dark, Brightness.dark),
