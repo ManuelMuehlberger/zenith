@@ -29,4 +29,22 @@ void main() {
     expect(chosen, [0, 20]);
     semantics.dispose();
   });
+
+  for (final dark in [false, true]) {
+    testWidgets('leaves the sentence out with very large text, dark $dark', (
+      tester,
+    ) async {
+      final card = Material(
+        child: LighterCard(offer: (days: 121, percent: 10), onChoose: (_) {}),
+      );
+      await pumpZ(tester, card, textScale: 1.5, dark: dark);
+      expect(find.text('You last worked out 4 months ago.'), findsOneWidget);
+
+      await pumpZ(tester, card, textScale: 2, dark: dark);
+      expect(find.text('You last worked out 4 months ago.'), findsNothing);
+      expect(find.text('Start lighter?'), findsOneWidget);
+      expect(find.text('10% less'), findsOneWidget);
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+    });
+  }
 }

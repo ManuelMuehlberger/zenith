@@ -84,3 +84,10 @@ A figure shows how an exercise is done on its machine, locks included, for examp
 - Perceived exertion of a finished workout, or of a set (user testing round 1, point 18).
 - Widgets for the home screen (user testing round 1, point 33). The weekly goal, the next workout and the calendar are the first candidates.
 - One answer to "am I getting stronger" across the finish page, Insights, Strength and the exercise page. Needs research first.
+- **Holds in seconds (user testing round 3, W1)**. Plank and L-Sit are logged as reps. A third kind of set beside strength and cardio: a time to hold, with or without weight, that counts up or down on the card. It touches plans, sets, volume, new bests, the exercise list and own exercises.
+- **Help from a band (round 3, W2)**. A band on pull-ups cannot be noted. It could be weight that helps, as on the assisted machines, or a word on the set.
+- **More cardio (round 3, W3 and W4)**. The list has only ball slams, a rowing machine and a bike. Running, walking, stairs and jump rope are missing, and distance with them: one more field beside time and level, with a pace.
+- **Reps for each side (round 3, W5)**. One-sided exercises should say "each side" at the number. The exercise list needs to know which ones are.
+- **A failed set (round 3, W6)**. Reps start at 1, so a failed attempt can only be left open.
+- **Better order in "Switch out for" (round 3, I3)**. For the bench press seven barbell variants come first. When the bench or the bar is taken, a dumbbell or machine press helps more: one of each kind of equipment first.
+- **Goals after a single heavy set (round 3, I4 and I5)**. After 205 lb × 1 the goal says 205 lb × 10, and planned lighter sets that were not logged come back as copies of the heavy one. The goal should be something that was done or can be done.
