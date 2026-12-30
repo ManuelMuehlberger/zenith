@@ -152,6 +152,18 @@ void main() {
       bundled['incline-dumbbell-press']!.parts[Muscle.shoulders],
       MusclePart.frontShoulders,
     );
+    // A pull takes the rear of the shoulders along, a dip the front.
+    for (final slug in ['pull-up', 'barbell-row']) {
+      expect(
+        bundled[slug]!.parts[Muscle.shoulders],
+        MusclePart.rearShoulders,
+        reason: slug,
+      );
+    }
+    expect(
+      bundled['bar-dip']!.parts[Muscle.shoulders],
+      MusclePart.frontShoulders,
+    );
     expect(bundled['pull-up']!.alsoWorks, [MusclePart.middleBack]);
     expect(bundled['dumbbell-shrug']!.alsoWorks, isEmpty);
     expect(bundled['incline-bench-press']!.alsoWorks, isEmpty);

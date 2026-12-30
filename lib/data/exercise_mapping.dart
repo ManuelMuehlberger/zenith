@@ -81,11 +81,14 @@ const Map<String, MusclePart> _partOfExercise = {
 const _worksToo = 0.5;
 
 /// The part of [muscle] that [exercise] works most, null where the muscle is
-/// not split.
-MusclePart? _partOf(Exercise exercise, Muscle muscle) {
+/// not split. A pull for the back takes the rear of the shoulders along where
+/// the data only says shoulders.
+MusclePart? _partOf(Exercise exercise, Muscle muscle, {Muscle? main}) {
   final known = _partOfExercise[exercise.slug];
   if (known?.muscle == muscle) return known;
-  var best = _usualPart[muscle];
+  var best = main == Muscle.back && muscle == Muscle.shoulders
+      ? MusclePart.rearShoulders
+      : _usualPart[muscle];
   var most = 0.0;
   for (final MapEntry(key: name, value: part) in _partByName.entries) {
     final activation = exercise.muscleActivation[name] ?? 0;
@@ -98,10 +101,15 @@ MusclePart? _partOf(Exercise exercise, Muscle muscle) {
 }
 
 /// The parts of [muscles]. Own exercises have none.
-Map<Muscle, MusclePart> _partsOf(Exercise exercise, Iterable<Muscle?> muscles) {
+Map<Muscle, MusclePart> _partsOf(
+  Exercise exercise, {
+  required Muscle? main,
+  required Iterable<Muscle> helpers,
+}) {
   if (exercise.isCustom || exercise.muscleActivation.isEmpty) return const {};
   return Map.unmodifiable({
-    for (final muscle in muscles.nonNulls) muscle: ?_partOf(exercise, muscle),
+    for (final muscle in [?main, ...helpers])
+      muscle: ?_partOf(exercise, muscle, main: main),
   });
 }
 
@@ -151,7 +159,7 @@ ExerciseInfo exerciseInfoOf(
   final helpers = helpersOf(main, exercise.secondaryMuscleGroups);
   final parts = cardio
       ? const <Muscle, MusclePart>{}
-      : _partsOf(exercise, [main, ...helpers]);
+      : _partsOf(exercise, main: main, helpers: helpers);
   return ExerciseInfo(
     id: exercise.slug,
     name: exercise.name,
