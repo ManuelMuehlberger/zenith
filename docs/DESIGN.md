@@ -25,6 +25,7 @@ Rules have codes (CO1, CH3, …) so that packages and reviews can refer to them.
 - **PR4** No filler text. A line stays only if it changes what the user does or knows. No motivational phrases, no explanations of the interface.
 - **PR5** One look on iOS and Android. Only back gesture, scroll physics, text selection, share sheet and file picker follow the platform.
 - **PR6** Phone only, portrait only. Light and dark, by the phone or as chosen in Profile. Every colour is used by role.
+- **PR7** The same job looks and works the same everywhere. Before drawing something new, look for the component that already does that job on another page, and use it in the same place and size. A new component is made only when none fits, goes into `lib/ui`, and is then used by every page with that job. One exception: a setting never shares its control with a picker of the running workout.
 
 ## 2. Colour
 
@@ -175,7 +176,7 @@ Archivo, one variable font, bundled with the app. "Wide" is width 118 at weight 
 
 ## 5. Components
 
-Screens are built from these components. A screen must not draw its own button, sheet, chip, field, row or note.
+Screens are built from these components. A screen must not draw its own button, sheet, chip, field, row or note. See PR7.
 
 ### Buttons
 
