@@ -41,7 +41,7 @@ From the first real workouts after a long break, on 30 December, with version 14
 | **11** | Finer muscle groups, such as lats, lower back and upper chest | Chosen after sketches: Volume, the exercise page and "Switch out for" name the part. In the list of exercises a picture for each part opens under the chips. Done |
 | **12** | The small bar of a running workout is easy to overlook | Chosen: the colour of its cover fades inside the bar and at the top of the open page. Done |
 | **13** | Plates, highest level and other important settings belong into the first start | Sketch |
-| **14** | "Switch out for": Dumbbell Curl is only tenth for the bicep curl machine. The order learns from switches already, but curls are equal before that and the alphabet decides | Ideas first |
+| **14** | "Switch out for": Dumbbell Curl is only tenth for the bicep curl machine. The order learns from switches already, but curls are equal before that and the alphabet decided | A similar name counts a little, and the kinds of equipment take turns: Dumbbell Curl is fourth now. Built, waiting for a look at the lists |
 | **15** | Strength says "-3%, weaker" after a break, where Volume says "No comparison yet" | Proposal |
 
 ## Round 3, December 2026
