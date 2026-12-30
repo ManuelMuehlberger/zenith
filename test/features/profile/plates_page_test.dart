@@ -41,6 +41,14 @@ void main() {
       tester.widget<PlateFace>(find.byType(PlateFace).first).colours,
       PlateColours.competition,
     );
+    expect(
+      tester.widget<PlateColourChoice>(find.byType(PlateColourChoice)).selected,
+      PlateColours.competition,
+    );
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Competition')),
+      isSemantics(isButton: true, isSelected: true),
+    );
   });
 
   testWidgets('switches a size off and on again', (tester) async {
