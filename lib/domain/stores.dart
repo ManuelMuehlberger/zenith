@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'appearance.dart';
+import 'backup_contents.dart';
 import 'exercise.dart';
 import 'history.dart';
 import 'insights.dart';
@@ -303,11 +304,43 @@ abstract interface class HealthStore implements Listenable {
   Future<bool> openSettings();
 }
 
-enum BackupResult { done, cancelled, notABackup, tooNew, failed }
+enum BackupResult {
+  done,
+  cancelled,
+  notABackup,
+  tooNew,
+
+  /// Not while a workout runs, as it would be gone.
+  running,
+  failed,
+}
 
 abstract interface class BackupStore {
   Future<BackupResult> save();
+
+  /// Lets a backup be picked and replaces everything with it.
   Future<BackupResult> restore();
+
+  /// Lets a backup be picked and compares it with the data here. Nothing is
+  /// changed yet. There is a backup if the result is [BackupResult.done]. It
+  /// has to be closed.
+  Future<({BackupResult result, OpenBackup? backup})> open();
+}
+
+/// A picked backup.
+abstract interface class OpenBackup {
+  BackupContents get contents;
+
+  /// Adds what is not here yet, also while a workout runs. Null if the data
+  /// has changed since it was compared: then nothing was added, and [contents]
+  /// is new. Throws if it fails, and everything is as it was.
+  Future<Undo?> add();
+
+  /// Replaces everything with it. Not while a workout runs.
+  Future<BackupResult> replace();
+
+  /// Removes the copy of the picked file.
+  Future<void> close();
 }
 
 /// What belongs to this phone and not to the data. It is in no backup.

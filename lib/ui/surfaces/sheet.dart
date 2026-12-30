@@ -5,7 +5,7 @@ ModalBottomSheetRoute<Object?>? _openSheet;
 /// Opens a bottom sheet with grabber, title and content. Closes with a tap
 /// outside, a swipe down, the back gesture, or by popping. A sheet opened from
 /// a sheet replaces it. [bottom] stays in place while the content scrolls.
-/// [titleEnd] stands at the right of the title. Without [scrolls] the content
+/// [above] is a soft line over the title, [titleEnd] stands at its right. Without [scrolls] the content
 /// gets the whole width and the height there is, and scrolls on its own.
 Future<T?> showZSheet<T>(
   BuildContext context, {
@@ -13,6 +13,7 @@ Future<T?> showZSheet<T>(
   required WidgetBuilder builder,
   WidgetBuilder? bottom,
   WidgetBuilder? titleEnd,
+  String? above,
   bool scrolls = true,
 }) {
   final navigator = Navigator.of(context, rootNavigator: true);
@@ -22,6 +23,7 @@ Future<T?> showZSheet<T>(
       builder: builder,
       bottom: bottom,
       titleEnd: titleEnd,
+      above: above,
       scrolls: scrolls,
     ),
     capturedThemes: InheritedTheme.capture(
@@ -57,8 +59,10 @@ class _Sheet extends StatelessWidget {
     required this.builder,
     required this.bottom,
     required this.titleEnd,
+    required this.above,
     required this.scrolls,
   });
+  final String? above;
   final WidgetBuilder? titleEnd;
   final bool scrolls;
   final String title;
@@ -97,6 +101,14 @@ class _Sheet extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 14),
+              if (above case final above?)
+                Padding(
+                  padding: _sides,
+                  child: Text(
+                    above,
+                    style: ZText.small.copyWith(color: context.z.inkSoft),
+                  ),
+                ),
               Padding(padding: _sides, child: _title()),
               const SizedBox(height: 8),
               Flexible(child: _content()),

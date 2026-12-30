@@ -40,6 +40,9 @@ class FakeDatabaseHelper implements DatabaseHelper {
 
   @override
   Future<String> get databasePath async => databasePathValue;
+
+  @override
+  Future<void> upgradeCopy(String path) => throw UnimplementedError();
 }
 
 void main() {
@@ -100,7 +103,7 @@ void main() {
 
         final service = buildService(
           databaseHelper: databaseHelper,
-          nowProvider: () => DateTime.fromMillisecondsSinceEpoch(1700000000000),
+          nowProvider: () => DateTime(2026, 12, 3, 9, 5),
           shareFiles: (files, {subject}) async {
             sharedFiles = files;
             sharedSubject = subject;
@@ -117,7 +120,7 @@ void main() {
         expect(sharedFiles, hasLength(1));
         expect(
           sharedFiles.single.path.split(Platform.pathSeparator).last,
-          'zenith_backup_1700000000000.db',
+          'zenith_backup_2026-12-03_09-05.db',
         );
         expect(File(sharedFiles.single.path).existsSync(), isFalse);
         expect(databaseHelper.closeCallCount, 1);
