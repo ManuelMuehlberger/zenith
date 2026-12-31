@@ -11,6 +11,7 @@ import 'package:zenith/services/database_safety.dart';
 import 'package:zenith/services/export_import_service.dart';
 import 'package:zenith/services/merge/merge_rows.dart';
 
+import '../../helpers/test_database.dart';
 import 'merge_fixtures.dart';
 
 /// Every row of every table with its place, as text.
@@ -50,7 +51,7 @@ class MergeHarness {
     TestWidgetsFlutterBinding.ensureInitialized();
     if (databaseFactoryOrNull == null) {
       sqfliteFfiInit();
-      databaseFactory = databaseFactoryFfiNoIsolate;
+      databaseFactory = quickDatabaseFactory;
     }
     SharedPreferences.setMockInitialValues({});
     sandbox = Directory.systemTemp.createTempSync('zenith_merge');
