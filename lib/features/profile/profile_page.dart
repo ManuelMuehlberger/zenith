@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
 import '../../app/routes.dart';
+import '../../domain/auto_backup.dart';
+import '../../domain/auto_backup_wording.dart';
 import '../../domain/profile.dart';
 import '../../domain/stores.dart';
 import '../../domain/wording.dart';
@@ -40,6 +42,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final stores = AppScope.of(context);
     if (stores == _stores) return;
     _stores = stores;
+    unawaited(stores.autoBackup?.look());
     _controller?.dispose();
     final navigator = Navigator.of(context);
     _controller = ProfileController(
@@ -153,6 +156,20 @@ class _ProfilePageState extends State<ProfilePage> {
     ],
   );
 
+  String get _privacy {
+    final health = _stores!.health;
+    final server = _stores!.autoBackup?.server;
+    return [
+      if (server == null)
+        'Your data stays on this phone.'
+      else
+        'Your data is on your phones and on $server.',
+      if (health?.isOn ?? false)
+        'Only your body weight is shared with ${health!.name}.',
+      'No ads, no tracking.',
+    ].join(' ');
+  }
+
   List<Widget> _sections(Profile profile) => [
     ProfileHead(
       name: profile.name,
@@ -170,7 +187,19 @@ class _ProfilePageState extends State<ProfilePage> {
             onTap: () => showHealthSheet(context, health),
           ),
         _row('Save a backup', subtitle: _lastBackup, onTap: _save),
-        _row('Restore a backup', onTap: _restore, divider: false),
+        _row(
+          'Restore a backup',
+          onTap: _restore,
+          divider: _stores!.autoBackup != null,
+        ),
+        if (_stores!.autoBackup case final auto?)
+          _row(
+            'Automatic backup',
+            subtitle: autoBackupRowText(auto, _stores!.now()),
+            value: auto.state == AutoBackupState.off ? 'Off' : null,
+            onTap: () => unawaited(Routes.autoBackup(context)),
+            divider: false,
+          ),
       ],
     ),
     SettingsSection(
@@ -183,10 +212,7 @@ class _ProfilePageState extends State<ProfilePage> {
     Padding(
       padding: const EdgeInsets.all(8),
       child: Text(
-        _stores!.health?.isOn ?? false
-            ? 'Your data stays on this phone. Only your body weight is shared '
-                  'with ${_stores!.health!.name}. No ads, no tracking.'
-            : 'Your data stays on this phone. No ads, no tracking.',
+        _privacy,
         style: ZText.small.copyWith(color: context.z.inkSoft),
       ),
     ),
@@ -200,6 +226,7 @@ class _ProfilePageState extends State<ProfilePage> {
       _stores!.health,
       _stores!.phone,
       _stores!.history,
+      _stores!.autoBackup,
     ]),
     builder: (context, _) => ZPage(
       header: const ZHeader(title: 'Profile'),

@@ -13,6 +13,11 @@ import 'sync_phones.dart';
 import 'sync_world.dart';
 import 'worker_harness.dart';
 
+/// How many stories, and which is the first. By hand:
+/// flutter test --dart-define=SEEDS=500 --dart-define=SEED=0 `<this file>`
+const _seeds = int.fromEnvironment('SEEDS', defaultValue: 4);
+const _first = int.fromEnvironment('SEED');
+
 void main() {
   final lab = PhoneLab();
   late SyncWorld world;
@@ -58,6 +63,63 @@ void main() {
       final files = folder.listSync().length;
       for (final engine in engines) {
         expect((await engine.run()).outcome, SyncOutcome.done);
+      }
+      expect(folder.listSync(), hasLength(files));
+    });
+  }
+
+  for (var seed = _first; seed < _first + _seeds; seed++) {
+    test('ended at any moment while somebody writes, seed $seed', () async {
+      final random = Random(seed);
+      world = SyncWorld(lab, seed);
+      final phones = [await world.phone('a'), await world.phone('b')];
+      await setUpProfile(phones.first.phone);
+      final marks = <String>[];
+      Future<void> wait(int most) => Future<void>.delayed(
+        Duration(microseconds: random.nextInt(most * 1000)),
+      );
+      for (var i = 0; i < 15; i++) {
+        final phone = phones[random.nextInt(2)];
+        final worker = workerOf(phone);
+        final run = WorkerEngine(worker, folderPlace(folder)).run();
+        for (var n = random.nextInt(4); n > 0; n--) {
+          await wait(30);
+          await phone.edit();
+        }
+        // It is on the phone once this is over, whatever the worker does.
+        marks.add('mark${marks.length}');
+        await phone.phone.db.insert('WeightEntry', {
+          'id': marks.last,
+          'userDataId': 'me',
+          // A day has one weight, and the edits have their own.
+          'timestamp': DateTime(2000, 1, marks.length).toIso8601String(),
+          'value': 80.5,
+        });
+        if (random.nextBool()) {
+          await wait(60);
+          worker.abandon();
+        }
+        await run;
+        if (phone.isRunning) await phone.edit('finish');
+        world.time = world.time.add(const Duration(days: 1));
+      }
+      for (var i = 0; i < 3; i++) {
+        for (final phone in phones) {
+          final engine = engineOf(phone);
+          final report = await engine.run();
+          if (report.question case final question?) {
+            await engine.run(asked: question, answer: BrakeAnswer.keep);
+          }
+        }
+      }
+      await expectEqual(phones.first, phones.last);
+      for (final phone in phones) {
+        final weights = await phone.phone.db.query('WeightEntry');
+        expect([for (final row in weights) row['id']], containsAll(marks));
+      }
+      final files = folder.listSync().length;
+      for (final phone in phones) {
+        expect((await engineOf(phone).run()).outcome, SyncOutcome.done);
       }
       expect(folder.listSync(), hasLength(files));
     });

@@ -4,6 +4,25 @@ part of '../controls.dart';
 /// name: a large name on a line. title: the answer to a question, on the page.
 enum ZFieldKind { filled, search, name, title }
 
+/// What is typed, for the keyboard. Only words are corrected.
+// policy: allow-public-api one of the choices of [ZTextField].
+enum ZFieldInput {
+  words,
+  address,
+
+  /// A name or a key that is no word.
+  code,
+
+  /// Shown as dots.
+  secret;
+
+  TextInputType? get _keyboard => switch (this) {
+    words => null,
+    address => TextInputType.url,
+    code || secret => TextInputType.visiblePassword,
+  };
+}
+
 /// [label] is read out. [hint] stands in the empty field, else the label.
 class ZTextField extends StatefulWidget {
   const ZTextField({
@@ -16,10 +35,12 @@ class ZTextField extends StatefulWidget {
     this.leading,
     this.onChanged,
     this.bold = false,
+    this.input = ZFieldInput.words,
     super.key,
   });
   final String label;
   final TextEditingController controller;
+  final ZFieldInput input;
   final ZFieldKind kind;
   final String? hint;
   final int maxLines;
@@ -36,6 +57,8 @@ class ZTextField extends StatefulWidget {
 
 class _ZTextFieldState extends State<ZTextField> {
   var _focused = false;
+
+  bool get _isWords => widget.input == ZFieldInput.words;
 
   TextStyle get _style => switch (widget.kind) {
     ZFieldKind.filled ||
@@ -147,6 +170,12 @@ class _ZTextFieldState extends State<ZTextField> {
           maxLines: widget.maxLines,
           maxLength: widget.maxLength,
           onChanged: widget.onChanged,
+          keyboardType: widget.input._keyboard,
+          obscureText: widget.input == ZFieldInput.secret,
+          autocorrect: _isWords,
+          enableSuggestions: _isWords,
+          smartDashesType: _isWords ? null : SmartDashesType.disabled,
+          smartQuotesType: _isWords ? null : SmartQuotesType.disabled,
           scrollPadding: _roomAround(context),
           style: _style.copyWith(color: z.ink),
           decoration: _decoration(z),

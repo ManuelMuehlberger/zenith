@@ -153,6 +153,17 @@ void main() {
     expect(apps.workouts, ['Pull', 'Push']);
   });
 
+  appTest('nothing is set up during a workout', () async {
+    await apps.start(apps.one);
+    await apps.train('Push');
+    final setUp = apps.backup.setUp();
+    await apps.connect(setUp);
+    await apps.stores.session.start(apps.stores.plans.plans.single);
+    expect(await setUp.begin(), JoinEnd.running);
+    await expectNothing(apps.one);
+    expect(apps.files, isEmpty);
+  });
+
   appTest(
     'a server that fails in the last step leaves the phone as it was',
     () async {

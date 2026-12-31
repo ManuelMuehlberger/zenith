@@ -215,6 +215,8 @@ Screens are built from these components. A screen must not draw its own button, 
 - **SH5** **Saving, everywhere:** changing something that exists is stored at once and can be undone. A button "Save" is only on a sheet or page that makes something new (workout, folder, own exercise), or that holds one value until it is confirmed (a name, a set, body weight, workout time, the finish page). Undo is one note after the sheet or page is closed, "Push day changed", which brings back everything as it was when it was opened, and none if nothing differs. This holds for the workout page, an own exercise, Edit profile, the body weight of a past day and the sets and mood of a past workout. A setting that is one tap is undone by tapping back.
 - **SH4** With the keyboard open, the field and the main button stay visible. Taller than 90% of the screen: the content scrolls, the button stays.
 
+- **SH6** Work that takes longer keeps its sheet open: the button says "One moment" and no button can be used until it is done. Closing the sheet does not stop the work, and what came of it is said all the same. A button that still misses something says what ("Enter the address"), and stays off. A problem stands above the buttons in `danger` and is read out.
+
 ### Notes and problems
 
 - **NT1** `showZNote`: black pill above the tab bar or bottom button, also the one of a sheet. With Undo 5 s, otherwise 3.5 s. A new note replaces the old one.
@@ -717,6 +719,14 @@ Pictures: `profile`, `profile-edit`, `achievements`, `start-*`, and their states
   - The one exception: a ready-made workout that was never used and never changed makes way for one of the backup with the same name.
   - After it "214 workouts are back" with Undo. Undo takes out exactly what was added, but not what was changed or used since. All or nothing: if it fails, everything is as before.
   - "Replace everything instead" asks once more and says how many workouts are lost. While a workout runs it says "Finish your workout first" and does nothing.
+- **Automatic backup** (rules in `docs/sync.md`): the last row of "Your data", off at first. Below it is how it is going: "Saved today at 18:32", "Not all saved yet", "Has a question", "Wrong name or password", "Stopped, as a backup was restored". It opens a page.
+  - **Off:** one card says what it does, with "Set up". **On:** a card with the state and "Save now", then "Phones" with the time each one last saved, and "More" with "Earlier days", "Server", "Go back to before joining" and "Turn off". Turning off needs no question, as nothing is lost.
+  - **Setting up** is one sheet after the other: the server, then either a password for the data and the recovery key, or what joining would do. That one says how many workouts come, what goes to the server, what is not the same on both and that the server counts there, and that a copy is kept. Nothing is changed before its button.
+  - **A question** ("12 workouts were deleted") is a card above the state, with "Keep them" as the orange button and "Delete them" in `danger`. It stays until it is answered and never pops up.
+  - **Nothing pops up at all.** What came from another phone appears only on a main tab or this page, with nothing above it and nobody typing, and never during a workout.
+  - **What is not safe is said:** data without a password, a way to the server without encryption, files that cannot be read. The last line says that it is a trial and to save a backup now and then.
+  - While it is on, the line at the end of Profile says "Your data is on your phones and on cloud.example." instead of "Your data stays on this phone."
+  - "Replace everything" of a restored backup says that the automatic backup stops.
 - **Health app:** "Apple Health" or "Health Connect" is the first row of "Your data", with "On" or "Off", and is off at first. It is hidden on a phone without one and before iOS 15.4. The sheet says what goes where or what is not allowed, and has one button to switch both directions on.
   - Only the body weight is read and written. New weights are read when the app starts and when it comes to the front, not in the background. One entered in Zenith is written at once.
   - One weight a day is shown. The one entered in Zenith counts, otherwise the last one of the day. Entries of other apps are never changed.

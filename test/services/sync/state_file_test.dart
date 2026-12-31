@@ -172,7 +172,9 @@ void main() {
     expect(zeros.length, lessThan(StateFile.mostBytes));
     expect(
       () => StateFile.decode(_name, _made(_head, zeros)),
-      throwsA(isA<BadFile>()),
+      throwsA(
+        isA<BadFile>().having((error) => error.reason, 'why', 'unpacked'),
+      ),
     );
   });
 

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/auto_backup.dart';
 import '../../domain/backup_wording.dart';
 import '../../domain/stores.dart';
 import '../../ui/controls.dart';
@@ -17,7 +18,11 @@ final _running = Expando<bool>();
 bool backupRunning(BackupStore store) => _running[store] ?? false;
 
 /// One at a time, [action] says itself what came of it.
-Future<void> _alone(BackupStore store, Future<void> Function() action) async {
+// policy: allow-public-api also what the automatic backup does.
+Future<void> oneAtATime(
+  BackupStore store,
+  Future<void> Function() action,
+) async {
   if (backupRunning(store)) return;
   _running[store] = true;
   try {
@@ -28,7 +33,7 @@ Future<void> _alone(BackupStore store, Future<void> Function() action) async {
 }
 
 Future<void> saveBackup(BackupStore store, NavigatorState navigator) =>
-    _alone(store, () async {
+    oneAtATime(store, () async {
       var result = BackupResult.failed;
       try {
         result = await store.save();
@@ -46,19 +51,30 @@ Future<void> saveBackup(BackupStore store, NavigatorState navigator) =>
 /// Lets a backup be picked, says what it would bring, and adds it to the data
 /// or replaces everything with it.
 Future<void> restoreBackup(AppStores stores, NavigatorState navigator) =>
-    _alone(stores.backup, () async {
-      OpenBackup? backup;
-      try {
-        final opened = await stores.backup.open();
-        backup = opened.backup;
-        if (backup == null) return _sayRestored(navigator, opened.result);
-        await _ask(backup, stores, navigator);
-      } catch (_) {
-        _sayRestored(navigator, BackupResult.failed);
-      } finally {
-        await backup?.close();
-      }
-    });
+    oneAtATime(
+      stores.backup,
+      () => askAboutBackup(stores, navigator, stores.backup.open),
+    );
+
+/// The rest of [restoreBackup] with the backup that [open] gives.
+// policy: allow-public-api an earlier day of the automatic backup.
+Future<void> askAboutBackup(
+  AppStores stores,
+  NavigatorState navigator,
+  Future<({BackupResult result, OpenBackup? backup})> Function() open,
+) async {
+  OpenBackup? backup;
+  try {
+    final opened = await open();
+    backup = opened.backup;
+    if (backup == null) return _sayRestored(navigator, opened.result);
+    await _ask(backup, stores, navigator);
+  } catch (_) {
+    _sayRestored(navigator, BackupResult.failed);
+  } finally {
+    await backup?.close();
+  }
+}
 
 /// Until there is an answer. The sheet comes back after "Back", and with new
 /// numbers if the data changed while it was open.
@@ -94,7 +110,11 @@ Future<void> _ask(
         }
         if (!contents.isPhoneEmpty) {
           if (!context.mounted) return;
-          final isSure = await showReplaceSheet(context, contents);
+          final isSure = await showReplaceSheet(
+            context,
+            contents,
+            stopsSaving: stores.autoBackup?.state == AutoBackupState.on,
+          );
           if (!isSure) continue;
         }
         return _sayRestored(

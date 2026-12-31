@@ -32,6 +32,7 @@ switches the data and opens every page and the component gallery.
 - [docs/roadmap.md](docs/roadmap.md): what comes later, for example health sync
 - [docs/user_testing.md](docs/user_testing.md): what people said in tests, and what became of it
 - [docs/database_schema.md](docs/database_schema.md): the database and its upgrades
+- [docs/sync.md](docs/sync.md): the automatic backup and sync, its safety rules and what is weak
 
 ## Pictures
 

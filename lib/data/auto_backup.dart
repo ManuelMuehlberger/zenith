@@ -415,14 +415,14 @@ class StoredAutoBackup extends ChangeNotifier implements AutoBackupStore {
       await _take(report);
     } on PlaceError catch (error) {
       await _stop(issueOf(error.problem));
+      if (error.problem == PlaceProblem.offline) _tryLater();
     } on SecretsUnavailable {
       final outcome = await SyncEngine.secretsFailed(
         _around,
         isByHand: isByHand,
       );
-      if (outcome == SyncOutcome.noSecrets) {
-        await _stop(AutoBackupIssue.noSecrets);
-      }
+      if (outcome != SyncOutcome.noSecrets) return _tryLater();
+      await _stop(AutoBackupIssue.noSecrets);
     } catch (error) {
       // Its text could hold something personal.
       _logger.severe('A run failed: ${error.runtimeType}');
@@ -451,6 +451,10 @@ class StoredAutoBackup extends ChangeNotifier implements AutoBackupStore {
     await SyncStore.write(db, SyncValue.stopped, issue.name);
   }
 
+  /// Somebody used the app all the time, there is no network, or the phone is
+  /// still locked.
+  void _tryLater() => scheduleMicrotask(() => _soon(between));
+
   Future<void> _take(SyncReport report) async {
     switch (report.outcome) {
       case SyncOutcome.done:
@@ -475,8 +479,7 @@ class StoredAutoBackup extends ChangeNotifier implements AutoBackupStore {
       case SyncOutcome.noSecrets:
         await _stop(AutoBackupIssue.noSecrets);
       case SyncOutcome.unfinished:
-        // Somebody used the app all the time, or the phone is still locked.
-        scheduleMicrotask(() => _soon(between));
+        _tryLater();
       case SyncOutcome.workout:
       case SyncOutcome.off:
         break;

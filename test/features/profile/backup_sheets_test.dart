@@ -30,6 +30,7 @@ Future<void> _open(
   double textScale = 1,
   bool dark = false,
   bool replace = false,
+  bool stopsSaving = false,
 }) async {
   _answer = 'open';
   await pumpZ(
@@ -38,7 +39,7 @@ Future<void> _open(
       builder: (context) => TextButton(
         onPressed: () => unawaited(
           (replace
-                  ? showReplaceSheet(context, backup)
+                  ? showReplaceSheet(context, backup, stopsSaving: stopsSaving)
                   : showBackupSheet(
                       context,
                       backup,
@@ -164,6 +165,18 @@ void main() {
     await tap(tester, 'go');
     await tap(tester, 'Replace everything');
     expect(_answer, isTrue);
+  });
+
+  testWidgets('replacing says that the automatic backup stops', (tester) async {
+    final stops = find.textContaining('The automatic backup stops');
+    await _open(tester, _normal, replace: true);
+    expect(stops, findsNothing);
+    await tap(tester, 'Back');
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await _open(tester, _normal, replace: true, stopsSaving: true);
+    expect(stops, findsOneWidget);
+    await tap(tester, 'Back');
   });
 
   for (final replace in [false, true]) {

@@ -128,6 +128,22 @@ void main() {
     expect(await names(), ['own']);
   });
 
+  test('a transaction that the app ended never says that it counts', () async {
+    final isIn = Completer<void>();
+    final goOn = Completer<void>();
+    final run = worker.transaction((txn) async {
+      await txn.insert('T', {'id': 1, 'name': 'theirs'});
+      isIn.complete();
+      await goOn.future;
+    });
+    final failed = expectLater(run, throwsA(isA<Abandoned>()));
+    await isIn.future;
+    host.abandon();
+    goOn.complete();
+    await failed;
+    expect(await names(), isEmpty);
+  });
+
   test('a transaction that is done is not taken back', () async {
     await worker.transaction((txn) => txn.insert('T', {'id': 1, 'name': 'a'}));
     host.abandon();

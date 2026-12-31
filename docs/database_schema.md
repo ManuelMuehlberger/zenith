@@ -332,6 +332,10 @@ A lookup table for muscle groups.
 | :--- | :--- | :--- | :--- |
 | `name` | String | Primary Key | The name of the muscle group (e.g., 'Chest', 'Quads'). |
 
+### Tables of the automatic backup
+
+`SyncPart`, `SyncShown`, `SyncFile`, `SyncLoss` and `SyncValue` (`lib/services/sync/sync_store.dart`) are not part of a schema version. They are made when a person sets the automatic backup up, removed with "Forget where it was", and never in a backup. A new table or column of the app has to be named in `sync_schema.dart`, or a test fails. See [sync.md](sync.md).
+
 ## Relationships
 
 1.  **UserData to WeightEntry**: One-to-Many.

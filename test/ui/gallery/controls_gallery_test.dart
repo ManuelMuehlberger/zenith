@@ -34,10 +34,9 @@ void main() {
     for (final kind in ZButtonKind.values) {
       expect(find.widgetWithText(ZButton, kind.name), findsOneWidget);
     }
-    expect(
-      tester.widgetList<ZTextField>(find.byType(ZTextField)).map((f) => f.kind),
-      unorderedEquals(ZFieldKind.values),
-    );
+    final fields = tester.widgetList<ZTextField>(find.byType(ZTextField));
+    expect({for (final field in fields) field.kind}, {...ZFieldKind.values});
+    expect(fields.map((field) => field.input), contains(ZFieldInput.secret));
     expect(find.byType(ZMoreButton), findsOneWidget);
     expect(find.byType(ZInfoButton), findsWidgets);
     await expectAccessibleTargets(tester);

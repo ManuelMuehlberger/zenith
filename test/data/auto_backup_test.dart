@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -207,7 +208,8 @@ void main() {
     expect(apps.backup.hasUnsaved, isTrue);
     expect(apps.files, hasLength(1));
 
-    // It tries again by itself.
+    // It tries again by itself, also after a restart.
+    expect(apps.planned, [StoredAutoBackup.between]);
     apps.problem = null;
     await apps.start(apps.one);
     expect(apps.backup.hasUnsaved, isTrue);
@@ -473,8 +475,53 @@ void main() {
     // It can work again after the phone was unlocked.
     await apps.fire();
     expect(apps.backup.issue, isNull);
+    expect(apps.planned, [StoredAutoBackup.between]);
+    apps.one.secrets.isBroken = false;
+    await apps.train('Pull', slug: 'barbell-row');
+    await apps.fire();
+    expect(apps.backup.hasUnsaved, isFalse);
+
+    apps.one.secrets.isBroken = true;
+    await apps.start(apps.one);
     await apps.backup.saveNow();
     expect(apps.backup.issue, AutoBackupIssue.noSecrets);
+  });
+
+  appTest('a run that was ended in the middle goes on later', () async {
+    await apps.start(apps.one);
+    await apps.train('Push');
+    await apps.begin();
+    await apps.train('Pull', slug: 'barbell-row');
+    apps.isQuiet = false;
+    var isEnded = false;
+    bool end() {
+      if (!isEnded) unawaited(apps.backup.rest(() async {}));
+      return isEnded = true;
+    }
+
+    final files = apps.files;
+    apps.backup.addQuietPlace(end);
+    await apps.backup.saveNow();
+    expect(isEnded, isTrue);
+    expect(apps.files, files);
+    expect(apps.planned, [StoredAutoBackup.between]);
+    await apps.fire();
+    expect(apps.files, hasLength(files.length + 1));
+    expect(apps.planned, isEmpty);
+  });
+
+  appTest('a workout that is going on is never touched', () async {
+    await apps.start(apps.one);
+    await apps.train('Push');
+    await apps.begin();
+    await apps.start(apps.two);
+    await apps.train('Pull', slug: 'barbell-row');
+    await apps.join();
+    await apps.stores.session.start(apps.stores.plans.plans.first);
+    expect(await apps.backup.goBack(mayLose: true), GoBackEnd.running);
+    expect(apps.workouts, ['Pull', 'Push']);
+    expect(apps.stores.session.current, isNotNull);
+    expect(apps.backup.state, AutoBackupState.on);
   });
 
   appTest('deleting all data leaves nothing of it', () async {

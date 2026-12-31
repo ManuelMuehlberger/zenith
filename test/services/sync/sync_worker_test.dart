@@ -32,6 +32,14 @@ Future<void> _addAndWait(WorkerTools tools) async {
   });
 }
 
+Future<void> _addAndBreak(WorkerTools tools) async {
+  final db = await tools.around.database();
+  await db.transaction((txn) async {
+    await txn.insert('Gym', {'id': 'half', 'name': 'Half'});
+    await _throwLater(tools);
+  });
+}
+
 Future<(bool, bool)> _look(WorkerTools tools) async {
   final before = tools.around.mayShow();
   await tools.around.onShown!();
@@ -75,6 +83,17 @@ void main() {
     final worker = workerOf(phone);
     await expectLater(worker.run(_throwLater), throwsA(isA<Abandoned>()));
     expect(await worker.run(_count), 5);
+  });
+
+  test('one that breaks leaves no transaction open', () async {
+    await expectLater(
+      workerOf(phone).run(_addAndBreak),
+      throwsA(isA<Abandoned>()),
+    );
+    await phone.phone.db
+        .insert('Gym', {'id': 'mine', 'name': 'Mine'})
+        .timeout(const Duration(seconds: 5));
+    expect(await phone.phone.db.query('Gym', where: "id = 'half'"), isEmpty);
   });
 
   test('abandoned work is taken back and holds up nobody', () async {

@@ -11,7 +11,7 @@ import 'package:zenith/features/profile/profile_page.dart';
 import '../../helpers/redesign_checks.dart';
 
 /// All rows are built at this height, so that each one can be tapped.
-const tallSize = Size(390, 1180);
+const tallSize = Size(390, 1240);
 const smallSize = Size(360, 780);
 
 SampleStores sampleStores([SampleVariant variant = SampleVariant.full]) =>
@@ -190,6 +190,7 @@ AppStores storesWith({
   ProfileStore? profile,
   BackupStore? backup,
   HealthStore? health,
+  AutoBackupStore? autoBackup,
 }) {
   final sample = sampleStores();
   return AppStores(
@@ -202,6 +203,7 @@ AppStores storesWith({
     backup: backup ?? sample.backup,
     health: health,
     phone: sample.phone,
+    autoBackup: autoBackup,
     now: sample.now,
   );
 }
