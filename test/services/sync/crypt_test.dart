@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/services/sync/crypt.dart';
 
@@ -114,6 +116,45 @@ void main() {
     }
     for (final other in [Uint8List(0), bound.sublist(1), key]) {
       expect(crypt.open(key, sealed, other), isNull);
+    }
+  });
+
+  test('fails if the phone cannot do it, and is not taken for a wrong '
+      'password', () {
+    expect(
+      // More than Argon2id knows, so that no phone tries.
+      crypt.stretch(key, Uint8List(16), memory: 1 << 33, rounds: 1),
+      throwsA(isA<CryptFailed>()),
+    );
+  });
+
+  test('takes no key or salt of another length', () {
+    // The library would read what is behind it.
+    for (final length in [0, 31, 33]) {
+      final other = Uint8List(length);
+      expect(() => crypt.seal(other, key, bound), throwsArgumentError);
+      expect(
+        () => crypt.open(other, Uint8List(99), bound),
+        throwsArgumentError,
+      );
+    }
+    expect(
+      crypt.stretch(key, Uint8List(15), memory: 8, rounds: 1),
+      throwsArgumentError,
+    );
+  });
+
+  test('works in an isolate of its own, many at once', () async {
+    final content = crypt.random(3 << 20);
+    final opened = await Future.wait([
+      for (var i = 0; i < 8; i++)
+        Isolate.run(() {
+          final sealed = Crypt().seal(key, content, bound);
+          return Crypt().open(key, sealed, bound);
+        }),
+    ]);
+    for (final one in opened) {
+      expect(sha256.convert(one!), sha256.convert(content));
     }
   });
 

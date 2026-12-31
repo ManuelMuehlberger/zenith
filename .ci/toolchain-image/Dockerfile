@@ -14,7 +14,8 @@ ARG ANDROID_PLATFORM_API=36
 ARG ANDROID_BUILD_TOOLS_VERSION=36.0.0
 ARG ANDROID_LEGACY_PLATFORM_API=35
 ARG ANDROID_LEGACY_BUILD_TOOLS_VERSION=35.0.0
-ARG ANDROID_NDK_VERSION=28.2.13676358
+# The same as in android/app/build.gradle.kts. It builds libsodium for the app.
+ARG ANDROID_NDK_VERSION=30.0.16248370
 
 ENV JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
 ENV ANDROID_SDK_ROOT=/opt/android-sdk
@@ -30,13 +31,17 @@ LABEL org.opencontainers.image.source="${SOURCE_REPOSITORY}"
 LABEL org.opencontainers.image.version="${FLUTTER_VERSION}"
 LABEL org.opencontainers.image.revision="${FLUTTER_HASH}"
 
+# gcc, libc6-dev and make build libsodium for the tests, make also for the app.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
       bash \
       ca-certificates \
       curl \
+      gcc \
       git \
       jq \
+      libc6-dev \
+      make \
       openjdk-21-jdk \
       python3 \
       unzip \

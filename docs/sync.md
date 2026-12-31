@@ -101,7 +101,9 @@ A mistake must not empty all phones. If within 24 hours more than 10 workouts, 1
 ## 7. Password and secrets
 
 - **Encryption:** XChaCha20-Poly1305 with a random key for the book. Every file holds that key, locked twice: with the password (Argon2id, 64 MiB, 3 rounds) and with the recovery key. So any single file can be opened with either.
-- **The package is `cryptography`**, in pure Dart, used in one class (`Crypt`). No audit of it is known. Its files are the same as those of libsodium: `crypt_test.dart` and `book_lock_test.dart` open what another program made with it. So the package can be changed without touching a file.
+- **The library is libsodium** 1.0.22, used in one class (`Crypt`). An audit in 2017 (of 1.0.12 and 1.0.13) found nothing critical. The package `sodium` brings the source along and builds it with the app: for Android with the NDK, for the iPhone with Xcode, for the tests with the compiler of the computer. Nothing else is fetched. `pubspec.lock` holds the checksum of the package, and so of the source.
+- **Another library could take over** without touching a file: both ways are published standards. `locked_files_test.dart` opens files that libsodium wrote and files of the package `cryptography`, which was used before. Each of the two has opened those of the other.
+- **In memory** libsodium wipes what it was given, and the key made of the password is wiped after its use. The key of the book is in the memory of the app while it saves, and the password as long as Dart keeps the text.
 - **A joining phone** tries what was typed on the newest file first, and then on the others with another lock.
 - **After a new password** the older files still open with the old one, until they are thinned. The key of the book stays the same. The app has no page to change it yet.
 - **Password and recovery key lost:** nobody can open the files. The phones that are on still hold the key.
@@ -242,6 +244,7 @@ Each rule was switched off in the code, one at a time, and the named test failed
 | Rule | File | Test |
 |---|---|---|
 | Nothing opens with a changed byte, another name or another book | `services/sync/book_lock` | is refused under the name of another, and in another head |
+| Files from before the change of the library open | `services/sync/locked_files` | opens the files of ${file['by']} |
 | Every file is locked anew | `services/sync/book_lock` | is never the same twice |
 | A lock that would use up the phone is refused | `services/sync/book_lock` | is refused if it would use up the phone, or is none |
 | A locked book takes no open file, and sends none | `services/sync/sync_lock` | an open file in a locked book is not taken, and none is sent |
@@ -317,7 +320,7 @@ Known, and left like this in the trial.
 - A phone with Apple Health and one with Health Connect that both read the same scale can each bring its weight. One a day is shown, and both are kept.
 
 **Encryption**
-- No audit of `cryptography` is known. Whoever has the key of the book keeps access, also after a new password: a new start in an empty folder is the only way to shut somebody out.
+- The package around libsodium has one maintainer and no audit that is known. Only its build and its bare calls are used. Whoever has the key of the book keeps access, also after a new password: a new start in an empty folder is the only way to shut somebody out.
 - A server can hold back files or show old ones. It cannot change one or slip one in.
 
 ## 11. Trying it
@@ -342,7 +345,7 @@ flutter run --release -t lib/dev/sync_speed.dart
 
 It prints lines with "SYNC SPEED": how long each step took, for how long the app stood still at most, and the slow frames.
 
-Measured on 31 December 2026 in the Android emulator on a Mac, in release mode. A real phone is slower.
+Measured on 31 December 2026 in the Android emulator on a Mac, in release mode. That was before libsodium took the place of `cryptography`. A real phone is slower.
 
 | | One year, 3,744 sets | Ten years, 37,440 sets |
 |---|---|---|

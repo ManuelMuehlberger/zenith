@@ -55,26 +55,40 @@ final class BookLock {
       stamp: Stamp.next(now: now, writer: book),
       salt: salt,
       hardness: hardness,
-      byPassword: crypt.seal(
-        await _stretch(crypt, password, salt, hardness),
-        key,
-        _bound(book, 'password'),
+      byPassword: await _stretch(
+        crypt,
+        password,
+        salt,
+        hardness,
+        (made) => crypt.seal(made, key, _bound(book, 'password')),
       ),
       byRecovery: crypt.seal(recovery.key, key, _bound(book, 'recovery')),
     );
   }
 
-  static Future<Uint8List> _stretch(
+  /// Calls [use] with the key made of [password], which is wiped after it.
+  static Future<T> _stretch<T>(
     Crypt crypt,
     String password,
     Uint8List salt,
     Hardness hardness,
-  ) => crypt.stretch(
-    utf8.encode(password),
-    salt,
-    memory: hardness.memory,
-    rounds: hardness.rounds,
-  );
+    T Function(Uint8List made) use,
+  ) async {
+    final typed = utf8.encode(password);
+    Uint8List? made;
+    try {
+      made = await crypt.stretch(
+        typed,
+        salt,
+        memory: hardness.memory,
+        rounds: hardness.rounds,
+      );
+      return use(made);
+    } finally {
+      typed.fillRange(0, typed.length, 0);
+      made?.fillRange(0, made.length, 0);
+    }
+  }
 
   /// So that a lock of another book, or the other half of this one, does not
   /// fit.
@@ -95,10 +109,12 @@ final class BookLock {
       stamp: stamp,
       salt: salt,
       hardness: hardness,
-      byPassword: crypt.seal(
-        await _stretch(crypt, password, salt, hardness),
-        key,
-        _bound(book, 'password'),
+      byPassword: await _stretch(
+        crypt,
+        password,
+        salt,
+        hardness,
+        (made) => crypt.seal(made, key, _bound(book, 'password')),
       ),
       byRecovery: byRecovery,
     );
@@ -117,10 +133,12 @@ final class BookLock {
     Crypt crypt,
     String book,
     String password,
-  ) async => crypt.open(
-    await _stretch(crypt, password, salt, hardness),
-    byPassword,
-    _bound(book, 'password'),
+  ) => _stretch(
+    crypt,
+    password,
+    salt,
+    hardness,
+    (made) => crypt.open(made, byPassword, _bound(book, 'password')),
   );
 
   /// The key of [book], or null if [recovery] is that of another one.
