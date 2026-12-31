@@ -20,6 +20,9 @@ enum BackupPlace {
 
   /// A folder that the iPhone keeps in a cloud, such as iCloud Drive.
   folder,
+
+  /// A folder in the Google Drive of the person.
+  googleDrive,
 }
 
 /// Why nothing can be saved, or not all of it be shown.
@@ -43,7 +46,8 @@ enum AutoBackupIssue {
   notShown,
   failed,
 
-  /// Wrong name or password, or the right to open the folder was taken away.
+  /// Wrong name or password, or the right to the folder or the account was taken
+  /// away.
   /// Nothing is tried before the person did something.
   refused,
 

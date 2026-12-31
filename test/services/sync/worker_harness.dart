@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:zenith/dev/folder_place.dart';
 import 'package:zenith/services/secret_store.dart';
 import 'package:zenith/services/sync/phone_folders.dart';
+import 'package:zenith/services/sync/phone_google.dart';
 import 'package:zenith/services/sync/place.dart';
 import 'package:zenith/services/sync/sync_worker.dart';
 import 'package:zenith/services/sync/worker_engine.dart';
@@ -39,6 +40,7 @@ SyncWorker workerOf(
   SyncedPhone phone, {
   bool isApart = true,
   PhoneFolders folders = const PhoneFoldersService(),
+  PhoneGoogle google = const PhoneGoogleService(),
 }) => SyncWorker(
   () async => WorkerNeeds(
     database: () async => phone.phone.db,
@@ -50,6 +52,7 @@ SyncWorker workerOf(
     documents: phone.documents.path,
     onShown: () async => await phone.onShown?.call(),
     folders: folders,
+    google: google,
   ),
   isApart: isApart,
 );

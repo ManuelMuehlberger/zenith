@@ -10,6 +10,7 @@ import 'book_lock.dart';
 import 'crypt.dart';
 import 'new_id.dart';
 import 'phone_folders.dart';
+import 'phone_google.dart';
 import 'safety_copies.dart';
 import 'sync_engine.dart';
 import 'sync_secrets.dart';
@@ -38,6 +39,7 @@ final class WorkerNeeds {
     this.documents,
     this.onShown,
     this.folders = const PhoneFoldersService(),
+    this.google = const PhoneGoogleService(),
   });
 
   final Future<Database> Function() database;
@@ -53,6 +55,7 @@ final class WorkerNeeds {
   final String? documents;
   final Future<void> Function()? onShown;
   final PhoneFolders folders;
+  final PhoneGoogle google;
 }
 
 /// Does the work of the sync in an isolate of its own, as reading and packing
@@ -340,6 +343,8 @@ final class WorkerTools {
 
   late final PhoneFolders folders = _AskedFolders(_ask);
 
+  late final PhoneGoogle google = _AskedGoogle(_ask);
+
   late final SyncSurroundings around = SyncSurroundings(
     database: () async => _databaseOf(null, await _path),
     identity: secrets,
@@ -413,6 +418,19 @@ final class _AskedFolders implements PhoneFolders {
       _ask(_deleteFolder(bookmark, name));
 }
 
+final class _AskedGoogle implements PhoneGoogle {
+  const _AskedGoogle(this._ask);
+  final Future<Object?> Function(_Job job) _ask;
+
+  /// Only the page does that.
+  @override
+  Future<String?> ask(String scope) =>
+      throw UnsupportedError('not in a worker');
+  @override
+  Future<String> token(String scope, String account, {String? refused}) async =>
+      (await _ask(_googleToken(scope, account, refused)))! as String;
+}
+
 final class _AskedCopies implements CopyKeeper {
   const _AskedCopies(this._ask);
   final Future<Object?> Function(_Job job) _ask;
@@ -474,6 +492,9 @@ _Job _deleteFolder(String bookmark, String name) => (desk) async {
   await desk.needs.folders.delete(bookmark, name);
   return null;
 };
+
+_Job _googleToken(String scope, String account, String? refused) =>
+    (desk) => desk.needs.google.token(scope, account, refused: refused);
 
 Future<Object?> _makeCopy(_Desk desk) async => (await desk.copies).make();
 

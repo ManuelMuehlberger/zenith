@@ -13,7 +13,8 @@ How the training of a person gets from one phone to a server or a cloud folder a
 - [9. Safety rules and their tests](#9-safety-rules-and-their-tests)
 - [10. What is weak](#10-what-is-weak)
 - [11. Trying it](#11-trying-it)
-- [12. Later](#12-later)
+- [12. Ids of the clouds](#12-ids-of-the-clouds)
+- [13. Later](#13-later)
 
 ## 1. In short
 
@@ -51,6 +52,7 @@ One folder in a place that the person chooses.
 |---|---|---|
 | WebDAV server | A folder "Zenith" below the address | Name and password |
 | Picked folder, iPhone only | The folder itself, in iCloud Drive or another app of Files | A bookmark of the system |
+| Google Drive | A folder "Zenith" that the person can see | iPhone: a refresh token. Android: the phone gives out tokens |
 
 `FolderPlace` in `lib/dev/` is one for trying.
 
@@ -61,6 +63,16 @@ One folder in a place that the person chooses.
 - Without a network a cloud folder gives no answer at all, though the iPhone could show what it remembers.
 - A file is read in coordination with the system, which downloads it first ([files without their content](https://developer.apple.com/documentation/technotes/tn3150-getting-ready-for-data-less-files)). After 2 minutes that counts as no connection. A listed file that cannot be had is never gone.
 - A new file counts as saved once iCloud has it. After 2 minutes, or if there is no room, it is taken away again and the page says why.
+
+**Google Drive** is only offered in a build that has an id for it (section 12). The app asks for [`drive.file`](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), the right to the files that it made itself, and sees nothing else in the account.
+
+- **Signing in** on the iPhone: the page of Google in the browser of the system, with PKCE and without a secret ([apps on phones](https://developers.google.com/identity/protocols/oauth2/native-app), [`ASWebAuthenticationSession`](https://developer.apple.com/documentation/authenticationservices/aswebauthenticationsession)). On Android Google no longer allows a way back from the browser through an address of the app, so [the phone signs in](https://developer.android.com/identity/authorization). There the app keeps only the name of the account and gets tokens for an hour.
+- **The folder is known by its id**, never by its name. A phone that joins finds it by a hidden mark (`properties`), so it can be renamed. Before each list the app asks for the folder itself: files in the trash or in another account would be listed as none at all. So another account is "the folder is gone", never an empty place.
+- **A list counts as a whole or not at all:** every page, and not one that Google calls incomplete.
+- **Two files can have one name** in Drive, for example if the answer to a first try was lost. The larger one is read, and all of them are deleted.
+- **A new file** goes over in [two steps](https://developers.google.com/workspace/drive/api/guides/manage-uploads), so half a file is never there.
+- **Busy or down** ([errors](https://developers.google.com/workspace/drive/api/guides/handle-errors)): up to four tries, with the wait that Google names. If that is more than 30 seconds, the next run goes on.
+- **Turning off** forgets the token on this phone. The app does not take the right back at Google, as that would sign out the other phones too. The person can do that in their account.
 
 ## 3. One run
 
@@ -124,7 +136,7 @@ A mistake must not empty all phones. If within 24 hours more than 10 workouts, 1
 - **After a new password** the older files still open with the old one, until they are thinned. The key of the book stays the same. The app has no page to change it yet.
 - **Password and recovery key lost:** nobody can open the files. The phones that are on still hold the key.
 - **What the server sees:** that it is Zenith, the number of phones, when they save, and sizes.
-- **Login, bookmark, key and id** are in the keychain of the iPhone, only for this device, and on Android in a file outside of backups, encrypted with a key of the Keystore. Never in the database, a backup, a log or the text of an error.
+- **Login, bookmark, refresh token, key and id** are in the keychain of the iPhone, only for this device, and on Android in a file outside of backups, encrypted with a key of the Keystore. Never in the database, a backup, a log or the text of an error.
 
 ## 8. Beside the app
 
@@ -297,6 +309,27 @@ Each rule was switched off in the code, one at a time, and the named test failed
 
 What the iPhone itself does is tested in `ios/RunnerTests/PhoneFolderTests.swift`: no answer without a network, placeholders of older systems, a file that does not arrive, and what each error of the system means.
 
+### A cloud
+
+| Rule | File | Test |
+|---|---|---|
+| Only offered with an id in the build, and a way to sign in | `services/sync/cloud_sign_in` | a cloud is only offered where it can be used |
+| A code is only taken for the own question | `services/sync/sign_in` | takes a code only for its own question |
+| No more is asked for than the own files | `services/sync/cloud_app` | asks for no more than the own files |
+| Without that right nothing is set up | `services/sync/cloud_tokens` | the right to the files has to be among what is allowed |
+| A token that ran out is changed once, then access counts as taken away | `services/sync/cloud_calls` | a token that ran out is changed once |
+| What may have been done is not done again | `services/sync/cloud_calls` | what may have been done is not done again |
+| No waiting for longer than a run can take | `services/sync/cloud_calls` | gives up where that takes too long |
+| A folder in the trash or of another account never looks empty | `services/sync/google_drive_place` | a folder that is gone never looks empty |
+| A part of a list does not count | `services/sync/google_drive_place` | reads every page of a list, or none |
+| Two files with one name do no harm | `services/sync/google_drive_place` | two files can have one name |
+| Training and tokens go to no other server | `services/sync/google_drive_place` | sends nothing to another server |
+| Another account is never taken for the one from before | `data/auto_backup_setup` | another account is never taken for the one from before by |
+| Access that was taken away stops it, and loses nothing | `data/auto_backup_setup` | access that is taken away stops |
+| A full account loses nothing | `data/auto_backup_setup` | a full account and a list that is behind lose nothing |
+| A new refresh token takes the place of the one before | `data/auto_backup_setup` | a new refresh token is kept, and used by the next run |
+| Tokens are in no log, database, backup or file * | `data/auto_backup_setup` | its tokens are only in the secrets of the phone |
+
 ### Beside the app
 
 | Rule | File | Test |
@@ -346,6 +379,13 @@ Known, and left like this in the trial.
 - What other apps of Files say about their files is not known. One that says nothing within 10 seconds is believed.
 - In Files the person can rename, move or delete the files. A deleted one is sent again, a renamed one is ignored.
 - Deleted files stay in "Recently Deleted" of iCloud Drive for a while and take room.
+
+**Google Drive**
+- Nothing of it was tried with a real account yet: the tests use a server that answers as Google describes it.
+- Google does not say whether the iPhone app sees what the Android app of the same Cloud project saved. [Others](https://docs.portalhq.io/resources/backup-options/gdrive) say that it does. If not, each of them finds nothing, and the person is asked before a second book begins.
+- A list can be behind for a moment. Two phones that are set up in the same minute can make two folders. A phone that joins later takes the older one with something in it, and one that is in the other folder stays there.
+- A phone that is not used for [six months](https://developers.google.com/identity/protocols/oauth2) has to sign in again.
+- On Android it needs the Google Play services.
 
 **The phone**
 - It does not run while the app is closed. A workout that is finished without a network is sent when Zenith is opened again. After leaving the app an iPhone gives it about five seconds.
@@ -403,8 +443,44 @@ Measured on 31 December 2026 in the Android emulator on a Mac, in release mode. 
 
 **The page without a server:** `lib/main_sample.dart` has an automatic backup that only looks like one.
 
-## 12. Later
+## 12. Ids of the clouds
 
-Not built: Google Drive, a picked folder on Android, sending while the app is closed, a new password in the app, taking a phone out, deleting old pictures, getting the data on the first page of a new phone, and an own server.
+A cloud has to know the app before it lets anybody sign in. The ids for that belong to whoever builds the app. They are no secrets, but they are not in the repository, and a build without one does not offer the cloud.
 
-Google Drive and an own server fit without another format, as both can keep files under a name. An own server could also exchange the parts since a stamp, for data without a password. Ids are random and say nothing about a person, so data of several people can be in one place. What is shared with others should be copies of single workouts, and never the book.
+**Google Drive**, once, in the [Google Cloud console](https://console.cloud.google.com/):
+
+1. Make one project, for both phones.
+2. "APIs & Services", "Library": enable the Google Drive API.
+3. "Google Auth Platform": name, contact address, audience "External". Under "Data access" add the scope `https://www.googleapis.com/auth/drive.file` and nothing else.
+4. "Audience": publish the app ("In production"). While it is in "Testing", only the listed test accounts can sign in, and [after 7 days they have to do it again](https://developers.google.com/identity/protocols/oauth2). `drive.file` is not a sensitive scope, so Google only checks name and logo.
+5. "Clients", new client of the type **iOS** with the bundle id `com.example.workoutTracker`. Its id ends with `.apps.googleusercontent.com`. The way back is that id from back to front, `com.googleusercontent.apps.…:/oauth2redirect`. It has to be entered nowhere.
+6. "Clients", new client of the type **Android** with the package name `com.example.workout_tracker` and the SHA-1 of the certificate that signs the app. One client for each key: the one of the release (`docs/ci_toolchain_image.md`) and the debug key of the computer. An app from the Play store has a third one, which the Play console shows.
+
+```sh
+keytool -list -v -keystore zenith-release.p12 -alias zenith
+keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android
+```
+
+7. Build with the id of the **iOS** client, for both phones. Android itself finds its client by package name and key, and there the id only says that Google Drive is offered:
+
+```sh
+flutter run --dart-define=GOOGLE_DRIVE_CLIENT=….apps.googleusercontent.com
+```
+
+**After another name or id**
+
+The name in the clouds and on servers is only in `PlaceNames`, and the file format holds neither name nor id.
+
+| What changes | What has to be done |
+|---|---|
+| The name | New name in the consoles and in `PlaceNames`. In Google Drive the folder from before is found again by its mark, and keeps its old name. On a WebDAV server the folder is found by its name, so there the app first has to look for the old one |
+| The app id | New clients with the new package name and bundle id, in the **same** Google Cloud project, and a build with the new id. Tokens belong to a client, so an iPhone signs in again |
+| The signing key | A new Android client with its SHA-1 |
+
+A phone with another app id is a new app with no data, and joins like a new phone. Google writes about the files of an "app" and does not say whether a new client of the same project sees the files of the old one. Try it with a test account before the first release. If it does not, the person starts a new folder from the phone, which has all data anyway.
+
+## 13. Later
+
+Not built: a picked folder on Android, sending while the app is closed, a new password in the app, taking a phone out, deleting old pictures, getting the data on the first page of a new phone, and an own server.
+
+An own server fits without another format, as it can keep files under a name. An own server could also exchange the parts since a stamp, for data without a password. Ids are random and say nothing about a person, so data of several people can be in one place. What is shared with others should be copies of single workouts, and never the book.

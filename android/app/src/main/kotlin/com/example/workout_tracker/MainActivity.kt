@@ -10,12 +10,14 @@ import io.flutter.plugin.common.MethodChannel
 
 private const val NOTIFICATION_REQUEST = 7201
 private const val HEALTH_REQUEST = 7202
+private const val GOOGLE_REQUEST = 7203
 
 class MainActivity : FlutterActivity() {
     private var live: LiveBridge? = null
     private var permission: MethodChannel.Result? = null
     private var health: HealthBridge? = null
     private var secrets: SecretBridge? = null
+    private var google: GoogleBridge? = null
     private var startScreen: StartScreen? = null
     private var onHealthAnswer: (() -> Unit)? = null
 
@@ -24,6 +26,7 @@ class MainActivity : FlutterActivity() {
         live = LiveBridge(flutterEngine.dartExecutor.binaryMessenger, applicationContext, ::askPermission)
         health = HealthBridge(flutterEngine.dartExecutor.binaryMessenger, this, ::askHealth)
         secrets = SecretBridge(flutterEngine.dartExecutor.binaryMessenger, applicationContext)
+        google = GoogleBridge(flutterEngine.dartExecutor.binaryMessenger, this, GOOGLE_REQUEST)
         startScreen = StartScreen(flutterEngine.dartExecutor.binaryMessenger, applicationContext)
     }
 
@@ -34,6 +37,8 @@ class MainActivity : FlutterActivity() {
         health = null
         secrets?.close()
         secrets = null
+        google?.close()
+        google = null
         startScreen?.close()
         startScreen = null
         super.cleanUpFlutterEngine(flutterEngine)
@@ -54,6 +59,13 @@ class MainActivity : FlutterActivity() {
         if (intent.action != OPEN_LIVE_TARGET) return
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         intent.data?.schemeSpecificPart?.let { live?.opened(it) }
+    }
+
+    @Deprecated("The activity of Flutter has nothing newer")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == GOOGLE_REQUEST) google?.answered(data)
     }
 
     private fun askPermission(result: MethodChannel.Result) {

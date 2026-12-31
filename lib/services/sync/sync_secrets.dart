@@ -11,6 +11,7 @@ import 'sync_engine.dart';
 /// |---|---|---|---|
 /// | server | as typed | as typed | as typed |
 /// | folder | its mark, see `PhoneFolderPlace` | its name | its bookmark |
+/// | Google Drive | the id of its folder | the account | the refresh token, empty where the phone keeps it |
 // policy: allow-public-api what a person typed or chose to reach a place.
 typedef SyncLogin = ({
   BackupPlace place,

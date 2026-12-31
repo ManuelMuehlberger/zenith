@@ -193,8 +193,7 @@ void main() {
       differs: DataDifferences(workouts: 2),
       damaged: 1,
     );
-    const place = BackupPlace.folder;
-    final texts = [
+    List<String> textsOf(BackupPlace place) => [
       for (final issue in AutoBackupIssue.values) ...[
         issueTitle(issue, place),
         issueText(issue, place),
@@ -207,9 +206,40 @@ void main() {
       emptyText(place, isMove: true)!,
       emptyText(place, isMove: false)!,
     ];
-    expect(texts.where((text) => text.contains('server')), isEmpty);
-    expect(whereSaved(place, 'Backups'), 'in the folder Backups');
+    for (final place in BackupPlace.values) {
+      if (place == BackupPlace.server) continue;
+      expect(
+        textsOf(place).where((text) => text.contains('server')),
+        isEmpty,
+        reason: place.name,
+      );
+    }
+    expect(whereSaved(BackupPlace.folder, 'Backups'), 'in the folder Backups');
+    expect(whereSaved(BackupPlace.googleDrive, 'a'), 'in Google Drive');
     expect(whereSaved(BackupPlace.server, 'a.example'), 'on a.example');
+  });
+
+  test('a cloud says what to do with the account', () {
+    const place = BackupPlace.googleDrive;
+    (String, String) said(AutoBackupIssue issue) =>
+        (issueTitle(issue, place), issueText(issue, place));
+    expect(said(AutoBackupIssue.refused), (
+      'Zenith has no access to Google Drive',
+      'Nothing is saved until you sign in again.',
+    ));
+    expect(said(AutoBackupIssue.full).$1, 'Google Drive is full');
+    expect(said(AutoBackupIssue.gone), (
+      'The folder in Google Drive is gone',
+      'It was deleted, or belongs to another account. Nothing is saved in '
+          'another one by itself.',
+    ));
+    expect(
+      said(AutoBackupIssue.unsupported).$1,
+      "This version can't use Google Drive",
+    );
+    expect(againLabel(AutoBackupIssue.refused, place), 'Sign in again');
+    expect(againLabel(AutoBackupIssue.locked, place), 'Enter it again');
+    expect(emptyText(place, isMove: false), contains('the same account'));
   });
 
   test('what is wrong with a choice says no more than it has to', () {

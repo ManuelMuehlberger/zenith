@@ -29,6 +29,7 @@
 		A7C0DE0000000000000000B1 /* HealthBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C0DE0000000000000000A1 /* HealthBridge.swift */; };
 		A7C0DE0000000000000000BE /* SecretBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C0DE0000000000000000AE /* SecretBridge.swift */; };
 		A7C0DE0000000000000000CE /* FolderBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C0DE0000000000000000CF /* FolderBridge.swift */; };
+		A7C0DE0000000000000000FE /* SignInBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C0DE0000000000000000FF /* SignInBridge.swift */; };
 		A7C0DE0000000000000000DE /* PhoneFolder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C0DE0000000000000000DF /* PhoneFolder.swift */; };
 		A7C0DE0000000000000000B3 /* RestSound.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C0DE0000000000000000A3 /* RestSound.swift */; };
 		A7C0DE0000000000000000B2 /* rest_end.wav in Resources */ = {isa = PBXBuildFile; fileRef = A7C0DE0000000000000000A4 /* rest_end.wav */; };
@@ -126,6 +127,7 @@
 		A7C0DE0000000000000000A1 /* HealthBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HealthBridge.swift; sourceTree = "<group>"; };
 		A7C0DE0000000000000000AE /* SecretBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SecretBridge.swift; sourceTree = "<group>"; };
 		A7C0DE0000000000000000CF /* FolderBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FolderBridge.swift; sourceTree = "<group>"; };
+		A7C0DE0000000000000000FF /* SignInBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SignInBridge.swift; sourceTree = "<group>"; };
 		A7C0DE0000000000000000DF /* PhoneFolder.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhoneFolder.swift; sourceTree = "<group>"; };
 		A7C0DE0000000000000000A3 /* RestSound.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RestSound.swift; sourceTree = "<group>"; };
 		A7C0DE0000000000000000A4 /* rest_end.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = rest_end.wav; sourceTree = "<group>"; };
@@ -269,6 +271,7 @@
 				A7C0DE0000000000000000A1 /* HealthBridge.swift */,
 				A7C0DE0000000000000000AE /* SecretBridge.swift */,
 				A7C0DE0000000000000000CF /* FolderBridge.swift */,
+				A7C0DE0000000000000000FF /* SignInBridge.swift */,
 				A7C0DE0000000000000000DF /* PhoneFolder.swift */,
 				A7C0DE0000000000000000A4 /* rest_end.wav */,
 				A7C0DE0000000000000000A3 /* RestSound.swift */,
@@ -520,6 +523,7 @@
 				A7C0DE0000000000000000B1 /* HealthBridge.swift in Sources */,
 				A7C0DE0000000000000000BE /* SecretBridge.swift in Sources */,
 				A7C0DE0000000000000000CE /* FolderBridge.swift in Sources */,
+				A7C0DE0000000000000000FE /* SignInBridge.swift in Sources */,
 				A7C0DE0000000000000000DE /* PhoneFolder.swift in Sources */,
 				A7C0DE0000000000000000B3 /* RestSound.swift in Sources */,
 				BA91157E74F8A7FB2E0DA5DF /* LiveBridge.swift in Sources */,

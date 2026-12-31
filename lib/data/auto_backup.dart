@@ -10,12 +10,14 @@ import '../services/database_helper.dart';
 import '../services/secret_store.dart';
 import '../services/sync/book_lock.dart';
 import '../services/sync/brake.dart';
+import '../services/sync/cloud_sign_in.dart';
 import '../services/sync/earlier_days.dart';
 import '../services/sync/file_name.dart';
 import '../services/sync/new_id.dart';
 import '../services/sync/phone_book.dart';
 import '../services/sync/phone_folder_place.dart';
 import '../services/sync/phone_folders.dart';
+import '../services/sync/phone_google.dart';
 import '../services/sync/place.dart';
 import '../services/sync/safety_copies.dart';
 import '../services/sync/sync_engine.dart';
@@ -77,22 +79,28 @@ class StoredAutoBackup extends ChangeNotifier implements AutoBackupStore {
     this.needs, {
     this.now = DateTime.now,
     SecretStore secrets = const SecretStoreService(),
-    this.placeOf = SyncJobs.placeOf,
+    PlaceOf? placeOf,
     PhoneFolders? folders,
+    CloudSignIn? clouds,
     this.isApart = true,
     this.hardness = const Hardness(),
   }) : _kept = secrets,
        folders =
-           folders ?? (Platform.isIOS ? const PhoneFoldersService() : null);
+           folders ?? (Platform.isIOS ? const PhoneFoldersService() : null),
+       clouds = clouds ?? CloudSignIn.ofPhone() {
+    this.placeOf =
+        placeOf ?? (login) => SyncJobs.placeOf(login, apps: this.clouds.apps);
+  }
 
   final AutoBackupNeeds needs;
   final Clock now;
-  final PlaceOf placeOf;
+  late final PlaceOf placeOf;
   final bool isApart;
   final Hardness hardness;
 
   /// Null on a phone where no folder can be picked for good.
   final PhoneFolders? folders;
+  final CloudSignIn clouds;
   final SecretStore _kept;
   late final SyncSecrets secrets = SyncSecrets(_kept);
   final _logger = Logger('AutoBackup');
@@ -101,6 +109,9 @@ class StoredAutoBackup extends ChangeNotifier implements AutoBackupStore {
   final _queue = SerialQueue();
   late SyncWorker _worker = _newWorker();
   WorkerEngine? _engine;
+
+  /// What the engine was made with.
+  SyncLogin? _engineLogin;
 
   var _state = AutoBackupState.off;
   Map<SyncValue, String> _values = const {};
@@ -210,6 +221,7 @@ class StoredAutoBackup extends ChangeNotifier implements AutoBackupStore {
       documents: File(await DatabaseHelper().databasePath).parent.path,
       onShown: _show,
       folders: folders ?? const PhoneFoldersService(),
+      google: clouds.google ?? const PhoneGoogleService(),
     ),
     isApart: isApart,
   );
@@ -443,10 +455,12 @@ class StoredAutoBackup extends ChangeNotifier implements AutoBackupStore {
     }
   }
 
-  /// Null if there is no login.
+  /// Null if there is no login. A run can have brought another password.
   Future<WorkerEngine?> _engineNow() async {
-    if (_engine case final engine?) return engine;
+    final before = _engine;
+    if (before != null && _login == _engineLogin) return before;
     final place = await _placeNow();
+    _engineLogin = _login;
     return place == null ? null : _engine = WorkerEngine(_worker, place);
   }
 

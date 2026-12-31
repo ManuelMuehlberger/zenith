@@ -46,6 +46,7 @@ class StoredAutoBackupSetup implements AutoBackupSetup {
   @override
   List<BackupPlace> get places => [
     if (_backup.folders != null) BackupPlace.folder,
+    ..._backup.clouds.places,
     BackupPlace.server,
   ];
 
@@ -102,8 +103,25 @@ class StoredAutoBackupSetup implements AutoBackupSetup {
         return picked == null
             ? null
             : _backup.work(SyncJobs.markFolder(picked));
+      case BackupPlace.googleDrive:
+        final given = await _backup.clouds.to(place);
+        return given == null
+            ? null
+            : _backup.work(
+                SyncJobs.findGoogleDrive(
+                  _backup.clouds.apps.google,
+                  given,
+                  before: _addressIn(place),
+                ),
+              );
     }
   }
+
+  /// Where it saves now, if that is in the same kind of [place].
+  String _addressIn(BackupPlace place) => switch (_backup.login) {
+    final login? when login.place == place => login.address,
+    _ => '',
+  };
 
   @override
   Future<ServerAnswer> connectAgain() async {

@@ -17,6 +17,7 @@ import 'package:zenith/domain/stores.dart';
 import 'package:zenith/services/database_helper.dart';
 import 'package:zenith/services/export_import_service.dart';
 import 'package:zenith/services/sync/book_lock.dart';
+import 'package:zenith/services/sync/cloud_sign_in.dart';
 import 'package:zenith/services/sync/place.dart';
 import 'package:zenith/services/sync/sync_jobs.dart';
 import 'package:zenith/services/sync/sync_secrets.dart';
@@ -44,6 +45,10 @@ class AppPhone {
 
   /// The folder of both phones, as this one sees it.
   final FakeFolders folders;
+
+  /// How it signs in to a cloud. By itself no cloud is known, as in a build
+  /// without ids.
+  CloudSignIn clouds = const CloudSignIn();
 }
 
 /// The complete app on two phones, with its real stores and services, and a
@@ -186,6 +191,7 @@ class TwoApps {
         placeOf: _placeOf,
         isApart: isApart,
         folders: phone.folders,
+        clouds: phone.clouds,
         hardness: const Hardness(memory: 8, rounds: 1),
       ),
     );
@@ -194,8 +200,8 @@ class TwoApps {
   }
 
   PlaceMaker? _placeOf(SyncLogin login) {
-    final real = SyncJobs.placeOf(login);
-    if (!isFolder || real == null || login.place == BackupPlace.folder) {
+    final real = SyncJobs.placeOf(login, apps: backup.clouds.apps);
+    if (!isFolder || real == null || login.place != BackupPlace.server) {
       return real;
     }
     return switch (problem) {

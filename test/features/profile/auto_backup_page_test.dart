@@ -107,6 +107,27 @@ void main() {
     await passNote(tester);
   });
 
+  testWidgets('a cloud without access asks to sign in again', (tester) async {
+    final backup = await pumpAutoBackup(tester, having: on);
+    backup.change(() {
+      backup
+        ..place = BackupPlace.googleDrive
+        ..placeName = 'sam@a.example'
+        ..issue = AutoBackupIssue.refused;
+    });
+    await tester.pump();
+    expect(find.text('Zenith has no access to Google Drive'), findsOneWidget);
+    expect(find.text('sam@a.example'), findsOneWidget);
+    expect(find.textContaining('server'), findsNothing);
+    backup.answered = ServerReached([found(isKnown: true)]);
+    await press(tester, 'Sign in again');
+    expect(find.textContaining('iCloud'), findsNothing, reason: 'one place');
+    await press(tester, 'Google Drive');
+    expect(backup.calls, ['choose googleDrive', 'keep']);
+    expect(backup.issue, isNull);
+    await passNote(tester);
+  });
+
   testWidgets('much that was deleted is asked about', (tester) async {
     final backup = await pumpAutoBackup(
       tester,

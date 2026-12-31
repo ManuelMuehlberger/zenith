@@ -3,11 +3,15 @@ import 'dart:typed_data';
 import '../../domain/auto_backup.dart';
 import 'book_lock.dart';
 import 'brake.dart';
+import 'cloud_app.dart';
+import 'cloud_tokens.dart';
 import 'crypt.dart';
 import 'earlier_days.dart';
+import 'google_drive_place.dart';
 import 'new_id.dart';
 import 'phone_folder_place.dart';
 import 'phone_folders.dart';
+import 'phone_google.dart';
 import 'recovery_key.dart';
 import 'sync_engine.dart';
 import 'sync_secrets.dart';
@@ -27,12 +31,16 @@ typedef OpenedBook = ({Uint8List key, BookLock lock});
 // policy: allow-public-api the steps of setting up.
 abstract final class SyncJobs {
   /// The place that a [login] leads to. Null if its address cannot be used.
-  static PlaceMaker? placeOf(SyncLogin login) => switch (login.place) {
+  static PlaceMaker? placeOf(
+    SyncLogin login, {
+    CloudApps apps = const CloudApps(),
+  }) => switch (login.place) {
     BackupPlace.server =>
       WebDavAddress.parse(login.address).address == null
           ? null
           : _webDav(login.address, login.name, login.password),
     BackupPlace.folder => _folder(login),
+    BackupPlace.googleDrive => _googleDrive(login, apps.google),
   };
 
   static PlaceMaker _webDav(String address, String name, String password) =>
@@ -50,8 +58,66 @@ abstract final class SyncJobs {
         tools.folders,
         login.password,
         mark: PhoneFolderPlace.markIn(login.address),
-        onRenewed: (bookmark) => tools.secrets.renew(login, bookmark),
+        onRenewed: _keeperOf(login, tools),
       );
+
+  static PlaceMaker _googleDrive(SyncLogin login, CloudApp app) =>
+      (tools) => GoogleDrivePlace(
+        app,
+        login.password.isEmpty
+            ? PhoneTokens(tools.google, app.scopes.first, login.name)
+            : _tokensOf(login, app, tools),
+        folder: login.address,
+      );
+
+  static AccessTokens _tokensOf(
+    SyncLogin login,
+    CloudApp app,
+    WorkerTools tools,
+  ) => RefreshedTokens(
+    TokenServer(app),
+    login.password,
+    onRenewed: _keeperOf(login, tools),
+  );
+
+  /// Keeps each password that comes instead of the one in [login], one after the
+  /// other.
+  static Future<void> Function(String password) _keeperOf(
+    SyncLogin login,
+    WorkerTools tools,
+  ) {
+    var kept = login;
+    return (password) async {
+      final before = kept;
+      kept = _renewed(login, password);
+      await tools.secrets.renew(before, password);
+    };
+  }
+
+  static SyncLogin _renewed(SyncLogin login, String password) => (
+    place: login.place,
+    address: login.address,
+    name: login.name,
+    password: password,
+  );
+
+  /// Finds the folder in the account of a person who just signed in, or makes
+  /// one. [before] is the folder that this phone knows. Returns how it is reached
+  /// from then on.
+  static SyncWork<SyncLogin> findGoogleDrive(
+    CloudApp app,
+    GivenTokens given, {
+    required String before,
+  }) => (tools) async {
+    final drive = GoogleDrivePlace(app, FirstToken(given.access));
+    final account = await drive.account();
+    return (
+      place: BackupPlace.googleDrive,
+      address: await drive.findFolder(before: before),
+      name: account,
+      password: given.refresh ?? '',
+    );
+  };
 
   /// Gives a folder that was just picked its mark, and returns how it is
   /// reached from then on.

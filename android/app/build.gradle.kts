@@ -69,6 +69,9 @@ flutter {
 }
 
 dependencies {
+    // Signs in to Google for the automatic backup, see GoogleBridge.
+    // https://developer.android.com/identity/authorization
+    implementation("com.google.android.gms:play-services-auth:22.0.0")
     testImplementation("junit:junit:4.13.2")
     // Android's own classes only throw in tests outside a device.
     testImplementation("org.json:json:20250517")

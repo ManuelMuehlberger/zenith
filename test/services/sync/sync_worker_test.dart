@@ -7,6 +7,8 @@ import 'package:zenith/services/sync/sync_worker.dart';
 import 'package:zenith/services/sync/worker_database.dart';
 
 import 'fake_folders.dart';
+import 'fake_sign_in.dart';
+import 'google_server.dart';
 import 'sync_phones.dart';
 import 'sync_world.dart';
 import 'worker_harness.dart';
@@ -64,6 +66,13 @@ Future<List<String>> _useFolder(WorkerTools tools) async {
 
 Future<void> _pick(WorkerTools tools) => tools.folders.pick();
 
+Future<String> _askGoogle(WorkerTools tools) async {
+  final first = await tools.google.token('files', 'sam@a.example');
+  return tools.google.token('files', 'sam@a.example', refused: first);
+}
+
+Future<void> _signIn(WorkerTools tools) => tools.google.ask('files');
+
 /// Each isolate has its own.
 abstract final class Isolates {
   static var count = 0;
@@ -109,6 +118,17 @@ void main() {
       'delete a.zen',
     ]);
     await expectLater(worker.run(_pick), throwsUnsupportedError);
+  });
+
+  test('the accounts of the phone stay with the app', () async {
+    final google = FakeGoogle(GoogleServer());
+    final worker = workerOf(phone, google: google);
+    expect(await worker.run(_askGoogle), google.server.access);
+    expect(google.calls, [
+      'token sam@a.example first',
+      'token sam@a.example other',
+    ]);
+    await expectLater(worker.run(_signIn), throwsUnsupportedError);
   });
 
   test('one that breaks ends the work, and the next one runs', () async {
