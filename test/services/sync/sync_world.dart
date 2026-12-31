@@ -1,0 +1,151 @@
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:zenith/services/sync/brake.dart';
+import 'package:zenith/services/sync/place.dart';
+import 'package:zenith/services/sync/sync_engine.dart';
+import 'package:zenith/services/sync/sync_store.dart';
+
+import 'faulty_place.dart';
+import 'random_edits.dart';
+import 'sync_phones.dart';
+
+/// The app is gone at this point.
+class Killed implements Exception {}
+
+class FakeIdentity implements SyncIdentity {
+  String? writer;
+  @override
+  Future<String?> read() async => writer;
+  @override
+  Future<void> keep(String writer) async => this.writer = writer;
+}
+
+/// Several phones, one place, one clock that each phone can read wrongly.
+class SyncWorld {
+  SyncWorld(this.lab, int seed) : random = Random(seed) {
+    place = FaultyPlace(Random(seed + 1));
+  }
+
+  final PhoneLab lab;
+  final Random random;
+  late final FaultyPlace place;
+  final diary = Diary();
+  var time = DateTime.utc(2026);
+  var _count = 0;
+  static const book = 'bookbookbookbook';
+
+  String newId() => (_count++).toRadixString(36).padLeft(16, 'x');
+
+  final phones = <SyncedPhone>[];
+
+  Future<SyncedPhone> phone(
+    String name, {
+    Uint8List? bytes,
+    bool isSetUp = true,
+  }) async {
+    final phone = SyncedPhone(this, await lab.phone(name, bytes: bytes));
+    phones.add(phone);
+    if (isSetUp && bytes == null) {
+      await SyncEngine.begin(phone.around, book: book);
+    }
+    return phone;
+  }
+
+  /// All phones sync until nothing is new.
+  Future<void> settle([Iterable<SyncedPhone>? some]) async {
+    for (var i = 0; i < 4; i++) {
+      for (final phone in some ?? phones) {
+        time = time.add(const Duration(seconds: 1));
+        await phone.syncAnswering();
+      }
+    }
+  }
+}
+
+class SyncedPhone {
+  SyncedPhone(this.world, this.phone);
+
+  final SyncWorld world;
+  final TestPhone phone;
+  var identity = FakeIdentity();
+  Duration skew = Duration.zero;
+  bool mayShow = true;
+  String app = '1.0.0';
+  bool isRunning = false;
+
+  /// Called at every step of a run.
+  Future<void> Function({required bool isInTransaction})? onStep;
+
+  DateTime get now => world.time.add(skew);
+  late final edits = RandomEdits(world.random, world.diary, () => now);
+
+  SyncSurroundings get around => SyncSurroundings(
+    database: () async => phone.db,
+    identity: _Identity(this),
+    now: () => now,
+    newId: world.newId,
+    phone: 'phone ${phone.name}',
+    app: app,
+    isWorkoutRunning: () => isRunning,
+    mayShow: () => mayShow,
+    onStep: ({required isInTransaction}) async =>
+        onStep?.call(isInTransaction: isInTransaction),
+  );
+  late SyncEngine engine = SyncEngine(world.place, around);
+
+  /// The app starts again, with what is in the database.
+  void restart() => engine = SyncEngine(world.place, around);
+
+  Future<String> edit([String? kind]) async {
+    final done = await edits.change(phone, kind);
+    await lookIfRunning();
+    return done;
+  }
+
+  Future<void> lookIfRunning() async {
+    final rows = await phone.db.query('Workout', where: 'status = 1');
+    isRunning = rows.isNotEmpty;
+  }
+
+  Future<SyncReport> sync({BrakeQuestion? asked, BrakeAnswer? answer}) async {
+    final report = await engine.run(asked: asked, answer: answer);
+    return report;
+  }
+
+  /// Says yes to every question, as the deletions of a test are meant.
+  Future<SyncReport> syncAnswering([
+    BrakeAnswer answer = BrakeAnswer.delete,
+  ]) async {
+    var report = await sync();
+    for (var i = 0; i < 3 && report.question != null; i++) {
+      report = await sync(asked: report.question, answer: answer);
+    }
+    return report;
+  }
+
+  /// Another phone with a copy of this one, as a system backup makes it.
+  Future<SyncedPhone> copy(String name, {required bool withIdentity}) async {
+    final other = await world.phone(name, bytes: phone.bytes);
+    if (withIdentity) other.identity.writer = identity.writer;
+    other
+      ..isRunning = isRunning
+      ..skew = skew;
+    return other;
+  }
+
+  Future<Map<SyncValue, String>> get values => SyncStore.readValues(phone.db);
+  Future<Map<String, List<String>>> get content => phone.content();
+}
+
+class _Identity implements SyncIdentity {
+  _Identity(this._phone);
+  final SyncedPhone _phone;
+  @override
+  Future<String?> read() => _phone.identity.read();
+  @override
+  Future<void> keep(String writer) => _phone.identity.keep(writer);
+}
+
+/// Whether an error is one that a run may end with.
+bool isExpected(Object error) => error is PlaceError || error is Killed;

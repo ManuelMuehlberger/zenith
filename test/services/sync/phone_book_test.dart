@@ -24,63 +24,66 @@ void main() {
     return phone;
   }
 
-  test('two phones that hand each other their books are the same', () async {
-    for (var seed = 0; seed < 60; seed++) {
-      final random = Random(seed);
-      var now = DateTime(2026);
-      final edits = RandomEdits(random, Diary(), () => now);
-      final phones = [
-        await phone('a$seed', 'a' * 16),
-        await phone('b$seed', 'b' * 16),
-      ];
-      await setUpProfile(phones.first);
-      Future<void> give(TestPhone from, TestPhone to) async {
-        final book = await from.db.transaction((txn) async {
-          final own = await PhoneBook.open(txn);
-          await own.note(now: now);
-          // Nothing came from outside, so nothing may change.
-          final shown = await own.show(now: now, newId: edits.id);
-          expect(shown.isChanged, isFalse, reason: 'seed $seed: own changes');
-          return own.book;
-        });
-        await to.db.transaction((txn) async {
-          final own = await PhoneBook.open(txn);
-          await own.note(now: now);
-          await own.take(book);
-          await own.show(now: now, newId: edits.id);
-        });
-      }
+  for (var from = 0; from < 60; from += 10) {
+    test('two phones that hand each other their books are the same, '
+        'seeds from $from', () async {
+      for (var seed = from; seed < from + 10; seed++) {
+        final random = Random(seed);
+        var now = DateTime(2026);
+        final edits = RandomEdits(random, Diary(), () => now);
+        final phones = [
+          await phone('a$seed', 'a' * 16),
+          await phone('b$seed', 'b' * 16),
+        ];
+        await setUpProfile(phones.first);
+        Future<void> give(TestPhone from, TestPhone to) async {
+          final book = await from.db.transaction((txn) async {
+            final own = await PhoneBook.open(txn);
+            await own.note(now: now);
+            // Nothing came from outside, so nothing may change.
+            final shown = await own.show(now: now, newId: edits.id);
+            expect(shown.isChanged, isFalse, reason: 'seed $seed: own changes');
+            return own.book;
+          });
+          await to.db.transaction((txn) async {
+            final own = await PhoneBook.open(txn);
+            await own.note(now: now);
+            await own.take(book);
+            await own.show(now: now, newId: edits.id);
+          });
+        }
 
-      final log = <String>[];
-      try {
-        for (var i = 0; i < 60; i++) {
-          now = now.add(Duration(seconds: random.nextInt(9999)));
-          final one = random.nextInt(2);
-          if (random.nextDouble() < .15) {
-            log.add('give $one');
-            await give(phones[one], phones[1 - one]);
-          } else {
-            log.add('$one ${await edits.change(phones[one])}');
+        final log = <String>[];
+        try {
+          for (var i = 0; i < 60; i++) {
+            now = now.add(Duration(seconds: random.nextInt(9999)));
+            final one = random.nextInt(2);
+            if (random.nextDouble() < .15) {
+              log.add('give $one');
+              await give(phones[one], phones[1 - one]);
+            } else {
+              log.add('$one ${await edits.change(phones[one])}');
+            }
           }
+          for (var i = 0; i < 2; i++) {
+            await give(phones[0], phones[1]);
+            await give(phones[1], phones[0]);
+          }
+          expectSameContent(
+            await phones[0].content(),
+            await phones[1].content(),
+            reason: 'seed $seed',
+          );
+        } catch (_) {
+          // ignore: avoid_print
+          print(
+            'seed $seed after ${log.length}: ${log.skip(max(0, log.length - 12))}',
+          );
+          rethrow;
         }
-        for (var i = 0; i < 2; i++) {
-          await give(phones[0], phones[1]);
-          await give(phones[1], phones[0]);
-        }
-        expectSameContent(
-          await phones[0].content(),
-          await phones[1].content(),
-          reason: 'seed $seed',
-        );
-      } catch (_) {
-        // ignore: avoid_print
-        print(
-          'seed $seed after ${log.length}: ${log.skip(max(0, log.length - 12))}',
-        );
-        rethrow;
       }
-    }
-  });
+    });
+  }
 
   group('directed', () {
     var now = DateTime(2026);

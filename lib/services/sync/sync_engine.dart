@@ -1,0 +1,518 @@
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:logging/logging.dart';
+import 'package:sqflite/sqflite.dart';
+
+import 'brake.dart';
+import 'file_name.dart';
+import 'part.dart';
+import 'phone_book.dart';
+import 'place.dart';
+import 'state_file.dart';
+import 'sync_store.dart';
+
+/// Where the id of this phone is kept, outside of the database: a database
+/// that is copied to another phone must not take it along.
+// policy: allow-public-api filled by the keychain and the keystore.
+abstract interface class SyncIdentity {
+  Future<String?> read();
+  Future<void> keep(String writer);
+}
+
+/// What the engine needs from the app around it.
+// policy: allow-public-api every one is replaced in a test.
+final class SyncSurroundings {
+  const SyncSurroundings({
+    required this.database,
+    required this.identity,
+    required this.now,
+    required this.newId,
+    required this.phone,
+    required this.app,
+    required this.isWorkoutRunning,
+    required this.mayShow,
+    this.onStep,
+  });
+
+  final Future<Database> Function() database;
+  final SyncIdentity identity;
+  final DateTime Function() now;
+
+  /// 16 random letters and digits.
+  final String Function() newId;
+
+  /// The name of the phone, for the person.
+  final String phone;
+  final String app;
+  final bool Function() isWorkoutRunning;
+
+  /// Whether the tables may change now. An open page keeps a plan in memory and
+  /// would write it over the change.
+  final bool Function() mayShow;
+
+  /// Called between the steps, so that a test can stop the app there. Within a
+  /// transaction nothing else reaches the database.
+  final Future<void> Function({required bool isInTransaction})? onStep;
+}
+
+// policy: allow-public-api what a run came to.
+enum SyncOutcome {
+  /// Both sides have everything.
+  done,
+
+  /// Something came that is not in the tables yet.
+  waitsToShow,
+
+  /// A person has to answer [SyncReport.question] first.
+  asks,
+
+  /// The app was used all the time. The next run goes on.
+  unfinished,
+
+  /// Nothing happens while a workout is running.
+  workout,
+
+  /// What came could not be shown. The tables are as before.
+  notShown,
+}
+
+// policy: allow-public-api what a run came to.
+final class SyncReport {
+  const SyncReport(
+    this.outcome, {
+    this.question,
+    this.gone = const {},
+    this.isChanged = false,
+    this.hasOtherBook = false,
+    this.needsUpdate = false,
+    this.damaged = 0,
+  });
+
+  final SyncOutcome outcome;
+  final BrakeQuestion? question;
+
+  /// The keys of what is gone from the tables.
+  final Set<String> gone;
+
+  /// Whether the tables changed, so that the stores have to read again.
+  final bool isChanged;
+
+  /// The place also holds the data of somebody else, or of a second start.
+  final bool hasOtherBook;
+
+  /// Another phone has a newer app, whose changes this one cannot read.
+  final bool needsUpdate;
+
+  /// Files in the place that cannot be read.
+  final int damaged;
+}
+
+final class _WorkoutStarted implements Exception {
+  const _WorkoutStarted();
+}
+
+final class _PageOpened implements Exception {
+  const _PageOpened();
+}
+
+/// Files by name with the sizes the place says. A place can list one twice.
+typedef _Listed = Map<String, Set<int?>>;
+
+/// Makes this phone and a place have the same.
+///
+/// Every step can fail or be the last one before the app is closed. What is in
+/// the database then is still true, and the next run goes on from there.
+// policy: allow-public-api the one entry to the sync.
+final class SyncEngine {
+  SyncEngine(this.place, this._around);
+
+  final Place place;
+  final SyncSurroundings _around;
+  final _logger = Logger('SyncEngine');
+  Future<SyncReport>? _running;
+
+  /// How often a run starts again because the app was used meanwhile.
+  static const _tries = 3;
+
+  /// A copied phone can write under the same id as this one. So a few files of
+  /// a phone are read, and not only the last.
+  static const _filesOfOnePhone = 5;
+
+  /// Makes the sync tables of a phone that keeps the data of [book].
+  static Future<void> begin(
+    SyncSurroundings around, {
+    required String book,
+  }) async {
+    final db = await around.database();
+    final writer = around.newId();
+    await around.identity.keep(writer);
+    await db.transaction((txn) async {
+      await SyncStore.create(txn);
+      await SyncStore.write(txn, SyncValue.book, book);
+      await SyncStore.write(txn, SyncValue.writer, writer);
+      await SyncStore.write(txn, SyncValue.writers, writer);
+    });
+  }
+
+  /// Callers that ask while a run is going on get that one.
+  Future<SyncReport> run({BrakeQuestion? asked, BrakeAnswer? answer}) =>
+      _running ??= _run(asked, answer).whenComplete(() => _running = null);
+
+  Future<SyncReport> _run(BrakeQuestion? asked, BrakeAnswer? answer) async {
+    try {
+      for (var i = 0; i < _tries; i++) {
+        final report = await _once(asked, answer);
+        if (report != null) return report;
+      }
+      return const SyncReport(SyncOutcome.unfinished);
+    } on _WorkoutStarted {
+      return const SyncReport(SyncOutcome.workout);
+    }
+  }
+
+  Future<void> _step({bool isInTransaction = false}) async {
+    await _around.onStep?.call(isInTransaction: isInTransaction);
+    if (_around.isWorkoutRunning()) throw const _WorkoutStarted();
+  }
+
+  Future<T> _change<T>(
+    Future<T> Function(PhoneBook book) change, {
+    bool isShowing = false,
+  }) async {
+    final db = await _around.database();
+    final result = await db.transaction((txn) async {
+      final result = await change(await PhoneBook.open(txn));
+      await _step(isInTransaction: true);
+      // Taken back if the person went to such a page meanwhile.
+      if (isShowing && !_around.mayShow()) throw const _PageOpened();
+      return result;
+    });
+    await _step();
+    return result;
+  }
+
+  /// Null if something was changed meanwhile and has to be sent first.
+  Future<SyncReport?> _once(BrakeQuestion? asked, BrakeAnswer? answer) async {
+    await _step();
+    final here = await _change((book) async {
+      await book.forgetBadFiles(StateFile.format, _around.app);
+      return book.note(now: _around.now(), asked: asked, answer: answer);
+    });
+    final listed = await _list();
+    await _takeOwnId(listed);
+    await _lookAtLast(listed);
+    // First what is only here, so that it is safe before anything replaces it.
+    await _sendIfNeeded(listed);
+    final found = await _readNew(listed);
+    if (here == null && found.isEmpty && !await _hasToShow()) {
+      // As most runs end. Comparing all rows again would find nothing.
+      await _removeHalfFiles(listed);
+      return _report(null, _nothingShown, listed);
+    }
+    if (!await _change((book) => _take(book, found))) return null;
+
+    ShowResult? shown;
+    var isRefused = false;
+    try {
+      if (here == null) shown = await _show(asked, answer);
+    } on NotShown catch (error) {
+      _logger.severe('Could not show what came: $error');
+      isRefused = true;
+    } on DatabaseException catch (error) {
+      _logger.severe('Could not show what came: ${error.getResultCode()}');
+      isRefused = true;
+    }
+    await _sendIfNeeded(listed);
+    await _removeHalfFiles(listed);
+    return _report(
+      here ?? shown?.question,
+      shown,
+      listed,
+      isRefused: isRefused,
+    );
+  }
+
+  static const _nothingShown = (
+    question: null,
+    gone: <String>{},
+    isChanged: false,
+  );
+
+  Future<bool> _hasToShow() async =>
+      (await _values()).containsKey(SyncValue.toShow);
+
+  Future<_Listed> _list() async {
+    final listed = <String, Set<int?>>{};
+    for (final (:name, :size) in await place.list()) {
+      (listed[name] ??= {}).add(size);
+    }
+    await _step();
+    return listed;
+  }
+
+  Future<Map<String, SyncFile>> _files() async =>
+      SyncStore.readFiles(await _around.database());
+
+  Future<Map<SyncValue, String>> _values() async =>
+      SyncStore.readValues(await _around.database());
+
+  /// Two phones must not write under one id. If another one does, because it is
+  /// a copy of this phone, this one takes a new id and sends everything again.
+  Future<void> _takeOwnId(_Listed listed) async {
+    final values = await _values();
+    final writer = values[SyncValue.writer]!;
+    final files = await _files();
+    final isCopied = listed.keys.any(
+      (name) =>
+          StateName.parse(name)?.writer == writer && !files.containsKey(name),
+    );
+    if (!isCopied && await _around.identity.read() == writer) return;
+    final next = _around.newId();
+    await _around.identity.keep(next);
+    await _step();
+    await _change((book) async {
+      await book.takeWriter(next);
+    });
+  }
+
+  /// Where no sizes are listed, only reading shows that the last file of this
+  /// phone was damaged since. It is then taken as gone.
+  Future<void> _lookAtLast(_Listed listed) async {
+    final last = (await _values())[SyncValue.verified];
+    if (last == null || !(listed[last]?.contains(null) ?? false)) return;
+    try {
+      StateFile.decode(last, await place.read(last));
+    } on BadFile {
+      listed.remove(last);
+    } on PlaceError catch (error) {
+      if (error.problem != PlaceProblem.gone) rethrow;
+      listed.remove(last);
+    }
+    await _step();
+  }
+
+  Future<void> _sendIfNeeded(_Listed listed) async {
+    final values = await _values();
+    final files = await _files();
+    final last = files[values[SyncValue.verified]];
+    final isSafe =
+        !values.containsKey(SyncValue.unsent) &&
+        last != null &&
+        _isWhole(last, listed) &&
+        files.values.every((file) => !file.isNew || _isWhole(file, listed));
+    if (!isSafe) await _send(listed);
+  }
+
+  /// Whether the place lists [file] as it was. Not every place says a size.
+  static bool _isWhole(SyncFile file, _Listed listed) {
+    final sizes = listed[file.name];
+    return sizes != null &&
+        (file.size == null ||
+            sizes.contains(null) ||
+            sizes.contains(file.size));
+  }
+
+  /// Sends the whole book as a new file. It counts once it was read back.
+  Future<void> _send(_Listed listed) async {
+    final (:name, :bytes, :changes) = await _change((book) async {
+      final name = await book.nameFile(_around.now(), _around.newId());
+      return (
+        name: name.text,
+        bytes: StateFile.encode(
+          name.text,
+          PhoneState(
+            book: name.book,
+            writer: name.writer,
+            phone: _around.phone,
+            app: _around.app,
+            saved: _around.now(),
+            parts: book.book,
+          ),
+        ),
+        changes: book.values[SyncValue.changes],
+      );
+    });
+    await place.write(name, bytes);
+    await _step();
+    if (!listEquals(await place.read(name), bytes)) {
+      throw const PlaceError(PlaceProblem.strange);
+    }
+    await _step();
+    await _change((book) => book.setSent(name, bytes.length, changes: changes));
+    listed[name] = {bytes.length};
+  }
+
+  Future<List<_Found>> _readNew(_Listed listed) async {
+    final values = await _values();
+    final files = await _files();
+    final byWriter = <String, List<String>>{};
+    for (final name in listed.keys) {
+      final parsed = StateName.parse(name);
+      if (parsed?.book != values[SyncValue.book]) continue;
+      (byWriter[parsed!.writer] ??= []).add(name);
+    }
+    return [
+      for (final names in byWriter.values)
+        ...await _readOfPhone(names..sort(), files, listed),
+    ];
+  }
+
+  /// Every file holds all of its phone, so the newest whole ones are enough.
+  Future<List<_Found>> _readOfPhone(
+    List<String> names,
+    Map<String, SyncFile> files,
+    _Listed listed,
+  ) async {
+    bool isRead(String name) => switch (files[name]?.state) {
+      FileState.mine || FileState.seen || FileState.deleted => true,
+      _ => false,
+    };
+    final most = names.any(isRead) ? _filesOfOnePhone : 1;
+    final found = <_Found>[];
+    for (final name in names.reversed) {
+      if (isRead(name)) continue;
+      if (found.length == most) {
+        found.last.older.add(name);
+        continue;
+      }
+      if (_isKnownBad(files[name], listed[name]!)) continue;
+      final one = await _readFile(name, listed[name]!);
+      if (one != null) found.add(one..isLatest = name == names.last);
+    }
+    return found;
+  }
+
+  static bool _isKnownBad(SyncFile? file, Set<int?> sizes) =>
+      switch (file?.state) {
+        FileState.broken => sizes.contains(file!.size),
+        // An update forgets these, see [PhoneBook.forgetBadFiles].
+        FileState.tooNew => true,
+        _ => false,
+      };
+
+  Future<_Found?> _readFile(String name, Set<int?> sizes) async {
+    final Uint8List bytes;
+    try {
+      bytes = await place.read(name);
+    } on PlaceError catch (error) {
+      // Its phone can remove an old file at any time.
+      if (error.problem == PlaceProblem.gone) return null;
+      rethrow;
+    }
+    await _step();
+    FileState? bad;
+    try {
+      final state = StateFile.decode(name, bytes);
+      final parsed = StateName.parse(name)!;
+      if (state.book == parsed.book && state.writer == parsed.writer) {
+        return _Found(name, bytes.length, state.parts);
+      }
+      bad = FileState.broken;
+    } on BadFile {
+      // Only what is damaged in the place. An answer can also be cut off.
+      if (sizes.contains(bytes.length)) bad = FileState.broken;
+    } on TooNewFile {
+      bad = FileState.tooNew;
+    }
+    if (bad != null) await _noteBad(SyncFile(name, bad, size: bytes.length));
+    return null;
+  }
+
+  Future<void> _noteBad(SyncFile file) async {
+    await SyncStore.writeFile(await _around.database(), file);
+    await _step();
+  }
+
+  /// Takes what was read into the book. False if something was changed on this
+  /// phone since: that has to be sent before it can be replaced.
+  Future<bool> _take(PhoneBook book, List<_Found> found) async {
+    await book.note(now: _around.now());
+    if (book.isUnsent) return false;
+    for (final one in found) {
+      await book.takeFile(
+        one.name,
+        one.size,
+        one.parts,
+        older: one.older,
+        isLatest: one.isLatest,
+      );
+    }
+    return true;
+  }
+
+  /// Null while it has to wait.
+  Future<ShowResult?> _show(BrakeQuestion? asked, BrakeAnswer? answer) async {
+    try {
+      return await _change(isShowing: true, (book) async {
+        // Asked in the next run if a lot is gone since.
+        final here = await book.note(now: _around.now());
+        if (here != null) return null;
+        return book.show(
+          now: _around.now(),
+          newId: _around.newId,
+          asked: asked,
+          answer: answer,
+        );
+      });
+    } on _PageOpened {
+      return null;
+    }
+  }
+
+  /// Files of this phone that never arrived whole.
+  Future<void> _removeHalfFiles(_Listed listed) async {
+    final verified = (await _values())[SyncValue.verified];
+    final db = await _around.database();
+    for (final file in (await _files()).values) {
+      final isHalf = file.state == FileState.mine && file.size == null;
+      if (!isHalf || !listed.containsKey(file.name)) continue;
+      if (verified == null || file.name.compareTo(verified) > 0) continue;
+      await place.delete(file.name);
+      await _step();
+      await SyncStore.writeFile(db, file.copyWith(state: FileState.deleted));
+    }
+  }
+
+  Future<SyncReport> _report(
+    BrakeQuestion? question,
+    ShowResult? shown,
+    _Listed listed, {
+    bool isRefused = false,
+  }) async {
+    final files = await _files();
+    final own = (await _values())[SyncValue.book];
+    int count(FileState state) =>
+        listed.keys.where((name) => files[name]?.state == state).length;
+    return SyncReport(
+      isRefused
+          ? SyncOutcome.notShown
+          : question != null
+          ? SyncOutcome.asks
+          : shown == null
+          ? SyncOutcome.waitsToShow
+          : SyncOutcome.done,
+      question: question,
+      gone: shown?.gone ?? const {},
+      isChanged: shown?.isChanged ?? false,
+      hasOtherBook: listed.keys.any(
+        (name) => (StateName.parse(name)?.book ?? own) != own,
+      ),
+      needsUpdate: count(FileState.tooNew) > 0,
+      damaged: count(FileState.broken),
+    );
+  }
+}
+
+/// A file that was read, and the older ones of its phone that need not be.
+final class _Found {
+  _Found(this.name, this.size, this.parts);
+
+  final String name;
+  final int size;
+  final Book parts;
+  final older = <String>[];
+
+  /// Whether every phone that sees the place reads this one.
+  var isLatest = false;
+}

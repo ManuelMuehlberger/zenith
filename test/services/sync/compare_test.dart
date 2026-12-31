@@ -195,6 +195,42 @@ void main() {
     expect((await change(3)).over, isNull);
   });
 
+  test('the exercises of the app are noted once, before anything', () async {
+    await edits.change(phone, 'finish');
+    final found = {
+      for (final MapEntry(:key, value: part) in (await note()).entries)
+        if (kindOf(key) == 'bundled') key: part.stamp,
+    };
+    expect(found.values.toSet(), {bundledStamp});
+    // An update renames them on this phone, and the others get it that way too.
+    await phone.db.update('Exercise', {'name': 'New'}, where: 'isCustom = 0');
+    expect(await note(), isEmpty);
+  });
+
+  test('a list that was empty for a while is not in a new order', () async {
+    await phone.db.delete('WorkoutTemplate');
+    for (final (index, id) in ['c', 'a', 'b'].indexed) {
+      await phone.db.insert('WorkoutTemplate', {
+        'id': id,
+        'name': id,
+        'orderIndex': index,
+      });
+    }
+    expect(kinds(await note()), contains('order'));
+    final rows = await phone.db.query('WorkoutTemplate', orderBy: 'rowid');
+    await phone.db.delete('WorkoutTemplate');
+    expect(kinds(await note()), isNot(contains('order')));
+    // Another phone moved them meanwhile. The undo here must not count as later.
+    book[orderKey(plansList(null))] = Part(
+      Stamp.next(now: DateTime(2027), writer: 'b' * 16),
+      '["b","c","a"]',
+    );
+    for (final row in rows) {
+      await phone.db.insert('WorkoutTemplate', row);
+    }
+    expect(kinds(await note()), isNot(contains('order')));
+  });
+
   test('without a profile nothing says that it is gone', () async {
     await note();
     await phone.db.delete('UserData');

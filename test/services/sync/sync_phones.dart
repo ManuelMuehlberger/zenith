@@ -8,17 +8,36 @@ import 'package:shared_preferences/shared_preferences.dart';
 // The setter of the factory only takes this one.
 // ignore: implementation_imports, depend_on_referenced_packages
 import 'package:sqflite_common/src/factory.dart';
+// ignore: implementation_imports, depend_on_referenced_packages
+import 'package:sqflite_common/src/mixin/factory.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:zenith/services/database_helper.dart';
 import 'package:zenith/services/merge/merge_rows.dart';
 import 'package:zenith/services/merge/read_rows.dart';
 import 'package:zenith/services/sync/sync_schema.dart';
 
+/// Real SQLite that does not wait for the disk after each write. A copy of the
+/// one that comes to test/helpers/test_database.dart, until it is there.
+final DatabaseFactory quickDatabaseFactory = buildDatabaseFactory(
+  tag: 'quick',
+  invokeMethod: (method, [arguments]) async {
+    final sqlite = databaseFactoryFfiNoIsolate as SqfliteInvokeHandler;
+    final result = await sqlite.invokeMethod<Object?>(method, arguments);
+    if (method == 'openDatabase') {
+      await sqlite.invokeMethod<Object?>('execute', {
+        'id': result is Map ? result['id'] : result,
+        'sql': 'PRAGMA synchronous = OFF',
+      });
+    }
+    return result;
+  },
+);
+
 /// The real database code asks for one database. This hands it the one of the
 /// phone that is in use, so that several phones can run in one test.
 class _InUse implements SqfliteDatabaseFactory, Database {
   Database? _database;
-  final _files = databaseFactoryFfiNoIsolate;
+  final _files = quickDatabaseFactory;
 
   Database get _now => _database!;
 
@@ -132,7 +151,7 @@ class PhoneLab {
   Future<void> setUp() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfiNoIsolate;
+    databaseFactory = quickDatabaseFactory;
     SharedPreferences.setMockInitialValues({});
     folder = Directory.systemTemp.createTempSync('zenith_sync');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -161,7 +180,7 @@ class PhoneLab {
     _open.clear();
     _inUse._database = null;
     await DatabaseHelper().close();
-    databaseFactory = databaseFactoryFfiNoIsolate;
+    databaseFactory = quickDatabaseFactory;
     folder.deleteSync(recursive: true);
   }
 
@@ -191,6 +210,10 @@ class TestPhone {
   final String name;
   late Database db;
   String? _path;
+
+  /// Opens the database as the app does from the next start on. Slower, and
+  /// only needed where the app is closed in the middle of something.
+  var waitsForDisk = false;
 
   /// Everything in the database now.
   Uint8List get bytes => File(_path!).readAsBytesSync();
@@ -227,11 +250,13 @@ class TestPhone {
 
   Future<void> _open(String path) async {
     _path = path;
-    db = await databaseFactoryFfiNoIsolate.openDatabase(
+    final factory = waitsForDisk
+        ? databaseFactoryFfiNoIsolate
+        : quickDatabaseFactory;
+    db = await factory.openDatabase(
       path,
       options: OpenDatabaseOptions(singleInstance: false),
     );
-    await db.execute('PRAGMA synchronous = OFF');
   }
 
   /// Runs [edit] with the real DAOs on this phone.
