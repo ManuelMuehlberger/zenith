@@ -11,7 +11,7 @@ abstract interface class SignInPage {
   Future<Uri?> open(Uri page, {required String scheme});
 }
 
-/// The other end is `ios/Runner/SignInBridge.swift`.
+/// The other ends are `ios/Runner/SignInBridge.swift` and `SignInBridge.kt`.
 // policy: allow-public-api the one implementation, on a method channel.
 class SignInPageService implements SignInPage {
   const SignInPageService({this.channel = const MethodChannel(channelName)});
@@ -28,8 +28,10 @@ class SignInPageService implements SignInPage {
         'page': '$page',
         'scheme': scheme,
       });
-    } on PlatformException {
-      throw const PlaceError(PlaceProblem.strange);
+    } on PlatformException catch (error) {
+      throw PlaceError(
+        PlaceProblem.values.asNameMap()[error.code] ?? PlaceProblem.strange,
+      );
     } on MissingPluginException {
       throw const PlaceError(PlaceProblem.unsupported);
     }

@@ -18,6 +18,7 @@ String placeWord(BackupPlace? place) => switch (place) {
   BackupPlace.server => 'the server',
   BackupPlace.folder => 'the folder',
   BackupPlace.googleDrive => 'Google Drive',
+  BackupPlace.oneDrive => 'OneDrive',
   null => 'the place of the backup',
 };
 
@@ -39,6 +40,7 @@ String placeChoice(BackupPlace place) => switch (place) {
   BackupPlace.server => 'Your own server',
   BackupPlace.folder => 'iCloud Drive or another folder',
   BackupPlace.googleDrive => 'Google Drive',
+  BackupPlace.oneDrive => 'OneDrive',
 };
 
 /// `Server`, beside its name.
@@ -46,6 +48,7 @@ String placeLabel(BackupPlace? place) => switch (place) {
   BackupPlace.server => 'Server',
   BackupPlace.folder => 'Folder',
   BackupPlace.googleDrive => 'Google Drive',
+  BackupPlace.oneDrive => 'OneDrive',
   null => 'Place',
 };
 
@@ -56,7 +59,7 @@ String againLabel(AutoBackupIssue issue, BackupPlace? place) =>
       (AutoBackupIssue.noSecrets, _) || (_, null) => 'Set it up again',
       (_, BackupPlace.server) => 'Enter it again',
       (_, BackupPlace.folder) => 'Choose it again',
-      (_, BackupPlace.googleDrive) => 'Sign in again',
+      (_, BackupPlace.googleDrive || BackupPlace.oneDrive) => 'Sign in again',
     };
 
 String _upper(String text) => '${text[0].toUpperCase()}${text.substring(1)}';
@@ -100,12 +103,14 @@ String issueTitle(AutoBackupIssue issue, BackupPlace? place) => switch (issue) {
   AutoBackupIssue.failed => "Couldn't save",
   AutoBackupIssue.refused => switch (place) {
     BackupPlace.folder => 'Zenith may not open the folder',
-    BackupPlace.googleDrive => 'Zenith has no access to ${placeWord(place)}',
+    BackupPlace.googleDrive ||
+    BackupPlace.oneDrive => 'Zenith has no access to ${placeWord(place)}',
     _ => 'Wrong name or password',
   },
   AutoBackupIssue.unsupported => switch (place) {
     BackupPlace.server => 'This server is not supported',
-    BackupPlace.googleDrive => "This version can't use ${placeWord(place)}",
+    BackupPlace.googleDrive ||
+    BackupPlace.oneDrive => "This version can't use ${placeWord(place)}",
     _ => '${_upper(placeWord(place))} is not supported',
   },
   AutoBackupIssue.locked => 'The password of your data is missing',
@@ -121,7 +126,7 @@ String issueText(AutoBackupIssue issue, BackupPlace? place) => switch (issue) {
     BackupPlace.folder =>
       'It was deleted, or belongs to another account, or its files are not '
           'here yet. Nothing is saved in another one by itself.',
-    BackupPlace.googleDrive =>
+    BackupPlace.googleDrive || BackupPlace.oneDrive =>
       'It was deleted, or belongs to another account. Nothing is saved in '
           'another one by itself.',
     _ => 'Check the address.',
@@ -138,11 +143,12 @@ String issueText(AutoBackupIssue issue, BackupPlace? place) => switch (issue) {
   AutoBackupIssue.failed => 'Nothing is lost. Zenith tries again by itself.',
   AutoBackupIssue.refused => switch (place) {
     BackupPlace.folder => 'Nothing is saved until you choose it again.',
-    BackupPlace.googleDrive => 'Nothing is saved until you sign in again.',
+    BackupPlace.googleDrive ||
+    BackupPlace.oneDrive => 'Nothing is saved until you sign in again.',
     _ => 'Nothing is saved until you enter them again.',
   },
   AutoBackupIssue.unsupported => switch (place) {
-    BackupPlace.googleDrive =>
+    BackupPlace.googleDrive || BackupPlace.oneDrive =>
       'Nothing is saved there. Update Zenith, or choose another place.',
     _ => 'It asks for the password in a way that Zenith does not know.',
   },
@@ -172,7 +178,7 @@ String? emptyText(BackupPlace place, {required bool isMove}) => switch (place) {
   BackupPlace.folder =>
     'If another phone already saves in this folder, wait until the Files '
         'app shows its files here, and then set it up.',
-  BackupPlace.googleDrive =>
+  BackupPlace.googleDrive || BackupPlace.oneDrive =>
     'If another phone already saves there, look whether it uses the same '
         'account. What it saved last can take a minute to show here.',
 };

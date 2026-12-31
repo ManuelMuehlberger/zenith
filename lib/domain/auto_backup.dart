@@ -23,6 +23,9 @@ enum BackupPlace {
 
   /// A folder in the Google Drive of the person.
   googleDrive,
+
+  /// The folder of the app in the OneDrive of the person.
+  oneDrive,
 }
 
 /// Why nothing can be saved, or not all of it be shown.

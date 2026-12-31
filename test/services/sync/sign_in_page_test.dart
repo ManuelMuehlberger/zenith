@@ -33,6 +33,16 @@ void main() {
   test('no error holds a text of the phone', () async {
     messenger.setMockMethodCallHandler(
       channel,
+      (_) async => throw PlatformException(code: 'unsupported', message: 'a'),
+    );
+    await expectLater(
+      open(),
+      throwsA(
+        isA<PlaceError>().having((it) => '$it', '', 'PlaceError: unsupported'),
+      ),
+    );
+    messenger.setMockMethodCallHandler(
+      channel,
       (_) async => throw PlatformException(code: 'a', message: 'code=1'),
     );
     await expectLater(

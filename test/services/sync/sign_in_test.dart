@@ -31,6 +31,17 @@ void main() {
     expect(other.page.queryParameters['state'], isNot(sent['state']));
   });
 
+  test('Microsoft leads back by the id alone', () {
+    // android/app/build.gradle.kts makes the same out of the id.
+    expect(oneDriveRedirect('0a-1b'), 'msal0a-1b://auth');
+    final visit = SignIn(app, oneDriveRedirect('0a-1b'));
+    final state = visit.page.queryParameters['state']!;
+    expect(
+      visit.codeIn(Uri.parse('msal0a-1b://auth/?code=c&state=$state')),
+      'c',
+    );
+  });
+
   test('takes a code only for its own question', () {
     final visit = SignIn(app, redirect);
     final state = visit.page.queryParameters['state']!;

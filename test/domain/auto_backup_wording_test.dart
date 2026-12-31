@@ -219,6 +219,20 @@ void main() {
     expect(whereSaved(BackupPlace.server, 'a.example'), 'on a.example');
   });
 
+  test('OneDrive is spoken of like Google Drive', () {
+    for (final issue in AutoBackupIssue.values) {
+      String of(BackupPlace place) =>
+          '${issueTitle(issue, place)} ${issueText(issue, place)} '
+          '${againLabel(issue, place)}';
+      expect(
+        of(BackupPlace.oneDrive),
+        of(BackupPlace.googleDrive).replaceAll('Google Drive', 'OneDrive'),
+      );
+    }
+    expect(placeChoice(BackupPlace.oneDrive), 'OneDrive');
+    expect(placeLabel(BackupPlace.oneDrive), 'OneDrive');
+  });
+
   test('a cloud says what to do with the account', () {
     const place = BackupPlace.googleDrive;
     (String, String) said(AutoBackupIssue issue) =>

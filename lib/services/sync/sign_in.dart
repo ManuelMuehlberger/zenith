@@ -63,3 +63,11 @@ final class SignIn {
 // policy: allow-public-api what a sign-in on an iPhone needs.
 String googleRedirect(String client) =>
     '${client.split('.').reversed.join('.')}:/oauth2redirect';
+
+/// Where Microsoft leads: the address that it names for apps without a library of
+/// its own. It does not change with the name or the id of the app.
+/// https://learn.microsoft.com/en-us/entra/identity-platform/scenario-desktop-app-configuration
+///
+/// On Android `build.gradle.kts` makes the same scheme out of the id.
+// policy: allow-public-api what a sign-in to OneDrive needs.
+String oneDriveRedirect(String client) => 'msal$client://auth';

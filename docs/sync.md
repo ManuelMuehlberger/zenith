@@ -53,6 +53,7 @@ One folder in a place that the person chooses.
 | WebDAV server | A folder "Zenith" below the address | Name and password |
 | Picked folder, iPhone only | The folder itself, in iCloud Drive or another app of Files | A bookmark of the system |
 | Google Drive | A folder "Zenith" that the person can see | iPhone: a refresh token. Android: the phone gives out tokens |
+| OneDrive, personal accounts | The folder of the app below "Apps" | A refresh token |
 
 `FolderPlace` in `lib/dev/` is one for trying.
 
@@ -64,15 +65,24 @@ One folder in a place that the person chooses.
 - A file is read in coordination with the system, which downloads it first ([files without their content](https://developer.apple.com/documentation/technotes/tn3150-getting-ready-for-data-less-files)). After 2 minutes that counts as no connection. A listed file that cannot be had is never gone.
 - A new file counts as saved once iCloud has it. After 2 minutes, or if there is no room, it is taken away again and the page says why.
 
-**Google Drive** is only offered in a build that has an id for it (section 12). The app asks for [`drive.file`](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), the right to the files that it made itself, and sees nothing else in the account.
+**Google Drive** and **OneDrive** are only offered in a build that has an id for them (section 12).
+
+**Google Drive.** The app asks for [`drive.file`](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), the right to the files that it made itself, and sees nothing else in the account.
 
 - **Signing in** on the iPhone: the page of Google in the browser of the system, with PKCE and without a secret ([apps on phones](https://developers.google.com/identity/protocols/oauth2/native-app), [`ASWebAuthenticationSession`](https://developer.apple.com/documentation/authenticationservices/aswebauthenticationsession)). On Android Google no longer allows a way back from the browser through an address of the app, so [the phone signs in](https://developer.android.com/identity/authorization). There the app keeps only the name of the account and gets tokens for an hour.
 - **The folder is known by its id**, never by its name. A phone that joins finds it by a hidden mark (`properties`), so it can be renamed. Before each list the app asks for the folder itself: files in the trash or in another account would be listed as none at all. So another account is "the folder is gone", never an empty place.
 - **A list counts as a whole or not at all:** every page, and not one that Google calls incomplete.
 - **Two files can have one name** in Drive, for example if the answer to a first try was lost. The larger one is read, and all of them are deleted.
 - **A new file** goes over in [two steps](https://developers.google.com/workspace/drive/api/guides/manage-uploads), so half a file is never there.
-- **Busy or down** ([errors](https://developers.google.com/workspace/drive/api/guides/handle-errors)): up to four tries, with the wait that Google names. If that is more than 30 seconds, the next run goes on.
-- **Turning off** forgets the token on this phone. The app does not take the right back at Google, as that would sign out the other phones too. The person can do that in their account.
+- **Busy or down** ([Google](https://developers.google.com/workspace/drive/api/guides/handle-errors), [Microsoft](https://learn.microsoft.com/en-us/graph/throttling)), the same for both: up to four tries, with the wait that they name. If that is more than 30 seconds, the next run goes on.
+- **Turning off** forgets the token on this phone. The app does not take the right back in the account, as that would sign out the other phones too. The person can do that in their account.
+
+**OneDrive.** The app asks for [`Files.ReadWrite.AppFolder`](https://learn.microsoft.com/en-us/graph/onedrive-sharepoint-appfolder), the right to one folder of its own. That right [exists for personal accounts only](https://learn.microsoft.com/en-us/onedrive/developer/rest-api/concepts/permissions_reference). For an account of work or school the app would have to ask for all files, so those are not offered.
+
+- **Signing in** on both phones: the page of Microsoft in the browser of the phone, with PKCE and without a secret ([code flow](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow)). On Android a small activity takes the answer.
+- **The refresh token** is [another one after each use](https://learn.microsoft.com/en-us/entra/identity-platform/refresh-tokens) and takes the place of the one before among the secrets.
+- **The folder** is there in every account, and OneDrive makes a new one if it was deleted. So the phone keeps its id and compares it before each list. Another id is "the folder is gone", never an empty place.
+- **Reading** goes over [another address](https://learn.microsoft.com/en-us/graph/api/driveitem-get-content), which gets no token.
 
 ## 3. One run
 
@@ -324,7 +334,11 @@ What the iPhone itself does is tested in `ios/RunnerTests/PhoneFolderTests.swift
 | A part of a list does not count | `services/sync/google_drive_place` | reads every page of a list, or none |
 | Two files with one name do no harm | `services/sync/google_drive_place` | two files can have one name |
 | Training and tokens go to no other server | `services/sync/google_drive_place` | sends nothing to another server |
-| Another account is never taken for the one from before | `data/auto_backup_setup` | another account is never taken for the one from before by |
+| Another folder of OneDrive never looks empty | `services/sync/one_drive_place` | another folder never looks empty |
+| A part of a list of OneDrive does not count, and its token goes nowhere else | `services/sync/one_drive_place` | reads every page of a list, or none |
+| The address where OneDrive gives out a file gets no token | `services/sync/one_drive_place` | a file is read without the token |
+| An account of OneDrive that is not the one from before gets nothing by itself | `data/auto_backup_setup` | another account in OneDrive gets nothing by itself |
+| Another account is never taken for the one from before * | `data/auto_backup_setup` | another account is never taken for the one from before by |
 | Access that was taken away stops it, and loses nothing | `data/auto_backup_setup` | access that is taken away stops |
 | A full account loses nothing | `data/auto_backup_setup` | a full account and a list that is behind lose nothing |
 | A new refresh token takes the place of the one before | `data/auto_backup_setup` | a new refresh token is kept, and used by the next run |
@@ -386,6 +400,14 @@ Known, and left like this in the trial.
 - A list can be behind for a moment. Two phones that are set up in the same minute can make two folders. A phone that joins later takes the older one with something in it, and one that is in the other folder stays there.
 - A phone that is not used for [six months](https://developers.google.com/identity/protocols/oauth2) has to sign in again.
 - On Android it needs the Google Play services.
+
+**OneDrive**
+- Nothing of it was tried with a real account yet either.
+- Not for accounts of work or school.
+- A phone that is not used for [90 days](https://learn.microsoft.com/en-us/entra/identity-platform/refresh-tokens), or a new password of the account, needs a new sign-in.
+- Deleted files stay in the recycle bin of OneDrive for a while.
+- The page shows the name of the person, not the address of the account, as that would take a further right. OneDrive may not tell the name either.
+- On Android another app can claim the same way back from the browser. It gets a code that is worth nothing without what only Zenith knows (PKCE), and signing in fails.
 
 **The phone**
 - It does not run while the app is closed. A workout that is finished without a network is sent when Zenith is opened again. After leaving the app an iPhone gives it about five seconds.
@@ -452,7 +474,7 @@ A cloud has to know the app before it lets anybody sign in. The ids for that bel
 1. Make one project, for both phones.
 2. "APIs & Services", "Library": enable the Google Drive API.
 3. "Google Auth Platform": name, contact address, audience "External". Under "Data access" add the scope `https://www.googleapis.com/auth/drive.file` and nothing else.
-4. "Audience": publish the app ("In production"). While it is in "Testing", only the listed test accounts can sign in, and [after 7 days they have to do it again](https://developers.google.com/identity/protocols/oauth2). `drive.file` is not a sensitive scope, so Google only checks name and logo.
+4. "Audience": publish the app ("In production"). While it is in "Testing", only the listed test accounts can sign in, and [after 7 days they have to do it again](https://developers.google.com/identity/protocols/oauth2). `drive.file` is [not a sensitive scope](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), so only the basic check of the app is needed.
 5. "Clients", new client of the type **iOS** with the bundle id `com.example.workoutTracker`. Its id ends with `.apps.googleusercontent.com`. The way back is that id from back to front, `com.googleusercontent.apps.…:/oauth2redirect`. It has to be entered nowhere.
 6. "Clients", new client of the type **Android** with the package name `com.example.workout_tracker` and the SHA-1 of the certificate that signs the app. One client for each key: the one of the release (`docs/ci_toolchain_image.md`) and the debug key of the computer. An app from the Play store has a third one, which the Play console shows.
 
@@ -467,20 +489,35 @@ keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -sto
 flutter run --dart-define=GOOGLE_DRIVE_CLIENT=….apps.googleusercontent.com
 ```
 
+**OneDrive**, once, in the [Microsoft Entra admin center](https://entra.microsoft.com/):
+
+1. "App registrations", "New registration". The name is what people see on the page, and the name of the folder below "Apps". Supported accounts: "Personal Microsoft accounts only".
+2. "Authentication", "Add a platform", **"Mobile and desktop applications"** ([also for apps made with Flutter](https://learn.microsoft.com/en-us/entra/identity-platform/reply-url)), not "iOS" or "Android". Redirect address: `msal<id>://auth`, with the "Application (client) ID" of the overview in small letters.
+3. The same page: "Allow public client flows", yes. No secret and no certificate.
+4. "API permissions", Microsoft Graph, delegated: `Files.ReadWrite.AppFolder` and `offline_access`, nothing else.
+5. Build with the id, for both phones:
+
+```sh
+flutter run --dart-define=ONEDRIVE_CLIENT=00000000-0000-0000-0000-000000000000
+```
+
+Neither the name of the app nor its id nor the signing key is in there. On Android `build.gradle.kts` reads the same value, so that the page finds the way back.
+
 **After another name or id**
 
-The name in the clouds and on servers is only in `PlaceNames`, and the file format holds neither name nor id.
+The name that people see in the clouds and on servers is only in `PlaceNames`, and no file holds the id of the app. The word `zenith` in the first line of each file and in the lock (`Envelope`, `BookLock`, `RecoveryKey`, `Crypt`) is a mark of the format. It has to stay after another name, or nobody can read the files from before.
 
 | What changes | What has to be done |
 |---|---|
 | The name | New name in the consoles and in `PlaceNames`. In Google Drive the folder from before is found again by its mark, and keeps its old name. On a WebDAV server the folder is found by its name, so there the app first has to look for the old one |
-| The app id | New clients with the new package name and bundle id, in the **same** Google Cloud project, and a build with the new id. Tokens belong to a client, so an iPhone signs in again |
+| The name, OneDrive | New name in the registration. The folder [keeps the name](https://learn.microsoft.com/en-us/onedrive/developer/rest-api/concepts/special-folders-appfolder) that it was made with, and is found all the same |
+| The app id | Google: new clients with the new package name and bundle id, in the **same** Google Cloud project, and a build with the new id. Tokens belong to a client, so an iPhone signs in again. OneDrive: nothing. A new registration there would lead to another folder, so keep the one |
 | The signing key | A new Android client with its SHA-1 |
 
 A phone with another app id is a new app with no data, and joins like a new phone. Google writes about the files of an "app" and does not say whether a new client of the same project sees the files of the old one. Try it with a test account before the first release. If it does not, the person starts a new folder from the phone, which has all data anyway.
 
 ## 13. Later
 
-Not built: a picked folder on Android, sending while the app is closed, a new password in the app, taking a phone out, deleting old pictures, getting the data on the first page of a new phone, and an own server.
+Not built: OneDrive for work and school, a picked folder on Android, sending while the app is closed, a new password in the app, taking a phone out, deleting old pictures, getting the data on the first page of a new phone, and an own server.
 
 An own server fits without another format, as it can keep files under a name. An own server could also exchange the parts since a stamp, for data without a password. Ids are random and say nothing about a person, so data of several people can be in one place. What is shared with others should be copies of single workouts, and never the book.

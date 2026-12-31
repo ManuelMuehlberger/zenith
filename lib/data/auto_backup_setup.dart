@@ -114,6 +114,13 @@ class StoredAutoBackupSetup implements AutoBackupSetup {
                   before: _addressIn(place),
                 ),
               );
+      case BackupPlace.oneDrive:
+        final given = await _backup.clouds.to(place);
+        return given == null
+            ? null
+            : _backup.work(
+                SyncJobs.findOneDrive(_backup.clouds.apps.microsoft, given),
+              );
     }
   }
 

@@ -5,11 +5,16 @@ void main() {
   test('a build without an id knows no cloud', () {
     // The tests are built without one, like the app for everybody else.
     expect(const CloudApps().google.isKnown, isFalse);
+    expect(const CloudApps().microsoft.isKnown, isFalse);
   });
 
   test('asks for no more than the own files', () {
     expect(CloudApp.google.scopes, [
       'https://www.googleapis.com/auth/drive.file',
+    ]);
+    expect(CloudApp.microsoft.scopes, [
+      'Files.ReadWrite.AppFolder',
+      'offline_access',
     ]);
   });
 

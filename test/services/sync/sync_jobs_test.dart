@@ -15,6 +15,7 @@ import 'package:zenith/services/sync/worker_engine.dart';
 import 'fake_folders.dart';
 import 'fake_sign_in.dart';
 import 'google_server.dart';
+import 'microsoft_server.dart';
 import 'sync_phones.dart';
 import 'sync_world.dart';
 import 'synced_app.dart' show FakeSecrets;
@@ -110,6 +111,34 @@ void main() {
       expect(google.calls, hasLength(2));
     });
   });
+
+  test(
+    'the folder of the app in OneDrive is opened from the isolate',
+    () async {
+      final server = MicrosoftServer();
+      await server.start();
+      addTearDown(server.stop);
+      final worker = workerOf(await SyncWorld(lab, 1).phone('a'));
+      final login = await worker.run(
+        SyncJobs.findOneDrive(server.app, (
+          access: server.give(),
+          refresh: server.refresh,
+        )),
+      );
+      expect(login, (
+        place: BackupPlace.oneDrive,
+        address: 'F4B5!1',
+        name: 'Sam',
+        password: 'refresh-1',
+      ));
+      final place = SyncJobs.placeOf(
+        login,
+        apps: CloudApps(microsoft: server.app),
+      )!;
+      expect(await worker.run(SyncJobs.look(place)), isEmpty);
+      expect(await worker.run(_roundTrip(place, 'a.zen')), [1, 2, 3]);
+    },
+  );
 
   test('each new refresh token takes the place of the one before', () async {
     final server = GoogleServer()..isRotating = true;

@@ -163,7 +163,7 @@ class StoredAutoBackup extends ChangeNotifier implements AutoBackupStore {
       Uri.tryParse(
         address.contains('://') ? address : 'https://$address',
       )?.host,
-    final login => login.name,
+    final login => login.name.isEmpty ? null : login.name,
   };
 
   @override

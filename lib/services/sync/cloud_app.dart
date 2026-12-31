@@ -2,6 +2,7 @@
 /// secrets, but belong to who builds the app, so they come from the build:
 ///
 ///     --dart-define=GOOGLE_DRIVE_CLIENT=…
+///     --dart-define=ONEDRIVE_CLIENT=…
 ///
 /// Without one the place is not offered. How to get them is in `docs/sync.md`.
 // policy: allow-public-api another one in the tests.
@@ -23,6 +24,20 @@ final class CloudApp {
     token: 'https://oauth2.googleapis.com/token',
     api: 'https://www.googleapis.com/',
   );
+
+  /// The narrowest right that does: only the own folder. It exists for personal
+  /// accounts only. For those of work or school the app would have to ask for all
+  /// files, with `Files.ReadWrite` and `common` instead of `consumers`:
+  /// https://learn.microsoft.com/en-us/onedrive/developer/rest-api/concepts/permissions_reference
+  static const microsoft = CloudApp(
+    client: String.fromEnvironment('ONEDRIVE_CLIENT'),
+    scopes: ['Files.ReadWrite.AppFolder', 'offline_access'],
+    signIn: '$_microsoft/authorize',
+    token: '$_microsoft/token',
+    api: 'https://graph.microsoft.com/v1.0/',
+  );
+  static const _microsoft =
+      'https://login.microsoftonline.com/consumers/oauth2/v2.0';
 
   final String client;
 
@@ -47,7 +62,11 @@ final class CloudApp {
 /// All clouds of a build. Plain values, so that they can be sent to a worker.
 // policy: allow-public-api others in the tests.
 final class CloudApps {
-  const CloudApps({this.google = CloudApp.google});
+  const CloudApps({
+    this.google = CloudApp.google,
+    this.microsoft = CloudApp.microsoft,
+  });
 
   final CloudApp google;
+  final CloudApp microsoft;
 }

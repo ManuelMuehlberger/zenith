@@ -64,6 +64,22 @@
             </intent-filter>
         </activity>
 
+        <!-- The page of Microsoft leads here, see SignInBridge. -->
+        <activity
+            android:name=".SignInActivity"
+            android:enabled="${hasOneDrive}"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="${oneDriveScheme}" />
+            </intent-filter>
+        </activity>
+
         <service
             android:name=".LiveService"
             android:exported="false"

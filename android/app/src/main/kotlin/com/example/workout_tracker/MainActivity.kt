@@ -18,6 +18,7 @@ class MainActivity : FlutterActivity() {
     private var health: HealthBridge? = null
     private var secrets: SecretBridge? = null
     private var google: GoogleBridge? = null
+    private var signIn: SignInBridge? = null
     private var startScreen: StartScreen? = null
     private var onHealthAnswer: (() -> Unit)? = null
 
@@ -27,6 +28,7 @@ class MainActivity : FlutterActivity() {
         health = HealthBridge(flutterEngine.dartExecutor.binaryMessenger, this, ::askHealth)
         secrets = SecretBridge(flutterEngine.dartExecutor.binaryMessenger, applicationContext)
         google = GoogleBridge(flutterEngine.dartExecutor.binaryMessenger, this, GOOGLE_REQUEST)
+        signIn = SignInBridge(flutterEngine.dartExecutor.binaryMessenger, this)
         startScreen = StartScreen(flutterEngine.dartExecutor.binaryMessenger, applicationContext)
     }
 
@@ -39,6 +41,8 @@ class MainActivity : FlutterActivity() {
         secrets = null
         google?.close()
         google = null
+        signIn?.close()
+        signIn = null
         startScreen?.close()
         startScreen = null
         super.cleanUpFlutterEngine(flutterEngine)
@@ -48,6 +52,16 @@ class MainActivity : FlutterActivity() {
         super.onCreate(savedInstanceState)
         // Turning the phone or coming back from the recents repeats the intent.
         if (savedInstanceState == null) follow(intent)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        signIn?.paused()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        signIn?.resumed()
     }
 
     override fun onNewIntent(intent: Intent) {

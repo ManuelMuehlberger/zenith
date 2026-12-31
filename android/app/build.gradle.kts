@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android Gradle plugin.
@@ -8,6 +10,14 @@ plugins {
 val releaseKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH").orEmpty()
 val releaseKeystorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD").orEmpty()
 val hasReleaseKey = releaseKeystorePath.isNotEmpty() || releaseKeystorePassword.isNotEmpty()
+
+// What --dart-define gives to the Dart side, as Flutter hands it on.
+fun dartDefine(name: String): String =
+    (project.findProperty("dart-defines") as String?).orEmpty().split(",").filter { it.isNotEmpty() }
+        .map { String(Base64.getDecoder().decode(it)) }
+        .firstOrNull { it.startsWith("$name=") }?.substringAfter("=").orEmpty()
+
+val oneDriveClient = dartDefine("ONEDRIVE_CLIENT")
 
 android {
     namespace = "com.example.workout_tracker"
@@ -27,6 +37,9 @@ android {
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         // Live Updates came with Android 16.
         minSdk = 36
+        // The page of Microsoft leads back to it, see SignInActivity and oneDriveRedirect in Dart.
+        manifestPlaceholders["hasOneDrive"] = "${oneDriveClient.isNotEmpty()}"
+        manifestPlaceholders["oneDriveScheme"] = "msal$oneDriveClient"
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
@@ -72,6 +85,8 @@ dependencies {
     // Signs in to Google for the automatic backup, see GoogleBridge.
     // https://developer.android.com/identity/authorization
     implementation("com.google.android.gms:play-services-auth:22.0.0")
+    // The browser above the app, see SignInBridge.
+    implementation("androidx.browser:browser:1.8.0")
     testImplementation("junit:junit:4.13.2")
     // Android's own classes only throw in tests outside a device.
     testImplementation("org.json:json:20250517")

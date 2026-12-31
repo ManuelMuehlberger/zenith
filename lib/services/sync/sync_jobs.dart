@@ -9,6 +9,7 @@ import 'crypt.dart';
 import 'earlier_days.dart';
 import 'google_drive_place.dart';
 import 'new_id.dart';
+import 'one_drive_place.dart';
 import 'phone_folder_place.dart';
 import 'phone_folders.dart';
 import 'phone_google.dart';
@@ -41,6 +42,7 @@ abstract final class SyncJobs {
           : _webDav(login.address, login.name, login.password),
     BackupPlace.folder => _folder(login),
     BackupPlace.googleDrive => _googleDrive(login, apps.google),
+    BackupPlace.oneDrive => _oneDrive(login, apps.microsoft),
   };
 
   static PlaceMaker _webDav(String address, String name, String password) =>
@@ -67,6 +69,13 @@ abstract final class SyncJobs {
         login.password.isEmpty
             ? PhoneTokens(tools.google, app.scopes.first, login.name)
             : _tokensOf(login, app, tools),
+        folder: login.address,
+      );
+
+  static PlaceMaker _oneDrive(SyncLogin login, CloudApp app) =>
+      (tools) => OneDrivePlace(
+        app,
+        _tokensOf(login, app, tools),
         folder: login.address,
       );
 
@@ -118,6 +127,21 @@ abstract final class SyncJobs {
       password: given.refresh ?? '',
     );
   };
+
+  /// The same for OneDrive, where each account has one folder for the app.
+  static SyncWork<SyncLogin> findOneDrive(CloudApp app, GivenTokens given) =>
+      (tools) async {
+        final (:id, :owner) = await OneDrivePlace(
+          app,
+          FirstToken(given.access),
+        ).root();
+        return (
+          place: BackupPlace.oneDrive,
+          address: id,
+          name: owner,
+          password: given.refresh!,
+        );
+      };
 
   /// Gives a folder that was just picked its mark, and returns how it is
   /// reached from then on.

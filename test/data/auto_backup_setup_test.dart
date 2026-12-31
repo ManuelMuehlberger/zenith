@@ -17,6 +17,7 @@ import '../services/sync/cloud_server.dart';
 import '../services/sync/dav_server.dart';
 import '../services/sync/fake_sign_in.dart';
 import '../services/sync/google_server.dart';
+import '../services/sync/microsoft_server.dart';
 import 'two_apps.dart';
 
 void main() {
@@ -552,6 +553,99 @@ void main() {
       for (final word in ['refresh-', 'access-']) {
         expect('${server.requests}', isNot(contains(word)));
       }
+    });
+  });
+
+  group('in OneDrive', () {
+    late MicrosoftServer server;
+    setUp(() async {
+      server = MicrosoftServer();
+      await server.start();
+      addTearDown(server.stop);
+      final clouds = CloudApps(microsoft: server.app);
+      for (final phone in [apps.one, apps.two]) {
+        phone.clouds = CloudSignIn(apps: clouds, page: FakePage(server));
+      }
+    });
+
+    Future<ServerAnswer?> choose(AutoBackupSetup setUp) =>
+        setUp.choose(BackupPlace.oneDrive);
+
+    Future<void> beginInOneDrive() async {
+      final setUp = apps.backup.setUp();
+      expect((await choose(setUp) as ServerReached).data, isEmpty);
+      expect(await setUp.begin(), JoinEnd.done);
+    }
+
+    appTest('two phones have the same in OneDrive', () async {
+      await apps.start(apps.one);
+      expect(apps.backup.setUp().places, [
+        BackupPlace.folder,
+        BackupPlace.oneDrive,
+        BackupPlace.server,
+      ]);
+      await apps.train('Push');
+      await beginInOneDrive();
+      expect(apps.backup.place, BackupPlace.oneDrive);
+      expect(apps.backup.placeName, 'Sam');
+
+      // The next one is not told who it is.
+      server.owner = null;
+      await apps.start(apps.two);
+      await apps.train('Pull', slug: 'barbell-row');
+      final setUp = apps.backup.setUp();
+      final data = (await choose(setUp) as ServerReached).data.single;
+      await setUp.preview(data);
+      expect(await setUp.join(), JoinEnd.done);
+      expect(apps.workouts, ['Pull', 'Push']);
+      expect(apps.backup.placeName, isNull);
+      expect(apps.two.secrets.values['login'], contains(server.refresh));
+    });
+
+    appTest('another account in OneDrive gets nothing by itself', () async {
+      await apps.start(apps.one);
+      await apps.train('Push');
+      await beginInOneDrive();
+      final before = {...server.files};
+      server
+        ..folder = 'F4B5!9'
+        ..files = {};
+      await apps.workOut(apps.stores.plans.plans.single.id);
+      await apps.backup.saveNow();
+      expect(apps.backup.issue, AutoBackupIssue.gone);
+      expect(server.files, isEmpty);
+      expect(apps.backup.hasUnsaved, isTrue);
+
+      // Only a person moves it there.
+      final setUp = apps.backup.setUp();
+      expect((await choose(setUp) as ServerReached).data, isEmpty);
+      server
+        ..folder = 'F4B5!1'
+        ..files = {...before};
+      await apps.backup.saveNow();
+      expect(apps.backup.issue, isNull);
+      expect(server.files, hasLength(before.length + 1));
+    });
+
+    appTest('a full or closed OneDrive loses nothing', () async {
+      await apps.start(apps.one);
+      await apps.train('Push');
+      await beginInOneDrive();
+      server.isFull = true;
+      await apps.workOut(apps.stores.plans.plans.single.id);
+      await apps.backup.saveNow();
+      expect(apps.backup.issue, AutoBackupIssue.full);
+      server
+        ..isFull = false
+        ..revoke();
+      await apps.backup.saveNow();
+      expect(apps.backup.issue, AutoBackupIssue.refused);
+      final setUp = apps.backup.setUp();
+      final data = (await choose(setUp) as ServerReached).data.single;
+      expect(data.isKnown, isTrue);
+      expect(await setUp.keep(), JoinEnd.done);
+      expect(apps.backup.issue, isNull);
+      expect(apps.backup.hasUnsaved, isFalse);
     });
   });
 

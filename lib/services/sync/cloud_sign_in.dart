@@ -13,7 +13,9 @@ final class CloudSignIn {
   const CloudSignIn({this.apps = const CloudApps(), this.page, this.google});
 
   factory CloudSignIn.ofPhone() => CloudSignIn(
-    page: Platform.isIOS ? const SignInPageService() : null,
+    page: Platform.isIOS || Platform.isAndroid
+        ? const SignInPageService()
+        : null,
     google: Platform.isAndroid ? const PhoneGoogleService() : null,
   );
 
@@ -29,11 +31,16 @@ final class CloudSignIn {
   List<BackupPlace> get places => [
     if (apps.google.isKnown && (google != null || page != null))
       BackupPlace.googleDrive,
+    if (apps.microsoft.isKnown && page != null) BackupPlace.oneDrive,
   ];
 
   /// Null if the person gave up.
   Future<GivenTokens?> to(BackupPlace place) => switch (place) {
     BackupPlace.googleDrive => _google(),
+    BackupPlace.oneDrive => _onPage(
+      apps.microsoft,
+      oneDriveRedirect(apps.microsoft.client),
+    ),
     BackupPlace.server ||
     BackupPlace.folder => throw ArgumentError('no account'),
   };

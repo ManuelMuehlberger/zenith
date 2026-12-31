@@ -7,6 +7,7 @@ import 'package:zenith/services/sync/place.dart';
 import 'cloud_server.dart';
 import 'fake_sign_in.dart';
 import 'google_server.dart';
+import 'microsoft_server.dart';
 
 void main() {
   late GoogleServer server;
@@ -32,6 +33,30 @@ void main() {
     expect(
       () => CloudSignIn(apps: apps).to(BackupPlace.server),
       throwsArgumentError,
+    );
+  });
+
+  test('OneDrive goes over the page of Microsoft on every phone', () async {
+    final server = MicrosoftServer();
+    await server.start();
+    addTearDown(server.stop);
+    final page = FakePage(server);
+    final apps = CloudApps(microsoft: server.app);
+    expect(CloudSignIn(apps: apps).places, isEmpty);
+    final signIn = CloudSignIn(
+      apps: apps,
+      page: page,
+      google: FakeGoogle(server),
+    );
+    expect(signIn.places, [BackupPlace.oneDrive]);
+    final given = (await signIn.to(BackupPlace.oneDrive))!;
+    expect(given, (access: server.access, refresh: server.refresh));
+    expect(page.scheme, 'msal${CloudServer.client}');
+    expect(page.asked!.queryParameters['scope'], contains('offline_access'));
+    page.answer = {'error': 'access_denied', 'state': 'of another app'};
+    await expectLater(
+      signIn.to(BackupPlace.oneDrive),
+      throwsA(isA<PlaceError>()),
     );
   });
 
