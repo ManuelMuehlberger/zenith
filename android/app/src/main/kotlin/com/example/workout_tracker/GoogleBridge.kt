@@ -66,8 +66,8 @@ class GoogleBridge(messenger: BinaryMessenger, private val activity: Activity, p
         }.addOnFailureListener { finish { throw it } }
     }
 
-    /** What the person said. */
-    fun answered(data: Intent?) = finish { client.getAuthorizationResultFromIntent(data).accessToken }
+    /** What the person said. Nothing at all after going back. */
+    fun answered(data: Intent?) = finish { data?.let { client.getAuthorizationResultFromIntent(it).accessToken } }
 
     private fun finish(token: () -> String?) {
         val result = asked ?: return
