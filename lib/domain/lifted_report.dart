@@ -5,7 +5,6 @@ import 'exercise.dart';
 import 'history.dart';
 import 'insights.dart';
 import 'periods.dart';
-import 'plan.dart';
 import 'weight_lifted.dart';
 
 // Pure functions, no clock and no store.
@@ -95,13 +94,10 @@ class LiftedReport {
 bool isLong(Timeframe frame) =>
     frame == Timeframe.months6 || frame == Timeframe.all;
 
-double _kgOf(PastExercise done) =>
-    countedSets(done.sets).fold(0, (sum, set) => sum + set.reps * set.kg);
-
 double _kg(PastWorkout workout, bool Function(ExerciseInfo exercise) counts) =>
     workout.exercises
         .where((done) => counts(done.exercise))
-        .fold(0, (sum, done) => sum + _kgOf(done));
+        .fold(0, (sum, done) => sum + done.totalKg);
 
 /// The report of [frame] from the whole [history], in any order.
 LiftedReport liftedReport(
@@ -143,7 +139,7 @@ List<LiftedExercise> _exercises(List<PastWorkout> workouts) {
   final kg = <String, double>{};
   final known = <String, ExerciseInfo>{};
   for (final done in workouts.expand((workout) => workout.exercises)) {
-    final own = _kgOf(done);
+    final own = done.totalKg;
     if (own == 0) continue;
     known[done.exercise.id] = done.exercise;
     kg.update(done.exercise.id, (sum) => sum + own, ifAbsent: () => own);

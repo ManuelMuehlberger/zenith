@@ -122,7 +122,7 @@ void main() {
     final data = read(Timeframe.days7, stores);
 
     expect(data.workouts.single.totalKg, 0);
-    expect(WeightLiftedCard.of(data), isNull);
+    expect(WeightLiftedCard.of(data, _nothing), isNull);
     await pumpInsights(tester, stores: stores);
     expect(find.byType(WeightLiftedCard), findsNothing);
     expect(tester.takeException(), isNull);

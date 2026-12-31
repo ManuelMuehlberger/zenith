@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/lifted_report.dart';
+import 'package:zenith/domain/muscle.dart';
 
 import '../helpers/lifted.dart';
 
@@ -30,6 +32,26 @@ void main() {
     expect(layerOf(lift('Own', null)), MountainLayer.arms);
     expect(layerOf(curl), MountainLayer.arms);
     expect(layerOf(squat), MountainLayer.legs);
+  });
+
+  test('help on an assisted machine is not lifted', () {
+    const help = ExerciseInfo(
+      id: 'assisted-pull-up',
+      name: 'Assisted pull-up',
+      kind: ExerciseKind.strength,
+      main: Muscle.back,
+      helpers: [],
+      equipment: Equipment.machine,
+    );
+    final report = liftedOf(Timeframe.days7, [
+      lifted(0, {bench: 100, help: 40}),
+      lifted(1, {help: 40}),
+    ]);
+    expect(report.kg, 100);
+    expect([for (final one in report.exercises) one.exercise], [bench]);
+    expect(report.layerKg(MountainLayer.back), 0);
+    expect(report.parts(), [100]);
+    expect(report.workouts, hasLength(1));
   });
 
   test('is empty without weight', () {
