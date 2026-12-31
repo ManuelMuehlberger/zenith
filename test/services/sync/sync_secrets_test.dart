@@ -103,9 +103,23 @@ void main() {
     expect(await secrets.login(), login('2'));
   });
 
+  test(
+    'a login from before there were other places is one of a server',
+    () async {
+      final store = _Memory();
+      store.values['login'] = '["https://a.example","sam","pass"]';
+      expect(await SyncSecrets(store).login(), (
+        place: BackupPlace.server,
+        address: 'https://a.example',
+        name: 'sam',
+        password: 'pass',
+      ));
+    },
+  );
+
   test('a login of a version that is not known is none', () async {
     final store = _Memory();
-    for (final text in ['["a","b","c"]', '["else","a","b","c"]', '{}']) {
+    for (final text in ['["a","b"]', '["else","a","b","c"]', '{}']) {
       store.values['login'] = text;
       expect(await SyncSecrets(store).login(), isNull);
     }

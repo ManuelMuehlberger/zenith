@@ -87,6 +87,19 @@ final class PhoneFolderTests: XCTestCase {
     XCTAssertEqual(try folder.list(), ["a.zen": 3])
   }
 
+  func testEndsBeforeTheOtherSideGivesUp() throws {
+    var folder = try PhoneFolder(url)
+    // The patience of PhoneFolderPlace in Dart, and 3 seconds for the network.
+    XCTAssertLessThan(folder.patience + folder.tidying + 3, 240)
+    folder.isCloud = true
+    folder.isOnline = { true }
+    folder.patience = 0
+    let begin = Date()
+    expect(.offline) { try folder.write("a.zen", from: self.beside.path) }
+    XCTAssertLessThan(Date().timeIntervalSince(begin), 1)
+    XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: url.path), [])
+  }
+
   func testAFileThatIsListedAndCannotBeReadIsNotGone() throws {
     var folder = try PhoneFolder(url)
     folder.isCloud = true

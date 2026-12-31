@@ -35,7 +35,12 @@ final class PhoneFolderPlace implements Place {
   /// The phone gave another bookmark for the same folder.
   final Future<void> Function(String bookmark)? onRenewed;
 
-  /// Longer than what the phone itself waits.
+  /// Longer than what the phone itself waits, which is 2 minutes and 10 seconds
+  /// for a whole call (`patience` and `tidying` in `PhoneFolder.swift`). So this
+  /// only ends a call that the system does not come back from. The phone may
+  /// still finish such a call: a file that then stays is one of this phone that
+  /// it does not know. The next run takes another id because of it and sends
+  /// everything again, as after an answer that was lost, so nothing is missing.
   final Duration patience;
 
   static final _marks = RegExp(r'^place\.([0-9a-z]{16})\.zen$');

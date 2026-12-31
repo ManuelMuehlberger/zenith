@@ -68,6 +68,13 @@ final class SyncSecrets implements SyncIdentity {
             password: password,
           ),
         },
+      // Kept before there were other places than a server.
+      [final String address, final String name, final String password] => (
+        place: BackupPlace.server,
+        address: address,
+        name: name,
+        password: password,
+      ),
       _ => null,
     },
   };

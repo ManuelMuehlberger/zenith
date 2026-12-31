@@ -17,8 +17,15 @@ struct PhoneFolder {
   /// Whether the system keeps it the same as one on a server.
   var isCloud: Bool
 
-  /// How long a file may take to come down or to go up.
+  /// How long all of one call may take, with every download and upload in it.
+  /// Only taking away a file that did not arrive comes on top, see `tidying`.
+  /// Together that has to stay below the patience of PhoneFolderPlace in Dart,
+  /// so that it is always this side that ends a call.
   var patience: TimeInterval = 120
+  var tidying: TimeInterval = 10
+
+  /// By the clock, so that the time in which the app was asleep counts too.
+  private let begin = Date()
 
   /// How long an app of Files may say nothing about a file that it was given.
   var silence: TimeInterval = 10
@@ -114,13 +121,15 @@ struct PhoneFolder {
       }
       if isCloud { try waitUntilSent(file(name)) }
     } catch {
-      try? delete(name)
+      try? delete(name, within: tidying)
       throw error
     }
   }
 
-  func delete(_ name: String) throws {
-    try coordinate { coordinator, error, take in
+  func delete(_ name: String) throws { try delete(name, within: timeLeft) }
+
+  private func delete(_ name: String, within limit: TimeInterval) throws {
+    try coordinate(within: limit) { coordinator, error, take in
       coordinator.coordinate(writingItemAt: file(name), options: .forDeleting, error: error) { file in
         take { try FileManager.default.removeItem(at: file) }
       }
@@ -129,13 +138,14 @@ struct PhoneFolder {
 
   private func file(_ name: String) -> URL { url.appendingPathComponent(name, isDirectory: false) }
 
-  /// By the clock, so that the time in which the app was asleep counts too. The
-  /// system goes on sending then, so it is looked at once more before giving up.
+  private var timeLeft: TimeInterval { patience - Date().timeIntervalSince(begin) }
+
+  /// The system goes on sending while the app is asleep, so the file is looked at
+  /// once more before giving up.
   private func waitUntilSent(_ file: URL) throws {
-    let begin = Date()
+    let written = Date()
     var isTold = false
     while true {
-      let waited = Date().timeIntervalSince(begin)
       var file = file
       file.removeAllCachedResourceValues()
       let values = try file.resourceValues(forKeys: [
@@ -145,8 +155,8 @@ struct PhoneFolder {
       if let error = values.ubiquitousItemUploadingError { throw error }
       isTold = isTold || values.ubiquitousItemIsUploaded != nil
       // Not every app of Files says how far it is.
-      if !isTold && waited > silence { return }
-      if waited > patience { throw FolderProblem.offline }
+      if !isTold && Date().timeIntervalSince(written) > silence { return }
+      if timeLeft < 0 { throw FolderProblem.offline }
       Thread.sleep(forTimeInterval: 0.25)
     }
   }
@@ -172,11 +182,13 @@ struct PhoneFolder {
 
   /// Ends the waiting for other apps and for a download after a while.
   private func coordinate<T>(
+    within limit: TimeInterval? = nil,
     _ start: (NSFileCoordinator, NSErrorPointer, (() throws -> T) -> Void) -> Void
   ) throws -> T {
     let coordinator = NSFileCoordinator()
     let end = DispatchWorkItem { coordinator.cancel() }
-    DispatchQueue.global().asyncAfter(deadline: .now() + patience, execute: end)
+    DispatchQueue.global().asyncAfter(
+      deadline: .now() + max(limit ?? timeLeft, 0.1), execute: end)
     defer { end.cancel() }
     var failure: NSError?
     var result: Result<T, Error>?
