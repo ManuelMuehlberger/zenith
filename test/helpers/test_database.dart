@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+// ignore: depend_on_referenced_packages, implementation_imports
+import 'package:sqflite_common/src/mixin/factory.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:zenith/models/workout.dart';
 import 'package:zenith/models/workout_exercise.dart';
@@ -13,6 +15,24 @@ import 'package:zenith/constants/app_constants.dart';
 import 'package:zenith/models/user_data.dart';
 import 'package:zenith/services/user_service.dart';
 
+/// Real SQLite that does not wait for the disk after each write. A test writes
+/// more than a thousand times, and on a busy server each wait is long enough
+/// for a test to run into its time limit. The app itself does wait.
+final DatabaseFactory quickDatabaseFactory = buildDatabaseFactory(
+  tag: 'quick',
+  invokeMethod: (method, [arguments]) async {
+    final sqlite = databaseFactoryFfiNoIsolate as SqfliteInvokeHandler;
+    final result = await sqlite.invokeMethod<Object?>(method, arguments);
+    if (method == 'openDatabase') {
+      await sqlite.invokeMethod<Object?>('execute', {
+        'id': result is Map ? result['id'] : result,
+        'sql': 'PRAGMA synchronous = OFF',
+      });
+    }
+    return result;
+  },
+);
+
 /// Gives every test in the file its own empty database, built by the real
 /// schema code. Services under test then run against real SQL.
 void useTestDatabase() {
@@ -21,7 +41,7 @@ void useTestDatabase() {
 
   setUpAll(() {
     sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfiNoIsolate;
+    databaseFactory = quickDatabaseFactory;
   });
 
   setUp(() {
