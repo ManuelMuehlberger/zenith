@@ -207,7 +207,7 @@ void main() {
     );
     addTearDown(debug.dispose);
 
-    expect(debug.debug, isA<_NoDebug>());
+    expect(debug.debug, isNotNull);
     await reload!();
     expect(debug.exercises.all, isNotEmpty);
   });

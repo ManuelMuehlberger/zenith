@@ -66,7 +66,7 @@ final class EarlierDays {
     final bytes = await _place.read(day.file);
     final state = StateFile.decode(day.file, bytes, seal: seal);
     if (state.skipped > 0) throw const TooNewFile();
-    final db = await openDatabase(path, singleInstance: false);
+    final db = await _around.openFile(path);
     final Set<String> pictures;
     try {
       await db.transaction((txn) => _fill(txn, state));

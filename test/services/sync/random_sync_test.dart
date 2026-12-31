@@ -357,9 +357,18 @@ class _Story {
       before: before,
       after: PhoneParts.of(await phone.phone.rows),
       book: await SyncStore.readBook(phone.phone.db),
-      own: {...(await phone.values)[SyncValue.writers]!.split(',')},
+      own: (await _idsOf(phone)).difference({
+        // A copied phone writes under the same id for a while.
+        for (final other in world.phones)
+          if (other != phone) ...await _idsOf(other),
+      }),
     );
   }
+
+  static Future<Set<String>> _idsOf(SyncedPhone phone) async =>
+      await SyncStore.exists(phone.phone.db)
+      ? {...?(await phone.values)[SyncValue.writers]?.split(',')}
+      : const {};
 
   /// Whatever is not as the person left it was changed by somebody else, and
   /// later than on this phone.

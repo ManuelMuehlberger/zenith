@@ -3,6 +3,13 @@ import 'package:zenith/domain/backup_contents.dart';
 import 'package:zenith/domain/backup_wording.dart';
 
 void main() {
+  test('a list reads like a sentence', () {
+    expect(listedText([]), '');
+    expect(listedText(['a']), 'a');
+    expect(listedText(['a', 'b']), 'a and b');
+    expect(listedText(['a', 'b', 'c']), 'a, b and c');
+  });
+
   final today = DateTime(2026, 12, 30);
 
   test('a backup is told by its date, else by its last workout', () {

@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart' show listEquals, mapEquals;
 import 'package:sqflite/sqflite.dart';
 
 import '../../domain/backup_contents.dart';
-import '../database_safety.dart';
 import '../merge/merge_plan.dart';
 import '../merge/merge_rows.dart';
 import '../merge/read_rows.dart';
@@ -20,7 +19,6 @@ import 'part.dart' hide join;
 import 'phone_book.dart';
 import 'phone_parts.dart';
 import 'place.dart';
-import 'safety_copies.dart';
 import 'show_target.dart';
 import 'show_writes.dart';
 import 'stamp.dart';
@@ -29,9 +27,15 @@ import 'sync_engine.dart';
 import 'sync_schema.dart';
 import 'sync_store.dart';
 
-/// Data that lies in a place. [isLocked] is null if no file of it is whole.
+/// Data that lies in a place, when it was last saved by the clock of its phone.
+/// [isLocked] is null if no file of it is whole.
 // policy: allow-public-api what a person can join.
-typedef FoundBook = ({String book, int phones, bool? isLocked});
+typedef FoundBook = ({
+  String book,
+  int phones,
+  bool? isLocked,
+  DateTime savedAt,
+});
 
 // policy: allow-public-api what a person is told before joining.
 enum JoinProblem {
@@ -97,6 +101,9 @@ final class JoinOffer {
 
   /// Who wrote the files, and when by their clocks.
   final List<({String id, String name, DateTime saved})> phones;
+
+  /// Whether a password is needed to read the place.
+  bool get isLocked => _seal != null;
 
   /// Files that are not whole. An older one of the same phone was read instead.
   final int damaged;
@@ -187,7 +194,12 @@ final class SyncSetup {
       }
     }
     final phones = {for (final name in names) name.writer}.length;
-    return (book: book, phones: phones, isLocked: isLocked);
+    return (
+      book: book,
+      phones: phones,
+      isLocked: isLocked,
+      savedAt: names.first.savedAt,
+    );
   }
 
   /// Whether this phone was synced with [book] before the sync was turned off.
@@ -270,7 +282,7 @@ final class SyncSetup {
   }
 
   static Future<Rows> _rowsOf(Transaction txn) =>
-      readRows(txn, tables: syncedTables);
+      readRows(txn, tables: syncedTables, partSize: SyncStore.rowsAtOnce);
 
   String _stampAfter(Book book, BookLock? lock, String writer) => Stamp.next(
     now: _around.now(),
@@ -343,7 +355,7 @@ final class SyncSetup {
     await _around.identity.keep(offer._writer);
     await _step();
     final db = await _around.database();
-    final copies = SafetyCopies(DatabaseFiles(db.path));
+    final copies = _around.copies(db.path);
     String? copy;
     final bool isChanged;
     try {

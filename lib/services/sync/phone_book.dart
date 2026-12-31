@@ -45,8 +45,9 @@ final class PhoneBook {
     await SyncStore.readValues(txn),
   );
 
-  static Future<PhoneParts> _readPhone(Transaction txn) async =>
-      PhoneParts.of(await readRows(txn, tables: syncedTables));
+  static Future<PhoneParts> _readPhone(Transaction txn) async => PhoneParts.of(
+    await readRows(txn, tables: syncedTables, partSize: SyncStore.rowsAtOnce),
+  );
 
   final Transaction _txn;
   PhoneParts phone;

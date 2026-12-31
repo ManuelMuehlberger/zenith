@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'appearance.dart';
+import 'auto_backup.dart';
 import 'backup_contents.dart';
 import 'exercise.dart';
 import 'history.dart';
@@ -359,6 +360,138 @@ abstract interface class OpenBackup {
   Future<void> close();
 }
 
+/// Saves everything on a server of the person by itself, and keeps all phones
+/// that do so the same.
+abstract interface class AutoBackupStore implements Listenable {
+  AutoBackupState get state;
+
+  /// Where it saves, for the person. Null while it is off.
+  String? get server;
+
+  /// Whether the data is locked with a password there.
+  bool get hasPassword;
+
+  /// Whether the server can be read by everybody in the own network.
+  bool get isOpen;
+
+  bool get isBusy;
+
+  /// When all of this phone was last on the server.
+  DateTime? get savedAt;
+
+  /// Whether something is only on this phone.
+  bool get hasUnsaved;
+  AutoBackupIssue? get issue;
+
+  /// Nothing is deleted before it has an answer.
+  MuchDeleted? get question;
+
+  /// Another phone has a newer version of the app.
+  bool get needsUpdate;
+
+  /// Files on the server that cannot be read.
+  int get damaged;
+
+  /// There is also data of somebody else.
+  bool get hasOtherData;
+
+  /// The phones that save there, this one first.
+  List<SavingPhone> get phones;
+
+  /// Whether there is a copy from before this phone joined.
+  bool get canGoBack;
+
+  /// Whether it is off and could go on from where it was.
+  bool get remembers;
+
+  /// Finds out how things are, for a page that is opened.
+  Future<void> look();
+
+  /// Saves and fetches now, whatever happened before.
+  Future<void> saveNow();
+  Future<void> answer({required bool deletes});
+  AutoBackupSetup setUp();
+
+  /// All data stays, on the server too.
+  Future<void> turnOff();
+
+  /// Forgets where it was turned off. Turning it on again is a new start.
+  Future<void> forget();
+
+  /// Makes everything on this phone as it was before it joined, and turns it
+  /// off. Unless it [mayLose] something, that is saved on the server first.
+  Future<GoBackEnd> goBack({bool mayLose = false});
+
+  /// The latest first. Throws if the server cannot be reached.
+  Future<List<SavedDay>> days();
+
+  /// Compares the data of a [day] with the phone, like [BackupStore.open].
+  Future<({BackupResult result, OpenBackup? backup})> openDay(SavedDay day);
+
+  /// Data may only change while one of these says that nothing is open which
+  /// would write over it.
+  void addQuietPlace(ValueGetter<bool> isQuiet);
+  void removeQuietPlace(ValueGetter<bool> isQuiet);
+
+  /// A page above a quiet place was closed.
+  void becameQuiet();
+  void appShown();
+
+  /// The app may end at any moment after this.
+  void appHidden();
+}
+
+/// One conversation about a server. Nothing is kept and nothing is changed
+/// before one of the last steps: [begin], [join], [goOn] or [keep].
+abstract interface class AutoBackupSetup {
+  /// What was typed last time, without the password.
+  ({String address, String name})? get before;
+
+  /// Why the last step failed, if the server did.
+  AutoBackupIssue? get issue;
+
+  /// Looks what is there. With [isNearFine] also without encryption in the own
+  /// network.
+  Future<ServerAnswer> connect({
+    required String address,
+    required String name,
+    required String password,
+    bool isNearFine = false,
+  });
+
+  /// [connect] with what was typed before a backup was restored.
+  Future<ServerAnswer> connectAgain();
+
+  /// Opens [data] with its password or its recovery key.
+  Future<UnlockEnd> unlock(FoundData data, String typed);
+
+  /// Locks new data with [password] and returns the recovery key, which is
+  /// shown once.
+  Future<String> protect(String password);
+
+  /// Begins on an empty server.
+  Future<JoinEnd> begin();
+
+  /// What joining [data] would do, or why it cannot be done.
+  Future<({JoinPreview? preview, JoinEnd end})> preview(FoundData data);
+
+  /// Joins as in the last preview. If the [phoneCounts], all other phones get
+  /// what this one has, and nothing else. [deletes] is the answer to the
+  /// [question].
+  Future<JoinEnd> join({bool phoneCounts = false, bool? deletes});
+  MuchDeleted? get question;
+
+  /// The preview after [JoinEnd.changed].
+  JoinPreview? get changed;
+
+  /// Goes on with [data] from where it was turned off.
+  Future<JoinEnd> goOn(FoundData data);
+
+  /// The same data with another address, name or password of the server, or with
+  /// the password of the data typed again.
+  Future<JoinEnd> keep();
+}
+
 /// What belongs to this phone and not to the data. It is in no backup.
 abstract interface class PhoneStore implements Listenable {
   /// When a backup was last saved. Null if never.
@@ -409,6 +542,7 @@ class AppStores {
     required this.backup,
     this.now = DateTime.now,
     this.health,
+    this.autoBackup,
     this.phone,
     this.debug,
     this.liveTarget,
@@ -424,6 +558,9 @@ class AppStores {
 
   /// Null in samples.
   final HealthStore? health;
+
+  /// Null in samples.
+  final AutoBackupStore? autoBackup;
 
   /// Null where nothing is kept on the phone.
   final PhoneStore? phone;

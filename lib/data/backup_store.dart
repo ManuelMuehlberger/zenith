@@ -70,6 +70,7 @@ class StoredBackupStore implements BackupStore {
     required this.reloadAdded,
     this.onSaved,
     this.onWeightsGone,
+    this.rest = _atOnce,
     ExportImportService? service,
   }) : _service = service ?? ExportImportService.instance;
 
@@ -85,17 +86,28 @@ class StoredBackupStore implements BackupStore {
 
   /// Hears of the body weights that are deleted when adding is taken back.
   final Future<void> Function(Iterable<String> ids)? onWeightsGone;
+
+  /// Does something while the automatic backup does nothing.
+  final Future<T> Function<T>(Future<T> Function() action) rest;
   final ExportImportService _service;
   final Logger _logger = Logger('StoredBackupStore');
 
+  static Future<T> _atOnce<T>(Future<T> Function() action) => action();
+
   @override
-  Future<BackupResult> save() => _saved(_service.exportData, onSaved, _logger);
+  Future<BackupResult> save() =>
+      rest(() => _saved(_service.exportData, onSaved, _logger));
 
   @override
   Future<BackupResult> restore() =>
       _replaced(() => _restored(_service, _logger));
 
-  Future<BackupResult> _replaced(Future<BackupResult> Function() action) async {
+  Future<BackupResult> _replaced(Future<BackupResult> Function() action) =>
+      rest(() => _replacedNow(action));
+
+  Future<BackupResult> _replacedNow(
+    Future<BackupResult> Function() action,
+  ) async {
     if (WorkoutSessionService.instance.hasActiveSession) {
       return BackupResult.running;
     }
@@ -114,9 +126,22 @@ class StoredBackupStore implements BackupStore {
   }
 
   @override
-  Future<({BackupResult result, OpenBackup? backup})> open() async {
+  Future<({BackupResult result, OpenBackup? backup})> open() =>
+      rest(() => _open(_service.openBackup));
+
+  /// [open] with the backup that [write] makes at a path. It is called by the
+  /// automatic backup itself, so there is nothing to wait for.
+  // policy: allow-public-api an earlier day of the automatic backup.
+  Future<({BackupResult result, OpenBackup? backup})> openWritten(
+    Future<void> Function(String path) write, {
+    DateTime? savedAt,
+  }) => _open(() => _service.openWritten(write, savedAt: savedAt));
+
+  Future<({BackupResult result, OpenBackup? backup})> _open(
+    Future<PickedBackup?> Function() open,
+  ) async {
     try {
-      final picked = await _service.openBackup();
+      final picked = await open();
       return picked == null
           ? (result: BackupResult.cancelled, backup: null)
           : (result: BackupResult.done, backup: _Opened(this, picked));
@@ -135,7 +160,9 @@ class _Opened implements OpenBackup {
   BackupContents get contents => _picked.contents;
 
   @override
-  Future<Undo?> add() async {
+  Future<Undo?> add() => _store.rest(_add);
+
+  Future<Undo?> _add() async {
     final AddedBackup added;
     try {
       added = await _picked.add();
@@ -143,13 +170,13 @@ class _Opened implements OpenBackup {
       return null;
     }
     await _store._read(_store.reloadAdded);
-    return () async {
+    return () => _store.rest(() async {
       await _store._service.takeBack(
         added,
         onWeightsGone: _store.onWeightsGone,
       );
       await _store._read(_store.reloadAdded);
-    };
+    });
   }
 
   @override

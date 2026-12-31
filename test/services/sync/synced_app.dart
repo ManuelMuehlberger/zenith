@@ -44,6 +44,7 @@ class SyncedApp {
   late SyncSwitch switcher;
   late SyncEngine engine;
   var time = DateTime.utc(2026, 6);
+  var mayShow = true;
   var _count = 0;
   Future<void> Function()? onStep;
 
@@ -56,7 +57,7 @@ class SyncedApp {
     phone: 'Phone',
     app: '1.0.0',
     isWorkoutRunning: () => false,
-    mayShow: () => true,
+    mayShow: () => mayShow,
     pictures: () async => ExercisePictures(documents: harness.documents),
     onStep: ({required isInTransaction}) async => await onStep?.call(),
   );
@@ -70,6 +71,7 @@ class SyncedApp {
     switcher = SyncSwitch(around, secrets, goBackTo: harness.service.goBackTo);
     engine = SyncEngine(place, around);
     onStep = null;
+    mayShow = true;
     otherSaves(
       Data(user: 'other')
         ..plan('q', 'Pull')
@@ -100,7 +102,11 @@ class SyncedApp {
   }
 
   Future<void> join({JoinWay way = JoinWay.together}) async {
-    await secrets.keepLogin('sam', 'pass');
+    await secrets.keepLogin((
+      address: 'https://a.example',
+      name: 'sam',
+      password: 'pass',
+    ));
     final setup = SyncSetup(place, around);
     if (await setup.remembers(book)) {
       await setup.goOn(book);

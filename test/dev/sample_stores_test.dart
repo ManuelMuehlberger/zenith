@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/domain/auto_backup.dart';
 import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/muscle.dart';
@@ -70,6 +71,20 @@ void main() {
     await stores.backup.save();
 
     expect(stores.phone!.lastBackup, now);
+  });
+
+  test('the automatic backup is off and opens the sample backup', () async {
+    final stores = SampleStores();
+    final backup = stores.sampleAutoBackup;
+    expect(stores.autoBackup, same(backup));
+    expect(backup.state, AutoBackupState.off);
+    final opened = await backup.openDay((
+      id: 'a',
+      savedAt: DateTime(2026),
+      phone: null,
+      isBeforeJoin: false,
+    ));
+    expect(opened.backup!.contents.onlyInBackup, 214);
   });
 
   test('a clock can be given', () {

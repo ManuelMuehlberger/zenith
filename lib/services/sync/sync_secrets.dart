@@ -4,6 +4,9 @@ import 'dart:typed_data';
 import '../secret_store.dart';
 import 'sync_engine.dart';
 
+// policy: allow-public-api what a person typed to reach a place.
+typedef SyncLogin = ({String address, String name, String password});
+
 /// What the sync keeps outside of the database, where only the phone itself can
 /// read it.
 // policy: allow-public-api the only reader and writer of these secrets.
@@ -33,35 +36,37 @@ final class SyncSecrets implements SyncIdentity {
   Future<void> keepBookKey(String book, Uint8List key) =>
       _store.write(_bookKey, '$book ${base64Encode(key)}');
 
-  /// The name and password for the place.
-  Future<({String name, String password})?> login() async =>
-      switch (await _store.read(_login)) {
-        null => null,
-        final text => switch (jsonDecode(text)) {
-          [final String name, final String password] => (
-            name: name,
-            password: password,
-          ),
-          _ => null,
-        },
-      };
+  /// Where the place is, and the name and password for it. The address is here
+  /// too, as a restored backup leaves nothing of the sync in the database.
+  Future<SyncLogin?> login() async => switch (await _store.read(_login)) {
+    null => null,
+    final text => switch (jsonDecode(text)) {
+      [final String address, final String name, final String password] => (
+        address: address,
+        name: name,
+        password: password,
+      ),
+      _ => null,
+    },
+  };
 
-  Future<void> keepLogin(String name, String password) =>
-      _store.write(_login, jsonEncode([name, password]));
+  Future<void> keepLogin(SyncLogin login) => _store.write(
+    _login,
+    jsonEncode([login.address, login.name, login.password]),
+  );
 
   /// Keeps what a person typed again. A phone that can no longer open what it
   /// kept begins anew, and then takes another id with the next run.
   // policy: allow-public-api repairs a phone that gives out no secrets.
   Future<void> keepAgain({
     required String book,
-    required String name,
-    required String password,
+    required SyncLogin login,
     Uint8List? key,
   }) async {
     Future<void> keep() async {
       // Reading shows as well whether the phone is broken.
       await read();
-      await keepLogin(name, password);
+      await keepLogin(login);
       if (key != null) await keepBookKey(book, key);
     }
 

@@ -47,6 +47,31 @@ void main() {
     expect(app.place.calls, isEmpty);
   });
 
+  test('going back needs an engine, unless something may be lost', () async {
+    await harness.phoneHas(app.own());
+    await app.join();
+    await expectLater(app.switcher.undoJoin(null), throwsA(isA<NotSent>()));
+    expect(await app.switcher.status, SyncStatus.on);
+    await app.switcher.undoJoin(null, mayLose: true);
+    expect(await app.switcher.status, SyncStatus.off);
+  });
+
+  test('going back does not wait for what came to be shown', () async {
+    await harness.phoneHas(app.own());
+    await app.join();
+    app
+      ..mayShow = false
+      ..otherSaves(
+        Data(user: 'other')
+          ..plan('q', 'Pull')
+          ..workout('there')
+          ..workout('later'),
+        2,
+      );
+    await app.switcher.undoJoin(app.engine);
+    expect(await app.workouts(), {'here', 'running'});
+  });
+
   test('what the sync knows can be removed as well', () async {
     await harness.phoneHas(app.own());
     final before = await harness.dump();

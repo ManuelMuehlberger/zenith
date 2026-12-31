@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:sqflite/sqflite.dart';
 
+import '../merge/merge_rows.dart';
+import '../merge/read_rows.dart';
 import 'part.dart';
 
 /// What is known of a file in the place.
@@ -129,6 +131,13 @@ enum SyncValue {
   /// Where the data of this phone is kept as it was before it joined.
   safetyCopy,
 
+  /// When this phone last had all in the place, in milliseconds.
+  savedAt,
+
+  /// Is there while nothing more is tried before a person did something, and
+  /// says why.
+  stopped,
+
   /// Is there while a person has turned the sync off. All else stays, so that
   /// the phone can go on from there like one that was away.
   isOff,
@@ -148,6 +157,10 @@ abstract final class SyncStore {
   static const files = 'SyncFile';
   static const values = 'SyncValue';
   static const losses = 'SyncLoss';
+
+  /// Each part of an answer goes through the app and must not hold up a frame.
+  // policy: allow-public-api also for the tables of the app.
+  static const rowsAtOnce = 500;
 
   // policy: allow-public-api what every copy of the data has to do without.
   static const tables = [parts, shown, files, losses, values];
@@ -227,8 +240,11 @@ abstract final class SyncStore {
     }
   }
 
+  static Future<List<Row>> _rowsOf(DatabaseExecutor db, String table) =>
+      readTable(db, table, partSize: rowsAtOnce);
+
   static Future<Book> readBook(DatabaseExecutor db) async => {
-    for (final row in await db.query(parts))
+    for (final row in await _rowsOf(db, parts))
       row['key']! as String: Part(
         row['stamp']! as String,
         row['value'] as String?,
@@ -250,7 +266,7 @@ abstract final class SyncStore {
   }
 
   static Future<Map<String, String>> readShown(DatabaseExecutor db) async => {
-    for (final row in await db.query(shown))
+    for (final row in await _rowsOf(db, shown))
       row['key']! as String: row['value']! as String,
   };
 

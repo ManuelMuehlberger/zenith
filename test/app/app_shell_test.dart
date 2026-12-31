@@ -76,6 +76,30 @@ class _Health extends ChangeNotifier implements HealthStore {
 }
 
 void main() {
+  testWidgets('the automatic backup hears when the app is left and opened', (
+    tester,
+  ) async {
+    final stores = await pumpShell(tester);
+    final backup = stores.sampleAutoBackup;
+    expect(backup.isQuiet, isTrue);
+    backup.moments.clear();
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    expect(backup.moments, ['appHidden']);
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    expect(backup.moments, ['appHidden', 'appShown']);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('a pull on the bar opens the running workout', (tester) async {
     await pumpShell(tester);
 

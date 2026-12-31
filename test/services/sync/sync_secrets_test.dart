@@ -42,10 +42,15 @@ void main() {
     final key = Uint8List.fromList(List.generate(32, (i) => i));
     await secrets.keep('writer');
     await secrets.keepBookKey('a', key);
-    await secrets.keepLogin('sam "x"', 'pass:wörd ');
+    const login = (
+      address: 'https://a.example/files/',
+      name: 'sam "x"',
+      password: 'pass:wörd ',
+    );
+    await secrets.keepLogin(login);
     expect(await secrets.read(), 'writer');
     expect(await secrets.bookKey('a'), key);
-    expect(await secrets.login(), (name: 'sam "x"', password: 'pass:wörd '));
+    expect(await secrets.login(), login);
 
     await secrets.forget();
     expect(store.values, isEmpty);
@@ -55,8 +60,9 @@ void main() {
     final store = _Memory();
     final secrets = SyncSecrets(store);
     final key = Uint8List(32);
+    const login = (address: 'a.example', name: 'sam', password: 'new');
     Future<void> typed() =>
-        secrets.keepAgain(book: 'a', name: 'sam', password: 'new', key: key);
+        secrets.keepAgain(book: 'a', login: login, key: key);
     await secrets.keep('writer');
     await typed();
     expect(await secrets.read(), 'writer', reason: 'nothing was broken');
@@ -64,7 +70,7 @@ void main() {
     store.isBroken = true;
     await expectLater(secrets.login(), throwsA(isA<SecretsUnavailable>()));
     await typed();
-    expect(await secrets.login(), (name: 'sam', password: 'new'));
+    expect(await secrets.login(), login);
     expect(await secrets.bookKey('a'), key);
     expect(await secrets.read(), isNull, reason: 'the next run takes a new id');
 

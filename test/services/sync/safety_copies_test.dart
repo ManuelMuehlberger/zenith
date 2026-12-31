@@ -12,7 +12,7 @@ void main() {
   setUp(harness.setUp);
   tearDown(harness.tearDown);
 
-  SafetyCopies copies() => SafetyCopies(harness.files);
+  SafetyCopies copies() => SafetyCopies.of(harness.live);
 
   test('each copy has its own name, and only the last ones stay', () async {
     await harness.phoneHas(Data()..workout('w'));

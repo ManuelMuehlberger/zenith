@@ -13,6 +13,7 @@ import 'envelope.dart';
 import 'file_name.dart';
 import 'phone_book.dart';
 import 'place.dart';
+import 'safety_copies.dart';
 import 'state_file.dart';
 import 'sync_pictures.dart';
 import 'sync_store.dart';
@@ -42,9 +43,17 @@ final class SyncSurroundings {
     this.pictures,
     this.onShown,
     this.onStep,
+    this.copies = _copiesOf,
+    this.openFile = _openFile,
   });
 
   final Future<Database> Function() database;
+
+  /// The copies of the database that is open at a path.
+  final CopyKeeper Function(String path) copies;
+
+  /// Opens the database in another file.
+  final Future<Database> Function(String path) openFile;
   final SyncIdentity identity;
 
   /// What opens the files of a book with a password, or null if the key is not
@@ -75,6 +84,11 @@ final class SyncSurroundings {
   /// Called between the steps, so that a test can stop the app there. Within a
   /// transaction nothing else reaches the database.
   final Future<void> Function({required bool isInTransaction})? onStep;
+
+  static CopyKeeper _copiesOf(String path) => SafetyCopies.of(path);
+
+  static Future<Database> _openFile(String path) =>
+      openDatabase(path, singleInstance: false);
 }
 
 // policy: allow-public-api what a run came to.
@@ -163,12 +177,27 @@ final class _PageOpened implements Exception {
 
 typedef _Listed = Listed;
 
+// policy: allow-public-api an engine here, or one in an isolate of its own.
+abstract interface class SyncRunner {
+  /// Callers that ask while a run is going on get that one. [isByHand] is for
+  /// a person who waits for the answer.
+  Future<SyncReport> run({
+    BrakeQuestion? asked,
+    BrakeAnswer? answer,
+    bool isByHand = false,
+  });
+
+  /// Before the sync tables go away or the whole database is replaced. A run
+  /// that is going on stops at its next step, and nothing runs afterwards.
+  Future<void> close();
+}
+
 /// Makes this phone and a place have the same.
 ///
 /// Every step can fail or be the last one before the app is closed. What is in
 /// the database then is still true, and the next run goes on from there.
 // policy: allow-public-api the one entry to the sync.
-final class SyncEngine {
+final class SyncEngine implements SyncRunner {
   SyncEngine(this.place, this._around, {this.keeping = const Keeping()});
 
   final Place place;
@@ -244,8 +273,7 @@ final class SyncEngine {
     });
   }
 
-  /// Callers that ask while a run is going on get that one. [isByHand] is for
-  /// a person who waits for the answer.
+  @override
   Future<SyncReport> run({
     BrakeQuestion? asked,
     BrakeAnswer? answer,
@@ -319,9 +347,7 @@ final class SyncEngine {
     throw const _KeyMissing();
   }
 
-  /// Before the sync tables go away or the whole database is replaced. A run
-  /// that is going on stops at its next step, and nothing runs afterwards.
-  // policy: allow-public-api the sync can be turned off at any time.
+  @override
   Future<void> close() async {
     _isClosed = true;
     try {

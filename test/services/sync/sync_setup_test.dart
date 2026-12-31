@@ -499,16 +499,18 @@ void main() {
       final b = await world.phone('b', isSetUp: false);
       expect(await b.setup.look(), isEmpty);
       final (_, _) = await phones(past(), Data());
+      final savedAt = StateName.parse(place().files.keys.single)!.savedAt;
       expect(await b.setup.look(), [
-        (book: SyncWorld.book, phones: 1, isLocked: false),
+        (book: SyncWorld.book, phones: 1, isLocked: false, savedAt: savedAt),
       ]);
       await world.protect('correct horse');
       final c = await world.phone('c', isSetUp: false);
       await SyncEngine.begin(c.around, book: 'c' * 16, lock: world.seal!.lock);
       await c.sync();
+      final later = StateName.parse(place().files.keys.last)!.savedAt;
       expect(await b.setup.look(), [
-        (book: SyncWorld.book, phones: 1, isLocked: false),
-        (book: 'c' * 16, phones: 1, isLocked: true),
+        (book: SyncWorld.book, phones: 1, isLocked: false, savedAt: savedAt),
+        (book: 'c' * 16, phones: 1, isLocked: true, savedAt: later),
       ]);
     });
 

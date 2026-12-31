@@ -22,11 +22,12 @@ List<String> _others(BackupContents backup) => [
 String _plansText(List<String> names) => switch (names.length) {
   1 => 'the workout ${names.single}',
   > _thingsAndNames => '${countText(names.length, 'workout')} to start',
-  _ => 'the workouts ${_listed(names)}',
+  _ => 'the workouts ${listedText(names)}',
 };
 
 /// `a`, `a and b`, `a, b and c`.
-String _listed(List<String> parts) => parts.length < 2
+// policy: allow-public-api also what the automatic backup says.
+String listedText(List<String> parts) => parts.length < 2
     ? parts.join()
     : '${parts.take(parts.length - 1).join(', ')} and ${parts.last}';
 
@@ -77,7 +78,7 @@ List<String> backupNotes(BackupContents backup) {
     if (backup.isPhoneEmpty) 'your settings',
   ];
   return [
-    if (others.isNotEmpty) 'Also ${_listed(others)}.',
+    if (others.isNotEmpty) 'Also ${listedText(others)}.',
     if (!backup.isPhoneEmpty) 'Everything on this phone stays.',
     if (backup.changed == 1)
       '1 workout was changed since. The one on this phone stays.',

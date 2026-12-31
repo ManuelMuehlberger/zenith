@@ -10,11 +10,26 @@ final class NoSafetyCopy implements Exception {
   String toString() => 'NoSafetyCopy';
 }
 
+/// What a join needs of the copies.
+// policy: allow-public-api a worker cannot open the files itself.
+abstract interface class CopyKeeper {
+  /// Copies the data and checks the copy. Returns its name, or throws a
+  /// [NoSafetyCopy].
+  Future<String> make();
+  Future<void> remove(String name);
+
+  /// Keeps the last ones.
+  Future<void> thin();
+}
+
 /// Copies of the whole database from before a phone joined, next to it. Each
 /// has its own number, so that none is ever written over.
 // policy: allow-public-api what a join can be taken back with.
-final class SafetyCopies {
+final class SafetyCopies implements CopyKeeper {
   const SafetyCopies(this._files);
+
+  /// Of the database at [path].
+  SafetyCopies.of(String path) : this(DatabaseFiles(path));
 
   final DatabaseFiles _files;
 
@@ -41,8 +56,7 @@ final class SafetyCopies {
     ]..sort();
   }
 
-  /// Copies the data and checks the copy. Returns its name, or throws a
-  /// [NoSafetyCopy].
+  @override
   Future<String> make() async {
     final name = '$_start${((await _numbers()).lastOrNull ?? 0) + 1}';
     final state = await _files.inspect(_files.path, keepAs: pathOf(name));
@@ -50,10 +64,11 @@ final class SafetyCopies {
     return name;
   }
 
+  @override
   Future<void> remove(String name) =>
       DatabaseFiles.deleteIfExists(pathOf(name));
 
-  /// Keeps the last ones.
+  @override
   Future<void> thin() async {
     final all = await list();
     for (final name in all.take(all.length > _most ? all.length - _most : 0)) {

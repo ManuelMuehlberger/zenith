@@ -1,4 +1,3 @@
-import '../database_safety.dart';
 import 'place.dart';
 import 'safety_copies.dart';
 import 'sync_engine.dart';
@@ -50,7 +49,7 @@ final class SyncSwitch {
   /// All data stays, and what the sync knows of it, see [SyncSetup.goOn]. The
   /// secrets go first: if the app is closed in between, a person can turn it off
   /// again, but nothing is sent any more.
-  Future<void> turnOff(SyncEngine? engine) async {
+  Future<void> turnOff(SyncRunner? engine) async {
     await engine?.close();
     await _secrets.forget();
     await (await _around.database()).transaction((txn) async {
@@ -74,7 +73,7 @@ final class SyncSwitch {
     if (!await SyncStore.exists(db)) return null;
     final name = (await SyncStore.readValues(db))[SyncValue.safetyCopy];
     if (name == null) return null;
-    final copies = SafetyCopies(DatabaseFiles(db.path));
+    final copies = SafetyCopies.of(db.path);
     return (await copies.list()).contains(name) ? copies.pathOf(name) : null;
   }
 
@@ -83,19 +82,23 @@ final class SyncSwitch {
   /// If that fails, or the sync is off, it throws a [NotSent], unless it may be
   /// lost. Also throws a [NoSafetyCopy], or what [goBackTo] throws. Then nothing
   /// has changed.
-  Future<void> undoJoin(SyncEngine engine, {bool mayLose = false}) async {
+  Future<void> undoJoin(SyncRunner? engine, {bool mayLose = false}) async {
     final copy = await safetyCopy;
     if (copy == null) throw const NoSafetyCopy();
     if (!mayLose && !await _isSent(engine)) throw const NotSent();
-    await engine.close();
+    await engine?.close();
     await goBackTo(copy);
     await _secrets.forget();
   }
 
-  Future<bool> _isSent(SyncEngine engine) async {
+  Future<bool> _isSent(SyncRunner? engine) async {
+    if (engine == null) return false;
     try {
-      final report = await engine.run(isByHand: true);
-      if (report.outcome != SyncOutcome.done) return false;
+      final outcome = (await engine.run(isByHand: true)).outcome;
+      // What still waits to be shown comes from the place.
+      if (outcome != SyncOutcome.done && outcome != SyncOutcome.waitsToShow) {
+        return false;
+      }
     } on PlaceError {
       return false;
     }
