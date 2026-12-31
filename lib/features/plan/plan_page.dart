@@ -255,8 +255,7 @@ class _PlanPageState extends State<PlanPage> {
                 )
               : null,
           header: ZHeader(
-            trailing: ZIconButton(
-              ZIcon.moreHorizontal,
+            trailing: ZMoreButton(
               label: 'Cover, folder and more',
               filled: true,
               onPressed: () {

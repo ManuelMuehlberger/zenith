@@ -38,6 +38,8 @@ void main() {
       tester.widgetList<ZTextField>(find.byType(ZTextField)).map((f) => f.kind),
       unorderedEquals(ZFieldKind.values),
     );
+    expect(find.byType(ZMoreButton), findsOneWidget);
+    expect(find.byType(ZInfoButton), findsWidgets);
     await expectAccessibleTargets(tester);
   });
 

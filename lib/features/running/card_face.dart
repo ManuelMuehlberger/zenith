@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
-import '../../ui/icons.dart';
 import '../../ui/press.dart';
 import 'card_sizes.dart';
 
@@ -102,8 +101,7 @@ class CardTitle extends StatelessWidget {
             child: OverflowBox(
               maxHeight: ZSize.headerButton,
               fit: OverflowBoxFit.deferToChild,
-              child: ZIconButton(
-                ZIcon.moreVertical,
+              child: ZMoreButton(
                 label: 'Exercise options',
                 onDark: true,
                 onPressed: onOptions,

@@ -1793,8 +1793,7 @@ enum ZIcon {
   close,
   check,
   minimise,
-  moreHorizontal,
-  moreVertical,
+  more,
   home,
   workouts,
   insights,
@@ -1945,6 +1944,20 @@ class ZIconButton extends StatelessWidget {
     super.key,
   });
   final ZIcon icon;
+  final String label;
+  final VoidCallback? onPressed;
+  final bool filled;
+  final bool onDark;
+}
+
+class ZMoreButton extends StatelessWidget {
+  const ZMoreButton({
+    required this.label,
+    required this.onPressed,
+    this.filled = false,
+    this.onDark = false,
+    super.key,
+  });
   final String label;
   final VoidCallback? onPressed;
   final bool filled;
