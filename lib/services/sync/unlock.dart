@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'book_lock.dart';
 import 'crypt.dart';
+import 'envelope.dart';
 import 'file_name.dart';
 import 'place.dart';
 import 'state_file.dart';

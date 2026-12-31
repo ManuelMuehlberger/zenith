@@ -11,6 +11,7 @@ import 'package:zenith/services/database_safety.dart';
 import 'package:zenith/services/exercise_service.dart';
 import 'package:zenith/services/exercise_switch_service.dart';
 import 'package:zenith/services/picked_backup.dart';
+import 'package:zenith/services/sync/sync_store.dart';
 import 'package:zenith/services/user_service.dart';
 import 'package:zenith/services/workout_service.dart';
 import 'package:zenith/services/workout_session_service.dart';
@@ -164,6 +165,7 @@ class ExportImportService {
         await _copyDatabase(dbFile, exportPath);
         // Only a database has exercises that can name pictures.
         if (await _isDatabase(exportPath)) {
+          await SyncStore.dropFrom(exportPath);
           await (await BackupPictures.open()).pack(exportPath);
         }
         shared = await _shareFiles([
@@ -209,8 +211,10 @@ class ExportImportService {
     try {
       // Android deletes a damaged file that it opens, so a copy takes that.
       final copy = await File(path).copy('$path.pictures');
+      final hadSync = await SyncStore.dropFrom(copy.path);
       final pictures = await BackupPictures.open();
-      if (await pictures.pack(copy.path) > 0) await copy.rename(path);
+      final count = await pictures.pack(copy.path);
+      if (hadSync || count > 0) await copy.rename(path);
     } catch (error, stackTrace) {
       _logger.warning('Saved without pictures', error, stackTrace);
     }
@@ -359,6 +363,8 @@ class ExportImportService {
       await pickedFile.copy(files.staged);
       _onStep?.call();
       await _verifyBackup(files.staged);
+      // An earlier version left them in. This phone is another one, or was.
+      await SyncStore.dropFrom(files.staged);
     } catch (_) {
       await _discard(files);
       rethrow;
@@ -366,14 +372,42 @@ class ExportImportService {
     return (files: files, name: pickedFile.uri.pathSegments.last);
   }
 
+  /// Makes the copy at [path] the data of the phone again, which stays where it
+  /// is. It is one that the app made itself, so its pictures are still here, and
+  /// none is deleted.
+  // policy: allow-public-api takes a join with a sync back.
+  Future<void> goBackTo(String path) => _logged('return', () async {
+    final files = DatabaseFiles(await _databaseHelper.databasePath);
+    if (await files.hasLeftovers) {
+      await _databaseHelper.close();
+      await files.recover();
+    }
+    try {
+      await DatabaseFiles.deleteSidecars(files.staged);
+      await File(path).copy(files.staged);
+      await _verifyBackup(files.staged);
+    } catch (_) {
+      await _discard(files);
+      rethrow;
+    }
+    await _replace(files, keepsPictures: true);
+  });
+
   Future<void> _discard(DatabaseFiles files) async {
     await DatabaseFiles.deleteIfExists(files.staged);
     await DatabaseFiles.deleteSidecars(files.staged);
   }
 
-  Future<void> _replace(DatabaseFiles files) async {
+  Future<void> _replace(
+    DatabaseFiles files, {
+    bool keepsPictures = false,
+  }) async {
     try {
-      await _replaceData(File(files.staged), files);
+      await _replaceData(
+        File(files.staged),
+        files,
+        keepsPictures: keepsPictures,
+      );
     } finally {
       await _discard(files);
     }
@@ -383,7 +417,11 @@ class ExportImportService {
 
   /// Puts the verified backup and its pictures in the place of the data. A
   /// marker is there while files change, so that a killed app can take it back.
-  Future<void> _replaceData(File staged, DatabaseFiles files) async {
+  Future<void> _replaceData(
+    File staged,
+    DatabaseFiles files, {
+    required bool keepsPictures,
+  }) async {
     final pictures = await BackupPictures.open(onStep: _onStep);
     try {
       await pictures.unpack(staged.path);
@@ -404,7 +442,7 @@ class ExportImportService {
         }
         rethrow;
       }
-      await pictures.removeReplaced(replaced, files.path);
+      if (!keepsPictures) await pictures.removeReplaced(replaced, files.path);
     } finally {
       await pictures.discard();
     }

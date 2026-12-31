@@ -1,3 +1,8 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+
+import 'book_lock.dart';
 import 'place.dart';
 import 'stamp.dart';
 
@@ -61,6 +66,40 @@ final class StateName {
 
   /// Sorts by age, as far as the clocks of the phones are right.
   final String time;
+}
+
+/// The name of a file that holds one picture. Which one is only known to who has
+/// the key, if there is a password. A picture never changes under its name in
+/// the app, so all files with one [picture] hold the same.
+// policy: allow-public-api how the files in a place are named.
+final class PictureName {
+  PictureName._(this.text, this.book, this.picture);
+
+  /// Null for the name of any other file.
+  static PictureName? parse(String text) {
+    if (!_form.hasMatch(text)) return null;
+    final [_, book, picture, ...] = text.split('.');
+    return PictureName._(text, book, picture);
+  }
+
+  static PictureName of({
+    required String book,
+    required String picture,
+    required String random,
+  }) => parse('picture.$book.$picture.$random.zen')!;
+
+  /// What stands for the picture [name] in a file name.
+  static String keyOf(String name, {required String book, BookSeal? seal}) =>
+      (seal?.nameOf(name) ?? '${sha256.convert(utf8.encode('$book $name'))}')
+          .substring(0, 32);
+
+  static final _form = RegExp(
+    r'^picture\.[0-9a-z]{16}\.[0-9a-f]{32}\.[0-9a-z]{16}\.zen$',
+  );
+
+  final String text;
+  final String book;
+  final String picture;
 }
 
 /// The files of [book] in a place: the last one of every phone, and then the

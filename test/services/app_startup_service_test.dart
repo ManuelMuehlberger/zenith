@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:zenith/data/exercise_pictures.dart';
 import 'package:zenith/services/app_startup_service.dart';
 import 'package:zenith/services/database_helper.dart';
+import 'package:zenith/services/sync/sync_store.dart';
 
 import '../helpers/pictures.dart';
 import '../helpers/test_database.dart';
@@ -75,6 +76,13 @@ void main() {
         'name': 'Sam',
         'createdAt': '2026-01-01',
       });
+      // While phones sync, what another one deleted can still come back.
+      final synced = await DatabaseHelper().database;
+      await SyncStore.create(synced);
+      await AppStartupService.instance.prepareData();
+      expect(unused.existsSync(), isTrue);
+
+      await SyncStore.drop(await DatabaseHelper().database);
       await AppStartupService.instance.prepareData();
 
       expect(unused.existsSync(), isFalse);

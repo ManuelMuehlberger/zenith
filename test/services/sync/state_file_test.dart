@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/services/sync/envelope.dart';
 import 'package:zenith/services/sync/part.dart';
 import 'package:zenith/services/sync/state_file.dart';
 

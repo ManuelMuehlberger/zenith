@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/services/sync/book_lock.dart';
 import 'package:zenith/services/sync/crypt.dart';
+import 'package:zenith/services/sync/envelope.dart';
 import 'package:zenith/services/sync/file_name.dart';
 import 'package:zenith/services/sync/part.dart';
 import 'package:zenith/services/sync/recovery_key.dart';

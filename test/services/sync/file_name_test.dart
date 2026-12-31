@@ -89,4 +89,17 @@ void main() {
       [of('a', 9), of('b', 2), of('a', 8), of('a', 1)],
     );
   });
+
+  test('a picture has the same key for one book, and another elsewhere', () {
+    final key = PictureName.keyOf('cover_1.jpg', book: book);
+    expect(PictureName.keyOf('cover_1.jpg', book: book), key);
+    expect(PictureName.keyOf('cover_2.jpg', book: book), isNot(key));
+    expect(PictureName.keyOf('cover_1.jpg', book: writer), isNot(key));
+    final name = PictureName.of(book: book, picture: key, random: '1' * 16);
+    expect(name.text, isNot(contains('cover')));
+    expect(StateName.parse(name.text), isNull);
+    final read = PictureName.parse(name.text)!;
+    expect((read.book, read.picture), (book, key));
+    expect(PictureName.parse(named(1).text), isNull);
+  });
 }

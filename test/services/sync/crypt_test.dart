@@ -130,4 +130,17 @@ void main() {
       for (var i = 0; i < 1000; i++) base64Encode(crypt.random(16)),
     }, hasLength(1000));
   });
+
+  test('names stay the same for years, and need the key', () {
+    // Worked out with another program. If it changes, every picture is sent
+    // again.
+    expect(
+      crypt.nameOf(key, 'cover_1.jpg'),
+      'f666ba950acb62e34de24d734fb0fed313f06cbe2e9d9d65c98fcd4027fdc2cb',
+    );
+    expect(
+      crypt.nameOf(Uint8List(32), 'cover_1.jpg'),
+      isNot(contains('f666ba')),
+    );
+  });
 }

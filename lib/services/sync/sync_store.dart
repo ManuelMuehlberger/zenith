@@ -166,6 +166,32 @@ abstract final class SyncStore {
     }
   }
 
+  /// Whether the closed database at [path] has the tables.
+  static Future<bool> isIn(String path) async {
+    final db = await openDatabase(path, readOnly: true, singleInstance: false);
+    try {
+      return await exists(db);
+    } finally {
+      await db.close();
+    }
+  }
+
+  /// Takes the tables out of the copy at [path], which nobody has open. A copy
+  /// can end up on any phone, and would go on there as if it were this one.
+  /// Returns whether there were any.
+  static Future<bool> dropFrom(String path) async {
+    final db = await openDatabase(path, singleInstance: false);
+    try {
+      if (!await exists(db)) return false;
+      await db.transaction(drop);
+      // They are as large as all of the data.
+      await db.execute('VACUUM');
+      return true;
+    } finally {
+      await db.close();
+    }
+  }
+
   static Future<Book> readBook(DatabaseExecutor db) async => {
     for (final row in await db.query(parts))
       row['key']! as String: Part(

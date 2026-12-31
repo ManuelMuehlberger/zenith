@@ -14,6 +14,9 @@ import 'picture_metadata.dart';
 /// deleted.
 // policy: allow-public-api used by the exercise store.
 class ExercisePictures {
+  /// With [documents] it is open already.
+  ExercisePictures({String? documents}) : _documents = documents;
+
   static const folder = 'exercise_pictures';
 
   /// Is there once the pictures stored by earlier versions are cleaned.
@@ -162,16 +165,23 @@ class ExercisePictures {
     }
   }
 
-  /// Deletes the cover pictures that are not among [used]. Never fails.
-  Future<void> removeUnusedCovers(Set<String> used) async {
+  /// Deletes the cover pictures that are not among [used], if [mayRemove] says
+  /// so once there is one. Never fails.
+  Future<void> removeUnusedCovers(
+    Set<String> used, {
+    Future<bool> Function()? mayRemove,
+  }) async {
     try {
       final kept = Directory('$_documents/$folder');
       if (!await kept.exists()) return;
+      bool? mayStill;
       await for (final file in kept.list()) {
         final name = file.uri.pathSegments.last;
         if (file is File &&
             name.startsWith(coverPrefix) &&
             !used.contains(name)) {
+          mayStill ??= await mayRemove?.call() ?? true;
+          if (!mayStill) return;
           await _delete(name);
         }
       }

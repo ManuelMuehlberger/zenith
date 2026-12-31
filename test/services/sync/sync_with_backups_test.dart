@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite/sqflite.dart';
+import 'package:zenith/services/backup_pictures.dart';
 import 'package:zenith/services/database_helper.dart';
 import 'package:zenith/services/sync/phone_book.dart';
 import 'package:zenith/services/sync/sync_store.dart';
@@ -44,8 +47,16 @@ void main() {
 
       Future<void> prepare() async {
         await harness.phoneHas(other());
-        if (isInBackup) await setUpSync();
-        await save();
+        if (isInBackup) {
+          // As an earlier version saved it.
+          await setUpSync();
+          await DatabaseHelper().close();
+          final old = File('${harness.sandbox.path}/zenith_backup_old.db');
+          await File(harness.live).copy(old.path);
+          harness.picked = old.path;
+        } else {
+          await save();
+        }
         await harness.phoneHas(phone());
         if (isOnPhone) await setUpSync();
       }
@@ -82,9 +93,41 @@ void main() {
         expect(await harness.service.importData(), isTrue);
         expect(await workouts(), {'there'});
         final db = await harness.database;
-        expect(await SyncStore.exists(db), isInBackup);
+        // Another phone would go on as if it were the first one.
+        expect(await SyncStore.exists(db), isFalse);
         expect(await db.getVersion(), DatabaseHelper.schemaVersion);
       });
     }
   }
+
+  for (final (name, save) in [
+    ('saved backup', () => harness.service.exportData()),
+    ('copy of the rescue', () => harness.service.exportDatabaseFile()),
+  ]) {
+    test('a $name has no tables of the sync, the phone keeps them', () async {
+      await harness.phoneHas(phone());
+      await setUpSync();
+      final before = await harness.dump();
+      await save();
+      expect(await harness.dump(), before);
+      final bytes = File(harness.picked!).readAsBytesSync();
+      expect(String.fromCharCodes(bytes), isNot(contains('SyncPart')));
+      final copy = await openDatabase(harness.picked!, singleInstance: false);
+      final tables = await harness.dump(copy)
+        ..remove(BackupPictures.table);
+      await copy.close();
+      expect(tables, {
+        for (final MapEntry(:key, :value) in before.entries)
+          if (!SyncStore.tables.contains(key)) key: value,
+      });
+    });
+  }
+
+  test('a copy that has no tables of the sync is not written', () async {
+    await harness.phoneHas(phone());
+    await DatabaseHelper().close();
+    final before = File(harness.live).readAsBytesSync();
+    expect(await SyncStore.dropFrom(harness.live), isFalse);
+    expect(File(harness.live).readAsBytesSync(), before);
+  });
 }

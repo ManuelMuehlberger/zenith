@@ -176,6 +176,35 @@ void main() {
     expect(WorkoutService.instance.workouts.map((w) => w.id), ['restored']);
   });
 
+  test('going back to a copy keeps the copy and all pictures', () async {
+    final db = await DatabaseHelper().database;
+    await db.insert('Workout', {
+      'id': 'later',
+      'name': 'Later',
+      'coverImage': 'cover_later.jpg',
+    });
+    final cover = File('${documents.path}/exercise_pictures/cover_later.jpg')
+      ..createSync(recursive: true);
+    final copy = await backupOfLiveDatabase((db) async {
+      await db.delete('Workout', where: "id = 'later'");
+    });
+    expect(await workoutIds(), ['existing', 'later']);
+
+    await serviceFor('none').goBackTo(copy);
+
+    expect(await workoutIds(), ['existing']);
+    expect(File(copy).existsSync(), isTrue);
+    expect(cover.existsSync(), isTrue);
+
+    // A copy that is damaged changes nothing.
+    File(copy).writeAsBytesSync(File(copy).readAsBytesSync().sublist(0, 5000));
+    await expectLater(
+      serviceFor('none').goBackTo(copy),
+      throwsA(isA<BackupRejectedException>()),
+    );
+    expect(await workoutIds(), ['existing']);
+  });
+
   test('a backup from before the switches can be restored', () async {
     final db = await DatabaseHelper().database;
     final path = await backupOfLiveDatabase((backup) async {

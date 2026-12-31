@@ -3,8 +3,9 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/services/sync/brake.dart';
+import 'package:zenith/services/sync/envelope.dart';
+import 'package:zenith/services/sync/file_name.dart';
 import 'package:zenith/services/sync/phone_book.dart';
-import 'package:zenith/services/sync/state_file.dart';
 import 'package:zenith/services/sync/sync_store.dart';
 
 import 'faulty_place.dart';
@@ -102,6 +103,9 @@ class _Story {
     if (_isLocked && _chance(.03)) await _changePassword(phone);
     if (_hasMistakes && _chance(.05)) {
       await _makeMistake(phone);
+    } else if (what < .05) {
+      log.add('$name takes a picture');
+      await phone.takePicture();
     } else if (what < .62) {
       log.add('$name ${await phone.edit()}');
     } else if (what < .90) {
@@ -287,6 +291,7 @@ class _Story {
       there.addAll(_workoutsIn(book.keys));
     }
     for (final MapEntry(key: name, value: bytes) in world.place.files.entries) {
+      if (StateName.parse(name) == null) continue;
       try {
         there.addAll(_workoutsIn(world.decode(name, bytes).parts.keys));
       } on BadFile {
@@ -321,6 +326,7 @@ class _Story {
       expectSameContent(content, contents.first, reason: 'seed $seed');
     }
     await _checkDiary();
+    await _checkPictures();
     await _checkRest(contents.first);
   }
 
@@ -332,6 +338,20 @@ class _Story {
     for (final bytes in world.place.files.values) {
       final head = utf8.decode(bytes.take(200).toList(), allowMalformed: true);
       expect(head, contains('"lock":{'), reason: 'seed $seed: an open file');
+    }
+  }
+
+  /// Every picture that is shown is there, whoever took it, and none is gone.
+  Future<void> _checkPictures() async {
+    for (final phone in world.phones) {
+      final here = phone.picturesNow;
+      for (final name in await phone.shownPictures) {
+        expect(here[name], world.pictures[name], reason: 'seed $seed: $name');
+        _count('pictures shown');
+      }
+      for (final MapEntry(:key, :value) in here.entries) {
+        expect(value, world.pictures[key], reason: 'seed $seed: $key');
+      }
     }
   }
 

@@ -5,14 +5,17 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:logging/logging.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../../data/exercise_pictures.dart';
 import '../secret_store.dart';
 import 'book_lock.dart';
 import 'brake.dart';
+import 'envelope.dart';
 import 'file_name.dart';
 import 'part.dart';
 import 'phone_book.dart';
 import 'place.dart';
 import 'state_file.dart';
+import 'sync_pictures.dart';
 import 'sync_store.dart';
 
 /// Where the id of this phone is kept, outside of the database: a database
@@ -36,6 +39,7 @@ final class SyncSurroundings {
     required this.app,
     required this.isWorkoutRunning,
     required this.mayShow,
+    this.pictures,
     this.onShown,
     this.onStep,
   });
@@ -60,7 +64,11 @@ final class SyncSurroundings {
   /// would write it over the change.
   final bool Function() mayShow;
 
-  /// Called each time the tables were changed, so that the stores read again.
+  /// Where the pictures of this phone are. Without it none is sent or fetched.
+  final Future<ExercisePictures> Function()? pictures;
+
+  /// Called each time the tables were changed or pictures came, so that the
+  /// stores read again.
   /// The run goes on after it and can still fail.
   final Future<void> Function()? onShown;
 
@@ -97,6 +105,9 @@ enum SyncOutcome {
   /// The phone gives out no secrets, and waiting did not help. Typing all of
   /// them again does.
   noSecrets,
+
+  /// The sync was turned off.
+  off,
 }
 
 // policy: allow-public-api what a run came to.
@@ -109,6 +120,7 @@ final class SyncReport {
     this.hasOtherBook = false,
     this.needsUpdate = false,
     this.damaged = 0,
+    this.pictures = noPictures,
   });
 
   final SyncOutcome outcome;
@@ -128,10 +140,17 @@ final class SyncReport {
 
   /// Files in the place that cannot be read, or not all of them.
   final int damaged;
+
+  /// The training is safe without them, so a run is done also if they are not.
+  final PicturesDone pictures;
 }
 
 final class _WorkoutStarted implements Exception {
   const _WorkoutStarted();
+}
+
+final class _Closed implements Exception {
+  const _Closed();
 }
 
 final class _KeyMissing implements Exception {
@@ -142,8 +161,7 @@ final class _PageOpened implements Exception {
   const _PageOpened();
 }
 
-/// Files by name with the sizes the place says. A place can list one twice.
-typedef _Listed = Map<String, Set<int?>>;
+typedef _Listed = Listed;
 
 /// Makes this phone and a place have the same.
 ///
@@ -165,6 +183,7 @@ final class SyncEngine {
   var _isChanged = false;
   final _gone = <String>{};
   var _isByHand = false;
+  var _isClosed = false;
 
   /// How often a run starts again because the app was used meanwhile.
   static const _tries = 3;
@@ -236,6 +255,8 @@ final class SyncEngine {
       return SyncReport(await secretsFailed(_around, isByHand: _isByHand));
     } on _KeyMissing {
       return const SyncReport(SyncOutcome.locked);
+    } on _Closed {
+      return const SyncReport(SyncOutcome.off);
     }
   }
 
@@ -276,8 +297,21 @@ final class SyncEngine {
     throw const _KeyMissing();
   }
 
+  /// Before the sync tables go away or the whole database is replaced. A run
+  /// that is going on stops at its next step, and nothing runs afterwards.
+  // policy: allow-public-api the sync can be turned off at any time.
+  Future<void> close() async {
+    _isClosed = true;
+    try {
+      await _running;
+    } catch (_) {
+      // Whoever started it hears of that.
+    }
+  }
+
   Future<void> _step({bool isInTransaction = false}) async {
     await _around.onStep?.call(isInTransaction: isInTransaction);
+    if (_isClosed) throw const _Closed();
     if (_around.isWorkoutRunning()) throw const _WorkoutStarted();
   }
 
@@ -297,9 +331,12 @@ final class SyncEngine {
     return result;
   }
 
+  late final _pictures = SyncPictures(place, _around, _step);
+
   /// Null if something was changed meanwhile and has to be sent first.
   Future<SyncReport?> _once(BrakeQuestion? asked, BrakeAnswer? answer) async {
     await _step();
+    await _pictures.adopt();
     final here = await _change((book) async {
       await book.forgetBadFiles(StateFile.format, _around.app);
       return book.note(now: _around.now(), asked: asked, answer: answer);
@@ -319,7 +356,7 @@ final class SyncEngine {
     if (here == null && found.isEmpty && !await _hasToShow()) {
       // As most runs end. Comparing all rows again would find nothing.
       await _removeHalfFiles(listed);
-      return _report(null, _nothingShown, listed);
+      return _finish(null, _nothingShown, listed);
     }
     if (!await _change((book) => _take(book, found))) return null;
 
@@ -328,7 +365,7 @@ final class SyncEngine {
         : (shown: null, isRefused: false);
     await _sendIfNeeded(listed);
     await _removeHalfFiles(listed);
-    return _report(
+    return _finish(
       here ?? shown?.question,
       shown,
       listed,
@@ -636,16 +673,21 @@ final class SyncEngine {
     }
   }
 
-  Future<SyncReport> _report(
+  Future<SyncReport> _finish(
     BrakeQuestion? question,
     ShowResult? shown,
     _Listed listed, {
     bool isRefused = false,
   }) async {
+    final own = (await _values())[SyncValue.book]!;
+    // Last, as they can take long and matter least.
+    final pictures = await _pictures.sync(listed, book: own, seal: _seal);
+    if (pictures.arrived > 0 && _around.mayShow()) await _tell();
     final files = await _files();
-    final own = (await _values())[SyncValue.book];
-    int count(FileState state) =>
-        listed.keys.where((name) => files[name]?.state == state).length;
+    int count(FileState state) => listed.keys
+        .where((name) => files[name]?.state == state)
+        .where((name) => StateName.parse(name) != null)
+        .length;
     return SyncReport(
       isRefused
           ? SyncOutcome.notShown
@@ -662,6 +704,7 @@ final class SyncEngine {
       ),
       needsUpdate: count(FileState.tooNew) > 0,
       damaged: count(FileState.broken) + count(FileState.partly),
+      pictures: pictures,
     );
   }
 }

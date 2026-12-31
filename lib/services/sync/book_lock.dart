@@ -184,6 +184,10 @@ final class BookSeal {
   Uint8List close(Uint8List content, Uint8List bound) =>
       _crypt.seal(_key, content, bound);
 
+  /// Says nothing about [text] to whoever has no key, and is the same on every
+  /// phone that has it.
+  String nameOf(String text) => _crypt.nameOf(_key, text);
+
   /// Null if it is not from this book or was changed.
   Uint8List? open(Uint8List sealed, Uint8List bound) =>
       _crypt.open(_key, sealed, bound);

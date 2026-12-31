@@ -1,6 +1,8 @@
+import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:zenith/data/exercise_pictures.dart';
 import 'package:zenith/services/secret_store.dart';
 import 'package:zenith/services/sync/book_lock.dart';
 import 'package:zenith/services/sync/brake.dart';
@@ -44,6 +46,9 @@ class SyncWorld {
   /// What the phones are called, before their own name.
   String phoneName = 'phone';
   static const book = 'bookbookbookbook';
+
+  /// Every picture that somebody ever took, by its name.
+  final pictures = <String, List<int>>{};
 
   /// What all phones lock their files with, or null.
   BookSeal? seal;
@@ -135,6 +140,58 @@ class SyncedPhone {
   /// Called at every step of a run.
   Future<void> Function({required bool isInTransaction})? onStep;
 
+  late final Directory documents = Directory(
+    '${world.lab.folder.path}/'
+    'files${_folders++}',
+  )..createSync();
+  static var _folders = 0;
+  Directory get pictures => Directory('${documents.path}/exercise_pictures');
+
+  /// The pictures of this phone by name.
+  Map<String, List<int>> get picturesNow => {
+    if (pictures.existsSync())
+      for (final file in pictures.listSync().whereType<File>())
+        file.uri.pathSegments.last: file.readAsBytesSync(),
+  };
+
+  /// Gives a plan, a workout or an own exercise a new picture, chosen by chance.
+  Future<void> takePicture() async {
+    final (table, id, column, where) = switch (world.random.nextInt(3)) {
+      0 => ('Exercise', 'slug', 'image', 'isCustom = 1'),
+      1 => ('WorkoutTemplate', 'id', 'coverImage', '1 = 1'),
+      _ => ('Workout', 'id', 'coverImage', 'status = 2'),
+    };
+    final rows = await phone.db.query(table, where: where, orderBy: id);
+    if (rows.isEmpty) return;
+    final name = 'cover_${edits.id()}.jpg';
+    final row = rows[world.random.nextInt(rows.length)];
+    keep(name, [for (var i = 0; i < 40; i++) world.random.nextInt(256)]);
+    await phone.db.update(
+      table,
+      {column: name},
+      where: '$id = ?',
+      whereArgs: [row[id]],
+    );
+  }
+
+  void keep(String name, List<int> content) {
+    world.pictures[name] = content;
+    File('${pictures.path}/$name')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(content);
+  }
+
+  /// The names of all pictures that rows of this phone show.
+  Future<Set<String>> get shownPictures async => {
+    for (final (table, column, where) in const [
+      ('Exercise', 'image', 'isCustom = 1'),
+      ('WorkoutTemplate', 'coverImage', '1 = 1'),
+      ('Workout', 'coverImage', 'status = 2'),
+    ])
+      for (final row in await phone.db.query(table, where: where))
+        if (row[column] case final String name when name.isNotEmpty) name,
+  };
+
   DateTime get now => world.time.add(skew);
   late final edits = RandomEdits(world.random, world.diary, () => now);
 
@@ -151,6 +208,7 @@ class SyncedPhone {
     app: app,
     isWorkoutRunning: () => isRunning,
     mayShow: () => mayShow,
+    pictures: () async => ExercisePictures(documents: documents.path),
     onShown: () async => await onShown?.call(),
     onStep: ({required isInTransaction}) async =>
         onStep?.call(isInTransaction: isInTransaction),
@@ -218,6 +276,7 @@ class SyncedPhone {
     other
       ..isRunning = isRunning
       ..skew = skew;
+    picturesNow.forEach(other.keep);
     return other;
   }
 

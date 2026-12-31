@@ -11,6 +11,7 @@ import '../merge/merge_rows.dart';
 import '../merge/read_rows.dart';
 import 'book_lock.dart';
 import 'brake.dart';
+import 'envelope.dart';
 import 'file_name.dart';
 import 'first_join.dart';
 import 'part.dart' as parts show join;

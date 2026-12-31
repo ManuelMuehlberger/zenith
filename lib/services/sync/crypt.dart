@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart' show Hmac, sha256;
 import 'package:cryptography/cryptography.dart'
     show Mac, SecretBoxAuthenticationError, SecretKeyData;
 import 'package:cryptography/dart.dart' show DartArgon2id, DartXchacha20;
@@ -73,6 +75,13 @@ final class Crypt {
     } on SecretBoxAuthenticationError {
       return null;
     }
+  }
+
+  /// A name for [text] that only who has [key] can make or check.
+  String nameOf(Uint8List key, String text) {
+    // Another key, as this one already locks the files.
+    final own = Hmac(sha256, key).convert(utf8.encode('zenith names')).bytes;
+    return '${Hmac(sha256, own).convert(utf8.encode(text))}';
   }
 
   /// Makes a key of a password with Argon2id. It takes [memory] KiB and long,
