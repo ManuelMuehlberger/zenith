@@ -58,8 +58,20 @@ void main() {
       (file.state, file.size, file.isNew, file.holdsLost),
       (FileState.mine, 5, true, false),
     );
-    await SyncStore.forgetFiles(db, FileState.broken);
-    expect((await SyncStore.readFiles(db)).keys, ['f']);
+    await SyncStore.tryFilesAgain(db);
+    expect(
+      [for (final file in (await SyncStore.readFiles(db)).values) file.state],
+      [FileState.mine, FileState.untried],
+    );
+
+    final loss = (time: DateTime(2026), before: [3, 2]);
+    await SyncStore.writeLosses(db, 'here', {'a': loss, 'b': loss});
+    await SyncStore.writeLosses(db, 'elsewhere', {'c': loss});
+    await SyncStore.writeLosses(db, 'here', {'a': loss});
+    final losses = await SyncStore.readLosses(db, 'here');
+    expect((losses.keys.single, losses['a']!.time), ('a', loss.time));
+    expect(losses['a']!.before, [3, 2]);
+    expect(await SyncStore.readLosses(db, 'elsewhere'), hasLength(1));
 
     await SyncStore.write(db, SyncValue.latest, stamp);
     await SyncStore.write(db, SyncValue.unsent, 1);

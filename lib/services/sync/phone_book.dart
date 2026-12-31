@@ -1,11 +1,13 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../merge/read_rows.dart';
+import 'amounts.dart';
 import 'brake.dart';
 import 'compare.dart';
 import 'file_name.dart';
 import 'part.dart';
 import 'part_key.dart';
+import 'part_values.dart';
 import 'phone_parts.dart';
 import 'show_target.dart';
 import 'show_writes.dart';
@@ -61,27 +63,92 @@ final class PhoneBook {
     BrakeAnswer? answer,
   }) async {
     final stamp = _nextStamp(now);
-    Changes find(Deletions deletions) => Comparison(
-      book: book,
-      shown: _shown,
-      phone: phone,
-      stamp: stamp,
-      deletions: deletions,
-    ).find();
+    Changes find(Deletions deletions, {Set<String> held = const {}}) =>
+        Comparison(
+          book: book,
+          shown: _shown,
+          phone: phone,
+          stamp: stamp,
+          deletions: deletions,
+          held: held,
+        ).find();
 
-    var changes = find(Deletions.write);
-    final question = brakeFor(BrakeSide.here, [
-      for (final MapEntry(:key, value: part) in changes.parts.entries)
-        if (part.isGone) key,
-    ], plansBefore: plansIn(_shown.keys));
-    final isAnswered = question != null && (asked?.isSameAs(question) ?? false);
-    if (question != null && !(isAnswered && answer == BrakeAnswer.delete)) {
-      changes = find(isAnswered ? Deletions.restore : Deletions.wait);
-    }
+    final amounts = Amounts(phone: phone, other: _shown, isPhoneLater: true);
+    final (:question, :isAnswered) = await _askFor(
+      BrakeSide.here,
+      amounts,
+      plansNow: plansIn(phone.parts.keys),
+      now: now,
+      asked: asked,
+    );
+    final changes =
+        question == null || isAnswered && answer == BrakeAnswer.delete
+        ? find(Deletions.write)
+        : find(
+            isAnswered ? Deletions.restore : Deletions.wait,
+            held: {...question.lost.keys},
+          );
     await _write(changes.parts);
     await _writeShown(changes.shown);
     if (question != null) await setValue(SyncValue.toShow, 1);
     return isAnswered ? null : question;
+  }
+
+  /// Counts what has less than before, together with what was lost within the
+  /// last day, and returns what has to be asked. Many small steps are as much as
+  /// a large one. Once something was asked, it is asked until it is answered.
+  Future<({BrakeQuestion? question, bool isAnswered})> _askFor(
+    BrakeSide side,
+    Amounts amounts, {
+    required int plansNow,
+    required DateTime now,
+    BrakeQuestion? asked,
+  }) async {
+    final flag = side == BrakeSide.here
+        ? SyncValue.asksHere
+        : SyncValue.asksElsewhere;
+    final wasAsked = values.containsKey(flag);
+    if (amounts.drops.isEmpty) {
+      if (wasAsked) await setValue(flag, null);
+      return (question: null, isAnswered: false);
+    }
+    final losses = {
+      for (final MapEntry(:key, value: loss) in (await SyncStore.readLosses(
+        _txn,
+        side.name,
+      )).entries)
+        // One of the future was noted while the clock was wrong.
+        if (wasAsked || now.difference(loss.time) < brakeTime) key: loss,
+    };
+    for (final MapEntry(:key, value: drop) in amounts.drops.entries) {
+      losses.putIfAbsent(key, () => (time: now, before: drop.before));
+    }
+    final lost = {
+      for (final MapEntry(:key, value: loss) in losses.entries)
+        if (amounts.amountNow(key) case final left
+            when isLost(key, loss.before, left))
+          key: left,
+    };
+    final pending = {
+      for (final MapEntry(:key, :value) in lost.entries)
+        if (amounts.drops.containsKey(key)) key: value,
+    };
+    final plansGone = lost.entries.where(
+      (one) => kindOf(one.key) == planTable.kind && one.value == null,
+    );
+    final isAsked =
+        pending.isNotEmpty &&
+        (wasAsked ||
+            isMuch(lost.keys, plansBefore: plansNow + plansGone.length));
+    final question = isAsked
+        ? BrakeQuestion(side, pending, earlier: lost.length - pending.length)
+        : null;
+    final isAnswered = question != null && (asked?.isSameAs(question) ?? false);
+    await SyncStore.writeLosses(_txn, side.name, isAnswered ? {} : losses);
+    if (wasAsked != (isAsked && !isAnswered)) {
+      await setValue(flag, wasAsked ? null : 1);
+    }
+    return (question: question, isAnswered: isAnswered);
   }
 
   String _nextStamp(DateTime now) => Stamp.next(
@@ -127,9 +194,7 @@ final class PhoneBook {
   Future<void> forgetBadFiles(int format, String app) async {
     final version = '$format $app';
     if (values[SyncValue.version] == version) return;
-    for (final state in [FileState.broken, FileState.tooNew]) {
-      await SyncStore.forgetFiles(_txn, state);
-    }
+    await SyncStore.tryFilesAgain(_txn);
     await setValue(SyncValue.toShow, 1);
     await setValue(SyncValue.version, version);
   }
@@ -184,13 +249,19 @@ final class PhoneBook {
     Book parts, {
     List<String> older = const [],
     bool isLatest = true,
+    bool isWhole = true,
   }) async {
     final (:isChanged, :isLost) = await take(parts);
     if (isLost) await _keepLast();
     if (isChanged && !isLatest) await setValue(SyncValue.unsent, 1);
     await SyncStore.writeFile(
       _txn,
-      SyncFile(name, FileState.seen, size: size, isNew: isChanged),
+      SyncFile(
+        name,
+        isWhole ? FileState.seen : FileState.partly,
+        size: size,
+        isNew: isChanged,
+      ),
     );
     for (final name in older) {
       await SyncStore.writeFile(_txn, SyncFile(name, FileState.seen));
@@ -224,13 +295,19 @@ final class PhoneBook {
     BrakeAnswer? answer,
   }) async {
     var writes = ShowWrites(ShowTarget(book, phone), newId: newId);
-    final question = _question(writes);
+    final (:question, :isAnswered) = await _askFor(
+      BrakeSide.elsewhere,
+      Amounts(phone: phone, other: writes.target.parts, isPhoneLater: false),
+      plansNow: plansIn(writes.target.parts.keys),
+      now: now,
+      asked: asked,
+    );
     if (question != null) {
-      if (!(asked?.isSameAs(question) ?? false)) {
+      if (!isAnswered) {
         return (question: question, gone: const <String>{}, isChanged: false);
       }
       if (answer == BrakeAnswer.keep) {
-        await _revive(question.keys, now);
+        await _revive(question.lost.keys, now);
         writes = ShowWrites(ShowTarget(book, phone), newId: newId);
       }
     }
@@ -249,17 +326,23 @@ final class PhoneBook {
     return (question: null, gone: gone, isChanged: !writes.isEmpty);
   }
 
-  BrakeQuestion? _question(ShowWrites writes) =>
-      brakeFor(BrakeSide.elsewhere, writes.gone, plansBefore: plansOn(phone));
-
-  /// Brings back what was deleted elsewhere, for all phones.
-  Future<void> _revive(Set<String> keys, DateTime now) {
+  /// Brings back what was deleted or emptied elsewhere, for all phones.
+  Future<void> _revive(Iterable<String> things, DateTime now) {
     final stamp = _nextStamp(now);
     return _write({
-      for (final key in keys)
-        key: Part(stamp, phone.parts[key], over: book[key]?.stamp),
+      for (final thing in things)
+        for (final key in _keysOf(thing))
+          if (!_isInBook(key))
+            key: Part(stamp, phone.parts[key], over: book[key]?.stamp),
     });
   }
+
+  Iterable<String> _keysOf(String thing) => kindOf(thing) == weightTable.kind
+      ? [thing]
+      : [lifeOf(thing), ...phone.entriesOf(thing)];
+
+  bool _isInBook(String key) =>
+      knownOf(key, book[key]?.value) == phone.parts[key];
 
   void _check(ShowTarget target) {
     final keys = {

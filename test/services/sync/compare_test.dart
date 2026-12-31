@@ -231,6 +231,30 @@ void main() {
     expect(kinds(await note()), isNot(contains('order')));
   });
 
+  test('entries of a held workout wait, or come back', () async {
+    await edits.change(phone, 'finish');
+    await note();
+    final before = {...book};
+    final root = rootOf(
+      shown.keys.firstWhere((key) => key.startsWith('workout/')),
+    );
+    Changes find(PhoneParts now, Deletions deletions) => Comparison(
+      book: book,
+      shown: shown,
+      phone: now,
+      stamp: Stamp.next(now: DateTime(2027), writer: writer),
+      deletions: deletions,
+      held: {root},
+    ).find();
+    await phone.db.rawUpdate('UPDATE WorkoutSet SET actualReps = NULL');
+    final now = PhoneParts.of(await phone.rows);
+    expect(find(now, Deletions.wait).parts, isEmpty);
+    expect(find(now, Deletions.wait).shown, shown);
+    expect(find(now, Deletions.restore).parts, isEmpty);
+    expect(find(now, Deletions.restore).shown, isNot(shown));
+    expect(book, before);
+  });
+
   test('without a profile nothing says that it is gone', () async {
     await note();
     await phone.db.delete('UserData');

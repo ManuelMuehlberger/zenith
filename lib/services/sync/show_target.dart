@@ -90,7 +90,7 @@ final class ShowTarget {
     for (final key in keys) {
       final value = _known(key, book[key]!)!;
       if (value == phone.parts[key]) {
-        if (!isAlive(_ownerOnPhone(key))) continue;
+        if (!isAlive(phone.ownerOf(key)!)) continue;
         parts[key] = _isFree(phone.sets[key]!, taken)
             ? value
             : _withFreeSets(value, taken);
@@ -99,13 +99,6 @@ final class ShowTarget {
       final owner = (jsonDecode(value) as Map<String, Object?>)['in'];
       if (isAlive(owner! as String)) parts[key] = _withFreeSets(value, taken);
     }
-  }
-
-  String _ownerOnPhone(String key) {
-    final row = phone.entries[key]!;
-    return row['workoutId'] == null
-        ? partKey([planTable.kind, row['workoutTemplateId']! as String])
-        : partKey([workoutTable.kind, row['workoutId']! as String]);
   }
 
   Set<Object?> _setsOfLeftAlone() {
@@ -165,7 +158,7 @@ final class ShowTarget {
         add(plansList(_folderOf(place)), wordsOf(key)[1]);
       } else if (kind == entryKind) {
         final owner = value == phone.parts[key]
-            ? _ownerOnPhone(key)
+            ? phone.ownerOf(key)!
             : (jsonDecode(value) as Map<String, Object?>)['in']! as String;
         add(entriesList(owner), wordsOf(key)[1]);
       }

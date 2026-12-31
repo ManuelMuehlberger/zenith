@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/services/sync/brake.dart';
 import 'package:zenith/services/sync/state_file.dart';
 import 'package:zenith/services/sync/sync_store.dart';
 
@@ -32,8 +33,15 @@ class _Story {
   /// Copies of the database from earlier.
   final _backups = <SyncedPhone, Uint8List>{};
 
+  /// In some stories a mistake empties most workouts of a phone, and the person
+  /// says each time that nothing of it was meant.
+  late final bool _hasMistakes = _chance(.12);
+
   /// Workouts that are in no phone and no whole file any more.
   final _destroyed = <String>{};
+
+  BrakeAnswer get _answer =>
+      _hasMistakes ? BrakeAnswer.keep : BrakeAnswer.delete;
 
   bool _chance(double share) => world.random.nextDouble() < share;
   T _one<T>(List<T> from) => from[world.random.nextInt(from.length)];
@@ -43,6 +51,12 @@ class _Story {
     for (var i = 0; i < 2 + random.nextInt(4); i++) {
       final phone = await world.phone('p$i');
       if (i == 0) await setUpProfile(phone.phone);
+    }
+    if (_hasMistakes) {
+      for (var i = 0; i < 16; i++) {
+        await world.phones.first.edit('finish');
+      }
+      await world.settle();
     }
     world.place
       ..faultOf = _fault
@@ -78,7 +92,9 @@ class _Story {
 
   Future<void> _step(SyncedPhone phone, double what) async {
     final name = phone.phone.name;
-    if (what < .62) {
+    if (_hasMistakes && _chance(.05)) {
+      await _makeMistake(phone);
+    } else if (what < .62) {
       log.add('$name ${await phone.edit()}');
     } else if (what < .90) {
       await _sync(phone);
@@ -99,7 +115,32 @@ class _Story {
     }
   }
 
-  Future<void> _sync(SyncedPhone phone) async {
+  Future<void> _makeMistake(SyncedPhone phone) async {
+    // What was never noted is lost with it, and nobody can know.
+    await _sync(phone, isUsed: false);
+    final isNoted = !(waiting[phone] ?? true);
+    final db = phone.phone.db;
+    final full = await db.rawQuery(
+      'SELECT DISTINCT e.workoutId FROM WorkoutExercise e '
+      'JOIN WorkoutSet s ON s.workoutExerciseId = e.id '
+      'JOIN Workout w ON w.id = e.workoutId WHERE w.status = 2 '
+      'AND s.isCompleted = 1',
+    );
+    if (!isNoted || full.length < 14 || phone.isRunning) return;
+    for (final sql in _one([
+      ['DELETE FROM WorkoutSet'],
+      ['DELETE FROM WorkoutSet', 'DELETE FROM WorkoutExercise'],
+      ['DELETE FROM WorkoutSet', 'DELETE FROM Workout'],
+      ['UPDATE WorkoutSet SET actualReps = NULL, isCompleted = 0'],
+    ])) {
+      await db.rawUpdate(sql);
+    }
+    waiting[phone] = true;
+    _count('mistake');
+    log.add('${phone.phone.name} loses its workouts by a mistake');
+  }
+
+  Future<void> _sync(SyncedPhone phone, {bool isUsed = true}) async {
     final random = world.random;
     phone.mayShow = _chance(.85);
     final killAt = _chance(.2) ? random.nextInt(30) : -1;
@@ -110,7 +151,7 @@ class _Story {
     phone.onStep = ({required isInTransaction}) async {
       if (step++ == killAt) throw Killed();
       // The person goes on using the app.
-      if (isInTransaction || !_chance(.04)) return;
+      if (isInTransaction || !isUsed || !_chance(.04)) return;
       wasUsed = true;
       _count('changed during a run');
       log.add('${phone.phone.name} meanwhile ${await phone.edit()}');
@@ -118,7 +159,7 @@ class _Story {
     final before = await phone.content;
     final wereRead = await _read(phone);
     try {
-      final report = await phone.syncAnswering();
+      final report = await phone.syncAnswering(_answer);
       _count('run ${report.outcome.name}');
       log.add('${phone.phone.name} synced: ${report.outcome.name}');
       expect(report.outcome.name, isNot('notShown'), reason: 'seed $seed');
@@ -238,7 +279,7 @@ class _Story {
       phone.mayShow = true;
       if (phone.isRunning) await phone.edit('finish');
     }
-    await world.settle();
+    await world.settle(answer: _answer);
     final contents = [for (final phone in world.phones) await phone.content];
     for (final content in contents.skip(1)) {
       expectSameContent(content, contents.first, reason: 'seed $seed');

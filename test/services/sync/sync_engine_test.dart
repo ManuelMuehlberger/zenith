@@ -381,7 +381,7 @@ void main() {
           expect(await count(c, 'WorkoutTemplate'), 0);
           // The other phone of the two is never used again.
           final left = isCopyLost ? a : copy;
-          await world.settle([left, c]);
+          await world.settle(some: [left, c]);
           await expectSame([left, c]);
           expect(await count(c, 'WorkoutTemplate'), 1);
           expect(await count(c, 'WorkoutFolder'), 1);
@@ -528,6 +528,38 @@ void main() {
       final sent = StateFile.decode(last, place().files[last]!).parts;
       expect(sent['plan/$id/tags']!.value, '["x"]');
       expect(sent['playlist/1']!.value, '{"song":1}');
+    });
+
+    test('with a part that only a later version can read', () async {
+      await sync(b);
+      final stamp = '${'1'.padLeft(9, '0')}-0000-${'c' * 16}';
+      final whole = {
+        'folder/f': Part(stamp, '{"name":"F"}'),
+        'folder/g': Part(stamp, '{"name":"G"}'),
+      };
+      final early = put({'folder/g': whole['folder/g']!});
+      final name = put({
+        ...whole,
+        // No version writes this today.
+        'folder/g': Part(stamp, '["G"]'),
+      });
+      var report = await sync(b);
+      expect((report.outcome, report.damaged), (SyncOutcome.done, 1));
+      // The rest is taken, and an earlier file has the part.
+      expect(await count(b, 'WorkoutFolder'), 2);
+      expect(callsOf('read $early'), hasLength(1));
+      report = await sync(b);
+      expect((report.damaged, callsOf('read $name').length), (1, 1));
+      final file = (await SyncStore.readFiles(b.phone.db))[name]!;
+      expect(file.state, FileState.partly);
+
+      // The update can, here by a file that is right now.
+      b.app = '2.0.0';
+      b.restart();
+      place().files.remove(early);
+      report = await sync(b);
+      expect(callsOf('read $name'), hasLength(2));
+      expect(report.damaged, 1);
     });
 
     test('that list twice, or without a size', () async {
@@ -782,7 +814,7 @@ void main() {
         if (isDone) {
           expect(await nameOn(a), 'Meanwhile', reason: 'step $at');
         }
-        await world.settle([a, b]);
+        await world.settle(some: [a, b]);
         await expectSame([a, b]);
         if (isDone) expect(await nameOn(b), 'Meanwhile', reason: 'step $at');
       }
@@ -831,6 +863,270 @@ void main() {
       await sync(a);
       expect(await count(a, 'Workout'), 11);
       await expectSame();
+    });
+
+    // What a mistake in an upgrade or a repair would look like.
+    for (final (name, isEmptied, sql) in [
+      (
+        'all exercises and sets',
+        true,
+        ['DELETE FROM WorkoutSet', 'DELETE FROM WorkoutExercise'],
+      ),
+      ('all sets', true, ['DELETE FROM WorkoutSet']),
+      (
+        'all that was done',
+        true,
+        [
+          'UPDATE WorkoutSet SET actualReps = NULL, actualWeight = NULL, '
+              'isCompleted = 0',
+        ],
+      ),
+      ('all kilograms', true, ['UPDATE WorkoutSet SET actualWeight = 0']),
+      (
+        'one set of each workout',
+        false,
+        [
+          'DELETE FROM WorkoutSet WHERE id IN '
+              '(SELECT min(s.id) FROM WorkoutSet s JOIN WorkoutExercise e '
+              'ON e.id = s.workoutExerciseId GROUP BY e.workoutId '
+              'HAVING count(*) > 1)',
+        ],
+      ),
+    ]) {
+      Future<void> damage(SyncedPhone phone) async {
+        for (final one in sql) {
+          await phone.phone.db.rawUpdate(one);
+        }
+      }
+
+      test(
+        'sees workouts that lost $name: ${isEmptied ? 'asks' : 'goes on'}',
+        () async {
+          await damage(a);
+          final report = await sync(a);
+          if (!isEmptied) {
+            expect(report.question, isNull);
+            expect((await sync(b)).question, isNull);
+            return expectSame([a, b]);
+          }
+          expect(report.question!.side, BrakeSide.here);
+          expect(report.question!.workouts, greaterThan(mostWorkoutsGone));
+          await make(a, 'folder');
+          expect((await sync(a)).question!.isSameAs(report.question!), isTrue);
+          expect((await sync(b)).question, isNull);
+          expect(
+            await count(b, 'WorkoutFolder'),
+            1,
+            reason: 'the rest goes on',
+          );
+        },
+      );
+      if (!isEmptied) continue;
+
+      test('brings back $name here', () async {
+        final before = await a.content;
+        await damage(a);
+        final question = (await sync(a)).question;
+        final report = await a.sync(asked: question, answer: BrakeAnswer.keep);
+        expect(report.outcome, SyncOutcome.done);
+        expectSameContent(await a.content, before);
+        expect((await sync(b)).isChanged, isFalse);
+        expect((await sync(a)).isChanged, isFalse);
+      });
+
+      test(
+        'deletes $name here, asks there, and brings it back there',
+        () async {
+          final before = await b.content;
+          await damage(a);
+          final damaged = await a.content;
+          final question = (await sync(a)).question;
+          await a.sync(asked: question, answer: BrakeAnswer.delete);
+          expectSameContent(await a.content, damaged);
+
+          final there = (await sync(b)).question!;
+          expect(there.side, BrakeSide.elsewhere);
+          expectSameContent(await b.content, before);
+          await b.sync(asked: there, answer: BrakeAnswer.keep);
+          expectSameContent(await b.content, before);
+          expect((await sync(a)).question, isNull);
+          expectSameContent(await a.content, before);
+        },
+      );
+
+      test('deletes $name on both', () async {
+        await damage(a);
+        final damaged = await a.content;
+        await a.sync(
+          asked: (await sync(a)).question,
+          answer: BrakeAnswer.delete,
+        );
+        await b.sync(
+          asked: (await sync(b)).question,
+          answer: BrakeAnswer.delete,
+        );
+        expectSameContent(await b.content, damaged);
+        expect((await sync(b)).question, isNull);
+      });
+    }
+
+    test('sees plans that lost all exercises', () async {
+      await make(a, 'plan', 5);
+      for (final (index, row) in (await a.phone.db.query(
+        'WorkoutTemplate',
+      )).indexed) {
+        await a.phone.db.insert('WorkoutExercise', {
+          'id': 'e$index',
+          'workoutTemplateId': row['id'],
+          'exerciseSlug': 'squat',
+        });
+      }
+      await sync(a);
+      await sync(b);
+      final before = await b.content;
+      await a.phone.db.delete(
+        'WorkoutExercise',
+        where: 'workoutTemplateId IS NOT NULL',
+      );
+      final question = (await sync(a)).question!;
+      expect((question.plans, question.workouts), (5, 0));
+      await a.sync(asked: question, answer: BrakeAnswer.keep);
+      expectSameContent(await a.content, before);
+    });
+
+    test('never asks for ordinary corrections', () async {
+      final entries = await a.phone.db.query(
+        'WorkoutExercise',
+        where: 'workoutId IS NOT NULL',
+      );
+      final one = entries.first;
+      for (final phone in [a, b]) {
+        await make(phone, 'correct', 30);
+        expect((await sync(phone)).question, isNull);
+      }
+      expect((await sync(a)).question, isNull);
+      await a.phone.db.delete(
+        'WorkoutExercise',
+        where: 'id = ?',
+        whereArgs: [one['id']],
+      );
+      expect((await sync(a)).question, isNull);
+      expect((await sync(b)).question, isNull);
+      await sync(a);
+      await expectSame([a, b]);
+    });
+
+    group('counts small steps together', () {
+      Future<void> deleteOne(SyncedPhone phone) async {
+        final id = (await phone.phone.db.query('Workout')).first['id']!;
+        await phone.phone.run(() => WorkoutDao().deleteWithUndo(id as String));
+      }
+
+      test('here', () async {
+        await make(a, 'finish', 9);
+        await sync(a);
+        for (var i = 0; i < 10; i++) {
+          await deleteOne(a);
+          expect((await sync(a)).question, isNull, reason: '$i');
+        }
+        await deleteOne(a);
+        final question = (await sync(a)).question!;
+        expect((question.workouts, question.earlier), (1, 10));
+        // Waiting is no answer.
+        world.time = world.time.add(const Duration(days: 3));
+        a.restart();
+        expect((await sync(a)).question!.isSameAs(question), isTrue);
+        await a.sync(asked: question, answer: BrakeAnswer.delete);
+        // An answer counts for all before it.
+        await deleteOne(a);
+        expect((await sync(a)).question, isNull);
+      });
+
+      test('elsewhere', () async {
+        await sync(b);
+        for (var i = 0; i < 10; i++) {
+          await deleteOne(a);
+          await a.syncAnswering();
+          expect((await sync(b)).question, isNull, reason: '$i');
+        }
+        await deleteOne(a);
+        await a.syncAnswering();
+        final question = (await sync(b)).question!;
+        expect(question.side, BrakeSide.elsewhere);
+        expect((question.workouts, question.earlier), (1, 10));
+        await b.sync(asked: question, answer: BrakeAnswer.keep);
+        expect(await count(b, 'Workout'), 1);
+      });
+
+      test('of sets of the same workouts', () async {
+        // Each step takes less than half of what was left before it.
+        for (final row in await a.phone.db.query('Workout')) {
+          await a.phone.db.insert('WorkoutExercise', {
+            'id': 'e${row['id']}',
+            'workoutId': row['id'],
+            'exerciseSlug': 'squat',
+          });
+          for (var i = 0; i < 60; i++) {
+            await a.phone.db.insert('WorkoutSet', {
+              'id': 's$i${row['id']}',
+              'workoutExerciseId': 'e${row['id']}',
+              'setIndex': i,
+              'isCompleted': 1,
+            });
+          }
+        }
+        await sync(a);
+        Future<SyncReport> cut(int at) async {
+          await a.phone.db.delete('WorkoutSet', where: 'setIndex >= $at');
+          return sync(a);
+        }
+
+        expect((await cut(40)).question, isNull);
+        expect((await cut(25)).question!.workouts, 11);
+      });
+
+      test('for a day, whatever the clock does', () async {
+        await make(a, 'finish', 14);
+        await sync(a);
+        a.skew = const Duration(days: 4000);
+        for (var i = 0; i < 6; i++) {
+          await deleteOne(a);
+        }
+        expect((await sync(a)).question, isNull);
+        a.skew = Duration.zero;
+        for (var i = 0; i < 5; i++) {
+          await deleteOne(a);
+        }
+        final question = (await sync(a)).question!;
+        expect((question.workouts, question.earlier), (5, 6));
+        await a.sync(asked: question, answer: BrakeAnswer.delete);
+
+        for (var i = 0; i < 6; i++) {
+          await deleteOne(a);
+        }
+        expect((await sync(a)).question, isNull);
+        world.time = world.time.add(const Duration(hours: 25));
+        for (var i = 0; i < 6; i++) {
+          await deleteOne(a);
+        }
+        expect((await sync(a)).question, isNull);
+      });
+
+      test('but not what came back', () async {
+        for (var i = 0; i < 9; i++) {
+          await a.edit('plan');
+        }
+        await sync(a);
+        for (var i = 0; i < 12; i++) {
+          final id = (await a.phone.db.query('Workout')).first['id']!;
+          final undo = await a.phone.run(
+            () => WorkoutDao().deleteWithUndo(id as String),
+          );
+          expect((await sync(a)).question, isNull);
+          await a.phone.run(undo);
+          expect((await sync(a)).question, isNull);
+        }
+      });
     });
 
     test('names what is gone once it was agreed to', () async {

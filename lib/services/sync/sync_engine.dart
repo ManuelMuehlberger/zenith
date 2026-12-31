@@ -104,7 +104,7 @@ final class SyncReport {
   /// Another phone has a newer app, whose changes this one cannot read.
   final bool needsUpdate;
 
-  /// Files in the place that cannot be read.
+  /// Files in the place that cannot be read, or not all of them.
   final int damaged;
 }
 
@@ -365,14 +365,19 @@ final class SyncEngine {
     _Listed listed,
   ) async {
     bool isRead(String name) => switch (files[name]?.state) {
-      FileState.mine || FileState.seen || FileState.deleted => true,
+      FileState.mine ||
+      FileState.seen ||
+      FileState.partly ||
+      FileState.deleted => true,
       _ => false,
     };
     final most = names.any(isRead) ? _filesOfOnePhone : 1;
     final found = <_Found>[];
     for (final name in names.reversed) {
       if (isRead(name)) continue;
-      if (found.length == most) {
+      // One before a file of which some parts could not be read may have them.
+      if (found.where((one) => one.isWhole).length >= most ||
+          found.length >= _filesOfOnePhone) {
         found.last.older.add(name);
         continue;
       }
@@ -386,7 +391,7 @@ final class SyncEngine {
   static bool _isKnownBad(SyncFile? file, Set<int?> sizes) =>
       switch (file?.state) {
         FileState.broken => sizes.contains(file!.size),
-        // An update forgets these, see [PhoneBook.forgetBadFiles].
+        // Only an update helps, see [PhoneBook.forgetBadFiles].
         FileState.tooNew => true,
         _ => false,
       };
@@ -406,7 +411,12 @@ final class SyncEngine {
       final state = StateFile.decode(name, bytes);
       final parsed = StateName.parse(name)!;
       if (state.book == parsed.book && state.writer == parsed.writer) {
-        return _Found(name, bytes.length, state.parts);
+        return _Found(
+          name,
+          bytes.length,
+          state.parts,
+          isWhole: state.skipped == 0,
+        );
       }
       bad = FileState.broken;
     } on BadFile {
@@ -436,6 +446,7 @@ final class SyncEngine {
         one.parts,
         older: one.older,
         isLatest: one.isLatest,
+        isWhole: one.isWhole,
       );
     }
     return true;
@@ -499,18 +510,21 @@ final class SyncEngine {
         (name) => (StateName.parse(name)?.book ?? own) != own,
       ),
       needsUpdate: count(FileState.tooNew) > 0,
-      damaged: count(FileState.broken),
+      damaged: count(FileState.broken) + count(FileState.partly),
     );
   }
 }
 
 /// A file that was read, and the older ones of its phone that need not be.
 final class _Found {
-  _Found(this.name, this.size, this.parts);
+  _Found(this.name, this.size, this.parts, {required this.isWhole});
 
   final String name;
   final int size;
   final Book parts;
+
+  /// Whether this version could read every part.
+  final bool isWhole;
   final older = <String>[];
 
   /// Whether every phone that sees the place reads this one.

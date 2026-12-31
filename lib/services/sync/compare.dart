@@ -12,7 +12,7 @@ import 'sync_schema.dart';
 // policy: allow-public-api the result of a [Comparison].
 typedef Changes = ({Book parts, Map<String, String> shown});
 
-/// What to do with rows that are gone from the tables.
+/// What to do with what is gone from the tables.
 // policy: allow-public-api what the brake is answered with.
 enum Deletions {
   /// They are gone on all phones.
@@ -35,6 +35,7 @@ final class Comparison {
     required this.phone,
     required this.stamp,
     this.deletions = Deletions.write,
+    this.held = const {},
   });
 
   final Book book;
@@ -48,6 +49,10 @@ final class Comparison {
   final String stamp;
 
   final Deletions deletions;
+
+  /// Workouts and plans that lost so much that a person is asked, or has said
+  /// that it should come back. Their entries are treated like deleted rows.
+  final Set<String> held;
 
   final _changes = <String, Part>{};
   final _touched = <String>{};
@@ -73,9 +78,20 @@ final class Comparison {
 
   void _findChanged(String key, String value) {
     if (shown[key] == value || _isInBook(key, value)) return;
+    if (_isHeld(key)) {
+      if (deletions == Deletions.wait) _nowShown[key] = shown[key]!;
+      return;
+    }
     _write(key, value);
     _touchRootOf(key, value);
   }
+
+  /// What is new in a held one is no loss.
+  bool _isHeld(String key) =>
+      kindOf(key) == entryKind &&
+      held.isNotEmpty &&
+      shown.containsKey(key) &&
+      held.contains(_ownerOf(shown[key]!));
 
   void _touchRootOf(String key, String value) {
     if (kindOf(key) == entryKind) {
@@ -105,7 +121,7 @@ final class Comparison {
     }
     if (kindOf(key) == entryKind || _isRoot(key) && key != lifeOf(root)) {
       // Without its plan or workout it is not gone on its own.
-      if (!phone.isAlive(root)) return _keepShown(key, value);
+      if (!phone.isAlive(root) || _isHeld(key)) return _keepShown(key, value);
       if (_isInBook(key, null)) return;
       _write(key, null);
       _touched.add(root);

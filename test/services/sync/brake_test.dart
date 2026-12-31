@@ -2,59 +2,58 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/services/sync/brake.dart';
 
 void main() {
-  List<String> lives(String kind, int count) => [
-    for (var i = 0; i < count; i++) ...[
-      '$kind/$i/life',
-      // Their other parts do not count.
-      '$kind/$i/name',
-    ],
+  List<String> many(String kind, int count) => [
+    for (var i = 0; i < count; i++) '$kind/$i',
   ];
-  List<String> weights(int count) => [
-    for (var i = 0; i < count; i++) 'weight/$i',
-  ];
-  BrakeQuestion? ask(List<String> gone, {int plans = 100}) =>
-      brakeFor(BrakeSide.here, gone, plansBefore: plans);
+  bool ask(List<String> gone, {int plans = 100}) =>
+      isMuch(gone, plansBefore: plans);
 
   test('a few of anything can go', () {
-    expect(ask([]), isNull);
+    expect(ask([]), isFalse);
     expect(
       ask([
-        ...lives('workout', 10),
-        ...weights(10),
-        ...lives('exercise', 5),
-        ...lives('plan', 50),
-        for (var i = 0; i < 99; i++) 'entry/$i',
+        ...many('workout', 10),
+        ...many('weight', 10),
+        ...many('exercise', 5),
+        ...many('plan', 50),
       ]),
-      isNull,
+      isFalse,
     );
   });
 
   test('more than that is asked, for each kind alone', () {
-    expect(ask(lives('workout', 11))!.workouts, 11);
-    expect(ask(weights(11))!.weights, 11);
-    expect(ask(lives('exercise', 6))!.exercises, 6);
-    expect(ask(lives('plan', 51))!.plans, 51);
+    expect(ask(many('workout', 11)), isTrue);
+    expect(ask(many('weight', 11)), isTrue);
+    expect(ask(many('exercise', 6)), isTrue);
+    expect(ask(many('plan', 51)), isTrue);
   });
 
   test('of few plans three have to go, and more than half', () {
-    expect(ask(lives('plan', 2), plans: 2), isNull);
-    expect(ask(lives('plan', 3), plans: 6), isNull);
-    expect(ask(lives('plan', 3), plans: 5)!.plans, 3);
+    expect(ask(many('plan', 2), plans: 2), isFalse);
+    expect(ask(many('plan', 3), plans: 6), isFalse);
+    expect(ask(many('plan', 3), plans: 5), isTrue);
   });
 
-  test('an answer is for the same rows on the same side', () {
-    final question = ask(lives('workout', 11))!;
-    expect(question.isSameAs(ask(lives('workout', 11))!), isTrue);
-    expect(question.isSameAs(ask(lives('workout', 12))!), isFalse);
-    final other = brakeFor(
-      BrakeSide.elsewhere,
-      lives('workout', 11),
-      plansBefore: 0,
-    );
-    expect(question.isSameAs(other!), isFalse);
+  test('an answer is for the same rows in the same state', () {
+    BrakeQuestion question(
+      int count, {
+      BrakeSide side = BrakeSide.here,
+      List<int>? left,
+    }) => BrakeQuestion(side, {
+      for (final key in many('workout', count)) key: left,
+      'plan/1': null,
+    }, earlier: 2);
+    final one = question(11);
+    expect((one.workouts, one.plans, one.weights), (11, 1, 0));
+    expect(one.isSameAs(question(11)), isTrue);
+    expect(one.isSameAs(question(12)), isFalse);
+    expect(one.isSameAs(question(11, side: BrakeSide.elsewhere)), isFalse);
+    expect(one.isSameAs(question(11, left: [1])), isFalse);
+    expect(question(1, left: [1]).isSameAs(question(1, left: [1])), isTrue);
+    expect(question(1, left: [1]).isSameAs(question(1, left: [2])), isFalse);
   });
 
   test('plans are counted by whether they are there', () {
-    expect(plansIn([...lives('plan', 3), ...lives('workout', 2)]), 3);
+    expect(plansIn(['plan/1/life', 'plan/1/name', 'workout/1/life']), 1);
   });
 }

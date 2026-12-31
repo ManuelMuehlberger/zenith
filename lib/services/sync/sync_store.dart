@@ -11,11 +11,18 @@ enum FileState {
   /// Read and joined, or older than one that was.
   seen,
 
+  /// Read and joined but for some parts, which this version could not read.
+  partly,
+
   /// Damaged in the place, and not read again as long as it is the same.
   broken,
 
   /// Written by an app that is too new for this one.
   tooNew,
+
+  /// Could not be read, or not all of it, by another version of the app. This
+  /// one has not tried yet.
+  untried,
 
   /// Deleted here. A place can still list it for a while.
   deleted,
@@ -86,9 +93,20 @@ enum SyncValue {
   /// The last file of this phone that was read back.
   verified,
 
+  /// Is there while a person has to say whether what is gone on this phone was
+  /// meant to be deleted.
+  asksHere,
+
+  /// The same for what is gone on another phone.
+  asksElsewhere,
+
   /// The format and the version of the app that last ran.
   version,
 }
+
+/// What a thing had before it lost something, and when that was first seen.
+// policy: allow-public-api a row of the sync tables.
+typedef Loss = ({DateTime time, List<int> before});
 
 /// The tables of the sync, in the same database as the data, so that both
 /// change together. They are made when the sync is first set up. A phone that
@@ -99,9 +117,10 @@ abstract final class SyncStore {
   static const shown = 'SyncShown';
   static const files = 'SyncFile';
   static const values = 'SyncValue';
+  static const losses = 'SyncLoss';
 
   // policy: allow-public-api what every copy of the data has to do without.
-  static const tables = [parts, shown, files, values];
+  static const tables = [parts, shown, files, losses, values];
 
   static Future<bool> exists(DatabaseExecutor db) async {
     final rows = await db.rawQuery(
@@ -120,6 +139,9 @@ abstract final class SyncStore {
       'CREATE TABLE IF NOT EXISTS $files (name TEXT PRIMARY KEY, '
           'state TEXT NOT NULL, size INTEGER, isNew INTEGER NOT NULL, '
           'holdsLost INTEGER NOT NULL)',
+      'CREATE TABLE IF NOT EXISTS $losses (side TEXT, key TEXT, '
+          'time INTEGER NOT NULL, before TEXT NOT NULL, '
+          'PRIMARY KEY (side, key))',
       'CREATE TABLE IF NOT EXISTS $values (key TEXT PRIMARY KEY, '
           'value TEXT NOT NULL)',
     ]) {
@@ -206,8 +228,54 @@ abstract final class SyncStore {
         'holdsLost': file.holdsLost ? 1 : 0,
       }, conflictAlgorithm: ConflictAlgorithm.replace);
 
-  static Future<void> forgetFiles(DatabaseExecutor db, FileState state) =>
-      db.delete(files, where: 'state = ?', whereArgs: [state.name]);
+  /// Lets this version of the app try the files that another one could not read.
+  static Future<void> tryFilesAgain(DatabaseExecutor db) async {
+    const states = [FileState.broken, FileState.tooNew, FileState.partly];
+    for (final state in states) {
+      await db.update(
+        files,
+        {'state': FileState.untried.name},
+        where: 'state = ?',
+        whereArgs: [state.name],
+      );
+    }
+  }
+
+  static Future<Map<String, Loss>> readLosses(
+    DatabaseExecutor db,
+    String side,
+  ) async => {
+    for (final row in await db.query(
+      losses,
+      where: 'side = ?',
+      whereArgs: [side],
+    ))
+      row['key']! as String: (
+        time: DateTime.fromMillisecondsSinceEpoch(row['time']! as int),
+        before: [
+          for (final count in '${row['before']}'.split(',')) int.parse(count),
+        ],
+      ),
+  };
+
+  /// Replaces all losses of [side].
+  static Future<void> writeLosses(
+    DatabaseExecutor db,
+    String side,
+    Map<String, Loss> now,
+  ) async {
+    final batch = db.batch()
+      ..delete(losses, where: 'side = ?', whereArgs: [side]);
+    for (final MapEntry(:key, value: loss) in now.entries) {
+      batch.insert(losses, {
+        'side': side,
+        'key': key,
+        'time': loss.time.millisecondsSinceEpoch,
+        'before': loss.before.join(','),
+      });
+    }
+    await batch.commit(noResult: true);
+  }
 
   static Future<Map<SyncValue, String>> readValues(DatabaseExecutor db) async {
     final keys = SyncValue.values.asNameMap();

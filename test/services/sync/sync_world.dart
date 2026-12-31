@@ -53,11 +53,14 @@ class SyncWorld {
   }
 
   /// All phones sync until nothing is new.
-  Future<void> settle([Iterable<SyncedPhone>? some]) async {
+  Future<void> settle({
+    Iterable<SyncedPhone>? some,
+    BrakeAnswer answer = BrakeAnswer.delete,
+  }) async {
     for (var i = 0; i < 4; i++) {
       for (final phone in some ?? phones) {
         time = time.add(const Duration(seconds: 1));
-        await phone.syncAnswering();
+        await phone.syncAnswering(answer);
       }
     }
   }

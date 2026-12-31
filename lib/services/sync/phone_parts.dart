@@ -33,6 +33,14 @@ final class PhoneParts {
   /// The rows of finished workouts and plans, by the key of their part.
   final entries = <String, Row>{};
   final sets = <String, List<Row>>{};
+  final _owners = <String, String>{};
+  final _byOwner = <String, List<String>>{};
+
+  /// The workout or plan that an entry on the phone is in.
+  String? ownerOf(String entry) => _owners[entry];
+
+  /// The keys of all entries on the phone that are in [root].
+  Iterable<String> entriesOf(String root) => _byOwner[root] ?? const [];
 
   /// The exercises of the app that something names.
   final bundled = <String, String>{};
@@ -102,6 +110,8 @@ final class PhoneParts {
         final key = partKey([entryKind, row['id']! as String]);
         final own = _listed(setsOf[row['id']] ?? const [], by: 'setIndex');
         entries[key] = row;
+        _owners[key] = owner;
+        (_byOwner[owner] ??= []).add(key);
         sets[key] = own;
         _put(key, {
           'in': owner,
