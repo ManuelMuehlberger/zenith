@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/services/database_safety.dart';
 import 'package:zenith/services/sync/brake.dart';
 import 'package:zenith/services/sync/file_name.dart';
+import 'package:zenith/services/sync/part.dart';
 import 'package:zenith/services/sync/place.dart';
 import 'package:zenith/services/sync/safety_copies.dart';
 import 'package:zenith/services/sync/state_file.dart';
@@ -392,6 +393,19 @@ void main() {
     expect(place().files, contains(name));
   });
 
+  test('nothing is joined if that did not arrive whole', () async {
+    final (_, b) = await phones(past(), Data(user: 'other')..workout('w3'));
+    final content = await b.content;
+    for (final fault in [Fault.nothingSaidWhole, Fault.halfFileSaidWhole]) {
+      place().faultOf = (kind) => kind == 'write' ? fault : null;
+      await expectLater(b.join(), throwsA(isA<PlaceError>()));
+      expectSameContent(await b.content, content);
+      expect(await SyncStore.exists(b.phone.db), isFalse);
+    }
+    place().faultOf = null;
+    expect((await b.join()).outcome, JoinOutcome.done);
+  });
+
   group('whatever fails', () {
     late SyncedPhone b;
     late Map<String, Uint8List> files;
@@ -498,7 +512,7 @@ void main() {
       ]);
     });
 
-    test('is not joined if a file is too new', () async {
+    test('is not joined if a file, or a part of it, is too new', () async {
       final (a, b) = await phones(past(), Data());
       final state = StateFile.decode(
         place().files.keys.single,
@@ -507,17 +521,33 @@ void main() {
       await a.edit('finish');
       await a.sync();
       final last = place().files.keys.last;
-      place().files[last] = StateFile.encode(last, state, needs: 99);
-      expect(
-        b.offer,
-        throwsA(
-          isA<CannotJoin>().having(
-            (error) => error.problem,
-            'problem',
-            JoinProblem.tooNew,
-          ),
-        ),
+      final odd = PhoneState(
+        book: state.book,
+        writer: state.writer,
+        phone: state.phone,
+        app: state.app,
+        saved: state.saved,
+        parts: {
+          ...state.parts,
+          'weight/x': Part(state.parts.values.first.stamp, '{"value":"heavy"}'),
+        },
       );
+      for (final bytes in [
+        StateFile.encode(last, state, needs: 99),
+        StateFile.encode(last, odd),
+      ]) {
+        place().files[last] = bytes;
+        await expectLater(
+          b.offer,
+          throwsA(
+            isA<CannotJoin>().having(
+              (error) => error.problem,
+              'problem',
+              JoinProblem.tooNew,
+            ),
+          ),
+        );
+      }
     });
 
     test('is read from an older file if the last is damaged', () async {

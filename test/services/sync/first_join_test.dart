@@ -79,6 +79,28 @@ void main() {
     expect(book['weight/m']!.isGone, isFalse);
   });
 
+  test('which machines take plates comes along where the place is silent', () {
+    Map<String, Object?> machine(String slug, {required bool plates}) => {
+      'gymId': 'main',
+      'exerciseSlug': slug,
+      'loadsPlates': plates ? 1 : 0,
+    };
+    final phone = Data(user: 'b')
+      ..add('GymMachine', machine('leg-press', plates: false))
+      ..add('GymMachine', machine('squat', plates: false));
+    final place = Data()
+      ..workout('w')
+      ..add('GymMachine', machine('squat', plates: true));
+    final now = after(joinOf(place.rows, phone.rows), phone.rows);
+    expect(
+      {for (final row in now['GymMachine']!) row['exerciseSlug']: row},
+      {
+        'leg-press': machine('leg-press', plates: false),
+        'squat': machine('squat', plates: true),
+      },
+    );
+  });
+
   group('by chance', () {
     for (var from = _first; from < _first + _seeds; from += 50) {
       test('nothing is lost on either side, seeds from $from', () {

@@ -17,10 +17,10 @@ void main() {
   setUp(harness.setUp);
   tearDown(harness.tearDown);
 
-  Data phone() => Data()
+  Data phone({String? cover}) => Data()
     ..exercise('custom-a', 'Sled')
     ..plan('p', 'Push', slugs: ['custom-a'])
-    ..workout('here', slugs: ['custom-a']);
+    ..workout('here', slugs: ['custom-a'], cover: cover);
   Data other() => Data()
     ..exercise('custom-a', 'Rope')
     ..workout('there', slugs: ['custom-a']);
@@ -57,7 +57,10 @@ void main() {
         } else {
           await save();
         }
-        await harness.phoneHas(phone());
+        await harness.phoneHas(phone(cover: 'cover_now.jpg'));
+        harness.picture('cover_now.jpg')
+          ..createSync(recursive: true)
+          ..writeAsStringSync('now');
         if (isOnPhone) await setUpSync();
       }
 
@@ -92,6 +95,8 @@ void main() {
         await prepare();
         expect(await harness.service.importData(), isTrue);
         expect(await workouts(), {'there'});
+        // Other phones can still ask for it.
+        expect(harness.picture('cover_now.jpg').existsSync(), isOnPhone);
         final db = await harness.database;
         // Another phone would go on as if it were the first one.
         expect(await SyncStore.exists(db), isFalse);

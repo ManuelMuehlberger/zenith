@@ -99,6 +99,8 @@ void main() {
     // Only what a person trained counts as damage of the data.
     expect(report.damaged, 0);
     expect(b.picturesNow, isEmpty);
+    // It is not for this phone to delete it.
+    expect(inPlace(), [name]);
     await sync(a);
     expect((await sync(b)).pictures.arrived, 1);
     expect(b.picturesNow[cover], [1, 2, 3]);

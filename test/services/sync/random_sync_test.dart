@@ -241,8 +241,15 @@ class _Story {
       expect(now, contains(own), reason: 'seed $seed: $id was not joined');
     }
     for (final id in now) {
-      if (world.diary.finished.containsKey(id)) continue;
-      await phone.edits.noteFinished(phone.phone, id);
+      if (!world.diary.finished.containsKey(id)) {
+        await phone.edits.noteFinished(phone.phone, id);
+      } else if (_hasMistakes) {
+        // The person said that this phone is to keep what it had.
+        final sets = await RandomEdits.setsOf(phone.phone, id);
+        sets.forEach(
+          (entry, text) => (world.diary.corrected[entry] ??= {}).add(text),
+        );
+      }
     }
     final copy = (await phone.values)[SyncValue.safetyCopy];
     if (copy == null || !_chance(.3)) return;
