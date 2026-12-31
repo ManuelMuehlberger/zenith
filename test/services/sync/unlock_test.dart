@@ -27,7 +27,7 @@ void main() {
   const writers = ['aaaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbbb'];
 
   setUpAll(() async {
-    crypt = await Crypt.load();
+    crypt = Crypt();
     key = crypt.random(Crypt.keyBytes);
     recovery = RecoveryKey.random(crypt);
     lock = await BookLock.make(

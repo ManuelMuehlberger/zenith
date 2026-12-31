@@ -14,7 +14,7 @@ Uint8List _hex(String text) {
 
 void main() {
   late Crypt crypt;
-  setUpAll(() async => crypt = await Crypt.load());
+  setUpAll(() async => crypt = Crypt());
 
   final key = _hex(
     '808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f',

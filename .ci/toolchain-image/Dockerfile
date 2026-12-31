@@ -33,7 +33,6 @@ LABEL org.opencontainers.image.revision="${FLUTTER_HASH}"
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
       bash \
-      build-essential \
       ca-certificates \
       curl \
       git \

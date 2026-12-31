@@ -49,7 +49,7 @@ void main() {
       );
 
   setUpAll(() async {
-    crypt = await Crypt.load();
+    crypt = Crypt();
     key = crypt.random(Crypt.keyBytes);
     recovery = RecoveryKey.random(crypt);
     lock = await make('pass wörd');
@@ -281,7 +281,7 @@ void main() {
     });
 
     test('that another program made can be read, now and in years', () async {
-      // Made with other libraries, from the description of the format. If this
+      // Made with libsodium, from the description of the format alone. If this
       // fails, nobody can open the files that are out there.
       const name =
           'state.bookbookbookbook.aaaaaaaaaaaaaaaa.000000002-0000.'

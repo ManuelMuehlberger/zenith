@@ -4,7 +4,7 @@ import 'package:zenith/services/sync/recovery_key.dart';
 
 void main() {
   late Crypt crypt;
-  setUpAll(() async => crypt = await Crypt.load());
+  setUpAll(() async => crypt = Crypt());
 
   test('can be written down and typed again', () {
     for (var i = 0; i < 300; i++) {

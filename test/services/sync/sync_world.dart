@@ -56,7 +56,7 @@ class SyncWorld {
 
   /// From now on phones are set up with a password.
   Future<void> protect(String password) async {
-    crypt = await Crypt.load();
+    crypt = Crypt();
     key = crypt.random(Crypt.keyBytes);
     recovery = RecoveryKey.random(crypt);
     final lock = await BookLock.make(
