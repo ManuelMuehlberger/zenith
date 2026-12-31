@@ -20,7 +20,7 @@ How the training of a person gets from one phone to a server and to their other 
 - **Each phone writes whole files under its own names, and never changes one.** There is no file that two phones write, so there is nothing to lock. Any place that can list, read, write and delete files will do.
 - **Every phone reads the files of the others and joins them.** The training is cut into parts: a name, one set, the order of a list. For each part the later change counts. The result does not depend on who reads what first.
 - **The phone comes first.** All data is on the phone. Without a network, a password or a server the app works as before and notes what was changed and when.
-- **Nothing exists before a person sets it up:** no call, no table, no isolate and no question for a secret.
+- **Nothing exists before a person sets it up:** no call, no table, no isolate, and no work at the start but one look whether there is a table.
 
 | Folder | What |
 |---|---|

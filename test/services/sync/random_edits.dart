@@ -46,6 +46,9 @@ class RandomEdits {
   final DateTime Function() now;
   final _undos = <TestPhone, List<Future<void> Function()>>{};
 
+  /// The notes with "Undo" are gone.
+  void forgetUndos() => _undos.clear();
+
   String id() => [
     for (var i = 0; i < 4; i++)
       random.nextInt(1 << 32).toRadixString(16).padLeft(8, '0'),

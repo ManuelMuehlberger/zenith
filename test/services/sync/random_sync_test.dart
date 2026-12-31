@@ -383,7 +383,9 @@ class _Story {
   }) {
     bool isTheirs(String key) {
       final part = book[key];
-      final last = known.book[key]?.stamp ?? '';
+      final seen = known.book[key];
+      // One that came but was not shown is news to the person.
+      final last = seen?.value == known.shown[key] ? seen?.stamp ?? '' : '';
       final isOwn = part == null || own.contains(Stamp.writerOf(part.stamp));
       if (isOwn) return false;
       final wasNoted = noted[key]?.value == before.parts[key];
@@ -605,6 +607,10 @@ class _Story {
       // the app only a copy has them. The later one counts if two phones join
       // that do not know of each other, so this one sees them all.
       if (!await _syncAll()) return;
+      // An undo would bring back an id that something else has by now.
+      for (final phone in world.phones) {
+        phone.edits.forgetUndos();
+      }
       log.add('$name comes with a past');
       _listsAll = true;
       await _join(await _phoneWithPast(name, other, const {}));
