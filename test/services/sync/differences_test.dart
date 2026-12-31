@@ -66,6 +66,18 @@ void main() {
     expect(between(Data()..plan('p', 'Push', kg: 80), place).plans, ['Push']);
   });
 
+  test('the same folder under another id is no difference', () {
+    final phone = Data()
+      ..folder('f', 'Gym')
+      ..plan('p', 'Push', folder: 'f');
+    Data place(String folder) => Data()
+      ..folder('g', folder)
+      ..plan('p', 'Push', folder: 'g');
+    expect(between(phone, place('gym')).plans, isEmpty);
+    expect(between(phone, place('Home')).plans, ['Push']);
+    expect(between(phone, Data()..plan('p', 'Push')).plans, ['Push']);
+  });
+
   test('the same weight of a day under another id is no difference', () {
     final place = Data()..weight('l', DateTime(2026, 1, 2, 9), 80);
     final phone = Data()..weight('k', DateTime(2026, 1, 2, 8), 80);

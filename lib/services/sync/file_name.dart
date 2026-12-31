@@ -67,8 +67,8 @@ final class StateName {
   /// Sorts by age, as far as the clocks of the phones are right.
   final String time;
 
-  /// By the clock of its phone.
-  DateTime get savedAt => Stamp.dateOf(time);
+  /// By the clock of its phone, in the time zone of this one.
+  DateTime get savedAt => Stamp.dateOf(time).toLocal();
 }
 
 /// The name of a file that holds one picture. Which one is only known to who has

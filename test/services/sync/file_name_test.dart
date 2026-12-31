@@ -22,6 +22,11 @@ void main() {
     expect(name.text, matches(RegExp(r'^[a-z0-9.-]+$')));
   });
 
+  test('the time is the one that a clock here shows', () {
+    final saved = named(DateTime(2026, 12, 31, 10, 24).millisecondsSinceEpoch);
+    expect(saved.savedAt, DateTime(2026, 12, 31, 10, 24));
+  });
+
   test('names of one phone sort by their time', () {
     final names = [
       named(5, random: 'z' * 16).text,

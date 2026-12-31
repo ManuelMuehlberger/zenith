@@ -93,7 +93,17 @@ final class _Finder {
 
   bool _isSame(List<String> here, List<String> there) =>
       here.length == there.length &&
-      here.every((key) => _phone.parts[key] == _after.parts[key]);
+      here.every((key) => _textOf(_phone, key) == _textOf(_after, key));
+
+  /// Two folders with one name are put together, so only the name says whether
+  /// something is in another folder than before.
+  static String? _textOf(PhoneParts parts, String key) {
+    final text = parts.parts[key];
+    if (text == null || !text.contains('"folderId":"')) return text;
+    final values = jsonDecode(text) as Map<String, Object?>;
+    final folder = partKey([folderTable.kind, '${values['folderId']}']);
+    return jsonEncode({...values, 'folderId': textKey(_name(parts, folder))});
+  }
 
   /// The same plan can have come to both sides on its own, and has two ids then.
   bool _isPlanOther(String root) {

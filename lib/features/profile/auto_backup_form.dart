@@ -184,8 +184,8 @@ Future<String?> showNewPasswordSheet(
     builder: (_) => _Fields(
       typed,
       text:
-          'Not the one of the server. You need it on every new phone. It can '
-          'not be changed for now.',
+          'Not the one of the server. You need it on every new phone. It '
+          "can't be changed for now.",
       const [
         (label: 'New password', hint: null, input: ZFieldInput.secret),
         (label: 'The same again', hint: null, input: ZFieldInput.secret),

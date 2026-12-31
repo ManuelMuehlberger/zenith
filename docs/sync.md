@@ -342,6 +342,17 @@ flutter run --release -t lib/dev/sync_speed.dart
 
 It prints lines with "SYNC SPEED": how long each step took, for how long the app stood still at most, and the slow frames.
 
+Measured on 31 December 2026 in the Android emulator on a Mac, in release mode. A real phone is slower.
+
+| | One year, 3,744 sets | Ten years, 37,440 sets |
+|---|---|---|
+| First run | 0.9 s | 6.4 s |
+| Nothing new | 0.2 s | 1.1 s |
+| One workout more | 0.5 s | 3.7 s |
+| A second phone joins | 0.9 s | 7.6 s |
+| The app stood still for at most | 8 ms | 62 ms |
+| Size of a file | 118 KB | 1,159 KB |
+
 **The page without a server:** `lib/main_sample.dart` has an automatic backup that only looks like one.
 
 ## 12. Later
