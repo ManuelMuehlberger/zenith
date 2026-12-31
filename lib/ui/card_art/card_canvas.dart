@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import '../../domain/cover.dart';
 import '../../theme/palettes.dart';
+import '../ring_path.dart';
 
 /// The width all pictures on a card are drawn for. They grow with the card.
 // policy: allow-public-api part of the picture on a card.
@@ -165,9 +166,12 @@ Path petalPath(double length, double half) => Path()
 
 /// A piece of a ring around [center] between two angles, 0 is up.
 // policy: allow-public-api part of the picture on a card.
-Path ringPiece(Offset center, double radius, double from, double to) => Path()
-  ..addArc(
+Path ringPiece(Offset center, double radius, double from, double to) {
+  // A full turn, also one that is short of it only by rounding.
+  if (to - from > 2 * math.pi - 0.001) return ringPath(center, radius);
+  return Path()..addArc(
     Rect.fromCircle(center: center, radius: radius),
     from - math.pi / 2,
     to - from,
   );
+}
