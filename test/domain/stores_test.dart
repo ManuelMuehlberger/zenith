@@ -28,6 +28,7 @@ void main() {
     expect(stores.liveTarget, isNull);
     expect(stores.health, isNull);
     expect(stores.phone, isNull);
+    expect(stores.autoBackup, isNull);
     expect(HealthIssue.values, hasLength(4));
     // These names come from the phones.
     expect(

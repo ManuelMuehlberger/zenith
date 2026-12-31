@@ -14,6 +14,7 @@ import '../features/history/workout_time_page.dart';
 import '../features/mood/mood_page.dart';
 import '../features/own_exercise/own_exercise_page.dart';
 import '../features/plan/plan_page.dart';
+import '../features/profile/auto_backup_page.dart';
 import '../features/profile/plates_page.dart';
 import '../features/profile/profile_page.dart';
 import '../features/progress/workout_progress_page.dart';
@@ -143,6 +144,9 @@ abstract final class Routes {
 
   static Future<void> plates(BuildContext context) =>
       _push(context, const PlatesPage());
+
+  static Future<void> autoBackup(BuildContext context) =>
+      _push(context, const AutoBackupPage());
 
   /// Closes every page and selects the Home tab.
   static void home(BuildContext context) => homeFrom(context)();

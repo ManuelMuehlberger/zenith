@@ -17,6 +17,7 @@ class _ControlsGalleryState extends State<ControlsGallery> {
   final _name = TextEditingController();
   final _search = TextEditingController();
   final _notes = TextEditingController();
+  final _password = TextEditingController();
   final _title = TextEditingController();
   var _choice = 0;
   var _muscle = 0;
@@ -29,6 +30,7 @@ class _ControlsGalleryState extends State<ControlsGallery> {
     _name.dispose();
     _search.dispose();
     _notes.dispose();
+    _password.dispose();
     _title.dispose();
     super.dispose();
   }
@@ -194,6 +196,11 @@ class _ControlsGalleryState extends State<ControlsGallery> {
     ),
     ZTextField(label: 'Your name', kind: ZFieldKind.title, controller: _title),
     ZTextField(label: 'Name', kind: ZFieldKind.name, controller: _name),
+    ZTextField(
+      label: 'Password',
+      input: ZFieldInput.secret,
+      controller: _password,
+    ),
     ZTextField(
       label: 'Notes',
       hint: 'Setup, grip, seat height',

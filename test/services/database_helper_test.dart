@@ -376,6 +376,20 @@ void main() {
       expect(await db.getVersion(), DatabaseHelper.schemaVersion);
     });
 
+    test('a database apart from the app has the same schema', () async {
+      final own = await openHelperDatabase();
+      final folder = Directory.systemTemp.createTempSync('zenith_apart');
+      final other = await DatabaseHelper.createAt('${folder.path}/a.db');
+      Future<Object?> schema(Database db) =>
+          db.query('sqlite_master', columns: ['name', 'sql'], orderBy: 'name');
+      expect(await schema(other), await schema(own));
+      expect(await other.getVersion(), DatabaseHelper.schemaVersion);
+      expect(other.path, isNot(own.path));
+      await other.close();
+      folder.deleteSync(recursive: true);
+      expect(own.isOpen, isTrue);
+    });
+
     Future<void> expectChildLookupsIndexed(Database db) async {
       for (final (table, column) in [
         ('WorkoutSet', 'workoutExerciseId'),

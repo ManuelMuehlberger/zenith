@@ -8,8 +8,8 @@ on every run is slow and adds avoidable network variance.
 
 This repo now includes a dedicated CI toolchain image pipeline that:
 
-1. Builds a reusable container image with Java 21, Flutter, and Android build
-   tooling preinstalled.
+1. Builds a reusable container image with Java 21, Flutter, Android build
+   tooling, gcc and make preinstalled.
 2. Rebuilds that image for the Flutter version in `.flutter-version`.
 3. Promotes a floating image tag that the runner can use directly, while keeping
    immutable build tags for auditability and rollback.
@@ -38,7 +38,9 @@ Behavior:
 2. If the runner image does not provide them, the workflow installs Java from the
    Ubuntu packages and Flutter from the official release archive.
    Java 21 is the minimum: the lint of a release build crashes on Java 17.
-3. The Android job uploads the generated release APK for 2 days as a workflow artifact.
+3. If gcc or make is missing, the workflow installs them too. The tests need
+   them to build libsodium. The Android Gradle Plugin fetches a missing NDK.
+4. The Android job uploads the generated release APK for 2 days as a workflow artifact.
 
 That keeps rollout safe. The repo can land the image automation before the
 runner label is changed, and the runner can switch later without breaking CI.
@@ -96,8 +98,8 @@ The image refresh workflow validates the candidate image by running:
 5. `flutter pub get`
 6. `dart format --output=none --set-exit-if-changed lib test`
 7. `flutter analyze`
-8. A focused Flutter test slice
-9. `flutter build apk --release`
+8. A focused Flutter test slice, with libsodium built by gcc
+9. `flutter build apk --release`, with libsodium built by the NDK
 
 This is intentionally lighter than the full quality gate, but still strong
 enough to prevent obviously broken toolchain promotions.
@@ -251,7 +253,13 @@ The Docker image currently preinstalls:
 3. Build tools 36.0.0
 4. Android platform API 35
 5. Build tools 35.0.0
-6. NDK 28.2.13676358
+6. NDK 30.0.16248370
+
+The NDK must be the one that `ndkVersion` in `android/app/build.gradle.kts`
+names, and must know the `minSdk` there: `ls` its
+`toolchains/llvm/prebuilt/*/sysroot/usr/lib/aarch64-linux-android`. libsodium is
+built with it. If several are installed, Flutter takes the newest one for that,
+whatever `ndkVersion` says.
 
 From API 37 on the package names have a minor version, `platforms;android-37.0`,
 while `compileSdk` in `android/app/build.gradle.kts` stays a plain number.

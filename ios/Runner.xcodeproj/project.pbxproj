@@ -26,6 +26,7 @@
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		9A78CAE0F89A6FD75F561AE9 /* LiveState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 125774A697D8F9E7A1298B12 /* LiveState.swift */; };
 		A7C0DE0000000000000000B1 /* HealthBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C0DE0000000000000000A1 /* HealthBridge.swift */; };
+		A7C0DE0000000000000000BE /* SecretBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C0DE0000000000000000AE /* SecretBridge.swift */; };
 		A7C0DE0000000000000000B3 /* RestSound.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C0DE0000000000000000A3 /* RestSound.swift */; };
 		A7C0DE0000000000000000B2 /* rest_end.wav in Resources */ = {isa = PBXBuildFile; fileRef = A7C0DE0000000000000000A4 /* rest_end.wav */; };
 		BA91157E74F8A7FB2E0DA5DF /* LiveBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD45BC18239C3FACE8C9299C /* LiveBridge.swift */; };
@@ -119,6 +120,7 @@
 		F0083675264D2602889915A9 /* Pods_RunnerTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_RunnerTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		FBD59ECA96EF09C7B2C0F44C /* LockCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LockCard.swift; sourceTree = "<group>"; };
 		A7C0DE0000000000000000A1 /* HealthBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HealthBridge.swift; sourceTree = "<group>"; };
+		A7C0DE0000000000000000AE /* SecretBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SecretBridge.swift; sourceTree = "<group>"; };
 		A7C0DE0000000000000000A3 /* RestSound.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RestSound.swift; sourceTree = "<group>"; };
 		A7C0DE0000000000000000A4 /* rest_end.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = rest_end.wav; sourceTree = "<group>"; };
 		A7C0DE0000000000000000A2 /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
@@ -258,6 +260,7 @@
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 				A7C0DE0000000000000000A1 /* HealthBridge.swift */,
+				A7C0DE0000000000000000AE /* SecretBridge.swift */,
 				A7C0DE0000000000000000A4 /* rest_end.wav */,
 				A7C0DE0000000000000000A3 /* RestSound.swift */,
 				A7C0DE0000000000000000A2 /* Runner.entitlements */,
@@ -505,6 +508,7 @@
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				A7C0DE0000000000000000B1 /* HealthBridge.swift in Sources */,
+				A7C0DE0000000000000000BE /* SecretBridge.swift in Sources */,
 				A7C0DE0000000000000000B3 /* RestSound.swift in Sources */,
 				BA91157E74F8A7FB2E0DA5DF /* LiveBridge.swift in Sources */,
 				4B6AB2576659180A184491B5 /* LiveCenter.swift in Sources */,

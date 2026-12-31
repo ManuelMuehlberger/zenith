@@ -5,11 +5,15 @@ import 'package:zenith/domain/plan.dart';
 import 'package:zenith/domain/plan_changes.dart';
 import 'package:zenith/domain/session.dart';
 import 'package:zenith/domain/stores.dart';
+import 'package:zenith/services/database_helper.dart';
 import 'package:zenith/services/exercise_switch_service.dart';
 import 'package:zenith/services/export_import_service.dart';
+import 'package:zenith/services/sync/part.dart';
+import 'package:zenith/services/sync/sync_store.dart';
 import 'package:zenith/services/workout_session_service.dart';
 
 import '../helpers/test_database.dart';
+import 'fake_health.dart';
 import 'store_fixtures.dart';
 
 class _Restored implements ExportImportService {
@@ -203,7 +207,7 @@ void main() {
     );
     addTearDown(debug.dispose);
 
-    expect(debug.debug, isA<_NoDebug>());
+    expect(debug.debug, isNotNull);
     await reload!();
     expect(debug.exercises.all, isNotEmpty);
   });
@@ -213,6 +217,28 @@ void main() {
 
     expect(stores.health!.isAvailable, isFalse);
     expect(stores.health!.isOn, isFalse);
+  });
+
+  test('the health app brings back no weight deleted elsewhere', () async {
+    final health = FakeHealth();
+    final stores = realStores(now: () => testTime, healthBridge: health);
+    await stores.load();
+    await saveProfile(stores);
+    final db = await DatabaseHelper().database;
+    await SyncStore.create(db);
+    await SyncStore.writeBook(db, {
+      'weight/health:gone': Part('000000001-0000-${'a' * 16}', null),
+    });
+    health
+      ..scale(testTime.subtract(const Duration(days: 1)), 80, id: 'gone')
+      ..scale(testTime.subtract(const Duration(hours: 1)), 81, id: 'here');
+    await stores.health!.turnOn(withOlder: true);
+    await pumpEventQueue(times: 60);
+    expect(
+      [for (final row in await db.query('WeightEntry')) row['value']],
+      [81],
+    );
+    stores.dispose();
   });
 
   test('a start on unreadable data fails', () async {

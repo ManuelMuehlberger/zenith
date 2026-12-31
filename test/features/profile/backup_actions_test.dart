@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/backup_contents.dart';
 import 'package:zenith/domain/stores.dart';
 import 'package:zenith/features/profile/backup_actions.dart';
+import 'package:zenith/ui/surfaces.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'profile_harness.dart';
@@ -169,6 +170,62 @@ void main() {
     expect(find.text('214 workouts come back'), findsOneWidget);
     expect(backup.opened.replaces, 0);
     await tap(tester, 'Cancel');
+  });
+
+  testWidgets('says that the automatic backup stops, if it is on', (
+    tester,
+  ) async {
+    final stops = find.textContaining('The automatic backup stops');
+    final auto = sampleStores().sampleAutoBackup;
+    await pumpProfile(
+      tester,
+      storesWith(backup: TestBackupStore(), autoBackup: auto),
+    );
+    await _restore(tester);
+    await tap(tester, 'Replace everything instead');
+    expect(stops, findsNothing);
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+    await tap(tester, 'Cancel');
+
+    auto.turnOn();
+    await _restore(tester);
+    await tap(tester, 'Replace everything instead');
+    expect(stops, findsOneWidget);
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+    await tap(tester, 'Cancel');
+  });
+
+  testWidgets('a backup that something else opened goes the same way', (
+    tester,
+  ) async {
+    final stores = storesWith(backup: TestBackupStore());
+    await pumpProfile(tester, stores);
+    final navigator = Navigator.of(tester.element(find.byType(ZPage)));
+    final opened = TestOpenBackup();
+
+    unawaited(
+      askAboutBackup(
+        stores,
+        navigator,
+        () async => (result: BackupResult.done, backup: opened),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tap(tester, 'Add them');
+    expect(opened.adds, 1);
+    expect(opened.closes, 1);
+    await _passUndo(tester);
+
+    await askAboutBackup(
+      stores,
+      navigator,
+      () async => (result: BackupResult.failed, backup: null),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text("Couldn't restore the backup"), findsOneWidget);
+    await passNote(tester);
   });
 
   testWidgets('replaces nothing while a workout runs', (tester) async {

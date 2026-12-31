@@ -63,6 +63,12 @@ void main() {
     );
     final exercise = await pictures.keep(picked('c.jpg').path);
 
+    var asked = 0;
+    Future<bool> refuse() async => ++asked == 0;
+    await pictures.removeUnusedCovers({used, unused}, mayRemove: refuse);
+    expect(asked, 0, reason: 'nobody is asked at every start');
+    await pictures.removeUnusedCovers({used}, mayRemove: refuse);
+    expect((asked, kept(unused).existsSync()), (1, true));
     await pictures.removeUnusedCovers({used});
 
     expect(kept(used).existsSync(), isTrue);

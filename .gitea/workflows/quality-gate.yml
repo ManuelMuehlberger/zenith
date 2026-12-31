@@ -106,6 +106,18 @@ jobs:
           "${flutter_root}/bin/flutter" config --no-analytics
           echo "${flutter_root}/bin" >> "$GITHUB_PATH"
 
+      # libsodium is built from its source, for the tests and for the app.
+      - name: Set up the C compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          if command -v gcc >/dev/null 2>&1 && command -v make >/dev/null 2>&1; then
+            exit 0
+          fi
+          # The same packages as in the CI image.
+          apt-get update
+          apt-get install -y --no-install-recommends gcc libc6-dev make
+
       - name: Show toolchain
         run: |
           echo "Pinned Flutter: ${{ steps.flutter_release.outputs.version }}"

@@ -3,7 +3,6 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/data/live_sync.dart';
 import 'package:zenith/domain/cover.dart';
-import 'package:zenith/domain/exercise.dart';
 import 'package:zenith/domain/live_card.dart';
 
 import '../helpers/fake_phone.dart';

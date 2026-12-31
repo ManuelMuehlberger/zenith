@@ -4,12 +4,15 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/domain/auto_backup.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/domain/stores.dart';
 import 'package:zenith/features/achievements/achievements_page.dart';
+import 'package:zenith/features/profile/auto_backup_page.dart';
 import 'package:zenith/features/profile/debug_section.dart';
 import 'package:zenith/features/profile/plates_page.dart';
 import 'package:zenith/features/profile/profile_page.dart';
+import 'package:zenith/ui/surfaces.dart';
 
 import '../../helpers/redesign_checks.dart';
 import 'profile_harness.dart';
@@ -101,6 +104,58 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('says how the automatic backup is going, and where data is', (
+    tester,
+  ) async {
+    final stores = sampleStores();
+    final auto = stores.sampleAutoBackup;
+    await pumpProfile(tester, stores);
+    final row = find.widgetWithText(ZRow, 'Automatic backup');
+    void expectRow(String text) => expect(
+      find.descendant(of: row, matching: find.text(text)),
+      findsOneWidget,
+      reason: text,
+    );
+
+    // It is asked for when the page opens, and not before.
+    expect(auto.moments.where((moment) => moment == 'look'), hasLength(1));
+    expectRow('Off');
+    expect(find.textContaining('stays on this phone'), findsOneWidget);
+
+    auto.turnOn();
+    await tester.pumpAndSettle();
+    expectRow('Saved today at 18:00');
+    expect(find.text('Off'), findsNothing);
+    expect(
+      find.text(
+        'Your data is on your phones and on cloud.example. No ads, no '
+        'tracking.',
+      ),
+      findsOneWidget,
+    );
+
+    for (final (text, change) in [
+      ('Not all saved yet', () => auto.hasUnsaved = true),
+      ('Wrong name or password', () => auto.issue = AutoBackupIssue.refused),
+      (
+        'Has a question',
+        () => auto.question = const MuchDeleted(isHere: true, workouts: 12),
+      ),
+      (
+        'Stopped, as a backup was restored',
+        () => auto.state = AutoBackupState.replaced,
+      ),
+    ]) {
+      auto.change(change);
+      await tester.pumpAndSettle();
+      expectRow(text);
+    }
+
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.byType(AutoBackupPage), findsOneWidget);
   });
 
   testWidgets('has no debug section without a debug store', (tester) async {

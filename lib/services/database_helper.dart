@@ -87,6 +87,17 @@ class DatabaseHelper {
     await database.close();
   }
 
+  /// Makes a new database of this version at [path], which has nothing to do
+  /// with the data of the app.
+  // policy: allow-public-api the sync is measured with made up training.
+  static Future<Database> createAt(String path) => openDatabase(
+    path,
+    version: schemaVersion,
+    onConfigure: (db) => db.execute('PRAGMA foreign_keys = OFF'),
+    onCreate: DatabaseHelper()._onCreate,
+    singleInstance: false,
+  );
+
   String _joinPath(String directoryPath, String fileName) {
     if (directoryPath.endsWith(Platform.pathSeparator)) {
       return '$directoryPath$fileName';

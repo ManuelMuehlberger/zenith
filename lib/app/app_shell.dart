@@ -15,6 +15,7 @@ import '../ui/surfaces.dart';
 import 'app_scope.dart';
 import 'app_state.dart';
 import 'live_running_bar.dart';
+import 'quiet_place.dart';
 import 'routes.dart';
 import 'running_pull.dart';
 import 'running_route.dart';
@@ -50,7 +51,9 @@ class _AppShellState extends State<AppShell> {
         _lookAtOpenWorkout();
         // A scale may have written a weight meanwhile.
         unawaited(_stores!.health?.sync());
+        _stores!.autoBackup?.appShown();
       },
+      onHide: () => _stores!.autoBackup?.appHidden(),
     );
   }
 
@@ -204,28 +207,30 @@ class _AppShellState extends State<AppShell> {
             state.tab.value = ZTab.home;
           }
         },
-        child: RunningPull(
-          session: session,
-          child: Scaffold(
-            backgroundColor: context.z.page,
-            body: Column(
-              children: [
-                Expanded(
-                  // The bars below already keep clear of the bottom edge.
-                  child: MediaQuery.removePadding(
-                    context: context,
-                    removeBottom: true,
-                    child: _pagesUnderBar(state.tab.value, session.current),
+        child: QuietPlace(
+          child: RunningPull(
+            session: session,
+            child: Scaffold(
+              backgroundColor: context.z.page,
+              body: Column(
+                children: [
+                  Expanded(
+                    // The bars below already keep clear of the bottom edge.
+                    child: MediaQuery.removePadding(
+                      context: context,
+                      removeBottom: true,
+                      child: _pagesUnderBar(state.tab.value, session.current),
+                    ),
                   ),
-                ),
-                ZNoteFloor(
-                  child: ZTabBar(
-                    selected: state.tab.value,
-                    onSelected: _select,
-                    joined: session.current != null,
+                  ZNoteFloor(
+                    child: ZTabBar(
+                      selected: state.tab.value,
+                      onSelected: _select,
+                      joined: session.current != null,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

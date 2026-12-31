@@ -3,8 +3,12 @@ import 'package:flutter/foundation.dart';
 import '../domain/cover.dart';
 import '../domain/plan_saving.dart';
 import '../domain/stores.dart';
+import '../services/database_helper.dart';
 import '../services/export_import_service.dart';
 import '../services/health_bridge.dart';
+import '../services/sync/synced_weights.dart';
+import '../services/workout_session_service.dart';
+import 'auto_backup.dart';
 import 'backup_store.dart';
 import 'exercise_store.dart';
 import 'health_sync.dart';
@@ -27,6 +31,7 @@ class RealStores extends AppStores {
     this._insights,
     this._health,
     this._phone,
+    this._autoBackup,
     StoredBackupStore backup,
     Clock now,
     DebugStore? debug,
@@ -39,6 +44,7 @@ class RealStores extends AppStores {
         history: _history,
         insights: _insights,
         backup: backup,
+        autoBackup: _autoBackup,
         health: _health,
         phone: _phone,
         now: now,
@@ -54,6 +60,7 @@ class RealStores extends AppStores {
   final StoredInsightsReader _insights;
   final HealthSync _health;
   final StoredPhoneStore _phone;
+  final StoredAutoBackup _autoBackup;
 
   /// Reads everything. Throws if the data cannot be read, so that no screen
   /// takes it for gone.
@@ -65,6 +72,8 @@ class RealStores extends AppStores {
     await _plans.load();
     await _session.load();
     await _health.load();
+    // Last, as it may bring something new.
+    await _autoBackup.load();
   }
 
   /// Reads what adding a backup can change. What belongs to the phone stays,
@@ -77,6 +86,7 @@ class RealStores extends AppStores {
   }
 
   void dispose() {
+    _autoBackup.dispose();
     _phone.dispose();
     _health.dispose();
     _insights.dispose();
@@ -96,6 +106,7 @@ RealStores realStores({
   Future<Uint8List?> Function(CoverSpec cover, String? folder)? drawCover,
   DebugStore Function(Future<void> Function() reload)? debug,
   HealthBridge healthBridge = const HealthBridgeService(),
+  StoredAutoBackup Function(AutoBackupNeeds needs)? autoBackup,
 }) {
   final profile = StoredProfileStore(now: now);
   final exercises = StoredExerciseStore(now: now);
@@ -120,24 +131,62 @@ RealStores realStores({
 
   Future<void> reload() => reading(stores.load);
 
+  final session = RunningSessionStore(
+    now: now,
+    exerciseEdits: exercises.edits,
+    saveBodyWeight: profile.saveBodyWeight,
+    liveTarget: liveTarget,
+    usual: plans.usualFor,
+    lastWorkout: () => history.workouts.firstOrNull?.startedAt,
+    planOf: (id) => storedPlan(plans, id),
+    dumbbells: () => profile.profile?.dumbbells,
+    drawCover: drawCover == null
+        ? null
+        : (cover) => drawCover(cover, plans.coverFolder),
+  );
+  final health = HealthSync(
+    profile: profile,
+    bridge: healthBridge,
+    now: now,
+    syncedWeights: () async =>
+        readSyncedWeights(await DatabaseHelper().database),
+  );
+  late final StoredBackupStore backup;
+  final needs = AutoBackupNeeds(
+    session: session,
+    isWorkoutRunning: () =>
+        WorkoutSessionService.instance.hasActiveSession ||
+        session.current != null,
+    data: Listenable.merge([profile, exercises, plans, history]),
+    reloadShown: () => reading(() async {
+      await stores.loadAdded();
+      // A weight that came may be missing in the health app.
+      await health.sync();
+    }),
+    reloadAll: reload,
+    openWritten: (write, {savedAt}) =>
+        backup.openWritten(write, savedAt: savedAt),
+    goBackTo: (path) =>
+        (backupService ?? ExportImportService.instance).goBackTo(path),
+  );
+  final auto = autoBackup?.call(needs) ?? StoredAutoBackup(needs, now: now);
+  backup = StoredBackupStore(
+    service: backupService,
+    onSaved: phone.noteBackup,
+    // Pages must not show what was read before the restore, or nothing.
+    reload: reload,
+    reloadAdded: () => reading(stores.loadAdded),
+    onWeightsGone: (ids) async => profile.onWeightsDeleted?.call(ids),
+    rest: auto.rest,
+  );
+  final debugStore = debug?.call(reload);
+
   return stores = RealStores._(
     profile,
     exercises,
     history,
     plans,
-    RunningSessionStore(
-      now: now,
-      exerciseEdits: exercises.edits,
-      saveBodyWeight: profile.saveBodyWeight,
-      liveTarget: liveTarget,
-      usual: plans.usualFor,
-      lastWorkout: () => history.workouts.firstOrNull?.startedAt,
-      planOf: (id) => storedPlan(plans, id),
-      dumbbells: () => profile.profile?.dumbbells,
-      drawCover: drawCover == null
-          ? null
-          : (cover) => drawCover(cover, plans.coverFolder),
-    ),
+    session,
     StoredInsightsReader(
       history: history,
       plans: plans,
@@ -145,18 +194,28 @@ RealStores realStores({
       exercises: exercises,
       now: now,
     ),
-    HealthSync(profile: profile, bridge: healthBridge, now: now),
+    health,
     phone,
-    StoredBackupStore(
-      service: backupService,
-      onSaved: phone.noteBackup,
-      // Pages must not show what was read before the restore, or nothing.
-      reload: reload,
-      reloadAdded: () => reading(stores.loadAdded),
-      onWeightsGone: (ids) async => profile.onWeightsDeleted?.call(ids),
-    ),
+    auto,
+    backup,
     now,
-    debug?.call(reload),
+    debugStore == null ? null : _DebugStore(debugStore, auto),
     liveTarget,
   );
+}
+
+/// Also deletes what the automatic backup keeps.
+class _DebugStore implements DebugStore {
+  _DebugStore(this._store, this._auto);
+  final DebugStore _store;
+  final StoredAutoBackup _auto;
+
+  @override
+  Future<void> generateHistory() => _auto.rest(_store.generateHistory);
+
+  @override
+  Future<void> clearAll() async {
+    if (!_auto.needs.isWorkoutRunning()) await _auto.forgetAll();
+    await _auto.rest(_store.clearAll);
+  }
 }

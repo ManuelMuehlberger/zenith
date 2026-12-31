@@ -52,6 +52,15 @@ dependencies:
   # For generating UUIDs
   uuid: ^4.4.0
 
+  # For the checksum of the files of the sync
+  crypto: ^3.0.6
+
+  # For the files of the sync that are locked with a password. It builds
+  # libsodium from the source it brings along
+  sodium: ^4.1.5
+  # For the answers of a WebDAV server
+  xml: ^6.6.1
+
   # For logging
   logging: ^1.3.0
 

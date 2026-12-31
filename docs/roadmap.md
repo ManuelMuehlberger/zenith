@@ -26,6 +26,7 @@ What people said in tests, and what still needs a sketch, is in [user_testing.md
 - Running workout: feel of the notches, turning the numbers, vibration, moving exercises, 120 Hz.
 - The way between running bar and page.
 - **Own live card of Android (round 2, point 4)**. Both sizes, light and dark, locked and unlocked, the buttons on the lock screen, TalkBack, large text, and another maker than Google.
+- **Automatic backup** ([sync.md](sync.md)). Speed in release mode with ten years, on both systems. Two phones and a real WebDAV server: leaving the app right after a workout, a hotel network, a phone restarted and still locked, a restored backup, joining and going back.
 - Screen stays on during a workout, end of the rest while the phone is locked.
 - VoiceOver and TalkBack.
 - Pictures picked from the camera and the library, HEIC as well, keep their rotation and lose their place.

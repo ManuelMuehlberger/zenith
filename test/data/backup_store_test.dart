@@ -52,6 +52,53 @@ void main() {
   });
   tearDown(() => folder.deleteSync(recursive: true));
 
+  test('all that touches the data rests the automatic backup', () async {
+    final stores = await openStores(backupService: service);
+    await saveProfile(stores);
+    await finishWorkout(stores, await savedPlan(stores, 'Push'));
+    var rests = 0;
+    final store = StoredBackupStore(
+      service: service,
+      reload: stores.load,
+      reloadAdded: stores.loadAdded,
+      rest: <T>(action) {
+        rests++;
+        return action();
+      },
+    );
+    await store.save();
+    expect(rests, 1);
+    await stores.history.delete(stores.history.workouts.single.id);
+    final opened = (await store.open()).backup!;
+    expect(rests, 2);
+    final undo = (await opened.add())!;
+    expect(rests, 3);
+    expect(stores.history.workouts, hasLength(1));
+    await undo();
+    expect(rests, 4);
+    expect(stores.history.workouts, isEmpty);
+    await opened.close();
+    final again = (await store.open()).backup!;
+    expect(await again.replace(), BackupResult.done);
+    expect(rests, 6);
+    expect(await store.restore(), BackupResult.done);
+    expect(rests, 7);
+
+    // An earlier day is opened by the automatic backup itself.
+    final day = await store.openWritten((path) async {
+      await File(picked!).copy(path);
+    }, savedAt: DateTime(2026, 5));
+    expect(day.result, BackupResult.done);
+    expect(day.backup!.contents.savedAt, DateTime(2026, 5));
+    expect(day.backup!.contents.inBoth, 1);
+    expect(rests, 7);
+    await day.backup!.close();
+    final broken = await store.openWritten(
+      (path) => File(path).writeAsString('no database'),
+    );
+    expect(broken.result, isNot(BackupResult.done));
+  });
+
   test('a restored backup brings everything back', () async {
     final stores = await openStores(backupService: service);
     await saveProfile(stores);

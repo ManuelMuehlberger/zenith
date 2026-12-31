@@ -51,17 +51,25 @@ Future<BackupChoice?> showBackupSheet(
   },
 );
 
-/// Asks once more and says what is lost. True only for a clear yes.
+/// Asks once more and says what is lost, and with [stopsSaving] that the
+/// automatic backup stops. True only for a clear yes.
 Future<bool> showReplaceSheet(
   BuildContext context,
-  BackupContents backup,
-) async =>
+  BackupContents backup, {
+  bool stopsSaving = false,
+}) async =>
     await showZSheet<bool>(
       context,
       title: 'Replace everything?',
       builder: (_) => Padding(
         padding: const EdgeInsets.only(bottom: 20),
-        child: Text(replaceText(backup)),
+        child: Text(
+          [
+            replaceText(backup),
+            if (stopsSaving)
+              'The automatic backup stops until you say what counts.',
+          ].join(' '),
+        ),
       ),
       bottom: (sheet) => Column(
         mainAxisSize: MainAxisSize.min,

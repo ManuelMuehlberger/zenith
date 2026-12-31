@@ -5,6 +5,7 @@ import '../domain/insights.dart';
 import '../domain/plan.dart';
 import '../domain/plan_trace.dart';
 import '../domain/stores.dart';
+import 'sample_auto_backup.dart';
 import 'sample_data.dart';
 import 'sample_insights.dart';
 import 'sample_library_stores.dart';
@@ -52,24 +53,40 @@ class SampleStores extends AppStores {
     _fill(data, variant);
     // The sample phone has 7 days chosen, as most pictures are drawn.
     final phone = SamplePhoneStore(data.now)..timeframe = Timeframe.days7;
-    return SampleStores._(data, variant, phone);
+    final backup = SampleBackupStore(data, phone);
+    return SampleStores._(
+      data,
+      variant,
+      phone,
+      backup,
+      SampleAutoBackup(data.now, openBackup: backup.open),
+    );
   }
 
-  SampleStores._(this.data, this.variant, SamplePhoneStore phone)
-    : super(
+  SampleStores._(
+    this.data,
+    this.variant,
+    SamplePhoneStore phone,
+    SampleBackupStore backup,
+    this.sampleAutoBackup,
+  ) : super(
         profile: SampleProfileStore(data),
         exercises: SampleExerciseStore(data),
         plans: SamplePlanStore(data),
         session: SampleSessionStore(data),
         history: SampleHistoryStore(data),
         insights: SampleInsightsReader(data),
-        backup: SampleBackupStore(data, phone),
+        backup: backup,
+        autoBackup: sampleAutoBackup,
         now: data.now,
         phone: phone,
         liveTarget: ValueNotifier(null),
       );
 
   final SampleVariant variant;
+
+  /// What the automatic backup shows is set here.
+  final SampleAutoBackup sampleAutoBackup;
 
   /// What all these stores hold.
   final SampleData data;

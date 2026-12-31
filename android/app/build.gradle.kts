@@ -12,7 +12,8 @@ val hasReleaseKey = releaseKeystorePath.isNotEmpty() || releaseKeystorePassword.
 android {
     namespace = "com.example.workout_tracker"
     compileSdk = 37
-    ndkVersion = "28.2.13676358"
+    // libsodium is built with it, for minSdk. NDK 28 knows nothing above 35.
+    ndkVersion = "30.0.16248370"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11

@@ -27,6 +27,30 @@ void main() {
     }
   });
 
+  testWidgets('only words are corrected, and a secret is not shown', (
+    tester,
+  ) async {
+    for (final (input, keyboard) in [
+      (ZFieldInput.words, TextInputType.text),
+      (ZFieldInput.address, TextInputType.url),
+      (ZFieldInput.code, TextInputType.visiblePassword),
+      (ZFieldInput.secret, TextInputType.visiblePassword),
+    ]) {
+      final text = TextEditingController(text: 'abc');
+      addTearDown(text.dispose);
+      await pumpZ(
+        tester,
+        ZTextField(label: 'Password', input: input, controller: text),
+      );
+      final field = tester.widget<TextField>(find.byType(TextField));
+      final isWords = input == ZFieldInput.words;
+      expect(field.keyboardType, keyboard);
+      expect(field.autocorrect, isWords);
+      expect(field.enableSuggestions, isWords);
+      expect(field.obscureText, input == ZFieldInput.secret);
+    }
+  });
+
   testWidgets('a field is read with its label and shows its hint', (
     tester,
   ) async {

@@ -6,6 +6,7 @@ import 'package:logging/logging.dart';
 import '../domain/stores.dart';
 import '../models/user_data.dart';
 import '../services/health_bridge.dart';
+import '../services/sync/synced_weights.dart';
 import 'health_memory.dart';
 import 'profile_store.dart';
 import 'serial_queue.dart';
@@ -22,6 +23,7 @@ class HealthSync extends ChangeNotifier implements HealthStore {
     required this.profile,
     this.bridge = const HealthBridgeService(),
     this.now = DateTime.now,
+    this.syncedWeights,
   }) {
     profile
       ..addListener(_writeNew)
@@ -31,6 +33,9 @@ class HealthSync extends ChangeNotifier implements HealthStore {
   final StoredProfileStore profile;
   final HealthBridge bridge;
   final Clock now;
+
+  /// What other phones did, or null while none sync.
+  final Future<SyncedWeights?> Function()? syncedWeights;
 
   final _queue = SerialQueue();
   final _logger = Logger('HealthSync');
@@ -158,6 +163,8 @@ class HealthSync extends ChangeNotifier implements HealthStore {
         memory.seen.clear();
         await memory.save();
       }
+      final synced = await syncedWeights?.call();
+      if (synced != null) await _learn(memory, synced);
       if (reads && read != false) await _read(memory);
       if (write) await _write(memory);
       _issue = switch ((read, write)) {
@@ -170,6 +177,24 @@ class HealthSync extends ChangeNotifier implements HealthStore {
       _failed(error, stackTrace);
     }
     _tell();
+  }
+
+  /// A weight that was deleted on another phone must not come back from the
+  /// health app of this one. And one that another phone wrote last is written to
+  /// the health app by that phone: two phones can have the same one.
+  Future<void> _learn(HealthMemory memory, SyncedWeights synced) async {
+    final deleted = synced.deleted.difference(memory.deleted);
+    final theirs = [
+      for (final entry in _unwritten(memory))
+        if (synced.ofOthers[entry.id] == entry.timestamp) entry,
+    ];
+    if (deleted.isEmpty && theirs.isEmpty) return;
+    memory.deleted.addAll(deleted);
+    for (final entry in theirs) {
+      memory.written[entry.id] = HealthMemory.clockOf(entry.timestamp);
+      memory.older.remove(entry.id);
+    }
+    await memory.save();
   }
 
   void _failed(Exception error, StackTrace stackTrace) {
