@@ -212,6 +212,39 @@ void main() {
     }
   });
 
+  testWidgets('the button for more has its dots side by side', (tester) async {
+    var asked = 0;
+    for (final (filled, onDark) in [
+      (false, false),
+      (true, false),
+      (false, true),
+    ]) {
+      await pumpZ(
+        tester,
+        Center(
+          child: ZMoreButton(
+            label: 'More options',
+            filled: filled,
+            onDark: onDark,
+            onPressed: () => asked++,
+          ),
+        ),
+      );
+      final sign = tester.widget<ZGlyph>(find.byType(ZGlyph));
+
+      expect(sign.icon, ZIcon.more);
+      expect(sign.color, onDark ? _z.onNight : _z.ink);
+      expect(tester.getSize(find.byType(ZMoreButton)), const Size(48, 48));
+      final circle = tester.widget<Container>(find.byType(Container).last);
+      expect(
+        (circle.decoration! as BoxDecoration).color,
+        filled ? _z.card : null,
+      );
+      await tester.tap(find.bySemanticsLabel('More options'));
+    }
+    expect(asked, 3);
+  });
+
   testWidgets('the info button is small and soft, with a large target', (
     tester,
   ) async {

@@ -3,7 +3,8 @@ part of '../navigation.dart';
 /// The circle in the header that opens to the left. Open, it lies over the page
 /// and hides the header title beside it. A choice, a tap anywhere else and the
 /// back gesture close it. A [compact] one stands on a card: it opens into a
-/// square of short choices, two by two, and hides no title.
+/// square of short choices, two by two, and hides no title. With [views] it
+/// shows three dots and has them as one more row.
 class ZTimeframeButton extends StatefulWidget {
   const ZTimeframeButton({
     required this.value,
@@ -11,8 +12,9 @@ class ZTimeframeButton extends StatefulWidget {
     this.choices = Timeframe.values,
     this.untrained = const {},
     this.compact = false,
+    this.views = const [],
     super.key,
-  });
+  }) : assert(compact || views.length == 0, 'Only a square has room for views');
 
   /// What can be chosen.
   final List<Timeframe> choices;
@@ -23,7 +25,13 @@ class ZTimeframeButton extends StatefulWidget {
   final Set<Timeframe> untrained;
   final bool compact;
 
+  /// Two ways to show the same card, below the timeframes.
+  final List<ZTimeframeView> views;
+
   static const _gap = 4.0;
+
+  /// The line above the [views], with the space around it.
+  static const _split = 13.0;
 
   /// The circle of a compact choice, which grows with the text as far as the
   /// closed circle's.
@@ -35,8 +43,28 @@ class ZTimeframeButton extends StatefulWidget {
   static double compactSide(BuildContext context) =>
       2 * _cell(context) + 3 * _gap;
 
+  /// The height of an open compact one, higher than wide with [views].
+  double _openHeight(BuildContext context) =>
+      compactSide(context) + (views.isEmpty ? 0 : _split + _cell(context));
+
   @override
   State<ZTimeframeButton> createState() => _ZTimeframeButtonState();
+}
+
+/// One of the [ZTimeframeButton.views].
+class ZTimeframeView {
+  const ZTimeframeView({
+    required this.label,
+    required this.selected,
+    required this.onChosen,
+    this.short,
+  });
+
+  /// For screen readers, and shown without a [short] one.
+  final String label;
+  final String? short;
+  final bool selected;
+  final VoidCallback onChosen;
 }
 
 class _ZTimeframeButtonState extends State<ZTimeframeButton>
@@ -99,9 +127,21 @@ class _ZTimeframeButtonState extends State<ZTimeframeButton>
     if (!open) _hide();
   }
 
-  void _choose(Timeframe frame) {
+  /// Closes and does what was chosen.
+  void _choose(VoidCallback chosen) {
     _setOpen(false);
-    widget.onChanged(frame);
+    chosen();
+  }
+
+  bool get _hasViews => widget.views.isNotEmpty;
+
+  /// What the closed circle is for and what is chosen.
+  String get _now {
+    final frame = widget.value.label;
+    if (!_hasViews) return 'Timeframe, now $frame. Change it';
+    final view = widget.views.where((view) => view.selected).firstOrNull;
+    return 'Chart options, now $frame'
+        '${view == null ? '' : ' and ${view.label.toLowerCase()}'}';
   }
 
   @override
@@ -127,7 +167,7 @@ class _ZTimeframeButtonState extends State<ZTimeframeButton>
     container: true,
     button: true,
     expanded: false,
-    label: 'Timeframe, now ${widget.value.label}. Change it',
+    label: _now,
     onTap: () => _setOpen(true),
     excludeSemantics: true,
     child: ZPress.custom(
@@ -144,21 +184,27 @@ class _ZTimeframeButtonState extends State<ZTimeframeButton>
             shape: BoxShape.circle,
             boxShadow: context.art.shadows.header,
           ),
-          child: _short(context),
+          child: _sign(context),
         ),
       ),
     ),
   );
 
-  Widget _short(BuildContext context) => Center(
-    child: Text(
-      widget.value.short,
-      softWrap: false,
-      textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
-      style: ZText.smallStrong.copyWith(
-        color: context.z.ink,
-        fontVariations: const [FontVariation('wght', 750)],
-      ),
+  /// The chosen timeframe, or the dots of [ZMoreButton] where there is more.
+  Widget _sign(BuildContext context) => Center(
+    child: _hasViews
+        // Not the colour of the card's words, which are dark on orange.
+        ? ZGlyph(ZIcon.more, color: context.z.ink)
+        : _short(context),
+  );
+
+  Widget _short(BuildContext context) => Text(
+    widget.value.short,
+    softWrap: false,
+    textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
+    style: ZText.smallStrong.copyWith(
+      color: context.z.ink,
+      fontVariations: const [FontVariation('wght', 750)],
     ),
   );
 
@@ -183,13 +229,19 @@ class _ZTimeframeButtonState extends State<ZTimeframeButton>
         autofocus: true,
         child: AnimatedBuilder(
           animation: _motion,
-          builder: (context, _) => _layers(context, button, openWidth),
+          builder: (context, _) =>
+              _layers(context, button, openWidth, info.overlaySize.height),
         ),
       ),
     );
   }
 
-  Widget _layers(BuildContext context, Rect button, double openWidth) {
+  Widget _layers(
+    BuildContext context,
+    Rect button,
+    double openWidth,
+    double screen,
+  ) {
     final width = math.max(
       ZSize.headerButton,
       lerpDouble(ZSize.headerButton, openWidth, _grow.value)!,
@@ -201,20 +253,31 @@ class _ZTimeframeButtonState extends State<ZTimeframeButton>
     final come = (passed / _choiceFade).clamp(0.0, 1.0);
     final choices = closing ? 1 - come : come;
     final circle = closing ? gone : 1 - gone;
+    final openHeight = widget._openHeight(context);
+    // Low on the screen it moves up as it grows, to stay in sight.
+    final hidden = widget.compact
+        ? math.max(
+            0.0,
+            button.top +
+                openHeight +
+                ZSize.margin -
+                (screen - MediaQuery.viewPaddingOf(context).bottom),
+          )
+        : 0.0;
     return Stack(
       children: [
         if (_open) Positioned.fill(child: _barrier()),
         // The header title would show beside the open choices.
         if (!widget.compact) _veil(context, button, width, choices),
         Positioned(
-          top: button.top,
+          top: button.top - hidden * _motion.value,
           left: button.right - width,
           width: width,
-          // The square grows downwards as it grows to the left.
+          // It grows downwards as it grows to the left.
           height: widget.compact
               ? math.max(
                   ZSize.headerButton,
-                  lerpDouble(ZSize.headerButton, openWidth, _grow.value)!,
+                  lerpDouble(ZSize.headerButton, openHeight, _grow.value)!,
                 )
               : null,
           child: _pill(context, openWidth, choices, circle),
@@ -242,11 +305,14 @@ class _ZTimeframeButtonState extends State<ZTimeframeButton>
     ),
   );
 
+  /// Hides the page from screen readers, but not on Android: there the choices
+  /// belong to the button on the page and would be lost together with it.
   Widget _barrier() => BlockSemantics(
+    blocking: defaultTargetPlatform != TargetPlatform.android,
     child: Semantics(
       container: true,
       button: true,
-      label: 'Close the timeframe',
+      label: _hasViews ? 'Close the chart options' : 'Close the timeframe',
       onTap: () => _setOpen(false),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -288,7 +354,7 @@ class _ZTimeframeButtonState extends State<ZTimeframeButton>
             height: widget.compact ? ZSize.headerButton : null,
             child: IgnorePointer(
               child: ExcludeSemantics(
-                child: Opacity(opacity: circle, child: _short(context)),
+                child: Opacity(opacity: circle, child: _sign(context)),
               ),
             ),
           ),
@@ -310,8 +376,8 @@ class _ZTimeframeButtonState extends State<ZTimeframeButton>
             alignment: Alignment.topRight,
             minWidth: openWidth,
             maxWidth: openWidth,
-            minHeight: openWidth,
-            maxHeight: openWidth,
+            minHeight: widget._openHeight(context),
+            maxHeight: widget._openHeight(context),
             child: child,
           ),
         )
@@ -322,19 +388,71 @@ class _ZTimeframeButtonState extends State<ZTimeframeButton>
           child: SizedBox(width: openWidth, child: child),
         );
 
-  Widget _choices(BuildContext context) => Semantics(
-    container: true,
-    explicitChildNodes: true,
-    label: 'Timeframe',
-    child: widget.compact ? _square(context) : _row(context),
-  );
+  Widget _choices(BuildContext context) {
+    final frames = Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: 'Timeframe',
+      child: widget.compact ? _square(context) : _row(context),
+    );
+    if (!_hasViews) return frames;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [frames, ..._viewRow(context)],
+    );
+  }
+
+  /// A line and the views, on the columns of the square above.
+  List<Widget> _viewRow(BuildContext context) => [
+    Container(
+      height: 1,
+      // The square ends with a gap of its own.
+      margin: const EdgeInsets.fromLTRB(12, 2, 12, 6),
+      color: context.z.line,
+    ),
+    Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: 'Shown as',
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: ZTimeframeButton._gap),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            for (final view in widget.views)
+              SizedBox.square(
+                dimension: ZTimeframeButton._cell(context),
+                child: _choice(
+                  context,
+                  view.short ?? view.label,
+                  label: view.label,
+                  selected: view.selected,
+                  onTap: () => _choose(view.onChosen),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  ];
+
+  Widget _frame(BuildContext context, Timeframe frame) {
+    final off = widget.untrained.contains(frame);
+    return _choice(
+      context,
+      widget.compact ? frame.short : frame.label,
+      label: off ? '${frame.label}, nothing trained' : frame.label,
+      selected: frame == widget.value,
+      onTap: off ? null : () => _choose(() => widget.onChanged(frame)),
+    );
+  }
 
   Widget _row(BuildContext context) => IntrinsicHeight(
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final frame in widget.choices)
-          Expanded(flex: _columns[frame]!, child: _choice(context, frame)),
+          Expanded(flex: _columns[frame]!, child: _frame(context, frame)),
       ],
     ),
   );
@@ -349,24 +467,29 @@ class _ZTimeframeButtonState extends State<ZTimeframeButton>
         for (final frame in widget.choices)
           SizedBox.square(
             dimension: ZTimeframeButton._cell(context),
-            child: _choice(context, frame),
+            child: _frame(context, frame),
           ),
       ],
     ),
   );
 
-  Widget _choice(BuildContext context, Timeframe frame) {
+  /// Without [onTap] it is grey and cannot be chosen.
+  Widget _choice(
+    BuildContext context,
+    String shown, {
+    required String label,
+    required bool selected,
+    required VoidCallback? onTap,
+  }) {
     final z = context.z;
-    final selected = frame == widget.value;
-    final off = widget.untrained.contains(frame);
-    final choose = off ? null : () => _choose(frame);
+    final off = onTap == null;
     final color = selected
         ? z.onSelected
         : off
         ? z.inkSoft.withValues(alpha: 0.5)
         : z.ink;
     final text = Text(
-      widget.compact ? frame.short : frame.label,
+      shown,
       textAlign: TextAlign.center,
       textScaler: widget.compact
           ? MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3)
@@ -392,13 +515,13 @@ class _ZTimeframeButtonState extends State<ZTimeframeButton>
       enabled: !off,
       selected: selected,
       inMutuallyExclusiveGroup: true,
-      label: off ? '${frame.label}, nothing trained' : frame.label,
-      onTap: choose,
+      label: label,
+      onTap: onTap,
       excludeSemantics: true,
-      child: choose == null
+      child: off
           ? shape
           : ZPress.custom(
-              onTap: choose,
+              onTap: onTap,
               builder: (focused) => CustomPaint(
                 // Inside, because the white pill cuts off what is outside.
                 foregroundPainter: focused

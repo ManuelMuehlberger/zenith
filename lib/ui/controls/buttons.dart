@@ -248,6 +248,31 @@ class ZIconButton extends StatelessWidget {
   }
 }
 
+/// The one sign for what else can be done or chosen (BT11): three dots side by
+/// side. [label] says what it opens. In the header of a page it is [filled].
+class ZMoreButton extends StatelessWidget {
+  const ZMoreButton({
+    required this.label,
+    required this.onPressed,
+    this.filled = false,
+    this.onDark = false,
+    super.key,
+  });
+  final String label;
+  final VoidCallback? onPressed;
+  final bool filled;
+  final bool onDark;
+
+  @override
+  Widget build(BuildContext context) => ZIconButton(
+    ZIcon.more,
+    label: label,
+    filled: filled,
+    onDark: onDark,
+    onPressed: onPressed,
+  );
+}
+
 /// The one sign that explains something (BT10): the thin ring with an i, small
 /// and soft, without a fill. [label] is the title of the sheet it opens.
 class ZInfoButton extends StatelessWidget {

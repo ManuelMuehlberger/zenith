@@ -1,8 +1,11 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
+import 'package:zenith/ui/icons.dart';
 import 'package:zenith/ui/navigation.dart';
 
 import '../../helpers/redesign_checks.dart';
@@ -128,6 +131,39 @@ void main() {
     expect(find.bySemanticsLabel('Close the timeframe'), findsOneWidget);
     semantics.dispose();
   });
+
+  testWidgets(
+    'hides the page from screen readers where it keeps the choices',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpZ(
+        tester,
+        Stack(children: [const Text('The page'), header((_) {})]),
+      );
+      await open(tester);
+
+      final labels = <String>[];
+      bool read(SemanticsNode node) {
+        labels.add(node.label);
+        node.visitChildren(read);
+        return true;
+      }
+
+      final view = tester.binding.renderViews.first;
+      read(view.owner!.semanticsOwner!.rootSemanticsNode!);
+      expect(labels, containsAll(['Close the timeframe', '7 days', 'All']));
+      // Android loses the choices with the page they belong to.
+      expect(
+        labels.contains('The page'),
+        defaultTargetPlatform == TargetPlatform.android,
+      );
+      semantics.dispose();
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+  );
 
   testWidgets('hides the header title beside it', (tester) async {
     await pumpZ(tester, header((_) {}));
@@ -284,5 +320,125 @@ void main() {
       tester.getSize(find.byType(OverflowBox)).width,
       closeTo(2 * 62.4 + 12, 0.01),
     );
+  });
+
+  group('with views', () {
+    final chosen = <String>[];
+    Widget button({Alignment at = Alignment.topRight}) => Align(
+      alignment: at,
+      child: ZTimeframeButton(
+        value: Timeframe.months6,
+        compact: true,
+        views: [
+          ZTimeframeView(
+            label: 'Reps',
+            selected: false,
+            onChosen: () => chosen.add('reps'),
+          ),
+          ZTimeframeView(
+            label: 'Weight',
+            short: 'kg',
+            selected: true,
+            onChosen: () => chosen.add('kg'),
+          ),
+        ],
+        onChanged: (frame) => chosen.add(frame.short),
+      ),
+    );
+    final square = find
+        .ancestor(
+          of: find.byType(OverflowBox),
+          matching: find.byType(Container),
+        )
+        .first;
+    setUp(chosen.clear);
+
+    testWidgets('shows dots, and the views below the timeframes', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pumpZ(tester, button());
+      expect(find.text('6m'), findsNothing);
+      expect(tester.widget<ZGlyph>(find.byType(ZGlyph)).icon, ZIcon.more);
+      final circle = tester.getRect(find.byType(ZTimeframeButton));
+      await tester.tap(
+        find.bySemanticsLabel('Chart options, now 6 months and weight'),
+      );
+      await tester.pumpAndSettle();
+
+      final shape = tester.getRect(square);
+      expect(shape.size, const Size(108, 169));
+      expect(shape.topRight, circle.topRight);
+      Rect of(String label) => tester.getRect(find.bySemanticsLabel(label));
+      const circleSize = Size(48, 48);
+      expect(of('All'), (shape.topLeft + const Offset(56, 56)) & circleSize);
+      expect(of('Reps'), (shape.topLeft + const Offset(4, 117)) & circleSize);
+      expect(
+        of('Weight'),
+        (shape.topLeft + const Offset(56, 117)) & circleSize,
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Weight')),
+        isSemantics(isButton: true, isSelected: true),
+      );
+      expect(find.bySemanticsLabel('Close the chart options'), findsOneWidget);
+      await expectAccessibleTargets(tester);
+
+      await tester.tap(find.text('Reps'));
+      await tester.pumpAndSettle();
+      expect(chosen, ['reps']);
+      expect(find.text('Reps'), findsNothing);
+      await tester.tap(find.byType(ZTimeframeButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('All'));
+      await tester.pumpAndSettle();
+      expect(chosen, ['reps', 'All']);
+      semantics.dispose();
+    });
+
+    testWidgets('its dots can be seen on an orange card in dark', (
+      tester,
+    ) async {
+      await pumpZ(
+        tester,
+        IconTheme.merge(
+          data: IconThemeData(color: ZColors.dark.onAccent),
+          child: DefaultTextStyle.merge(
+            style: TextStyle(color: ZColors.dark.onAccent),
+            child: button(),
+          ),
+        ),
+        dark: true,
+      );
+
+      expect(
+        tester.widget<ZGlyph>(find.byType(ZGlyph)).color,
+        ZColors.dark.ink,
+      );
+    });
+
+    testWidgets('stays in sight low on the screen, also with large text', (
+      tester,
+    ) async {
+      for (final scale in [1.0, 2.0]) {
+        await pumpZ(
+          tester,
+          button(at: Alignment.bottomRight),
+          textScale: scale,
+        );
+        final circle = tester.getRect(find.byType(ZTimeframeButton));
+        await tester.tap(find.byType(ZTimeframeButton));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        final shape = tester.getRect(square);
+        expect(shape.right, circle.right);
+        expect(shape.bottom, closeTo(circle.bottom - 12, 0.01));
+        await tester.tapAt(const Offset(20, 20));
+        await tester.pumpAndSettle();
+        expect(tester.getRect(find.byType(ZTimeframeButton)), circle);
+      }
+      expect(chosen, isEmpty);
+    });
   });
 }

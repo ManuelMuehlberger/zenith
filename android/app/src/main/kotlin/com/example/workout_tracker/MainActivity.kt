@@ -16,6 +16,7 @@ class MainActivity : FlutterActivity() {
     private var permission: MethodChannel.Result? = null
     private var health: HealthBridge? = null
     private var secrets: SecretBridge? = null
+    private var startScreen: StartScreen? = null
     private var onHealthAnswer: (() -> Unit)? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -23,6 +24,7 @@ class MainActivity : FlutterActivity() {
         live = LiveBridge(flutterEngine.dartExecutor.binaryMessenger, applicationContext, ::askPermission)
         health = HealthBridge(flutterEngine.dartExecutor.binaryMessenger, this, ::askHealth)
         secrets = SecretBridge(flutterEngine.dartExecutor.binaryMessenger, applicationContext)
+        startScreen = StartScreen(flutterEngine.dartExecutor.binaryMessenger, applicationContext)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -32,6 +34,8 @@ class MainActivity : FlutterActivity() {
         health = null
         secrets?.close()
         secrets = null
+        startScreen?.close()
+        startScreen = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

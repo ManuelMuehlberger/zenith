@@ -9,6 +9,7 @@ import '../../domain/plan.dart';
 import '../../domain/wording.dart';
 import '../../theme/palettes.dart';
 import '../../theme/zenith_tokens.dart';
+import '../../ui/controls.dart';
 import '../../ui/icons.dart';
 import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
@@ -340,14 +341,9 @@ class _Pocket extends StatelessWidget {
                         child: Center(child: ZGlyph(ZIcon.add, stroke: 2.4)),
                       ),
                     ),
-                    ZTap(
+                    ZMoreButton(
                       label: 'Edit folder ${folder.name}',
-                      onTap: onEdit,
-                      corner: ZSize.headerButton / 2,
-                      child: const SizedBox.square(
-                        dimension: ZSize.headerButton,
-                        child: Center(child: ZGlyph(ZIcon.moreHorizontal)),
-                      ),
+                      onPressed: onEdit,
                     ),
                     ZTap(
                       label: 'Close ${folder.name}',

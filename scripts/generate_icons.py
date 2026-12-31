@@ -15,14 +15,13 @@ SOURCE = ROOT / 'docs/design/data/icons.json'
 TARGET = ROOT / 'lib/ui/icons/icon_paths.dart'
 
 # From the note in icons.json: stroke 2, but 2.4 for these, and the mood eyes.
-WIDTHS = {'back': 2.4, 'next': 2.4, 'down': 2.4, 'more_horizontal': 3.4}
+WIDTHS = {'back': 2.4, 'next': 2.4, 'down': 2.4, 'more': 3.4}
 EYES = 'M8.5 8.6 V10 M15.5 8.6 V10'
 ARGUMENTS = {
     'M': 2, 'L': 2, 'H': 1, 'V': 1, 'Q': 4, 'C': 6, 'Z': 0,
     'a': 7, 'h': 1, 'v': 1, 'z': 0,
 }
 TOKEN = re.compile(r'[A-Za-z]|-?(?:\d+\.?\d*|\.\d+)')
-CIRCLES = re.compile(r'circles r ([\d.]+) at ((?:\([\d.]+,[\d.]+\) ?)+), filled')
 
 
 def number(value):
@@ -102,13 +101,6 @@ def path(data):
 
 
 def art(data, width=2):
-    filled = CIRCLES.fullmatch(data)
-    if filled:
-        radius = float(filled[1])
-        dots = ''.join(
-            circle(float(x), float(y), radius)
-            for x, y in re.findall(r'\(([\d.]+),([\d.]+)\)', filled[2]))
-        return f'_Art(Path(), fill: Path(){dots})'
     extra = '' if width == 2 else f', width: {number(width)}'
     return f'_Art({path(data)}{extra})'
 

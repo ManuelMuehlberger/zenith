@@ -353,18 +353,23 @@ void main() {
     );
 
     expect(find.text('+40 kg max'), findsOneWidget);
-    expect(find.text('on top of your 78 kg'), findsOneWidget);
+    expect(find.text('Last 4 weeks, on top of your 78 kg'), findsOneWidget);
     expect(find.text('+6 kg in 4 weeks'), findsOneWidget);
     var points = _chart(tester).points;
     expect(points.map((p) => p.step), [10, 15]);
     expect(points.last.line, closeTo(39.91, 0.01));
     expect(points.first.gapFrom, isNull);
 
+    await tester.tap(find.byType(ZTimeframeButton));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Reps'));
     await tester.pumpAndSettle();
 
     expect(find.text('15 reps max'), findsOneWidget);
-    expect(find.text('without weight, worked out'), findsOneWidget);
+    expect(
+      find.text('Last 4 weeks, without weight, worked out'),
+      findsOneWidget,
+    );
     expect(find.text('+2 reps in 4 weeks'), findsOneWidget);
     // The heaviest set stays.
     expect(find.text('+15 kg × 8'), findsNothing);
@@ -376,8 +381,14 @@ void main() {
       _chart(tester).describe(1),
       'Sun 20 Dec, 15 reps, heaviest set 15 kg × 8',
     );
-    expect(find.byType(ZSegments<bool>), findsOneWidget);
+    // Closed again. The unit brings the weight back.
+    expect(find.text('kg'), findsNothing);
+    await tester.tap(find.byType(ZTimeframeButton));
+    await tester.pumpAndSettle();
     await expectAccessibleTargets(tester);
+    await tester.tap(find.text('kg'));
+    await tester.pumpAndSettle();
+    expect(find.text('+40 kg max'), findsOneWidget);
   });
 
   testWidgets('writes added weight with its plus', (tester) async {

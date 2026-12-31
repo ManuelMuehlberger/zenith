@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -5,11 +7,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../domain/appearance.dart';
 import '../domain/insights.dart';
 import '../domain/stores.dart';
+import '../services/start_screen_service.dart';
 
 /// Kept in the preferences of the phone, so in no backup.
 // policy: allow-public-api the PhoneStore of the real app.
 class StoredPhoneStore extends ChangeNotifier implements PhoneStore {
-  StoredPhoneStore({this.now = DateTime.now});
+  StoredPhoneStore({
+    this.now = DateTime.now,
+    this.startScreen = const StartScreenService(),
+  });
 
   static const backupKey = 'last_backup';
   static const timeframeKey = 'timeframe';
@@ -18,6 +24,7 @@ class StoredPhoneStore extends ChangeNotifier implements PhoneStore {
   static final _logger = Logger('StoredPhoneStore');
 
   final Clock now;
+  final StartScreenService startScreen;
   DateTime? _lastBackup;
   Timeframe? _timeframe;
   Appearance _appearance = Appearance.automatic;
@@ -40,6 +47,8 @@ class StoredPhoneStore extends ChangeNotifier implements PhoneStore {
     }
     _appearance = await readAppearance();
     notifyListeners();
+    // Each time, for a choice from before the phone was told.
+    unawaited(startScreen.show(_appearance));
   }
 
   /// On its own, because the first frame needs it before the stores are open.
@@ -80,6 +89,7 @@ class StoredPhoneStore extends ChangeNotifier implements PhoneStore {
   Future<void> chooseAppearance(Appearance appearance) {
     _appearance = appearance;
     notifyListeners();
+    unawaited(startScreen.show(appearance));
     return _keep(appearanceKey, appearance.name);
   }
 

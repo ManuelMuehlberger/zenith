@@ -213,12 +213,7 @@ class _ControlsGalleryState extends State<ControlsGallery> {
           onPressed: () {},
         ),
         ZSmallButton('Skip', onDark: true, onPressed: () {}),
-        ZIconButton(
-          ZIcon.moreHorizontal,
-          label: 'Exercise options',
-          onDark: true,
-          onPressed: () {},
-        ),
+        ZMoreButton(label: 'Exercise options', onDark: true, onPressed: () {}),
         ZInfoButton(label: 'What this means', onDark: true, onPressed: () {}),
       ],
     ),
