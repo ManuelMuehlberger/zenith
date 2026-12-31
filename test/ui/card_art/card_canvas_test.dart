@@ -6,6 +6,7 @@ import 'package:zenith/domain/cover.dart';
 import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/card_art/card_canvas.dart';
 
+import '../../helpers/oval.dart';
 import 'card_harness.dart';
 
 void main() {
@@ -62,6 +63,47 @@ void main() {
     expect(near, greaterThan(far));
     expect(far, greaterThan(0));
     expect(alphaAt(pixels, 160, 90), 0);
+  });
+
+  test('a ring of one piece is whole however far it is turned', () {
+    // As far as rings turn at rest and by less than a pixel of a swipe.
+    for (var k = 0; k < 6; k++) {
+      for (var i = -200; i <= 200; i++) {
+        final from = k * 0.55 + i / 100000;
+        final ring = ringPiece(Offset.zero, 50, from, from + 2 * math.pi);
+        final lines = ring.computeMetrics().toList();
+
+        expect(lines, hasLength(1), reason: 'ring $k, turn $i');
+        expect(lines.single.isClosed, isTrue, reason: 'ring $k, turn $i');
+        expect(lines.single.length, closeTo(2 * math.pi * 50, 1));
+      }
+    }
+    expect(drawnAsOval(ringPiece(Offset.zero, 50, 0, 2 * math.pi)), isFalse);
+    expect(
+      drawnAsOval(ringPiece(Offset.zero, 50, 1, 1 + 2 * math.pi - 1e-9)),
+      isFalse,
+    );
+  });
+
+  test('a ring with cuts is the same arc as before', () {
+    final piece = ringPiece(Offset.zero, 50, 1, 4).computeMetrics().single;
+    final arc =
+        (Path()..addArc(
+              Rect.fromCircle(center: Offset.zero, radius: 50),
+              1 - math.pi / 2,
+              3,
+            ))
+            .computeMetrics()
+            .single;
+
+    expect(piece.isClosed, isFalse);
+    expect(piece.length, arc.length);
+    for (final share in const [0.0, 0.5, 1.0]) {
+      expect(
+        piece.getTangentForOffset(piece.length * share)!.position,
+        arc.getTangentForOffset(arc.length * share)!.position,
+      );
+    }
   });
 
   test('paths start and end where they should', () {
