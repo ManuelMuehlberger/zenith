@@ -335,12 +335,20 @@ final class SyncEngine {
     });
     await place.write(name, bytes);
     await _step();
-    if (!listEquals(await place.read(name), bytes)) {
-      throw const PlaceError(PlaceProblem.strange);
-    }
+    await _expectStored(name, bytes);
     await _step();
     await _change((book) => book.setSent(name, bytes.length, changes: changes));
     listed[name] = {bytes.length};
+  }
+
+  /// A place can say that it stored a file and not have done it.
+  Future<void> _expectStored(String name, Uint8List bytes) async {
+    try {
+      if (listEquals(await place.read(name), bytes)) return;
+    } on PlaceError catch (error) {
+      if (error.problem != PlaceProblem.gone) rethrow;
+    }
+    throw const PlaceError(PlaceProblem.strange);
   }
 
   Future<List<_Found>> _readNew(_Listed listed) async {

@@ -33,8 +33,11 @@ enum PlaceProblem {
   /// No space left.
   full,
 
-  /// The file is not there.
+  /// The file is not there, or the folder that all is to be kept in.
   gone,
+
+  /// The server cannot prove who it is, so nothing was sent to it.
+  notSafe,
 
   /// Something else answers, or in a way that is not understood.
   strange,

@@ -214,6 +214,7 @@ void main() {
 
     for (final fault in [
       Fault.halfFileSaidWhole,
+      Fault.nothingSaidWhole,
       Fault.halfFile,
       Fault.lostAnswer,
       Fault.full,
@@ -228,7 +229,17 @@ void main() {
           isFirst = false;
           return fault;
         };
-        await expectLater(sync(a), throwsA(isA<PlaceError>()));
+        final isTold = !fault.name.endsWith('SaidWhole');
+        await expectLater(
+          sync(a),
+          throwsA(
+            isA<PlaceError>().having(
+              (it) => it.problem == PlaceProblem.strange,
+              'found out by reading it back',
+              !isTold,
+            ),
+          ),
+        );
         expect((await a.values)[SyncValue.verified], isNull);
         await sync(a);
         await sync(b);

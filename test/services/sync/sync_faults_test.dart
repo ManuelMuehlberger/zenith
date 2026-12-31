@@ -126,6 +126,7 @@ void main() {
     ('read', [Fault.offline, Fault.refused, Fault.lostAnswer, Fault.cutAnswer]),
     ('write', [Fault.offline, Fault.refused, Fault.full]),
     ('write', [Fault.halfFile, Fault.halfFileSaidWhole, Fault.lostAnswer]),
+    ('write', [Fault.nothingSaidWhole]),
   ]) {
     final names = [for (final fault in faults) fault.name].join(', ');
     test('in every $kind: $names', () async {

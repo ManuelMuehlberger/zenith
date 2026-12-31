@@ -81,6 +81,7 @@ class _Story {
         Fault.full,
         Fault.halfFile,
         Fault.halfFileSaidWhole,
+        Fault.nothingSaidWhole,
         Fault.lostAnswer,
         Fault.lostAnswer,
       ],

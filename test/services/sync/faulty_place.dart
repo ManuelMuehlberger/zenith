@@ -18,6 +18,9 @@ enum Fault {
   /// A part of the file is stored, and the place says it is all.
   halfFileSaidWhole,
 
+  /// Nothing is stored, and the place says it is all.
+  nothingSaidWhole,
+
   /// It was done, but the answer is lost.
   lostAnswer,
 
@@ -89,6 +92,7 @@ class FaultyPlace implements Place {
   Future<void> write(String name, Uint8List content) async {
     final fault = _begin('write', name);
     if (files.containsKey(name)) throw StateError('$name was written twice');
+    if (fault == Fault.nothingSaidWhole) return;
     if (fault == Fault.full) throw const PlaceError(PlaceProblem.full);
     final isHalf = fault == Fault.halfFile || fault == Fault.halfFileSaidWhole;
     files[name] = isHalf ? _cut(content) : content;
