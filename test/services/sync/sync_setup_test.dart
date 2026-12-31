@@ -557,10 +557,32 @@ void main() {
       await a.sync();
       final last = place().files.keys.last;
       place().files[last] = Uint8List.sublistView(place().files[last]!, 0, 99);
-      final offer = await b.offer;
-      expect(offer.damaged, 1);
-      expect(offer.contents.onlyOnPhone, 2);
+      for (final saysSizes in [true, false]) {
+        place().saysSizes = saysSizes;
+        final offer = await b.offer;
+        expect(offer.damaged, 1);
+        expect(offer.contents.onlyOnPhone, 2);
+      }
     });
+
+    test(
+      'is read again, not from an older file, if an answer is cut',
+      () async {
+        final (a, b) = await phones(past(), Data());
+        await a.edit('finish');
+        world.time = world.time.add(const Duration(minutes: 1));
+        await a.sync();
+        for (final saysSizes in [true, false]) {
+          place().saysSizes = saysSizes;
+          var reads = 0;
+          place().faultOf = (kind) =>
+              kind == 'read' && reads++ == 0 ? Fault.cutAnswer : null;
+          await expectLater(b.offer, throwsA(isA<PlaceError>()));
+          place().faultOf = null;
+          expect((await b.offer).damaged, 0);
+        }
+      },
+    );
 
     test('cannot be joined if it is empty or all is damaged', () async {
       final (_, b) = await phones(past(), Data());

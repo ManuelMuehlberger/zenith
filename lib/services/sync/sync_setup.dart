@@ -188,7 +188,8 @@ final class SyncSetup {
   /// changed on either side. Throws a [CannotJoin] or a [PlaceError].
   Future<JoinOffer> offer(String book, {BookSeal? seal}) async {
     final byWriter = <String, List<StateName>>{};
-    for (final name in newestFirst(await place.list(), book)) {
+    final listed = await place.list();
+    for (final name in newestFirst(listed, book)) {
       (byWriter[name.writer] ??= []).add(name);
     }
     if (byWriter.isEmpty) throw const CannotJoin(JoinProblem.nothing);
@@ -196,7 +197,7 @@ final class SyncSetup {
     final states = <PhoneState>[];
     var damaged = 0;
     for (final names in byWriter.values) {
-      final (:state, :older, damaged: bad) = await _readOf(names, seal);
+      final (:state, :older, damaged: bad) = await _readOf(names, listed, seal);
       damaged += bad;
       if (state == null) continue;
       states.add(state);
@@ -249,12 +250,14 @@ final class SyncSetup {
   /// returned with it.
   Future<({PhoneState? state, List<StateName> older, int damaged})> _readOf(
     List<StateName> names,
+    List<PlaceFile> listed,
     BookSeal? seal,
   ) async {
     var damaged = 0;
     for (final (index, name) in names.take(_mostTries).indexed) {
+      Uint8List? bytes;
       try {
-        final bytes = await place.read(name.text);
+        bytes = await place.read(name.text);
         final state = StateFile.decode(name.text, bytes, seal: seal);
         if (state.skipped > 0) throw const TooNewFile();
         if (state.writer == name.writer) {
@@ -262,6 +265,7 @@ final class SyncSetup {
         }
         damaged++;
       } on BadFile {
+        await _expectDamaged(name.text, bytes!, listed);
         damaged++;
       } on TooNewFile {
         throw const CannotJoin(JoinProblem.tooNew);
@@ -270,6 +274,24 @@ final class SyncSetup {
       }
     }
     return (state: null, older: const <StateName>[], damaged: damaged);
+  }
+
+  /// An older file must only count if the newer one is damaged, and not if just
+  /// the answer was cut off. Then a person tries once more.
+  Future<void> _expectDamaged(
+    String name,
+    Uint8List bytes,
+    List<PlaceFile> listed,
+  ) async {
+    final sizes = {
+      for (final file in listed)
+        if (file.name == name) file.size,
+    };
+    if (sizes.contains(bytes.length)) return;
+    if (sizes.contains(null) && listEquals(await place.read(name), bytes)) {
+      return;
+    }
+    throw const PlaceError(PlaceProblem.strange);
   }
 
   /// Joins as offered. Either all of it happens or nothing does, whenever the
