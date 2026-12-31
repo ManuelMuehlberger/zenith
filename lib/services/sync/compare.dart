@@ -122,7 +122,7 @@ final class Comparison {
     if (kindOf(key) == entryKind || _isRoot(key) && key != lifeOf(root)) {
       // Without its plan or workout it is not gone on its own.
       if (!phone.isAlive(root) || _isHeld(key)) return _keepShown(key, value);
-      if (_isInBook(key, null)) return;
+      if (_isInBook(key, null) || _hasSetsToCome(key, value)) return;
       _write(key, null);
       _touched.add(root);
       return;
@@ -132,6 +132,18 @@ final class Comparison {
     if (deletions != Deletions.write) return _keepShown(key, value);
     if (!_isInBook(key, null)) _write(key, null);
   }
+
+  /// Whether an entry was [shown] without sets while the book has some, as
+  /// after a mistake that is not put right yet. The app removes an entry that
+  /// is saved without sets, but nobody removed these sets.
+  bool _hasSetsToCome(String key, String shown) =>
+      kindOf(key) == entryKind &&
+      !_hasSets(shown) &&
+      _hasSets(book[key]?.value);
+
+  static bool _hasSets(String? entry) =>
+      entry != null &&
+      ((jsonDecode(entry) as Map<String, Object?>)['sets']! as List).isNotEmpty;
 
   void _keepShown(String key, String value) {
     if (deletions == Deletions.wait) _nowShown[key] = value;

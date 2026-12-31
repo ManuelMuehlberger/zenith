@@ -31,7 +31,10 @@ void main() {
   tearDown(lab.tearDown);
 
   /// Notes what was changed and returns it.
-  Future<Book> note({Deletions deletions = Deletions.write}) async {
+  Future<Book> note({
+    Deletions deletions = Deletions.write,
+    Set<String> held = const {},
+  }) async {
     final changes = Comparison(
       book: book,
       shown: shown,
@@ -41,6 +44,7 @@ void main() {
         writer: writer,
       ),
       deletions: deletions,
+      held: held,
     ).find();
     book.addAll(changes.parts);
     shown = changes.shown;
@@ -253,6 +257,39 @@ void main() {
     expect(find(now, Deletions.restore).parts, isEmpty);
     expect(find(now, Deletions.restore).shown, isNot(shown));
     expect(book, before);
+  });
+
+  test('an entry shown without its sets is not deleted with them', () async {
+    await edits.change(phone, 'finish');
+    await note();
+    await phone.db.delete('WorkoutSet');
+    // The sets stay in the book, and the tables wait for them.
+    await note(
+      deletions: Deletions.restore,
+      held: {
+        for (final key in shown.keys)
+          if (key.startsWith('workout/')) rootOf(key),
+      },
+    );
+    final full = {...book};
+    await phone.db.delete('WorkoutExercise');
+    expect((await note()).keys.where((key) => kindOf(key) == 'entry'), isEmpty);
+    expect(book, full);
+
+    await edits.change(phone, 'finish');
+    await note();
+    await phone.db.delete('WorkoutSet');
+    // Here they are gone from the book too.
+    expect(await note(), isNotEmpty);
+    await phone.db.delete('WorkoutExercise');
+    final gone = await note();
+    expect(
+      {
+        for (final MapEntry(:key, :value) in gone.entries)
+          if (kindOf(key) == 'entry') value.value,
+      },
+      {null},
+    );
   });
 
   test('without a profile nothing says that it is gone', () async {

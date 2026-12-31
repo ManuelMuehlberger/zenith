@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/services/dao/plan_dao.dart';
 import 'package:zenith/services/dao/workout_dao.dart';
+import 'package:zenith/services/dao/workout_exercise_dao.dart';
 import 'package:zenith/services/sync/brake.dart';
 import 'package:zenith/services/sync/file_name.dart';
 import 'package:zenith/services/sync/part.dart';
@@ -1050,6 +1051,32 @@ void main() {
         expect(await count(a, 'Workout'), 11);
       });
     }
+
+    test('brings back an exercise saved without its lost sets', () async {
+      final before = await a.content;
+      await a.phone.db.delete('WorkoutSet');
+      final question = (await sync(a)).question;
+      a.mayShow = false;
+      await a.sync(asked: question, answer: BrakeAnswer.keep);
+      // The person opens one of them meanwhile. The app removes it then.
+      final entry = (await a.phone.db.query(
+        'WorkoutExercise',
+        where: 'workoutId IS NOT NULL',
+      )).first;
+      await a.phone.run(
+        () => WorkoutExerciseDao().changeSets(
+          entry['workoutId']! as String,
+          entry['id']! as String,
+          (sets) => sets,
+        ),
+      );
+      await sync(a);
+      a.mayShow = true;
+      await sync(a);
+      expectSameContent(await a.content, before);
+      await sync(b);
+      await expectSame();
+    });
 
     test('asks until it is answered, also if some came back', () async {
       final db = a.phone.db;
