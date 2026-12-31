@@ -39,7 +39,8 @@ Future<({Uint8List? key, BookLock? lock, UnlockProblem? problem})> unlockBook(
   // Opening a lock takes long, and most files have the same.
   final keys = <String, Uint8List?>{};
   var locks = 0;
-  for (final name in _newestFirst(await place.list(), book).take(_mostFiles)) {
+  final names = newestFirst(await place.list(), book).take(_mostFiles);
+  for (final StateName(text: name) in names) {
     if (locks >= _mostLocks) break;
     try {
       final bytes = await place.read(name);
@@ -70,20 +71,3 @@ Future<({Uint8List? key, BookLock? lock, UnlockProblem? problem})> unlockBook(
 /// An untrusted place can have a thousand of them.
 const _mostFiles = 100;
 const _mostLocks = 8;
-
-/// The last file of every phone, and then the others.
-List<String> _newestFirst(List<PlaceFile> listed, String book) {
-  final names = {
-    for (final (:name, size: _) in listed)
-      if (StateName.parse(name) case final parsed? when parsed.book == book)
-        name: parsed,
-  }.values.toList()..sort((a, b) => b.time.compareTo(a.time));
-  final writers = <String>{};
-  final last = [
-    for (final name in names)
-      if (writers.add(name.writer)) name,
-  ];
-  return [
-    for (final name in {...last, ...names}) name.text,
-  ];
-}

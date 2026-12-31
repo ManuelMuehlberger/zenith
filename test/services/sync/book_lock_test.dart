@@ -278,6 +278,8 @@ void main() {
       );
       expect(() => StateFile.decode(_name, whole), isBad('locked'));
       expect(() => StateFile.readLock(_name, open), isBad('not locked'));
+      expect(StateFile.isLocked(_name, open), isFalse);
+      expect(StateFile.isLocked(_name, whole), isTrue);
     });
 
     test('that another program made can be read, now and in years', () async {

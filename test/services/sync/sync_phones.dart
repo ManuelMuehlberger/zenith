@@ -248,6 +248,17 @@ class TestPhone {
     return edit();
   }
 
+  /// Rows of the app that are there already are replaced.
+  Future<void> add(Rows rows) async {
+    final batch = db.batch();
+    for (final MapEntry(key: table, value: rows) in rows.entries) {
+      for (final row in rows) {
+        batch.insert(table, row, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    }
+    await batch.commit(noResult: true);
+  }
+
   Future<Rows> get rows => readRows(db, tables: syncedTables);
 
   /// Every row of every table, also of the sync.

@@ -110,6 +110,9 @@ enum SyncValue {
   /// Is there while the phone does not give out its secrets: since when, and in
   /// how many runs.
   shut,
+
+  /// Where the data of this phone is kept as it was before it joined.
+  safetyCopy,
 }
 
 /// What a thing had before it lost something, and when that was first seen.

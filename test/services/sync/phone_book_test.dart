@@ -471,6 +471,23 @@ void main() {
         expectSameContent(await a.content(), before);
       });
 
+      test('and is replaced by something else: only then unasked', () async {
+        await empty(a);
+        await note(a, asked: await note(a), answer: BrakeAnswer.delete);
+        final book = await SyncStore.readBook(a.db);
+        final all = {
+          for (final row in await b.db.query('Workout')) 'workout/${row['id']}',
+        };
+        Future<ShowResult> show(Set<String> replaced) => on(b, (own) async {
+          await own.take(book);
+          return own.show(now: now, newId: edits.id, replaced: replaced);
+        });
+        expect((await show({'plan/p'})).question!.workouts, 11);
+        expect(await workoutsOn(b), 11);
+        expect((await show(all)).question, isNull);
+        expect(await workoutsOn(b), 0);
+      });
+
       test('an answer does not count for other rows', () async {
         await empty(a);
         final question = await note(a);

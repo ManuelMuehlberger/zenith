@@ -42,6 +42,9 @@ final class ShowWrites {
   final _orphanEntries = <Object?, List<Row>>{};
   final _orphanSets = <Object?, List<Row>>{};
 
+  /// All that is written to a phone that has nothing.
+  List<TableRow> get inserts => List.unmodifiable(_inserts);
+
   bool get isEmpty => _deletes.isEmpty && _updates.isEmpty && _inserts.isEmpty;
 
   /// Everything the phone has and the target does not, by key.

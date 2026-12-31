@@ -9,8 +9,10 @@ import 'package:zenith/services/sync/place.dart';
 import 'package:zenith/services/sync/recovery_key.dart';
 import 'package:zenith/services/sync/state_file.dart';
 import 'package:zenith/services/sync/sync_engine.dart';
+import 'package:zenith/services/sync/sync_setup.dart';
 import 'package:zenith/services/sync/sync_store.dart';
 
+import '../merge/merge_fixtures.dart';
 import 'faulty_place.dart';
 import 'random_edits.dart';
 import 'sync_phones.dart';
@@ -85,9 +87,14 @@ class SyncWorld {
   }) async {
     final phone = SyncedPhone(this, await lab.phone(name, bytes: bytes));
     phones.add(phone);
-    if (isSetUp && bytes == null) {
-      await SyncEngine.begin(phone.around, book: book, lock: seal?.lock);
-    }
+    if (isSetUp && bytes == null) await phone.begin();
+    return phone;
+  }
+
+  /// A phone that is not set up and has the rows of [data].
+  Future<SyncedPhone> phoneWith(String name, Data data) async {
+    final phone = await this.phone(name, isSetUp: false);
+    await phone.phone.add(data.rows);
     return phone;
   }
 
@@ -152,6 +159,28 @@ class SyncedPhone {
 
   /// The app starts again, with what is in the database.
   void restart() => engine = SyncEngine(world.place, around);
+
+  /// The first phone of a place.
+  Future<void> begin() =>
+      SyncEngine.begin(around, book: SyncWorld.book, lock: world.seal?.lock);
+
+  SyncSetup get setup => SyncSetup(world.place, around);
+
+  Future<JoinOffer> get offer => setup.offer(SyncWorld.book, seal: world.seal);
+
+  /// Joins the place, with the same [answer] to every question.
+  Future<JoinResult> join([BrakeAnswer? answer]) async {
+    var result = await setup.join(await offer);
+    for (var i = 0; i < 3 && answer != null; i++) {
+      if (result.question == null) break;
+      result = await setup.join(
+        result.offer!,
+        asked: result.question,
+        answer: answer,
+      );
+    }
+    return result;
+  }
 
   Future<String> edit([String? kind]) async {
     final done = await edits.change(phone, kind);

@@ -157,6 +157,10 @@ abstract final class StateFile {
         (throw const BadFile('not locked')),
   );
 
+  /// Whether a password is needed. Throws like [readLock].
+  static bool isLocked(String name, Uint8List bytes) =>
+      _guard(() => _lockOf(_split(name, bytes).head) != null);
+
   static BookLock? _lockOf(Map<Object?, Object?> head) =>
       head.containsKey('lock') ? BookLock.parse(head['lock']) : null;
 

@@ -330,16 +330,21 @@ final class PhoneBook {
 
   /// Makes the tables hold what the book says, or changes nothing and returns
   /// what has to be asked. What the phone has changed must be noted before.
+  /// Nothing is asked about what is gone and [replaced] by something else.
   Future<ShowResult> show({
     required DateTime now,
     required String Function() newId,
     BrakeQuestion? asked,
     BrakeAnswer? answer,
+    Set<String> replaced = const {},
   }) async {
     var writes = ShowWrites(ShowTarget(book, phone), newId: newId);
     final (:question, :isAnswered) = await _askFor(
       BrakeSide.elsewhere,
-      Amounts(phone: phone, other: writes.target.parts, isPhoneLater: false),
+      Amounts(phone: phone, other: writes.target.parts, isPhoneLater: false)
+        ..drops.removeWhere(
+          (key, drop) => drop.after == null && replaced.contains(key),
+        ),
       plansNow: plansIn(writes.target.parts.keys),
       now: now,
       asked: asked,
