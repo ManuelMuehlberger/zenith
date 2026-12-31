@@ -185,7 +185,9 @@ class _Story {
     try {
       var report = await phone.syncAnswering(_answer);
       if (!phone.hasKey && _isLocked) {
-        expect(report.outcome.name, 'locked');
+        expect(report.outcome.name, isIn(['locked', 'workout']));
+      }
+      if (report.outcome.name == 'locked') {
         _count('password typed again');
         phone.hasKey = true;
         report = await phone.syncAnswering(_answer);

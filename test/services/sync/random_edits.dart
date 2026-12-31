@@ -426,7 +426,8 @@ class RandomEdits {
     final entries = await dao.getWithSetsByWorkoutIds([workout]);
     final entry = _one(entries..sort((a, b) => a.id.compareTo(b.id)));
     if (entry == null) return;
-    final removes = entry.sets.length == 1 && _chance(.1);
+    // The app removes an exercise without sets, as after a mistake.
+    final removes = entry.sets.isEmpty || entry.sets.length == 1 && _chance(.1);
     if (removes) diary.removedEntries.add(entry.id);
     await dao.changeSets(
       workout,

@@ -1027,6 +1027,30 @@ void main() {
       await expectSame([a, b]);
     });
 
+    for (final isElsewhere in [false, true]) {
+      final where = isElsewhere ? 'elsewhere' : 'here';
+      test('brings back what was lost $where without a network', () async {
+        await empty(a);
+        final question = (await sync(a)).question;
+        if (isElsewhere) {
+          await a.sync(asked: question, answer: BrakeAnswer.delete);
+        }
+        final phone = isElsewhere ? b : a;
+        final asked = isElsewhere ? (await sync(b)).question : question;
+        place().faultOf = (_) => Fault.offline;
+        await expectLater(
+          phone.sync(asked: asked, answer: BrakeAnswer.keep),
+          throwsA(isA<PlaceError>()),
+        );
+        expect(await count(phone, 'Workout'), 11);
+        place().faultOf = null;
+        expect((await sync(phone)).question, isNull);
+        await sync(isElsewhere ? a : b);
+        await expectSame();
+        expect(await count(a, 'Workout'), 11);
+      });
+    }
+
     test('asks until it is answered, also if some came back', () async {
       final db = a.phone.db;
       final workouts = await db.query('Workout');

@@ -152,6 +152,10 @@ final class SyncEngine {
   /// For the length of a run.
   BookSeal? _seal;
 
+  /// What a run did to the tables so far.
+  var _isChanged = false;
+  final _gone = <String>{};
+
   /// How often a run starts again because the app was used meanwhile.
   static const _tries = 3;
 
@@ -193,6 +197,8 @@ final class SyncEngine {
       _running ??= _run(asked, answer).whenComplete(() => _running = null);
 
   Future<SyncReport> _run(BrakeQuestion? asked, BrakeAnswer? answer) async {
+    _isChanged = false;
+    _gone.clear();
     try {
       for (var i = 0; i < _tries; i++) {
         final report = await _once(asked, answer);
@@ -249,6 +255,10 @@ final class SyncEngine {
       await book.forgetBadFiles(StateFile.format, _around.app);
       return book.note(now: _around.now(), asked: asked, answer: answer);
     });
+    // What a person wants back does not wait for the network.
+    if (here == null && answer == BrakeAnswer.keep) {
+      await _tryShow(asked, answer);
+    }
     _seal = await _sealFor(await _values());
     final listed = await _list();
     await _takeOwnId(listed);
@@ -263,17 +273,9 @@ final class SyncEngine {
     }
     if (!await _change((book) => _take(book, found))) return null;
 
-    ShowResult? shown;
-    var isRefused = false;
-    try {
-      if (here == null) shown = await _show(asked, answer);
-    } on NotShown catch (error) {
-      _logger.severe('Could not show what came: $error');
-      isRefused = true;
-    } on DatabaseException catch (error) {
-      _logger.severe('Could not show what came: ${error.getResultCode()}');
-      isRefused = true;
-    }
+    final (:shown, :isRefused) = here == null
+        ? await _tryShow(asked, answer)
+        : (shown: null, isRefused: false);
     await _sendIfNeeded(listed);
     await _removeHalfFiles(listed);
     return _report(
@@ -282,6 +284,25 @@ final class SyncEngine {
       listed,
       isRefused: isRefused,
     );
+  }
+
+  Future<({ShowResult? shown, bool isRefused})> _tryShow(
+    BrakeQuestion? asked,
+    BrakeAnswer? answer,
+  ) async {
+    try {
+      final shown = await _show(asked, answer);
+      if (shown != null) {
+        _isChanged |= shown.isChanged;
+        _gone.addAll(shown.gone);
+      }
+      return (shown: shown, isRefused: false);
+    } on NotShown catch (error) {
+      _logger.severe('Could not show what came: $error');
+    } on DatabaseException catch (error) {
+      _logger.severe('Could not show what came: ${error.getResultCode()}');
+    }
+    return (shown: null, isRefused: true);
   }
 
   static const _nothingShown = (
@@ -568,8 +589,8 @@ final class SyncEngine {
           ? SyncOutcome.waitsToShow
           : SyncOutcome.done,
       question: question,
-      gone: shown?.gone ?? const {},
-      isChanged: shown?.isChanged ?? false,
+      gone: {..._gone},
+      isChanged: _isChanged,
       hasOtherBook: listed.keys.any(
         (name) => (StateName.parse(name)?.book ?? own) != own,
       ),
