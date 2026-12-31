@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/services/sync/brake.dart';
+import 'package:zenith/services/sync/phone_book.dart';
 import 'package:zenith/services/sync/state_file.dart';
 import 'package:zenith/services/sync/sync_store.dart';
 
@@ -46,8 +48,12 @@ class _Story {
   bool _chance(double share) => world.random.nextDouble() < share;
   T _one<T>(List<T> from) => from[world.random.nextInt(from.length)];
 
+  /// Every third story has a password. The others go on as before.
+  bool get _isLocked => seed % 3 == 0;
+
   Future<void> tell() async {
     final random = world.random;
+    if (_isLocked) await world.protect('correct horse');
     for (var i = 0; i < 2 + random.nextInt(4); i++) {
       final phone = await world.phone('p$i');
       if (i == 0) await setUpProfile(phone.phone);
@@ -93,6 +99,7 @@ class _Story {
 
   Future<void> _step(SyncedPhone phone, double what) async {
     final name = phone.phone.name;
+    if (_isLocked && _chance(.03)) await _changePassword(phone);
     if (_hasMistakes && _chance(.05)) {
       await _makeMistake(phone);
     } else if (what < .62) {
@@ -114,6 +121,22 @@ class _Story {
       _damage();
       await _lookWhatIsGone();
     }
+  }
+
+  Future<void> _changePassword(SyncedPhone phone) async {
+    if (!phone.hasKey) return;
+    final own = PhoneBook.lockIn(await phone.values)!;
+    await phone.engine.setLock(
+      await own.withPassword(
+        world.crypt,
+        book: SyncWorld.book,
+        key: world.key,
+        password: 'password ${log.length}',
+        hardness: SyncWorld.hardness,
+      ),
+    );
+    _count('password changed');
+    log.add('${phone.phone.name} has a new password');
   }
 
   Future<void> _makeMistake(SyncedPhone phone) async {
@@ -160,7 +183,13 @@ class _Story {
     final before = await phone.content;
     final wereRead = await _read(phone);
     try {
-      final report = await phone.syncAnswering(_answer);
+      var report = await phone.syncAnswering(_answer);
+      if (!phone.hasKey && _isLocked) {
+        expect(report.outcome.name, 'locked');
+        _count('password typed again');
+        phone.hasKey = true;
+        report = await phone.syncAnswering(_answer);
+      }
       _count('run ${report.outcome.name}');
       log.add('${phone.phone.name} synced: ${report.outcome.name}');
       expect(report.outcome.name, isNot('notShown'), reason: 'seed $seed');
@@ -257,7 +286,7 @@ class _Story {
     }
     for (final MapEntry(key: name, value: bytes) in world.place.files.entries) {
       try {
-        there.addAll(_workoutsIn(StateFile.decode(name, bytes).parts.keys));
+        there.addAll(_workoutsIn(world.decode(name, bytes).parts.keys));
       } on BadFile {
         continue;
       }
@@ -280,13 +309,28 @@ class _Story {
       phone.mayShow = true;
       if (phone.isRunning) await phone.edit('finish');
     }
+    for (final phone in world.phones) {
+      phone.hasKey = true;
+    }
     await world.settle(answer: _answer);
+    if (_isLocked) await _checkLocks();
     final contents = [for (final phone in world.phones) await phone.content];
     for (final content in contents.skip(1)) {
       expectSameContent(content, contents.first, reason: 'seed $seed');
     }
     await _checkDiary();
     await _checkRest(contents.first);
+  }
+
+  Future<void> _checkLocks() async {
+    final locks = {
+      for (final phone in world.phones) (await phone.values)[SyncValue.lock],
+    };
+    expect(locks, hasLength(1), reason: 'seed $seed: two passwords');
+    for (final bytes in world.place.files.values) {
+      final head = utf8.decode(bytes.take(200).toList(), allowMalformed: true);
+      expect(head, contains('"lock":{'), reason: 'seed $seed: an open file');
+    }
   }
 
   Future<void> _checkDiary() async {

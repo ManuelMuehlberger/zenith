@@ -22,6 +22,7 @@ void main() {
     String address, {
     String login = DavServer.login,
     int mostBytes = 100000,
+    Duration call = const Duration(milliseconds: 700),
     Future<List<InternetAddress>> Function(String host) lookUp =
         InternetAddress.lookup,
   }) {
@@ -30,10 +31,10 @@ void main() {
       WebDavAddress.parse(address).address!,
       name: name,
       password: password.join(':'),
-      patience: const WebDavPatience(
-        connect: Duration(milliseconds: 500),
-        silence: Duration(milliseconds: 200),
-        call: Duration(milliseconds: 700),
+      patience: WebDavPatience(
+        connect: const Duration(milliseconds: 500),
+        silence: const Duration(milliseconds: 200),
+        call: call,
       ),
       mostBytes: mostBytes,
       lookUp: lookUp,
@@ -314,11 +315,25 @@ void main() {
       await expectFails(() => place.read('a.zen'), PlaceProblem.strange);
       answer(200, body: List.filled(100000, 1));
       expect(await place.read('a.zen'), hasLength(100000));
+      // It is refused before the first byte of it came.
+      final never = Completer<void>();
+      addTearDown(never.complete);
+      server.instead = (request) async {
+        request.response
+          ..contentLength = 1 << 40
+          ..bufferOutput = false
+          ..add([1]);
+        await never.future;
+        return true;
+      };
+      await expectFails(() => place.read('a.zen'), PlaceProblem.strange);
     });
 
     test('that is silent, at first or later', () async {
       final never = Completer<void>();
       addTearDown(never.complete);
+      place = open(server.address, call: const Duration(minutes: 1));
+      final watch = Stopwatch()..start();
       for (final isLater in [false, true]) {
         server.instead = (request) async {
           if (isLater) {
@@ -334,6 +349,7 @@ void main() {
           await expectFails(call, PlaceProblem.offline, '$name $isLater');
         }
       }
+      expect(watch.elapsed, lessThan(const Duration(seconds: 30)));
     });
 
     test('that comes a byte at a time', () async {

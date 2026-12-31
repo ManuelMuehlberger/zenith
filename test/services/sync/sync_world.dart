@@ -1,8 +1,13 @@
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:zenith/services/secret_store.dart';
+import 'package:zenith/services/sync/book_lock.dart';
 import 'package:zenith/services/sync/brake.dart';
+import 'package:zenith/services/sync/crypt.dart';
 import 'package:zenith/services/sync/place.dart';
+import 'package:zenith/services/sync/recovery_key.dart';
+import 'package:zenith/services/sync/state_file.dart';
 import 'package:zenith/services/sync/sync_engine.dart';
 import 'package:zenith/services/sync/sync_store.dart';
 
@@ -33,7 +38,41 @@ class SyncWorld {
   final diary = Diary();
   var time = DateTime.utc(2026);
   var _count = 0;
+
+  /// What the phones are called, before their own name.
+  String phoneName = 'phone';
   static const book = 'bookbookbookbook';
+
+  /// What all phones lock their files with, or null.
+  BookSeal? seal;
+
+  /// The key and the crypt behind [seal].
+  late final Uint8List key;
+  late final Crypt crypt;
+  late final RecoveryKey recovery;
+
+  /// As quick as the library allows.
+  static const hardness = Hardness(memory: 8, rounds: 1);
+
+  /// From now on phones are set up with a password.
+  Future<void> protect(String password) async {
+    crypt = await Crypt.load();
+    key = crypt.random(Crypt.keyBytes);
+    recovery = RecoveryKey.random(crypt);
+    final lock = await BookLock.make(
+      crypt,
+      book: book,
+      key: key,
+      password: password,
+      recovery: recovery,
+      now: time,
+      hardness: hardness,
+    );
+    seal = BookSeal(crypt, key, lock);
+  }
+
+  PhoneState decode(String name, Uint8List bytes) =>
+      StateFile.decode(name, bytes, seal: seal);
 
   String newId() => (_count++).toRadixString(36).padLeft(16, 'x');
 
@@ -47,7 +86,7 @@ class SyncWorld {
     final phone = SyncedPhone(this, await lab.phone(name, bytes: bytes));
     phones.add(phone);
     if (isSetUp && bytes == null) {
-      await SyncEngine.begin(phone.around, book: book);
+      await SyncEngine.begin(phone.around, book: book, lock: seal?.lock);
     }
     return phone;
   }
@@ -77,6 +116,12 @@ class SyncedPhone {
   String app = '1.0.0';
   bool isRunning = false;
 
+  /// Whether the key is on this phone, if there is a password.
+  bool hasKey = true;
+
+  /// Whether the phone gives out no secrets now.
+  bool isShut = false;
+
   /// Called at every step of a run.
   Future<void> Function({required bool isInTransaction})? onStep;
 
@@ -86,9 +131,13 @@ class SyncedPhone {
   SyncSurroundings get around => SyncSurroundings(
     database: () async => phone.db,
     identity: _Identity(this),
+    seal: (book, lock) async {
+      if (isShut) throw const SecretsUnavailable();
+      return hasKey ? world.seal?.withLock(lock) : null;
+    },
     now: () => now,
     newId: world.newId,
-    phone: 'phone ${phone.name}',
+    phone: '${world.phoneName} ${phone.name}',
     app: app,
     isWorkoutRunning: () => isRunning,
     mayShow: () => mayShow,
@@ -131,6 +180,7 @@ class SyncedPhone {
   Future<SyncedPhone> copy(String name, {required bool withIdentity}) async {
     final other = await world.phone(name, bytes: phone.bytes);
     if (withIdentity) other.identity.writer = identity.writer;
+    other.hasKey = withIdentity && hasKey;
     other
       ..isRunning = isRunning
       ..skew = skew;
@@ -145,7 +195,11 @@ class _Identity implements SyncIdentity {
   _Identity(this._phone);
   final SyncedPhone _phone;
   @override
-  Future<String?> read() => _phone.identity.read();
+  Future<String?> read() {
+    if (_phone.isShut) throw const SecretsUnavailable();
+    return _phone.identity.read();
+  }
+
   @override
   Future<void> keep(String writer) => _phone.identity.keep(writer);
 }

@@ -1,9 +1,12 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:logging/logging.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../secret_store.dart';
+import 'book_lock.dart';
 import 'brake.dart';
 import 'file_name.dart';
 import 'part.dart';
@@ -26,6 +29,7 @@ final class SyncSurroundings {
   const SyncSurroundings({
     required this.database,
     required this.identity,
+    required this.seal,
     required this.now,
     required this.newId,
     required this.phone,
@@ -37,6 +41,10 @@ final class SyncSurroundings {
 
   final Future<Database> Function() database;
   final SyncIdentity identity;
+
+  /// What opens the files of a book with a password, or null if the key is not
+  /// on this phone.
+  final Future<BookSeal?> Function(String book, BookLock lock) seal;
   final DateTime Function() now;
 
   /// 16 random letters and digits.
@@ -67,7 +75,8 @@ enum SyncOutcome {
   /// A person has to answer [SyncReport.question] first.
   asks,
 
-  /// The app was used all the time. The next run goes on.
+  /// The app was used all the time, or the phone did not give out its secrets
+  /// yet. The next run goes on.
   unfinished,
 
   /// Nothing happens while a workout is running.
@@ -75,6 +84,10 @@ enum SyncOutcome {
 
   /// What came could not be shown. The tables are as before.
   notShown,
+
+  /// There is a password, and this phone does not have the key. It has to be
+  /// typed again. Nothing was read or sent.
+  locked,
 }
 
 // policy: allow-public-api what a run came to.
@@ -112,6 +125,10 @@ final class _WorkoutStarted implements Exception {
   const _WorkoutStarted();
 }
 
+final class _KeyMissing implements Exception {
+  const _KeyMissing();
+}
+
 final class _PageOpened implements Exception {
   const _PageOpened();
 }
@@ -132,6 +149,9 @@ final class SyncEngine {
   final _logger = Logger('SyncEngine');
   Future<SyncReport>? _running;
 
+  /// For the length of a run.
+  BookSeal? _seal;
+
   /// How often a run starts again because the app was used meanwhile.
   static const _tries = 3;
 
@@ -143,6 +163,7 @@ final class SyncEngine {
   static Future<void> begin(
     SyncSurroundings around, {
     required String book,
+    BookLock? lock,
   }) async {
     final db = await around.database();
     final writer = around.newId();
@@ -150,8 +171,20 @@ final class SyncEngine {
     await db.transaction((txn) async {
       await SyncStore.create(txn);
       await SyncStore.write(txn, SyncValue.book, book);
+      if (lock != null) {
+        await SyncStore.write(txn, SyncValue.lock, jsonEncode(lock.toJson()));
+      }
       await SyncStore.write(txn, SyncValue.writer, writer);
       await SyncStore.write(txn, SyncValue.writers, writer);
+    });
+  }
+
+  /// Puts the key behind another password, see [BookLock.withPassword].
+  // policy: allow-public-api a person can change the password.
+  Future<void> setLock(BookLock lock) async {
+    final db = await _around.database();
+    await db.transaction((txn) async {
+      await (await PhoneBook.open(txn)).setLock(lock, _around.now());
     });
   }
 
@@ -168,7 +201,24 @@ final class SyncEngine {
       return const SyncReport(SyncOutcome.unfinished);
     } on _WorkoutStarted {
       return const SyncReport(SyncOutcome.workout);
+    } on SecretsUnavailable {
+      return const SyncReport(SyncOutcome.unfinished);
+    } on _KeyMissing {
+      return const SyncReport(SyncOutcome.locked);
     }
+  }
+
+  /// Null for a book without a password. Its files are open.
+  Future<BookSeal?> _sealFor(Map<SyncValue, String> values) async {
+    try {
+      final lock = PhoneBook.lockIn(values);
+      if (lock == null) return null;
+      final seal = await _around.seal(values[SyncValue.book]!, lock);
+      if (seal != null) return seal;
+    } on FormatException {
+      // Written again once the password was typed.
+    }
+    throw const _KeyMissing();
   }
 
   Future<void> _step({bool isInTransaction = false}) async {
@@ -199,6 +249,7 @@ final class SyncEngine {
       await book.forgetBadFiles(StateFile.format, _around.app);
       return book.note(now: _around.now(), asked: asked, answer: answer);
     });
+    _seal = await _sealFor(await _values());
     final listed = await _list();
     await _takeOwnId(listed);
     await _lookAtLast(listed);
@@ -282,7 +333,7 @@ final class SyncEngine {
     final last = (await _values())[SyncValue.verified];
     if (last == null || !(listed[last]?.contains(null) ?? false)) return;
     try {
-      StateFile.decode(last, await place.read(last));
+      StateFile.decode(last, await place.read(last), seal: _seal);
     } on BadFile {
       listed.remove(last);
     } on PlaceError catch (error) {
@@ -317,6 +368,8 @@ final class SyncEngine {
   Future<void> _send(_Listed listed) async {
     final (:name, :bytes, :changes) = await _change((book) async {
       final name = await book.nameFile(_around.now(), _around.newId());
+      // Another password can have been chosen since this run began.
+      final lock = PhoneBook.lockIn(book.values);
       return (
         name: name.text,
         bytes: StateFile.encode(
@@ -329,6 +382,7 @@ final class SyncEngine {
             saved: _around.now(),
             parts: book.book,
           ),
+          seal: lock == null ? null : _seal!.withLock(lock),
         ),
         changes: book.values[SyncValue.changes],
       );
@@ -416,13 +470,14 @@ final class SyncEngine {
     await _step();
     FileState? bad;
     try {
-      final state = StateFile.decode(name, bytes);
+      final state = StateFile.decode(name, bytes, seal: _seal);
       final parsed = StateName.parse(name)!;
       if (state.book == parsed.book && state.writer == parsed.writer) {
         return _Found(
           name,
           bytes.length,
           state.parts,
+          state.lock,
           isWhole: state.skipped == 0,
         );
       }
@@ -452,6 +507,7 @@ final class SyncEngine {
         one.name,
         one.size,
         one.parts,
+        lock: one.lock,
         older: one.older,
         isLatest: one.isLatest,
         isWhole: one.isWhole,
@@ -525,11 +581,12 @@ final class SyncEngine {
 
 /// A file that was read, and the older ones of its phone that need not be.
 final class _Found {
-  _Found(this.name, this.size, this.parts, {required this.isWhole});
+  _Found(this.name, this.size, this.parts, this.lock, {required this.isWhole});
 
   final String name;
   final int size;
   final Book parts;
+  final BookLock? lock;
 
   /// Whether this version could read every part.
   final bool isWhole;

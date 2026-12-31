@@ -48,7 +48,6 @@ final class WebDavPlace implements Place {
     _client
       ..connectionTimeout = patience.connect
       ..idleTimeout = patience.connect
-      ..autoUncompress = false
       ..userAgent = 'Zenith';
     if (_address.isOpen) _client.connectionFactory = _connectNear;
   }

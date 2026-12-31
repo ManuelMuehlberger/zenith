@@ -5,7 +5,7 @@ import 'stamp.dart';
 /// their age.
 // policy: allow-public-api how the files in a place are named.
 final class StateName {
-  StateName._(this.text, this.book, this.writer);
+  StateName._(this.text, this.book, this.writer, this.time);
 
   /// Null for the name of any other file.
   static StateName? parse(String text) {
@@ -14,11 +14,11 @@ final class StateName {
       'state',
       final book,
       final writer,
-      _,
+      final time,
       _,
       'zen',
     ] when text == text.toLowerCase() && _form.hasMatch(text)) {
-      return StateName._(text, book, writer);
+      return StateName._(text, book, writer, time);
     }
     return null;
   }
@@ -42,4 +42,7 @@ final class StateName {
   final String text;
   final String book;
   final String writer;
+
+  /// Sorts by age, as far as the clocks of the phones are right.
+  final String time;
 }

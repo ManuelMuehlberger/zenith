@@ -72,6 +72,10 @@ enum SyncValue {
   /// The person whose data this is.
   book,
 
+  /// The locked key of the book, if there is a password. The key itself is
+  /// never in the database.
+  lock,
+
   /// The id this phone writes under, as the database knows it.
   writer,
 

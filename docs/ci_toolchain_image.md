@@ -8,8 +8,8 @@ on every run is slow and adds avoidable network variance.
 
 This repo now includes a dedicated CI toolchain image pipeline that:
 
-1. Builds a reusable container image with Java 21, Flutter, and Android build
-   tooling preinstalled.
+1. Builds a reusable container image with Java 21, Flutter, Android build
+   tooling, and a C compiler for libsodium preinstalled.
 2. Rebuilds that image for the Flutter version in `.flutter-version`.
 3. Promotes a floating image tag that the runner can use directly, while keeping
    immutable build tags for auditability and rollback.

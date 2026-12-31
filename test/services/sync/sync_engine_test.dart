@@ -1027,6 +1027,38 @@ void main() {
       await expectSame([a, b]);
     });
 
+    test('asks until it is answered, also if some came back', () async {
+      final db = a.phone.db;
+      final workouts = await db.query('Workout');
+      final entries = await db.query('WorkoutExercise');
+      final sets = await db.query('WorkoutSet');
+      await db.delete('WorkoutSet');
+      await db.delete('WorkoutExercise');
+      await db.delete('Workout');
+      expect((await sync(a)).question!.workouts, 11);
+
+      // What is left is not much any more, but nobody has answered yet.
+      final back = {for (final row in workouts.take(5)) row['id']};
+      final backEntries = {
+        for (final row in entries)
+          if (back.contains(row['workoutId'])) row['id'],
+      };
+      for (final (table, column, ids, rows) in [
+        ('Workout', 'id', back, workouts),
+        ('WorkoutExercise', 'id', backEntries, entries),
+        ('WorkoutSet', 'workoutExerciseId', backEntries, sets),
+      ]) {
+        for (final row in rows) {
+          if (ids.contains(row[column])) await db.insert(table, row);
+        }
+      }
+      expect((await sync(a)).question!.workouts, 6);
+      a.restart();
+      expect((await sync(a)).question!.workouts, 6);
+      await sync(b);
+      expect(await count(b, 'Workout'), 11);
+    });
+
     group('counts small steps together', () {
       Future<void> deleteOne(SyncedPhone phone) async {
         final id = (await phone.phone.db.query('Workout')).first['id']!;

@@ -67,6 +67,7 @@ void main() {
           '',
         ])
           fileEntry('$folder$name', 1),
+        fileEntry('/dav/Other/other.zen', 1),
       ]),
       // Only what is in front of the question mark.
       '[(name: a.zen, size: 1)]',
@@ -110,6 +111,7 @@ void main() {
       multistatus([]),
       multistatus([fileEntry('${folder}a.zen', 1)]),
       // Of another kind.
+      good.replaceAll('multistatus', 'error'),
       good.replaceAll('DAV:', 'http://example.org'),
       // Cut off.
       good.substring(0, good.length ~/ 2),
@@ -118,6 +120,10 @@ void main() {
       '<!DOCTYPE x [<!ENTITY a SYSTEM "file:///etc/passwd">]>$good',
       '<!DOCTYPE x [<!ENTITY a "aa"><!ENTITY b "&a;&a;">]>$good',
       '<D:multistatus xmlns:D="DAV:">${'<a>' * 100000}',
+      good.replaceFirst(
+        '<D:response>',
+        '${'<a>' * 99}${'</a>' * 99}<D:response>',
+      ),
     ]) {
       expect(
         () => readWebDavListing(answer),

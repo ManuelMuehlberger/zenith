@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:sqflite/sqflite.dart';
 
 import '../merge/read_rows.dart';
 import 'amounts.dart';
+import 'book_lock.dart';
 import 'brake.dart';
 import 'compare.dart';
 import 'file_name.dart';
@@ -161,6 +164,11 @@ final class PhoneBook {
   Future<void> _write(Book changes) async {
     if (changes.isEmpty) return;
     await _put(changes);
+    await _setUnsent();
+  }
+
+  /// Counted, as a file can be on its way that does not have it yet.
+  Future<void> _setUnsent() async {
     await setValue(SyncValue.unsent, 1);
     final count = int.parse(values[SyncValue.changes] ?? '0') + 1;
     await setValue(SyncValue.changes, count);
@@ -198,6 +206,38 @@ final class PhoneBook {
     await setValue(SyncValue.toShow, 1);
     await setValue(SyncValue.version, version);
   }
+
+  /// Locks everything with [lock] from now on, which holds the same key behind
+  /// another password. The next file takes it to the other phones.
+  Future<void> setLock(BookLock lock, DateTime now) async {
+    final stamp = _nextStamp(now);
+    await setValue(SyncValue.lock, jsonEncode(lock.withStamp(stamp).toJson()));
+    await setValue(SyncValue.latest, stamp);
+    await _setUnsent();
+  }
+
+  /// The [lock] of a file of another phone, where the password may have been
+  /// changed since.
+  Future<void> takeLock(BookLock? lock) async {
+    final own = lockIn(values);
+    if (lock == null || own == null) return;
+    if (lock.stamp.compareTo(own.stamp) <= 0) return;
+    await setValue(SyncValue.lock, jsonEncode(lock.toJson()));
+    await setValue(
+      SyncValue.latest,
+      [
+        lock.stamp,
+        ?values[SyncValue.latest],
+      ].reduce((a, b) => a.compareTo(b) > 0 ? a : b),
+    );
+  }
+
+  /// Null without a password. Throws a [FormatException] if it is damaged.
+  static BookLock? lockIn(Map<SyncValue, String> values) =>
+      switch (values[SyncValue.lock]) {
+        null => null,
+        final text => BookLock.parse(jsonDecode(text)),
+      };
 
   /// Writes under [writer] from now on. Everything has to be sent again: a phone
   /// that reads the files of the old id may have missed some of them.
@@ -247,11 +287,13 @@ final class PhoneBook {
     String name,
     int size,
     Book parts, {
+    BookLock? lock,
     List<String> older = const [],
     bool isLatest = true,
     bool isWhole = true,
   }) async {
     final (:isChanged, :isLost) = await take(parts);
+    await takeLock(lock);
     if (isLost) await _keepLast();
     if (isChanged && !isLatest) await setValue(SyncValue.unsent, 1);
     await SyncStore.writeFile(
