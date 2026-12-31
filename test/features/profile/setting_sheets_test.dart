@@ -4,6 +4,7 @@ import 'package:zenith/domain/appearance.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/theme/zenith_tokens.dart';
 import 'package:zenith/ui/controls.dart';
+import 'package:zenith/ui/training.dart';
 
 import '../../helpers/contrast.dart';
 import '../../helpers/dark.dart';
@@ -38,6 +39,7 @@ void main() {
     await pumpProfile(tester, stores);
     await tap(tester, RegExp('^Rest between sets'));
 
+    expect(tester.widget<RestStepper>(find.byType(RestStepper)).size, 56);
     await tap(tester, 'More rest');
     expect(stores.profile.profile!.restSeconds, 135);
     await tap(tester, 'Less rest');

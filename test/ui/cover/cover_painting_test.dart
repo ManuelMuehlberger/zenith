@@ -7,6 +7,7 @@ import 'package:zenith/theme/palettes.dart';
 import 'package:zenith/ui/cover/cover_painting.dart';
 
 import '../../helpers/dark.dart';
+import '../../helpers/oval.dart';
 
 CoverSpec _spec(CoverStyle style, {int sets = 3, int reps = 8}) => CoverSpec(
   style: style,
@@ -131,6 +132,15 @@ void main() {
       expect(await _pixel(tester, image, x, y), const Color(0xFFFF5330));
     }
     images.clear();
+  });
+
+  test('a ring of one set is no circle of its own to the engine', () {
+    final canvas = TestRecordingCanvas();
+    PreparedCover.of(_spec(CoverStyle.rings, sets: 1)).paint(canvas);
+    final path =
+        canvas.invocations.single.invocation.positionalArguments.first as Path;
+
+    expect(drawnAsOval(path), isFalse);
   });
 
   testWidgets('a tinted shape is painted between its two colours', (

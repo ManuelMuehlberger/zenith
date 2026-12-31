@@ -19,7 +19,7 @@ void main() {
     await pumpZ(tester, _frame(onBack: () => back++), stores: SampleStores());
     await tester.pumpAndSettle();
 
-    expect(find.bySemanticsLabel('Step 2 of 5'), findsOneWidget);
+    expect(find.bySemanticsLabel('Step 2 of 6'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Back'));
     expect(back, 1);
     await expectAccessibleTargets(tester);

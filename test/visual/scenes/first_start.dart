@@ -24,8 +24,13 @@ Future<void> _weight(WidgetTester tester) async {
   await _tap(tester, 'Continue');
 }
 
-Future<void> _goal(WidgetTester tester) async {
+Future<void> _gym(WidgetTester tester) async {
   await _weight(tester);
+  await _tap(tester, 'Continue');
+}
+
+Future<void> _goal(WidgetTester tester) async {
+  await _gym(tester);
   await _tap(tester, 'Continue');
 }
 
@@ -44,6 +49,7 @@ const firstStartScenes = <Scene>[
   Scene('start-name', page: FirstStartPage.new, act: _name),
   Scene('start-figure', page: FirstStartPage.new, act: _figure),
   Scene('start-weight', page: FirstStartPage.new, act: _weight),
+  Scene('start-gym', page: FirstStartPage.new, act: _gym),
   Scene('start-goal', page: FirstStartPage.new, act: _goal),
   Scene('start-plan', page: FirstStartPage.new, act: _plan),
   Scene('start-plan--picked', page: FirstStartPage.new, act: _picked),

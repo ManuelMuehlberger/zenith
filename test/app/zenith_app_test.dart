@@ -20,6 +20,9 @@ class _NoProfile extends ChangeNotifier implements ProfileStore {
   Profile? profile;
 
   @override
+  Profile get newProfile => const Profile(name: '');
+
+  @override
   Future<void> save(Profile value) async {
     profile = value;
     notifyListeners();

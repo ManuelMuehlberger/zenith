@@ -32,6 +32,10 @@ void main() {
     expect(stores.profile.profile!.name, 'Sam');
   });
 
+  test('a first start begins with a gym of the usual kind', () {
+    expect(SampleStores().profile.newProfile.platesOffKg, [15]);
+  });
+
   test('a past body weight is changed, deleted and put back', () async {
     List<double> kgs() => [
       for (final entry in stores.insights.bodyWeight(Timeframe.all).entries)

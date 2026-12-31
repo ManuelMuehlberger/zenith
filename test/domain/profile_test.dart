@@ -63,4 +63,8 @@ void main() {
     expect(changed.copyWith().highestLevel, 32);
     expect((leastHighestLevel, mostHighestLevel), (5, 40));
   });
+
+  test('the rest goes up to ten minutes in quarters', () {
+    expect((restStepSeconds, mostRestSeconds), (15, 600));
+  });
 }

@@ -4,6 +4,8 @@ export '../domain/weight_step.dart' show StepGrid;
 export 'training/barbell.dart' show BarbellView;
 // policy: allow-public-api the sizes on the page and over the workout
 export 'training/dumbbell_sizes.dart';
+// policy: allow-public-api gym equipment and first start
+export 'training/gym_controls.dart';
 export 'training/level_knob.dart'; // policy: allow-public-api plan and workout
 export 'training/machine_ahead.dart'; // policy: allow-public-api the workout
 export 'training/minute_strip.dart'; // policy: allow-public-api cardio time
