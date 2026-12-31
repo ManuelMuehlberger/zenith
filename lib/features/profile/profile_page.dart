@@ -158,12 +158,13 @@ class _ProfilePageState extends State<ProfilePage> {
 
   String get _privacy {
     final health = _stores!.health;
-    final server = _stores!.autoBackup?.server;
+    final auto = _stores!.autoBackup;
     return [
-      if (server == null)
+      if (auto?.placeName == null)
         'Your data stays on this phone.'
       else
-        'Your data is on your phones and on $server.',
+        'Your data is on your phones and '
+            '${whereSaved(auto!.place, auto.placeName)}.',
       if (health?.isOn ?? false)
         'Only your body weight is shared with ${health!.name}.',
       'No ads, no tracking.',

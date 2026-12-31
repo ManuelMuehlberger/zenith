@@ -17,6 +17,7 @@ import UserNotifications
     LiveBridge.shared.connect(engineBridge.applicationRegistrar.messenger())
     HealthBridge.shared.connect(engineBridge.applicationRegistrar.messenger())
     SecretBridge.shared.connect(engineBridge.applicationRegistrar.messenger())
+    FolderBridge.shared.connect(engineBridge.applicationRegistrar.messenger())
   }
 
   /// In front, the app itself shows that the rest is over, vibrates and plays

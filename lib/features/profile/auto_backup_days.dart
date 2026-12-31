@@ -17,12 +17,12 @@ Future<void> openEarlierDays(AppStores stores, NavigatorState navigator) =>
       final days = await showProgressSheet<List<SavedDay>>(
         navigator.context,
         title: 'Earlier days',
-        text: 'Looking at the server.',
+        text: 'One moment, they are looked for.',
         work: () async {
           try {
             return await backup.days();
           } catch (_) {
-            noteOn(navigator, "Couldn't reach the server");
+            noteOn(navigator, "Couldn't reach ${placeWord(backup.place)}");
             return const [];
           }
         },

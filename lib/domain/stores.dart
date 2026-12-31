@@ -365,14 +365,20 @@ abstract interface class OpenBackup {
 abstract interface class AutoBackupStore implements Listenable {
   AutoBackupState get state;
 
-  /// Where it saves, for the person. Null while it is off.
-  String? get server;
+  /// Null while it is off, like [placeName].
+  BackupPlace? get place;
+
+  /// Which server or folder it is, for the person.
+  String? get placeName;
 
   /// Whether the data is locked with a password there.
   bool get hasPassword;
 
   /// Whether the server can be read by everybody in the own network.
   bool get isOpen;
+
+  /// Whether the folder is likely to be on this phone alone.
+  bool get isOnlyHere;
 
   bool get isBusy;
 
@@ -441,16 +447,23 @@ abstract interface class AutoBackupStore implements Listenable {
   void appHidden();
 }
 
-/// One conversation about a server. Nothing is kept and nothing is changed
+/// One conversation about a place. Nothing is kept and nothing is changed
 /// before one of the last steps: [begin], [join], [goOn] or [keep].
 abstract interface class AutoBackupSetup {
-  /// What was typed last time, without the password.
+  /// What works on this phone.
+  List<BackupPlace> get places;
+
+  /// What was typed for the server last time, without the password.
   ({String address, String name})? get before;
 
   /// Why the last step failed, if the server did.
   AutoBackupIssue? get issue;
 
-  /// Looks what is there. With [isNearFine] also without encryption in the own
+  /// Lets the person choose in a [place] other than a server, and looks what is
+  /// there. Null if the person chose nothing.
+  Future<ServerAnswer?> choose(BackupPlace place);
+
+  /// Looks what is on a server. With [isNearFine] also without encryption in the own
   /// network.
   Future<ServerAnswer> connect({
     required String address,
@@ -469,7 +482,7 @@ abstract interface class AutoBackupSetup {
   /// shown once.
   Future<String> protect(String password);
 
-  /// Begins on an empty server.
+  /// Begins in an empty place.
   Future<JoinEnd> begin();
 
   /// What joining [data] would do, or why it cannot be done.
@@ -487,8 +500,8 @@ abstract interface class AutoBackupSetup {
   /// Goes on with [data] from where it was turned off.
   Future<JoinEnd> goOn(FoundData data);
 
-  /// The same data with another address, name or password of the server, or with
-  /// the password of the data typed again.
+  /// The same data in another place or with another login, or with the password
+  /// of the data typed again.
   Future<JoinEnd> keep();
 }
 

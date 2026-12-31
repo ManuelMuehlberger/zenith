@@ -40,12 +40,17 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
     unawaited(backup.look());
   }
 
-  void _setUp({bool isAgain = false, bool phoneCounts = false}) => unawaited(
+  void _setUp({
+    bool isAgain = false,
+    bool phoneCounts = false,
+    BackupPlace? only,
+  }) => unawaited(
     setUpAutoBackup(
       _stores,
       Navigator.of(context),
       isAgain: isAgain,
       phoneCounts: phoneCounts,
+      only: only,
     ),
   );
 
@@ -86,10 +91,10 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
     _Card(
       title: 'Your workouts, saved by themselves',
       texts: [
-        'Zenith saves them on a server of yours after each workout. Your '
-            'other phones that use the same server get them too.',
+        'Zenith saves them after each workout in a place that you choose. '
+            'Your other phones that use the same place get them too.',
         if (backup.remembers)
-          'It was on before. On the same server it goes on from there.',
+          'It was on before. In the same place it goes on from there.',
       ],
       buttons: [ZButton('Set up', onPressed: _setUp)],
     ),
@@ -113,7 +118,7 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
       title: 'What counts now?',
       texts: [
         'You restored a backup, so nothing is saved by itself any more. The '
-            'data on ${backup.server ?? 'the server'} is as it was before.',
+            'data ${whereSaved(backup.place, backup.placeName)} is as it was before.',
       ],
       buttons: [
         ZButton('Put both together', onPressed: () => _setUp(isAgain: true)),
@@ -133,7 +138,7 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
 
   Widget _question(MuchDeleted question, AutoBackupStore backup) => _Card(
     title: deletedTitle(question),
-    texts: [deletedText(question)],
+    texts: [deletedText(question, backup.place)],
     buttons: [
       ZButton(
         'Keep them',
@@ -154,28 +159,38 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
 
   Widget _status(AutoBackupStore backup) {
     final issue = backup.issue;
-    final needsPerson = issue?.needsPerson ?? false;
+    // Another try does not bring back a folder.
+    final needsPerson =
+        (issue?.needsPerson ?? false) ||
+        issue == AutoBackupIssue.gone && backup.place != BackupPlace.server;
     return _Card(
       title: switch (issue) {
-        final issue? => issueTitle(issue),
+        final issue? => issueTitle(issue, backup.place),
         null when backup.hasUnsaved => 'Not all saved yet',
         null => savedText(backup.savedAt, _stores.now()),
       },
       isLive: true,
       texts: [
-        if (issue != null) issueText(issue),
+        if (issue != null) issueText(issue, backup.place),
         if (issue != null && backup.savedAt != null)
           '${savedText(backup.savedAt, _stores.now())}.',
         if (backup.needsUpdate)
           'Another phone has a newer version. Update Zenith on this one to see '
               'everything.',
         if (backup.damaged > 0)
-          "Some files on the server can't be read. What they held is saved "
-              'again with the next change of the phone that wrote them.',
+          "Some files ${inPlace(backup.place)} can't be read. What they held "
+              'is saved again with the next change of the phone that wrote them.',
       ],
       buttons: [
         if (needsPerson)
-          ZButton('Enter it again', onPressed: _setUp)
+          ZButton(
+            againLabel(issue!, backup.place),
+            onPressed: () => _setUp(
+              only: backup.place,
+              // Only the password of the data is missing.
+              isAgain: issue == AutoBackupIssue.locked,
+            ),
+          )
         else
           ZButton(
             backup.isBusy ? 'Saving' : 'Save now',
@@ -215,8 +230,8 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
               unawaited(openEarlierDays(_stores, Navigator.of(context))),
         ),
         ZRow(
-          title: 'Server',
-          value: backup.server,
+          title: placeLabel(backup.place),
+          value: backup.placeName,
           kind: ZRowKind.setting,
           arrow: true,
           onTap: _setUp,
@@ -247,6 +262,9 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
       if (backup.isOpen)
         'The way to the server is not encrypted. Others in your network could '
             'read along.',
+      if (backup.isOnlyHere)
+        'The folder seems to be on this phone only. Then it is lost with the '
+            'phone.',
       if (backup.hasOtherData)
         'There is also other data in the folder, which stays as it is.',
     ],

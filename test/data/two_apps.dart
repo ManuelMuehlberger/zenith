@@ -19,10 +19,12 @@ import 'package:zenith/services/export_import_service.dart';
 import 'package:zenith/services/sync/book_lock.dart';
 import 'package:zenith/services/sync/place.dart';
 import 'package:zenith/services/sync/sync_jobs.dart';
+import 'package:zenith/services/sync/sync_secrets.dart';
 import 'package:zenith/services/sync/worker_engine.dart';
 import 'package:zenith/services/workout_session_service.dart';
 
 import '../helpers/test_database.dart';
+import '../services/sync/fake_folders.dart';
 import '../services/sync/synced_app.dart' show FakeSecrets;
 import '../services/sync/worker_harness.dart';
 import 'fake_health.dart';
@@ -33,11 +35,15 @@ import 'store_fixtures.dart';
 class AppPhone {
   AppPhone(this.name, Directory sandbox, {FakeSecrets? secrets})
     : secrets = secrets ?? FakeSecrets(),
+      folders = FakeFolders(Directory('${sandbox.path}/server')),
       documents = Directory('${sandbox.path}/$name')..createSync();
 
   final String name;
   final Directory documents;
   final FakeSecrets secrets;
+
+  /// The folder of both phones, as this one sees it.
+  final FakeFolders folders;
 }
 
 /// The complete app on two phones, with its real stores and services, and a
@@ -179,6 +185,7 @@ class TwoApps {
         secrets: phone.secrets,
         placeOf: _placeOf,
         isApart: isApart,
+        folders: phone.folders,
         hardness: const Hardness(memory: 8, rounds: 1),
       ),
     );
@@ -186,9 +193,11 @@ class TwoApps {
     await stores.load();
   }
 
-  PlaceMaker? _placeOf(String address, String name, String password) {
-    final real = SyncJobs.webDav(address, name, password);
-    if (!isFolder || real == null) return real;
+  PlaceMaker? _placeOf(SyncLogin login) {
+    final real = SyncJobs.placeOf(login);
+    if (!isFolder || real == null || login.place == BackupPlace.folder) {
+      return real;
+    }
     return switch (problem) {
       final problem? => brokenPlace(problem),
       null => folderPlace(server),

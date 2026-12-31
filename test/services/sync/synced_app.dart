@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/domain/auto_backup.dart';
 import 'package:zenith/data/exercise_pictures.dart';
 import 'package:zenith/services/database_helper.dart';
 import 'package:zenith/services/secret_store.dart';
@@ -103,6 +104,7 @@ class SyncedApp {
 
   Future<void> join({JoinWay way = JoinWay.together}) async {
     await secrets.keepLogin((
+      place: BackupPlace.server,
       address: 'https://a.example',
       name: 'sam',
       password: 'pass',

@@ -132,7 +132,7 @@ class _RecoveryState extends State<_Recovery> {
   );
 }
 
-/// Which data to join, if there is more than one on the server.
+/// Which data to join, if there is more than one.
 Future<FoundData?> showFoundSheet(
   BuildContext context,
   List<FoundData> data,
@@ -164,6 +164,7 @@ Future<FoundData?> showFoundSheet(
 Future<JoinEnd?> showJoinSheet(
   BuildContext context,
   JoinPreview preview, {
+  required BackupPlace place,
   required bool phoneCounts,
   required bool isNew,
   required Future<JoinEnd> Function() join,
@@ -175,7 +176,7 @@ Future<JoinEnd?> showJoinSheet(
       ? null
       : 'From ${preview.phones.toSet().join(', ')}',
   title: joinTitle(preview, phoneCounts: phoneCounts),
-  builder: (_) => _texts(joinNotes(preview, phoneCounts: phoneCounts)),
+  builder: (_) => _texts(joinNotes(preview, place, phoneCounts: phoneCounts)),
   choices: () => [
     if (phoneCounts)
       WorkChoice(
@@ -197,11 +198,12 @@ Future<JoinEnd?> showJoinSheet(
 Future<JoinEnd?> showDeletedSheet(
   BuildContext context,
   MuchDeleted deleted, {
+  required BackupPlace place,
   required Future<JoinEnd> Function({required bool deletes}) answer,
 }) => showWorkSheet<JoinEnd>(
   context,
   title: deletedTitle(deleted),
-  builder: (_) => Text(deletedText(deleted)),
+  builder: (_) => Text(deletedText(deleted, place)),
   choices: () => [
     WorkChoice('Keep them', () => answer(deletes: false)),
     WorkChoice(
@@ -224,11 +226,9 @@ Future<GoBackEnd?> showGoBackSheet(
   title: mayLose ? 'Not everything is saved' : 'Go back to before joining?',
   builder: (_) => Text(
     mayLose
-        ? 'The server has not got all of what you did here since. That would '
-              'be lost.'
+        ? 'Not all of what you did here since is saved. That would be lost.'
         : 'This phone gets what it had before it joined. What you did here '
-              'since is saved on the server first. The automatic backup is '
-              'turned off.',
+              'since is saved first. The automatic backup is turned off.',
   ),
   choices: () => [
     WorkChoice(

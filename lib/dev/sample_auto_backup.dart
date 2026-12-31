@@ -21,7 +21,13 @@ class SampleAutoBackup extends ChangeNotifier implements AutoBackupStore {
   /// What the app said about itself.
   final moments = <String>[];
 
-  /// What the next set-up finds on the server, or why it fails.
+  /// What can be chosen.
+  List<BackupPlace> places = const [BackupPlace.server];
+
+  /// Whether the person picks a folder, or closes the picker.
+  bool isPicked = true;
+
+  /// What the next set-up finds, or why it fails.
   ServerAnswer answered = const ServerReached([]);
   AutoBackupIssue? setUpIssue;
   JoinPreview preview = const JoinPreview(contents: BackupContents());
@@ -47,7 +53,8 @@ class SampleAutoBackup extends ChangeNotifier implements AutoBackupStore {
   /// On, as after a set-up.
   void turnOn() => change(() {
     state = AutoBackupState.on;
-    server = 'cloud.example';
+    place ??= BackupPlace.server;
+    placeName ??= 'cloud.example';
     savedAt = now();
     issue = null;
     remembers = false;
@@ -60,7 +67,11 @@ class SampleAutoBackup extends ChangeNotifier implements AutoBackupStore {
   @override
   AutoBackupState state = AutoBackupState.off;
   @override
-  String? server;
+  BackupPlace? place;
+  @override
+  String? placeName;
+  @override
+  bool isOnlyHere = false;
   @override
   bool hasPassword = false;
   @override
@@ -115,7 +126,8 @@ class SampleAutoBackup extends ChangeNotifier implements AutoBackupStore {
     change(() {
       remembers = state == AutoBackupState.on;
       state = AutoBackupState.off;
-      server = null;
+      place = null;
+      placeName = null;
     });
   }
 
@@ -162,6 +174,7 @@ class SampleAutoBackup extends ChangeNotifier implements AutoBackupStore {
 class SampleAutoBackupSetup implements AutoBackupSetup {
   SampleAutoBackupSetup(this._store);
   final SampleAutoBackup _store;
+  ({BackupPlace place, String name})? _chosen;
 
   static const password = 'correct horse';
   static const recovery = 'AAAA BBBB CCCC DDDD EEEE FFFF GGGG HHHH';
@@ -170,7 +183,20 @@ class SampleAutoBackupSetup implements AutoBackupSetup {
 
   @override
   ({String address, String name})? get before =>
-      _store.server == null ? null : (address: _store.server!, name: 'sam');
+      _store.place == BackupPlace.server
+      ? (address: _store.placeName!, name: 'sam')
+      : null;
+
+  @override
+  List<BackupPlace> get places => _store.places;
+
+  @override
+  Future<ServerAnswer?> choose(BackupPlace place) async {
+    _note('choose ${place.name}');
+    if (!_store.isPicked) return null;
+    _chosen = (place: place, name: 'Backups');
+    return _store.answered;
+  }
 
   @override
   AutoBackupIssue? get issue => _store.setUpIssue;
@@ -183,6 +209,7 @@ class SampleAutoBackupSetup implements AutoBackupSetup {
     bool isNearFine = false,
   }) async {
     _note('connect $address $name $password $isNearFine');
+    _chosen = (place: BackupPlace.server, name: 'cloud.example');
     return isNearFine && _store.answered is AddressIsOpen
         ? const ServerReached([])
         : _store.answered;
@@ -211,7 +238,13 @@ class SampleAutoBackupSetup implements AutoBackupSetup {
   JoinEnd _end(String call) {
     _note(call);
     final end = _store.ends.isEmpty ? JoinEnd.done : _store.ends.removeAt(0);
-    if (end == JoinEnd.done) _store.turnOn();
+    if (end != JoinEnd.done) return end;
+    if (_chosen case (:final place, :final name)?) {
+      _store
+        ..place = place
+        ..placeName = name;
+    }
+    _store.turnOn();
     return end;
   }
 

@@ -136,6 +136,18 @@ void main() {
       findsOneWidget,
     );
 
+    auto.change(() {
+      auto
+        ..place = BackupPlace.folder
+        ..placeName = 'Backups';
+    });
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('on your phones and in the folder Backups. No ads'),
+      findsOneWidget,
+    );
+    auto.change(() => auto.place = BackupPlace.server);
+
     for (final (text, change) in [
       ('Not all saved yet', () => auto.hasUnsaved = true),
       ('Wrong name or password', () => auto.issue = AutoBackupIssue.refused),

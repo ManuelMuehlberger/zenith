@@ -1,6 +1,6 @@
 # Automatic backup and sync
 
-How the training of a person gets from one phone to a server and to their other phones. In the app it is called "Automatic backup" (`docs/DESIGN.md` 9.9). It is a **trial**: off at first, and the page says so.
+How the training of a person gets from one phone to a server or a cloud folder and to their other phones. In the app it is called "Automatic backup" (`docs/DESIGN.md` 9.9). It is a **trial**: off at first, and the page says so.
 
 - [1. In short](#1-in-short)
 - [2. What lies in the place](#2-what-lies-in-the-place)
@@ -31,7 +31,7 @@ How the training of a person gets from one phone to a server and to their other 
 
 ## 2. What lies in the place
 
-A folder "Zenith" below the chosen address.
+One folder in a place that the person chooses.
 
 | File | What |
 |---|---|
@@ -44,7 +44,23 @@ A folder "Zenith" below the chosen address.
 - **A part** is a key, a stamp and a value: `set:<id>`. A deleted thing stays as an empty part, so it does not come back. Fields and kinds that this version does not know are kept and passed on.
 - **A stamp** is a time, a counter and the phone (hybrid logical clock). A phone whose clock is behind still writes later stamps than all it has seen.
 - **Old files:** each phone thins only its own, and only after a newer one was read back in the same run. All of the last 7 days stay, then one a day for 30 days, one a month for 2 years, and always the last 10. A day is one on which the phone sent something, so a wrong clock deletes nothing.
-- **WebDAV** is the only place so far. `Place` has four calls, `FolderPlace` in `lib/dev/` is one for trying.
+
+`Place` has four calls: list, read, write and delete. Nothing is asked of times, versions or locks.
+
+| Place | Where | Reached with |
+|---|---|---|
+| WebDAV server | A folder "Zenith" below the address | Name and password |
+| Picked folder, iPhone only | The folder itself, in iCloud Drive or another app of Files | A bookmark of the system |
+
+`FolderPlace` in `lib/dev/` is one for trying.
+
+**A picked folder** needs no entitlement and no paid account ([access to directories](https://developer.apple.com/documentation/uikit/providing-access-to-directories)). What the iPhone shows of it can be behind: a folder that was not downloaded can look empty, and after a change of the account another one can have its place. So:
+
+- The folder has a **mark**, the file `place.<id>.zen`, and every phone keeps its id with the bookmark. Without the mark the folder is "not the one from before", never empty.
+- The first phone leaves the mark while the person sets it up. It counts once iCloud says that it was uploaded, and then the folder is looked at again. So an empty folder is only believed while the way to iCloud works in both directions.
+- Without a network a cloud folder gives no answer at all, though the iPhone could show what it remembers.
+- A file is read in coordination with the system, which downloads it first ([files without their content](https://developer.apple.com/documentation/technotes/tn3150-getting-ready-for-data-less-files)). After 2 minutes that counts as no connection. A listed file that cannot be had is never gone.
+- A new file counts as saved once iCloud has it. After 2 minutes, or if there is no room, it is taken away again and the page says why.
 
 ## 3. One run
 
@@ -78,7 +94,8 @@ Step 5 waits while a page, a sheet or the keyboard is open. The rest does not.
 
 ## 5. Setting up, joining, turning off
 
-- **Address:** https only. `http://` only for an address in the own network, after a question that says what others can see. Redirects only within the same server.
+- **The place** is the first question, if the phone knows more than one. While it is on, another place takes everything only after a question, and never if other data is there.
+- **Address of a server:** https only. `http://` only for an address in the own network, after a question that says what others can see. Redirects only within the same server.
 - **Empty folder:** the phone starts a book. "Protect with a password" is offered.
 - **Data is there:** the phone joins it. First a sheet says how many workouts come, what goes to the server, what is not the same on both (there the server counts), and that a copy is kept. If anything changed on the phone meanwhile, it asks again.
   - What the phone had goes to the place first, as a `before.` file.
@@ -107,7 +124,7 @@ A mistake must not empty all phones. If within 24 hours more than 10 workouts, 1
 - **After a new password** the older files still open with the old one, until they are thinned. The key of the book stays the same. The app has no page to change it yet.
 - **Password and recovery key lost:** nobody can open the files. The phones that are on still hold the key.
 - **What the server sees:** that it is Zenith, the number of phones, when they save, and sizes.
-- **Login, key and id** are in the keychain of the iPhone, only for this device, and on Android in a file outside of backups, encrypted with a key of the Keystore. Never in the database, a backup, a log or the text of an error.
+- **Login, bookmark, key and id** are in the keychain of the iPhone, only for this device, and on Android in a file outside of backups, encrypted with a key of the Keystore. Never in the database, a backup, a log or the text of an error.
 
 ## 8. Beside the app
 
@@ -265,6 +282,21 @@ Each rule was switched off in the code, one at a time, and the named test failed
 | Names out of a list are never followed elsewhere | `services/sync/webdav_listing` | names that lead elsewhere are left out |
 | A page to sign in is not a file | `services/sync/webdav_place` | a page to sign in, said to be fine |
 
+### A picked folder
+
+| Rule | File | Test |
+|---|---|---|
+| Without its mark it is another folder, or not here yet, and never empty | `services/sync/phone_folder_place` | a folder without its mark never looks empty |
+| One that is behind is not taken for a new one | `services/sync/phone_folder_place` | a folder that is behind is not taken for a new one |
+| An account that is full or signed out shows before anything is set up | `services/sync/phone_folder_place` | a mark that does not arrive makes no place |
+| A file that is not downloaded is there | `services/sync/phone_folder_place` | a file that is not downloaded is there, without a size |
+| Without a network nothing is set up | `data/auto_backup_setup` | a phone without a network finds no empty folder |
+| Another account stops it, and nothing is sent there | `data/auto_backup_setup` | another account stops it, and nothing is sent there |
+| What has not arrived is not sent again | `data/auto_backup_setup` | files that have not arrived are not sent again |
+| A full cloud loses nothing | `data/auto_backup_setup` | a full or signed out cloud loses nothing |
+
+What the iPhone itself does is tested in `ios/RunnerTests/PhoneFolderTests.swift`: no answer without a network, placeholders of older systems, a file that does not arrive, and what each error of the system means.
+
 ### Beside the app
 
 | Rule | File | Test |
@@ -307,6 +339,13 @@ Known, and left like this in the trial.
 - Pictures, `before.` files and files under an earlier id are never deleted there.
 - Pictures are sent after the training. If the app is closed in between, they follow with the next run.
 - Only a real server certificate is accepted, none that a NAS made for itself.
+
+**A picked folder**
+- iCloud alone decides when it uploads. If it takes longer than 2 minutes, such as in Low Power Mode or without Wi-Fi, the page says "No connection to the folder" and it is tried again.
+- Two phones that set it up in the same minute, before iCloud told one of the other, start two books in one folder. Nothing is lost: both say that there is other data, and one can be turned off and join.
+- What other apps of Files say about their files is not known. One that says nothing within 10 seconds is believed.
+- In Files the person can rename, move or delete the files. A deleted one is sent again, a renamed one is ignored.
+- Deleted files stay in "Recently Deleted" of iCloud Drive for a while and take room.
 
 **The phone**
 - It does not run while the app is closed. A workout that is finished without a network is sent when Zenith is opened again. After leaving the app an iPhone gives it about five seconds.
@@ -355,10 +394,17 @@ Measured on 31 December 2026 in the Android emulator on a Mac, in release mode. 
 | The app stood still for at most | 9 ms | 21 ms |
 | Size of a file | 119 KB | 1,158 KB |
 
+**A picked folder** without an Apple account, in the iPhone simulator: Automatic backup, "Set up", "iCloud Drive or another folder", then "On My iPhone" on the first page of Files ("Browse"), the button for a new folder, open it and "Open". The page then says that the folder seems to be on this phone only.
+
+- Two phones: a simulator has only its own "On My iPhone". Set it up, note the files, delete the app, install it again and choose the same folder: it finds the data and joins it.
+- Another folder in its place: delete the folder in Files and make one with the same name. "Save now" says that it is not the folder from before.
+- Files that have not arrived: rename `place.….zen` in Files. The same sentence comes, and no file is sent again.
+- The downloads of iCloud, a full account and signing out need a real iPhone.
+
 **The page without a server:** `lib/main_sample.dart` has an automatic backup that only looks like one.
 
 ## 12. Later
 
-Not built: Google Drive, a folder on the phone, sending while the app is closed, a new password in the app, taking a phone out, deleting old pictures, getting the data on the first page of a new phone, and an own server.
+Not built: Google Drive, a picked folder on Android, sending while the app is closed, a new password in the app, taking a phone out, deleting old pictures, getting the data on the first page of a new phone, and an own server.
 
 Google Drive and an own server fit without another format, as both can keep files under a name. An own server could also exchange the parts since a stamp, for data without a password. Ids are random and say nothing about a person, so data of several people can be in one place. What is shared with others should be copies of single workouts, and never the book.

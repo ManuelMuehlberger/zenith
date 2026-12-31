@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logging/logging.dart';
 import 'package:zenith/services/sync/sync_worker.dart';
 import 'package:zenith/services/sync/worker_database.dart';
 
+import 'fake_folders.dart';
 import 'sync_phones.dart';
 import 'sync_world.dart';
 import 'worker_harness.dart';
@@ -47,6 +49,21 @@ Future<(bool, bool)> _look(WorkerTools tools) async {
   return (before, tools.around.mayShow());
 }
 
+Future<List<String>> _useFolder(WorkerTools tools) async {
+  const bookmark = 'bookmark 1';
+  final folder = await Directory.systemTemp.createTemp('worker');
+  final path = '${folder.path}/file';
+  await File(path).writeAsBytes([1]);
+  await tools.folders.write(bookmark, 'a.zen', path);
+  final listing = await tools.folders.list(bookmark);
+  await tools.folders.read(bookmark, 'a.zen', path);
+  await tools.folders.delete(bookmark, 'a.zen');
+  await folder.delete(recursive: true);
+  return [for (final file in listing.files) file.name];
+}
+
+Future<void> _pick(WorkerTools tools) => tools.folders.pick();
+
 /// Each isolate has its own.
 abstract final class Isolates {
   static var count = 0;
@@ -77,6 +94,21 @@ void main() {
     addTearDown(heard.cancel);
     await worker.run(_log);
     expect(log, ['from the worker']);
+  });
+
+  test('the folders of the phone stay with the app', () async {
+    final cloud = Directory('${lab.folder.path}/cloud')..createSync();
+    final folders = FakeFolders(cloud);
+    final phone = await SyncWorld(lab, 1).phone('a');
+    final worker = workerOf(phone, folders: folders);
+    expect(await worker.run(_useFolder), ['a.zen']);
+    expect(folders.calls, [
+      'write a.zen',
+      'list',
+      'read a.zen',
+      'delete a.zen',
+    ]);
+    await expectLater(worker.run(_pick), throwsUnsupportedError);
   });
 
   test('one that breaks ends the work, and the next one runs', () async {

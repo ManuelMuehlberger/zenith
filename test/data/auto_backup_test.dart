@@ -272,7 +272,7 @@ void main() {
     await apps.backup.turnOff();
     expect(apps.backup.state, AutoBackupState.off);
     expect(apps.backup.remembers, isTrue);
-    expect(apps.backup.server, isNull);
+    expect(apps.backup.placeName, isNull);
     expect(apps.one.secrets.values, isEmpty);
     expect(apps.planned, isEmpty);
 
@@ -322,7 +322,7 @@ void main() {
       expect(apps.backup.state, AutoBackupState.off);
       await apps.backup.look();
       expect(apps.backup.state, AutoBackupState.replaced);
-      expect(apps.backup.server, 'cloud.example');
+      expect(apps.backup.placeName, 'cloud.example');
 
       final setUp = apps.backup.setUp();
       final answer = await setUp.connectAgain() as ServerReached;

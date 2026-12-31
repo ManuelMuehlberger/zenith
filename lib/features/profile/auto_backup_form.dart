@@ -97,7 +97,7 @@ Future<ServerReached?> showServerSheet(
 }) {
   final before = steps.before;
   final typed = _Typed([before?.address ?? '', before?.name ?? '', '']);
-  if (issue != null) typed.problem = _problem(issue);
+  if (issue != null) typed.problem = choiceProblem(issue, BackupPlace.server);
 
   Future<ServerReached?> connect({bool isNearFine = false}) async {
     final [address, name, password] = typed.texts;
@@ -111,7 +111,7 @@ Future<ServerReached?> showServerSheet(
       case ServerReached():
         return answer;
       case ServerFailed(:final issue):
-        typed.say(_problem(issue));
+        typed.say(choiceProblem(issue, BackupPlace.server));
       case AddressUnreadable():
         typed.say('This is not the address of a folder.');
       case AddressNotSafe():
@@ -162,14 +162,6 @@ Future<ServerReached?> showServerSheet(
   );
 }
 
-String _problem(AutoBackupIssue issue) => switch (issue) {
-  // What it says elsewhere is about data that was saved before.
-  AutoBackupIssue.strange ||
-  AutoBackupIssue.notSafe ||
-  AutoBackupIssue.unsupported => '${issueTitle(issue)}. ${issueText(issue)}',
-  _ => '${issueTitle(issue)}.',
-};
-
 /// Asks for a new password twice, and locks the data with it. Returns the
 /// recovery key, or null if the person gives up.
 Future<String?> showNewPasswordSheet(
@@ -184,7 +176,7 @@ Future<String?> showNewPasswordSheet(
     builder: (_) => _Fields(
       typed,
       text:
-          'Not the one of the server. You need it on every new phone. It '
+          'A new one, only for this. You need it on every new phone. It '
           "can't be changed for now.",
       const [
         (label: 'New password', hint: null, input: ZFieldInput.secret),
@@ -217,13 +209,14 @@ Future<String?> showNewPasswordSheet(
 Future<bool?> showUnlockSheet(
   BuildContext context,
   AutoBackupSetup steps,
-  FoundData data,
-) {
+  FoundData data, {
+  required BackupPlace place,
+}) {
   final typed = _Typed(['']);
   Future<bool?> open() async {
     final end = await steps.unlock(data, typed.texts.single);
     if (end == UnlockEnd.open) return true;
-    typed.say(unlockText(end, steps.issue));
+    typed.say(unlockText(end, steps.issue, place));
     return null;
   }
 

@@ -1,11 +1,23 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../../domain/auto_backup.dart';
 import '../secret_store.dart';
 import 'sync_engine.dart';
 
-// policy: allow-public-api what a person typed to reach a place.
-typedef SyncLogin = ({String address, String name, String password});
+/// How a place is reached. What the texts are depends on the place:
+///
+/// | | address | name | password |
+/// |---|---|---|---|
+/// | server | as typed | as typed | as typed |
+/// | folder | its mark, see `PhoneFolderPlace` | its name | its bookmark |
+// policy: allow-public-api what a person typed or chose to reach a place.
+typedef SyncLogin = ({
+  BackupPlace place,
+  String address,
+  String name,
+  String password,
+});
 
 /// What the sync keeps outside of the database, where only the phone itself can
 /// read it.
@@ -41,19 +53,41 @@ final class SyncSecrets implements SyncIdentity {
   Future<SyncLogin?> login() async => switch (await _store.read(_login)) {
     null => null,
     final text => switch (jsonDecode(text)) {
-      [final String address, final String name, final String password] => (
-        address: address,
-        name: name,
-        password: password,
-      ),
+      [
+        final String place,
+        final String address,
+        final String name,
+        final String password,
+      ] =>
+        switch (BackupPlace.values.asNameMap()[place]) {
+          null => null,
+          final place => (
+            place: place,
+            address: address,
+            name: name,
+            password: password,
+          ),
+        },
       _ => null,
     },
   };
 
   Future<void> keepLogin(SyncLogin login) => _store.write(
     _login,
-    jsonEncode([login.address, login.name, login.password]),
+    jsonEncode([login.place.name, login.address, login.name, login.password]),
   );
+
+  /// The phone or a server gave another [password] for the same [login]. One
+  /// that is not kept, or not any more, stays like that.
+  Future<void> renew(SyncLogin login, String password) async {
+    if (await this.login() != login) return;
+    await keepLogin((
+      place: login.place,
+      address: login.address,
+      name: login.name,
+      password: password,
+    ));
+  }
 
   /// Keeps what a person typed again. A phone that can no longer open what it
   /// kept begins anew, and then takes another id with the next run.

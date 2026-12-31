@@ -10,6 +10,7 @@
 		0DA7CA8E45917A1D0DF71A6E /* LockCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBD59ECA96EF09C7B2C0F44C /* LockCard.swift */; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		331C808B294A63AB00263BE5 /* LiveStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* LiveStateTests.swift */; };
+		A7C0DE0000000000000000EE /* PhoneFolderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C0DE0000000000000000EF /* PhoneFolderTests.swift */; };
 		3445827B16E0BA2F2D9A4357 /* LiveCard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5D9294325F2D915EB8CE4F9B /* LiveCard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
 		3CDF0BA298F11D87B7E71808 /* WorkoutAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 074161B077A728414EF5B091 /* WorkoutAttributes.swift */; };
@@ -27,6 +28,8 @@
 		9A78CAE0F89A6FD75F561AE9 /* LiveState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 125774A697D8F9E7A1298B12 /* LiveState.swift */; };
 		A7C0DE0000000000000000B1 /* HealthBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C0DE0000000000000000A1 /* HealthBridge.swift */; };
 		A7C0DE0000000000000000BE /* SecretBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C0DE0000000000000000AE /* SecretBridge.swift */; };
+		A7C0DE0000000000000000CE /* FolderBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C0DE0000000000000000CF /* FolderBridge.swift */; };
+		A7C0DE0000000000000000DE /* PhoneFolder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C0DE0000000000000000DF /* PhoneFolder.swift */; };
 		A7C0DE0000000000000000B3 /* RestSound.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C0DE0000000000000000A3 /* RestSound.swift */; };
 		A7C0DE0000000000000000B2 /* rest_end.wav in Resources */ = {isa = PBXBuildFile; fileRef = A7C0DE0000000000000000A4 /* rest_end.wav */; };
 		BA91157E74F8A7FB2E0DA5DF /* LiveBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD45BC18239C3FACE8C9299C /* LiveBridge.swift */; };
@@ -89,6 +92,7 @@
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
 		2B039BAB14C029B9708360B8 /* Zenith.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = Zenith.entitlements; sourceTree = "<group>"; };
 		331C807B294A618700263BE5 /* LiveStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveStateTests.swift; sourceTree = "<group>"; };
+		A7C0DE0000000000000000EF /* PhoneFolderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneFolderTests.swift; sourceTree = "<group>"; };
 		331C8081294A63A400263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
 		446077BE4D94096FBD0D393A /* LiveIntent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveIntent.swift; sourceTree = "<group>"; };
@@ -121,6 +125,8 @@
 		FBD59ECA96EF09C7B2C0F44C /* LockCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LockCard.swift; sourceTree = "<group>"; };
 		A7C0DE0000000000000000A1 /* HealthBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HealthBridge.swift; sourceTree = "<group>"; };
 		A7C0DE0000000000000000AE /* SecretBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SecretBridge.swift; sourceTree = "<group>"; };
+		A7C0DE0000000000000000CF /* FolderBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FolderBridge.swift; sourceTree = "<group>"; };
+		A7C0DE0000000000000000DF /* PhoneFolder.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhoneFolder.swift; sourceTree = "<group>"; };
 		A7C0DE0000000000000000A3 /* RestSound.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RestSound.swift; sourceTree = "<group>"; };
 		A7C0DE0000000000000000A4 /* rest_end.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = rest_end.wav; sourceTree = "<group>"; };
 		A7C0DE0000000000000000A2 /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
@@ -159,6 +165,7 @@
 			isa = PBXGroup;
 			children = (
 				331C807B294A618700263BE5 /* LiveStateTests.swift */,
+				A7C0DE0000000000000000EF /* PhoneFolderTests.swift */,
 			);
 			path = RunnerTests;
 			sourceTree = "<group>";
@@ -261,6 +268,8 @@
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 				A7C0DE0000000000000000A1 /* HealthBridge.swift */,
 				A7C0DE0000000000000000AE /* SecretBridge.swift */,
+				A7C0DE0000000000000000CF /* FolderBridge.swift */,
+				A7C0DE0000000000000000DF /* PhoneFolder.swift */,
 				A7C0DE0000000000000000A4 /* rest_end.wav */,
 				A7C0DE0000000000000000A3 /* RestSound.swift */,
 				A7C0DE0000000000000000A2 /* Runner.entitlements */,
@@ -498,6 +507,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				331C808B294A63AB00263BE5 /* LiveStateTests.swift in Sources */,
+				A7C0DE0000000000000000EE /* PhoneFolderTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -509,6 +519,8 @@
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				A7C0DE0000000000000000B1 /* HealthBridge.swift in Sources */,
 				A7C0DE0000000000000000BE /* SecretBridge.swift in Sources */,
+				A7C0DE0000000000000000CE /* FolderBridge.swift in Sources */,
+				A7C0DE0000000000000000DE /* PhoneFolder.swift in Sources */,
 				A7C0DE0000000000000000B3 /* RestSound.swift in Sources */,
 				BA91157E74F8A7FB2E0DA5DF /* LiveBridge.swift in Sources */,
 				4B6AB2576659180A184491B5 /* LiveCenter.swift in Sources */,

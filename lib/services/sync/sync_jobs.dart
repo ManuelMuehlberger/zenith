@@ -1,12 +1,16 @@
 import 'dart:typed_data';
 
+import '../../domain/auto_backup.dart';
 import 'book_lock.dart';
 import 'brake.dart';
 import 'crypt.dart';
 import 'earlier_days.dart';
 import 'new_id.dart';
+import 'phone_folder_place.dart';
+import 'phone_folders.dart';
 import 'recovery_key.dart';
 import 'sync_engine.dart';
+import 'sync_secrets.dart';
 import 'sync_setup.dart';
 import 'sync_worker.dart';
 import 'unlock.dart';
@@ -22,32 +26,64 @@ typedef OpenedBook = ({Uint8List key, BookLock lock});
 /// there, so it holds its own parameters and nothing else.
 // policy: allow-public-api the steps of setting up.
 abstract final class SyncJobs {
-  /// Null if the address cannot be used.
-  static PlaceMaker? webDav(String address, String name, String password) =>
-      WebDavAddress.parse(address).address == null
-      ? null
-      : _webDav(address, name, password);
+  /// The place that a [login] leads to. Null if its address cannot be used.
+  static PlaceMaker? placeOf(SyncLogin login) => switch (login.place) {
+    BackupPlace.server =>
+      WebDavAddress.parse(login.address).address == null
+          ? null
+          : _webDav(login.address, login.name, login.password),
+    BackupPlace.folder => _folder(login),
+  };
 
   static PlaceMaker _webDav(String address, String name, String password) =>
-      () => WebDavPlace(
+      (_) => WebDavPlace(
         WebDavAddress.parse(address).address!,
         name: name,
         password: password,
       );
 
+  static PlaceMaker _folder(SyncLogin login) =>
+      (tools) => _openFolder(login, tools);
+
+  static PhoneFolderPlace _openFolder(SyncLogin login, WorkerTools tools) =>
+      PhoneFolderPlace(
+        tools.folders,
+        login.password,
+        mark: PhoneFolderPlace.markIn(login.address),
+        onRenewed: (bookmark) => tools.secrets.renew(login, bookmark),
+      );
+
+  /// Gives a folder that was just picked its mark, and returns how it is
+  /// reached from then on.
+  static SyncWork<SyncLogin> markFolder(PickedFolder picked) => (tools) async {
+    final SyncLogin login = (
+      place: BackupPlace.folder,
+      address: '',
+      name: picked.name,
+      password: picked.bookmark,
+    );
+    final address = await _openFolder(login, tools).leaveMark();
+    return (
+      place: login.place,
+      address: address,
+      name: login.name,
+      password: login.password,
+    );
+  };
+
   static SyncWork<List<FoundBook>> look(PlaceMaker place) =>
-      (tools) => SyncSetup(place(), tools.around).look();
+      (tools) => SyncSetup(place(tools), tools.around).look();
 
   /// [typed] is the password or the recovery key.
   static SyncWork<({OpenedBook? opened, UnlockProblem? problem})> unlock(
     PlaceMaker place,
     String book,
     String typed,
-  ) => (_) async {
+  ) => (tools) async {
     final crypt = Crypt();
     final recovery = RecoveryKey.parse(typed);
     final (:key, :lock, :problem) = await unlockBook(
-      place(),
+      place(tools),
       book: book,
       crypt: crypt,
       open: (lock) async =>
@@ -67,9 +103,9 @@ abstract final class SyncJobs {
     PlaceMaker place,
     String book,
     Uint8List key,
-  ) => (_) async {
+  ) => (tools) async {
     final found = await unlockBook(
-      place(),
+      place(tools),
       book: book,
       crypt: Crypt(),
       open: (_) async => key,
@@ -110,8 +146,10 @@ abstract final class SyncJobs {
     String book,
     OpenedBook? opened,
   ) =>
-      (tools) =>
-          SyncSetup(place(), tools.around).offer(book, seal: _sealOf(opened));
+      (tools) => SyncSetup(
+        place(tools),
+        tools.around,
+      ).offer(book, seal: _sealOf(opened));
 
   static SyncWork<JoinResult> join(
     PlaceMaker place,
@@ -121,7 +159,7 @@ abstract final class SyncJobs {
     BrakeAnswer? answer,
   ) =>
       (tools) => SyncSetup(
-        place(),
+        place(tools),
         tools.around,
       ).join(offer, way: way, asked: asked, answer: answer);
 
@@ -130,8 +168,10 @@ abstract final class SyncJobs {
     String book,
     OpenedBook? opened,
   ) =>
-      (tools) =>
-          SyncSetup(place(), tools.around).goOn(book, seal: _sealOf(opened));
+      (tools) => SyncSetup(
+        place(tools),
+        tools.around,
+      ).goOn(book, seal: _sealOf(opened));
 
   static BookSeal? _sealOf(OpenedBook? opened) =>
       opened == null ? null : BookSeal(Crypt(), opened.key, opened.lock);
@@ -140,7 +180,7 @@ abstract final class SyncJobs {
   static Future<void> note(WorkerTools tools) => SyncEngine.note(tools.around);
 
   static SyncWork<List<EarlierDay>> days(PlaceMaker place) =>
-      (tools) => EarlierDays(place(), tools.around).list();
+      (tools) => EarlierDays(place(tools), tools.around).list();
 
   /// Makes the copy of the data at [path] one of [day].
   static SyncWork<void> writeDay(
@@ -151,6 +191,6 @@ abstract final class SyncJobs {
     BookLock? lock,
   ) => (tools) async {
     final seal = lock == null ? null : await tools.around.seal(book, lock);
-    await EarlierDays(place(), tools.around).write(day, path, seal: seal);
+    await EarlierDays(place(tools), tools.around).write(day, path, seal: seal);
   };
 }

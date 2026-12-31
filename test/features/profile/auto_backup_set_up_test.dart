@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/dev/sample_auto_backup.dart';
 import 'package:zenith/domain/auto_backup.dart';
 import 'package:zenith/domain/backup_contents.dart';
 
@@ -197,13 +198,86 @@ void main() {
     expect(backup.state, AutoBackupState.off);
   });
 
+  group('with more than one place', () {
+    Future<SampleAutoBackup> pump(WidgetTester tester) => pumpAutoBackup(
+      tester,
+      having: (backup) =>
+          backup.places = [BackupPlace.folder, BackupPlace.server],
+    );
+
+    testWidgets('the first question is where to save', (tester) async {
+      final backup = await pump(tester);
+      await press(tester, 'Set up');
+      expect(find.text('Where to save?'), findsOneWidget);
+      expect(find.text('Address'), findsNothing);
+      await press(tester, 'Your own server');
+      await type(tester, ['cloud.example', 'sam', 'pass']);
+      await press(tester, 'Connect');
+      expect(find.text('Protect your data?'), findsOneWidget);
+      await press(tester, 'Cancel');
+
+      await press(tester, 'Set up');
+      await press(tester, 'iCloud Drive or another folder');
+      expect(find.text('Nothing is saved there yet'), findsOneWidget);
+      await press(tester, 'Cancel');
+      expect(backup.calls.last, 'choose folder');
+      await press(tester, 'Set up');
+      await press(tester, 'iCloud Drive or another folder');
+      await press(tester, 'Start here');
+      await press(tester, 'Without a password');
+      expect(backup.calls.last, 'begin');
+      expect(find.text('Folder'), findsOneWidget);
+      expect(find.text('Backups'), findsOneWidget);
+      await passNote(tester);
+    });
+
+    testWidgets('it asks until a place can be used', (tester) async {
+      final backup = await pump(tester);
+      backup.isPicked = false;
+      await press(tester, 'Set up');
+      await press(tester, 'iCloud Drive or another folder');
+      expect(find.text('Where to save?'), findsOneWidget);
+      backup
+        ..isPicked = true
+        ..answered = const ServerFailed(AutoBackupIssue.offline);
+      await press(tester, 'iCloud Drive or another folder');
+      expect(find.text('No connection to the folder.'), findsOneWidget);
+      backup
+        ..answered = ServerReached([found()])
+        ..preview = samplePreview;
+      await press(tester, 'iCloud Drive or another folder');
+      expect(find.textContaining('go to the folder.'), findsOneWidget);
+      await press(tester, 'Put together');
+      expect(backup.place, BackupPlace.folder);
+      await passNote(tester);
+    });
+  });
+
   group('while it is on', () {
-    testWidgets('the login can be entered again', (tester) async {
+    testWidgets('only the password of the data can be missing', (tester) async {
       final backup = await pumpAutoBackup(
         tester,
         having: (backup) {
           on(backup);
           backup.issue = AutoBackupIssue.locked;
+        },
+      );
+      backup.answered = ServerReached([
+        found(needsPassword: true, isKnown: true),
+      ]);
+      await press(tester, 'Enter it again');
+      await type(tester, ['correct horse']);
+      await press(tester, 'Open');
+      expect(backup.calls, ['connectAgain', 'unlock theirs', 'keep']);
+      await passNote(tester);
+    });
+
+    testWidgets('the login can be entered again', (tester) async {
+      final backup = await pumpAutoBackup(
+        tester,
+        having: (backup) {
+          on(backup);
+          backup.issue = AutoBackupIssue.refused;
         },
       );
       backup.answered = ServerReached([
@@ -228,13 +302,20 @@ void main() {
       await press(tester, 'Server');
       await type(tester, ['b.example', 'sam', 'pass']);
       await press(tester, 'Connect');
-      expect(find.text('There is other data on this server'), findsOneWidget);
+      expect(find.text('There is other data on the server'), findsOneWidget);
       await press(tester, 'Done');
 
       backup.answered = const ServerReached([]);
       await press(tester, 'Server');
       await type(tester, ['b.example', 'sam', 'pass']);
       await press(tester, 'Connect');
+      expect(find.text('Nothing is saved there yet'), findsOneWidget);
+      await press(tester, 'Cancel');
+      expect(backup.calls.last, startsWith('connect'));
+      await press(tester, 'Server');
+      await type(tester, ['b.example', 'sam', 'pass']);
+      await press(tester, 'Connect');
+      await press(tester, 'Save there');
       expect(backup.calls.last, 'keep');
       await passNote(tester);
     });

@@ -12,6 +12,16 @@ enum AutoBackupState {
   replaced,
 }
 
+/// The kinds of places that it can save in.
+// policy: allow-public-api what a person chooses first.
+enum BackupPlace {
+  /// A WebDAV server.
+  server,
+
+  /// A folder that the iPhone keeps in a cloud, such as iCloud Drive.
+  folder,
+}
+
 /// Why nothing can be saved, or not all of it be shown.
 // policy: allow-public-api what the page of the automatic backup shows.
 enum AutoBackupIssue {
@@ -20,7 +30,7 @@ enum AutoBackupIssue {
   offline,
   full,
 
-  /// The folder on the server is gone.
+  /// The folder is gone, or is another one than before.
   gone,
 
   /// The server cannot prove who it is.
@@ -33,7 +43,8 @@ enum AutoBackupIssue {
   notShown,
   failed,
 
-  /// Wrong name or password. Nothing is tried before the person did something.
+  /// Wrong name or password, or the right to open the folder was taken away.
+  /// Nothing is tried before the person did something.
   refused,
 
   /// The server wants the password in a way that Zenith does not know.
@@ -73,7 +84,7 @@ class MuchDeleted {
 // policy: allow-public-api a line in the list of phones.
 typedef SavingPhone = ({String name, DateTime? savedAt, bool isThis});
 
-/// Data that lies on a server.
+/// Data that lies in a place.
 // policy: allow-public-api what a person can join.
 typedef FoundData = ({
   String id,
@@ -87,7 +98,7 @@ typedef FoundData = ({
   bool isKnown,
 });
 
-/// What a look at a server came to.
+/// What a look at a place came to.
 // policy: allow-public-api the first step of setting up.
 sealed class ServerAnswer {
   const ServerAnswer();

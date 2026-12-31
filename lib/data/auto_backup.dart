@@ -14,6 +14,8 @@ import '../services/sync/earlier_days.dart';
 import '../services/sync/file_name.dart';
 import '../services/sync/new_id.dart';
 import '../services/sync/phone_book.dart';
+import '../services/sync/phone_folder_place.dart';
+import '../services/sync/phone_folders.dart';
 import '../services/sync/place.dart';
 import '../services/sync/safety_copies.dart';
 import '../services/sync/sync_engine.dart';
@@ -63,10 +65,9 @@ final class AutoBackupNeeds {
   final Future<void> Function(String path) goBackTo;
 }
 
-/// How a place is reached with what a person typed. Null if it cannot be.
+/// The place that a login leads to. Null if it leads nowhere.
 // policy: allow-public-api replaced in a test.
-typedef PlaceOf =
-    PlaceMaker? Function(String address, String name, String password);
+typedef PlaceOf = PlaceMaker? Function(SyncLogin login);
 
 /// Runs the sync at the right moments and tells how it is going. Before a person
 /// has set it up it does nothing at all: it only looks whether there is a table.
@@ -76,16 +77,22 @@ class StoredAutoBackup extends ChangeNotifier implements AutoBackupStore {
     this.needs, {
     this.now = DateTime.now,
     SecretStore secrets = const SecretStoreService(),
-    this.placeOf = SyncJobs.webDav,
+    this.placeOf = SyncJobs.placeOf,
+    PhoneFolders? folders,
     this.isApart = true,
     this.hardness = const Hardness(),
-  }) : _kept = secrets;
+  }) : _kept = secrets,
+       folders =
+           folders ?? (Platform.isIOS ? const PhoneFoldersService() : null);
 
   final AutoBackupNeeds needs;
   final Clock now;
   final PlaceOf placeOf;
   final bool isApart;
   final Hardness hardness;
+
+  /// Null on a phone where no folder can be picked for good.
+  final PhoneFolders? folders;
   final SecretStore _kept;
   late final SyncSecrets secrets = SyncSecrets(_kept);
   final _logger = Logger('AutoBackup');
@@ -137,18 +144,23 @@ class StoredAutoBackup extends ChangeNotifier implements AutoBackupStore {
   @override
   AutoBackupState get state => _state;
   @override
-  String? get server {
-    final login = _login;
-    if (login == null) return null;
-    return Uri.tryParse(
-      login.address.contains('://')
-          ? login.address
-          : 'https://${login.address}',
-    )?.host;
-  }
+  BackupPlace? get place => _login?.place;
+  @override
+  String? get placeName => switch (_login) {
+    null => null,
+    (place: BackupPlace.server, :final address, name: _, password: _) =>
+      Uri.tryParse(
+        address.contains('://') ? address : 'https://$address',
+      )?.host,
+    final login => login.name,
+  };
 
   @override
   bool get isOpen => _login?.address.startsWith('http://') ?? false;
+  @override
+  bool get isOnlyHere =>
+      place == BackupPlace.folder &&
+      PhoneFolderPlace.isOnlyHere(_login!.address);
   @override
   bool get hasPassword => _values.containsKey(SyncValue.lock);
   @override
@@ -178,7 +190,7 @@ class StoredAutoBackup extends ChangeNotifier implements AutoBackupStore {
   bool get remembers =>
       _state == AutoBackupState.off && _values.containsKey(SyncValue.isOff);
 
-  /// What was typed to reach the server. Null while it is off.
+  /// How the place is reached. Null while it is off.
   SyncLogin? get login => _login;
 
   /// The book of this phone, also while it is off.
@@ -197,6 +209,7 @@ class StoredAutoBackup extends ChangeNotifier implements AutoBackupStore {
       app: '${DatabaseHelper.schemaVersion}',
       documents: File(await DatabaseHelper().databasePath).parent.path,
       onShown: _show,
+      folders: folders ?? const PhoneFoldersService(),
     ),
     isApart: isApart,
   );
@@ -439,9 +452,7 @@ class StoredAutoBackup extends ChangeNotifier implements AutoBackupStore {
 
   Future<PlaceMaker?> _placeNow() async {
     final login = _login = await secrets.login();
-    return login == null
-        ? null
-        : placeOf(login.address, login.name, login.password);
+    return login == null ? null : placeOf(login);
   }
 
   Future<void> _stop(AutoBackupIssue issue) async {

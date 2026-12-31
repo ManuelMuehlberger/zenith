@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/domain/auto_backup.dart';
 import 'package:zenith/services/secret_store.dart';
 import 'package:zenith/services/sync/sync_secrets.dart';
 
@@ -43,6 +44,7 @@ void main() {
     await secrets.keep('writer');
     await secrets.keepBookKey('a', key);
     const login = (
+      place: BackupPlace.server,
       address: 'https://a.example/files/',
       name: 'sam "x"',
       password: 'pass:wörd ',
@@ -60,7 +62,12 @@ void main() {
     final store = _Memory();
     final secrets = SyncSecrets(store);
     final key = Uint8List(32);
-    const login = (address: 'a.example', name: 'sam', password: 'new');
+    const login = (
+      place: BackupPlace.folder,
+      address: 'a',
+      name: 'sam',
+      password: 'new',
+    );
     Future<void> typed() =>
         secrets.keepAgain(book: 'a', login: login, key: key);
     await secrets.keep('writer');
@@ -77,6 +84,31 @@ void main() {
     store.isBroken = true;
     await secrets.forget();
     expect(store.values, isEmpty);
+  });
+
+  test('another password is only kept for the login that is kept', () async {
+    final secrets = SyncSecrets(_Memory());
+    SyncLogin login(String password, {String address = 'a'}) => (
+      place: BackupPlace.folder,
+      address: address,
+      name: 'Backups',
+      password: password,
+    );
+    await secrets.renew(login('1'), '2');
+    expect(await secrets.login(), isNull, reason: 'turned off meanwhile');
+    await secrets.keepLogin(login('1'));
+    await secrets.renew(login('1', address: 'b'), '2');
+    expect(await secrets.login(), login('1'));
+    await secrets.renew(login('1'), '2');
+    expect(await secrets.login(), login('2'));
+  });
+
+  test('a login of a version that is not known is none', () async {
+    final store = _Memory();
+    for (final text in ['["a","b","c"]', '["else","a","b","c"]', '{}']) {
+      store.values['login'] = text;
+      expect(await SyncSecrets(store).login(), isNull);
+    }
   });
 
   test('the key of another book is none', () async {

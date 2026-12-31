@@ -60,11 +60,11 @@ void main() {
     );
     expect(deletedTitle(const MuchDeleted(isHere: false)), 'A lot was deleted');
     expect(
-      deletedText(const MuchDeleted(isHere: true)),
+      deletedText(const MuchDeleted(isHere: true), BackupPlace.server),
       startsWith('On this phone'),
     );
     expect(
-      deletedText(const MuchDeleted(isHere: false)),
+      deletedText(const MuchDeleted(isHere: false), BackupPlace.server),
       startsWith('On another phone'),
     );
   });
@@ -104,7 +104,7 @@ void main() {
       joinTitle(preview, phoneCounts: false),
       '214 workouts come to this phone',
     );
-    expect(joinNotes(preview, phoneCounts: false), [
+    expect(joinNotes(preview, BackupPlace.server, phoneCounts: false), [
       'From this phone 12 workouts, 2 workouts to start, 1 body weight and '
           '3 own exercises go to the server.',
       'Not the same on both: 2 workouts, 1 body weight, the workout to start '
@@ -115,7 +115,7 @@ void main() {
       'The data has no password. Whoever can open the folder can read it.',
     ]);
     expect(joinTitle(preview, phoneCounts: true), 'Use the backup everywhere?');
-    expect(joinNotes(preview, phoneCounts: true), [
+    expect(joinNotes(preview, BackupPlace.server, phoneCounts: true), [
       'The server and all your phones get what this phone has now.',
       '214 workouts are only on the server. They are deleted.',
       'What this phone has now is kept, so you can go back.',
@@ -140,41 +140,90 @@ void main() {
       '1 workout comes to this phone',
     );
     expect(
-      joinNotes(having(goes: 1), phoneCounts: false).first,
+      joinNotes(having(goes: 1), BackupPlace.server, phoneCounts: false).first,
       'From this phone 1 workout goes to the server.',
     );
     expect(
-      joinNotes(having(comes: 1), phoneCounts: true)[1],
+      joinNotes(having(comes: 1), BackupPlace.server, phoneCounts: true)[1],
       '1 workout is only on the server. It is deleted.',
     );
-    expect(joinNotes(having(isEmpty: true), phoneCounts: false), [
-      "1 file on the server can't be read. Something may be missing.",
-    ]);
+    expect(
+      joinNotes(having(isEmpty: true), BackupPlace.server, phoneCounts: false),
+      ["1 file on the server can't be read. Something may be missing."],
+    );
   });
 
-  test('every problem and every end has words', () {
-    for (final issue in AutoBackupIssue.values) {
-      expect(issueTitle(issue), isNotEmpty);
-      expect(issueText(issue), endsWith('.'));
+  test('every problem and every end has words, in every place', () {
+    for (final place in [...BackupPlace.values, null]) {
+      for (final issue in AutoBackupIssue.values) {
+        expect(issueTitle(issue, place), isNot(endsWith('.')));
+        expect(issueText(issue, place), endsWith('.'));
+        expect(againLabel(issue, place), endsWith('again'));
+      }
+      expect(inPlace(place), endsWith(placeWord(place)));
+      expect(placeLabel(place), isNotEmpty);
     }
-    for (final end in JoinEnd.values) {
-      final isSaid = !{
-        JoinEnd.done,
-        JoinEnd.asks,
-        JoinEnd.changed,
-      }.contains(end);
-      expect(endText(end, null) != null, isSaid, reason: end.name);
+    for (final place in BackupPlace.values) {
+      expect(placeChoice(place), isNotEmpty);
+      for (final end in JoinEnd.values) {
+        final isSaid = !{
+          JoinEnd.done,
+          JoinEnd.asks,
+          JoinEnd.changed,
+        }.contains(end);
+        expect(endText(end, null, place) != null, isSaid, reason: end.name);
+      }
+      for (final end in UnlockEnd.values) {
+        expect(unlockText(end, null, place).isEmpty, end == UnlockEnd.open);
+      }
     }
     expect(
-      endText(JoinEnd.server, AutoBackupIssue.full)!.title,
+      endText(JoinEnd.server, AutoBackupIssue.full, BackupPlace.server)!.title,
       'The server is full',
     );
-    for (final end in UnlockEnd.values) {
-      expect(unlockText(end, null).isEmpty, end == UnlockEnd.open);
-    }
     expect(
-      unlockText(UnlockEnd.server, AutoBackupIssue.gone),
+      unlockText(UnlockEnd.server, AutoBackupIssue.gone, BackupPlace.server),
       'The folder on the server is gone.',
+    );
+  });
+
+  test('only a server is spoken of as one', () {
+    const preview = JoinPreview(
+      contents: BackupContents(onlyInBackup: 1, onlyOnPhone: 2, plans: ['A']),
+      differs: DataDifferences(workouts: 2),
+      damaged: 1,
+    );
+    const place = BackupPlace.folder;
+    final texts = [
+      for (final issue in AutoBackupIssue.values) ...[
+        issueTitle(issue, place),
+        issueText(issue, place),
+      ],
+      for (final end in JoinEnd.values) ?endText(end, null, place)?.title,
+      for (final end in UnlockEnd.values) unlockText(end, null, place),
+      for (final phoneCounts in [true, false])
+        ...joinNotes(preview, place, phoneCounts: phoneCounts),
+      deletedText(const MuchDeleted(isHere: true), place),
+      emptyText(place, isMove: true)!,
+      emptyText(place, isMove: false)!,
+    ];
+    expect(texts.where((text) => text.contains('server')), isEmpty);
+    expect(whereSaved(place, 'Backups'), 'in the folder Backups');
+    expect(whereSaved(BackupPlace.server, 'a.example'), 'on a.example');
+  });
+
+  test('what is wrong with a choice says no more than it has to', () {
+    expect(
+      choiceProblem(AutoBackupIssue.refused, BackupPlace.server),
+      'Wrong name or password.',
+    );
+    expect(
+      choiceProblem(AutoBackupIssue.strange, BackupPlace.server),
+      startsWith('This is no WebDAV folder. Something else answers'),
+    );
+    expect(
+      choiceProblem(AutoBackupIssue.offline, BackupPlace.folder),
+      'No connection to the folder.',
     );
   });
 

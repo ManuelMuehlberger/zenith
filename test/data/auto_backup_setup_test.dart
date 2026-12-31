@@ -207,6 +207,144 @@ void main() {
     expect(sets.where((row) => row['actualWeight'] != null), hasLength(12));
   });
 
+  group('in a picked folder', () {
+    Future<ServerAnswer?> choose(AutoBackupSetup setUp) =>
+        setUp.choose(BackupPlace.folder);
+
+    Future<void> beginInFolder() async {
+      final setUp = apps.backup.setUp();
+      expect((await choose(setUp) as ServerReached).data, isEmpty);
+      expect(await setUp.begin(), JoinEnd.done);
+    }
+
+    appTest('two phones have the same', () async {
+      await apps.start(apps.one);
+      expect(apps.backup.setUp().places, [
+        BackupPlace.folder,
+        BackupPlace.server,
+      ]);
+      await apps.train('Push');
+      await beginInFolder();
+      expect(apps.backup.place, BackupPlace.folder);
+      expect(apps.backup.placeName, 'Backups');
+      expect(apps.backup.isOnlyHere, isFalse);
+
+      await apps.start(apps.two);
+      await apps.train('Pull', slug: 'barbell-row');
+      final setUp = apps.backup.setUp();
+      apps.two.folders.isPicked = false;
+      expect(await choose(setUp), isNull);
+      apps.two.folders.isPicked = true;
+      final data = (await choose(setUp) as ServerReached).data.single;
+      await setUp.preview(data);
+      expect(await setUp.join(), JoinEnd.done);
+      expect(apps.workouts, ['Pull', 'Push']);
+
+      await apps.start(apps.one);
+      await apps.backup.saveNow();
+      expect(apps.workouts, ['Pull', 'Push']);
+    });
+
+    appTest('a phone without a network finds no empty folder', () async {
+      await apps.start(apps.one);
+      apps.one.folders.problem = PlaceProblem.offline;
+      final answer = await choose(apps.backup.setUp()) as ServerFailed;
+      expect(answer.issue, AutoBackupIssue.offline);
+      await expectNothing(apps.one);
+      expect(apps.files, isEmpty);
+    });
+
+    appTest('another account stops it, and nothing is sent there', () async {
+      await apps.start(apps.one);
+      await apps.train('Push');
+      await beginInFolder();
+      final files = apps.files;
+
+      // The same folder name in an account with nothing in it.
+      final other = Directory('${apps.sandbox.path}/other')..createSync();
+      apps.one.folders.cloud = other;
+      await apps.workOut(apps.stores.plans.plans.single.id);
+      await apps.backup.saveNow();
+      expect(apps.backup.issue, AutoBackupIssue.gone);
+      expect(other.listSync(), isEmpty);
+      expect(apps.workouts, ['Push', 'Push']);
+
+      // Back in the account from before it goes on, with what was done since.
+      apps.one.folders.cloud = apps.server;
+      await apps.backup.saveNow();
+      expect(apps.backup.issue, isNull);
+      expect(apps.backup.hasUnsaved, isFalse);
+      expect(apps.files, containsAll(files));
+      expect(apps.files, hasLength(files.length + 1));
+    });
+
+    appTest('files that have not arrived are not sent again', () async {
+      await apps.start(apps.one);
+      await apps.train('Push');
+      await beginInFolder();
+      final files = apps.files;
+      apps.one.folders.hidden.addAll(files);
+      await apps.backup.saveNow();
+      expect(apps.backup.issue, AutoBackupIssue.gone);
+      expect(apps.files, files);
+      apps.one.folders
+        ..hidden.clear()
+        ..notDownloaded.addAll(files);
+      await apps.backup.saveNow();
+      expect(apps.backup.issue, isNull);
+      expect(apps.files, files);
+    });
+
+    appTest('a full or signed out cloud loses nothing', () async {
+      await apps.start(apps.one);
+      await apps.train('Push');
+      await beginInFolder();
+      final files = apps.files;
+      for (final (problem, issue) in [
+        (PlaceProblem.full, AutoBackupIssue.full),
+        (PlaceProblem.offline, AutoBackupIssue.offline),
+        (PlaceProblem.refused, AutoBackupIssue.refused),
+      ]) {
+        apps.one.folders.writeProblem = problem;
+        await apps.workOut(apps.stores.plans.plans.single.id);
+        await apps.backup.saveNow();
+        expect(apps.backup.issue, issue);
+        expect(apps.backup.hasUnsaved, isTrue);
+        expect(apps.files, files);
+      }
+      apps.one.folders.writeProblem = null;
+      await apps.backup.saveNow();
+      expect(apps.backup.issue, isNull);
+      expect(apps.backup.hasUnsaved, isFalse);
+    });
+
+    appTest('a new bookmark is kept', () async {
+      await apps.start(apps.one);
+      await beginInFolder();
+      apps.one.folders.isStale = true;
+      await apps.backup.saveNow();
+      expect(apps.one.secrets.values['login'], contains('bookmark 2'));
+      await apps.start(apps.one);
+      await apps.backup.saveNow();
+      expect(apps.backup.issue, isNull);
+    });
+
+    appTest('it can move from a server to a folder', () async {
+      await apps.start(apps.one);
+      await apps.train('Push');
+      await apps.begin();
+      apps.one.folders.cloud = Directory('${apps.sandbox.path}/cloud')
+        ..createSync();
+      final setUp = apps.backup.setUp();
+      expect(setUp.before, isNotNull);
+      expect((await choose(setUp) as ServerReached).data, isEmpty);
+      expect(await setUp.keep(), JoinEnd.done);
+      expect(apps.backup.place, BackupPlace.folder);
+      expect(apps.backup.setUp().before, isNull);
+      expect(apps.one.folders.cloud.listSync(), hasLength(2));
+    });
+  });
+
   test('with a real server and an isolate, and no secret in the log', () async {
     final log = <String>[];
     Logger.root.level = Level.ALL;
@@ -236,7 +374,7 @@ void main() {
     await setUp.protect('correct horse');
     expect(await setUp.begin(), JoinEnd.done);
     expect(apps.backup.isOpen, isTrue);
-    expect(apps.backup.server, '127.0.0.1');
+    expect(apps.backup.placeName, '127.0.0.1');
     expect(server.files, hasLength(1));
 
     await apps.start(apps.two);

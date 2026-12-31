@@ -71,7 +71,7 @@ void main() {
       backup.change(() => backup.issue = issue);
       await tester.pump();
       expect(
-        find.text('Enter it again'),
+        find.textContaining(RegExp(r'^(Enter|Set) it (up )?again$')),
         issue.needsPerson ? findsOneWidget : findsNothing,
       );
       expect(
@@ -80,6 +80,31 @@ void main() {
       );
       expect(find.text('Saved today at 18:00.'), findsOneWidget);
     }
+  });
+
+  testWidgets('a folder that is another one is chosen again', (tester) async {
+    final backup = await pumpAutoBackup(tester, having: on);
+    backup.change(() {
+      backup
+        ..place = BackupPlace.folder
+        ..placeName = 'Backups'
+        ..isOnlyHere = true
+        ..issue = AutoBackupIssue.gone;
+    });
+    await tester.pump();
+    expect(find.text('This is not the folder from before'), findsOneWidget);
+    expect(find.text('Folder'), findsOneWidget);
+    expect(find.text('Backups'), findsOneWidget);
+    expect(find.textContaining('on this phone only'), findsOneWidget);
+    expect(find.text('Save now'), findsNothing);
+    expect(find.textContaining('server'), findsNothing);
+    backup.answered = ServerReached([found(isKnown: true)]);
+    await press(tester, 'Choose it again');
+    expect(find.text('Your own server'), findsNothing, reason: 'one place');
+    await press(tester, 'iCloud Drive or another folder');
+    expect(backup.calls, ['choose folder', 'keep']);
+    expect(backup.issue, isNull);
+    await passNote(tester);
   });
 
   testWidgets('much that was deleted is asked about', (tester) async {
@@ -227,6 +252,7 @@ void main() {
       for (final textScale in [1.0, 2.0]) {
         final backup = await pumpAutoBackup(
           tester,
+          having: (backup) => backup.places = BackupPlace.values,
           size: const Size(320, 640),
           textScale: textScale,
           calm: true,
@@ -240,6 +266,12 @@ void main() {
           await expectAccessibleTargets(tester);
         }
 
+        await press(tester, 'Set up');
+        await check();
+        await press(tester, 'iCloud Drive or another folder');
+        await check();
+        await press(tester, 'Cancel');
+        backup.places = [BackupPlace.server];
         await press(tester, 'Set up');
         await check();
         await type(tester, ['cloud.example', 'sam', 'pass']);

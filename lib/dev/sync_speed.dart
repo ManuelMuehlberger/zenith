@@ -159,7 +159,7 @@ SyncWork<JoinResult> _join(String place, JoinOffer offer) =>
     (tools) => SyncSetup(FolderPlace(place), tools.around).join(offer);
 
 PlaceMaker _placeIn(String path) =>
-    () => FolderPlace(path);
+    (_) => FolderPlace(path);
 
 /// The longest time in which the isolate of the app did nothing else.
 class _Stillness {

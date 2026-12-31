@@ -76,6 +76,7 @@ void main() {
     }) => showJoinSheet(
       context,
       preview,
+      place: BackupPlace.server,
       phoneCounts: phoneCounts,
       isNew: isNew,
       join: () async {
@@ -127,6 +128,7 @@ void main() {
       (context) => showDeletedSheet(
         context,
         const MuchDeleted(isHere: false, workouts: 12),
+        place: BackupPlace.server,
         answer: ({required deletes}) async {
           given.add(deletes);
           return JoinEnd.done;

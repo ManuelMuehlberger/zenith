@@ -54,6 +54,16 @@ void main() {
     await passNote(tester);
   });
 
+  testWidgets('names the place that cannot be reached', (tester) async {
+    final backup = await pumpAutoBackup(tester, having: on);
+    backup
+      ..place = BackupPlace.folder
+      ..saved = null;
+    await press(tester, 'Earlier days');
+    expect(find.text("Couldn't reach the folder"), findsOneWidget);
+    await passNote(tester);
+  });
+
   testWidgets('the list can be left', (tester) async {
     final backup = await pumpAutoBackup(tester, having: on);
     backup.saved = [_day];

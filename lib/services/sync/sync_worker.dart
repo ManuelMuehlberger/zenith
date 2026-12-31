@@ -9,6 +9,7 @@ import '../secret_store.dart';
 import 'book_lock.dart';
 import 'crypt.dart';
 import 'new_id.dart';
+import 'phone_folders.dart';
 import 'safety_copies.dart';
 import 'sync_engine.dart';
 import 'sync_secrets.dart';
@@ -36,6 +37,7 @@ final class WorkerNeeds {
     required this.app,
     this.documents,
     this.onShown,
+    this.folders = const PhoneFoldersService(),
   });
 
   final Future<Database> Function() database;
@@ -50,6 +52,7 @@ final class WorkerNeeds {
   /// The folder of the app, with its pictures.
   final String? documents;
   final Future<void> Function()? onShown;
+  final PhoneFolders folders;
 }
 
 /// Does the work of the sync in an isolate of its own, as reading and packing
@@ -335,6 +338,8 @@ final class WorkerTools {
 
   late final SyncSecrets secrets = SyncSecrets(_AskedSecrets(_ask));
 
+  late final PhoneFolders folders = _AskedFolders(_ask);
+
   late final SyncSurroundings around = SyncSurroundings(
     database: () async => _databaseOf(null, await _path),
     identity: secrets,
@@ -387,6 +392,27 @@ final class _AskedSecrets implements SecretStore {
   Future<void> clear() => _ask(_clearSecrets);
 }
 
+final class _AskedFolders implements PhoneFolders {
+  const _AskedFolders(this._ask);
+  final Future<Object?> Function(_Job job) _ask;
+
+  /// Only the page does that.
+  @override
+  Future<PickedFolder?> pick() => throw UnsupportedError('not in a worker');
+  @override
+  Future<FolderListing> list(String bookmark) async =>
+      (await _ask(_listFolder(bookmark)))! as FolderListing;
+  @override
+  Future<void> read(String bookmark, String name, String to) =>
+      _ask(_readFolder(bookmark, name, to));
+  @override
+  Future<void> write(String bookmark, String name, String from) =>
+      _ask(_writeFolder(bookmark, name, from));
+  @override
+  Future<void> delete(String bookmark, String name) =>
+      _ask(_deleteFolder(bookmark, name));
+}
+
 final class _AskedCopies implements CopyKeeper {
   const _AskedCopies(this._ask);
   final Future<Object?> Function(_Job job) _ask;
@@ -430,6 +456,24 @@ _Job _writeSecret(String name, String? value) =>
     (desk) => desk.needs.secrets.write(name, value);
 
 Future<Object?> _clearSecrets(_Desk desk) => desk.needs.secrets.clear();
+
+_Job _listFolder(String bookmark) =>
+    (desk) => desk.needs.folders.list(bookmark);
+
+_Job _readFolder(String bookmark, String name, String to) => (desk) async {
+  await desk.needs.folders.read(bookmark, name, to);
+  return null;
+};
+
+_Job _writeFolder(String bookmark, String name, String from) => (desk) async {
+  await desk.needs.folders.write(bookmark, name, from);
+  return null;
+};
+
+_Job _deleteFolder(String bookmark, String name) => (desk) async {
+  await desk.needs.folders.delete(bookmark, name);
+  return null;
+};
 
 Future<Object?> _makeCopy(_Desk desk) async => (await desk.copies).make();
 

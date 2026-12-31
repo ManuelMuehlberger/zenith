@@ -5,10 +5,10 @@ import 'sync_worker.dart';
 import 'thinning.dart';
 import 'worker_database.dart';
 
-/// Makes the place in the isolate of a worker. It is sent there, so it may hold
-/// nothing but plain values.
+/// Makes the place in the isolate of a worker, with what it can ask the app for.
+/// It is sent there, so it may hold nothing but plain values.
 // policy: allow-public-api what kind of place it is, and where.
-typedef PlaceMaker = Place Function();
+typedef PlaceMaker = Place Function(WorkerTools tools);
 
 /// A [SyncEngine] that runs beside the app.
 // policy: allow-public-api what the app syncs with.
@@ -49,6 +49,6 @@ SyncWork<SyncReport> _engineRun(
   BrakeAnswer? answer, {
   required bool isByHand,
 }) => (tools) {
-  final engine = SyncEngine(place(), tools.around, keeping: keeping);
+  final engine = SyncEngine(place(tools), tools.around, keeping: keeping);
   return engine.run(asked: asked, answer: answer, isByHand: isByHand);
 };

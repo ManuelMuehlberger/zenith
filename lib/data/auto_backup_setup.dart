@@ -36,9 +36,18 @@ class StoredAutoBackupSetup implements AutoBackupSetup {
 
   @override
   ({String address, String name})? get before => switch (_backup.login) {
-    null => null,
-    final login => (address: login.address, name: login.name),
+    (place: BackupPlace.server, :final address, :final name, password: _) => (
+      address: address,
+      name: name,
+    ),
+    _ => null,
   };
+
+  @override
+  List<BackupPlace> get places => [
+    if (_backup.folders != null) BackupPlace.folder,
+    BackupPlace.server,
+  ];
 
   @override
   AutoBackupIssue? get issue => _issue;
@@ -66,10 +75,33 @@ class StoredAutoBackupSetup implements AutoBackupSetup {
         return const AddressIsOpen();
       default:
         return _lookAt((
+          place: BackupPlace.server,
           address: address.trim(),
           name: name.trim(),
           password: password,
         ));
+    }
+  }
+
+  @override
+  Future<ServerAnswer?> choose(BackupPlace place) async {
+    try {
+      final login = await _choose(place);
+      return login == null ? null : await _lookAt(login);
+    } catch (error) {
+      return _failedOf(error);
+    }
+  }
+
+  Future<SyncLogin?> _choose(BackupPlace place) async {
+    switch (place) {
+      case BackupPlace.server:
+        throw ArgumentError('it is typed');
+      case BackupPlace.folder:
+        final picked = await _backup.folders!.pick();
+        return picked == null
+            ? null
+            : _backup.work(SyncJobs.markFolder(picked));
     }
   }
 
@@ -82,19 +114,22 @@ class StoredAutoBackupSetup implements AutoBackupSetup {
   }
 
   Future<ServerAnswer> _lookAt(SyncLogin login) async {
-    final place = _backup.placeOf(login.address, login.name, login.password);
+    final place = _backup.placeOf(login);
     if (place == null) return const AddressUnreadable();
     try {
       final books = await _backup.work(SyncJobs.look(place));
       _typed = login;
       _place = place;
       return ServerReached([for (final book in books) await _dataOf(book)]);
-    } on PlaceError catch (error) {
-      return ServerFailed(issueOf(error.problem));
     } catch (error) {
-      _logger.severe('Could not look: ${error.runtimeType}');
-      return const ServerFailed(AutoBackupIssue.failed);
+      return _failedOf(error);
     }
+  }
+
+  ServerFailed _failedOf(Object error) {
+    if (error is PlaceError) return ServerFailed(issueOf(error.problem));
+    _logger.severe('Could not look: ${error.runtimeType}');
+    return const ServerFailed(AutoBackupIssue.failed);
   }
 
   Future<FoundData> _dataOf(FoundBook found) async => (

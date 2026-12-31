@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:zenith/dev/folder_place.dart';
 import 'package:zenith/services/secret_store.dart';
+import 'package:zenith/services/sync/phone_folders.dart';
 import 'package:zenith/services/sync/place.dart';
 import 'package:zenith/services/sync/sync_worker.dart';
 import 'package:zenith/services/sync/worker_engine.dart';
@@ -34,7 +35,11 @@ class PhoneSecrets implements SecretStore {
   Future<void> clear() async => _phone.identity.writer = null;
 }
 
-SyncWorker workerOf(SyncedPhone phone, {bool isApart = true}) => SyncWorker(
+SyncWorker workerOf(
+  SyncedPhone phone, {
+  bool isApart = true,
+  PhoneFolders folders = const PhoneFoldersService(),
+}) => SyncWorker(
   () async => WorkerNeeds(
     database: () async => phone.phone.db,
     secrets: PhoneSecrets(phone),
@@ -44,6 +49,7 @@ SyncWorker workerOf(SyncedPhone phone, {bool isApart = true}) => SyncWorker(
     app: phone.app,
     documents: phone.documents.path,
     onShown: () async => await phone.onShown?.call(),
+    folders: folders,
   ),
   isApart: isApart,
 );
@@ -52,11 +58,11 @@ SyncWorker workerOf(SyncedPhone phone, {bool isApart = true}) => SyncWorker(
 PlaceMaker folderPlace(Directory folder) => _placeIn(folder.path);
 
 PlaceMaker _placeIn(String path) =>
-    () => FolderPlace(path);
+    (_) => FolderPlace(path);
 
 /// One where every call fails.
 PlaceMaker brokenPlace(PlaceProblem problem) =>
-    () => _Broken(problem);
+    (_) => _Broken(problem);
 
 class _Broken implements Place {
   _Broken(this.problem);
