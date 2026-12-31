@@ -9,6 +9,8 @@ import 'package:zenith/services/database_helper.dart';
 import 'package:zenith/services/export_import_service.dart';
 import 'package:zenith/services/workout_service.dart';
 
+import '../helpers/test_database.dart';
+
 /// Import tests against real SQLite files, so that "existing data is intact"
 /// means what the app would actually read back.
 void main() {
@@ -19,7 +21,7 @@ void main() {
 
   setUpAll(() {
     sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfiNoIsolate;
+    databaseFactory = quickDatabaseFactory;
   });
 
   setUp(() async {
