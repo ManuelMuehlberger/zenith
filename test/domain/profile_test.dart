@@ -54,4 +54,17 @@ void main() {
     expect(both.dumbbells.heaviest, 120);
     expect(both.copyWith(unit: WeightUnit.kg).dumbbells.own, [28.5]);
   });
+
+  test('the highest level of cardio is 20 until it is set', () {
+    const profile = Profile(name: 'Alex');
+
+    expect(profile.highestLevel, 20);
+    final changed = profile.copyWith(highestLevel: 32);
+    expect(changed.copyWith().highestLevel, 32);
+    expect((leastHighestLevel, mostHighestLevel), (5, 40));
+  });
+
+  test('the rest goes up to ten minutes in quarters', () {
+    expect((restStepSeconds, mostRestSeconds), (15, 600));
+  });
 }

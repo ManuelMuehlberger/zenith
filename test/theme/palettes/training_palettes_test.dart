@@ -49,4 +49,16 @@ void main() {
       }
     });
   }
+
+  test('the marks of the knob show on its plate', () {
+    expect(
+      contrastOf(CardioPalette.mark, CardioPalette.plate),
+      greaterThanOrEqualTo(3),
+    );
+    expect(CardioPalette.strip, hasLength(CardioPalette.stripStops.length));
+    expect(
+      contrastOf(CardioPalette.stripNumber, CardioPalette.strip[2]),
+      greaterThanOrEqualTo(4.5),
+    );
+  });
 }

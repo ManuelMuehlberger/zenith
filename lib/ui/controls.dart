@@ -15,4 +15,5 @@ part 'controls/buttons.dart';
 part 'controls/choices.dart';
 part 'controls/field.dart';
 part 'controls/set_kind.dart';
+part 'controls/setting_line.dart';
 part 'controls/stepper.dart';

@@ -1,5 +1,5 @@
 {
- "note": "24 x 24, stroke 2 (2.4 for back, next, down, 3.4 for more_horizontal), round caps and joins, no fill, current text colour. Equipment is solid: rects are [x, y, width, height, corner], fill is a filled path, lines are strokes, turn rotates by degrees around the middle. Moods add the eyes M8.5 8.6 V10 M15.5 8.6 V10.",
+ "note": "24 x 24, stroke 2 (2.4 for back, next, down, 3.4 for more), round caps and joins, no fill, current text colour. Equipment is solid: rects are [x, y, width, height, corner], fill is a filled path, lines are strokes, turn rotates by degrees around the middle. Moods add the eyes M8.5 8.6 V10 M15.5 8.6 V10.",
  "icons": {
   "back": "M15 5 L8 12 L15 19",
   "next": "M9 5 L16 12 L9 19",
@@ -11,8 +11,7 @@
   "close": "M6 6 L18 18 M18 6 L6 18",
   "check": "M5 12.5 L10 17.5 L19 7",
   "minimise": "M5 9 L12 16 L19 9",
-  "more_horizontal": "M5 12 h.01 M12 12 h.01 M19 12 h.01",
-  "more_vertical": "circles r 2.4 at (12,5) (12,12) (12,19), filled",
+  "more": "M5 12 h.01 M12 12 h.01 M19 12 h.01",
   "home": "M4 11 L12 4 L20 11 V20 H14 V14 H10 V20 H4Z",
   "workouts": "M3 10 V14 M6 7 V17 M18 7 V17 M21 10 V14 M6 12 H18",
   "insights": "M5 20 V13 M12 20 V4 M19 20 V9",

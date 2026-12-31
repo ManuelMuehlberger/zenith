@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenith/app/routes.dart';
 import 'package:zenith/dev/sample_stores.dart';
+import 'package:zenith/domain/profile.dart';
 import 'package:zenith/features/history/past_workout_page.dart';
 import 'package:zenith/features/home/home_page.dart';
 import 'package:zenith/features/insights/insights_page.dart';
@@ -332,5 +333,17 @@ void main() {
 
     expect(find.byType(TurningMedal), findsOneWidget);
     expect(find.text('Done'), findsOneWidget);
+  });
+
+  testWidgets('corrects a level up to the highest of the gym', (tester) async {
+    final stores = sampleStores();
+    add(stores, id: 'run', at: sampleDay, exercises: [cardio()]);
+    await stores.profile.save(const Profile(name: 'Alex', highestLevel: 5));
+    await _pump(tester, stores, 'run');
+
+    await tap(tester, RegExp('^Correct'));
+    await step(tester, 'More', 'Set 1, level 5');
+
+    expect(stored(stores, 'run').exercises.single.sets.single.level, 5);
   });
 }

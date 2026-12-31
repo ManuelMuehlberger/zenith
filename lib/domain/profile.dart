@@ -5,6 +5,15 @@ enum WeightUnit { kg, lb }
 
 enum PlateColours { zenith, competition, iron }
 
+/// The highest level of the cardio machines of a gym, and what it can be set to.
+const usualHighestLevel = 20;
+const leastHighestLevel = 5;
+const mostHighestLevel = 40;
+
+/// The steps of the rest between sets in seconds, and its longest.
+const restStepSeconds = 15;
+const mostRestSeconds = 600;
+
 class Profile {
   const Profile({
     required this.name,
@@ -21,6 +30,7 @@ class Profile {
     this.platesOffLb = const [],
     this.dumbbellsKg = const [],
     this.dumbbellsLb = const [],
+    this.highestLevel = usualHighestLevel,
   });
   final String name;
   final FigureShape figure;
@@ -49,6 +59,9 @@ class Profile {
   final List<double> dumbbellsKg;
   final List<double> dumbbellsLb;
 
+  /// The highest level of the cardio machines of the gym.
+  final int highestLevel;
+
   Dumbbells get dumbbells =>
       Dumbbells.of(unit == WeightUnit.kg ? dumbbellsKg : dumbbellsLb, unit);
 
@@ -71,6 +84,7 @@ class Profile {
     List<double>? platesOffLb,
     List<double>? dumbbellsKg,
     List<double>? dumbbellsLb,
+    int? highestLevel,
   }) => Profile(
     name: name ?? this.name,
     figure: figure ?? this.figure,
@@ -85,5 +99,6 @@ class Profile {
     platesOffLb: platesOffLb ?? this.platesOffLb,
     dumbbellsKg: dumbbellsKg ?? this.dumbbellsKg,
     dumbbellsLb: dumbbellsLb ?? this.dumbbellsLb,
+    highestLevel: highestLevel ?? this.highestLevel,
   );
 }

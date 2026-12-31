@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenith/domain/dumbbells.dart';
 import 'package:zenith/domain/profile.dart';
 import 'package:zenith/ui/controls.dart';
+import 'package:zenith/ui/training.dart';
 import 'package:zenith/ui/training/dumbbell_sizes.dart';
 
 import '../../helpers/redesign_checks.dart';
@@ -45,6 +46,7 @@ void main() {
     await pumpZ(tester, const _Parent());
 
     await _tap(tester, 'Every 2.5');
+    expect(find.byType(HeaviestDumbbellStepper), findsOneWidget);
     await _tap(tester, 'Higher heaviest dumbbell');
 
     expect(_stored(tester), [1, 2.5, 60]);
@@ -133,5 +135,25 @@ void main() {
     expect(find.byType(DumbbellSizes), findsNothing);
     // Whoever opened it is told.
     expect(closed, 1);
+  });
+
+  testWidgets('each setting is a line under a divider', (tester) async {
+    await pumpZ(
+      tester,
+      DumbbellSizes(
+        dumbbells: Dumbbells.usual(WeightUnit.kg),
+        unit: WeightUnit.kg,
+        onChanged: (_) {},
+      ),
+    );
+
+    final lines = tester.widgetList<ZSettingLine>(find.byType(ZSettingLine));
+    expect(lines.map((line) => line.title), [
+      'Up to 10 kg',
+      'Above 10 kg',
+      'Heaviest',
+      'Other sizes',
+    ]);
+    expect(lines.every((line) => line.line), isTrue);
   });
 }

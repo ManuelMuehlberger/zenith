@@ -97,7 +97,7 @@ void expectSameShape(Path actual, Path expected, String name) {
   expect(lengthOf(actual), closeTo(lengthOf(expected), 0.1), reason: name);
 }
 
-/// `more_horizontal` is [ZIcon.moreHorizontal].
+/// Words of a name are joined, `arrow_up` is `arrowUp`.
 String enumName(String key) =>
     key.replaceAllMapped(RegExp('_(.)'), (match) => match[1]!.toUpperCase());
 
@@ -128,17 +128,7 @@ void main() {
     for (final (key, data) in icons.entries.map((e) => (e.key, e.value))) {
       final icon = ZIcon.values.byName(enumName(key));
       final paths = drawn(tester, find.byType(ZGlyph).at(icon.index));
-      if (data.startsWith('circles')) {
-        final dots = paths.last.getBounds();
-        expect(dots.left, closeTo(9.6, 0.001));
-        expect(dots.top, closeTo(2.6, 0.001));
-        expect(dots.right, closeTo(14.4, 0.001));
-        expect(dots.bottom, closeTo(21.4, 0.001));
-        expect(paths.last.contains(const Offset(12, 12)), isTrue);
-        expect(paths.last.contains(const Offset(12, 8.5)), isFalse);
-      } else {
-        expectSameShape(paths.single, pathOf(data), key);
-      }
+      expectSameShape(paths.single, pathOf(data), key);
     }
   });
 

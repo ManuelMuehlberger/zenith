@@ -78,6 +78,24 @@ void main() {
     expect(await harness.dump(), before);
   });
 
+  test('a backup of version 30 is added, and the highest level of the phone '
+      'stays', () async {
+    await phoneHas(phone());
+    await (await harness.database).update('Gym', {'highestLevel': 32});
+    await harness.pick(backup());
+    final file = await openDatabase(harness.picked!, singleInstance: false);
+    await backToVersion30(file);
+    await file.close();
+    final gymBefore = await phoneGym();
+
+    final picked = (await harness.service.openBackup())!;
+    await picked.add();
+    await picked.close();
+
+    expect(await phoneGym(), gymBefore);
+    expect(await switches(), {'leg-press': 0, 'custom-sled': 1});
+  });
+
   test('a backup of version 29 brings the switch of its column', () async {
     await phoneHas(phone());
     await harness.pick(Data.empty());

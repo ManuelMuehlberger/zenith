@@ -73,25 +73,38 @@ class StoredProfileStore extends ChangeNotifier implements ProfileStore {
     for (final entry in entries) _dayOf(entry): entry,
   };
 
-  Profile _profileOf(UserData data) => Profile(
-    name: data.name,
-    figure: data.figure == FigureShape.male.name
-        ? FigureShape.male
-        : FigureShape.female,
-    unit: data.units == Units.imperial ? WeightUnit.lb : WeightUnit.kg,
-    weeklyGoal: data.weeklyGoal,
-    restSeconds: data.restSeconds,
-    vibrate: data.vibrate,
-    restSound: data.restSound,
-    restTimer: data.restTimer,
-    plateColours:
-        PlateColours.values.asNameMap()[data.plateColours] ??
-        PlateColours.zenith,
-    platesOffKg: _service.currentGym.platesOffKg,
-    platesOffLb: _service.currentGym.platesOffLb,
-    dumbbellsKg: _service.currentGym.dumbbellsKg,
-    dumbbellsLb: _service.currentGym.dumbbellsLb,
+  Profile _profileOf(UserData data) => _inGym(
+    Profile(
+      name: data.name,
+      figure: data.figure == FigureShape.male.name
+          ? FigureShape.male
+          : FigureShape.female,
+      unit: data.units == Units.imperial ? WeightUnit.lb : WeightUnit.kg,
+      weeklyGoal: data.weeklyGoal,
+      restSeconds: data.restSeconds,
+      vibrate: data.vibrate,
+      restSound: data.restSound,
+      restTimer: data.restTimer,
+      plateColours:
+          PlateColours.values.asNameMap()[data.plateColours] ??
+          PlateColours.zenith,
+    ),
   );
+
+  @override
+  Profile get newProfile => _inGym(const Profile(name: ''));
+
+  /// [profile] with what the gym has.
+  Profile _inGym(Profile profile) {
+    final gym = _service.currentGym;
+    return profile.copyWith(
+      platesOffKg: gym.platesOffKg,
+      platesOffLb: gym.platesOffLb,
+      dumbbellsKg: gym.dumbbellsKg,
+      dumbbellsLb: gym.dumbbellsLb,
+      highestLevel: gym.highestLevel,
+    );
+  }
 
   @override
   Future<void> save(Profile profile) => _queue.run(() async {
@@ -123,6 +136,7 @@ class StoredProfileStore extends ChangeNotifier implements ProfileStore {
         platesOffLb: profile.platesOffLb,
         dumbbellsKg: profile.dumbbellsKg,
         dumbbellsLb: profile.dumbbellsLb,
+        highestLevel: profile.highestLevel,
       ),
     );
   });

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -20,7 +21,6 @@ import 'value_sheets.dart';
 import 'window_gestures.dart';
 
 const _lowestLevel = 1;
-const _highestLevel = 10;
 const _ticksHeight = 52.0;
 const _ticks = 60;
 const _gap = 14.0;
@@ -428,7 +428,8 @@ class _CardioFields extends StatelessWidget {
       value: entry.level.toDouble(),
       grid: const StepGrid(1),
       min: _lowestLevel.toDouble(),
-      max: _highestLevel.toDouble(),
+      // A level above what the gym has now stays as it is.
+      max: max(controller.highestLevel, entry.level).toDouble(),
       unit: 'level',
       label: 'Level',
       height: smallFieldHeight,

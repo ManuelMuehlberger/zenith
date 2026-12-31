@@ -6,16 +6,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/appearance.dart';
 import '../../domain/profile.dart';
 import '../../domain/stores.dart';
-import '../../domain/wording.dart';
 import '../../theme/zenith_tokens.dart';
 import '../../ui/controls.dart';
 import '../../ui/press.dart';
 import '../../ui/surfaces.dart';
+import '../../ui/training.dart';
 import 'profile_controller.dart';
 
 const _goalSize = 46.0;
-const _restStep = 15;
-const _restMax = 600;
 
 Widget _done(BuildContext sheet) =>
     ZButton('Done', onPressed: () => Navigator.of(sheet).pop());
@@ -110,35 +108,26 @@ class _GoalCircle extends StatelessWidget {
   }
 }
 
-void showRestSheet(BuildContext context, ProfileController controller) {
-  void step(int by) => controller.apply(
-    (p) => p.copyWith(restSeconds: (p.restSeconds + by).clamp(0, _restMax)),
-  );
-  _show(
-    context,
-    controller,
-    title: 'Rest between sets',
-    bottom: _done,
-    builder: (context, profile) => Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 20),
-      child: Center(
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: ZStepper(
-            value: clockText(Duration(seconds: profile.restSeconds)),
-            size: 56,
-            lessLabel: 'Less rest',
-            moreLabel: 'More rest',
-            onLess: profile.restSeconds > 0 ? () => step(-_restStep) : null,
-            onMore: profile.restSeconds < _restMax
-                ? () => step(_restStep)
-                : null,
-          ),
+void showRestSheet(BuildContext context, ProfileController controller) => _show(
+  context,
+  controller,
+  title: 'Rest between sets',
+  bottom: _done,
+  builder: (context, profile) => Padding(
+    padding: const EdgeInsets.only(top: 8, bottom: 20),
+    child: Center(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: RestStepper(
+          seconds: profile.restSeconds,
+          size: 56,
+          onChanged: (seconds) =>
+              controller.apply((p) => p.copyWith(restSeconds: seconds)),
         ),
       ),
     ),
-  );
-}
+  ),
+);
 
 /// A choice closes the sheet, so it has no button.
 void showUnitSheet(BuildContext context, ProfileController controller) => _show(

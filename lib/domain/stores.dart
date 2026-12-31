@@ -22,6 +22,10 @@ typedef Undo = Future<void> Function();
 abstract interface class ProfileStore implements Listenable {
   /// Null until the first start is finished.
   Profile? get profile;
+
+  /// What the first start begins with, without a name: the usual settings, and
+  /// the gym that is stored already, as after a restore without a profile.
+  Profile get newProfile;
   Future<void> save(Profile profile);
 
   /// One entry per day. Saving again on the same day replaces it.

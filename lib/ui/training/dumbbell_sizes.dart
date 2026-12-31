@@ -8,6 +8,7 @@ import '../controls.dart';
 import '../icons.dart';
 import '../press.dart';
 import '../surfaces.dart';
+import 'gym_controls.dart';
 
 /// The step of an odd size, and the heaviest one.
 const _oddStep = .5;
@@ -79,7 +80,7 @@ class _DumbbellSizesState extends State<DumbbellSizes> {
     List<double> steps,
     double chosen,
     ValueChanged<double> onPick,
-  ) => _Line(
+  ) => ZSettingLine(
     title: title,
     child: ZSegments(
       hug: true,
@@ -92,25 +93,16 @@ class _DumbbellSizesState extends State<DumbbellSizes> {
     ),
   );
 
-  Widget _heaviest() {
-    final (least, most, step) = Dumbbells.boundsOf(widget.unit);
-    final heaviest = _all.heaviest;
-    void change(double next) =>
-        widget.onChanged(_all.copyWith(heaviest: next.clamp(least, most)));
-    return _Line(
-      title: 'Heaviest',
-      child: ZStepper(
-        value: _text(heaviest),
-        valueWidth: 96,
-        lessLabel: 'Lower heaviest dumbbell',
-        moreLabel: 'Higher heaviest dumbbell',
-        onLess: heaviest <= least ? null : () => change(heaviest - step),
-        onMore: heaviest >= most ? null : () => change(heaviest + step),
-      ),
-    );
-  }
+  Widget _heaviest() => ZSettingLine(
+    title: 'Heaviest',
+    child: HeaviestDumbbellStepper(
+      dumbbells: _all,
+      unit: widget.unit,
+      onChanged: widget.onChanged,
+    ),
+  );
 
-  Widget _odd() => _Line(
+  Widget _odd() => ZSettingLine(
     title: 'Other sizes',
     child: _all.own.isEmpty
         ? Text('None', style: ZText.small.copyWith(color: context.z.inkSoft))
@@ -189,33 +181,6 @@ class _DumbbellSizesState extends State<DumbbellSizes> {
       ],
     );
   }
-}
-
-/// A setting with its control beside it, or below it when both are wide.
-class _Line extends StatelessWidget {
-  const _Line({required this.title, required this.child});
-  final String title;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    constraints: const BoxConstraints(minHeight: 68),
-    padding: const EdgeInsets.symmetric(vertical: 12),
-    decoration: BoxDecoration(
-      border: Border(top: BorderSide(color: context.z.line)),
-    ),
-    child: Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 12,
-      runSpacing: 8,
-      children: [
-        Text(title, style: ZText.name),
-        // Hugging controls would else take the whole line.
-        IntrinsicWidth(child: child),
-      ],
-    ),
-  );
 }
 
 /// An odd size. A tap removes it.

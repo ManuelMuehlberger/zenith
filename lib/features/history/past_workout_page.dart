@@ -10,7 +10,6 @@ import '../../domain/stores.dart';
 import '../../ui/amounts.dart';
 import '../../ui/awards.dart';
 import '../../ui/controls.dart';
-import '../../ui/icons.dart';
 import '../../ui/progress_card.dart';
 import '../../ui/surfaces.dart';
 import 'mood_sheet.dart';
@@ -151,8 +150,7 @@ class _PastWorkoutPageState extends State<PastWorkoutPage> {
             : stores.insights.workoutProgress(planId);
         return ZPage(
           header: ZHeader(
-            trailing: ZIconButton(
-              ZIcon.moreHorizontal,
+            trailing: ZMoreButton(
               label: 'More',
               filled: true,
               onPressed: () => showWorkoutMenu(
@@ -201,6 +199,8 @@ class _PastWorkoutPageState extends State<PastWorkoutPage> {
                 pastExerciseId: id,
                 unit: unit,
                 dumbbells: stores.profile.profile?.dumbbells,
+                highestLevel:
+                    stores.profile.profile?.highestLevel ?? usualHighestLevel,
               ),
             ),
             PastMoodCard(

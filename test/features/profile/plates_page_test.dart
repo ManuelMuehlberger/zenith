@@ -41,6 +41,14 @@ void main() {
       tester.widget<PlateFace>(find.byType(PlateFace).first).colours,
       PlateColours.competition,
     );
+    expect(
+      tester.widget<PlateColourChoice>(find.byType(PlateColourChoice)).selected,
+      PlateColours.competition,
+    );
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Competition')),
+      isSemantics(isButton: true, isSelected: true),
+    );
   });
 
   testWidgets('switches a size off and on again', (tester) async {
@@ -144,6 +152,32 @@ void main() {
     expect(contrastOf(ground, ZColors.dark.card), greaterThan(1.2));
     for (final label in ['Zenith', 'Competition', 'Iron']) {
       expectTextsRead(tester, find.bySemanticsLabel(label).first);
+    }
+  });
+
+  testWidgets('sets the highest level of cardio from 5 to 40', (tester) async {
+    final stores = sampleStores();
+    await _pump(tester, stores, size: const Size(390, 1500));
+    expect(find.text('Weights'), findsOneWidget);
+    expect(find.text('Cardio'), findsOneWidget);
+
+    await tap(tester, 'Raise the highest level');
+    expect(stores.profile.profile!.highestLevel, 21);
+    await tap(tester, 'Lower the highest level');
+    await tap(tester, 'Lower the highest level');
+    expect(stores.profile.profile!.highestLevel, 19);
+
+    for (final (level, label) in [
+      (5, 'Lower the highest level'),
+      (40, 'Raise the highest level'),
+    ]) {
+      await stores.profile.save(
+        stores.profile.profile!.copyWith(highestLevel: level),
+      );
+      await _pump(tester, stores, size: const Size(390, 1500));
+      await tester.tap(find.bySemanticsLabel(label), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(stores.profile.profile!.highestLevel, level);
     }
   });
 }

@@ -29,6 +29,18 @@ final _weightField = find.byWidgetPredicate(
   (w) => w is NumberField && w.label == 'Weight',
 );
 
+/// Raises or lowers a slider as a screen reader does.
+Future<void> step(WidgetTester tester, String label, int by) async {
+  final semantics = tester.ensureSemantics();
+  final slider = find.semantics.byLabel(label);
+  by > 0
+      ? tester.semantics.increase(slider)
+      : tester.semantics.decrease(slider);
+  await tester.pumpAndSettle();
+  await stored(tester);
+  semantics.dispose();
+}
+
 void main() {
   testWidgets('names the equipment and opens the exercise page', (
     tester,
@@ -252,14 +264,31 @@ void main() {
     await pumpPlan(tester, stores: stores);
     await tap(tester, '${cardio.name}, 10 min');
 
-    await tap(tester, 'More time');
-    await tap(tester, 'Lower level');
+    await step(tester, 'Time', 1);
+    await step(tester, 'Level knob', -1);
 
     final set = pushDayOf(stores).exercises.single.sets.single;
     expect((set.seconds, set.level), (660, 4));
+    expect(find.byType(ZMinuteStrip), findsOneWidget);
+    expect(find.byType(ZLevelKnob), findsOneWidget);
     expect(find.text('Each set'), findsNothing);
     expect(find.text('Rest'), findsNothing);
     await expectAccessibleTargets(tester);
+  });
+
+  testWidgets('the knob goes up to the highest level of the gym', (
+    tester,
+  ) async {
+    final stores = sampleStores();
+    await stores.profile.save(const Profile(name: 'Alex', highestLevel: 30));
+    final cardio = stores.exercises.all.firstWhere(
+      (e) => e.kind == ExerciseKind.cardio,
+    );
+    await _only(stores, cardio);
+    await pumpPlan(tester, stores: stores);
+    await tap(tester, '${cardio.name}, 10 min');
+
+    expect(tester.widget<ZLevelKnob>(find.byType(ZLevelKnob)).highest, 30);
   });
 
   testWidgets('cardio without a level stores none', (tester) async {
@@ -276,8 +305,8 @@ void main() {
     await pumpPlan(tester, stores: stores);
     await tap(tester, 'Stairs, 10 min');
 
-    expect(find.text('Level'), findsNothing);
-    await tap(tester, 'Less time');
+    expect(find.byType(ZLevelKnob), findsNothing);
+    await step(tester, 'Time', -1);
 
     final set = pushDayOf(stores).exercises.single.sets.single;
     expect((set.seconds, set.level), (540, 0));

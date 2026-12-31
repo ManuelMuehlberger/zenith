@@ -17,9 +17,8 @@ import '../../ui/surfaces.dart';
 import 'past_workout_controller.dart';
 import 'set_stepper.dart';
 
-/// The longest cardio set and the highest level, as in the running workout.
+/// The longest cardio set, as in the running workout.
 const _mostSeconds = 240 * 60;
-const _mostLevel = 10;
 const _buttonHeight = 52.0;
 
 /// The logged sets of one exercise. Changes apply at once, and after the sheet
@@ -30,6 +29,7 @@ void showSetsSheet(
   required String pastExerciseId,
   required WeightUnit unit,
   Dumbbells? dumbbells,
+  int highestLevel = usualHighestLevel,
 }) {
   final done = _find(controller, pastExerciseId);
   if (done == null) return;
@@ -47,6 +47,7 @@ void showSetsSheet(
                   current,
                   unit: unit,
                   dumbbells: dumbbells,
+                  highestLevel: highestLevel,
                   onChanged: (sets) => controller.setSets(pastExerciseId, sets),
                 );
         },
@@ -79,11 +80,15 @@ class _Sets extends StatelessWidget {
     this.done, {
     required this.unit,
     required this.dumbbells,
+    required this.highestLevel,
     required this.onChanged,
   });
   final PastExercise done;
   final WeightUnit unit;
   final Dumbbells? dumbbells;
+
+  /// The highest level of the cardio machines of the gym.
+  final int highestLevel;
   final ValueChanged<List<SetEntry>> onChanged;
 
   List<SetEntry> get _sets => done.sets;
@@ -170,7 +175,7 @@ class _Sets extends StatelessWidget {
       said: '${_name(index)}, $value',
       width: 62,
       onLess: set.level <= 1 ? null : () => change(set.level - 1),
-      onMore: set.level >= _mostLevel ? null : () => change(set.level + 1),
+      onMore: set.level >= highestLevel ? null : () => change(set.level + 1),
     );
   }
 
