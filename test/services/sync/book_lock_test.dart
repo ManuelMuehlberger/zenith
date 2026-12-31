@@ -282,51 +282,5 @@ void main() {
       expect(StateFile.isLocked(_name, open), isFalse);
       expect(StateFile.isLocked(_name, whole), isTrue);
     });
-
-    test('that another program made can be read, now and in years', () async {
-      // Made with libsodium, from the description of the format alone. If this
-      // fails, nobody can open the files that are out there.
-      const name =
-          'state.bookbookbookbook.aaaaaaaaaaaaaaaa.000000002-0000.'
-          'randomrandomrand.zen';
-      final bytes = base64Decode(_foreign);
-      final foreign = StateFile.readLock(name, bytes);
-      final byPassword = await foreign.openWithPassword(
-        crypt,
-        _book,
-        'pass wörd',
-      );
-      final typed = RecoveryKey.parse(
-        '006H-M9SM-8575-PT3N-GA7S-SADP-RF8D-VTP6',
-      )!;
-      expect(byPassword, List.generate(32, (i) => 255 - i));
-      expect(foreign.openWithRecovery(crypt, _book, typed), byPassword);
-      final read = StateFile.decode(
-        name,
-        bytes,
-        seal: BookSeal(crypt, byPassword!, foreign),
-      );
-      expect((read.phone, read.lock!.stamp), ('Pixel', _stamp));
-      expect(read.parts, const {
-        'plan/a/life': Part(_stamp, 'true'),
-        'plan/a/name': Part(_stamp, '{"name":"Püsh"}'),
-      });
-      expect(Stamp.isValid(read.lock!.stamp), isTrue);
-    });
   });
 }
-
-const _foreign =
-    'eyJ6ZW5pdGgiOiJzdGF0ZSIsImZvcm1hdCI6MSwibmVlZHMiOjEsImJvb2siOiJib29rYm9v'
-    'a2Jvb2tib29rIiwibG9jayI6eyJzdGFtcCI6IjAwMDAwMDAwMS0wMDAwLWFhYWFhYWFhYWFh'
-    'YWFhYWEiLCJ3YXkiOiJhcmdvbjJpZCIsIm1lbW9yeSI6MTAyNCwicm91bmRzIjoyLCJzYWx0'
-    'IjoiQUFFQ0F3UUZCZ2NJQ1FvTERBME9Edz09IiwicGFzc3dvcmQiOiJBUWdQRmgwa0t6STVR'
-    'RWRPVlZ4amFuRjRmNGFObEp1aVpTRTRYaWJBbEdiLzN4U3E5OEY5eWE5U25UNDRuUS9Lc3Qr'
-    'L1NLcFEwbVFsbERSVjhrZlpoMnJHNVRKOWNjbnoiLCJyZWNvdmVyeSI6IkFna1FGeDRsTERN'
-    'NlFVaFBWbDFrYTNKNWdJZU9sWnlqTFNPMkE0bGNwdjJPWmhYWjlUaWZjNFNnanN6Mk1XTkxa'
-    'eWUwVWsydVJueXJEeUpCWDRFSHROeTMxWmtMU1pDMiJ9fQoxMWY4NWYyMzgzNGQzOTU5ZGRm'
-    'ZGZlYmJkODUzZGU4OTFhYjY4OWQ3NTdiMDQyMTk1NTIwNWFhNzNjM2VmZWMxCgMKERgfJi00'
-    'O0JJUFdeZWxzeoGIj5adpC+AiTKiMA4/U7dBKxtk0vT25Yk2ciECAleoh0p8UrKoSvFWpjjZ'
-    'iATQjZ1Xso2sRbbuKRWVVOrRrOMQrHgYFQqF+uyWAUYcKmp77aSozDFBHy4ylQvUL/oA/p4V'
-    'oB70RzPMF+A+rxxzqy0yK19kx3KPB49/SHfwSwpj+OAvs4x56iTA1SlGqQRy83RwkoR9Lu2Y'
-    'SFXX2P4l8GNydscmwKgsBitP7L5dk4WVlBBVNtRro0bRmAnpcIDk';

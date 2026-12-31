@@ -12,9 +12,9 @@ final class CryptFailed implements Exception {
   const CryptFailed();
 }
 
-/// Everything that needs a library for cryptography. No other file knows it, so
-/// another one could take its place: both parts are published standards,
-/// XChaCha20-Poly1305 and Argon2id, and the tests hold it to their examples.
+/// Everything that needs a library for cryptography, which no other file knows.
+/// Both parts are published standards, XChaCha20-Poly1305 and Argon2id, and the
+/// tests hold it to their examples.
 ///
 /// It is libsodium, built from its source together with the app. It is called
 /// without the classes that the package puts around it for the same: those do
