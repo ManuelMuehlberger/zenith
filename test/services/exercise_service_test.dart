@@ -66,7 +66,8 @@ void main() {
     test('are cleaned up, stored and listed', () async {
       final created = await create(' Wall Sit ');
 
-      expect((created.slug, created.name), ('custom-wall-sit', 'Wall Sit'));
+      expect(created.slug, matches(r'^custom-wall-sit-[0-9a-f]{12}$'));
+      expect(created.name, 'Wall Sit');
       expect(created.primaryMuscleGroup, MuscleGroup.quads);
       expect(created.secondaryMuscleGroups, [MuscleGroup.glutes]);
       expect(created.instructions, ['Lean against a wall']);
@@ -75,31 +76,46 @@ void main() {
       expect(service.exercises, contains(created));
 
       await service.loadExercises();
-      expect(bundled('custom-wall-sit').instructions, created.instructions);
+      expect(bundled(created.slug).instructions, created.instructions);
     });
 
     test('with the same or an unusable name get their own slug', () async {
-      expect(
-        [
-          for (final name in ['Wall Sit', 'Wall sit!', '???', '深蹲'])
-            (await create(name)).slug,
-        ],
-        [
-          'custom-wall-sit',
-          'custom-wall-sit-2',
-          'custom-exercise',
-          'custom-exercise-2',
-        ],
-      );
+      final slugs = [
+        for (final name in ['Wall Sit', 'Wall sit!', '???', '深蹲'])
+          (await create(name)).slug,
+      ];
+      for (final (index, name) in [
+        'wall-sit',
+        'wall-sit',
+        'exercise',
+        'exercise',
+      ].indexed) {
+        expect(slugs[index], matches('^custom-$name-[0-9a-f]{12}\$'));
+      }
+      expect(slugs.toSet(), hasLength(4));
       await expectLater(create(' '), throwsArgumentError);
     });
 
-    test('can be edited, but keep their slug', () async {
-      final updated = await rename(await create('Wall Sit'), ' Press ');
-
-      expect((updated.slug, updated.name), ('custom-wall-sit', 'Press'));
+    test('made before slugs had a random end keep the one they have', () async {
+      final made = await create('Wall Sit');
+      final old = Exercise.fromMap({
+        ...made.toMap(),
+        'slug': 'custom-wall-sit',
+      });
+      await ExerciseDao().createCustomExercise(old);
       await service.loadExercises();
-      expect(bundled('custom-wall-sit').name, 'Press');
+      expect((await rename(bundled(old.slug), 'Press')).slug, old.slug);
+      expect((await create('Wall Sit')).slug, isNot(old.slug));
+      expect(bundled(old.slug).name, 'Press');
+    });
+
+    test('can be edited, but keep their slug', () async {
+      final created = await create('Wall Sit');
+      final updated = await rename(created, ' Press ');
+
+      expect((updated.slug, updated.name), (created.slug, 'Press'));
+      await service.loadExercises();
+      expect(bundled(created.slug).name, 'Press');
       await expectLater(rename(updated, ' '), throwsArgumentError);
     });
 

@@ -5,10 +5,14 @@ import 'merge_rows.dart';
 /// Names the row id in a query, where no column has that name.
 const placeColumn = 'placeInTable';
 
-/// Every row that matters for adding a backup, as it is stored. In parts, as
-/// one answer with a long history would be large.
-// policy: allow-public-api what a merge is planned from.
-Future<Rows> readRows(DatabaseExecutor database, {int partSize = 2000}) async {
+/// Every row that matters for adding a backup, as it is stored, or those of
+/// [tables]. In parts, as one answer with a long history would be large.
+// policy: allow-public-api what a merge and the sync are planned from.
+Future<Rows> readRows(
+  DatabaseExecutor database, {
+  int partSize = 2000,
+  Iterable<String>? tables,
+}) async {
   Future<List<Row>> read(String table) async {
     final rows = <Row>[];
     int? last;
@@ -27,7 +31,7 @@ Future<Rows> readRows(DatabaseExecutor database, {int partSize = 2000}) async {
   }
 
   return {
-    for (final table in [...mergedTables.keys, ...leftTables])
+    for (final table in tables ?? [...mergedTables.keys, ...leftTables])
       table: await read(table),
   };
 }

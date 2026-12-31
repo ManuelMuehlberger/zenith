@@ -1,4 +1,6 @@
 import 'package:logging/logging.dart';
+import 'package:uuid/uuid.dart';
+
 import '../models/exercise.dart';
 import '../models/muscle_group.dart';
 import 'dao/exercise_dao.dart';
@@ -66,7 +68,7 @@ class ExerciseService {
     }
 
     final exercise = Exercise(
-      slug: await _buildUniqueCustomSlug(trimmedName),
+      slug: _newCustomSlug(trimmedName),
       name: trimmedName,
       primaryMuscleGroup: _muscleGroupFromName(primaryMuscleGroup),
       secondaryMuscleGroups: secondaryMuscleGroups
@@ -184,21 +186,14 @@ class ExerciseService {
     _all = await _exerciseDao.getAllExercises();
   }
 
-  Future<String> _buildUniqueCustomSlug(String name) async {
-    final baseSlug = _slugify(name);
-    var slug = 'custom-$baseSlug';
-    var suffix = 2;
-
-    while (await _exerciseDao.getExerciseBySlug(slug) != null ||
-        _all.any((exercise) => exercise.slug == slug)) {
-      slug = 'custom-$baseSlug-$suffix';
-      suffix++;
-    }
-
-    return slug;
+  /// The random end keeps two exercises apart that two phones of one person
+  /// make under the same name. Older ones without it keep the slug they have.
+  static String _newCustomSlug(String name) {
+    final end = const Uuid().v4().replaceAll('-', '').substring(0, 12);
+    return 'custom-${_slugify(name)}-$end';
   }
 
-  String _slugify(String value) {
+  static String _slugify(String value) {
     final slug = value
         .toLowerCase()
         .replaceAll(RegExp(r'[^a-z0-9]+'), '-')

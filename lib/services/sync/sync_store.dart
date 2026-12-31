@@ -1,0 +1,230 @@
+import 'package:sqflite/sqflite.dart';
+
+import 'part.dart';
+
+/// What is known of a file in the place.
+// policy: allow-public-api a row of the sync tables.
+enum FileState {
+  /// Sent by this phone, or about to be. It counts once it was read back.
+  mine,
+
+  /// Read and joined, or older than one that was.
+  seen,
+
+  /// Damaged in the place, and not read again as long as it is the same.
+  broken,
+
+  /// Written by an app that is too new for this one.
+  tooNew,
+
+  /// Deleted here. A place can still list it for a while.
+  deleted,
+}
+
+// policy: allow-public-api a row of the sync tables.
+final class SyncFile {
+  const SyncFile(
+    this.name,
+    this.state, {
+    this.size,
+    this.isNew = false,
+    this.holdsLost = false,
+  });
+
+  final String name;
+  final FileState state;
+
+  /// In bytes, if the place said.
+  final int? size;
+
+  /// Had something new, and this phone did not send its book since. So this
+  /// file has to stay in the place.
+  final bool isNew;
+
+  /// Holds a version of this phone that lost against one whose writer had not
+  /// seen it. Such a file is kept for long.
+  final bool holdsLost;
+
+  SyncFile copyWith({
+    FileState? state,
+    int? size,
+    bool? isNew,
+    bool? holdsLost,
+  }) => SyncFile(
+    name,
+    state ?? this.state,
+    size: size ?? this.size,
+    isNew: isNew ?? this.isNew,
+    holdsLost: holdsLost ?? this.holdsLost,
+  );
+}
+
+/// The single values of the sync.
+// policy: allow-public-api the keys of the sync tables.
+enum SyncValue {
+  /// The person whose data this is.
+  book,
+
+  /// The id this phone writes under, as the database knows it.
+  writer,
+
+  /// Every id this phone ever wrote under, separated by commas.
+  writers,
+
+  /// The latest stamp that was made or seen.
+  latest,
+
+  /// Is there while something was changed that is in no file yet.
+  unsent,
+
+  /// Is there while the book may have something that is not in the tables.
+  toShow,
+
+  /// Counts the changes, to see whether one was made while a file was sent.
+  changes,
+
+  /// The last file of this phone that was read back.
+  verified,
+
+  /// The format and the version of the app that last ran.
+  version,
+}
+
+/// The tables of the sync, in the same database as the data, so that both
+/// change together. They are made when the sync is first set up. A phone that
+/// never does has the same schema as one of an app without a sync.
+// policy: allow-public-api the only reader and writer of these tables.
+abstract final class SyncStore {
+  static const parts = 'SyncPart';
+  static const shown = 'SyncShown';
+  static const files = 'SyncFile';
+  static const values = 'SyncValue';
+
+  // policy: allow-public-api what every copy of the data has to do without.
+  static const tables = [parts, shown, files, values];
+
+  static Future<bool> exists(DatabaseExecutor db) async {
+    final rows = await db.rawQuery(
+      "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+      [values],
+    );
+    return rows.isNotEmpty;
+  }
+
+  static Future<void> create(DatabaseExecutor db) async {
+    for (final sql in [
+      'CREATE TABLE IF NOT EXISTS $parts (key TEXT PRIMARY KEY, '
+          'stamp TEXT NOT NULL, value TEXT, over TEXT)',
+      'CREATE TABLE IF NOT EXISTS $shown (key TEXT PRIMARY KEY, '
+          'value TEXT NOT NULL)',
+      'CREATE TABLE IF NOT EXISTS $files (name TEXT PRIMARY KEY, '
+          'state TEXT NOT NULL, size INTEGER, isNew INTEGER NOT NULL, '
+          'holdsLost INTEGER NOT NULL)',
+      'CREATE TABLE IF NOT EXISTS $values (key TEXT PRIMARY KEY, '
+          'value TEXT NOT NULL)',
+    ]) {
+      await db.execute(sql);
+    }
+  }
+
+  static Future<void> drop(DatabaseExecutor db) async {
+    for (final table in tables) {
+      await db.execute('DROP TABLE IF EXISTS $table');
+    }
+  }
+
+  static Future<Book> readBook(DatabaseExecutor db) async => {
+    for (final row in await db.query(parts))
+      row['key']! as String: Part(
+        row['stamp']! as String,
+        row['value'] as String?,
+        over: row['over'] as String?,
+      ),
+  };
+
+  static Future<void> writeBook(DatabaseExecutor db, Book changes) async {
+    final batch = db.batch();
+    for (final MapEntry(:key, value: part) in changes.entries) {
+      batch.insert(parts, {
+        'key': key,
+        'stamp': part.stamp,
+        'value': part.value,
+        'over': part.over,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+    }
+    await batch.commit(noResult: true);
+  }
+
+  static Future<Map<String, String>> readShown(DatabaseExecutor db) async => {
+    for (final row in await db.query(shown))
+      row['key']! as String: row['value']! as String,
+  };
+
+  /// Writes what differs between [before] and [now].
+  static Future<void> writeShown(
+    DatabaseExecutor db,
+    Map<String, String> before,
+    Map<String, String> now,
+  ) async {
+    final batch = db.batch();
+    for (final key in before.keys) {
+      if (now.containsKey(key)) continue;
+      batch.delete(shown, where: 'key = ?', whereArgs: [key]);
+    }
+    for (final MapEntry(:key, :value) in now.entries) {
+      if (before[key] == value) continue;
+      batch.insert(shown, {
+        'key': key,
+        'value': value,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+    }
+    await batch.commit(noResult: true);
+  }
+
+  static Future<Map<String, SyncFile>> readFiles(DatabaseExecutor db) async {
+    final states = FileState.values.asNameMap();
+    return {
+      for (final row in await db.query(files))
+        // Another version of the app may know more states.
+        if (states[row['state']] case final state?)
+          row['name']! as String: SyncFile(
+            row['name']! as String,
+            state,
+            size: row['size'] as int?,
+            isNew: row['isNew'] == 1,
+            holdsLost: row['holdsLost'] == 1,
+          ),
+    };
+  }
+
+  static Future<void> writeFile(DatabaseExecutor db, SyncFile file) =>
+      db.insert(files, {
+        'name': file.name,
+        'state': file.state.name,
+        'size': file.size,
+        'isNew': file.isNew ? 1 : 0,
+        'holdsLost': file.holdsLost ? 1 : 0,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+
+  static Future<void> forgetFiles(DatabaseExecutor db, FileState state) =>
+      db.delete(files, where: 'state = ?', whereArgs: [state.name]);
+
+  static Future<Map<SyncValue, String>> readValues(DatabaseExecutor db) async {
+    final keys = SyncValue.values.asNameMap();
+    return {
+      for (final row in await db.query(values))
+        ?keys[row['key']]: row['value']! as String,
+    };
+  }
+
+  static Future<void> write(
+    DatabaseExecutor db,
+    SyncValue key,
+    Object? value,
+  ) => value == null
+      ? db.delete(values, where: 'key = ?', whereArgs: [key.name])
+      : db.insert(values, {
+          'key': key.name,
+          'value': '$value',
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+}

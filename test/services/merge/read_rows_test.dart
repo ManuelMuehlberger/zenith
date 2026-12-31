@@ -27,4 +27,11 @@ void main() {
       expect(rows['PlanDraft'], isEmpty);
     }
   });
+
+  test('reads only the tables it is asked for', () async {
+    final db = await DatabaseHelper().database;
+    final rows = await readRows(db, tables: ['Gym', 'Exercise']);
+    expect(rows.keys, ['Gym', 'Exercise']);
+    expect(rows['Exercise'], await db.query('Exercise', orderBy: 'rowid'));
+  });
 }
