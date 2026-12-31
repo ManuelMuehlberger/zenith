@@ -30,6 +30,10 @@ enum PlaceProblem {
   /// many places lock out after a few times.
   refused,
 
+  /// The place wants to be asked for the password in a way that Zenith does not
+  /// know. Another password does not help.
+  unsupported,
+
   /// No space left.
   full,
 

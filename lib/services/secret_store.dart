@@ -16,6 +16,10 @@ abstract interface class SecretStore {
 
   /// Null removes it.
   Future<void> write(String name, String? value);
+
+  /// Removes all, and makes the phone begin anew. That helps where it can no
+  /// longer open what it kept.
+  Future<void> clear();
 }
 
 /// The keychain on iPhone, and on Android a file that is locked with a key of
@@ -34,8 +38,14 @@ class SecretStoreService implements SecretStore {
   Future<void> write(String name, String? value) =>
       _call('write', {'name': name, 'value': value});
 
+  @override
+  Future<void> clear() => _call('clear');
+
   /// No error may hold what was sent, as errors get into the log.
-  Future<String?> _call(String method, Map<String, String?> arguments) async {
+  Future<String?> _call(
+    String method, [
+    Map<String, String?>? arguments,
+  ]) async {
     try {
       return await channel.invokeMethod<String>(method, arguments);
     } on PlatformException {

@@ -1233,6 +1233,34 @@ void main() {
     });
   });
 
+  test('the app hears of a change, also if the run fails after it', () async {
+    await make(a, 'finish', 11);
+    await sync(a);
+    var heard = 0;
+    a.onShown = () async => heard++;
+    await a.phone.db.delete('WorkoutSet');
+    final question = (await sync(a)).question;
+    expect(heard, 0);
+    place().faultOf = (_) => Fault.offline;
+    await expectLater(
+      a.sync(asked: question, answer: BrakeAnswer.keep),
+      throwsA(isA<PlaceError>()),
+    );
+    expect(heard, 1);
+    place().faultOf = null;
+    expect((await sync(a)).isChanged, isFalse);
+    expect(heard, 1);
+  });
+
+  test('a page that cannot read what was shown stops nothing', () async {
+    await make(a, 'plan');
+    await sync(a);
+    b.onShown = () async => throw StateError('not read');
+    final report = await sync(b);
+    expect((report.outcome, report.isChanged), (SyncOutcome.done, true));
+    await expectSame();
+  });
+
   test('what cannot be shown leaves the tables and still saves', () async {
     await make(b, 'finish');
     await sync(b);

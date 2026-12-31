@@ -139,6 +139,28 @@ void main() {
     }
   });
 
+  test('a server without a way for the password is not a wrong one', () async {
+    for (final (ways, problem) in const [
+      (['Digest realm="Basic, basic", nonce="x"'], PlaceProblem.unsupported),
+      (['Negotiate', 'Bearer realm="a \\", basic"'], PlaceProblem.unsupported),
+      (['Digest realm="x", BASIC realm="x"'], PlaceProblem.refused),
+      (['Digest realm="x"', 'Basic realm="x"'], PlaceProblem.refused),
+      (['basic'], PlaceProblem.refused),
+    ]) {
+      server.instead = (request) async {
+        for (final way in ways) {
+          request.response.headers.add('www-authenticate', way);
+        }
+        request.response.statusCode = 401;
+        await request.response.close();
+        return true;
+      };
+      for (final MapEntry(key: name, value: call) in calls().entries) {
+        await expectFails(call, problem, '$name $ways');
+      }
+    }
+  });
+
   test('every status that means trouble, for every call', () async {
     for (final (status, problem) in [
       (401, PlaceProblem.refused),

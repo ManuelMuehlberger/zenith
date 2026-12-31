@@ -106,6 +106,10 @@ enum SyncValue {
 
   /// The format and the version of the app that last ran.
   version,
+
+  /// Is there while the phone does not give out its secrets: since when, and in
+  /// how many runs.
+  shut,
 }
 
 /// What a thing had before it lost something, and when that was first seen.

@@ -6,11 +6,29 @@ import 'package:zenith/services/sync/sync_secrets.dart';
 
 class _Memory implements SecretStore {
   final values = <String, String>{};
+
+  /// Whether the phone can no longer open what it kept, until it begins anew.
+  bool isBroken = false;
+
+  void _open() => isBroken ? throw const SecretsUnavailable() : null;
+
   @override
-  Future<String?> read(String name) async => values[name];
+  Future<String?> read(String name) async {
+    _open();
+    return values[name];
+  }
+
   @override
-  Future<void> write(String name, String? value) async =>
-      value == null ? values.remove(name) : values[name] = value;
+  Future<void> write(String name, String? value) async {
+    _open();
+    value == null ? values.remove(name) : values[name] = value;
+  }
+
+  @override
+  Future<void> clear() async {
+    values.clear();
+    isBroken = false;
+  }
 }
 
 void main() {
@@ -29,6 +47,28 @@ void main() {
     expect(await secrets.bookKey('a'), key);
     expect(await secrets.login(), (name: 'sam "x"', password: 'pass:wörd '));
 
+    await secrets.forget();
+    expect(store.values, isEmpty);
+  });
+
+  test('what is typed again repairs a phone that lost its keys', () async {
+    final store = _Memory();
+    final secrets = SyncSecrets(store);
+    final key = Uint8List(32);
+    Future<void> typed() =>
+        secrets.keepAgain(book: 'a', name: 'sam', password: 'new', key: key);
+    await secrets.keep('writer');
+    await typed();
+    expect(await secrets.read(), 'writer', reason: 'nothing was broken');
+
+    store.isBroken = true;
+    await expectLater(secrets.login(), throwsA(isA<SecretsUnavailable>()));
+    await typed();
+    expect(await secrets.login(), (name: 'sam', password: 'new'));
+    expect(await secrets.bookKey('a'), key);
+    expect(await secrets.read(), isNull, reason: 'the next run takes a new id');
+
+    store.isBroken = true;
     await secrets.forget();
     expect(store.values, isEmpty);
   });

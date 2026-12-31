@@ -368,6 +368,41 @@ void main() {
     });
   }
 
+  test('a phone that never gives out its secrets says so', () async {
+    await a.edit('finish');
+    await sync(a);
+    a.isShut = true;
+    Future<SyncOutcome> after(Duration time, {bool isByHand = false}) async {
+      world.time = world.time.add(time);
+      return (await a.sync(isByHand: isByHand)).outcome;
+    }
+
+    const hour = Duration(hours: 1);
+    expect(await after(hour, isByHand: true), SyncOutcome.noSecrets);
+    expect(await after(hour), SyncOutcome.unfinished);
+    expect(await after(hour), SyncOutcome.unfinished);
+    expect(await after(hour), SyncOutcome.unfinished, reason: 'not long yet');
+    expect(await after(hour * 24), SyncOutcome.noSecrets);
+
+    // Once they are there, all is counted anew.
+    a.isShut = false;
+    expect(await after(hour), SyncOutcome.done);
+    a.isShut = true;
+    expect(await after(hour), SyncOutcome.unfinished);
+    expect(await after(hour * 48), SyncOutcome.unfinished, reason: 'only two');
+    expect(await after(hour), SyncOutcome.noSecrets);
+    // A clock that was ahead for a while does not hold it back for ever.
+    a.isShut = false;
+    await after(hour);
+    a
+      ..isShut = true
+      ..skew = const Duration(days: 9000);
+    expect(await after(hour), SyncOutcome.unfinished);
+    a.skew = Duration.zero;
+    expect(await after(hour), SyncOutcome.unfinished);
+    expect(await after(hour * 25), SyncOutcome.noSecrets);
+  });
+
   test('a copied phone without the key asks for the password', () async {
     await a.edit('finish');
     await sync(a);

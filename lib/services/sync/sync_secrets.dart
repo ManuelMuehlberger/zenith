@@ -49,10 +49,30 @@ final class SyncSecrets implements SyncIdentity {
   Future<void> keepLogin(String name, String password) =>
       _store.write(_login, jsonEncode([name, password]));
 
-  // policy: allow-public-api when the sync is turned off.
-  Future<void> forget() async {
-    for (final name in const [_writer, _bookKey, _login]) {
-      await _store.write(name, null);
+  /// Keeps what a person typed again. A phone that can no longer open what it
+  /// kept begins anew, and then takes another id with the next run.
+  // policy: allow-public-api repairs a phone that gives out no secrets.
+  Future<void> keepAgain({
+    required String book,
+    required String name,
+    required String password,
+    Uint8List? key,
+  }) async {
+    Future<void> keep() async {
+      // Reading shows as well whether the phone is broken.
+      await read();
+      await keepLogin(name, password);
+      if (key != null) await keepBookKey(book, key);
+    }
+
+    try {
+      await keep();
+    } on SecretsUnavailable {
+      await _store.clear();
+      await keep();
     }
   }
+
+  // policy: allow-public-api when the sync is turned off.
+  Future<void> forget() => _store.clear();
 }

@@ -60,6 +60,10 @@ class SecretFileTest {
         secrets.write("b", "three")
         assertEquals("three", secrets.read("b"))
 
+        secrets.clear()
+        assertNull(secrets.read("b"))
+        secrets.clear()
+
         file.writeText("{\"b\":")
         assertNull(secrets.read("b"))
         secrets.write("b", "four")

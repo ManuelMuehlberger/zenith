@@ -3,6 +3,7 @@ package com.example.workout_tracker
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
+import java.io.FileOutputStream
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.Base64
@@ -43,10 +44,19 @@ class SecretFile(private val file: File, private val key: () -> SecretKey) {
             val locked = cipher.doFinal(value.toByteArray())
             all.put(name, listOf(cipher.iv, locked).joinToString(" ", transform = Base64.getEncoder()::encodeToString))
         }
-        // The old file is there until the new one is whole.
+        // The old file is there until the new one is whole, also after a power loss: without the flush the name can be
+        // on the disk before the content.
         val next = File(file.path + ".new")
-        next.writeText(all.toString())
+        FileOutputStream(next).use {
+            it.write(all.toString().toByteArray())
+            it.fd.sync()
+        }
         Files.move(next.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE)
+    }
+
+    /** Removes all, also if none of it can be opened. */
+    fun clear() {
+        Files.deleteIfExists(file.toPath())
     }
 
     private fun cipher() = Cipher.getInstance("AES/GCM/NoPadding")

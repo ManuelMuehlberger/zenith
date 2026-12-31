@@ -19,6 +19,7 @@ void main() {
     expect(await store.read('a'), 'value');
     await store.write('a', 'b');
     await store.write('a', null);
+    await store.clear();
     expect(calls, [
       [
         'read',
@@ -32,6 +33,7 @@ void main() {
         'write',
         {'name': 'a', 'value': null},
       ],
+      ['clear', null],
     ]);
   });
 
@@ -39,7 +41,11 @@ void main() {
     messenger.setMockMethodCallHandler(channel, (call) async {
       throw PlatformException(code: 'x', message: 'secret', details: 'secret');
     });
-    for (final call in [store.read('a'), store.write('a', 'secret')]) {
+    for (final call in [
+      store.read('a'),
+      store.write('a', 'secret'),
+      store.clear(),
+    ]) {
       await expectLater(
         call,
         throwsA(

@@ -18,6 +18,11 @@
     <uses-permission android:name="android.permission.health.WRITE_WEIGHT" />
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_HISTORY" />
 
+    <!-- Only for the automatic backup, to the server that a person enters there. With a
+         target of 37 or more, a server at home needs ACCESS_LOCAL_NETWORK as well,
+         which has to be asked for. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
         android:label="Zenith"
         android:name="${applicationName}"

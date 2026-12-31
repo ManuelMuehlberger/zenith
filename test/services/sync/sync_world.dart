@@ -122,6 +122,9 @@ class SyncedPhone {
   /// Whether the phone gives out no secrets now.
   bool isShut = false;
 
+  /// Called when the tables were changed.
+  Future<void> Function()? onShown;
+
   /// Called at every step of a run.
   Future<void> Function({required bool isInTransaction})? onStep;
 
@@ -141,6 +144,7 @@ class SyncedPhone {
     app: app,
     isWorkoutRunning: () => isRunning,
     mayShow: () => mayShow,
+    onShown: () async => await onShown?.call(),
     onStep: ({required isInTransaction}) async =>
         onStep?.call(isInTransaction: isInTransaction),
   );
@@ -160,10 +164,11 @@ class SyncedPhone {
     isRunning = rows.isNotEmpty;
   }
 
-  Future<SyncReport> sync({BrakeQuestion? asked, BrakeAnswer? answer}) async {
-    final report = await engine.run(asked: asked, answer: answer);
-    return report;
-  }
+  Future<SyncReport> sync({
+    BrakeQuestion? asked,
+    BrakeAnswer? answer,
+    bool isByHand = false,
+  }) => engine.run(asked: asked, answer: answer, isByHand: isByHand);
 
   /// Says yes to every question, as the deletions of a test are meant.
   Future<SyncReport> syncAnswering([

@@ -36,6 +36,7 @@ final class SyncSurroundings {
     required this.app,
     required this.isWorkoutRunning,
     required this.mayShow,
+    this.onShown,
     this.onStep,
   });
 
@@ -58,6 +59,10 @@ final class SyncSurroundings {
   /// Whether the tables may change now. An open page keeps a plan in memory and
   /// would write it over the change.
   final bool Function() mayShow;
+
+  /// Called each time the tables were changed, so that the stores read again.
+  /// The run goes on after it and can still fail.
+  final Future<void> Function()? onShown;
 
   /// Called between the steps, so that a test can stop the app there. Within a
   /// transaction nothing else reaches the database.
@@ -88,6 +93,10 @@ enum SyncOutcome {
   /// There is a password, and this phone does not have the key. It has to be
   /// typed again. Nothing was read or sent.
   locked,
+
+  /// The phone gives out no secrets, and waiting did not help. Typing all of
+  /// them again does.
+  noSecrets,
 }
 
 // policy: allow-public-api what a run came to.
@@ -155,6 +164,7 @@ final class SyncEngine {
   /// What a run did to the tables so far.
   var _isChanged = false;
   final _gone = <String>{};
+  var _isByHand = false;
 
   /// How often a run starts again because the app was used meanwhile.
   static const _tries = 3;
@@ -162,6 +172,11 @@ final class SyncEngine {
   /// A copied phone can write under the same id as this one. So a few files of
   /// a phone are read, and not only the last.
   static const _filesOfOnePhone = 5;
+
+  /// After so many runs and so long, a phone without its secrets is not only
+  /// waiting to be unlocked.
+  static const _mostShutRuns = 3;
+  static const _mostShutTime = Duration(days: 1);
 
   /// Makes the sync tables of a phone that keeps the data of [book].
   static Future<void> begin(
@@ -192,9 +207,19 @@ final class SyncEngine {
     });
   }
 
-  /// Callers that ask while a run is going on get that one.
-  Future<SyncReport> run({BrakeQuestion? asked, BrakeAnswer? answer}) =>
-      _running ??= _run(asked, answer).whenComplete(() => _running = null);
+  /// Callers that ask while a run is going on get that one. [isByHand] is for
+  /// a person who waits for the answer.
+  Future<SyncReport> run({
+    BrakeQuestion? asked,
+    BrakeAnswer? answer,
+    bool isByHand = false,
+  }) {
+    _isByHand |= isByHand;
+    return _running ??= _run(asked, answer).whenComplete(() {
+      _running = null;
+      _isByHand = false;
+    });
+  }
 
   Future<SyncReport> _run(BrakeQuestion? asked, BrakeAnswer? answer) async {
     _isChanged = false;
@@ -208,10 +233,34 @@ final class SyncEngine {
     } on _WorkoutStarted {
       return const SyncReport(SyncOutcome.workout);
     } on SecretsUnavailable {
-      return const SyncReport(SyncOutcome.unfinished);
+      return SyncReport(await secretsFailed(_around, isByHand: _isByHand));
     } on _KeyMissing {
       return const SyncReport(SyncOutcome.locked);
     }
+  }
+
+  /// What to say when the phone gave out no secrets, here or before a run could
+  /// begin. It can be waiting to be unlocked, or be broken for good.
+  // policy: allow-public-api also asked where the login cannot be read.
+  static Future<SyncOutcome> secretsFailed(
+    SyncSurroundings around, {
+    bool isByHand = false,
+  }) async {
+    final db = await around.database();
+    final now = around.now().millisecondsSinceEpoch;
+    final noted = (await SyncStore.readValues(db))[SyncValue.shut]?.split(' ');
+    var [since, runs] = [
+      ...?noted?.map(int.parse),
+      if (noted == null) ...[now, 0],
+    ];
+    // The clock was wrong then, or is now.
+    if (since > now) since = now;
+    runs++;
+    await SyncStore.write(db, SyncValue.shut, '$since $runs');
+    final isLong = now - since > _mostShutTime.inMilliseconds;
+    return isByHand || isLong && runs >= _mostShutRuns
+        ? SyncOutcome.noSecrets
+        : SyncOutcome.unfinished;
   }
 
   /// Null for a book without a password. Its files are open.
@@ -262,6 +311,7 @@ final class SyncEngine {
     _seal = await _sealFor(await _values());
     final listed = await _list();
     await _takeOwnId(listed);
+    await _noteOpened();
     await _lookAtLast(listed);
     // First what is only here, so that it is safe before anything replaces it.
     await _sendIfNeeded(listed);
@@ -295,6 +345,7 @@ final class SyncEngine {
       if (shown != null) {
         _isChanged |= shown.isChanged;
         _gone.addAll(shown.gone);
+        if (shown.isChanged) await _tell();
       }
       return (shown: shown, isRefused: false);
     } on NotShown catch (error) {
@@ -303,6 +354,15 @@ final class SyncEngine {
       _logger.severe('Could not show what came: ${error.getResultCode()}');
     }
     return (shown: null, isRefused: true);
+  }
+
+  /// The change is there, whatever happens to the pages.
+  Future<void> _tell() async {
+    try {
+      await _around.onShown?.call();
+    } catch (error, stackTrace) {
+      _logger.severe('Could not read what was shown', error, stackTrace);
+    }
   }
 
   static const _nothingShown = (
@@ -346,6 +406,12 @@ final class SyncEngine {
     await _change((book) async {
       await book.takeWriter(next);
     });
+  }
+
+  /// All secrets could be read again.
+  Future<void> _noteOpened() async {
+    if (!(await _values()).containsKey(SyncValue.shut)) return;
+    await SyncStore.write(await _around.database(), SyncValue.shut, null);
   }
 
   /// Where no sizes are listed, only reading shows that the last file of this

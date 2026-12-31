@@ -39,6 +39,7 @@ class SecretBridge(messenger: BinaryMessenger, context: Context) : MethodChannel
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
+        if (call.method == "clear") return clear(result)
         val name = call.argument<String>("name") ?: return result.notImplemented()
         val value = call.argument<String>("value")
         when (call.method) {
@@ -49,6 +50,13 @@ class SecretBridge(messenger: BinaryMessenger, context: Context) : MethodChannel
             }
             else -> result.notImplemented()
         }
+    }
+
+    /** A key that the keystore can no longer use is made anew with the next text. */
+    private fun clear(result: MethodChannel.Result) = run(result) {
+        secrets.clear()
+        KeyStore.getInstance(KEYSTORE).apply { load(null) }.deleteEntry(ALIAS)
+        null
     }
 
     private fun run(result: MethodChannel.Result, work: () -> String?) = worker.execute {

@@ -26,7 +26,12 @@ final class WebDavPatience {
   final Duration call;
 }
 
-typedef _Answer = ({int status, ContentType? type, Uint8List bytes});
+typedef _Answer = ({
+  int status,
+  ContentType? type,
+  Uint8List bytes,
+  bool takesPassword,
+});
 
 /// A folder on a WebDAV server, such as Nextcloud. Nothing that the server says
 /// is trusted: it only gives names, sizes and bytes, and the password goes
@@ -170,6 +175,8 @@ final class WebDavPlace implements Place {
 
   static PlaceError _problemOf(_Answer answer) =>
       PlaceError(switch (answer.status) {
+        HttpStatus.unauthorized when !answer.takesPassword =>
+          PlaceProblem.unsupported,
         HttpStatus.unauthorized || HttpStatus.forbidden => PlaceProblem.refused,
         HttpStatus.insufficientStorage ||
         HttpStatus.requestEntityTooLarge => PlaceProblem.full,
@@ -281,6 +288,18 @@ final class WebDavPlace implements Place {
       status: response.statusCode,
       type: response.headers.contentType,
       bytes: isGood ? bytes.takeBytes() : Uint8List(0),
+      takesPassword: _takesPassword(
+        response.headers[HttpHeaders.wwwAuthenticateHeader],
+      ),
     );
   }
+
+  static final _quoted = RegExp(r'"(?:[^"\\]|\\.)*"');
+  static final _basic = RegExp(r'(?:^|,)\s*basic\b', caseSensitive: false);
+
+  /// Whether the server names the one way in which Zenith sends the password. A
+  /// server that names none is asked again with another password.
+  static bool _takesPassword(List<String>? ways) =>
+      ways == null ||
+      ways.any((way) => _basic.hasMatch(way.replaceAll(_quoted, '""')));
 }
