@@ -56,8 +56,15 @@ JoinPlan planJoin({
   _addFolders(joined, phone);
   _addMachines(joined, phone);
   _chooseProfile(joined, there: there, phone: phone);
+  final weights = {for (final row in joined[_weights]!) row['id']};
   return JoinPlan(
-    _changed(place, from: there, to: joined, stamp: stamp),
+    {
+      ..._changed(place, from: there, to: joined, stamp: stamp),
+      // The health app of this phone would bring them back.
+      for (final row in phone[_weights]!)
+        if (!weights.contains(row['id']))
+          partKey([weightTable.kind, '${row['id']}']): Part(stamp, null),
+    },
     merge.contents,
     replaced: _replaced(joined, phone),
   );

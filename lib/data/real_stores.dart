@@ -3,8 +3,10 @@ import 'package:flutter/foundation.dart';
 import '../domain/cover.dart';
 import '../domain/plan_saving.dart';
 import '../domain/stores.dart';
+import '../services/database_helper.dart';
 import '../services/export_import_service.dart';
 import '../services/health_bridge.dart';
+import '../services/sync/synced_weights.dart';
 import 'backup_store.dart';
 import 'exercise_store.dart';
 import 'health_sync.dart';
@@ -145,7 +147,13 @@ RealStores realStores({
       exercises: exercises,
       now: now,
     ),
-    HealthSync(profile: profile, bridge: healthBridge, now: now),
+    HealthSync(
+      profile: profile,
+      bridge: healthBridge,
+      now: now,
+      syncedWeights: () async =>
+          readSyncedWeights(await DatabaseHelper().database),
+    ),
     phone,
     StoredBackupStore(
       service: backupService,

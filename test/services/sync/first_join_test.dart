@@ -67,6 +67,18 @@ void main() {
     );
   });
 
+  test('a weight that goes for another one of its day is deleted', () {
+    final phone =
+        (Data(user: 'b')
+              ..weight('k', DateTime(2026), 80)
+              ..weight('m', DateTime(2026, 1, 2), 79))
+            .rows;
+    final place = Data()..weight('l', DateTime(2026, 1, 1, 9), 81);
+    final book = joinOf(place.rows, phone).book;
+    expect(book['weight/k'], Part(stamp(2, 'b'), null));
+    expect(book['weight/m']!.isGone, isFalse);
+  });
+
   group('by chance', () {
     for (var from = _first; from < _first + _seeds; from += 50) {
       test('nothing is lost on either side, seeds from $from', () {

@@ -1,14 +1,20 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zenith/services/merge/merge_rows.dart';
 import 'package:zenith/services/sync/brake.dart';
 import 'package:zenith/services/sync/envelope.dart';
 import 'package:zenith/services/sync/file_name.dart';
 import 'package:zenith/services/sync/phone_book.dart';
+import 'package:zenith/services/sync/sync_setup.dart';
 import 'package:zenith/services/sync/sync_store.dart';
 import 'package:zenith/services/sync/thinning.dart';
 
+import '../merge/merge_fixtures.dart';
+import '../merge/random_data.dart';
 import 'faulty_place.dart';
 import 'random_edits.dart';
 import 'sync_phones.dart';
@@ -18,6 +24,9 @@ import 'sync_world.dart';
 /// flutter test --dart-define=SEEDS=2000 --dart-define=SEED=0 `<this file>`
 const _seeds = int.fromEnvironment('SEEDS', defaultValue: 60);
 const _first = int.fromEnvironment('SEED');
+
+/// Lets every story begin with two phones that both have data, not only some.
+const _allJoin = bool.fromEnvironment('JOIN');
 
 final _counts = <String, int>{};
 void _count(String what, [int more = 1]) =>
@@ -60,9 +69,13 @@ class _Story {
     if (seed.isOdd) {
       world.keeping = const Keeping(all: 0, daily: 0, last: 1);
     }
-    for (var i = 0; i < 2 + random.nextInt(4); i++) {
-      final phone = await world.phone('p$i');
-      if (i == 0) await setUpProfile(phone.phone);
+    if (_allJoin || seed % 4 == 1) {
+      await _joinTwoPasts();
+    } else {
+      for (var i = 0; i < 2 + random.nextInt(4); i++) {
+        final phone = await world.phone('p$i');
+        if (i == 0) await setUpProfile(phone.phone);
+      }
     }
     if (_hasMistakes) {
       for (var i = 0; i < 16; i++) {
@@ -71,9 +84,10 @@ class _Story {
       await world.settle();
     }
     world.place
-      ..faultOf = _fault
       ..saysSizes = _chance(.85)
       ..listsTwice = _chance(.15);
+    await _joinWaiting();
+    world.place.faultOf = _fault;
     for (var i = 0; i < 30 + random.nextInt(70); i++) {
       world.time = world.time.add(
         Duration(milliseconds: _one([1, 10, 1000, 100000])),
@@ -83,8 +97,191 @@ class _Story {
     await _end();
   }
 
+  bool _hasJoined = false;
+
+  /// Phones that are not set up yet.
+  final _toJoin = <SyncedPhone>[];
+
+  /// Two histories that share some of their past, as after a restored backup,
+  /// with all that earlier versions left behind.
+  Future<void> _joinTwoPasts() async {
+    final pair = RandomPair(seed);
+    final a = await _phoneWithPast('p0', pair.phone, pair.phonePictures);
+    world.phones.add(a);
+    await a.begin();
+    await a.sync();
+    for (final row in await a.phone.db.query('Workout', where: 'status = 2')) {
+      await a.edits.noteFinished(a.phone, row['id']! as String);
+    }
+    _toJoin.add(await _phoneWithPast('p1', pair.backup, pair.pictures));
+  }
+
+  Future<SyncedPhone> _phoneWithPast(
+    String name,
+    Data data,
+    Map<String, List<int>> pictures,
+  ) async {
+    final phone = SyncedPhone(world, await world.lab.phone(name));
+    await phone.phone.add(data.rows);
+    final db = phone.phone.db;
+    // Nobody can use the app without a profile.
+    if ((await db.query('UserData')).isEmpty) await setUpProfile(phone.phone);
+    // The app cannot change how long a workout without any time took, and has
+    // no use for one that is neither running nor finished.
+    await db.rawUpdate('UPDATE Workout SET status = 2');
+    await db.rawUpdate(
+      "UPDATE Workout SET completedAt = '2026-01-09T19:00:00.000' "
+      'WHERE startedAt IS NULL AND completedAt IS NULL',
+    );
+    // The same switch twice says no more than once.
+    await db.rawDelete(
+      'DELETE FROM ExerciseSwitch WHERE id NOT IN (SELECT min(id) '
+      'FROM ExerciseSwitch GROUP BY workoutId, switchedAt, fromSlug, toSlug)',
+    );
+    // One name is one picture, as the app gives each its own.
+    for (final name in pictures.keys) {
+      phone.keep(name, utf8.encode(name));
+    }
+    return phone;
+  }
+
+  Future<void> _joinWaiting() async {
+    world.place.faultOf = _fault;
+    for (final phone in [..._toJoin]) {
+      await _join(phone);
+    }
+    _toJoin.clear();
+    world.place.faultOf = null;
+  }
+
+  /// Tries until it is done. Whatever fails leaves the phone as it was.
+  Future<void> _join(SyncedPhone phone) async {
+    final name = phone.phone.name;
+    final before = await phone.phone.everything;
+    final content = await phone.content;
+    final rows = await phone.phone.rows;
+    for (var i = 0; ; i++) {
+      if (i > 20) fail('seed $seed: $name cannot join');
+      if (i > 4) world.place.faultOf = null;
+      final killAt = i < 5 && _chance(.3) ? world.random.nextInt(8) : -1;
+      var step = 0;
+      phone.onStep = ({required isInTransaction}) async {
+        if (step++ == killAt) throw Killed();
+      };
+      try {
+        final result = await phone.join(_answer);
+        expect(result.outcome.name, 'done', reason: 'seed $seed');
+        break;
+      } catch (error) {
+        if (!isExpected(error) && error is! CannotJoin) rethrow;
+        _count('join ended by $error');
+        expect(
+          mapEquals(
+            {for (final e in before.entries) e.key: '${e.value}'},
+            {
+              for (final e in (await phone.phone.everything).entries)
+                e.key: '${e.value}',
+            },
+          ),
+          isTrue,
+          reason: 'seed $seed: a join that failed changed something',
+        );
+        if (error is! CannotJoin) continue;
+        // Somebody has to be there with whole data.
+        for (final other in world.phones) {
+          if (other != phone && other.isRunning) await other.edit('finish');
+        }
+        await _syncAll(but: phone);
+      } finally {
+        phone.onStep = null;
+      }
+    }
+    world.place.faultOf = _fault;
+    if (!world.phones.contains(phone)) world.phones.add(phone);
+    waiting[phone] = true;
+    _hasJoined = true;
+    _count('joined');
+    log.add('$name joined');
+    await _checkJoined(phone, rows, content);
+  }
+
+  /// Without faults. Returns whether all of them were done.
+  Future<bool> _syncAll({SyncedPhone? but}) async {
+    var isDone = true;
+    final fault = world.place.faultOf;
+    world.place.faultOf = null;
+    for (final other in world.phones) {
+      if (other == but) continue;
+      other
+        ..onStep = null
+        ..mayShow = true
+        ..hasKey = true;
+      final report = await other.syncAnswering(_answer);
+      waiting[other] = report.outcome.name != 'done';
+      isDone &= !waiting[other]!;
+    }
+    world.place.faultOf = fault;
+    return isDone;
+  }
+
+  Future<void> _checkJoined(
+    SyncedPhone phone,
+    Rows before,
+    Map<String, List<String>> content,
+  ) async {
+    final db = phone.phone.db;
+    final now = {
+      for (final row in await db.query('Workout', where: 'status = 2'))
+        row['id']! as String,
+    };
+    for (final row in before['Workout']!) {
+      final id = row['id']! as String;
+      if (row['status'] != 2) continue;
+      final own = now.contains(id) ? id : otherId(id);
+      expect(now, contains(own), reason: 'seed $seed: $id was not joined');
+    }
+    for (final id in now) {
+      if (world.diary.finished.containsKey(id)) continue;
+      await phone.edits.noteFinished(phone.phone, id);
+    }
+    final copy = (await phone.values)[SyncValue.safetyCopy];
+    if (copy == null || !_chance(.3)) return;
+    _count('safety copy opened');
+    final file = File('${db.path}.$copy');
+    final old = await world.lab.phone('copy', bytes: file.readAsBytesSync());
+    expectSameContent(
+      await old.content(),
+      content,
+      reason: 'seed $seed: safety copy',
+    );
+  }
+
+  /// Turns the sync off and on again, with some use in between.
+  Future<void> _turnOffAndOn(SyncedPhone phone) async {
+    if (phone.isRunning) return;
+    await phone.engine.close();
+    await phone.phone.db.transaction(SyncStore.drop);
+    phone
+      ..hasKey = true
+      ..restart();
+    log.add('${phone.phone.name} is off');
+    await _lookWhatIsGone();
+    for (var i = 0; i < world.random.nextInt(4); i++) {
+      log.add('  ${await phone.edit()}');
+    }
+    if (phone.isRunning) await phone.edit('finish');
+    final hasProfile = (await phone.phone.db.query('UserData')).isNotEmpty;
+    if (!hasProfile) await setUpProfile(phone.phone);
+    _count('turned off and on');
+    await _join(phone);
+  }
+
+  /// Whether the place lists all files, also those of a moment ago.
+  bool _listsAll = false;
+
   Fault? _fault(String kind) {
     if (!_chance(.15)) return null;
+    if (_listsAll && kind == 'list') return Fault.offline;
     final fault = _one(switch (kind) {
       'list' => [Fault.offline, Fault.oldList, Fault.oldList],
       'read' => [Fault.offline, Fault.cutAnswer],
@@ -129,6 +326,8 @@ class _Story {
     } else if (what < .98) {
       _damage();
       await _lookWhatIsGone();
+    } else if (what < .99 && world.phones.length > 1) {
+      await _turnOffAndOn(phone);
     }
   }
 
@@ -249,6 +448,18 @@ class _Story {
   Future<void> _addPhone(SyncedPhone phone) async {
     if (world.phones.length >= 6) return;
     final name = 'n${world.phones.length}';
+    if (_chance(.2)) {
+      final other = RandomPair(seed + world.phones.length).backup;
+      // Its rows have the ids of the others by chance, with other content. In
+      // the app only a copy has them. The later one counts if two phones join
+      // that do not know of each other, so this one sees them all.
+      if (!await _syncAll()) return;
+      log.add('$name comes with a past');
+      _listsAll = true;
+      await _join(await _phoneWithPast(name, other, const {}));
+      _listsAll = false;
+      return;
+    }
     if (_chance(.4)) {
       await world.phone(name);
       _count('new phone');
@@ -265,6 +476,8 @@ class _Story {
     final files = world.place.files;
     if (files.isEmpty) return;
     final name = _one(files.keys.toList());
+    // Without sizes nobody who has the picture reads it once more.
+    if (!world.place.saysSizes && PictureName.parse(name) != null) return;
     final what = world.random.nextDouble();
     if (what < .3) {
       files.clear();
@@ -292,6 +505,7 @@ class _Story {
     for (final phone in world.phones) {
       final rows = await phone.phone.db.query('Workout', columns: ['id']);
       there.addAll([for (final row in rows) row['id']! as String]);
+      if (!await SyncStore.exists(phone.phone.db)) continue;
       final book = await SyncStore.readBook(phone.phone.db);
       there.addAll(_workoutsIn(book.keys));
     }
@@ -341,6 +555,8 @@ class _Story {
     };
     expect(locks, hasLength(1), reason: 'seed $seed: two passwords');
     for (final bytes in world.place.files.values) {
+      // One that is cut off can end in the middle of its lock.
+      if (bytes.length < 200) continue;
       final head = utf8.decode(bytes.take(200).toList(), allowMalformed: true);
       expect(head, contains('"lock":{'), reason: 'seed $seed: an open file');
     }
@@ -351,7 +567,13 @@ class _Story {
     for (final phone in world.phones) {
       final here = phone.picturesNow;
       for (final name in await phone.shownPictures) {
-        expect(here[name], world.pictures[name], reason: 'seed $seed: $name');
+        expect(
+          here[name],
+          world.pictures[name],
+          reason:
+              'seed $seed: $name on ${phone.phone.name}, '
+              'sizes: ${world.place.saysSizes}',
+        );
         _count('pictures shown');
       }
       for (final MapEntry(:key, :value) in here.entries) {
@@ -359,6 +581,11 @@ class _Story {
       }
     }
   }
+
+  /// A phone that joins has another slug for an own exercise if the place has
+  /// one of that name, or another one with that slug.
+  String? _plain(String? sets) =>
+      _hasJoined ? sets?.replaceAll(RegExp(r'custom-\S+'), 'own') : sets;
 
   Future<void> _checkDiary() async {
     final phone = world.phones.first.phone;
@@ -371,8 +598,8 @@ class _Story {
       for (final MapEntry(key: entry, value: text) in sets.entries) {
         if (diary.removedEntries.contains(entry)) continue;
         expect(
-          {text, ...?diary.corrected[entry]},
-          contains(now[entry]),
+          {text, ...?diary.corrected[entry]}.map(_plain),
+          contains(_plain(now[entry])),
           reason: 'seed $seed: sets of $id',
         );
       }

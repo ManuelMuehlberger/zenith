@@ -1,100 +1,20 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/data/health_memory.dart';
 import 'package:zenith/data/real_stores.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/stores.dart';
 import 'package:zenith/models/user_data.dart';
-import 'package:zenith/services/health_bridge.dart';
 import 'package:zenith/services/user_service.dart';
 
 import '../helpers/test_database.dart';
+import 'fake_health.dart';
 import 'store_fixtures.dart';
-
-/// A health app in memory, which behaves as the real ones do.
-class _Phone implements HealthBridge {
-  var available = true;
-  HealthAccess allowed = (read: true, write: true);
-  var broken = false;
-
-  /// What happened, oldest first: a weight or the id of a deleted one.
-  final _log = <Object>[];
-  final written = <List<HealthWeight>>[];
-  final tokens = <String?>[];
-  var _next = 0;
-
-  @override
-  String get name => 'Apple Health';
-
-  String scale(DateTime time, double kg, {String? id}) {
-    final own = id ?? 'H${_next++}';
-    _log.add((id: own, kg: kg, time: time, ownId: null));
-    return own;
-  }
-
-  void delete(String id) => _log.add(id);
-
-  /// Shows the first [count] entries no longer, without a word.
-  void hide(int count) => _log.removeRange(0, count);
-
-  /// The weights that are there now.
-  Map<String, HealthWeight> get weights => {
-    for (final entry in _log)
-      if (entry case final HealthWeight weight)
-        if (!_log.skip(_log.lastIndexOf(entry)).contains(weight.id))
-          weight.ownId ?? weight.id: weight,
-  };
-
-  @override
-  Future<bool> isAvailable() async => available;
-
-  @override
-  Future<HealthAccess> ask() async => access();
-
-  @override
-  Future<HealthAccess> access() async {
-    if (broken) throw PlatformException(code: 'health');
-    return allowed;
-  }
-
-  @override
-  Future<HealthChanges> changes(String? token) async {
-    tokens.add(token);
-    final fresh = _log.skip(int.parse(token ?? '0')).toList();
-    return (
-      weights: [
-        for (final entry in fresh)
-          if (entry case final HealthWeight weight)
-            if (!_log.skip(_log.lastIndexOf(entry)).contains(weight.id)) weight,
-      ],
-      gone: token == null ? const <String>[] : [...fresh.whereType<String>()],
-      token: '${_log.length}',
-      isAll: token == null,
-    );
-  }
-
-  @override
-  Future<void> write(List<HealthWeight> entries) async {
-    written.add(entries);
-    for (final entry in entries) {
-      _log.add((
-        id: 'H${_next++}',
-        kg: entry.kg,
-        time: entry.time,
-        ownId: entry.ownId,
-      ));
-    }
-  }
-
-  @override
-  Future<bool> openSettings() async => true;
-}
 
 void main() {
   useTestDatabase();
-  late _Phone phone;
+  late FakeHealth phone;
   setUp(() {
-    phone = _Phone();
+    phone = FakeHealth();
     // Kept from one test to the next, as the app has only one.
     UserService.instance.resetForTesting();
   });

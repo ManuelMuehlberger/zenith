@@ -288,6 +288,32 @@ void main() {
     },
   );
 
+  test('folders that share a place stay in order under a new name', () async {
+    final a = await synced('a');
+    for (final (id, name) in [('x', 'Gym'), ('y', 'Home')]) {
+      await a.db.insert('WorkoutFolder', {
+        'id': id,
+        'name': name,
+        'orderIndex': 0,
+      });
+    }
+    final book = await noted(a);
+    final name = book['folder/x']!.value!;
+    final renamed = name.replaceFirst('Gym', 'Studio');
+    expect(renamed, isNot(name));
+    await show(a, {...book, 'folder/x': Part(stamp(2), renamed)});
+    expect(
+      [
+        for (final row in await a.db.query(
+          'WorkoutFolder',
+          orderBy: 'orderIndex, name COLLATE NOCASE',
+        ))
+          row['name'],
+      ],
+      ['Studio', 'Home'],
+    );
+  });
+
   test('a plan whose folder is gone has none, and gets it back', () async {
     final a = await synced('a');
     await fill(a);

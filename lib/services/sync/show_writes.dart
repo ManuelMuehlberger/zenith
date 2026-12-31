@@ -308,6 +308,9 @@ final class ShowWrites {
   };
 
   void _writeOrders() {
+    // The app lists folders with the same place by name, so another name can
+    // move one that stayed where it was.
+    final isRenamed = _updates.any((row) => row.table == folderTable.table);
     for (final MapEntry(key: list, value: ids) in target.orders.entries) {
       final before = phone.orders[list] ?? const <String>[];
       final stayed = [
@@ -315,9 +318,9 @@ final class ShowWrites {
           if (ids.contains(id)) id,
       ];
       // Rows that are new to a list have no place in it yet.
-      if (stayed.length == ids.length && stayed.join('/') == ids.join('/')) {
-        continue;
-      }
+      final isSame =
+          stayed.length == ids.length && stayed.join('/') == ids.join('/');
+      if (isSame && !(isRenamed && list == foldersList)) continue;
       final table = list == foldersList
           ? folderTable.table
           : list.startsWith('entries/')
