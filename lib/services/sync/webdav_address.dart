@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'place_names.dart';
+import 'place_http.dart';
 
 /// Why an address cannot be used.
 // policy: allow-public-api what the page says about an address.

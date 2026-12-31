@@ -7,7 +7,6 @@ import 'cloud_calls.dart';
 import 'cloud_tokens.dart';
 import 'place.dart';
 import 'place_http.dart';
-import 'place_names.dart';
 import 'state_file.dart';
 import 'webdav_listing.dart';
 
