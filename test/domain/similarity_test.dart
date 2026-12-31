@@ -59,17 +59,17 @@ void main() {
     expect(list, isNot(contains('bench-press')));
   });
 
-  test('for the bench press other barbell presses come first', () {
+  test('for the bench press the first ones differ in their equipment', () {
     final list = ranked('bench-press');
-    final alike = list.takeWhile(
-      (e) =>
-          e.main == Muscle.chest &&
-          e.equipment == Equipment.barbell &&
-          e.helpers.length == 1 &&
-          e.helpers.single == Muscle.triceps,
-    );
+    final groups = groupedByPart(named('bench-press'), list);
 
-    expect(ids(alike.toList()), contains('incline-bench-press'));
+    for (final group in [groups.samePart, groups.sameMuscle]) {
+      expect(
+        group.take(4).map((e) => e.equipment).toSet().length,
+        greaterThanOrEqualTo(3),
+      );
+    }
+    expect(ids(groups.samePart).take(4), contains('dumbbell-chest-press'));
     // All that train the chest come before the first that does not.
     final chest = all.where((e) => e.main == Muscle.chest).length - 1;
     expect(list.take(chest).map((e) => e.main).toSet(), {Muscle.chest});
@@ -78,14 +78,22 @@ void main() {
   test('for the squat the quads come first', () {
     final list = ranked('squat');
 
-    expect(list.first.main, Muscle.quads);
-    expect(list.first.equipment, Equipment.barbell);
     expect(list.take(10).map((e) => e.main).toSet(), {Muscle.quads});
+    expect(ids(list).take(10), contains('dumbbell-squat'));
     expect(ids(list).indexOf('front-squat'), lessThan(30));
-    expect(
-      ids(list).indexOf('front-squat'),
-      lessThan(ids(list).indexOf('dumbbell-curl')),
-    );
+  });
+
+  test('for the curl machine the plain curls come first', () {
+    final list = ids(ranked('machine-bicep-curl'));
+
+    expect(list.take(4), containsAll(['barbell-curl', 'dumbbell-curl']));
+    for (final special in ['bayesian-curl', 'spider-curl', 'zottman-curl']) {
+      expect(
+        list.indexOf(special),
+        greaterThan(list.indexOf('dumbbell-curl')),
+        reason: special,
+      );
+    }
   });
 
   test('for the lat pulldown other pulls for the back come first', () {

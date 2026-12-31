@@ -31,6 +31,31 @@ const _mainAmongHelpers = 15.0;
 /// Much the same to set up, but it says little about what is trained.
 const _sameEquipment = 8.0;
 
+/// The same words in the name, less in proportion. Between exercises with the
+/// same muscles the plain one comes before its variants.
+const _sameName = 6.0;
+
+/// Words that say what it is done with, which [_sameEquipment] and
+/// [_seenEquipment] judge.
+const _notTheMovement = {
+  'bar',
+  'barbell',
+  'bodyweight',
+  'cable',
+  'dumbbell',
+  'kettlebell',
+  'machine',
+  'rope',
+  'smith',
+  'with',
+};
+
+/// What each exercise further up with the same equipment takes off, so that
+/// the first ones differ: often the bench or the machine is just taken. The
+/// exercise that is replaced counts as the first.
+const _seenEquipment = 9.0;
+const _mostSeen = 2;
+
 /// A habit, which decides between exercises that replace about as well.
 const _oftenDone = 10.0;
 const _oftenAt = 20;
@@ -39,7 +64,7 @@ const _latelyHalfLife = Duration(days: 60);
 
 /// One switch stays below a same main muscle, so that alone it cannot lift an
 /// unrelated exercise over a good one. Two or three recent ones can.
-const _switchedFor = 80.0;
+const _switchedFor = 85.0;
 
 /// The other direction says a little about the pair as well.
 const _switchedBack = 0.25;
@@ -68,7 +93,10 @@ List<ExerciseInfo> rankedBySimilarity(
 
   double indexOf(ExerciseInfo other) {
     var index = likeness(exercise, other);
-    if (index > 0) index += _habit(uses[other.id], now);
+    if (index > 0) {
+      index +=
+          _habit(uses[other.id], now) + _sameName * _alikeName(exercise, other);
+    }
     return index + (learned[other.id] ?? 0);
   }
 
@@ -82,8 +110,63 @@ List<ExerciseInfo> rankedBySimilarity(
     if (order == 0) order = count(b.other).compareTo(count(a.other));
     return order != 0 ? order : a.other.name.compareTo(b.other.name);
   });
-  return List.unmodifiable([for (final entry in rated) entry.other]);
+  return List.unmodifiable(_varied(exercise, rated));
 }
+
+typedef _Rated = ({ExerciseInfo other, double index});
+
+/// [rated] with those for the same muscle in turns by their equipment, once for
+/// the same part and once for the other parts, as [groupedByPart] shows them.
+/// They share the places they had, so the others stay where they are.
+List<ExerciseInfo> _varied(ExerciseInfo exercise, List<_Rated> rated) {
+  bool hasMuscle(_Rated entry) =>
+      exercise.main != null && entry.other.main == exercise.main;
+  bool hasPart(_Rated entry) => entry.other.part == exercise.part;
+  final muscle = rated.where(hasMuscle);
+  final part = _inTurns(exercise, muscle.where(hasPart)).iterator;
+  final rest = _inTurns(
+    exercise,
+    muscle.where((entry) => !hasPart(entry)),
+  ).iterator;
+  ExerciseInfo next(Iterator<ExerciseInfo> group) =>
+      (group..moveNext()).current;
+  return [
+    for (final entry in rated)
+      if (hasMuscle(entry)) next(hasPart(entry) ? part : rest) else entry.other,
+  ];
+}
+
+/// Each time the best one left, less for equipment that came before.
+List<ExerciseInfo> _inTurns(ExerciseInfo exercise, Iterable<_Rated> group) {
+  final waiting = group.toList();
+  final seen = {exercise.equipment: 1};
+  double left(_Rated entry) =>
+      entry.index -
+      _seenEquipment * min(seen[entry.other.equipment] ?? 0, _mostSeen);
+
+  final order = <ExerciseInfo>[];
+  while (waiting.isNotEmpty) {
+    // The first of equals, as they are in order.
+    final best = waiting.reduce((a, b) => left(b) > left(a) ? b : a);
+    waiting.remove(best);
+    order.add(best.other);
+    seen.update(best.other.equipment, (count) => count + 1, ifAbsent: () => 1);
+  }
+  return order;
+}
+
+/// How many words of the movement two names share, from 0 to 1.
+double _alikeName(ExerciseInfo a, ExerciseInfo b) {
+  final mine = _movement(a.name);
+  final theirs = _movement(b.name);
+  final all = mine.union(theirs).length;
+  return all == 0 ? 0 : mine.intersection(theirs).length / all;
+}
+
+Set<String> _movement(String name) => {
+  for (final word in name.toLowerCase().split(RegExp('[^a-z]+')))
+    if (word.isNotEmpty && !_notTheMovement.contains(word)) word,
+};
 
 /// [ranked] in three groups for an exercise with a part, each in the order it
 /// had: the same part first, then the same muscle, then the rest.
