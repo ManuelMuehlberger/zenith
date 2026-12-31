@@ -58,8 +58,9 @@ class FaultyPlace implements Place {
     if (fault == Fault.lostAnswer) throw const PlaceError(PlaceProblem.offline);
   }
 
-  Uint8List _cut(Uint8List bytes) =>
-      Uint8List.fromList(bytes.sublist(0, random.nextInt(bytes.length)));
+  Uint8List _cut(Uint8List bytes) => Uint8List.fromList(
+    bytes.sublist(0, random.nextInt(max(1, bytes.length))),
+  );
 
   @override
   Future<List<PlaceFile>> list() async {
