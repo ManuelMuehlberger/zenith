@@ -262,11 +262,30 @@ final class PhoneBook {
     return name;
   }
 
+  int get _day => SyncStore.dayIn(values);
+
+  /// The number of today, which is another one than that of any other date.
+  Future<int> _countDay(DateTime now) async {
+    final date = now.toIso8601String().split('T').first;
+    if (values[SyncValue.day]?.split(' ').last != date) {
+      await setValue(SyncValue.day, '${_day + 1} $date');
+    }
+    return _day;
+  }
+
   /// The file [name] is whole in the place. [changes] is what was counted when
   /// it was made.
-  Future<void> setSent(String name, int size, {String? changes}) async {
+  Future<void> setSent(
+    String name,
+    int size, {
+    required DateTime now,
+    String? changes,
+  }) async {
     await setValue(SyncValue.verified, name);
-    await SyncStore.writeFile(_txn, SyncFile(name, FileState.mine, size: size));
+    await SyncStore.writeFile(
+      _txn,
+      SyncFile(name, FileState.mine, size: size, day: await _countDay(now)),
+    );
     for (final file in (await SyncStore.readFiles(_txn)).values) {
       if (file.isNew) {
         await SyncStore.writeFile(_txn, file.copyWith(isNew: false));
@@ -287,6 +306,7 @@ final class PhoneBook {
     String name,
     int size,
     Book parts, {
+    String? phone,
     BookLock? lock,
     List<String> older = const [],
     bool isLatest = true,
@@ -294,6 +314,7 @@ final class PhoneBook {
   }) async {
     final (:isChanged, :isLost) = await take(parts);
     await takeLock(lock);
+    if (phone != null && isLatest) await _namePhone(name, phone);
     if (isLost) await _keepLast();
     if (isChanged && !isLatest) await setValue(SyncValue.unsent, 1);
     await SyncStore.writeFile(
@@ -303,11 +324,22 @@ final class PhoneBook {
         isWhole ? FileState.seen : FileState.partly,
         size: size,
         isNew: isChanged,
+        day: _day,
       ),
     );
     for (final name in older) {
-      await SyncStore.writeFile(_txn, SyncFile(name, FileState.seen));
+      await SyncStore.writeFile(
+        _txn,
+        SyncFile(name, FileState.seen, day: _day),
+      );
     }
+  }
+
+  Future<void> _namePhone(String file, String phone) async {
+    final phones = SyncStore.phonesIn(values);
+    final writer = StateName.parse(file)?.writer;
+    if (writer == null || phones[writer] == phone) return;
+    await setValue(SyncValue.phones, jsonEncode({...phones, writer: phone}));
   }
 
   /// The last file of this phone holds a version that is replaced now, though

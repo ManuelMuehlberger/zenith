@@ -7,6 +7,7 @@ import 'package:zenith/services/sync/envelope.dart';
 import 'package:zenith/services/sync/file_name.dart';
 import 'package:zenith/services/sync/phone_book.dart';
 import 'package:zenith/services/sync/sync_store.dart';
+import 'package:zenith/services/sync/thinning.dart';
 
 import 'faulty_place.dart';
 import 'random_edits.dart';
@@ -55,6 +56,10 @@ class _Story {
   Future<void> tell() async {
     final random = world.random;
     if (_isLocked) await world.protect('correct horse');
+    // In every other story nothing stays but the last file of each phone.
+    if (seed.isOdd) {
+      world.keeping = const Keeping(all: 0, daily: 0, last: 1);
+    }
     for (var i = 0; i < 2 + random.nextInt(4); i++) {
       final phone = await world.phone('p$i');
       if (i == 0) await setUpProfile(phone.phone);
@@ -400,6 +405,13 @@ class _Story {
       reason: 'seed $seed: never at rest',
     );
     _count('files in the place', world.place.files.length);
+    for (final phone in world.phones) {
+      final files = await SyncStore.readFiles(phone.phone.db);
+      _count(
+        'files thinned or half',
+        files.values.where((file) => file.state == FileState.deleted).length,
+      );
+    }
   }
 }
 

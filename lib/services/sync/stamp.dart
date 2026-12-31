@@ -28,6 +28,12 @@ abstract final class Stamp {
   static String timeOf(String stamp) =>
       stamp.substring(0, _timeLength + 1 + _counterLength);
 
+  /// The clock of the phone in a stamp, or in what [timeOf] returns.
+  static DateTime dateOf(String stamp) => DateTime.fromMillisecondsSinceEpoch(
+    int.parse(stamp.substring(0, _timeLength), radix: 36),
+    isUtc: true,
+  );
+
   /// The next stamp of [writer] after [last], the latest one it has seen.
   static String next({
     required DateTime now,

@@ -11,12 +11,12 @@ import 'book_lock.dart';
 import 'brake.dart';
 import 'envelope.dart';
 import 'file_name.dart';
-import 'part.dart';
 import 'phone_book.dart';
 import 'place.dart';
 import 'state_file.dart';
 import 'sync_pictures.dart';
 import 'sync_store.dart';
+import 'thinning.dart';
 
 /// Where the id of this phone is kept, outside of the database: a database
 /// that is copied to another phone must not take it along.
@@ -169,10 +169,11 @@ typedef _Listed = Listed;
 /// the database then is still true, and the next run goes on from there.
 // policy: allow-public-api the one entry to the sync.
 final class SyncEngine {
-  SyncEngine(this.place, this._around);
+  SyncEngine(this.place, this._around, {this.keeping = const Keeping()});
 
   final Place place;
   final SyncSurroundings _around;
+  final Keeping keeping;
   final _logger = Logger('SyncEngine');
   Future<SyncReport>? _running;
 
@@ -182,6 +183,7 @@ final class SyncEngine {
   /// What a run did to the tables so far.
   var _isChanged = false;
   final _gone = <String>{};
+  var _hasSent = false;
   var _isByHand = false;
   var _isClosed = false;
 
@@ -243,6 +245,7 @@ final class SyncEngine {
   Future<SyncReport> _run(BrakeQuestion? asked, BrakeAnswer? answer) async {
     _isChanged = false;
     _gone.clear();
+    _hasSent = false;
     try {
       for (var i = 0; i < _tries; i++) {
         final report = await _once(asked, answer);
@@ -355,7 +358,6 @@ final class SyncEngine {
     final found = await _readNew(listed);
     if (here == null && found.isEmpty && !await _hasToShow()) {
       // As most runs end. Comparing all rows again would find nothing.
-      await _removeHalfFiles(listed);
       return _finish(null, _nothingShown, listed);
     }
     if (!await _change((book) => _take(book, found))) return null;
@@ -364,7 +366,6 @@ final class SyncEngine {
         ? await _tryShow(asked, answer)
         : (shown: null, isRefused: false);
     await _sendIfNeeded(listed);
-    await _removeHalfFiles(listed);
     return _finish(
       here ?? shown?.question,
       shown,
@@ -515,8 +516,16 @@ final class SyncEngine {
     await _step();
     await _expectStored(name, bytes);
     await _step();
-    await _change((book) => book.setSent(name, bytes.length, changes: changes));
+    await _change(
+      (book) => book.setSent(
+        name,
+        bytes.length,
+        now: _around.now(),
+        changes: changes,
+      ),
+    );
     listed[name] = {bytes.length};
+    _hasSent = true;
   }
 
   /// A place can say that it stored a file and not have done it.
@@ -597,13 +606,7 @@ final class SyncEngine {
       final state = StateFile.decode(name, bytes, seal: _seal);
       final parsed = StateName.parse(name)!;
       if (state.book == parsed.book && state.writer == parsed.writer) {
-        return _Found(
-          name,
-          bytes.length,
-          state.parts,
-          state.lock,
-          isWhole: state.skipped == 0,
-        );
+        return _Found(name, bytes.length, state, isWhole: state.skipped == 0);
       }
       bad = FileState.broken;
     } on BadFile {
@@ -630,8 +633,9 @@ final class SyncEngine {
       await book.takeFile(
         one.name,
         one.size,
-        one.parts,
-        lock: one.lock,
+        one.state.parts,
+        phone: one.state.phone,
+        lock: one.state.lock,
         older: one.older,
         isLatest: one.isLatest,
         isWhole: one.isWhole,
@@ -669,7 +673,65 @@ final class SyncEngine {
       if (verified == null || file.name.compareTo(verified) > 0) continue;
       await place.delete(file.name);
       await _step();
-      await SyncStore.writeFile(db, file.copyWith(state: FileState.deleted));
+      await SyncStore.writeFile(
+        db,
+        file.copyWith(
+          state: FileState.deleted,
+          day: SyncStore.dayIn(await _values()),
+        ),
+      );
+    }
+  }
+
+  /// At once this is much for a place, and nothing is in a hurry.
+  static const _mostThinned = 10;
+
+  /// How many days a file that is gone stays known, as a place can go on to
+  /// list it for a while.
+  static const _goneFor = 60;
+
+  /// Removes what is not needed of the past. Only a run that has just read back
+  /// its own newest file does that, and only with files that this phone sent
+  /// under its present id. All that it cannot tell for sure stays.
+  Future<void> _thin(_Listed listed) async {
+    if (!_hasSent) return;
+    final values = await _values();
+    final files = await _files();
+    final db = await _around.database();
+    final last = files[values[SyncValue.verified]];
+    if (last == null || !_isWhole(last, listed)) return;
+    final today = SyncStore.dayIn(values);
+    final spare = keeping.spare(
+      files.values.where(
+        (file) =>
+            file.state == FileState.mine &&
+            file.size != null &&
+            _isWhole(file, listed) &&
+            StateName.parse(file.name)?.writer == values[SyncValue.writer],
+      ),
+      today: today,
+      verified: last.name,
+    );
+    try {
+      for (final file in spare.take(_mostThinned)) {
+        await place.delete(file.name);
+        await _step();
+        await SyncStore.writeFile(
+          db,
+          file.copyWith(state: FileState.deleted, day: today),
+        );
+      }
+    } on PlaceError catch (error) {
+      _logger.info('Old files stay for now: $error');
+    }
+    for (final file in files.values) {
+      final isGone =
+          !listed.containsKey(file.name) &&
+          !file.isNew &&
+          file.name != last.name &&
+          today - file.day >= _goneFor &&
+          StateName.parse(file.name) != null;
+      if (isGone) await SyncStore.forgetFile(db, file.name);
     }
   }
 
@@ -679,6 +741,8 @@ final class SyncEngine {
     _Listed listed, {
     bool isRefused = false,
   }) async {
+    await _removeHalfFiles(listed);
+    await _thin(listed);
     final own = (await _values())[SyncValue.book]!;
     // Last, as they can take long and matter least.
     final pictures = await _pictures.sync(listed, book: own, seal: _seal);
@@ -711,12 +775,11 @@ final class SyncEngine {
 
 /// A file that was read, and the older ones of its phone that need not be.
 final class _Found {
-  _Found(this.name, this.size, this.parts, this.lock, {required this.isWhole});
+  _Found(this.name, this.size, this.state, {required this.isWhole});
 
   final String name;
   final int size;
-  final Book parts;
-  final BookLock? lock;
+  final PhoneState state;
 
   /// Whether this version could read every part.
   final bool isWhole;

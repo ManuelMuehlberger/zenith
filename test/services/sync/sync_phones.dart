@@ -274,79 +274,85 @@ class TestPhone {
       ],
   };
 
-  /// What a person has on the phone, row by row, worked out apart from the
-  /// code of the sync. Left out are the places in the tables, the numbers that
-  /// only order them, and what stays on a phone.
-  Future<Map<String, List<String>>> content({bool withRunning = false}) async {
-    Future<List<Map<String, Object?>>> read(String sql) => db.rawQuery(sql);
-    String text(Map<String, Object?> row, [Set<String> without = const {}]) =>
-        jsonEncode({
-          for (final column in row.keys.toList()..sort())
-            if (!without.contains(column)) column: row[column],
-        });
-    final result = <String, List<String>>{
-      'folders': [
-        for (final row in await read(
-          'SELECT * FROM WorkoutFolder ORDER BY orderIndex, name COLLATE NOCASE',
-        ))
-          text(row, {'orderIndex'}),
+  Future<Map<String, List<String>>> content({bool withRunning = false}) =>
+      contentOf(db, withRunning: withRunning);
+}
+
+/// What a person has in a database, row by row, worked out apart from the
+/// code of the sync. Left out are the places in the tables, the numbers that
+/// only order them, and what stays on a phone.
+Future<Map<String, List<String>>> contentOf(
+  Database db, {
+  bool withRunning = false,
+}) async {
+  Future<List<Map<String, Object?>>> read(String sql) => db.rawQuery(sql);
+  String text(Map<String, Object?> row, [Set<String> without = const {}]) =>
+      jsonEncode({
+        for (final column in row.keys.toList()..sort())
+          if (!without.contains(column)) column: row[column],
+      });
+  final result = <String, List<String>>{
+    'folders': [
+      for (final row in await read(
+        'SELECT * FROM WorkoutFolder ORDER BY orderIndex, name COLLATE NOCASE',
+      ))
+        text(row, {'orderIndex'}),
+    ],
+    'exercises': [
+      for (final row in await read(
+        'SELECT * FROM Exercise WHERE isCustom = 1 ORDER BY slug',
+      ))
+        text(row, {'loadsPlates'}),
+    ],
+    for (final (table, order, without) in const [
+      ('WeightEntry', 'id', {'userDataId'}),
+      ('GymMachine', 'gymId, exerciseSlug', <String>{}),
+      ('Gym', 'id', <String>{}),
+      ('ExerciseSwitch', 'workoutId, switchedAt, fromSlug, toSlug', {'id'}),
+      ('UserData', 'id', {'id'}),
+    ])
+      table: [
+        for (final row in await read('SELECT * FROM $table ORDER BY $order'))
+          text(row, without),
       ],
-      'exercises': [
-        for (final row in await read(
-          'SELECT * FROM Exercise WHERE isCustom = 1 ORDER BY slug',
-        ))
-          text(row, {'loadsPlates'}),
+  };
+  final setsOf = grouped(
+    await read('SELECT * FROM WorkoutSet ORDER BY setIndex, rowid'),
+    'workoutExerciseId',
+  );
+  final entries = await read(
+    'SELECT * FROM WorkoutExercise ORDER BY orderIndex, rowid',
+  );
+  final awards = await read('SELECT * FROM WorkoutAchievement ORDER BY id');
+  List<String> children(String column, Object? id) => [
+    for (final entry in entries)
+      if (entry[column] == id) ...[
+        text(entry, {'orderIndex'}),
+        for (final set in setsOf[entry['id']] ?? const <Row>[])
+          '  ${text(set, {'setIndex'})}',
       ],
-      for (final (table, order, without) in const [
-        ('WeightEntry', 'id', {'userDataId'}),
-        ('GymMachine', 'gymId, exerciseSlug', <String>{}),
-        ('Gym', 'id', <String>{}),
-        ('ExerciseSwitch', 'workoutId, switchedAt, fromSlug, toSlug', {'id'}),
-        ('UserData', 'id', {'id'}),
-      ])
-        table: [
-          for (final row in await read('SELECT * FROM $table ORDER BY $order'))
-            text(row, without),
-        ],
-    };
-    final setsOf = grouped(
-      await read('SELECT * FROM WorkoutSet ORDER BY setIndex, rowid'),
-      'workoutExerciseId',
-    );
-    final entries = await read(
-      'SELECT * FROM WorkoutExercise ORDER BY orderIndex, rowid',
-    );
-    final awards = await read('SELECT * FROM WorkoutAchievement ORDER BY id');
-    List<String> children(String column, Object? id) => [
-      for (final entry in entries)
-        if (entry[column] == id) ...[
-          text(entry, {'orderIndex'}),
-          for (final set in setsOf[entry['id']] ?? const <Row>[])
-            '  ${text(set, {'setIndex'})}',
-        ],
-    ];
-    result['plans'] = [
-      for (final plan in await read('''
-        SELECT * FROM WorkoutTemplate
-        ORDER BY folderId IS NOT NULL, folderId, orderIndex, rowid
-      ''')) ...[
-        text(plan, {'orderIndex'}),
-        ...children('workoutTemplateId', plan['id']),
-      ],
-    ];
-    result['workouts'] = [
-      for (final workout in await read(
-        'SELECT * FROM Workout ${withRunning ? '' : 'WHERE status = 2'} '
-        'ORDER BY id',
-      )) ...[
-        text(workout),
-        ...children('workoutId', workout['id']),
-        for (final award in awards)
-          if (award['workoutId'] == workout['id']) '  ${text(award)}',
-      ],
-    ];
-    return result;
-  }
+  ];
+  result['plans'] = [
+    for (final plan in await read('''
+      SELECT * FROM WorkoutTemplate
+      ORDER BY folderId IS NOT NULL, folderId, orderIndex, rowid
+    ''')) ...[
+      text(plan, {'orderIndex'}),
+      ...children('workoutTemplateId', plan['id']),
+    ],
+  ];
+  result['workouts'] = [
+    for (final workout in await read(
+      'SELECT * FROM Workout ${withRunning ? '' : 'WHERE status = 2'} '
+      'ORDER BY id',
+    )) ...[
+      text(workout),
+      ...children('workoutId', workout['id']),
+      for (final award in awards)
+        if (award['workoutId'] == workout['id']) '  ${text(award)}',
+    ],
+  ];
+  return result;
 }
 
 /// Fails with the first difference instead of with two long texts.

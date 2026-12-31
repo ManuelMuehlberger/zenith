@@ -127,7 +127,8 @@ final class SyncPictures {
 
   /// Everything that a person can see on this phone, now or after bringing an
   /// exercise back.
-  static Future<Set<String>> _shown(DatabaseExecutor db) async => {
+  // policy: allow-public-api those of an earlier day are fetched before it.
+  static Future<Set<String>> shownIn(DatabaseExecutor db) async => {
     for (final sql in [
       'SELECT image AS name FROM Exercise WHERE isCustom = 1',
       'SELECT coverImage AS name FROM WorkoutTemplate',
@@ -137,10 +138,13 @@ final class SyncPictures {
         if (row['name'] case final String name when isName(name)) name,
   };
 
+  /// Sends and fetches what is missing. With [only] just those pictures are
+  /// fetched, for rows that are not on this phone yet, and none is sent.
   Future<PicturesDone> sync(
     Listed listed, {
     required String book,
     required BookSeal? seal,
+    Set<String>? only,
   }) async {
     final pictures = await _around.pictures?.call();
     if (pictures == null) return noPictures;
@@ -156,8 +160,9 @@ final class SyncPictures {
     );
     PlaceProblem? problem;
     try {
-      for (final name in (await _shown(db)).toList()..sort()) {
-        await run.look(name);
+      final names = only?.where(isName) ?? await shownIn(db);
+      for (final name in names.toList()..sort()) {
+        await run.look(name, maySend: only == null);
       }
     } on PlaceError catch (error) {
       problem = error.problem;
@@ -243,11 +248,12 @@ final class _Run {
   var tooLarge = 0;
 
   /// Sends or fetches the picture [name], if either side lacks it.
-  Future<void> look(String name) async {
+  Future<void> look(String name, {required bool maySend}) async {
     final key = PictureName.keyOf(name, book: _book, seal: _seal);
     final copies = _copies[key] ?? const {};
     final local = File('${_pictures.directory}/$name');
     if (await SyncPictures._isThere(local)) {
+      if (!maySend) return;
       if (copies.entries.any(_isWhole)) return;
       // One that this phone has not looked at yet may be fine.
       if (await _read(copies) == null) await _send(key, local);

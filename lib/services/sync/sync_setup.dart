@@ -54,6 +54,17 @@ final class CannotJoin implements Exception {
   String toString() => 'CannotJoin: ${problem.name}';
 }
 
+/// What counts where both sides have something.
+// policy: allow-public-api what a person can choose after restoring a backup.
+enum JoinWay {
+  /// Both sides keep what they have, and get what the other one has.
+  together,
+
+  /// All phones get what this phone has, and nothing else. It is for a person
+  /// who has just restored a backup and wants that everywhere.
+  phoneCounts,
+}
+
 /// What joining would bring, before anything is changed.
 // policy: allow-public-api shown to the person, who then says yes.
 final class JoinOffer {
@@ -79,7 +90,7 @@ final class JoinOffer {
   final BackupContents contents;
 
   /// Who wrote the files, and when by their clocks.
-  final List<({String name, DateTime saved})> phones;
+  final List<({String id, String name, DateTime saved})> phones;
 
   /// Files that are not whole. An older one of the same phone was read instead.
   final int damaged;
@@ -213,7 +224,8 @@ final class SyncSetup {
       book: book,
       contents: plan.contents,
       phones: [
-        for (final state in states) (name: state.phone, saved: state.saved),
+        for (final state in states)
+          (id: state.writer, name: state.phone, saved: state.saved),
       ]..sort((a, b) => b.saved.compareTo(a.saved)),
       damaged: damaged,
       writer: writer,
@@ -265,6 +277,7 @@ final class SyncSetup {
   /// and then nothing has happened.
   Future<JoinResult> join(
     JoinOffer offer, {
+    JoinWay way = JoinWay.together,
     BrakeQuestion? asked,
     BrakeAnswer? answer,
   }) async {
@@ -281,7 +294,7 @@ final class SyncSetup {
     final bool isChanged;
     try {
       isChanged = await db.transaction((txn) async {
-        final (:plan, :isNew) = await _planAgain(txn, offer);
+        final (:plan, :isNew) = await _planAgain(txn, offer, way);
         // Nothing was written yet, so the file on the disk is whole.
         if (isNew) copy = await copies.make();
         await _step(isInTransaction: true);
@@ -309,6 +322,7 @@ final class SyncSetup {
   Future<({JoinPlan plan, bool isNew})> _planAgain(
     Transaction txn,
     JoinOffer offer,
+    JoinWay way,
   ) async {
     if (await SyncStore.exists(txn)) {
       throw StateError('The sync is already on');
@@ -318,11 +332,15 @@ final class SyncSetup {
     if (!mapEquals(phone.parts, offer._phone)) {
       throw const _Back(JoinOutcome.changed);
     }
-    final plan = planJoin(
-      place: offer._place,
-      phone: rows,
-      stamp: _stampAfter(offer._place, offer._seal?.lock, offer._writer),
-    );
+    final plan =
+        switch (way) {
+          JoinWay.together => planJoin,
+          JoinWay.phoneCounts => planReplace,
+        }(
+          place: offer._place,
+          phone: rows,
+          stamp: _stampAfter(offer._place, offer._seal?.lock, offer._writer),
+        );
     final target = ShowTarget(plan.book, phone);
     final isNew =
         hasOwnData(rows) && !ShowWrites(target, newId: _around.newId).isEmpty;
@@ -416,6 +434,9 @@ final class SyncSetup {
       SyncValue.unsent: 1,
       SyncValue.changes: 1,
       SyncValue.lock: lock == null ? null : jsonEncode(lock.toJson()),
+      SyncValue.phones: jsonEncode({
+        for (final phone in offer.phones) phone.id: phone.name,
+      }),
       SyncValue.safetyCopy: copy,
     };
     for (final MapEntry(:key, :value) in values.entries) {

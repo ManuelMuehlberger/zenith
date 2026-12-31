@@ -205,6 +205,35 @@ void main() {
     expect(await workoutIds(), ['existing']);
   });
 
+  test('a backup that is written here is compared like a picked one', () async {
+    final service = serviceFor('none');
+    final staged = '${await DatabaseHelper().databasePath}.import';
+    final opened = await service.openWritten((path) async {
+      final db = await openDatabase(path, singleInstance: false);
+      expect(await db.query('Workout'), hasLength(1));
+      await db.insert('Workout', {'id': 'old', 'name': 'Old', 'status': 2});
+      await db.close();
+    }, savedAt: DateTime(2026, 3));
+    expect(opened.contents.onlyInBackup, 1);
+    expect(opened.contents.savedAt, DateTime(2026, 3));
+    expect(await workoutIds(), ['existing']);
+    await opened.close();
+    expect(File(staged).existsSync(), isFalse);
+
+    // One that is no database, or cannot be written, is refused.
+    for (final (write, error) in [
+      (
+        (String path) async => File(path).writeAsStringSync('no database'),
+        isA<BackupRejectedException>(),
+      ),
+      ((String path) async => throw const FileSystemException(), isException),
+    ]) {
+      await expectLater(service.openWritten(write), throwsA(error));
+      expect(await workoutIds(), ['existing']);
+      expect(File(staged).existsSync(), isFalse);
+    }
+  });
+
   test('a backup from before the switches can be restored', () async {
     final db = await DatabaseHelper().database;
     final path = await backupOfLiveDatabase((backup) async {

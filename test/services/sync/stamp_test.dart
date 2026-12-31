@@ -58,4 +58,11 @@ void main() {
     expect(Stamp.isWriter(a), isTrue);
     expect(Stamp.isWriter('a'), isFalse);
   });
+
+  test('says when it was, in UTC', () {
+    final now = DateTime(2026, 12, 31, 18, 15, 1, 5);
+    final stamp = Stamp.next(now: now, writer: 'a' * 16);
+    expect(Stamp.dateOf(stamp), now.toUtc());
+    expect(Stamp.dateOf(Stamp.timeOf(stamp)), now.toUtc());
+  });
 }

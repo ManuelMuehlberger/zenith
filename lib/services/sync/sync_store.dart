@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:sqflite/sqflite.dart';
 
 import 'part.dart';
@@ -36,6 +38,7 @@ final class SyncFile {
     this.size,
     this.isNew = false,
     this.holdsLost = false,
+    this.day = 0,
   });
 
   final String name;
@@ -52,17 +55,22 @@ final class SyncFile {
   /// seen it. Such a file is kept for long.
   final bool holdsLost;
 
+  /// When it was sent, read or deleted, see [SyncValue.day].
+  final int day;
+
   SyncFile copyWith({
     FileState? state,
     int? size,
     bool? isNew,
     bool? holdsLost,
+    int? day,
   }) => SyncFile(
     name,
     state ?? this.state,
     size: size ?? this.size,
     isNew: isNew ?? this.isNew,
     holdsLost: holdsLost ?? this.holdsLost,
+    day: day ?? this.day,
   );
 }
 
@@ -111,6 +119,13 @@ enum SyncValue {
   /// how many runs.
   shut,
 
+  /// On how many days this phone sent something, and the date of the last one.
+  /// The files are aged by that, as a clock can be wrong.
+  day,
+
+  /// The names of the other phones by their id, as JSON.
+  phones,
+
   /// Where the data of this phone is kept as it was before it joined.
   safetyCopy,
 }
@@ -149,7 +164,7 @@ abstract final class SyncStore {
           'value TEXT NOT NULL)',
       'CREATE TABLE IF NOT EXISTS $files (name TEXT PRIMARY KEY, '
           'state TEXT NOT NULL, size INTEGER, isNew INTEGER NOT NULL, '
-          'holdsLost INTEGER NOT NULL)',
+          'holdsLost INTEGER NOT NULL, day INTEGER NOT NULL)',
       'CREATE TABLE IF NOT EXISTS $losses (side TEXT, key TEXT, '
           'time INTEGER NOT NULL, before TEXT NOT NULL, '
           'PRIMARY KEY (side, key))',
@@ -252,6 +267,7 @@ abstract final class SyncStore {
             size: row['size'] as int?,
             isNew: row['isNew'] == 1,
             holdsLost: row['holdsLost'] == 1,
+            day: row['day']! as int,
           ),
     };
   }
@@ -263,7 +279,20 @@ abstract final class SyncStore {
         'size': file.size,
         'isNew': file.isNew ? 1 : 0,
         'holdsLost': file.holdsLost ? 1 : 0,
+        'day': file.day,
       }, conflictAlgorithm: ConflictAlgorithm.replace);
+
+  static Future<void> forgetFile(DatabaseExecutor db, String name) =>
+      db.delete(files, where: 'name = ?', whereArgs: [name]);
+
+  // policy: allow-public-api the page names the phones.
+  static Map<String, String> phonesIn(Map<SyncValue, String> values) =>
+      (jsonDecode(values[SyncValue.phones] ?? '{}') as Map)
+          .cast<String, String>();
+
+  /// The number in [SyncValue.day].
+  static int dayIn(Map<SyncValue, String> values) =>
+      int.parse(values[SyncValue.day]?.split(' ').first ?? '0');
 
   /// Lets this version of the app try the files that another one could not read.
   static Future<void> tryFilesAgain(DatabaseExecutor db) async {

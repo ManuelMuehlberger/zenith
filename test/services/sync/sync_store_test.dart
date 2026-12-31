@@ -50,19 +50,22 @@ void main() {
 
     await SyncStore.writeFile(
       db,
-      const SyncFile('f', FileState.mine, size: 5, isNew: true),
+      const SyncFile('f', FileState.mine, size: 5, isNew: true, day: 3),
     );
     await SyncStore.writeFile(db, const SyncFile('g', FileState.broken));
     final file = (await SyncStore.readFiles(db))['f']!;
     expect(
-      (file.state, file.size, file.isNew, file.holdsLost),
-      (FileState.mine, 5, true, false),
+      (file.state, file.size, file.isNew, file.holdsLost, file.day),
+      (FileState.mine, 5, true, false, 3),
     );
     await SyncStore.tryFilesAgain(db);
     expect(
       [for (final file in (await SyncStore.readFiles(db)).values) file.state],
       [FileState.mine, FileState.untried],
     );
+
+    await SyncStore.forgetFile(db, 'g');
+    expect((await SyncStore.readFiles(db)).keys, ['f']);
 
     final loss = (time: DateTime(2026), before: [3, 2]);
     await SyncStore.writeLosses(db, 'here', {'a': loss, 'b': loss});
@@ -88,6 +91,7 @@ void main() {
       'state': 'later',
       'isNew': 0,
       'holdsLost': 0,
+      'day': 0,
     });
     expect(await SyncStore.readValues(db), isEmpty);
     expect(await SyncStore.readFiles(db), isEmpty);

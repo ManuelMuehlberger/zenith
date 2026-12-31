@@ -56,23 +56,47 @@ JoinPlan planJoin({
   _addFolders(joined, phone);
   _addMachines(joined, phone);
   _chooseProfile(joined, there: there, phone: phone);
-  final before = PhoneParts.of(there);
-  final changes = Comparison(
-    book: place,
-    shown: {
-      ...before.parts,
-      for (final MapEntry(:key, value: part) in place.entries)
-        if (kindOf(key) == orderKind) key: ?part.value,
-    },
-    phone: PhoneParts.of(joined),
-    stamp: stamp,
-  ).find();
   return JoinPlan(
-    {...place, ...changes.parts},
+    _changed(place, from: there, to: joined, stamp: stamp),
     merge.contents,
     replaced: _replaced(joined, phone),
   );
 }
+
+/// Makes the place have what the phone has and nothing else, after a person
+/// restored a backup that is to count everywhere. The other phones ask before
+/// they delete much, and the files of the past stay.
+// policy: allow-public-api the second answer after a restored backup.
+JoinPlan planReplace({
+  required Book place,
+  required Rows phone,
+  required String stamp,
+}) {
+  final there = rowsOfBook(place, bundled: phone);
+  return JoinPlan(
+    _changed(place, from: there, to: phone, stamp: stamp),
+    planMerge(phone: there, backup: phone).contents,
+  );
+}
+
+Book _changed(
+  Book place, {
+  required Rows from,
+  required Rows to,
+  required String stamp,
+}) => {
+  ...place,
+  ...Comparison(
+    book: place,
+    shown: {
+      ...PhoneParts.of(from).parts,
+      for (final MapEntry(:key, value: part) in place.entries)
+        if (kindOf(key) == orderKind) key: ?part.value,
+    },
+    phone: PhoneParts.of(to),
+    stamp: stamp,
+  ).find().parts,
+};
 
 /// Found by looking at both once more, not by asking the merge: whatever that
 /// should have forgotten is not in here, and gets counted as lost.

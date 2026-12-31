@@ -289,15 +289,36 @@ class ExportImportService {
   Future<PickedBackup?> openBackup() => _logged('comparison', () async {
     final picked = await _stagePicked();
     if (picked == null) return null;
+    final savedAt = savedAtOf(picked.name, now: _nowProvider());
+    return _compare(picked.files, savedAt);
+  });
+
+  /// Like [openBackup], with the backup that [write] makes at a path. A copy of
+  /// the data of the phone is there already.
+  // policy: allow-public-api an earlier day of the sync is such a backup.
+  Future<PickedBackup> openWritten(
+    Future<void> Function(String path) write, {
+    DateTime? savedAt,
+  }) => _logged('comparison with an earlier day', () async {
+    final files = await _stage((path) async {
+      final db = await _databaseHelper.database;
+      await DatabaseFiles.deleteIfExists(path);
+      await db.execute('VACUUM INTO ?', [path]);
+      await write(path);
+    });
+    return _compare(files, savedAt);
+  });
+
+  Future<PickedBackup> _compare(DatabaseFiles files, DateTime? savedAt) async {
     try {
       return await PickedBackup.compare(
-        picked.files,
+        files,
         helper: _databaseHelper,
-        savedAt: savedAtOf(picked.name, now: _nowProvider()),
+        savedAt: savedAt,
         onStep: _onStep,
       );
     } catch (error) {
-      await _discard(picked.files);
+      await _discard(files);
       if (error is! FormatException) rethrow;
       _logger.warning('The picked backup cannot be read: $error');
       throw const BackupRejectedException(
@@ -305,7 +326,7 @@ class ExportImportService {
         isDamaged: true,
       );
     }
-  });
+  }
 
   /// Replaces everything with the backup of [openBackup], which is used up.
   Future<void> replaceWithOpened() => _logged('import', () async {
@@ -349,6 +370,14 @@ class ExportImportService {
     final picked = await _pickFile(type: FileType.any);
     if (picked == null) return null;
     final pickedFile = File(picked.path!);
+    final files = await _stage(pickedFile.copy);
+    return (files: files, name: pickedFile.uri.pathSegments.last);
+  }
+
+  /// Lets [write] put a backup next to the database and checks it. All checks
+  /// run there and never on a picked file: opening a damaged database can delete
+  /// it on Android.
+  Future<DatabaseFiles> _stage(Future<void> Function(String path) write) async {
     final files = DatabaseFiles(await _databaseHelper.databasePath);
     // A restore before this one may have been cut off.
     if (await files.hasLeftovers) {
@@ -356,20 +385,18 @@ class ExportImportService {
       await files.recover();
     }
     try {
-      // All checks run on a copy next to the database, never on the picked
-      // file: opening a damaged database can delete it on Android.
       // SQLite would apply the journal of an interrupted restore to the copy.
       await DatabaseFiles.deleteSidecars(files.staged);
-      await pickedFile.copy(files.staged);
+      await write(files.staged);
       _onStep?.call();
       await _verifyBackup(files.staged);
       // An earlier version left them in. This phone is another one, or was.
       await SyncStore.dropFrom(files.staged);
+      return files;
     } catch (_) {
       await _discard(files);
       rethrow;
     }
-    return (files: files, name: pickedFile.uri.pathSegments.last);
   }
 
   /// Makes the copy at [path] the data of the phone again, which stays where it
@@ -377,19 +404,7 @@ class ExportImportService {
   /// none is deleted.
   // policy: allow-public-api takes a join with a sync back.
   Future<void> goBackTo(String path) => _logged('return', () async {
-    final files = DatabaseFiles(await _databaseHelper.databasePath);
-    if (await files.hasLeftovers) {
-      await _databaseHelper.close();
-      await files.recover();
-    }
-    try {
-      await DatabaseFiles.deleteSidecars(files.staged);
-      await File(path).copy(files.staged);
-      await _verifyBackup(files.staged);
-    } catch (_) {
-      await _discard(files);
-      rethrow;
-    }
+    final files = await _stage(File(path).copy);
     await _replace(files, keepsPictures: true);
   });
 
@@ -425,7 +440,9 @@ class ExportImportService {
     final pictures = await BackupPictures.open(onStep: _onStep);
     try {
       await pictures.unpack(staged.path);
-      final replaced = await pictures.imagesIn(files.path);
+      final replaced = keepsPictures || await _isSynced(files.path)
+          ? null
+          : await pictures.imagesIn(files.path);
       // A leftover here would pass for the data this restore replaces.
       await DatabaseFiles.deleteDatabaseAt(files.backup);
       await File(files.marker).create();
@@ -442,9 +459,19 @@ class ExportImportService {
         }
         rethrow;
       }
-      if (!keepsPictures) await pictures.removeReplaced(replaced, files.path);
+      await pictures.removeReplaced(replaced, files.path);
     } finally {
       await pictures.discard();
+    }
+  }
+
+  /// Then other phones can still ask for the pictures of this one. The database
+  /// can be damaged.
+  Future<bool> _isSynced(String path) async {
+    try {
+      return await File(path).exists() && await SyncStore.isIn(path);
+    } on DatabaseException {
+      return false;
     }
   }
 

@@ -13,6 +13,7 @@ import 'package:zenith/services/sync/state_file.dart';
 import 'package:zenith/services/sync/sync_engine.dart';
 import 'package:zenith/services/sync/sync_setup.dart';
 import 'package:zenith/services/sync/sync_store.dart';
+import 'package:zenith/services/sync/thinning.dart';
 
 import '../merge/merge_fixtures.dart';
 import 'faulty_place.dart';
@@ -46,6 +47,9 @@ class SyncWorld {
   /// What the phones are called, before their own name.
   String phoneName = 'phone';
   static const book = 'bookbookbookbook';
+
+  /// How long files stay in the place.
+  Keeping keeping = const Keeping();
 
   /// Every picture that somebody ever took, by its name.
   final pictures = <String, List<int>>{};
@@ -213,10 +217,12 @@ class SyncedPhone {
     onStep: ({required isInTransaction}) async =>
         onStep?.call(isInTransaction: isInTransaction),
   );
-  late SyncEngine engine = SyncEngine(world.place, around);
+  late SyncEngine engine = _newEngine();
+  SyncEngine _newEngine() =>
+      SyncEngine(world.place, around, keeping: world.keeping);
 
   /// The app starts again, with what is in the database.
-  void restart() => engine = SyncEngine(world.place, around);
+  void restart() => engine = _newEngine();
 
   /// The first phone of a place.
   Future<void> begin() =>
