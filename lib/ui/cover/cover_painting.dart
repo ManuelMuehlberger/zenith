@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/cover.dart';
 import '../../theme/palettes.dart';
 import '../cover_paths.dart';
+import '../ring_path.dart';
 
 /// The corner of a cover of [size].
 // policy: allow-public-api part of the cover component.
@@ -98,11 +99,7 @@ class _Stroke {
 
   static Path _pathOf(CoverShape shape) {
     final radius = shape.ringRadius;
-    if (radius != null) {
-      return Path()..addOval(
-        Rect.fromCircle(center: const Offset(50, 50), radius: radius),
-      );
-    }
+    if (radius != null) return ringPath(const Offset(50, 50), radius);
     final path = parseCoverPath(shape.d);
     final transform = shape.transform;
     return transform == null
