@@ -199,7 +199,8 @@ final class SyncEngine {
   static const _mostShutRuns = 3;
   static const _mostShutTime = Duration(days: 1);
 
-  /// Makes the sync tables of a phone that keeps the data of [book].
+  /// Makes the sync tables of a phone that keeps the data of [book]. What was
+  /// known of another one goes.
   static Future<void> begin(
     SyncSurroundings around, {
     required String book,
@@ -209,6 +210,7 @@ final class SyncEngine {
     final writer = around.newId();
     await around.identity.keep(writer);
     await db.transaction((txn) async {
+      await SyncStore.dropTurnedOff(txn);
       await SyncStore.create(txn);
       await SyncStore.write(txn, SyncValue.book, book);
       if (lock != null) {
@@ -217,6 +219,20 @@ final class SyncEngine {
       await SyncStore.write(txn, SyncValue.writer, writer);
       await SyncStore.write(txn, SyncValue.writers, writer);
     });
+  }
+
+  /// Notes what was changed on this phone, with the time of now. It needs no
+  /// network, no secrets and no sync that is on: a change of March must not win
+  /// over one of April because the phone was away until May.
+  // policy: allow-public-api called at moments when something was changed.
+  static Future<void> note(SyncSurroundings around) async {
+    if (around.isWorkoutRunning()) return;
+    final db = await around.database();
+    if (!await SyncStore.exists(db)) return;
+    // Much that is gone is asked about by the next run.
+    await db.transaction(
+      (txn) async => (await PhoneBook.open(txn)).note(now: around.now()),
+    );
   }
 
   /// Puts the key behind another password, see [BookLock.withPassword].
@@ -247,6 +263,9 @@ final class SyncEngine {
     _gone.clear();
     _hasSent = false;
     try {
+      if (await SyncStore.turnedOffBook(await _around.database()) != null) {
+        return const SyncReport(SyncOutcome.off);
+      }
       for (var i = 0; i < _tries; i++) {
         final report = await _once(asked, answer);
         if (report != null) return report;

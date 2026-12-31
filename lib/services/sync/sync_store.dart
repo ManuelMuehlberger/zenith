@@ -128,6 +128,10 @@ enum SyncValue {
 
   /// Where the data of this phone is kept as it was before it joined.
   safetyCopy,
+
+  /// Is there while a person has turned the sync off. All else stays, so that
+  /// the phone can go on from there like one that was away.
+  isOff,
 }
 
 /// What a thing had before it lost something, and when that was first seen.
@@ -154,6 +158,22 @@ abstract final class SyncStore {
       [values],
     );
     return rows.isNotEmpty;
+  }
+
+  /// The person whose data was synced here when the sync was turned off, or null.
+  static Future<String?> turnedOffBook(DatabaseExecutor db) async {
+    if (!await exists(db)) return null;
+    final values = await readValues(db);
+    return values.containsKey(SyncValue.isOff) ? values[SyncValue.book] : null;
+  }
+
+  /// Makes room for another start. Only what was turned off may go.
+  static Future<void> dropTurnedOff(DatabaseExecutor db) async {
+    if (!await exists(db)) return;
+    if (await turnedOffBook(db) == null) {
+      throw StateError('The sync is already on');
+    }
+    await drop(db);
   }
 
   static Future<void> create(DatabaseExecutor db) async {

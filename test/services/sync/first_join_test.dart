@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/services/merge/merge_plan.dart';
 import 'package:zenith/services/merge/merge_rows.dart';
+import 'package:zenith/services/sync/differences.dart';
 import 'package:zenith/services/sync/first_join.dart';
 import 'package:zenith/services/sync/part.dart';
 import 'package:zenith/services/sync/part_key.dart';
@@ -130,10 +132,46 @@ void _checkReplaced(JoinPlan plan, Rows phone, String reason) {
 Set<String> _partsOf(JoinPlan plan, Rows phone) =>
     PhoneParts.of(after(plan, phone)).parts.keys.toSet();
 
+/// Looks at the rows alone: what is the same everywhere is not told, and what a
+/// person would see to be another one is.
+void _checkDiffers(Differences differs, Rows phone, Rows now, String reason) {
+  Row? byId(String table, Row row) =>
+      now[table]!.where((other) => other['id'] == row['id']).firstOrNull;
+  final workouts = [
+    for (final row in finished(phone))
+      if (byId('Workout', row) case final other?)
+        if (other['name'] != row['name'] ||
+            other['notes'] != row['notes'] ||
+            other['startedAt'] != row['startedAt'] ||
+            !listEquals(setsOf(now, row['id']), setsOf(phone, row['id'])))
+          row,
+  ];
+  expect(
+    differs.workouts,
+    greaterThanOrEqualTo(workouts.length),
+    reason: reason,
+  );
+  final plans = [
+    for (final row in phone['WorkoutTemplate']!)
+      if (byId('WorkoutTemplate', row) case final other?)
+        if (other['name'] != row['name']) row['name'],
+  ];
+  expect(differs.plans, containsAll(plans), reason: reason);
+  for (final row in phone['UserData']!.take(1)) {
+    final other = now['UserData']!.first;
+    final isOther = [
+      'name',
+      'restSeconds',
+    ].any((column) => other[column] != row[column]);
+    if (isOther) expect(differs.hasOtherSettings, isTrue, reason: reason);
+  }
+}
+
 void _check(Rows place, Rows phone, String reason) {
   final book = bookOf(place);
   final plan = joinOf(place, phone);
   final now = after(plan, phone);
+  _checkDiffers(plan.differs, phone, now, reason);
   final isPlaceNew = !hasOwnData(place) && hasOwnData(phone);
 
   // The place keeps what it has, but for ready-made plans and the profile.

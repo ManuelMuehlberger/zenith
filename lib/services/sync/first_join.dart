@@ -3,6 +3,7 @@ import '../../models/gym.dart';
 import '../merge/merge_plan.dart';
 import '../merge/merge_rows.dart';
 import 'compare.dart';
+import 'differences.dart';
 import 'part.dart';
 import 'part_key.dart';
 import 'phone_parts.dart';
@@ -14,7 +15,12 @@ import 'sync_schema.dart';
 /// stays as it is, and the phone adds what is missing there.
 // policy: allow-public-api what a phone that joins shows and writes.
 final class JoinPlan {
-  const JoinPlan(this.book, this.contents, {this.replaced = const {}});
+  const JoinPlan(
+    this.book,
+    this.contents, {
+    this.replaced = const {},
+    this.differs = const Differences(),
+  });
 
   /// The book of the place with the additions of the phone.
   final Book book;
@@ -22,6 +28,9 @@ final class JoinPlan {
   /// Counted as if the phone were a backup that is added to the place:
   /// `onlyInBackup` is what this phone adds, and `onlyOnPhone` what it gets.
   final BackupContents contents;
+
+  /// Where the place counts, though the phone has something else.
+  final Differences differs;
 
   /// What the phone has and the place has in another way: the same plan under
   /// another id, or another weight of the same day. It can go without a word.
@@ -67,6 +76,7 @@ JoinPlan planJoin({
     },
     merge.contents,
     replaced: _replaced(joined, phone),
+    differs: Differences.between(PhoneParts.of(phone), PhoneParts.of(joined)),
   );
 }
 
@@ -191,10 +201,7 @@ Rows _joined(Rows there, MergePlan merge) {
   return joined;
 }
 
-DateTime? _dayOf(Row weight) {
-  final time = DateTime.tryParse('${weight['timestamp']}')?.toLocal();
-  return time == null ? null : DateTime(time.year, time.month, time.day);
-}
+DateTime? _dayOf(Row weight) => dayOf(weight['timestamp']);
 
 /// A backup only brings the last weight of a day. The phone keeps them all.
 void _addWeights(Rows joined, {required Rows there, required Rows phone}) {

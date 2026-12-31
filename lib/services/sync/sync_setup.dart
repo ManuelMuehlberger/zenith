@@ -11,6 +11,7 @@ import '../merge/merge_rows.dart';
 import '../merge/read_rows.dart';
 import 'book_lock.dart';
 import 'brake.dart';
+import 'differences.dart';
 import 'envelope.dart';
 import 'file_name.dart';
 import 'first_join.dart';
@@ -71,6 +72,7 @@ final class JoinOffer {
   JoinOffer._({
     required this.book,
     required this.contents,
+    required this.differs,
     required this.phones,
     required this.damaged,
     required String writer,
@@ -88,6 +90,10 @@ final class JoinOffer {
 
   /// `onlyInBackup` is what this phone adds, and `onlyOnPhone` what it gets.
   final BackupContents contents;
+
+  /// Where the place counts with [JoinWay.together], though this phone has
+  /// something else.
+  final Differences differs;
 
   /// Who wrote the files, and when by their clocks.
   final List<({String id, String name, DateTime saved})> phones;
@@ -184,9 +190,34 @@ final class SyncSetup {
     return (book: book, phones: phones, isLocked: isLocked);
   }
 
+  /// Whether this phone was synced with [book] before the sync was turned off.
+  /// Then it is not joined but goes on, see [goOn].
+  Future<bool> remembers(String book) async =>
+      await SyncStore.turnedOffBook(await _around.database()) == book;
+
+  /// Turns the sync on again. The next run finds what was changed and deleted
+  /// here in the meantime, as on a phone that was away, and asks as always.
+  Future<void> goOn(String book, {BookSeal? seal}) async {
+    if (!await remembers(book)) throw StateError('Not known: join it');
+    final db = await _around.database();
+    final values = await SyncStore.readValues(db);
+    // Forgotten when it was turned off. A copy of this phone that goes on as
+    // well is found by its files.
+    await _around.identity.keep(values[SyncValue.writer]!);
+    await _step();
+    await db.transaction((txn) async {
+      await (await PhoneBook.open(txn)).takeLock(seal?.lock);
+      await SyncStore.write(txn, SyncValue.isOff, null);
+      await _step(isInTransaction: true);
+    });
+    await _step();
+  }
+
   /// Reads what is in the place and works out what joining would do. Nothing is
   /// changed on either side. Throws a [CannotJoin] or a [PlaceError].
   Future<JoinOffer> offer(String book, {BookSeal? seal}) async {
+    // Joining would take back what was changed here since.
+    if (await remembers(book)) throw StateError('Known: go on instead');
     final byWriter = <String, List<StateName>>{};
     final listed = await place.list();
     for (final name in newestFirst(listed, book)) {
@@ -224,6 +255,7 @@ final class SyncSetup {
     return JoinOffer._(
       book: book,
       contents: plan.contents,
+      differs: plan.differs,
       phones: [
         for (final state in states)
           (id: state.writer, name: state.phone, saved: state.saved),
@@ -346,7 +378,8 @@ final class SyncSetup {
     JoinOffer offer,
     JoinWay way,
   ) async {
-    if (await SyncStore.exists(txn)) {
+    if (await SyncStore.exists(txn) &&
+        await SyncStore.turnedOffBook(txn) == null) {
       throw StateError('The sync is already on');
     }
     final rows = await _rowsOf(txn);
@@ -445,6 +478,8 @@ final class SyncSetup {
     JoinPlan plan,
     String? copy,
   ) async {
+    // What was known of another book goes, but not before the copy was made.
+    await SyncStore.dropTurnedOff(txn);
     await SyncStore.create(txn);
     await SyncStore.writeBook(txn, plan.book);
     final lock = offer._seal?.lock;

@@ -11,8 +11,10 @@ import 'package:zenith/services/sync/place.dart';
 import 'package:zenith/services/sync/recovery_key.dart';
 import 'package:zenith/services/sync/state_file.dart';
 import 'package:zenith/services/sync/sync_engine.dart';
+import 'package:zenith/services/sync/sync_secrets.dart';
 import 'package:zenith/services/sync/sync_setup.dart';
 import 'package:zenith/services/sync/sync_store.dart';
+import 'package:zenith/services/sync/sync_switch.dart';
 import 'package:zenith/services/sync/thinning.dart';
 
 import '../merge/merge_fixtures.dart';
@@ -228,6 +230,24 @@ class SyncedPhone {
   Future<void> begin() =>
       SyncEngine.begin(around, book: SyncWorld.book, lock: world.seal?.lock);
 
+  SyncSwitch get _switch => SyncSwitch(
+    around,
+    SyncSecrets(_Secrets(this)),
+    goBackTo: (_) => throw UnimplementedError(),
+  );
+
+  Future<void> turnOff() => _switch.turnOff(engine);
+
+  /// Forgets what the sync knows, after [turnOff].
+  Future<void> forget() => _switch.forget();
+
+  /// As the page does it: from where it was turned off, if that is known.
+  Future<void> goOn() async {
+    hasKey = true;
+    await setup.goOn(SyncWorld.book, seal: world.seal);
+    restart();
+  }
+
   SyncSetup get setup => SyncSetup(world.place, around);
 
   Future<JoinOffer> get offer => setup.offer(SyncWorld.book, seal: world.seal);
@@ -301,6 +321,18 @@ class _Identity implements SyncIdentity {
 
   @override
   Future<void> keep(String writer) => _phone.identity.keep(writer);
+}
+
+/// The only secret of these phones is their id.
+class _Secrets implements SecretStore {
+  _Secrets(this._phone);
+  final SyncedPhone _phone;
+  @override
+  Future<String?> read(String name) async => null;
+  @override
+  Future<void> write(String name, String? value) => throw UnimplementedError();
+  @override
+  Future<void> clear() async => _phone.identity.writer = null;
 }
 
 /// Whether an error is one that a run may end with.

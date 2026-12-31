@@ -32,27 +32,47 @@ void main() {
     app.place.calls.clear();
     await app.switcher.turnOff(app.engine);
     expect(app.store.values, isEmpty);
-    expect(await harness.dump(), {
-      for (final MapEntry(:key, :value) in before.entries)
-        if (!SyncStore.tables.contains(key)) key: value,
-    });
+    final now = await harness.dump();
+    for (final MapEntry(:key, :value) in before.entries) {
+      if (key != SyncStore.values) expect(now[key], value, reason: key);
+    }
+    expect(await app.switcher.remembers, isTrue);
     expect(app.place.calls, isEmpty);
     expect(app.place.files, files);
     expect(await app.switcher.status, SyncStatus.off);
     expect((await app.engine.run()).outcome, SyncOutcome.off);
+    // A new engine does not run either.
+    app.engine = SyncEngine(app.place, app.around);
+    expect((await app.engine.run()).outcome, SyncOutcome.off);
+    expect(app.place.calls, isEmpty);
+  });
+
+  test('what the sync knows can be removed as well', () async {
+    await harness.phoneHas(app.own());
+    final before = await harness.dump();
+    await app.join();
+    await expectLater(app.switcher.forget(), throwsStateError);
+    await app.switcher.turnOff(app.engine);
+    await app.switcher.forget();
+    expect((await harness.dump()).keys, before.keys);
+    expect(await app.switcher.remembers, isFalse);
+    expect(await app.switcher.status, SyncStatus.off);
+    await app.switcher.forget();
   });
 
   test('turning on again changes nothing', () async {
     await harness.phoneHas(app.own());
     await app.join();
-    await app.switcher.turnOff(app.engine);
     final before = await harness.dump();
+    final files = {...app.place.files};
+    await app.switcher.turnOff(app.engine);
     final copies = await SafetyCopies(harness.files).list();
     await app.join();
     final now = await harness.dump();
     for (final MapEntry(:key, :value) in before.entries) {
       expect(now[key], value, reason: key);
     }
+    expect(app.place.files, files);
     // Nothing had to be kept, as nothing changed.
     expect(await SafetyCopies(harness.files).list(), copies);
     expect((await app.engine.run()).isChanged, isFalse);
@@ -75,7 +95,7 @@ void main() {
     expect((await app.engine.run()).outcome, SyncOutcome.off);
     await off;
     expect(app.place.files, hasLength(files));
-    expect(await SyncStore.exists(await harness.database), isFalse);
+    expect(await app.switcher.status, SyncStatus.off);
   });
 
   test('a phone with broken secrets can be turned off', () async {
@@ -83,7 +103,7 @@ void main() {
     await app.join();
     app.store.isBroken = true;
     await app.switcher.turnOff(app.engine);
-    expect(await SyncStore.exists(await harness.database), isFalse);
+    expect(await app.switcher.status, SyncStatus.off);
   });
 
   group('taking a join back', () {
@@ -180,6 +200,7 @@ void main() {
         expect(now, now.containsKey(SyncStore.values) ? joined : old);
         if (isDone) expect(now, old);
         await app.switcher.turnOff(app.engine);
+        await app.switcher.forget();
         app.place.files.removeWhere((name, _) => !name.contains('a' * 16));
         for (final name in await SafetyCopies(harness.files).list()) {
           await SafetyCopies(harness.files).remove(name);

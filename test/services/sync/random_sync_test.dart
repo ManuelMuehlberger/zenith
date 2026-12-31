@@ -8,7 +8,12 @@ import 'package:zenith/services/merge/merge_rows.dart';
 import 'package:zenith/services/sync/brake.dart';
 import 'package:zenith/services/sync/envelope.dart';
 import 'package:zenith/services/sync/file_name.dart';
+import 'package:zenith/services/sync/part.dart';
+import 'package:zenith/services/sync/part_key.dart';
 import 'package:zenith/services/sync/phone_book.dart';
+import 'package:zenith/services/sync/phone_parts.dart';
+import 'package:zenith/services/sync/stamp.dart';
+import 'package:zenith/services/sync/sync_engine.dart';
 import 'package:zenith/services/sync/sync_setup.dart';
 import 'package:zenith/services/sync/sync_store.dart';
 import 'package:zenith/services/sync/thinning.dart';
@@ -189,7 +194,9 @@ class _Story {
         if (error is! CannotJoin) continue;
         // Somebody has to be there with whole data.
         for (final other in world.phones) {
-          if (other != phone && other.isRunning) await other.edit('finish');
+          if (other == phone) continue;
+          if (other.isRunning) await other.edit('finish');
+          if (await _isOff(other)) await _turnOn(other);
         }
         await _syncAll(but: phone);
       } finally {
@@ -263,25 +270,148 @@ class _Story {
     );
   }
 
-  /// Turns the sync off and on again, with some use in between.
-  Future<void> _turnOffAndOn(SyncedPhone phone) async {
-    if (phone.isRunning) return;
-    await phone.engine.close();
-    await phone.phone.db.transaction(SyncStore.drop);
-    phone
-      ..hasKey = true
-      ..restart();
+  /// What the sync knew of each phone when it was turned off there. The others
+  /// go on meanwhile, and so does the person on this one.
+  final _off = <SyncedPhone, ({Map<String, String> shown, Book book})>{};
+
+  Future<bool> _isOff(SyncedPhone phone) async =>
+      await SyncStore.turnedOffBook(phone.phone.db) != null;
+
+  Future<void> _turnOff(SyncedPhone phone) async {
+    final db = phone.phone.db;
+    final known = (
+      shown: await SyncStore.readShown(db),
+      book: await SyncStore.readBook(db),
+    );
+    await phone.turnOff();
+    phone.restart();
+    _off[phone] = known;
+    _count('turned off');
     log.add('${phone.phone.name} is off');
     await _lookWhatIsGone();
-    for (var i = 0; i < world.random.nextInt(4); i++) {
-      log.add('  ${await phone.edit()}');
-    }
-    if (phone.isRunning) await phone.edit('finish');
-    final hasProfile = (await phone.phone.db.query('UserData')).isNotEmpty;
-    if (!hasProfile) await setUpProfile(phone.phone);
-    _count('turned off and on');
-    await _join(phone);
   }
+
+  /// A step of a phone that is off: it goes on, it only notes what was changed,
+  /// or a person has the sync forget all it knew and joins like a new phone.
+  Future<void> _useOff(SyncedPhone phone, double what) async {
+    if (what < .5) {
+      world.place.calls.clear();
+      expect((await phone.sync()).outcome.name, 'off', reason: 'seed $seed');
+      await SyncEngine.note(phone.around);
+      expect(world.place.calls, isEmpty, reason: 'seed $seed');
+      _count('noted while off');
+      log.add('${phone.phone.name} notes');
+    } else if (phone.isRunning) {
+      await phone.edit('finish');
+    } else if (what < .92) {
+      await _turnOn(phone);
+    } else {
+      _off.remove(phone);
+      phone.hasKey = true;
+      await phone.forget();
+      final hasProfile = (await phone.phone.db.query('UserData')).isNotEmpty;
+      if (!hasProfile) await setUpProfile(phone.phone);
+      _count('forgotten');
+      await _join(phone);
+    }
+  }
+
+  /// Goes on from where it was turned off, and looks whether all that the
+  /// person did meanwhile is still there.
+  Future<void> _turnOn(SyncedPhone phone) async {
+    final known = _off.remove(phone);
+    final name = phone.phone.name;
+    final before = PhoneParts.of(await phone.phone.rows);
+    final noted = await SyncStore.readBook(phone.phone.db);
+    log.add('$name goes on');
+    phone.mayShow = true;
+    waiting[phone] = true;
+    final faults = world.place.faultOf;
+    for (var i = 0; ; i++) {
+      if (i > 4) world.place.faultOf = null;
+      final killAt = i < 5 && _chance(.3) ? world.random.nextInt(12) : -1;
+      var step = 0;
+      phone.onStep = ({required isInTransaction}) async {
+        if (step++ == killAt) throw Killed();
+      };
+      try {
+        if (await _isOff(phone)) await phone.goOn();
+        final report = await phone.syncAnswering(_answer);
+        if (report.outcome.name == 'done') break;
+        expect(report.outcome.name, 'unfinished', reason: 'seed $seed');
+      } catch (error) {
+        if (!isExpected(error)) rethrow;
+        phone.restart();
+      } finally {
+        phone.onStep = null;
+      }
+    }
+    world.place.faultOf = faults;
+    _count('went on');
+    // After a mistake a person brings back what is gone.
+    if (known == null || _hasMistakes) return;
+    _expectStays(
+      phone,
+      known,
+      noted: noted,
+      before: before,
+      after: PhoneParts.of(await phone.phone.rows),
+      book: await SyncStore.readBook(phone.phone.db),
+      own: {...(await phone.values)[SyncValue.writers]!.split(',')},
+    );
+  }
+
+  /// Whatever is not as the person left it was changed by somebody else, and
+  /// later than on this phone.
+  void _expectStays(
+    SyncedPhone phone,
+    ({Map<String, String> shown, Book book}) known, {
+    required Book noted,
+    required PhoneParts before,
+    required PhoneParts after,
+    required Book book,
+    required Set<String> own,
+  }) {
+    bool isTheirs(String key) {
+      final part = book[key];
+      final last = known.book[key]?.stamp ?? '';
+      final isOwn = part == null || own.contains(Stamp.writerOf(part.stamp));
+      if (isOwn) return false;
+      final wasNoted = noted[key]?.value == before.parts[key];
+      return part.stamp.compareTo(last) > 0 &&
+          (!wasNoted || part.stamp.compareTo(noted[key]!.stamp) > 0);
+    }
+
+    for (final key in {...known.shown.keys, ...before.parts.keys}) {
+      if (kindOf(key) == 'order') continue;
+      final here = before.parts[key];
+      if (here == known.shown[key]) continue;
+      final value = here ?? known.shown[key]!;
+      final owner = kindOf(key) == 'entry'
+          ? (jsonDecode(value) as Map)['in'] as String
+          : rootOf(key);
+      if (before.leftAlone.contains(owner)) continue;
+      _count('changed while off');
+      if (_withoutSetIds(after.parts[key]) == _withoutSetIds(here)) continue;
+      final folder = key.endsWith('/place')
+          ? (jsonDecode(value) as Map)['folderId'] as String?
+          : null;
+      expect(
+        isTheirs(key) ||
+            isTheirs(lifeOf(owner)) ||
+            folder != null && isTheirs(partKey(['folder', folder])),
+        isTrue,
+        reason:
+            'seed $seed: $key on ${phone.phone.name}, changed while off\n'
+            '  was $here\n  is ${after.parts[key]}',
+      );
+      _count('changed later elsewhere');
+    }
+  }
+
+  /// A set that is in two exercises gets another id in one of them.
+  static String? _withoutSetIds(String? part) =>
+      part?.replaceAll(RegExp(r'"id":"[^"]*"'), '');
 
   /// Whether the place lists all files, also those of a moment ago.
   bool _listsAll = false;
@@ -309,6 +439,9 @@ class _Story {
 
   Future<void> _step(SyncedPhone phone, double what) async {
     final name = phone.phone.name;
+    if (what >= .62 && what < .90 && await _isOff(phone)) {
+      return _useOff(phone, world.random.nextDouble());
+    }
     if (_isLocked && _chance(.03)) await _changePassword(phone);
     if (_hasMistakes && _chance(.05)) {
       await _makeMistake(phone);
@@ -333,13 +466,13 @@ class _Story {
     } else if (what < .98) {
       _damage();
       await _lookWhatIsGone();
-    } else if (what < .99 && world.phones.length > 1) {
-      await _turnOffAndOn(phone);
+    } else if (!await _isOff(phone)) {
+      await _turnOff(phone);
     }
   }
 
   Future<void> _changePassword(SyncedPhone phone) async {
-    if (!phone.hasKey) return;
+    if (!phone.hasKey || await _isOff(phone)) return;
     final own = PhoneBook.lockIn(await phone.values)!;
     await phone.engine.setLock(
       await own.withPassword(
@@ -355,6 +488,7 @@ class _Story {
   }
 
   Future<void> _makeMistake(SyncedPhone phone) async {
+    if (await _isOff(phone)) return;
     // What was never noted is lost with it, and nobody can know.
     await _sync(phone, isUsed: false);
     final isNoted = !(waiting[phone] ?? true);
@@ -446,6 +580,7 @@ class _Story {
     _count('database set back');
     log.add('${phone.phone.name} set back');
     await phone.phone.putBack(backup);
+    _off.remove(phone);
     waiting[phone] = true;
     phone.restart();
     await phone.lookIfRunning();
@@ -544,6 +679,7 @@ class _Story {
     }
     for (final phone in world.phones) {
       phone.hasKey = true;
+      if (await _isOff(phone)) await _turnOn(phone);
     }
     await world.settle(answer: _answer);
     if (_isLocked) await _checkLocks();

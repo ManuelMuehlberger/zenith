@@ -102,8 +102,12 @@ class SyncedApp {
   Future<void> join({JoinWay way = JoinWay.together}) async {
     await secrets.keepLogin('sam', 'pass');
     final setup = SyncSetup(place, around);
-    final result = await setup.join(await setup.offer(book), way: way);
-    expect(result.outcome, JoinOutcome.done);
+    if (await setup.remembers(book)) {
+      await setup.goOn(book);
+    } else {
+      final result = await setup.join(await setup.offer(book), way: way);
+      expect(result.outcome, JoinOutcome.done);
+    }
     engine = SyncEngine(place, around);
     expect((await engine.run()).outcome, SyncOutcome.done);
   }
