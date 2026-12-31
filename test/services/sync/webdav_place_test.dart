@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenith/services/sync/place.dart';
+import 'package:zenith/services/sync/place_http.dart';
 import 'package:zenith/services/sync/webdav_address.dart';
 import 'package:zenith/services/sync/webdav_place.dart';
 
@@ -31,7 +32,7 @@ void main() {
       WebDavAddress.parse(address).address!,
       name: name,
       password: password.join(':'),
-      patience: WebDavPatience(
+      patience: PlacePatience(
         connect: const Duration(milliseconds: 500),
         silence: const Duration(milliseconds: 200),
         call: call,

@@ -1,3 +1,4 @@
+import 'package:zenith/domain/auto_backup.dart';
 import 'package:zenith/domain/insights.dart';
 import 'package:zenith/domain/muscle.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -111,6 +112,20 @@ void main() {
     final jump = stores.insights.jumpOf(stores.session.preview())!;
 
     expect(jump.moment.exercise!.name, 'Front squat');
+  });
+
+  test('the automatic backup names its place while it is on', () async {
+    final AutoBackupStore backup = SampleStores().sampleAutoBackup;
+    expect((backup.place, backup.placeName), (null, null));
+
+    final setUp = backup.setUp();
+    expect(setUp.places, [BackupPlace.server]);
+    await setUp.connect(address: 'cloud.example', name: 'sam', password: 'p');
+    await setUp.begin();
+
+    expect(backup.place, BackupPlace.server);
+    expect(backup.placeName, 'cloud.example');
+    expect(backup.isOnlyHere, isFalse);
   });
 
   test('a part is asked of the volume by name', () {

@@ -76,6 +76,8 @@ void main() {
     final backup = await pumpAutoBackup(tester);
     await connect(tester);
     await press(tester, 'Choose a password');
+    // A folder has no password that this one could be mixed up with.
+    expect(find.textContaining('A new one, only for this.'), findsOneWidget);
     expect(find.text('At least 8 characters'), findsOneWidget);
     await type(tester, ['correct horse', 'correct hose']);
     expect(find.text('Enter it twice'), findsOneWidget);

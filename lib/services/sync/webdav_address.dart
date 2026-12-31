@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'place_names.dart';
+
 /// Why an address cannot be used.
 // policy: allow-public-api what the page says about an address.
 enum AddressProblem {
@@ -15,9 +17,7 @@ enum AddressProblem {
 final class WebDavAddress {
   const WebDavAddress._(this.folder);
 
-  static const folderName = 'Zenith';
-
-  /// Ends with [folderName] and a slash.
+  /// Ends with [PlaceNames.folder] and a slash.
   final Uri folder;
 
   /// Whether everything, also the password, can be read on the way. Only in the
@@ -53,7 +53,9 @@ final class WebDavAddress {
     } on ArgumentError {
       return unreadable;
     }
-    if (segments.lastOrNull != folderName) segments.add(folderName);
+    if (segments.lastOrNull != PlaceNames.folder) {
+      segments.add(PlaceNames.folder);
+    }
     return (
       address: WebDavAddress._(uri.replace(pathSegments: [...segments, ''])),
       problem: null,
